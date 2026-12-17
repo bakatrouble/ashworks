@@ -306,6 +306,27 @@ fn pure_pop_selection_runs_and_verifies() {
     assert_all_verify(&bytes.expect("pure-pop swf"));
 }
 
+/// Const passes: `-optimizer.passes=const-fold,const-branch`
+/// parses and runs on a real compile (no unavailable warning,
+/// output verifies). Firing is proven at the abc level
+/// (`optimizer_const_*`); this pins CLI name acceptance.
+#[test]
+fn const_passes_selection_runs_and_verifies() {
+    let dir = scratch("const-cli");
+    std::fs::write(dir.join("Top.as"), TOP_SRC).expect("write Top.as");
+    let (code, _, err, bytes) = compile(
+        &dir,
+        &["-optimizer.passes=const-fold,const-branch"],
+        "const.swf",
+    );
+    assert_eq!(code, 0, "stderr was: {err}");
+    assert!(
+        !err.contains("unavailable"),
+        "const passes must run clean on this compile: {err}"
+    );
+    assert_all_verify(&bytes.expect("const swf"));
+}
+
 /// Link-level: dead-code removal orphans the dead `trace` string;
 /// pool cleanup selected after it removes that entry (report
 /// counts only verified/emitted removals).

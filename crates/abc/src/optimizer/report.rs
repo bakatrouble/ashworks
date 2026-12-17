@@ -121,6 +121,7 @@ impl Default for OptimizeStats {
             classes_removed: 0,
             methods_removed: 0,
             pool_entries_removed: 0,
+            tree_shaking_blocked: Vec::new(),
             tree_shaking_roots: TreeShakeRoots::NotSelected,
             // Not `PassSelection::default()` (`ALL`): nothing has run.
             ran_passes: super::selection::PassSelection::NONE,
@@ -158,6 +159,11 @@ pub struct OptimizeStats {
     /// Constant-pool entries removed by pool cleanup (verified and
     /// emitted only; index 0 dummies never counted).
     pub pool_entries_removed: u32,
+    /// Per-candidate tree-shaking blocks (class label, bounded
+    /// reason), in class-index order, capped at
+    /// `super::file::MAX_REPORTED_SKIPS`. Empty unless tree
+    /// shaking ran to a plan.
+    pub tree_shaking_blocked: Vec<(String, &'static str)>,
     /// Root supply actually used for tree shaking (stage 5b):
     /// `NotSelected` when the pass was not selected, otherwise the
     /// `Closed`/`Unknown`/`NotClosed` input (a `Closed` set is
@@ -253,6 +259,11 @@ pub struct OptimizeReport {
     /// when the cleaned file verified and was emitted). Always `0`
     /// when the pass was not selected.
     pub pool_entries_removed: u32,
+    /// Per-candidate tree-shaking blocks (class label, bounded
+    /// reason) from the analysis plan, in class-index order,
+    /// capped like `skipped`. Empty when tree shaking was not
+    /// selected or skipped whole-file.
+    pub tree_shaking_blocked: Vec<(String, &'static str)>,
     /// Tree-shaking root supply actually used (stage 5b):
     /// `NotSelected` when tree shaking was not selected/the
     /// optimizer was off, otherwise the `Closed`/`Unknown`/

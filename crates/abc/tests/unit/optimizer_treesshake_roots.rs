@@ -198,3 +198,80 @@ public function ShakeUnused() {}\n\
         "locals: {locals:?}"
     );
 }
+
+const CINIT_BLOCKED: &str = "package pkg {\n\
+public class Used { public function Used() {} }\n\
+public class Unused {\n\
+public static var v:int = make();\n\
+private static function make():int { return 3; }\n\
+public function Unused() {}\n\
+}\n\
+}\n";
+
+const STRING_BLOCKED: &str = "package pkg {\n\
+public class Used { public function Used() { trace(\"pkg::Unused\"); } }\n\
+public class Unused { public function Unused() {} }\n\
+}\n";
+
+/// Per-candidate blocks are reported (label + bounded reason),
+/// not silent: a kept-by-block candidate names its reason in
+/// both the file stats and the config report.
+#[test]
+fn blocked_candidates_are_reported_with_reasons() {
+    use abc::optimizer::reach::{BLOCK_CINIT, BLOCK_NAME_STRING};
+    let roots = abc::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
+    let cfg = abc::OptimizeConfig::only(OptimizePass::TreeShaking);
+
+    let input = emit(CINIT_BLOCKED);
+    let sel = PassSelection::only(OptimizePass::TreeShaking);
+    let owned = vec!["pkg.Used".to_string()];
+    let (_out, stats) = optimize_abc_with_roots(&input, sel, Some(&owned)).expect("shake");
+    assert_eq!(stats.classes_removed, 0, "stats: {stats:?}");
+    assert!(
+        stats
+            .tree_shaking_blocked
+            .iter()
+            .any(|(label, reason)| label.ends_with("Unused") && *reason == BLOCK_CINIT),
+        "blocked: {:?}",
+        stats.tree_shaking_blocked
+    );
+    let (out, report) = cfg
+        .optimize_reported_with_roots(&input, &roots)
+        .expect("reported");
+    assert_eq!(report.tree_shaking_blocked, stats.tree_shaking_blocked);
+    assert!(class_locals(&out).contains(&"Unused".to_string()));
+
+    let input = emit(STRING_BLOCKED);
+    let (_out, report) = cfg
+        .optimize_reported_with_roots(&input, &roots)
+        .expect("reported");
+    assert!(
+        report
+            .tree_shaking_blocked
+            .iter()
+            .any(|(label, reason)| { label.ends_with("Unused") && *reason == BLOCK_NAME_STRING }),
+        "blocked: {:?}",
+        report.tree_shaking_blocked
+    );
+}
+
+/// Serial and parallel reachability must report identical
+/// blocked sets (the plan is the same unique fixpoint).
+#[test]
+fn blocked_reporting_agrees_serial_and_parallel() {
+    let input = emit(CINIT_BLOCKED);
+    let roots = abc::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
+    let mut serial = abc::OptimizeConfig::only(OptimizePass::TreeShaking);
+    serial.jobs = 1;
+    let (bytes1, report1) = serial
+        .optimize_reported_with_roots(&input, &roots)
+        .expect("serial");
+    let mut parallel = abc::OptimizeConfig::only(OptimizePass::TreeShaking);
+    parallel.jobs = 8;
+    let (bytes8, report8) = parallel
+        .optimize_reported_with_roots(&input, &roots)
+        .expect("parallel");
+    assert_eq!(bytes8, bytes1);
+    assert!(!report1.tree_shaking_blocked.is_empty());
+    assert_eq!(report8.tree_shaking_blocked, report1.tree_shaking_blocked);
+}

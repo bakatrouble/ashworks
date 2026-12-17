@@ -79,6 +79,7 @@ fn optimize_blob(
                 classes_removed: 0,
                 methods_removed: 0,
                 pool_entries_removed: 0,
+                tree_shaking_blocked: Vec::new(),
                 tree_shaking_roots: if config.passes.contains(abc::OptimizePass::TreeShaking) {
                     match roots {
                         abc::TreeShakeRoots::NotSelected => abc::TreeShakeRoots::Unknown,

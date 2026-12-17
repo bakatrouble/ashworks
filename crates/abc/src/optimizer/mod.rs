@@ -65,10 +65,9 @@
 //!
 //! ## Constant folding / branches (explicit opt-in per-body passes)
 //!
-//! [`const_fold::fold_constants`] / [`const_branch::simplify_const_branches`]
-//! fold literal int patterns and simplify literal branches under
-//! closed-list proof obligations (see their module docs).
-//! Selectable by name only, never in `PassSelection::ALL`.
+//! [`const_fold::fold_constants`] / [`const_branch::simplify_const_branches`]:
+//! literal int folds and literal-branch simplification under
+//! closed-list proof obligations; name-selectable only.
 //!
 //! ## Stage 4 integration (opt-in reporting + pass selection)
 //!
@@ -87,21 +86,16 @@
 //! `docs/workflow/optimizer-stage5.md` documents the root/hazard
 //! model. [`reach::analyze`] proves classes unreachable only under
 //! caller-supplied closed-world roots ([`file::optimize_abc_with_roots`]);
-//! the `OptimizeConfig`/CLI path supplies no roots, so tree
-//! shaking selected there is skipped with a recorded reason and
-//! bytes stay unchanged. The pass is never in `PassSelection::ALL`.
+//! without roots the pass skips with a recorded reason, bytes
+//! unchanged. Never in `PassSelection::ALL`.
 //!
 //! ## Stage 5b SWF reachability roots (movie plumbing)
 //!
 //! `docs/workflow/optimizer-stage5b.md` documents the
-//! `mxmlc-cli` movie layer supplying SWF roots (document class,
-//! `SymbolClass`, `ExportAssets`) through
-//! [`OptimizeConfig::optimize_reported_with_roots`] — but only
-//! when the whole movie is provably a closed world (single
-//! merged ABC unit, no loader frame, no RSL/timeline/extra-frame
-//! shapes); otherwise the bounded `NotClosed` reason is
-//! reported and bytes stay unchanged. The report's
-//! `tree_shaking_roots` field records which supply was used.
+//! `mxmlc-cli` movie layer supplying SWF roots through
+//! [`OptimizeConfig::optimize_reported_with_roots`] — only for
+//! provably closed single-unit movies; otherwise the bounded
+//! `NotClosed` reason is reported, bytes unchanged.
 //!
 //! ## Pool cleanup (opt-in whole-file pass)
 //!
@@ -130,6 +124,7 @@ pub mod pool_live;
 pub mod pure_pop;
 pub mod reach;
 pub(crate) mod reach_delta;
+pub(crate) mod reach_keep;
 pub(crate) mod reach_names;
 pub(crate) mod reach_par;
 pub(crate) mod reach_site;
@@ -334,6 +329,7 @@ impl OptimizeConfig {
             classes_removed: 0,
             methods_removed: 0,
             pool_entries_removed: 0,
+            tree_shaking_blocked: Vec::new(),
             tree_shaking_roots: if tree_shaking_selected {
                 match roots {
                     TreeShakeRoots::NotSelected => TreeShakeRoots::Unknown,
@@ -382,6 +378,7 @@ impl OptimizeConfig {
         report.classes_removed = stats.classes_removed;
         report.methods_removed = stats.methods_removed;
         report.pool_entries_removed = stats.pool_entries_removed;
+        report.tree_shaking_blocked = stats.tree_shaking_blocked;
         if tree_shaking_selected {
             report.tree_shaking_roots = stats.tree_shaking_roots;
         }

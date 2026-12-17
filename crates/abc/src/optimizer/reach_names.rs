@@ -15,6 +15,19 @@ pub(crate) fn string_at(pool: &ConstantPool, idx: u32) -> Option<&[u8]> {
     pool.strings.get(idx as usize).map(Vec::as_slice)
 }
 
+/// Reporting label for a resolved class name: `uri::Local` when a
+/// namespace URI is present, else the bare local name
+/// (lossy UTF-8 — pool strings are raw bytes).
+pub(crate) fn display_name(name: &ClassName) -> String {
+    let local = String::from_utf8_lossy(&name.local);
+    match name.uris.first() {
+        Some(uri) if !uri.is_empty() => {
+            format!("{}::{local}", String::from_utf8_lossy(uri))
+        }
+        _ => local.into_owned(),
+    }
+}
+
 pub(crate) fn ns_uri(pool: &ConstantPool, ns: u32) -> Vec<u8> {
     pool.namespaces
         .get(ns as usize)

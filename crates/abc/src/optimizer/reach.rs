@@ -8,12 +8,12 @@
 //! all-or-nothing ([`super::treeshake`]) and fall back to unchanged
 //! bytes on any failure.
 
-use crate::constant_pool::ConstantPool;
 use crate::op::{OP_CALLSTATIC, OP_NEWCLASS, OP_NEWFUNCTION};
-use crate::structured::{Abc, Trait};
+use crate::structured::Abc;
 use crate::verify::tables::{PoolKind, spec};
 
 use super::ir::IrMethod;
+use super::reach_keep::trait_keeps;
 use super::reach_names::{
     ClassName, class_name, name_referenced_by_string, ref_matches, root_matches,
 };
@@ -66,11 +66,15 @@ pub struct DefinitionSite {
 
 /// A proven removal set: classes (instance/class pairs) and the
 /// methods only they referenced. Scripts are never removed.
+/// `blocked` records, in class-index order, every candidate class
+/// kept by a per-candidate block (see the `BLOCK_*` reasons) —
+/// recorded for reporting, never silent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TreeShakePlan {
     pub remove_classes: Vec<u32>,
     pub remove_methods: Vec<u32>,
     pub sites: Vec<DefinitionSite>,
+    pub blocked: Vec<(u32, &'static str)>,
 }
 
 /// Analysis outcome: removable set, or a bounded whole-file skip.
@@ -80,48 +84,6 @@ pub enum ShakeDecision {
     Skip(&'static str),
 }
 
-fn trait_keeps(
-    pool: &ConstantPool,
-    names: &[Option<ClassName>],
-    excisable: &[bool],
-    script_level: bool,
-    keep_class: &mut [bool],
-    keep_method: &mut [bool],
-    t: &Trait,
-) -> bool {
-    let mut changed = false;
-    match t.tag() {
-        1..=3 | 5 => {
-            let m = t.type_or_target as usize;
-            if !keep_method[m] {
-                keep_method[m] = true;
-                changed = true;
-            }
-        }
-        4 => {
-            let c = t.type_or_target as usize;
-            if !keep_class[c] && (!script_level || !excisable[c]) {
-                keep_class[c] = true;
-                changed = true;
-            }
-        }
-        0 | 6 => {
-            for (c, name) in names.iter().enumerate() {
-                if !keep_class[c]
-                    && name
-                        .as_ref()
-                        .is_some_and(|n| ref_matches(pool, t.type_or_target, n))
-                {
-                    keep_class[c] = true;
-                    changed = true;
-                }
-            }
-        }
-        _ => {}
-    }
-    changed
-}
-
 /// Plan tail shared by the serial and parallel paths:
 /// removal lists in index order, sites sorted by
 /// (body, start) with the overlap decline.
@@ -129,6 +91,7 @@ pub(super) fn finish_plan(
     sites: &[Option<DefinitionSite>],
     keep_class: &[bool],
     keep_method: &[bool],
+    blocked: Vec<(u32, &'static str)>,
 ) -> ShakeDecision {
     let remove_classes: Vec<u32> = (0..keep_class.len())
         .filter(|&c| !keep_class[c])
@@ -157,6 +120,7 @@ pub(super) fn finish_plan(
         remove_classes,
         remove_methods,
         sites: plan_sites,
+        blocked,
     })
 }
 
@@ -213,22 +177,30 @@ pub fn analyze_with_jobs(
     // class roots its whole reference subtree.
     let mut keep_class = vec![false; nclass];
     let mut sites: Vec<Option<DefinitionSite>> = vec![None; nclass];
-    for c in 0..nclass {
-        let Some(name) = &names[c] else {
-            keep_class[c] = true; // BLOCK_NAME
-            continue;
+    let mut blocked: Vec<(u32, &'static str)> = Vec::new();
+    {
+        let mut block = |c: usize, reason: &'static str| {
+            keep_class[c] = true;
+            blocked.push((u32::try_from(c).unwrap_or(u32::MAX), reason));
         };
-        if !trivial_cinit(abc, irs, c) {
-            keep_class[c] = true; // BLOCK_CINIT
-            continue;
-        }
-        if name_referenced_by_string(&abc.pool, name) {
-            keep_class[c] = true; // BLOCK_NAME_STRING
-            continue;
-        }
-        match definition_site(abc, irs, u32::try_from(c).unwrap_or(u32::MAX)) {
-            Ok(site) => sites[c] = Some(site),
-            Err(_) => keep_class[c] = true,
+        for c in 0..nclass {
+            let idx = u32::try_from(c).unwrap_or(u32::MAX);
+            let Some(name) = &names[c] else {
+                block(c, BLOCK_NAME);
+                continue;
+            };
+            if !trivial_cinit(abc, irs, c) {
+                block(c, BLOCK_CINIT);
+                continue;
+            }
+            if name_referenced_by_string(&abc.pool, name) {
+                block(c, BLOCK_NAME_STRING);
+                continue;
+            }
+            match definition_site(abc, irs, idx) {
+                Ok(site) => sites[c] = Some(site),
+                Err(reason) => block(c, reason),
+            }
         }
     }
     for (c, name) in names.iter().enumerate() {
@@ -391,5 +363,5 @@ pub fn analyze_with_jobs(
         }
     }
 
-    finish_plan(&sites, &keep_class, &keep_method)
+    finish_plan(&sites, &keep_class, &keep_method, blocked)
 }

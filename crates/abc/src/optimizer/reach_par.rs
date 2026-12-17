@@ -28,25 +28,25 @@ use super::reach_site::{definition_site, trivial_cinit};
 /// Per-class candidate decision, mirroring the serial phase-1
 /// order: unnameable → blocked, non-trivial cinit → blocked,
 /// name-referenced-by-string → blocked, definition-site
-/// error → blocked, else the proven site.
+/// error → blocked (with its reason), else the proven site.
 fn per_class(
     abc: &Abc,
     irs: &[IrMethod],
     c: usize,
     name: Option<&ClassName>,
-) -> (bool, Option<DefinitionSite>) {
+) -> (Option<&'static str>, Option<DefinitionSite>) {
     let Some(name) = name else {
-        return (true, None);
+        return (Some(super::reach::BLOCK_NAME), None);
     };
     if !trivial_cinit(abc, irs, c) {
-        return (true, None);
+        return (Some(super::reach::BLOCK_CINIT), None);
     }
     if name_referenced_by_string(&abc.pool, name) {
-        return (true, None);
+        return (Some(super::reach::BLOCK_NAME_STRING), None);
     }
     match definition_site(abc, irs, u32::try_from(c).unwrap_or(u32::MAX)) {
-        Ok(site) => (false, Some(site)),
-        Err(_) => (true, None),
+        Ok(site) => (None, Some(site)),
+        Err(reason) => (Some(reason), None),
     }
 }
 
@@ -142,7 +142,7 @@ pub(super) fn analyze_parallel(
         return None;
     }
     let pool = crate::merge::cached_pool(jobs.min(nclass))?;
-    let phase1: Vec<(bool, Option<DefinitionSite>)> = pool.install(|| {
+    let phase1: Vec<(Option<&'static str>, Option<DefinitionSite>)> = pool.install(|| {
         use rayon::prelude::*;
         (0..nclass)
             .into_par_iter()
@@ -151,8 +151,12 @@ pub(super) fn analyze_parallel(
     });
     let mut keep_class = vec![false; nclass];
     let mut sites: Vec<Option<DefinitionSite>> = vec![None; nclass];
-    for (c, (blocked, site)) in phase1.into_iter().enumerate() {
-        keep_class[c] = blocked;
+    let mut blocked: Vec<(u32, &'static str)> = Vec::new();
+    for (c, (reason, site)) in phase1.into_iter().enumerate() {
+        if let Some(reason) = reason {
+            keep_class[c] = true;
+            blocked.push((u32::try_from(c).unwrap_or(u32::MAX), reason));
+        }
         sites[c] = site;
     }
     let rooted: Vec<bool> = pool.install(|| {
@@ -197,5 +201,10 @@ pub(super) fn analyze_parallel(
         &mut keep_class,
         &mut keep_method,
     );
-    Some(super::reach::finish_plan(&sites, &keep_class, &keep_method))
+    Some(super::reach::finish_plan(
+        &sites,
+        &keep_class,
+        &keep_method,
+        blocked,
+    ))
 }

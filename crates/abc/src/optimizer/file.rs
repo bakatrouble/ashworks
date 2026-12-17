@@ -237,6 +237,25 @@ pub fn optimize_abc_with_roots(
     optimize_abc_with_root_set(bytes, selection, &root_set)
 }
 
+/// Reporting labels for a plan's per-candidate blocks, in
+/// class-index order and capped like other skip reporting.
+/// Classes whose name cannot be resolved label as `#<index>`
+/// (their block reason says why they were kept regardless).
+fn blocked_labels(abc: &Abc, plan: &super::reach::TreeShakePlan) -> Vec<(String, &'static str)> {
+    plan.blocked
+        .iter()
+        .take(MAX_REPORTED_SKIPS)
+        .map(|&(c, reason)| {
+            let label = abc
+                .instances
+                .get(c as usize)
+                .and_then(|inst| super::reach_names::class_name(&abc.pool, inst.name))
+                .map_or_else(|| format!("#{c}"), |n| super::reach_names::display_name(&n));
+            (label, reason)
+        })
+        .collect()
+}
+
 /// [`optimize_abc_with_roots`] with the stage 5b root-set supply:
 /// `Closed(names)` is the caller's closed-world assertion,
 /// `Unknown` keeps the stage 5 no-roots skip, and `NotClosed(reason)`
@@ -330,8 +349,10 @@ fn optimize_abc_inner(
             Ok((out, stats))
         }
         ShakeDecision::Plan(plan) if plan.remove_classes.is_empty() => {
+            let blocked = blocked_labels(&abc0, &plan);
             let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
             stats.tree_shaking_roots = effective;
+            stats.tree_shaking_blocked = blocked;
             stats.ran_passes = stats.ran_passes.with(OptimizePass::TreeShaking);
             Ok((out, stats))
         }
@@ -347,6 +368,7 @@ fn optimize_abc_inner(
                         .map(|(out, mut stats)| {
                             stats.classes_removed = classes_removed;
                             stats.methods_removed = methods_removed;
+                            stats.tree_shaking_blocked = blocked_labels(&abc0, &plan);
                             stats.tree_shaking_roots = effective.clone();
                             stats.ran_passes = stats.ran_passes.with(OptimizePass::TreeShaking);
                             (out, stats)
@@ -355,8 +377,10 @@ fn optimize_abc_inner(
             if let Some(pair) = shaken {
                 return Ok(pair);
             }
+            let blocked = blocked_labels(&abc0, &plan);
             let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
             stats.tree_shaking_roots = effective;
+            stats.tree_shaking_blocked = blocked;
             stats.record_skip(super::OptimizeSkip::PassSkipped {
                 pass: PASS_TREE_SHAKING,
                 reason: SKIP_CANDIDATE_REJECTED,
