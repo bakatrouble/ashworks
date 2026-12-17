@@ -177,6 +177,20 @@ fn load_driver_config(
             )
         });
     }
+    // Config-declared external/library entries must open at config
+    // commit (Java `expandTokens`), before the missing-target check
+    // below; `{locale}` expansions ride the same pass.
+    if super::locale_paths::report_config_path_error(
+        &config,
+        &config_texts,
+        &loaded,
+        &tokens.flexlib,
+        crate::staging::swc_side::player_version(&parsed, &config),
+        stdout,
+        stderr,
+    ) {
+        return Err(ExitCode::from(1));
+    }
     // `{locale}` library-path entries must open at config commit,
     // before the missing-target check below.
     if super::locale_paths::report_locale_error(

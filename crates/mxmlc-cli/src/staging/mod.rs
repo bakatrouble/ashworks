@@ -93,7 +93,7 @@ pub struct ExtraConfig {
 }
 
 pub mod config;
-mod config_entries;
+pub(crate) mod config_entries;
 pub mod env;
 pub mod locale;
 pub mod paths;

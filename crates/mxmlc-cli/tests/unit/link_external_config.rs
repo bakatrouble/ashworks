@@ -35,6 +35,44 @@ fn commented_config_blocks_are_not_live_entries() {
 }
 
 #[test]
+fn runtime_homes_precedence_file_over_env() {
+    // Java `expandRuntimeTokens` (`CompilerConfiguration.java:196-237`):
+    // env.properties wins over the process env; unresolved air home
+    // stays the verbatim `{airHome}` token, player home falls back to
+    // the flexlib `libs/player` tree (port hermetic deviation).
+    let none = |_: &str| None;
+    let homes = mxmlc_cli::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &none);
+    assert_eq!(homes.air, "{airHome}");
+    assert_eq!(homes.playerglobal, "/sdk/frameworks/libs/player");
+    let env = |key: &str| match key {
+        "AIR_HOME" => Some("/env/air".to_string()),
+        "PLAYERGLOBAL_HOME" => Some("/env/player".to_string()),
+        _ => None,
+    };
+    let homes = mxmlc_cli::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &env);
+    assert_eq!(homes.air, "/env/air");
+    assert_eq!(homes.playerglobal, "/env/player");
+    let props = vec![
+        ("env.AIR_HOME".to_string(), "/file/air".to_string()),
+        ("env.PLAYERGLOBAL_HOME".to_string(), "/file/player".to_string()),
+    ];
+    let homes = mxmlc_cli::staging::env::resolve_runtime_homes("/sdk/frameworks", &props, &env);
+    assert_eq!(homes.air, "/file/air");
+    assert_eq!(homes.playerglobal, "/file/player");
+    // airconfig expansion composes: unresolved air stays verbatim.
+    let air_config = "<flex-config><compiler><external-library-path>\n\
+        <path-element>{airHome}/frameworks/libs/air/airglobal.swc</path-element>\n\
+        </external-library-path></compiler></flex-config>";
+    let entries =
+        mxmlc_cli::staging::swc_inputs::config_external_entries(&[air_config.to_string()], "/sdk/frameworks", "27.0");
+    let air_home = mxmlc_cli::staging::env::runtime_homes("/sdk/frameworks").air;
+    assert_eq!(
+        entries,
+        vec![format!("{air_home}/frameworks/libs/air/airglobal.swc")]
+    );
+}
+
+#[test]
 fn config_external_path_expands_playerglobal_tokens() {
     // `frameworks/flex-config.xml`: `{playerglobalHome}/{targetPlayerMajorVersion}.
     // {targetPlayerMinorVersion}/playerglobal.swc` for target 11.1.
@@ -46,9 +84,10 @@ fn config_external_path_expands_playerglobal_tokens() {
         "/sdk/frameworks",
         "11.1",
     );
+    let player_home = mxmlc_cli::staging::env::runtime_homes("/sdk/frameworks").playerglobal;
     assert_eq!(
         entries,
-        vec!["/sdk/frameworks/libs/player/11.1/playerglobal.swc".to_string()]
+        vec![format!("{player_home}/11.1/playerglobal.swc")]
     );
     let none = mxmlc_cli::staging::swc_inputs::config_external_entries(
         &["<flex-config/>".to_string()],

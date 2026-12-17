@@ -70,10 +70,14 @@ pub(crate) fn collect_library_inputs(
     config_texts: &[String],
     player: &str,
 ) -> (Vec<LibraryInput>, Vec<LibraryInput>) {
+    let homes = super::env::runtime_homes(flexlib);
     let mut library: Vec<LibraryInput> = Vec::new();
     let mut seen: Vec<String> = Vec::new();
     let mut push = |raw: &str, out: &mut Vec<LibraryInput>| {
-        let resolved = resolve_entry(raw, flexlib);
+        // Java `expandTokens` runs over CLI and config path lists alike
+        // (`{airHome}` / `{playerglobalHome}` / target-player tokens).
+        let expanded = super::config_entries::expand_runtime_player_tokens(raw, player, &homes);
+        let resolved = resolve_entry(&expanded, flexlib);
         let display = absolute_display(&resolved);
         if seen.contains(&display) {
             return;

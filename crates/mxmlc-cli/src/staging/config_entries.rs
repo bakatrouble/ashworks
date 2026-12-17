@@ -25,9 +25,29 @@ pub(crate) fn config_include_entries(config_texts: &[String], flexlib: &str) -> 
     out
 }
 
+/// Expand the runtime/player tokens of one path entry, in Java's
+/// `expandTokens` order (`CompilerConfiguration.java:130-141`):
+/// `{playerglobalHome}` / `{airHome}` from the resolved runtime homes
+/// (`env.properties` > env var; see [`super::env::runtime_homes`]),
+/// then `{targetPlayerMajorVersion}` / `{targetPlayerMinorVersion}`.
+/// `${flexlib}` expansion is left to the callers that already do it.
+#[must_use]
+pub(crate) fn expand_runtime_player_tokens(
+    entry: &str,
+    player: &str,
+    homes: &super::env::RuntimeHomes,
+) -> String {
+    let (major, minor) = player.split_once('.').unwrap_or((player, "0"));
+    entry
+        .replace("{playerglobalHome}", &homes.playerglobal)
+        .replace("{airHome}", &homes.air)
+        .replace("{targetPlayerMajorVersion}", major)
+        .replace("{targetPlayerMinorVersion}", minor)
+}
+
 /// Config `<compiler><external-library-path>` entries (hand-rolled scan,
-/// like `<externs>`). Expands `${flexlib}`, `{playerglobalHome}` (the
-/// flexlib `libs/player` tree) and the target player's
+/// like `<externs>`). Expands `${flexlib}`, the runtime homes
+/// (`{playerglobalHome}` / `{airHome}`) and the target player's
 /// `{targetPlayerMajorVersion}` / `{targetPlayerMinorVersion}`.
 #[must_use]
 pub fn config_external_entries(
@@ -35,8 +55,19 @@ pub fn config_external_entries(
     flexlib: &str,
     player: &str,
 ) -> Vec<String> {
-    let (major, minor) = player.split_once('.').unwrap_or((player, "0"));
-    let player_home = format!("{flexlib}/libs/player");
+    let homes = super::env::runtime_homes(flexlib);
+    config_external_entries_with_homes(config_texts, flexlib, player, &homes)
+}
+
+/// [`config_external_entries`] over pre-resolved runtime homes (the
+/// pure core the commit check and tests share).
+#[must_use]
+pub(crate) fn config_external_entries_with_homes(
+    config_texts: &[String],
+    flexlib: &str,
+    player: &str,
+    homes: &super::env::RuntimeHomes,
+) -> Vec<String> {
     let mut out = Vec::new();
     for text in config_texts {
         let stripped = super::config::strip_xml_comments(text);
@@ -49,11 +80,8 @@ pub fn config_external_entries(
             let body = &rest[body_start..body_start + end];
             for entry in super::config::tag_values(body, "path-element") {
                 out.push(
-                    entry
-                        .replace("${flexlib}", flexlib)
-                        .replace("{playerglobalHome}", &player_home)
-                        .replace("{targetPlayerMajorVersion}", major)
-                        .replace("{targetPlayerMinorVersion}", minor),
+                    expand_runtime_player_tokens(&entry, player, homes)
+                        .replace("${flexlib}", flexlib),
                 );
             }
             rest = &rest[body_start + end + "</external-library-path>".len()..];

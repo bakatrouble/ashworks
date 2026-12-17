@@ -119,3 +119,59 @@ pub fn stage_source_path_properties(source_path: &SourcePath) -> Vec<std::path::
     }
     out
 }
+
+// ---------------------------------------------------------------------------
+// Runtime homes for the `{playerglobalHome}` / `{airHome}` config tokens
+// (Java `CompilerConfiguration.expandRuntimeTokens:196-237`).
+// ---------------------------------------------------------------------------
+
+/// Resolved `PLAYERGLOBAL_HOME` / `AIR_HOME` roots for token expansion.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimeHomes {
+    /// `{playerglobalHome}` replacement.
+    pub playerglobal: String,
+    /// `{airHome}` replacement (the literal token when unresolved,
+    /// exactly like Java leaving it in place for the commit error).
+    pub air: String,
+}
+
+/// Pure resolution core: `env.properties` property (`env.X`) beats the
+/// environment variable `X`. Unresolved player home falls back to
+/// `{flexlib}/libs/player` (the port's documented hermetic deviation —
+/// Java leaves the token verbatim); unresolved air home stays the
+/// literal `{airHome}` token (Java parity: the shipped SDK has no
+/// `airglobal.swc` under flexlib until an AIR SDK is merged in).
+#[must_use]
+pub fn resolve_runtime_homes(
+    flexlib: &str,
+    file_props: &[(String, String)],
+    env: &dyn Fn(&str) -> Option<String>,
+) -> RuntimeHomes {
+    let from_file = |key: &str| {
+        file_props
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.clone())
+    };
+    let playerglobal = from_file("env.PLAYERGLOBAL_HOME")
+        .or_else(|| env("PLAYERGLOBAL_HOME"))
+        .unwrap_or_else(|| format!("{flexlib}/libs/player"));
+    let air = from_file("env.AIR_HOME")
+        .or_else(|| env("AIR_HOME"))
+        .unwrap_or_else(|| "{airHome}".to_string());
+    RuntimeHomes { playerglobal, air }
+}
+
+/// Resolve the runtime homes for a flexlib: properties from
+/// `<flexlib>/../env.properties` (the FLEX_HOME-level file Java reads
+/// from its classpath) when present, else environment variables only.
+#[must_use]
+pub fn runtime_homes(flexlib: &str) -> RuntimeHomes {
+    let props_path = std::path::Path::new(flexlib)
+        .parent()
+        .map(|parent| parent.join("env.properties"));
+    let file_props = props_path
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map_or_else(Vec::new, |text| parse_properties_file(&text));
+    resolve_runtime_homes(flexlib, &file_props, &|key| std::env::var(key).ok())
+}
