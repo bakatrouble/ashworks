@@ -11,10 +11,10 @@
 //! predicate (unreachable under the shipped default in
 //! both callers); `DottedChain.toPrintableString`
 //! degrades to the raw form; `AbcIndexing` ambiguity
-//! (`isPropertyAmbiguous`) stays `None` since the port
-//! `LocalData` has no `abcIndex`;
-//! `getLexicalPackagePropertyName` therefore always
-//! returns `None`; `toSource` deferred with
+//! (`isPropertyAmbiguous`) and
+//! `getLexicalPackagePropertyName` run when the caller
+//! sets `LocalData.abc_index` (Java `abcIndex`), else
+//! stay `None`; `toSource` deferred with
 //! `AVM2SourceGenerator`.
 
 use std::any::Any;

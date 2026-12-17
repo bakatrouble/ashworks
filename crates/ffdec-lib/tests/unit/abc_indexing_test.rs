@@ -436,3 +436,270 @@ fn index_multiname_to_type_shapes() {
         Some(TypeRef::Private(5))
     );
 }
+
+/// Lexical fixture: script slot `hello` in package
+/// `com.example`; multiname 2 references it through
+/// a generic (kind 8) namespace of the same name.
+fn lexical_fixture_abc() -> Rc<Abc> {
+    let pool = ConstantPool {
+        ints: vec![0],
+        uints: vec![0],
+        doubles: vec![0],
+        decimals: None,
+        strings: vec![b"".to_vec(), b"com.example".to_vec(), b"hello".to_vec()],
+        namespaces: vec![(0, 0), (22, 1), (8, 1)],
+        ns_sets: vec![vec![0]],
+        multinames: vec![
+            Multiname::QName { ns: 0, name: 0 },
+            Multiname::QName { ns: 1, name: 2 },
+            Multiname::QName { ns: 2, name: 2 },
+        ],
+    };
+    Rc::new(Abc {
+        minor: 16,
+        major: 46,
+        pool,
+        methods: vec![Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![Script {
+            init_method: 0,
+            traits: vec![trait_(1, 0, 1, 0)],
+        }],
+        bodies: vec![],
+    })
+}
+
+#[test]
+fn lexical_package_property_name_with_index() {
+    use ffdec_lib::flash::abc::avm2::model::avm2_item::format_property::get_lexical_package_property_name;
+    use ffdec_lib::graph::dotted_chain::DottedChain;
+    use ffdec_lib::graph::model::local_data::LocalData;
+
+    let abc = lexical_fixture_abc();
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let make = |with_index: bool| {
+        let mut local_data = LocalData::create(
+            vec![],
+            &abc,
+            std::collections::HashMap::new(),
+            vec![],
+            std::collections::HashSet::new(),
+            -1,
+            std::collections::HashSet::new(),
+            -1,
+            0,
+        );
+        if with_index {
+            local_data.abc_index = Some(Rc::new(index.clone()));
+        }
+        local_data
+    };
+    // Java null-abcIndex branch.
+    assert_eq!(get_lexical_package_property_name(2, &make(false)), None);
+    // Found, not fully qualified: the plain name.
+    assert_eq!(
+        get_lexical_package_property_name(2, &make(true)),
+        Some("hello".to_string())
+    );
+    // Fully qualified segment: the package chain.
+    let mut qualified = make(true);
+    qualified.fully_qualified_names = vec![DottedChain::parse_with_suffix(Some("hello"))];
+    assert_eq!(
+        get_lexical_package_property_name(2, &qualified),
+        Some("com.example.hello".to_string())
+    );
+}
+
+/// Hierarchy fixture: Object <- com.example.Base
+/// <- com.example.Sub, plus unindexed Other name.
+fn hierarchy_fixture_abc() -> Rc<Abc> {
+    let pool = ConstantPool {
+        ints: vec![0],
+        uints: vec![0],
+        doubles: vec![0],
+        decimals: None,
+        strings: vec![
+            b"".to_vec(),
+            b"com.example".to_vec(),
+            b"Object".to_vec(),
+            b"Base".to_vec(),
+            b"Sub".to_vec(),
+            b"Other".to_vec(),
+        ],
+        namespaces: vec![(0, 0), (22, 1), (22, 0)],
+        ns_sets: vec![vec![0]],
+        multinames: vec![
+            Multiname::QName { ns: 0, name: 0 },
+            Multiname::QName { ns: 2, name: 2 },
+            Multiname::QName { ns: 1, name: 3 },
+            Multiname::QName { ns: 1, name: 4 },
+            Multiname::QName { ns: 1, name: 5 },
+        ],
+    };
+    let instance = |name: u32, super_name: u32| Instance {
+        name,
+        super_name,
+        flags: 0,
+        protected_ns: 0,
+        has_protected_ns: false,
+        interfaces: vec![],
+        init_method: 0,
+        traits: vec![],
+    };
+    let class = || Class {
+        init_method: 0,
+        traits: vec![],
+    };
+    Rc::new(Abc {
+        minor: 16,
+        major: 46,
+        pool,
+        methods: vec![Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances: vec![instance(1, 0), instance(2, 1), instance(3, 2)],
+        classes: vec![class(), class(), class()],
+        scripts: vec![Script {
+            init_method: 0,
+            traits: vec![trait_(1, 4, 0, 0), trait_(2, 4, 0, 1), trait_(3, 4, 0, 2)],
+        }],
+        bodies: vec![],
+    })
+}
+
+#[test]
+fn coerce_downcast_display_with_index() {
+    use ffdec_lib::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
+    use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::type_item::TypeItem;
+
+    let abc = hierarchy_fixture_abc();
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let render = |item: &CoerceAvm2Item, with_index: bool| {
+        let mut local_data = LocalData::create(
+            vec![],
+            &abc,
+            std::collections::HashMap::new(),
+            vec![],
+            std::collections::HashSet::new(),
+            -1,
+            std::collections::HashSet::new(),
+            -1,
+            0,
+        );
+        if with_index {
+            local_data.abc_index = Some(Rc::new(index.clone()));
+        }
+        let mut writer = GraphTextWriter::new();
+        item.append_to(&mut writer, &local_data);
+        writer.as_str().to_string()
+    };
+    let value =
+        || Box::new(TypeItem::from_name(Some("com.example.Sub"))) as Box<dyn GraphTargetItem>;
+    let to_other = CoerceAvm2Item::new(
+        None,
+        None,
+        value(),
+        Box::new(TypeItem::from_name(Some("com.example.Other"))),
+    );
+    let to_base = CoerceAvm2Item::new(
+        None,
+        None,
+        value(),
+        Box::new(TypeItem::from_name(Some("com.example.Base"))),
+    );
+    // Downcast to an unrelated known type: displayed.
+    assert!(
+        render(&to_other, true).contains("Other("),
+        "{}",
+        render(&to_other, true)
+    );
+    // Without an index (Java null branch): not displayed.
+    assert!(!render(&to_other, false).contains("Other("));
+    // Upcast to the direct superclass: not displayed.
+    assert!(
+        !render(&to_base, true).contains("Base("),
+        "{}",
+        render(&to_base, true)
+    );
+}
+
+#[test]
+fn index_property_ambiguous_lookup() {
+    // Foo with two `bar` traits in different
+    // namespace kinds (public vs private).
+    let pool = ConstantPool {
+        ints: vec![0],
+        uints: vec![0],
+        doubles: vec![0],
+        decimals: None,
+        strings: vec![
+            b"".to_vec(),
+            b"com.example".to_vec(),
+            b"Foo".to_vec(),
+            b"bar".to_vec(),
+            b"Object".to_vec(),
+        ],
+        namespaces: vec![(0, 0), (22, 1), (22, 0), (5, 1)],
+        ns_sets: vec![vec![0]],
+        multinames: vec![
+            Multiname::QName { ns: 0, name: 0 },
+            Multiname::QName { ns: 1, name: 2 },
+            Multiname::QName { ns: 2, name: 4 },
+            Multiname::QName { ns: 2, name: 3 },
+            Multiname::QName { ns: 3, name: 3 },
+        ],
+    };
+    let abc = Rc::new(Abc {
+        minor: 16,
+        major: 46,
+        pool,
+        methods: vec![],
+        metadata: vec![],
+        instances: vec![Instance {
+            name: 1,
+            super_name: 2,
+            flags: 0,
+            protected_ns: 0,
+            has_protected_ns: false,
+            interfaces: vec![],
+            init_method: 0,
+            traits: vec![trait_(3, 0, 1, 0), trait_(4, 0, 2, 0)],
+        }],
+        classes: vec![Class {
+            init_method: 0,
+            traits: vec![],
+        }],
+        scripts: vec![Script {
+            init_method: 0,
+            traits: vec![trait_(1, 4, 0, 0)],
+        }],
+        bodies: vec![],
+    });
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    assert_eq!(
+        index.is_property_ambiguous(Some(0), "bar", "com.example.Foo", false, true),
+        Some(true)
+    );
+    assert_eq!(
+        index.is_property_ambiguous(Some(0), "baz", "com.example.Foo", false, true),
+        None
+    );
+}

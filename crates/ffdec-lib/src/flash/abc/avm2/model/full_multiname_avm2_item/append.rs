@@ -25,10 +25,10 @@ use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_strin
 
 impl FullMultinameAvm2Item {
     /// Appends the full multiname form (Java `appendTo`
-    /// overload). `parent_type` only feeds the Java
-    /// `AbcIndexing.isPropertyAmbiguous` check, which
-    /// stays `None` in the port (see module doc), so the
-    /// parameter is currently unused.
+    /// overload). `parent_type` feeds the Java
+    /// `AbcIndexing.isPropertyAmbiguous` check when it
+    /// is a `TypeItem` and the caller set
+    /// `LocalData.abc_index`.
     #[allow(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
@@ -39,7 +39,7 @@ impl FullMultinameAvm2Item {
         writer: &mut GraphTextWriter,
         local_data: &LocalData,
         after_dot: bool,
-        _parent_type: Option<&dyn GraphTargetItem>,
+        parent_type: Option<&dyn GraphTargetItem>,
         _is_static: bool,
     ) {
         let constants = local_data.constants_avm2.as_deref();
@@ -142,9 +142,31 @@ impl FullMultinameAvm2Item {
                     local_namespace = true;
                 }
             }
-            // Java: isAmbiguous via AbcIndexing when the
-            // parent type is a TypeItem; stays null here.
-            let is_ambiguous: Option<bool> = None;
+            // Java isAmbiguous via AbcIndexing when the
+            // parent type is a TypeItem
+            // (FullMultinameAVM2Item.java:259-264).
+            let is_ambiguous: Option<bool> = parent_type
+                .and_then(|parent| {
+                    parent
+                        .as_any()
+                        .downcast_ref::<crate::graph::type_item::TypeItem>()
+                })
+                .and_then(|parent_item| {
+                    let raw_name = constants.multiname_get_name(
+                        self.multiname_index,
+                        &local_data.used_deobfuscations,
+                        fully_qualified_names,
+                        true,
+                        true,
+                    );
+                    let parent_name = parent_item.full_type_name.to_string();
+                    let abc_index = local_data.abc_index.as_ref()?;
+                    let abc_pos = local_data
+                        .abc
+                        .as_ref()
+                        .and_then(|abc| abc_index.abc_pos_of(abc));
+                    abc_index.is_property_ambiguous(abc_pos, &raw_name, &parent_name, true, true)
+                });
             if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
                 if let Some(custom) = &custom_ns {
                     let ns_name = custom.get_last().to_string();

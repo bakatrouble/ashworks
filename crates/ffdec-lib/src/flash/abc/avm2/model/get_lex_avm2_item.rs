@@ -8,12 +8,14 @@
 //! constant-pool adapter. `fullPropertyName` is
 //! computed in the constructor (`getNameWithNamespace`)
 //! as in Java. Stand-ins (see `avm2_constant_pool`):
-//! `AbcIndexing` absent, so the lexical-package lookup
-//! always misses and property ambiguity stays `None`;
-//! src-data `localName` assignments are not ported
-//! (same as `LocalRegAVM2Item`); a missing
-//! `constantsAvm2` in `LocalData` (Java NPE) falls back
-//! to the raw full property name.
+//! the lexical-package lookup and property ambiguity
+//! run when the caller sets `LocalData.abc_index`
+//! (Java NPEs on a null index with a class set; the
+//! port stays `None`); src-data `localName`
+//! assignments are not ported (same as
+//! `LocalRegAVM2Item`); a missing `constantsAvm2` in
+//! `LocalData` (Java NPE) falls back to the raw full
+//! property name.
 
 use std::any::Any;
 use std::collections::HashSet;
@@ -171,17 +173,42 @@ impl GraphTargetItem for GetLexAvm2Item {
             }
         }
         if let Some(custom) = &custom_ns {
-            // Java also computes AbcIndexing ambiguity
-            // here; it stays null without AbcIndexing, so
-            // the qualified branch always taken below.
-            let _ = local_namespace;
-            let ns_name = custom.get_last().to_string();
-            writer.hilight_special_with_value(
-                &ns_name,
-                HighlightSpecialType::TypeName,
-                &custom.to_raw_string(),
-            );
-            writer.append("::");
+            // Java ambiguity via AbcIndexing
+            // (GetLexAVM2Item.java:125): the namespace
+            // prefix prints only for a local namespace
+            // or a null/true ambiguity.
+            let ambiguous: Option<bool> = if local_data.class_index > -1 {
+                local_data.abc_index.as_ref().and_then(|abc_index| {
+                    let abc = local_data.abc.as_ref()?;
+                    let instance = abc
+                        .instances
+                        .get(usize::try_from(local_data.class_index).ok()?)?;
+                    let full_class_name = constants.multiname_get_name_with_namespace(
+                        i32::try_from(instance.name).unwrap_or(0),
+                        &local_data.used_deobfuscations,
+                        false,
+                    );
+                    let abc_pos = abc_index.abc_pos_of(abc);
+                    abc_index.is_property_ambiguous(
+                        abc_pos,
+                        &local_name,
+                        &full_class_name.to_string(),
+                        true,
+                        true,
+                    )
+                })
+            } else {
+                None
+            };
+            if local_namespace || ambiguous.is_none() || ambiguous == Some(true) {
+                let ns_name = custom.get_last().to_string();
+                writer.hilight_special_with_value(
+                    &ns_name,
+                    HighlightSpecialType::TypeName,
+                    &custom.to_raw_string(),
+                );
+                writer.append("::");
+            }
         }
         writer.append(&local_name);
     }

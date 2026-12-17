@@ -2,15 +2,15 @@
 //! Port (core) of `com.jpexs.decompiler.graph.model.LocalData`.
 //!
 //! Java fields referencing not-yet-ported types (`SWF`,
-//! `AbcIndexing`, `ConstantPool`, `As2ClassMemberScope`,
+//! `ConstantPool`, `As2ClassMemberScope`,
 //! `ScriptExportMode`) are represented by the documented
 //! stand-ins below until their own port slices land; every
 //! field is named here so the mapping is complete.
 //! `create(...)` factory overloads land with those types.
-//! ABC-bound fields (`abc`, `constantsAvm2`, `callStack`)
-//! now hold real in-tree `abc` types via the adapter in
-//! `flash::abc::avm2::avm2_constant_pool`. See the file map
-//! (PARTIAL).
+//! ABC-bound fields (`abc`, `abcIndex`, `constantsAvm2`,
+//! `callStack`) hold real in-tree types via the adapter in
+//! `flash::abc::avm2::avm2_constant_pool` and the
+//! `AbcIndexing` port. See the file map (PARTIAL).
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -18,6 +18,7 @@ use std::rc::Rc;
 use abc::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Local data for printing/translation (Java `LocalData`).
@@ -44,6 +45,11 @@ pub struct LocalData {
     pub has_avm2_constants: bool,
     /// Wrapped ABC (Java `abc`, in-tree `abc::structured::Abc`).
     pub abc: Option<Rc<Abc>>,
+    /// ABC indexing (Java `abcIndex`); `None` = Java
+    /// `null` (callers that hold an index set the field
+    /// after `create`, whose upstream parameter the port
+    /// factory drops — see `create`).
+    pub abc_index: Option<Rc<AbcIndexing>>,
     /// AVM2 constant pool adapter (Java `constantsAvm2`).
     pub constants_avm2: Option<Rc<Avm2ConstantPool>>,
     /// Method body call stack (Java `callStack`).
@@ -76,6 +82,7 @@ impl LocalData {
             seen_methods: HashSet::new(),
             has_avm2_constants: false,
             abc: None,
+            abc_index: None,
             constants_avm2: None,
             call_stack: Vec::new(),
             as2_class_member_scope: None,
@@ -94,10 +101,11 @@ impl LocalData {
     /// seenMethods, exportMode, swfVersion,
     /// usedDeobfuscations, classIndex,
     /// scriptIndex)`). Documented drops: the
-    /// port `LocalData` has no `abcIndex`,
-    /// `exportMode`, or `swf` fields; the ABC
-    /// constant pool is wrapped in
-    /// `constants_avm2`.
+    /// `abcIndex` parameter is not taken here
+    /// (set the `abc_index` field on the result),
+    /// and there are no `exportMode` or `swf`
+    /// fields; the ABC constant pool is wrapped
+    /// in `constants_avm2`.
     #[must_use]
     #[allow(
         clippy::too_many_arguments,
@@ -124,6 +132,7 @@ impl LocalData {
             seen_methods,
             has_avm2_constants: true,
             abc: Some(abc.clone()),
+            abc_index: None,
             constants_avm2: Some(Rc::new(Avm2ConstantPool::new(abc.clone()))),
             call_stack,
             as2_class_member_scope: None,

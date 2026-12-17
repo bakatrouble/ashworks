@@ -14,8 +14,6 @@
 //! / `mustStayIntact1/2` in the `identity` submodule
 //! (splits of `AVM2Item.java`; Java `formatProperty`
 //! never uses its receiver). Still deferred:
-//! `getLexicalPackagePropertyName` body (needs
-//! `AbcIndexing`; always `None` until then),
 //! `mustStayIntact1` type check (needs
 //! `ExceptionAVM2Item`; `mustStayIntact2` resolved with
 //! the NextName/NextValue items),

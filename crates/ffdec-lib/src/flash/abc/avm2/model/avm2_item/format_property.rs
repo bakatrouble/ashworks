@@ -14,11 +14,12 @@
 //! config default, where its result is overridden /
 //! unreachable); highlight data and `allowWrapHere`
 //! line-length wrapping are dropped by the plain-core
-//! writer (see `GraphTextWriter`); `AbcIndexing` is
-//! absent from the port `LocalData`, so the lexical
-//! package property lookup always misses and
-//! `getShadowedTraitQualifier`'s class/script resolution
-//! runs over the in-tree ABC only; the Java side effect
+//! writer (see `GraphTextWriter`); the lexical
+//! package property lookup runs when the caller
+//! sets `LocalData.abc_index` (Java `abcIndex`)
+//! and `getShadowedTraitQualifier`'s class/script
+//! resolution runs over the in-tree ABC only; the
+//! Java side effect
 //! `fp.propertyName.property = false` is not applied
 //! (printing takes `&self`); `mustStayIntact1` returns
 //! false until `ExceptionAVM2Item` (clauses) ports.
@@ -52,16 +53,38 @@ pub(crate) fn is_valid_name_stand_in(_name: &str) -> bool {
 }
 
 /// Lexical package property name (Java
-/// `getLexicalPackagePropertyName`): the port
-/// `LocalData` has no `abcIndex` yet, so the Java
-/// `abcIndex == null` branch always applies and the
-/// result is `None` until the `AbcIndexing` port.
+/// `getLexicalPackagePropertyName`,
+/// AVM2Item.java:377-388): null without an
+/// `abcIndex`; otherwise the lexical package
+/// property from `AbcIndexing`, printable when
+/// the last segment is fully qualified
+/// (`DottedChain.toPrintableString` is deferred
+/// to the IdentifiersDeobfuscation slice — the
+/// raw form stands in, as elsewhere), else the
+/// plain multiname name.
 #[must_use]
 pub fn get_lexical_package_property_name(
-    _multiname_index: i32,
-    _local_data: &LocalData,
+    multiname_index: i32,
+    local_data: &LocalData,
 ) -> Option<String> {
-    None
+    let abc_index = local_data.abc_index.as_ref()?;
+    let abc = local_data.abc.as_ref()?;
+    let package_property =
+        abc_index.find_lexical_package_property(abc, local_data.script_index, multiname_index)?;
+    let last = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(
+        package_property.get_last(),
+    ));
+    if local_data.fully_qualified_names.contains(&last) {
+        return Some(package_property.to_raw_string());
+    }
+    let constants = local_data.constants_avm2.as_ref()?;
+    Some(constants.multiname_get_name(
+        multiname_index,
+        &local_data.used_deobfuscations,
+        &[],
+        false,
+        true,
+    ))
 }
 
 /// Shadowed-trait qualifier (Java
