@@ -45,7 +45,10 @@ pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
 
 pub mod class_trait;
 pub mod method_trait;
+pub mod script_pack;
 pub mod value_kind;
+
+pub use script_pack::{ScriptPack, script_packs};
 
 pub use class_trait::{
     TraitKindFilter, class_trait_to_string, traits_to_string, write_class_header,

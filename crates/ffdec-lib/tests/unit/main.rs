@@ -58,6 +58,7 @@ mod method_body_to_source_test;
 mod model_items;
 mod precontinues_test;
 mod process_test;
+mod script_pack_test;
 mod source_generator_test;
 mod structural_items;
 mod swf_bitmap_tags_test;

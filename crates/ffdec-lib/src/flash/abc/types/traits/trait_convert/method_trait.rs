@@ -169,6 +169,8 @@ fn write_method_body(
         "",
         fully_qualified_names,
         is_static,
+        0,
+        Some(Vec::new()),
         &mut seen_methods,
         &used_deobfuscations,
     );
