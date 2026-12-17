@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.types.CLIPEVENTFLAGS`
-//! (flag fields only; the `isClear`/event-name
-//! helpers land with `CLIPACTIONRECORD`).
+//! (flag fields + `isClear`; event-name helpers
+//! deferred with `CLIPACTIONRECORD` rendering).
 
 /// Clip event flags (Java `CLIPEVENTFLAGS`).
 #[allow(
@@ -56,4 +56,32 @@ pub struct ClipEventFlags {
     pub clip_event_drag_out: bool,
     /// Reserved2 UB[8] (Java `reserved2`).
     pub reserved2: i32,
+}
+
+impl ClipEventFlags {
+    /// Whether no event is flagged (Java `isClear`:
+    /// every `clipEvent*` field false, reserved fields
+    /// not consulted).
+    #[must_use]
+    pub fn is_clear(&self) -> bool {
+        !self.clip_event_key_up
+            && !self.clip_event_key_down
+            && !self.clip_event_mouse_up
+            && !self.clip_event_mouse_down
+            && !self.clip_event_mouse_move
+            && !self.clip_event_unload
+            && !self.clip_event_enter_frame
+            && !self.clip_event_load
+            && !self.clip_event_drag_over
+            && !self.clip_event_roll_out
+            && !self.clip_event_roll_over
+            && !self.clip_event_release_outside
+            && !self.clip_event_release
+            && !self.clip_event_press
+            && !self.clip_event_initialize
+            && !self.clip_event_data
+            && !self.clip_event_construct
+            && !self.clip_event_key_press
+            && !self.clip_event_drag_out
+    }
 }

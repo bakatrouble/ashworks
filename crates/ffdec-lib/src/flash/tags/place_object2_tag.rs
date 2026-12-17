@@ -218,7 +218,8 @@ impl PlaceObject2Tag {
 
     /// Reads the CLIPACTIONS header and captures
     /// the records payload raw (Java
-    /// `readCLIPACTIONS`; record parsing deferred).
+    /// `readCLIPACTIONS`; records parse on demand
+    /// via `ClipActions::records`, 6e-86).
     pub(crate) fn read_clip_actions(
         sis: &mut SwfInputStream<'_>,
         data: &ByteArrayRange,
