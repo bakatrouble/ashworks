@@ -2,19 +2,21 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.DefineBinaryDataTag`.
 //!
-//! Documented deferrals: embedded-SWF loading
-//! (`loadEmbeddedSwf`) and `SWF.
-//! saveNestedDefineBinaryData` need the inner-SWF
-//! back-reference graph (the port defers SWF
-//! back-refs and SWF-level modified flags
-//! globally); the packer machinery core
-//! (`unpack` / `pack` / `detectPacker`) ports.
+//! Documented deviations: the inner SWF's
+//! back-reference to this tag (Java
+//! `SWF.binaryData`) is not modeled — the level
+//! it was loaded from is tracked by
+//! `inner_swf_in_sub` instead, and SWF-level
+//! modified flags are approximated from tag
+//! states (see `swf::save`). Cloning a tag
+//! drops the inner-SWF handle.
 
 use std::rc::Rc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::packers::packer::{Packer, PackerKind, available_packers};
+use crate::flash::swf::Swf;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::types::has_character_id::HasCharacterId;
 
@@ -26,7 +28,7 @@ use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
 
 /// DefineBinaryData tag (Java `DefineBinaryDataTag`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DefineBinaryDataTag {
     /// Base tag state (Java `CharacterTag`/`Tag`).
     pub tag: Tag,
@@ -48,6 +50,35 @@ pub struct DefineBinaryDataTag {
     pub used_packer: Option<PackerKind>,
     /// Packer key (Java `packerKey`).
     pub packer_key: Option<String>,
+    /// Embedded SWF loaded from the payload
+    /// (Java `innerSwf`).
+    pub inner_swf: Option<Box<Swf>>,
+    /// Whether `inner_swf` was loaded from the
+    /// packed sub level (Java `SWF.binaryData`
+    /// points at the sub in that case; the port
+    /// tracks the level instead of the back-ref).
+    pub inner_swf_in_sub: bool,
+}
+
+impl Clone for DefineBinaryDataTag {
+    /// Clones the tag; the inner-SWF handle is
+    /// dropped (Java clones share the reference —
+    /// the port has no SWF back-ref graph).
+    fn clone(&self) -> Self {
+        Self {
+            tag: self.tag.clone(),
+            export_name: self.export_name.clone(),
+            class_names: self.class_names.clone(),
+            character_id: self.character_id,
+            reserved: self.reserved,
+            binary_data: self.binary_data.clone(),
+            sub: self.sub.clone(),
+            used_packer: self.used_packer,
+            packer_key: self.packer_key.clone(),
+            inner_swf: None,
+            inner_swf_in_sub: self.inner_swf_in_sub,
+        }
+    }
 }
 
 impl DefineBinaryDataTag {
@@ -70,6 +101,8 @@ impl DefineBinaryDataTag {
             sub: None,
             used_packer: None,
             packer_key: None,
+            inner_swf: None,
+            inner_swf_in_sub: false,
         }
     }
 
@@ -95,6 +128,8 @@ impl DefineBinaryDataTag {
             sub: None,
             used_packer: None,
             packer_key: None,
+            inner_swf: None,
+            inner_swf_in_sub: false,
         })
     }
 
@@ -138,12 +173,60 @@ impl DefineBinaryDataTag {
     }
 
     /// Modified state (Java `isModified`,
-    /// DefineBinaryDataTag.java:211-219; the
-    /// inner-SWF branch is deferred with the
-    /// back-ref graph).
+    /// DefineBinaryDataTag.java:211-219).
     #[must_use]
     pub fn is_modified(&self) -> bool {
-        self.tag.is_modified()
+        if self.tag.is_modified() {
+            return true;
+        }
+        match &self.inner_swf {
+            Some(inner) => crate::flash::swf::save::swf_is_modified(inner),
+            None => false,
+        }
+    }
+
+    /// Embedded SWF (Java `getInnerSwf`).
+    #[must_use]
+    pub fn get_inner_swf(&self) -> Option<&Swf> {
+        self.inner_swf.as_deref()
+    }
+
+    /// Sets the embedded SWF (Java
+    /// `setInnerSwf`).
+    pub fn set_inner_swf(&mut self, inner_swf: Option<Box<Swf>>) {
+        self.inner_swf = inner_swf;
+    }
+
+    /// Loads an SWF embedded in the payload
+    /// (Java `loadEmbeddedSwf`,
+    /// DefineBinaryDataTag.java:135-159): detects
+    /// and unpacks one packer level when a packer
+    /// applies, then parses the (possibly
+    /// unpacked) bytes; parse failure leaves no
+    /// inner SWF, as upstream. The per-SWF
+    /// charset configuration is UTF-8 in the port.
+    pub fn load_embedded_swf(&mut self) {
+        self.detect_packer();
+        let mut from_sub = false;
+        if let Some(packer) = self.used_packer
+            && self.unpack(packer, self.packer_key.clone())
+        {
+            from_sub = true;
+        }
+        let bytes = if from_sub {
+            self.sub
+                .as_deref()
+                .map(|sub| sub.get_data_bytes().get_range_data())
+        } else {
+            Some(self.binary_data.get_range_data())
+        };
+        let Some(bytes) = bytes else {
+            return;
+        };
+        if let Ok(swf) = Swf::from_bytes(&bytes) {
+            self.inner_swf = Some(Box::new(swf));
+            self.inner_swf_in_sub = from_sub;
+        }
     }
 
     /// Packer that produced the sub level (Java

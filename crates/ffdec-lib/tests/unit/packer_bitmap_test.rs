@@ -3,14 +3,58 @@
 //! (`flash/packers/*`, `PackedBinaryData.pack`)
 //! and BITMAPDATA writers.
 
+use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
 use ffdec_lib::flash::packers::packer::{Packer, PackerKind, available_packers};
+use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::swf_output_stream::SwfOutputStream;
 use ffdec_lib::flash::tags::base::packed_binary_data::PackedBinaryData;
 use ffdec_lib::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 use ffdec_lib::flash::tags::define_bits_lossless_tag::DefineBitsLosslessTag;
+use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use ffdec_lib::flash::types::alpha_bitmap_data::AlphaBitmapData;
 use ffdec_lib::flash::types::bitmap_data::BitmapData;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
+
+fn range(data: Vec<u8>) -> ByteArrayRange {
+    ByteArrayRange::new(std::rc::Rc::from(data))
+}
+
+/// Minimal parseable FWS image (one frame).
+fn minimal_inner_bytes() -> Vec<u8> {
+    fn tag_header(id: u16, len: usize) -> Vec<u8> {
+        let code = (id << 6) | u16::try_from(len).unwrap_or(0);
+        code.to_le_bytes().to_vec()
+    }
+    let mut body: Vec<u8> = Vec::new();
+    body.extend(tag_header(9, 3));
+    body.extend([0xff, 0x00, 0x00]);
+    body.extend(tag_header(1, 0));
+    body.extend(tag_header(0, 0));
+    let mut out: Vec<u8> = Vec::new();
+    out.extend(b"FWS");
+    out.push(10);
+    let total = 8 + 2 + 2 + 2 + body.len();
+    out.extend(u32::try_from(total).unwrap_or(0).to_le_bytes());
+    out.extend([0x08, 0x00]);
+    out.extend(0x1800_u16.to_le_bytes());
+    out.extend(1_u16.to_le_bytes());
+    out.extend(body);
+    out
+}
+
+#[allow(clippy::expect_used, reason = "test helper builds in-memory SWF bytes")]
+fn outer_with(tag: DefineBinaryDataTag) -> Swf {
+    let mut outer = Swf::from_bytes(&minimal_inner_bytes()).expect("outer parses");
+    outer.tags.push(ResolvedTag::DefineBinaryData(tag));
+    outer
+}
+
+fn last_binary_data(outer: &Swf) -> &DefineBinaryDataTag {
+    match outer.tags.last() {
+        Some(ResolvedTag::DefineBinaryData(tag)) => tag,
+        other => panic!("expected trailing DefineBinaryData, got {other:?}"),
+    }
+}
 
 #[test]
 fn packer_registry_identity() {
@@ -215,4 +259,74 @@ fn bitmap_data_writers_exact_bytes() {
     sos.write_alpha_bitmap_data(&alpha, 0, 1, 1)
         .expect("write alpha");
     assert_eq!(sos.finish(), vec![0xa1, 0xb2, 0xc3, 0xd4]);
+}
+
+#[test]
+fn load_embedded_swf_garbage_leaves_no_inner() {
+    let mut tag = DefineBinaryDataTag::new();
+    tag.set_data_bytes(range(vec![0xaau8; 32]));
+    tag.load_embedded_swf();
+    assert!(tag.get_inner_swf().is_none());
+}
+
+#[test]
+fn save_nested_define_binary_data_packed_round_trip() {
+    // Embedded SWF packed with MochiCrypt16: load,
+    // modify the inner SWF, save nested, and the
+    // outer payload decrypts to a parseable SWF.
+    let inner_bytes = minimal_inner_bytes();
+    let encrypted = PackerKind::MochiCrypt16Bit
+        .encrypt(&inner_bytes, None)
+        .expect("encrypt inner");
+    let mut tag = DefineBinaryDataTag::new();
+    tag.set_character_id(9);
+    tag.set_data_bytes(range(encrypted));
+    tag.used_packer = Some(PackerKind::MochiCrypt16Bit);
+    tag.load_embedded_swf();
+    assert!(tag.get_inner_swf().is_some(), "inner SWF loaded");
+    assert!(tag.inner_swf_in_sub, "loaded from the packed sub level");
+    if let Some(inner) = tag.inner_swf.as_deref_mut() {
+        inner.tags[0].tag_mut().set_modified(true);
+    }
+    assert!(tag.is_modified(), "inner modification marks the tag");
+
+    let mut outer = outer_with(tag);
+    outer.save_nested_define_binary_data();
+    let dbd = last_binary_data(&outer);
+    assert!(dbd.tag.is_modified(), "outer tag marked modified");
+    let inner = dbd.get_inner_swf().expect("inner retained");
+    assert!(
+        inner.tags.iter().all(|tag| !tag.tag().is_modified()),
+        "inner modified state cleared"
+    );
+    let decrypted = PackerKind::MochiCrypt16Bit
+        .decrypt(&dbd.binary_data.get_range_data(), None)
+        .expect("outer payload decrypts");
+    Swf::from_bytes(&decrypted).expect("saved inner parses as SWF");
+}
+
+#[test]
+fn save_nested_define_binary_data_plain_round_trip() {
+    // Unpacked embedded SWF: saved bytes land in
+    // the tag payload directly.
+    let mut tag = DefineBinaryDataTag::new();
+    tag.set_data_bytes(range(minimal_inner_bytes()));
+    tag.load_embedded_swf();
+    assert!(tag.get_inner_swf().is_some(), "inner SWF loaded");
+    assert!(!tag.inner_swf_in_sub);
+    if let Some(inner) = tag.inner_swf.as_deref_mut() {
+        inner.tags[0].tag_mut().set_modified(true);
+    }
+
+    let mut outer = outer_with(tag);
+    outer.save_nested_define_binary_data();
+    let dbd = last_binary_data(&outer);
+    Swf::from_bytes(&dbd.binary_data.get_range_data()).expect("saved payload parses as SWF");
+    assert!(
+        dbd.get_inner_swf()
+            .expect("inner retained")
+            .tags
+            .iter()
+            .all(|tag| !tag.tag().is_modified())
+    );
 }

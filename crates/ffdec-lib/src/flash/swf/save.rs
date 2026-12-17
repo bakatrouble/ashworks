@@ -24,10 +24,12 @@
 //!   assignment walks top-level tags like Java.
 
 use std::io::Write as _;
+use std::rc::Rc;
 
 use sha2::{Digest, Sha256};
 
 use crate::flash::app_resources;
+use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_compression::SwfCompression;
 use crate::flash::swf_output_stream::{SwfOutputException, SwfOutputResult, SwfOutputStream};
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -112,6 +114,79 @@ impl Swf {
             })
         } else {
             Ok(compressed)
+        }
+    }
+
+    /// Saves nested DefineBinaryData contents
+    /// (Java `saveNestedDefineBinaryData`,
+    /// SWF.java:1901-1925): modified embedded
+    /// SWFs are saved back into their binary-data
+    /// level and re-packed. Documented
+    /// deviations: SWF-level modified flags are
+    /// approximated from tag states (see
+    /// `swf_is_modified`); `clearModified` does
+    /// not snapshot originals (`createOriginalData`
+    /// is not ported); save failures skip the
+    /// level write-back like the Java catch.
+    pub fn save_nested_define_binary_data(&mut self) {
+        for slot in &mut self.tags {
+            let ResolvedTag::DefineBinaryData(dbd) = slot else {
+                continue;
+            };
+            let in_sub = dbd.inner_swf_in_sub;
+            let mut entered = false;
+            let mut saved: Option<Vec<u8>> = None;
+            if let Some(inner) = dbd.inner_swf.as_deref_mut()
+                && swf_is_modified(inner)
+            {
+                entered = true;
+                inner.save_nested_define_binary_data();
+                if let Ok(bytes) = inner.save_to() {
+                    saved = Some(bytes);
+                }
+            }
+            if entered {
+                if let Some(bytes) = saved {
+                    let range = ByteArrayRange::new(Rc::from(bytes));
+                    if in_sub {
+                        if let Some(sub) = dbd.sub.as_deref_mut() {
+                            sub.set_data_bytes(range);
+                            sub.set_modified(true);
+                        }
+                    } else {
+                        dbd.set_data_bytes(range);
+                    }
+                    dbd.pack();
+                    if let Some(inner) = dbd.inner_swf.as_deref_mut() {
+                        clear_swf_modified(inner);
+                    }
+                }
+                dbd.set_modified(true);
+            }
+        }
+    }
+}
+
+/// SWF modified probe (Java `SWF.isModified`,
+/// SWF.java:2049-2064, tag branch only: the
+/// `isModified` / `headerModified` SWF flags are
+/// not modeled in the port).
+#[must_use]
+pub fn swf_is_modified(swf: &Swf) -> bool {
+    swf.tags
+        .iter()
+        .any(|tag| tag.tag().is_modified() && !tag.tag().is_read_only())
+}
+
+/// Clears SWF modified state (Java
+/// `clearModified`, SWF.java:2080-2095, tag
+/// branch: original-data snapshots via
+/// `createOriginalData` are not ported).
+pub fn clear_swf_modified(swf: &mut Swf) {
+    for tag in &mut swf.tags {
+        let base = tag.tag_mut();
+        if base.is_modified() {
+            base.set_modified(false);
         }
     }
 }
