@@ -75,6 +75,13 @@ pub struct PersistentCache {
     pub(crate) stats: CacheStats,
     /// Per-compile parse-gate state by source name (slice 4).
     pub(crate) parse_pending: HashMap<String, ParsePending>,
+    /// Preprocess-peek keys by source name (FLEX-4 residuals):
+    /// the parse key computed with preprocess-entry symbols.
+    /// When it differs from the parse1-entry key (an earlier
+    /// unit seeded symbols during `parse1`), `finish_parse2`
+    /// stores an alias copy under it so the next warm compile's
+    /// peek finds the entry and skips `preprocess`.
+    pub(crate) parse_peek_keys: HashMap<String, u64>,
     pub(crate) analyze_pending: HashMap<String, AnalyzePending>,
     /// Per-compile census-origin hashes (slice 8): read once each.
     pub(crate) origin_hashes: std::sync::Mutex<HashMap<String, Option<u64>>>,
@@ -152,6 +159,7 @@ impl PersistentCache {
             index_dirty: HashSet::new(),
             stats: CacheStats::default(),
             parse_pending: HashMap::new(),
+            parse_peek_keys: HashMap::new(),
             analyze_pending: HashMap::new(),
             origin_hashes: std::sync::Mutex::new(HashMap::new()),
             symbols_memo: None,

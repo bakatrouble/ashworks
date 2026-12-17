@@ -36,6 +36,7 @@ mod cache_mxml_parse;
 mod cache_mxml_probes;
 mod cache_ops;
 mod cache_parse;
+mod cache_peek;
 mod cache_store;
 mod cache_ticket_memo;
 mod catalog_defs;

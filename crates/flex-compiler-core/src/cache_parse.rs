@@ -195,7 +195,11 @@ impl PersistentCache {
     /// adapters (text/bytes load + parse, no symbol reads) would
     /// succeed, so the stage may be skipped. The `parse1` gate
     /// recomputes with parse1-entry symbols and restores (or
-    /// misses live) independently.
+    /// misses live) independently. The peek key is recorded so
+    /// `finish_parse2` can store an alias copy under it when an
+    /// earlier unit's `parse1` seeding moved the parse1-entry
+    /// key away from it (FLEX-4 residuals; without the alias the
+    /// peek misses on every warm compile for seeded units).
     pub(crate) fn has_parsed_entry(
         &mut self,
         source: &Source,
@@ -206,6 +210,7 @@ impl PersistentCache {
         let Some((key, content_hash)) = self.parse_key(source, symbols, slot, compiler_name) else {
             return false;
         };
+        self.parse_peek_keys.insert(source.name.clone(), key);
         std::fs::read(self.parsed_entry_path(key))
             .ok()
             .and_then(|bytes| ParsedPayload::decode(&bytes))
@@ -279,7 +284,14 @@ impl PersistentCache {
 
     /// Persist a live-parsed unit's entry after successful
     /// `parse2` (context captured now), and drop its pending slot.
+    /// When the preprocess-peek key recorded at `preprocess`
+    /// differs from the parse1-entry key, an alias copy of the
+    /// same payload is also stored under the peek key (header
+    /// key rewritten; alias writes are not counted in
+    /// `parse_stores`, which counts logical units stored, but
+    /// they are physical files `dir_size` accounts).
     pub(crate) fn finish_parse2(&mut self, source_name: &str, unit: &CompilationUnit) {
+        let peek_key = self.parse_peek_keys.remove(source_name);
         let Some(mut pending) = self.parse_pending.remove(source_name) else {
             return;
         };
@@ -293,6 +305,12 @@ impl PersistentCache {
         let bytes = payload.encode(pending.key, pending.content_hash);
         if write_atomic(&self.parsed_entry_path(pending.key), &bytes) {
             self.stats.parse_stores += 1;
+        }
+        if let Some(peek_key) = peek_key
+            && peek_key != pending.key
+        {
+            let alias = payload.encode(peek_key, pending.content_hash);
+            let _ = write_atomic(&self.parsed_entry_path(peek_key), &alias);
         }
     }
 
