@@ -6,6 +6,7 @@ pub mod avm2_final_process_local_data;
 pub mod avm2_runtime;
 pub mod avm2_runtime_info;
 pub mod graph;
+pub mod instructions;
 pub mod local_data_area;
 pub mod number_context;
 pub mod parser;

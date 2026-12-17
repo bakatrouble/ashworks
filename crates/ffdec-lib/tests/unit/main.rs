@@ -4,6 +4,7 @@
 //! test class where ported.
 
 mod avm2_foundations_test;
+mod avm2_instructions_test;
 mod conditional_tails_test;
 mod final_process_test;
 mod foundations;
