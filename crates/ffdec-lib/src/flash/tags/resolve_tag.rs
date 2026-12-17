@@ -17,19 +17,28 @@
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 
+use super::debug_id_tag::DebugIdTag;
 use super::define_binary_data_tag::DefineBinaryDataTag;
+use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
+use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
+use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
 use super::do_abc2_tag::DoAbc2Tag;
 use super::enable_debugger_tag::EnableDebuggerTag;
+use super::enable_telemetry_tag::EnableTelemetryTag;
 use super::end_tag::EndTag;
+use super::export_assets_tag::ExportAssetsTag;
 use super::file_attributes_tag::FileAttributesTag;
 use super::font_ref_tag::FontRefTag;
 use super::frame_label_tag::FrameLabelTag;
 use super::free_all_tag::FreeAllTag;
 use super::free_character_tag::FreeCharacterTag;
 use super::gen_command_tag::GenCommandTag;
+use super::import_assets_tag::ImportAssetsTag;
+use super::import_assets2_tag::ImportAssets2Tag;
 use super::jpeg_tables_tag::JpegTablesTag;
+use super::metadata_tag::MetadataTag;
 use super::name_character_tag::NameCharacterTag;
 use super::paths_are_post_script_tag::PathsArePostScriptTag;
 use super::protect_tag::ProtectTag;
@@ -37,128 +46,16 @@ use super::remove_object_tag::RemoveObjectTag;
 use super::remove_object2_tag::RemoveObject2Tag;
 use super::script_limits_tag::ScriptLimitsTag;
 use super::set_background_color_tag::SetBackgroundColorTag;
+use super::set_tab_index_tag::SetTabIndexTag;
 use super::show_frame_tag::ShowFrameTag;
+use super::symbol_class_tag::SymbolClassTag;
 use super::sync_frame_tag::SyncFrameTag;
 use super::tag::Tag;
 use super::tag_stub::TagStub;
 use super::unknown_tag::UnknownTag;
+use super::video_frame_tag::VideoFrameTag;
 
-/// Resolved tag (Java `resolveTag` return).
-#[derive(Debug, Clone)]
-pub enum ResolvedTag {
-    /// End tag (id 0).
-    End(EndTag),
-    /// ShowFrame tag (id 1).
-    ShowFrame(ShowFrameTag),
-    /// FreeCharacter tag (id 3).
-    FreeCharacter(FreeCharacterTag),
-    /// RemoveObject tag (id 5).
-    RemoveObject(RemoveObjectTag),
-    /// JPEGTables tag (id 8).
-    JpegTables(JpegTablesTag),
-    /// SetBackgroundColor tag (id 9).
-    SetBackgroundColor(SetBackgroundColorTag),
-    /// Protect tag (id 24).
-    Protect(ProtectTag),
-    /// PathsArePostScript tag (id 25).
-    PathsArePostScript(PathsArePostScriptTag),
-    /// RemoveObject2 tag (id 28).
-    RemoveObject2(RemoveObject2Tag),
-    /// SyncFrame tag (id 29).
-    SyncFrame(SyncFrameTag),
-    /// FreeAll tag (id 31).
-    FreeAll(FreeAllTag),
-    /// NameCharacter tag (id 40).
-    NameCharacter(NameCharacterTag),
-    /// FrameLabel tag (id 43).
-    FrameLabel(FrameLabelTag),
-    /// GenCommand tag (id 49).
-    GenCommand(GenCommandTag),
-    /// FontRef tag (id 52).
-    FontRef(FontRefTag),
-    /// EnableDebugger tag (id 58).
-    EnableDebugger(EnableDebuggerTag),
-    /// ScriptLimits tag (id 65).
-    ScriptLimits(ScriptLimitsTag),
-    /// FileAttributes tag (id 69).
-    FileAttributes(FileAttributesTag),
-    /// DoABC tag (id 72).
-    DoAbc(DoAbcTag),
-    /// DefineScalingGrid tag (id 78).
-    DefineScalingGrid(DefineScalingGridTag),
-    /// DoABC2 tag (id 82).
-    DoAbc2(DoAbc2Tag),
-    /// DefineBinaryData tag (id 87).
-    DefineBinaryData(DefineBinaryDataTag),
-    /// Constructor failed; stub preserved (Java
-    /// `TagStub("Error")` fallback).
-    Error(TagStub),
-    /// Fallback for unported ids.
-    Unknown(UnknownTag),
-}
-
-impl ResolvedTag {
-    /// Base tag state.
-    #[must_use]
-    pub fn tag(&self) -> &Tag {
-        match self {
-            Self::End(tag) => &tag.tag,
-            Self::ShowFrame(tag) => &tag.tag,
-            Self::FreeCharacter(tag) => &tag.tag,
-            Self::RemoveObject(tag) => &tag.tag,
-            Self::JpegTables(tag) => &tag.tag,
-            Self::SetBackgroundColor(tag) => &tag.tag,
-            Self::Protect(tag) => &tag.tag,
-            Self::PathsArePostScript(tag) => &tag.tag,
-            Self::RemoveObject2(tag) => &tag.tag,
-            Self::SyncFrame(tag) => &tag.tag,
-            Self::FreeAll(tag) => &tag.tag,
-            Self::NameCharacter(tag) => &tag.tag,
-            Self::FrameLabel(tag) => &tag.tag,
-            Self::GenCommand(tag) => &tag.tag,
-            Self::FontRef(tag) => &tag.tag,
-            Self::EnableDebugger(tag) => &tag.tag,
-            Self::ScriptLimits(tag) => &tag.tag,
-            Self::FileAttributes(tag) => &tag.tag,
-            Self::DoAbc(tag) => &tag.tag,
-            Self::DefineScalingGrid(tag) => &tag.tag,
-            Self::DoAbc2(tag) => &tag.tag,
-            Self::DefineBinaryData(tag) => &tag.tag,
-            Self::Error(stub) => &stub.tag,
-            Self::Unknown(tag) => &tag.tag,
-        }
-    }
-
-    /// Mutable base tag state.
-    pub fn tag_mut(&mut self) -> &mut Tag {
-        match self {
-            Self::End(tag) => &mut tag.tag,
-            Self::ShowFrame(tag) => &mut tag.tag,
-            Self::FreeCharacter(tag) => &mut tag.tag,
-            Self::RemoveObject(tag) => &mut tag.tag,
-            Self::JpegTables(tag) => &mut tag.tag,
-            Self::SetBackgroundColor(tag) => &mut tag.tag,
-            Self::Protect(tag) => &mut tag.tag,
-            Self::PathsArePostScript(tag) => &mut tag.tag,
-            Self::RemoveObject2(tag) => &mut tag.tag,
-            Self::SyncFrame(tag) => &mut tag.tag,
-            Self::FreeAll(tag) => &mut tag.tag,
-            Self::NameCharacter(tag) => &mut tag.tag,
-            Self::FrameLabel(tag) => &mut tag.tag,
-            Self::GenCommand(tag) => &mut tag.tag,
-            Self::FontRef(tag) => &mut tag.tag,
-            Self::EnableDebugger(tag) => &mut tag.tag,
-            Self::ScriptLimits(tag) => &mut tag.tag,
-            Self::FileAttributes(tag) => &mut tag.tag,
-            Self::DoAbc(tag) => &mut tag.tag,
-            Self::DefineScalingGrid(tag) => &mut tag.tag,
-            Self::DoAbc2(tag) => &mut tag.tag,
-            Self::DefineBinaryData(tag) => &mut tag.tag,
-            Self::Error(stub) => &mut stub.tag,
-            Self::Unknown(tag) => &mut tag.tag,
-        }
-    }
-}
+pub use super::resolved_tag::ResolvedTag;
 
 /// Original range of the stub (empty fallback for
 /// manually built stubs without one).
@@ -389,6 +286,78 @@ pub fn resolve_tag(stub: &TagStub) -> ResolvedTag {
             data,
             |sis, data| Ok(DefineBinaryDataTag::from_data(sis, data)?),
             ResolvedTag::DefineBinaryData,
+        ),
+        DefineVideoTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineVideoTag::from_data(sis, data)?),
+            ResolvedTag::DefineVideo,
+        ),
+        ExportAssetsTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(ExportAssetsTag::from_data(sis, data)?),
+            ResolvedTag::ExportAssets,
+        ),
+        ImportAssetsTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(ImportAssetsTag::from_data(sis, data)?),
+            ResolvedTag::ImportAssets,
+        ),
+        VideoFrameTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(VideoFrameTag::from_data(sis, data)?),
+            ResolvedTag::VideoFrame,
+        ),
+        DebugIdTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DebugIdTag::from_data(sis, data)?),
+            ResolvedTag::DebugId,
+        ),
+        SetTabIndexTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(SetTabIndexTag::from_data(sis, data)?),
+            ResolvedTag::SetTabIndex,
+        ),
+        ImportAssets2Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(ImportAssets2Tag::from_data(sis, data)?),
+            ResolvedTag::ImportAssets2,
+        ),
+        SymbolClassTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(SymbolClassTag::from_data(sis, data)?),
+            ResolvedTag::SymbolClass,
+        ),
+        MetadataTag::ID => {
+            let mut stream = payload_stream(stub);
+            let mut resolved = ResolvedTag::Metadata(MetadataTag::from_data(&mut stream, data));
+            finish_remaining(stub, resolved.tag_mut(), &stream);
+            resolved
+        }
+        DefineSceneAndFrameLabelDataTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineSceneAndFrameLabelDataTag::from_data(sis, data)?),
+            ResolvedTag::DefineSceneAndFrameLabelData,
+        ),
+        DefineFontNameTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineFontNameTag::from_data(sis, data)?),
+            ResolvedTag::DefineFontName,
+        ),
+        EnableTelemetryTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(EnableTelemetryTag::from_data(sis, data)?),
+            ResolvedTag::EnableTelemetry,
         ),
         _ => ResolvedTag::Unknown(UnknownTag::from_stub(stub)),
     }
