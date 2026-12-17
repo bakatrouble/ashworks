@@ -27,8 +27,8 @@ fn watcher_array_chain_emitter_parses() {
 fn bundle_info_emitter_parses() {
     let info = emit_resource_bundle_info(&["en_US".into()], &["core".into(), "styles".into()]);
     assert!(parses(&info), "{info}");
-    assert!(info.contains("[ \"en_US\" ]"));
-    assert!(info.contains("[ \"core\", \"styles\" ]"));
+    assert!(info.contains("[\"en_US\"]"));
+    assert!(info.contains("[\"core\", \"styles\"]"));
 }
 
 #[test]

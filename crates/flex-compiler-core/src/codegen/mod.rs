@@ -76,6 +76,7 @@
 mod bundles;
 mod config;
 mod flex_init;
+mod genco_render;
 mod loader;
 mod names;
 mod scrape;

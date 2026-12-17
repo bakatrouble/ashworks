@@ -24,11 +24,8 @@ fn bundle_info_lists_locales_and_sorted_names() {
         "{info}"
     );
     assert!(info.contains("[ExcludeClass]"), "{info}");
-    assert!(info.contains("return [ \"en_US\", \"ja_JP\" ];"), "{info}");
-    assert!(
-        info.contains("return [ \"MyBundle\", \"core\" ];"),
-        "{info}"
-    );
+    assert!(info.contains("return [\"en_US\", \"ja_JP\"];"), "{info}");
+    assert!(info.contains("return [\"MyBundle\", \"core\"];"), "{info}");
 }
 
 #[test]
