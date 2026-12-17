@@ -91,6 +91,7 @@ mod swf_font_info_tag_test;
 mod swf_gfx_tags_test;
 mod swf_input_stream_test;
 mod swf_morph_shape_test;
+mod swf_output_stream_test;
 mod swf_password_tags_test;
 mod swf_place_object2_test;
 mod swf_place_object3_test;

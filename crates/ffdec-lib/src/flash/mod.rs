@@ -21,9 +21,11 @@ pub mod swf_compression;
 pub mod swf_header;
 pub mod swf_input_stream;
 pub mod swf_open_exception;
+pub mod swf_output_stream;
 pub mod tags;
 pub mod timeline;
 pub mod types;
+pub mod value_too_large_exception;
 pub mod xfl;
 
 use std::collections::HashSet;
