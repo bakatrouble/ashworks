@@ -23,14 +23,16 @@
 //! - `IdentifiersDeobfuscation` script-replacement
 //!   footer is omitted (the `used_deobfuscations`
 //!   set is still threaded into `LocalData`).
-//! - AS3 frame-script recovery lands in a
-//!   follow-up slice of this seam (see port map).
-//!   Button/clip-action `on(...)` wrappers render
+//! - Button/clip-action `on(...)` wrappers render
 //!   through the same writer (Java
 //!   `getActionSourcePrefix`/`Suffix`).
+//! - AS3 frame-script recovery lives in
+//!   `super::script_as3` (`frame_scripts_from_pack`),
+//!   porting Java `getFrameScriptsFromPack` onto the
+//!   landed ScriptPack/MethodBody conversion machinery.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::flash::action::action_graph::translate::TranslateViaGraphParams;
@@ -229,17 +231,6 @@ pub fn clip_actionscript(clip_actions: &ClipActions, version: i32) -> Option<Str
         }
     }
     if out.is_empty() { None } else { Some(out) }
-}
-
-/// AS3 frame scripts by absolute frame index
-/// (Java `getFrameScriptsFromPack`,
-/// `XFLConverter.java:4077-4202`). AS3 recovery
-/// lands in a follow-up slice of this seam; the
-/// empty map keeps the AS1/2-only behavior until
-/// then (documented in the port map).
-#[must_use]
-pub fn frame_scripts_from_pack(_character_id: i32, _is_document: bool) -> BTreeMap<i32, String> {
-    BTreeMap::new()
 }
 
 /// Sprite `#initclip` script text (Java

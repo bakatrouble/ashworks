@@ -341,15 +341,16 @@ fn convert_script_layer(
             per_frame.entry(offset).or_default().push_str(&script);
         }
     }
-    for (frame_index, script) in
-        crate::flash::xfl::converter::script::frame_scripts_from_pack(sprite_id, is_main)
-    {
-        if let Ok(offset) = usize::try_from(frame_index)
-            && (scene_start..=scene_end).contains(&offset)
-        {
-            per_frame.entry(offset).or_default().push_str(&script);
-        }
-    }
+    // AS3 frame scripts (Java getFrameScriptsFromPack
+    // merged in tag order at XFLConverter.java:4228-4231).
+    super::super::script_as3::merge_as3_frame_scripts(
+        converter,
+        sprite_id,
+        is_main,
+        (scene_start, scene_end),
+        version,
+        &mut per_frame,
+    );
     if per_frame.is_empty() {
         return None;
     }

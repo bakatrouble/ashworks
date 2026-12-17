@@ -110,6 +110,10 @@ pub struct Converter<'a> {
     pub as2_components: crate::flash::xfl::as2_component_converter::As2State,
     /// Whether the SWF is AS3 (FileAttributes flag).
     pub is_as3: bool,
+    /// Cached ABC index for AS3 frame-script
+    /// recovery (built lazily on first use).
+    pub abc_indexing:
+        Option<std::rc::Rc<crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing>>,
     /// Component-instance uniqueID counter (Java convertInstances).
     pub component_instance_counter: u32,
     /// Placed character ids (Java
@@ -173,6 +177,7 @@ impl<'a> Converter<'a> {
             components: crate::flash::xfl::component_converter::ComponentState::default(),
             as2_components: crate::flash::xfl::as2_component_converter::As2State::default(),
             is_as3: use_as3,
+            abc_indexing: None,
             component_instance_counter: 0,
             placed_characters: HashSet::new(),
             outline_seed: (0x7B ^ JAVA_RANDOM_MULTIPLIER) & ((1u64 << 48) - 1),
