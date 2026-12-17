@@ -19,6 +19,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+pub mod asm_source;
 pub mod debug_file_line;
 pub mod declarations;
 pub mod decode;
@@ -27,6 +28,7 @@ pub mod inject_begin_declarations;
 pub mod inject_declaration_handlers;
 pub mod inject_declarations;
 pub mod kill_segment;
+pub mod method_asm;
 pub mod new_function_name;
 pub mod stats;
 pub mod to_graph_items_declarations;
