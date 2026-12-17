@@ -3,6 +3,7 @@
 //! (script export support; see the file map in
 //! `docs/workflow/ffdec-lib-port.md`).
 
+pub mod amf;
 pub mod binary_data_exporter;
 pub mod exported_file;
 pub mod image_exporter;

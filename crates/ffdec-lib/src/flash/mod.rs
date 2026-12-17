@@ -7,6 +7,7 @@
 
 pub mod abc;
 pub mod action;
+pub mod amf;
 pub mod app_resources;
 pub mod base_local_data;
 pub mod ecma;

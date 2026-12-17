@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.flash.exporters.amf.amf3`
+//! (AMF3 exporter; see the file map in
+//! `docs/workflow/ffdec-lib-port.md`).
+
+pub mod amf3_exporter;
+pub mod render;
+pub mod render_containers;
+
+pub use amf3_exporter::{amf_map_to_string, amf_to_string, amf_to_string_with, populate_objects};
