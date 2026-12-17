@@ -59,6 +59,14 @@ impl ComponentModel for OpsModel {
                 ]);
                 info.properties
                     .insert("destination".into(), prop("String", &[]));
+                // The merged inherited `Object.length` static
+                // const every live class view carries: Java's
+                // const branch ignores it (`findEvents` Object
+                // length exception, `:921-945`).
+                let mut length = prop("int", &[]);
+                length.is_const = true;
+                length.is_static = true;
+                info.properties.insert("length".into(), length);
             }
             "mx.rpc.AbstractService" => {
                 info.class_bindable_events = vec![("operationsChange".to_string(), true)];
@@ -137,6 +145,59 @@ fn abstract_service_script_var_operation_chain() {
             ]
         )],
         "abstract service var chain: {got:?}"
+    );
+}
+
+#[test]
+fn operation_result_after_index_resolves_on_service_type() {
+    // After `[0]` the receiver type is still the service type
+    // (`getRef` fallback, `:1054-1099`), so the trailing segment
+    // is another operation watcher.
+    let got = chains(
+        "<s:Group xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\" \
+         xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+         <fx:Declarations><mx:RemoteObject id=\"svc\" destination=\"x\">\
+         <mx:method name=\"getFoo\"/></mx:RemoteObject></fx:Declarations>\
+         <s:Label text=\"{svc.getFoo.lastResult[0].length}\"/>\
+         </s:Group>",
+    )
+    .expect("chains eligible");
+    assert_eq!(
+        got,
+        vec![(
+            0,
+            vec![
+                "svc@propertyChange:0".to_string(),
+                "getFoo@operationsChange:1".to_string(),
+                "lastResult@resultForBinding:2".to_string(),
+                "[0]:3".to_string(),
+                "length@operationsChange:5".to_string(),
+            ]
+        )],
+        "literal orphan consumes id 4: {got:?}"
+    );
+    let got = chains(
+        "<s:Group xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\" \
+         xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+         <fx:Declarations><mx:HTTPService id=\"svc\" url=\"http://x\"/></fx:Declarations>\
+         <s:Label text=\"{svc.lastResult[0].length}\"/>\
+         </s:Group>",
+    )
+    .expect("chains eligible");
+    assert_eq!(
+        got,
+        vec![(
+            0,
+            vec![
+                "svc@propertyChange:0".to_string(),
+                "lastResult@resultForBinding:1".to_string(),
+                "[0]:2".to_string(),
+                "length@-:4".to_string(),
+            ]
+        )],
+        "Object element type writes null events: {got:?}"
     );
 }
 

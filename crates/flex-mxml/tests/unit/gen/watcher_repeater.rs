@@ -51,6 +51,7 @@ impl ComponentModel for RepWatchModel {
                 | "mx.containers.HBox"
                 | "spark.components.Group"
                 | "spark.components.Label"
+                | "String"
         )
     }
 
@@ -81,6 +82,17 @@ impl ComponentModel for RepWatchModel {
             }
             "mx.containers.VBox" | "mx.containers.HBox" => {
                 info.ancestors.insert("mx.core.IContainer".to_string());
+            }
+            "String" => {
+                info.properties.insert(
+                    "length".into(),
+                    PropertyInfo {
+                        type_name: Some("int".to_string()),
+                        writable: false,
+                        is_getter: true,
+                        ..Default::default()
+                    },
+                );
             }
             "spark.components.Group" => {}
             _ => return None,
@@ -336,6 +348,33 @@ fn repeater_child_member_root_resolves_segments_on_array() {
                     "~suppressed~text:2".to_string(),
                 ]
             ),
+        ],
+        "{got:?}"
+    );
+}
+
+#[test]
+fn cast_of_current_item_inside_repeater_walks_repeater_watchers() {
+    let got = visual_chains(
+        "<mx:VBox><mx:Repeater id=\"rep\" dataProvider=\"{dp}\">\
+         <mx:Label text=\"{String(rep.currentItem).length}\"/></mx:Repeater>\
+         <mx:Label text=\"{dummy}\"/></mx:VBox>",
+    )
+    .expect("eligible");
+    assert_eq!(
+        got,
+        vec![
+            (0, vec!["dp@propertyChange:0".to_string()]),
+            (
+                1,
+                vec![
+                    "rep@propertyChange:1".to_string(),
+                    "dataProvider@-:2".to_string(),
+                    "~repItem~:3".to_string(),
+                    "length@-:4".to_string(),
+                ]
+            ),
+            (2, vec!["dummy@propertyChange:5".to_string()]),
         ],
         "{got:?}"
     );

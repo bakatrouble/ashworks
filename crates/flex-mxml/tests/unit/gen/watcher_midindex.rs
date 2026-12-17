@@ -24,7 +24,7 @@ impl ComponentModel for MidIndexModel {
     fn class_exists(&self, q: &str) -> bool {
         matches!(
             q,
-            "spark.components.Group" | "spark.components.Label" | "String"
+            "spark.components.Group" | "spark.components.Label" | "String" | "helpers.Helper"
         )
     }
 
@@ -51,6 +51,41 @@ impl ComponentModel for MidIndexModel {
                 length.is_getter = true;
                 info.properties.insert("length".into(), length);
             }
+            "helpers.Helper" => {
+                info.properties.insert(
+                    "text".into(),
+                    PropertyInfo {
+                        type_name: Some("String".into()),
+                        writable: true,
+                        bindable: true,
+                        bindable_events: vec![("propertyChange".to_string(), true)],
+                        ..Default::default()
+                    },
+                );
+                info.properties.insert(
+                    "tags".into(),
+                    PropertyInfo {
+                        type_name: Some("Array".into()),
+                        writable: true,
+                        bindable: true,
+                        bindable_events: vec![("propertyChange".to_string(), true)],
+                        ..Default::default()
+                    },
+                );
+                let mut arr = PropertyInfo {
+                    type_name: Some("Array".into()),
+                    writable: true,
+                    ..Default::default()
+                };
+                arr.is_static = true;
+                info.properties.insert("arr".into(), arr);
+                info.methods.insert("getArr".into());
+                info.method_return_types
+                    .insert("getArr".into(), "Array".into());
+                info.methods.insert("getName".into());
+                info.method_return_types
+                    .insert("getName".into(), "String".into());
+            }
             _ => return None,
         }
         Some(info)
@@ -58,10 +93,12 @@ impl ComponentModel for MidIndexModel {
 }
 
 const SCRIPT: &str = "<fx:Script><![CDATA[\
+    import helpers.Helper;\
     [Bindable] public var dummy:String = \"d\";\
     [Bindable] public var aStr:String = \"a\";\
     [Bindable] public var count:int = 0;\
     [Bindable] public var items:Array = [];\
+    [Bindable] public var helper:Helper;\
     public function getStr(s:String):String { return s; }\
     ]]></fx:Script>";
 
@@ -171,8 +208,29 @@ fn mid_index_inside_call_argument_and_this_prefix() {
         ],
         "unwritten FR consumes id 0"
     );
+    // `this.`-rooted: `getRef` falls back to the pre-index type
+    // (`Array`), so `length` writes with null events instead of
+    // suppressing on the unknown element type.
     assert_eq!(
         chains("this.items[0].length"),
+        vec![
+            (
+                0,
+                vec![
+                    seg("items@propertyChange:0"),
+                    seg("[0]:1"),
+                    seg("length@-:3"),
+                ]
+            ),
+            (1, vec![seg("dummy@propertyChange:4")]),
+        ]
+    );
+}
+
+#[test]
+fn cast_and_call_result_segments_after_index_suppress_on_unknown_element() {
+    assert_eq!(
+        chains("(items as Array)[0].length"),
         vec![
             (
                 0,
@@ -182,6 +240,100 @@ fn mid_index_inside_call_argument_and_this_prefix() {
                     seg("~suppressed~length:3"),
                 ]
             ),
+            (1, vec![seg("dummy@propertyChange:4")]),
+        ]
+    );
+    assert_eq!(
+        chains("helper.getArr()[0].length"),
+        vec![
+            (
+                0,
+                vec![
+                    seg("helper@propertyChange:0"),
+                    seg("~getArr~-~-~:1"),
+                    seg("[0]:2"),
+                    seg("~suppressed~length:4"),
+                ]
+            ),
+            (1, vec![seg("dummy@propertyChange:5")]),
+        ]
+    );
+    // `this`-rooted call result: `getRef` retains the return
+    // type, so `length` writes (`Array` getter bypass).
+    assert_eq!(
+        chains("this.helper.getArr()[0].length"),
+        vec![
+            (
+                0,
+                vec![
+                    seg("helper@propertyChange:0"),
+                    seg("~getArr~-~-~:1"),
+                    seg("[0]:2"),
+                    seg("length@-:4"),
+                ]
+            ),
+            (1, vec![seg("dummy@propertyChange:5")]),
+        ]
+    );
+}
+
+#[test]
+fn static_class_index_consumes_silent_ids() {
+    assert_eq!(
+        chains("Helper.arr[0].length"),
+        vec![
+            (
+                0,
+                vec![
+                    seg("~suppressed~helpers\u{1}Helper\u{1}arr:0"),
+                    seg("~suppressed~[0]:1"),
+                    seg("~suppressed~length:3"),
+                ]
+            ),
+            (1, vec![seg("dummy@propertyChange:4")]),
+        ]
+    );
+    assert_eq!(
+        chains("Helper.arr[0]"),
+        vec![
+            (
+                0,
+                vec![
+                    seg("~suppressed~helpers\u{1}Helper\u{1}arr:0"),
+                    seg("~suppressed~[0]:1"),
+                ]
+            ),
+            (1, vec![seg("dummy@propertyChange:3")]),
+        ]
+    );
+}
+
+#[test]
+fn bare_call_in_index_watches_as_property() {
+    assert_eq!(
+        chains("items[getStr(aStr).length]"),
+        vec![
+            (
+                0,
+                vec![
+                    seg("items@propertyChange:0"),
+                    seg("[getStr(aStr)\u{1}length]:1"),
+                ]
+            ),
+            (0, vec![seg("aStr@propertyChange:3")]),
+            (0, vec![seg("getStr@-:2"), seg("length@-:4")]),
+            (1, vec![seg("dummy@propertyChange:5")]),
+        ]
+    );
+    assert_eq!(
+        chains("items[getStr(aStr)]"),
+        vec![
+            (
+                0,
+                vec![seg("items@propertyChange:0"), seg("[getStr(aStr)]:1"),]
+            ),
+            (0, vec![seg("aStr@propertyChange:3")]),
+            (0, vec![seg("~suppressed~getStr:2")]),
             (1, vec![seg("dummy@propertyChange:4")]),
         ]
     );

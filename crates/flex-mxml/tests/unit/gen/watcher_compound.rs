@@ -169,6 +169,36 @@ fn call_arguments_walk_compound_expressions() {
 }
 
 #[test]
+fn increment_operand_creates_no_watcher() {
+    let chains_for = |expr: &str| {
+        let text = format!(
+            "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+             xmlns:s=\"library://ns.adobe.com/flex/spark\">{SCRIPT}\
+             <s:Label text=\"{{{expr}}}\"/><s:Label text=\"{{dummy}}\"/></s:Application>"
+        );
+        let doc = parse(&text).unwrap();
+        generate(&doc, &GenOptions::new("", "WatcherCompound"))
+            .unwrap()
+            .watcher_chains
+            .unwrap_or_else(|| panic!("{expr} eligible"))
+    };
+    for expr in ["++count", "count++", "--count", "count--"] {
+        assert_eq!(
+            chains_for(expr),
+            vec![(1, vec![seg("dummy@propertyChange:0")])],
+            "{expr}: operand consumes no id"
+        );
+    }
+    assert_eq!(
+        chains_for("++count + other"),
+        vec![
+            (0, vec![seg("other@propertyChange:0")]),
+            (1, vec![seg("dummy@propertyChange:1")]),
+        ]
+    );
+}
+
+#[test]
 fn instanceof_class_operand_creates_no_watcher() {
     assert_eq!(
         chains("count instanceof Number"),

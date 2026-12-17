@@ -59,7 +59,10 @@ impl Codegen<'_> {
         source: &str,
         dest_parents: &[String],
     ) -> Option<(String, RepKind)> {
-        let segs: Vec<&str> = source.trim().split('.').collect();
+        let mut segs: Vec<&str> = source.trim().split('.').collect();
+        if segs.first() == Some(&"this") && segs.len() > 2 {
+            segs.drain(..1);
+        }
         if segs.len() < 2
             || segs
                 .iter()

@@ -25,6 +25,29 @@ impl Codegen<'_> {
         }
         let toks = Self::parse_suffixes(&prefix.rest)?;
         let inner = unwrap_parens(&prefix.inner);
+        if self
+            .repeater_source(inner, &sim.cur_dest_parents.clone())
+            .is_some()
+        {
+            // Repeater inner: its item watcher parents the
+            // trailing segments (`setupRepeaterWatchers`).
+            let start = out.len();
+            self.sim_repeater(sim, out, bid, inner)?;
+            if out.len() == start {
+                return None;
+            }
+            let parent = last_explicit_id(&out[start].1)?;
+            return self.sim_suffix_append(
+                sim,
+                out,
+                bid,
+                start,
+                parent,
+                Some(prefix.ty.clone()),
+                &toks,
+                false,
+            );
+        }
         if let Some(infos) = self.plain_seg_infos(inner) {
             return self.sim_cast_plain(sim, out, bid, infos, &prefix.ty, &toks);
         }
@@ -50,6 +73,7 @@ impl Codegen<'_> {
                 fr_id,
                 Some(prefix.ty.clone()),
                 &toks,
+                false,
             );
         }
         match self.source_chains(inner) {
@@ -60,7 +84,7 @@ impl Codegen<'_> {
                     return None;
                 }
                 let parent = last_explicit_id(&out[start].1)?;
-                self.sim_suffix_append(sim, out, bid, start, parent, Some(prefix.ty), &toks)
+                self.sim_suffix_append(sim, out, bid, start, parent, Some(prefix.ty), &toks, false)
             }
             Some(_) => self.sim_cast_fresh(sim, out, bid, &prefix, &toks),
             None => None,
@@ -85,7 +109,7 @@ impl Codegen<'_> {
                 let info = self.seg_info(&prefix.ty, name, false)?;
                 let mut evs = vec![Ev::ClassPw(prefix.ty.clone(), name.clone(), info.clone())];
                 let mut ty = info.ty.clone();
-                self.build_suffix_evs(&mut evs, &mut ty, info.suppressed, &toks[1..])?;
+                self.build_suffix_evs(&mut evs, &mut ty, info.suppressed, &toks[1..], false)?;
                 self.sim_evs(sim, out, bid, &evs, None)
             }
             SuffixTok::Call(method, args) => {
@@ -107,7 +131,16 @@ impl Codegen<'_> {
                 }
                 if included {
                     let ret_ty = self.method_return_type(&prefix.ty, method);
-                    self.sim_suffix_append(sim, out, bid, chain_idx, fr_id, ret_ty, &toks[1..])
+                    self.sim_suffix_append(
+                        sim,
+                        out,
+                        bid,
+                        chain_idx,
+                        fr_id,
+                        ret_ty,
+                        &toks[1..],
+                        false,
+                    )
                 } else {
                     Some(())
                 }
@@ -156,11 +189,29 @@ impl Codegen<'_> {
             let ret_ty = base_ty
                 .as_deref()
                 .and_then(|ty| self.method_return_type(ty, method));
-            self.sim_suffix_append(sim, out, bid, chain_idx, fr_id, ret_ty, &toks)
+            self.sim_suffix_append(
+                sim,
+                out,
+                bid,
+                chain_idx,
+                fr_id,
+                ret_ty,
+                &toks,
+                source.trim().starts_with("this."),
+            )
         } else {
             let (chain_idx, fr_id) = self.sim_bare_call_head(sim, out, bid, &path, &args)?;
             let ret_ty = self.method_return_type(&self.root_class.clone(), &path);
-            self.sim_suffix_append(sim, out, bid, chain_idx, fr_id, ret_ty, &toks)
+            self.sim_suffix_append(
+                sim,
+                out,
+                bid,
+                chain_idx,
+                fr_id,
+                ret_ty,
+                &toks,
+                source.trim().starts_with("this."),
+            )
         }
     }
 
@@ -180,7 +231,7 @@ impl Codegen<'_> {
             .collect();
         let mut ty: Option<String> = Some(cast_ty.to_string());
         let last_suppressed = matches!(evs.last(), Some(Ev::Pw(_, i)) if i.suppressed);
-        self.build_suffix_evs(&mut evs, &mut ty, last_suppressed, toks)?;
+        self.build_suffix_evs(&mut evs, &mut ty, last_suppressed, toks, false)?;
         self.sim_evs(sim, out, bid, &evs, None)?;
         Some(())
     }
@@ -201,10 +252,11 @@ impl Codegen<'_> {
         parent: usize,
         ty: Option<String>,
         toks: &[SuffixTok],
+        retain_index_ty: bool,
     ) -> Option<()> {
         let mut evs: Vec<Ev> = Vec::new();
         let mut ty = ty;
-        self.build_suffix_evs(&mut evs, &mut ty, false, toks)?;
+        self.build_suffix_evs(&mut evs, &mut ty, false, toks, retain_index_ty)?;
         sim_suffix_evs(self, sim, out, bid, chain_idx, parent, &evs)
     }
 
@@ -216,19 +268,30 @@ impl Codegen<'_> {
         ty: &mut Option<String>,
         mut prev_suppressed: bool,
         toks: &[SuffixTok],
+        retain_index_ty: bool,
     ) -> Option<()> {
         let mut parent_operation = false;
+        let mut after_typed_index = false;
         for (ti, tok) in toks.iter().enumerate() {
             match tok {
                 SuffixTok::Seg(name) => {
                     // Unresolvable receiver: written with null
-                    // events, never suppressed (`:1030-1043`).
+                    // events, never suppressed (`:1030-1043`) —
+                    // except after a typed `[index]`, whose
+                    // unknown element type suppresses instead.
                     let info = match ty.as_deref() {
                         Some(t) => self.seg_info(t, name, parent_operation)?,
+                        None if after_typed_index => SegInfo {
+                            events: Vec::new(),
+                            ty: None,
+                            suppressed: true,
+                            operation: false,
+                        },
                         None => SegInfo::written(Vec::new(), None),
                     };
                     parent_operation = info.operation;
                     prev_suppressed = info.suppressed;
+                    after_typed_index = false;
                     ty.clone_from(&info.ty);
                     evs.push(Ev::Pw(name.clone(), info));
                 }
@@ -237,7 +300,13 @@ impl Codegen<'_> {
                         return None;
                     }
                     evs.push(Ev::Ae(expr.clone()));
-                    *ty = None;
+                    if retain_index_ty {
+                        after_typed_index = false;
+                    } else {
+                        after_typed_index = ty.is_some();
+                        *ty = super::plain_elements::element_type(ty.as_deref());
+                        after_typed_index = after_typed_index && ty.is_none();
+                    }
                     parent_operation = false;
                 }
                 SuffixTok::Call(method, args) => {
@@ -253,6 +322,7 @@ impl Codegen<'_> {
                         .and_then(|t| self.method_return_type(t, method));
                     parent_operation = false;
                     prev_suppressed = false;
+                    after_typed_index = false;
                 }
             }
         }

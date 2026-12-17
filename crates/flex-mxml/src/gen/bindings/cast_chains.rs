@@ -4,102 +4,15 @@
 
 use super::super::Codegen;
 use super::casts::{SuffixTok, parse_call_head, unwrap_parens};
+use super::chain_seg::{ChainSeg, encode_chain};
 use super::member_call::tokenize_base;
-use super::seg_info::{SegInfo, encode_seg};
-use super::watchers_extra::{
-    FrInfo, classpw_segment, escape_eval, fr_segment, fr_segment_classed, static_segment,
-    suppressed_key_segment,
-};
+use super::seg_info::SegInfo;
+use super::watchers_extra::{FrInfo, fr_segment, fr_segment_classed};
 
 /// Call-head result: `(segments, argument extras, return type)`.
 type CallHead = (Vec<ChainSeg>, Vec<Vec<String>>, Option<String>);
 /// Fresh cast chain result: `(trailing chain, argument extras)`.
 type FreshCast = (Option<Vec<String>>, Vec<Vec<String>>);
-
-/// One already-classified chain segment for effective encoding.
-#[derive(Debug, Clone)]
-pub(super) enum ChainSeg {
-    Pw(String, SegInfo),
-    /// Static-class property segment (root keyed `Class.property`).
-    Static {
-        class: String,
-        name: String,
-        info: SegInfo,
-    },
-    /// Class-rooted property segment (root keyed `Class.property`
-    /// with the class name set, but a plain `PropertyWatcher`).
-    ClassPw {
-        class: String,
-        name: String,
-        info: SegInfo,
-    },
-    Ae(String),
-    /// Already-encoded segment (an FR segment string).
-    Raw(String),
-}
-
-/// Encode a linear chain applying the effective-written rule
-/// (see `effective_flags`; FR/raw descendants count as written,
-/// AE segments never cause a parent write).
-pub(super) fn encode_chain(segs: &[ChainSeg]) -> Vec<String> {
-    let infos: Vec<&SegInfo> = segs
-        .iter()
-        .filter_map(|s| match s {
-            ChainSeg::Pw(_, info)
-            | ChainSeg::Static { info, .. }
-            | ChainSeg::ClassPw { info, .. } => Some(info),
-            _ => None,
-        })
-        .collect();
-    // Effective flags over Pw segments in chain order, seeded by
-    // any Raw descendant after them: compute per Pw from the back,
-    // with Raw/Ae segments transparent to the descendant flag.
-    let mut eff: Vec<bool> = vec![false; segs.len()];
-    let mut descendant = false;
-    let mut pw_flags: Vec<bool> = vec![false; infos.len()];
-    {
-        let mut idx = infos.len();
-        for (i, seg) in segs.iter().enumerate().rev() {
-            match seg {
-                ChainSeg::Pw(_, info)
-                | ChainSeg::Static { info, .. }
-                | ChainSeg::ClassPw { info, .. } => {
-                    idx -= 1;
-                    pw_flags[idx] = !info.suppressed || descendant;
-                    descendant = pw_flags[idx];
-                    eff[i] = pw_flags[idx];
-                }
-                ChainSeg::Ae(_) => eff[i] = true,
-                ChainSeg::Raw(_) => {
-                    eff[i] = true;
-                    descendant = true;
-                }
-            }
-        }
-    }
-    segs.iter()
-        .enumerate()
-        .map(|(i, seg)| match seg {
-            ChainSeg::Pw(name, info) => encode_seg(name, info, eff[i]),
-            ChainSeg::Static { class, name, info } => {
-                if info.suppressed && !eff[i] {
-                    suppressed_key_segment(&format!("{class}.{name}"))
-                } else {
-                    static_segment(name, Some(class), &info.events)
-                }
-            }
-            ChainSeg::ClassPw { class, name, info } => {
-                if info.suppressed && !eff[i] {
-                    suppressed_key_segment(&format!("{class}.{name}"))
-                } else {
-                    classpw_segment(class, name, &info.events)
-                }
-            }
-            ChainSeg::Ae(expr) => format!("[{}]", escape_eval(expr)),
-            ChainSeg::Raw(s) => s.clone(),
-        })
-        .collect()
-}
 
 impl Codegen<'_> {
     /// Walk suffix tokens onto a chain under receiver type `ty`
@@ -110,22 +23,33 @@ impl Codegen<'_> {
         extras: &mut Vec<Vec<String>>,
         ty: &mut Option<String>,
         toks: &[SuffixTok],
+        retain_index_ty: bool,
     ) -> Option<()> {
         let mut parent_operation = false;
         let mut prev_pw_suppressed = false;
+        let mut after_typed_index = false;
         for (ti, tok) in toks.iter().enumerate() {
             match tok {
                 SuffixTok::Seg(name) => {
-                    // An unresolvable receiver (`*` return type or an
-                    // array element) pushes a null source type in
-                    // Java: the watcher writes with null events and
-                    // is never suppressed (`:1030-1043,1214-1242`).
+                    // An unresolvable receiver (`*` return type)
+                    // pushes a null source type in Java: the
+                    // watcher writes with null events and is never
+                    // suppressed (`:1030-1043,1214-1242`). After a
+                    // typed `[index]` the element type is unknown
+                    // and the segment suppresses instead.
                     let info = match ty.as_deref() {
                         Some(t) => self.seg_info(t, name, parent_operation)?,
+                        None if after_typed_index => SegInfo {
+                            events: Vec::new(),
+                            ty: None,
+                            suppressed: true,
+                            operation: false,
+                        },
                         None => SegInfo::written(Vec::new(), None),
                     };
                     parent_operation = info.operation;
                     prev_pw_suppressed = info.suppressed;
+                    after_typed_index = false;
                     ty.clone_from(&info.ty);
                     segs.push(ChainSeg::Pw(name.clone(), info));
                 }
@@ -134,7 +58,15 @@ impl Codegen<'_> {
                         return None;
                     }
                     segs.push(ChainSeg::Ae(expr.clone()));
-                    *ty = None;
+                    if retain_index_ty {
+                        // `this`-rooted: `getRef` falls back to
+                        // the pre-index type (`:1054-1099`).
+                        after_typed_index = false;
+                    } else {
+                        after_typed_index = ty.is_some();
+                        *ty = super::plain_elements::element_type(ty.as_deref());
+                        after_typed_index = after_typed_index && ty.is_none();
+                    }
                     parent_operation = false;
                 }
                 SuffixTok::Call(method, args) => {
@@ -157,6 +89,7 @@ impl Codegen<'_> {
                         .and_then(|t| self.method_return_type(t, method));
                     parent_operation = false;
                     prev_pw_suppressed = false;
+                    after_typed_index = false;
                 }
             }
         }
@@ -219,6 +152,23 @@ impl Codegen<'_> {
         inner: &str,
     ) -> Option<(Vec<ChainSeg>, Vec<Vec<String>>)> {
         let inner = unwrap_parens(inner);
+        // A repeater `currentItem` inner walks the repeater
+        // watchers, not the plain chain (`setupRepeaterWatchers`
+        // `:1245-1296` applies inside casts too).
+        if let Some(chains) = self.repeater_chains(inner)
+            && chains.len() == 1
+        {
+            return Some((
+                chains
+                    .into_iter()
+                    .next()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(ChainSeg::Raw)
+                    .collect(),
+                Vec::new(),
+            ));
+        }
         if let Some(infos) = self.plain_seg_infos(inner) {
             return Some((
                 infos
@@ -267,7 +217,7 @@ impl Codegen<'_> {
                 }];
                 let mut extras = Vec::new();
                 let mut ty2 = info.ty.clone();
-                self.append_suffixes(&mut segs, &mut extras, &mut ty2, &toks[1..])?;
+                self.append_suffixes(&mut segs, &mut extras, &mut ty2, &toks[1..], false)?;
                 Some((Some(encode_chain(&segs)), extras))
             }
             SuffixTok::Call(method, args) => {
@@ -286,7 +236,7 @@ impl Codegen<'_> {
                     Some(ty),
                 ))];
                 let mut ty2 = self.method_return_type(ty, method);
-                self.append_suffixes(&mut segs, &mut extras, &mut ty2, &toks[1..])?;
+                self.append_suffixes(&mut segs, &mut extras, &mut ty2, &toks[1..], false)?;
                 Some((Some(encode_chain(&segs)), extras))
             }
             SuffixTok::Index(expr) => {
@@ -315,7 +265,7 @@ impl Codegen<'_> {
         let toks = Self::parse_suffixes(&prefix.rest)?;
         if let Some((mut segs, mut extras)) = self.cast_inner_parts(&prefix.inner) {
             let mut ty = Some(prefix.ty.clone());
-            self.append_suffixes(&mut segs, &mut extras, &mut ty, &toks)?;
+            self.append_suffixes(&mut segs, &mut extras, &mut ty, &toks, false)?;
             let mut out = vec![encode_chain(&segs)];
             out.extend(extras);
             return Some(out);
@@ -338,7 +288,13 @@ impl Codegen<'_> {
         }
         let toks = Self::parse_suffixes(&rest)?;
         let (mut segs, mut extras, mut ret_ty) = self.call_head_segs(&path, &args)?;
-        self.append_suffixes(&mut segs, &mut extras, &mut ret_ty, &toks)?;
+        self.append_suffixes(
+            &mut segs,
+            &mut extras,
+            &mut ret_ty,
+            &toks,
+            source.trim().starts_with("this."),
+        )?;
         let mut out = vec![encode_chain(&segs)];
         out.extend(extras);
         Some(out)

@@ -4,7 +4,7 @@
 //! root/deeper segment walks over the component model.
 
 use super::super::Codegen;
-use super::super::model::ComponentInfo;
+use super::super::model::{ComponentInfo, PropertyInfo};
 use super::watchers::encode_events;
 use super::watchers_extra::suppressed_segment;
 
@@ -65,6 +65,24 @@ pub(super) fn effective_flags(infos: &[SegInfo]) -> Vec<bool> {
         descendant = flags[i];
     }
     flags
+}
+
+/// Suppression for a harvested property segment (`findEvents`
+/// const branch `:921-945` + no-events branch `:1018-1043`): a
+/// const suppresses, a writable eventless property suppresses.
+/// The inherited `Object.length` static const is the Java
+/// exception (declaring class `Object`): it never suppresses
+/// on const grounds — with no events found the segment still
+/// suppresses by the no-events branch, with class events it
+/// writes them. The merged model cannot always distinguish an
+/// own static const `length` from the inherited twin; the
+/// static-const shape is the inherited one's.
+fn prop_suppressed(seg: &str, prop: &PropertyInfo, events_empty: bool) -> bool {
+    let getter_only = prop.is_getter && !prop.is_setter;
+    if seg == "length" && prop.is_const && prop.is_static && !prop.is_getter {
+        return events_empty;
+    }
+    (prop.is_const && !getter_only) || (events_empty && prop.writable)
 }
 
 /// Class-level `[Bindable]` events harvested for a class view.
@@ -148,9 +166,7 @@ impl Codegen<'_> {
         let info = model.component_info(ty)?;
         if let Some(prop) = info.properties.get(seg) {
             let events = merge_events(class_events(&info), &prop.bindable_events);
-            let getter_only = prop.is_getter && !prop.is_setter;
-            let suppressed =
-                (prop.is_const && !getter_only) || (events.is_empty() && prop.writable);
+            let suppressed = prop_suppressed(seg, prop, events.is_empty());
             return Some(SegInfo {
                 events,
                 ty: prop.type_name.clone(),
@@ -230,8 +246,7 @@ impl Codegen<'_> {
         let info = self.component_info_for(&self.root_class)?;
         let prop = info.properties.get(name)?;
         let events = merge_events(class_events(&info), &prop.bindable_events);
-        let getter_only = prop.is_getter && !prop.is_setter;
-        let suppressed = (prop.is_const && !getter_only) || (events.is_empty() && prop.writable);
+        let suppressed = prop_suppressed(name, prop, events.is_empty());
         Some(SegInfo {
             events,
             ty: prop.type_name.clone(),

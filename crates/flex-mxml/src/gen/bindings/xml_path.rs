@@ -70,6 +70,7 @@ pub(super) fn find_matching_close(s: &str, start: usize, open: char, close: char
 /// Parse an XML-rooted source into `(root, tokens)`.
 pub(super) fn parse_xml_path(source: &str) -> Option<(String, Vec<XmlTok>)> {
     let s = source.trim();
+    let s = s.strip_prefix("this.").unwrap_or(s);
     let (root, mut pos) = parse_ident_at(s, 0)?;
     let mut toks = Vec::new();
     while pos < s.len() {

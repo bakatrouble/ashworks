@@ -7,21 +7,35 @@
 //! segments resolve on the element type (unknown for `Array`,
 //! the parameter for `Vector.<T>`), suppressing when the element
 //! type is unknown — the same fallback the member-call base walk
-//! uses (`member_call.rs`).
+//! uses (`member_call.rs`). An `[index]` under a suppressed
+//! parent still creates its watcher but never writes
+//! (`ArrayElementWatcher.java:43-54`), encoded as a silent
+//! suppressed segment. A `this.`-rooted path keeps the
+//! pre-index type for later segments (`getRef` recurses through
+//! the null-ref indexed member to the `this` member slot,
+//! `:1054-1099`). Static-class roots (`Helper.arr[0]`) create
+//! their root watcher keyed `Class.property`
+//! (`watchRootProperty` `:1526-1567`); the class identifier
+//! itself creates nothing (`isStaticReference` `:1163-1179`).
 
 use super::super::Codegen;
 use super::member_call::BaseElem;
 use super::sim::Sim;
 use super::watchers::split_plain_path;
-use super::watchers_extra::{SegInfo, effective_flags, encode_seg, escape_eval};
+use super::watchers_extra::{
+    SegInfo, effective_flags, encode_seg, escape_eval, static_segment, suppressed_key_segment,
+};
 
 /// Tokenize a plain dotted path with `[index]` elements wherever
 /// they sit. Index expressions may be dotted paths, calls, or
-/// operators (nested brackets stay outside the slice).
-pub(super) fn tokenize_plain_elements(source: &str) -> Option<Vec<BaseElem>> {
+/// operators (nested brackets stay outside the slice). Returns
+/// the elements (a leading `this.` dropped) and whether the
+/// path was `this`-rooted.
+pub(super) fn tokenize_plain_elements(source: &str) -> Option<(Vec<BaseElem>, bool)> {
     let mut rest = source.trim();
     let mut elems: Vec<BaseElem> = Vec::new();
     let mut started = false;
+    let mut had_this = false;
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix('.') {
             if !started {
@@ -49,7 +63,9 @@ pub(super) fn tokenize_plain_elements(source: &str) -> Option<Vec<BaseElem>> {
         let name = &rest[..name_len];
         started = true;
         if elems.is_empty() && name == "this" && rest[name_len..].starts_with('.') {
-            // Transparent: the selector after `this.` is the root.
+            // Transparent for creation, kept as a flag for the
+            // `getRef` pre-index-type rule below.
+            had_this = true;
         } else if super::super::scope::is_valid_identifier(name) {
             elems.push(BaseElem::Name(name.to_string()));
         } else {
@@ -57,22 +73,76 @@ pub(super) fn tokenize_plain_elements(source: &str) -> Option<Vec<BaseElem>> {
         }
         rest = &rest[name_len..];
     }
-    (!elems.is_empty()).then_some(elems)
+    (!elems.is_empty()).then_some((elems, had_this))
 }
 
-/// Element type after an `[index]` access on a `ty`-typed receiver.
-fn element_type(ty: Option<&str>) -> Option<String> {
+/// Receiver type after an `[index]` access: the element type
+/// for `Vector.<T>`, unknown for `Array` (following segments
+/// suppress), and the pre-index type itself otherwise — the
+/// indexed member's `getRef` keeps the receiver slot type for
+/// non-array receivers (`String`, `Object`, an `AbstractService`
+/// operation result), so later segments resolve on it
+/// (`DataBindingFirstPassEvaluator.java:1054-1099`).
+pub(super) fn element_type(ty: Option<&str>) -> Option<String> {
     let ty = ty?;
-    let inner = ty.strip_prefix("Vector.<")?.strip_suffix('>')?;
-    (!inner.is_empty()).then(|| inner.to_string())
+    if ty == "Array" {
+        return None;
+    }
+    if let Some(inner) = ty
+        .strip_prefix("Vector.<")
+        .and_then(|t| t.strip_suffix('>'))
+        && !inner.is_empty()
+    {
+        return Some(inner.to_string());
+    }
+    Some(ty.to_string())
 }
 
 impl Codegen<'_> {
+    /// `(qualified class, element index of the static name)` when
+    /// the leading name elements form a class reference followed
+    /// by a static trait (the member-walk static-base rule,
+    /// `member_call.rs::class_base_qname`).
+    fn static_element_prefix(&self, elems: &[BaseElem]) -> Option<(String, usize)> {
+        let first = match elems.first()? {
+            BaseElem::Name(name) => name.clone(),
+            BaseElem::Index(_) => return None,
+        };
+        if self.members.contains_key(&first) || self.script_var_decl(&first).is_some() {
+            return None;
+        }
+        let mut best = None;
+        let mut joined = String::new();
+        for (i, elem) in elems.iter().enumerate() {
+            let BaseElem::Name(name) = elem else { break };
+            if i > 0 {
+                joined.push('.');
+            }
+            joined.push_str(name);
+            let hit = if i == 0 {
+                self.short_class_qname(name)
+            } else {
+                self.cast_type_for(&joined)
+            };
+            if let Some(qname) = hit
+                && matches!(elems.get(i + 1), Some(BaseElem::Name(_)))
+            {
+                best = Some((qname, i + 1));
+            }
+        }
+        let (qname, name_idx) = best?;
+        let BaseElem::Name(name) = &elems[name_idx] else {
+            return None;
+        };
+        self.static_seg_info(&qname, name)
+            .map(|_| (qname, name_idx))
+    }
+
     /// Encoded segments for a plain element path (legacy walk;
     /// see the module doc). `None` keeps the skeleton util.
     pub(super) fn plain_element_segs(&self, source: &str) -> Option<Vec<String>> {
         let src = source.trim().strip_prefix("this.").unwrap_or(source.trim());
-        let elems = tokenize_plain_elements(source)?;
+        let (elems, had_this) = tokenize_plain_elements(source)?;
         let root = match elems.first()? {
             BaseElem::Name(name) => name.clone(),
             BaseElem::Index(_) => return None,
@@ -80,14 +150,21 @@ impl Codegen<'_> {
         if self.is_xml_root(&root) {
             return self.xml_parts(src).map(|(chain, _)| chain);
         }
-        let root_info = self.root_seg_info(&root)?;
-        let mut infos: Vec<SegInfo> = Vec::new();
-        let mut name_positions: Vec<usize> = Vec::new();
-        let mut cur_ty = root_info.ty.clone();
-        let mut parent_operation = false;
-        infos.push(root_info);
-        name_positions.push(0);
-        for elem in elems.iter().skip(1) {
+        // First creation: a plain root, or a static-class root
+        // whose name element sits at `start`.
+        let (start, first_info, static_qname) =
+            if let Some((qname, name_idx)) = self.static_element_prefix(&elems) {
+                let BaseElem::Name(name) = &elems[name_idx] else {
+                    return None;
+                };
+                (name_idx, self.static_seg_info(&qname, name)?, Some(qname))
+            } else {
+                (0, self.root_seg_info(&root)?, None)
+            };
+        let mut infos: Vec<SegInfo> = vec![first_info];
+        let mut cur_ty = infos[0].ty.clone();
+        let mut parent_operation = infos[0].operation;
+        for elem in elems.iter().skip(start + 1) {
             match elem {
                 BaseElem::Name(name) => {
                     let info = match cur_ty.clone() {
@@ -101,39 +178,47 @@ impl Codegen<'_> {
                     };
                     parent_operation = info.operation;
                     cur_ty.clone_from(&info.ty);
-                    name_positions.push(infos.len());
                     infos.push(info);
                 }
                 BaseElem::Index(_) => {
-                    cur_ty = element_type(cur_ty.as_deref());
+                    if !had_this {
+                        cur_ty = element_type(cur_ty.as_deref());
+                    }
                     parent_operation = false;
                 }
             }
         }
         let flags = effective_flags(&infos);
-        // An `[index]` under a suppressed, not-effectively-written
-        // segment never writes (`ArrayElementWatcher.java:43-54`).
-        let mut name_idx = 0usize;
-        for elem in &elems {
-            match elem {
-                BaseElem::Name(_) => name_idx += 1,
-                BaseElem::Index(_) => {
-                    let prev = name_idx - 1;
-                    if infos[prev].suppressed && !flags[prev] {
-                        return None;
-                    }
-                }
-            }
-        }
-        let mut out = Vec::with_capacity(elems.len());
+        let mut out = Vec::new();
         let mut idx = 0usize;
-        for elem in &elems {
+        for elem in elems.iter().skip(start) {
             match elem {
                 BaseElem::Name(name) => {
-                    out.push(encode_seg(name, &infos[idx], flags[idx]));
+                    if idx == 0
+                        && let Some(qname) = &static_qname
+                    {
+                        out.push(if infos[0].suppressed && !flags[0] {
+                            suppressed_key_segment(&format!("{qname}.{name}"))
+                        } else {
+                            static_segment(name, Some(qname), &infos[0].events)
+                        });
+                    } else {
+                        out.push(encode_seg(name, &infos[idx], flags[idx]));
+                    }
                     idx += 1;
                 }
-                BaseElem::Index(expr) => out.push(format!("[{}]", escape_eval(expr))),
+                BaseElem::Index(expr) => {
+                    // An AE under a suppressed parent is created
+                    // but never writes (`ArrayElementWatcher.java:
+                    // 43-54`): encode it silent so its id is
+                    // still consumed in order.
+                    let prev = idx - 1;
+                    if infos[prev].suppressed && !flags[prev] {
+                        out.push(format!("~suppressed~[{}]", escape_eval(expr)));
+                    } else {
+                        out.push(format!("[{}]", escape_eval(expr)));
+                    }
+                }
             }
         }
         Some(out)
@@ -151,9 +236,11 @@ impl Codegen<'_> {
         bid: usize,
         source: &str,
     ) -> Option<()> {
-        let elems = tokenize_plain_elements(source)?;
+        let (elems, _) = tokenize_plain_elements(source)?;
         let encoded = self.source_chain_segs(source)?;
-        if encoded.len() != elems.len() {
+        let static_prefix = self.static_element_prefix(&elems);
+        let start = static_prefix.as_ref().map_or(0, |(_, i)| *i);
+        if encoded.len() != elems.len() - start {
             return None;
         }
         let root = match elems.first()? {
@@ -163,19 +250,38 @@ impl Codegen<'_> {
         if self.is_xml_root(&root) {
             return None;
         }
-        let mut annotated: Vec<String> = Vec::with_capacity(elems.len());
+        let mut annotated: Vec<String> = Vec::new();
         let mut deps: Vec<(usize, Vec<String>)> = Vec::new();
         let mut parent: Option<usize> = None;
-        for (pos, elem) in elems.iter().enumerate() {
+        for (pos, elem) in elems.iter().skip(start).enumerate() {
             match elem {
                 BaseElem::Name(name) => {
                     let id = match parent {
                         None => {
-                            let rid = sim.root(name);
-                            let seg =
-                                super::repeater::repcomp_root_seg(sim, name, encoded[pos].clone());
-                            annotated.push(format!("{seg}:{rid}"));
-                            rid
+                            if let Some((_, name_idx)) = &static_prefix {
+                                let _ = name_idx;
+                                // Static root keyed `Class.property`
+                                // (`sim_plain`'s static special case).
+                                let key = encoded[pos]
+                                    .split('@')
+                                    .next()
+                                    .unwrap_or(&encoded[pos])
+                                    .to_string();
+                                let rid = sim.root(&key);
+                                let seg =
+                                    super::repeater::sim_static_repcomp(sim, &key, &encoded[pos]);
+                                annotated.push(format!("{seg}:{rid}"));
+                                rid
+                            } else {
+                                let rid = sim.root(name);
+                                let seg = super::repeater::repcomp_root_seg(
+                                    sim,
+                                    name,
+                                    encoded[pos].clone(),
+                                );
+                                annotated.push(format!("{seg}:{rid}"));
+                                rid
+                            }
                         }
                         Some(p) => {
                             let cid = sim.child(p, name);
@@ -188,7 +294,7 @@ impl Codegen<'_> {
                 BaseElem::Index(expr) => {
                     let ae_id = sim.fresh();
                     annotated.push(format!("{}:{ae_id}", encoded[pos]));
-                    self.sim_source(sim, &mut deps, bid, expr)?;
+                    self.sim_index_expr(sim, &mut deps, bid, expr)?;
                     if super::sim::is_bare_literal(expr) {
                         sim.fresh();
                     }
@@ -202,9 +308,18 @@ impl Codegen<'_> {
     }
 }
 
-/// Whether the simple trailing-index splitter rejects this source
-/// (mid-path index, dotted/call index expression), so the element
-/// walk owns it.
-pub(super) fn needs_element_walk(source: &str) -> bool {
-    split_plain_path(source.trim()).is_none() && tokenize_plain_elements(source).is_some()
+impl Codegen<'_> {
+    /// Whether the element walk owns this source: the simple
+    /// trailing-index splitter rejects it (mid-path index,
+    /// dotted/call index expression), or it is a static-class
+    /// path carrying an index (the trailing splitter cannot
+    /// resolve the class root).
+    pub(super) fn needs_element_walk(&self, source: &str) -> bool {
+        let Some((elems, _)) = tokenize_plain_elements(source) else {
+            return false;
+        };
+        split_plain_path(source.trim()).is_none()
+            || (elems.iter().any(|e| matches!(e, BaseElem::Index(_)))
+                && self.static_element_prefix(&elems).is_some())
+    }
 }

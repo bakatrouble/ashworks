@@ -11,10 +11,33 @@
 use super::super::Codegen;
 use super::watchers::split_plain_path;
 
+/// Whether `source` is a prefix/postfix `++`/`--` on a single
+/// bare identifier: Java creates no watcher for the operand
+/// (reference-probed: `++count`/`count++` consume no id).
+pub(super) fn is_increment_operand(source: &str) -> bool {
+    let s = source.trim();
+    let bare = |t: &str| {
+        !t.is_empty()
+            && t.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+            && super::super::scope::is_valid_identifier(t)
+    };
+    if let Some(rest) = s.strip_prefix("++").or_else(|| s.strip_prefix("--")) {
+        return bare(rest.trim());
+    }
+    if let Some(rest) = s.strip_suffix("++").or_else(|| s.strip_suffix("--")) {
+        return bare(rest.trim());
+    }
+    false
+}
 /// Whole-source normalization shared by the legacy walk and the
-/// id simulation: unwrap redundant parentheses, drop leading
-/// unary operators (`-`, `!`, `+`, `~`, `++`, `--`, `typeof `,
-/// `void `, `delete `), and drop a leading `this.`.
+/// id simulation: unwrap redundant parentheses and drop leading
+/// unary operators (`-`, `!`, `+`, `~`, `typeof `, `void `,
+/// `delete `). A leading `this.` is deliberately kept: the
+/// downstream walks drop it where Java creates no watcher, and
+/// the `getRef` fallback through a `this`-rooted indexed member
+/// resolves later segments on the pre-index type
+/// (`DataBindingFirstPassEvaluator.java:1054-1099`).
 pub(super) fn normalize_source(source: &str) -> String {
     let mut s = source.trim().to_string();
     loop {
@@ -26,14 +49,8 @@ pub(super) fn normalize_source(source: &str) -> String {
             s = cur[1..cur.len() - 1].to_string();
             continue;
         }
-        if let Some(rest) = cur.strip_prefix("this.")
-            && starts_operand(rest.trim())
-        {
-            s = rest.to_string();
-            continue;
-        }
         let mut stripped = false;
-        for op in ["typeof ", "void ", "delete ", "++", "--"] {
+        for op in ["typeof ", "void ", "delete "] {
             if let Some(rest) = cur.strip_prefix(op)
                 && starts_operand(rest.trim())
             {
@@ -126,8 +143,15 @@ pub(super) fn split_compound_sides(source: &str) -> Option<Vec<String>> {
                     i += op.len();
                     continue;
                 }
-                if let Some(op) = OPS.iter().find(|op| rest.starts_with(**op))
-                    && !source[start..bp].trim().is_empty()
+                if let Some(op) = OPS.iter().find(|op| rest.starts_with(**op)).filter(|op| {
+                    // `++`/`--` are increment tokens, not two
+                    // binary operators (either side).
+                    let prev = source[..bp].chars().next_back();
+                    !((**op == "+" && rest[1..].starts_with('+'))
+                        || (**op == "-" && rest[1..].starts_with('-'))
+                        || (**op == "+" && prev == Some('+'))
+                        || (**op == "-" && prev == Some('-')))
+                }) && !source[start..bp].trim().is_empty()
                 {
                     sides.push(source[start..bp].trim().to_string());
                     start = bp + op.len();

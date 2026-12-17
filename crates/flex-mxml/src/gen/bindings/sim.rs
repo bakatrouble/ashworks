@@ -146,7 +146,9 @@ impl Codegen<'_> {
     ) -> Option<()> {
         let normalized = super::compound::normalize_source(source);
         let source = normalized.as_str();
-        if super::watchers_extra::is_literal_source(source) {
+        if super::watchers_extra::is_literal_source(source)
+            || super::compound::is_increment_operand(source)
+        {
             return Some(());
         }
         if self
@@ -229,9 +231,10 @@ impl Codegen<'_> {
     ) -> Option<()> {
         let normalized = super::compound::normalize_source(source);
         let source = normalized.as_str();
-        if super::plain_elements::needs_element_walk(source) {
+        if self.needs_element_walk(source) {
             return self.sim_plain_elements(sim, out, bid, source);
         }
+        let source = source.strip_prefix("this.").unwrap_or(source);
         let encoded = self.source_chain_segs(source)?;
         if encoded.len() == 1 && (encoded[0].starts_with('~') || encoded[0].starts_with('$')) {
             // Suppressed static-class root or written static leaf:

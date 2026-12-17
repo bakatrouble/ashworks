@@ -61,8 +61,13 @@ pub(super) fn split_pred_sides(content: &str) -> Option<Vec<String>> {
                     continue;
                 }
                 let rest = &content[bp..];
-                if let Some(op) = OPS.iter().find(|op| rest.starts_with(**op))
-                    && !content[start..bp].trim().is_empty()
+                if let Some(op) = OPS.iter().find(|op| rest.starts_with(**op)).filter(|op| {
+                    let prev = content[..bp].chars().next_back();
+                    !((**op == "+" && rest[1..].starts_with('+'))
+                        || (**op == "-" && rest[1..].starts_with('-'))
+                        || (**op == "+" && prev == Some('+'))
+                        || (**op == "-" && prev == Some('-')))
+                }) && !content[start..bp].trim().is_empty()
                 {
                     sides.push(content[start..bp].trim().to_string());
                     start = bp + op.len();

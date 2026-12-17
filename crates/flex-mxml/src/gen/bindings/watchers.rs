@@ -79,6 +79,10 @@ impl super::super::Codegen<'_> {
         if super::watchers_extra::is_literal_source(source) {
             return Some(Vec::new());
         }
+        if super::compound::is_increment_operand(source) {
+            // `++count`/`count++`: no watcher for the operand.
+            return Some(Vec::new());
+        }
         if let Some(chains) = self.repeater_chains(source) {
             return Some(chains);
         }
@@ -170,7 +174,7 @@ impl super::super::Codegen<'_> {
         if super::watchers_extra::is_literal_source(source) {
             return Some(Vec::new());
         }
-        if super::plain_elements::needs_element_walk(source) {
+        if self.needs_element_walk(source) {
             return self.plain_element_segs(source);
         }
         let (segs, index) = split_plain_path(source)?;
