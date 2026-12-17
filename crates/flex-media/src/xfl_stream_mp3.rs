@@ -39,8 +39,12 @@ pub(crate) struct EncodedEnvelope {
 /// out_s)`, replicate per `loops` across the span's ideal
 /// total (mirroring the PCM route), bake the envelope,
 /// and re-encode CBR. `None` gates (unsupported shape:
-/// format change mid-stream, non-Layer-III, channel or
-/// rate mismatch, invalid envelope, encoder failure).
+/// format change mid-stream — permanent FU80 gate, no
+/// reference decode-domain semantics; see the FU80
+/// format-change disposition in
+/// `docs/workflow/xfl-compilation.md` — non-Layer-III,
+/// channel or rate mismatch, invalid envelope, encoder
+/// failure).
 #[allow(
     clippy::too_many_arguments,
     reason = "encode route carries span trim/loop/envelope points like slice_pcm"
