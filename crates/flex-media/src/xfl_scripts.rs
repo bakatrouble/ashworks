@@ -120,19 +120,6 @@ fn simple_class_name(full_name: &str) -> &str {
     full_name.rsplit('/').next().unwrap_or(full_name)
 }
 
-/// Whether any frame of the timeline carries a tween (the
-/// pre-existing tween gate, scanned before the generator is
-/// invoked so tweened+scripted timelines never call it).
-fn timeline_has_tween(timeline: &Timeline) -> bool {
-    let mut flat = Vec::new();
-    let mut counter = 0usize;
-    if crate::xfl_mask::flatten_indexed(&timeline.layers, &mut flat, &mut counter, 0).is_none() {
-        return true;
-    }
-    flat.iter()
-        .any(|f| f.layer.frames.iter().any(|fr| fr.tween_type.is_some()))
-}
-
 /// Outcome of preparing a symbol's timeline class (see
 /// `Lowerer::prepare_timeline_class`).
 pub(crate) enum TimelinePrep {
@@ -141,7 +128,7 @@ pub(crate) enum TimelinePrep {
     /// Generator produced ABC (simple class name, bytes):
     /// lower with scripts allowed; caller records on success.
     Ready(String, Vec<u8>),
-    /// Gate: tween present, no generator, or generator declined.
+    /// Gate: no generator, or generator declined.
     Gated,
 }
 
@@ -302,9 +289,12 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
     }
 
     /// Decide a symbol timeline's script handling before
-    /// lowering: scriptless → proceed; tweened → gate without
-    /// invoking the generator (sparkle double-gate); scripted →
-    /// invoke the generator exactly once.
+    /// lowering: scriptless → proceed; scripted → invoke the
+    /// generator exactly once. Tweened timelines included:
+    /// frame scripts are frame-entry hooks (Java
+    /// `addFrameScript` class generation), orthogonal to
+    /// tween interpolation, and Flash publishes both on the
+    /// same symbol.
     pub(crate) fn prepare_timeline_class(
         &mut self,
         symbol_name: &str,
@@ -315,10 +305,6 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             return TimelinePrep::Scriptless;
         }
         let identity = format!("Symbol:{symbol_name}");
-        if timeline_has_tween(timeline) {
-            self.gate(crate::xfl_registration::RegistrationGate::Tweened { identity });
-            return TimelinePrep::Gated;
-        }
         if self.timeline_generator.is_none() {
             self.gate(crate::xfl_registration::RegistrationGate::NoGenerator { identity });
             return TimelinePrep::Gated;
@@ -333,7 +319,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
 
     /// Decide a document main timeline's script handling before
     /// lowering, mirroring `prepare_timeline_class`: scriptless
-    /// → proceed; tweened → gate without invoking; scripted →
+    /// → proceed; scripted (tweened included, see there) →
     /// invoke exactly once, but only when a document package
     /// name was supplied (`with_document_package`) — unknown
     /// package name gates with zero invocations, exactly as
@@ -347,12 +333,6 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             self.gate(crate::xfl_registration::RegistrationGate::NoTimeline);
             return TimelinePrep::Gated;
         };
-        if timeline_has_tween(main) {
-            self.gate(crate::xfl_registration::RegistrationGate::Tweened {
-                identity: "Document:main".to_string(),
-            });
-            return TimelinePrep::Gated;
-        }
         let Some(document_package) = self.document_package.as_deref().map(str::to_string) else {
             self.gate(crate::xfl_registration::RegistrationGate::NoDocumentPackage);
             return TimelinePrep::Gated;

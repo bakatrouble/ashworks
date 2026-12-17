@@ -4,12 +4,17 @@
 //! indices/sources), its bytes are recorded via
 //! `timeline_classes()` on success, and every other path gates
 //! exactly as before (no generator, generator declines,
-//! tweened script, scriptless twin never calls).
+//! scriptless twin never calls). Scripted+tweened timelines
+//! lower through the seam (boundary follow-up): frame
+//! scripts are frame-entry hooks, orthogonal to tween
+//! interpolation.
 
 use super::xfl::{
     frame_with, layer_with, rect_interior, shape_element, symbol_with, timeline_with,
 };
+use super::xfl_tween::{ball_symbol, instance, mover_symbol, placements_by_frame};
 use flex_media::{TimelineGenerator, TimelineIdentity};
+use flex_xfl::Matrix2d;
 use std::{cell::RefCell, rc::Rc};
 
 type Calls = Rc<RefCell<Vec<(String, Vec<(u32, String)>)>>>;
@@ -127,18 +132,57 @@ fn scriptless_twin_never_calls_generator() {
 }
 
 #[test]
-fn scripted_tweened_symbol_gates_without_calling() {
-    // Sparkle double-gate pin: the tween wall gates before the
-    // generator is invoked.
+fn scripted_tweened_symbol_lowers_and_records() {
+    // Boundary follow-up (was the sparkle double-gate pin):
+    // a motion span plus a frame script on the span-start
+    // frame lowers through the seam — generator invoked
+    // exactly once, class recorded, and the span still
+    // interpolates per frame (mid-frame placement halfway).
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
-    let symbols = vec![scripted_symbol("glitter/sparkle", true)];
+    let start_m = Matrix2d {
+        a: 1.0,
+        b: 0.0,
+        c: 0.0,
+        d: 1.0,
+        tx: 0.0,
+        ty: 0.0,
+    };
+    let end_m = Matrix2d {
+        tx: 80.0,
+        ty: 60.0,
+        ..start_m
+    };
+    let mut mover = mover_symbol(
+        instance(start_m, 1.0),
+        instance(end_m, 0.5),
+        4,
+        "motion",
+        None,
+    );
+    mover.timeline.as_mut().expect("timeline").layers[0].frames[0].script =
+        Some("stop();".to_string());
+    let symbols = vec![ball_symbol(), mover];
     let mut lowerer = flex_media::Lowerer::new_with_timeline_generator(
         &symbols,
         Some(fake_generator(calls.clone(), Some(vec![1]))),
     );
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
-    assert!(calls.borrow().is_empty());
-    assert!(lowerer.timeline_classes().is_empty());
+    let id = lowerer
+        .symbol_sprite(&symbols[1])
+        .expect("scripted+tweened lowers");
+    let calls = calls.borrow();
+    assert_eq!(calls.len(), 1, "generator invoked exactly once");
+    assert_eq!(calls[0].0, "Symbol:Mover");
+    assert_eq!(calls[0].1, vec![(0, "stop();".to_string())]);
+    assert_eq!(
+        lowerer.timeline_classes(),
+        [("Mover".to_string(), id, vec![1])],
+        "class recorded under the simple class name"
+    );
+    let frames = placements_by_frame(&lowerer, id);
+    assert_eq!(frames.len(), 5, "span frames plus the end keyframe");
+    let mid = frames[2][0].matrix.expect("mid placement matrix");
+    assert_eq!(mid.tx, swf::Twips::new(800), "frame 2 tx halfway");
+    assert_eq!(mid.ty, swf::Twips::new(600), "frame 2 ty halfway");
 }
 
 #[test]

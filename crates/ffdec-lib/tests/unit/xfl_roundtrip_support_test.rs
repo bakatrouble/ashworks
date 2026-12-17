@@ -77,48 +77,6 @@ pub(crate) fn walk_frames_mut(
     }
 }
 
-fn timeline_scripted_and_tweened(tl: &flex_xfl::Timeline) -> bool {
-    let (mut s, mut t) = (false, false);
-    walk_frames(tl, &mut |fr| {
-        s |= fr.script.as_ref().is_some_and(|x| !x.is_empty());
-        t |= fr.tween_type.is_some();
-    });
-    s && t
-}
-
-/// Boundary: scripted+tweened timelines (flex-media
-/// `Tweened` gate) lose frame scripts, names recorded.
-pub(crate) fn strip_tweened_scripted(
-    document: &flex_xfl::DomDocument,
-    symbols: &[flex_xfl::SymbolItem],
-) -> (
-    flex_xfl::DomDocument,
-    Vec<flex_xfl::SymbolItem>,
-    Vec<String>,
-) {
-    let mut doc = document.clone();
-    let mut syms = symbols.to_vec();
-    let mut stripped = Vec::new();
-    if let Some(main) = doc.timelines.first_mut()
-        && timeline_scripted_and_tweened(main)
-    {
-        walk_frames_mut(main, &mut |fr| fr.script = None);
-        stripped.push("<Document:main>".to_string());
-    }
-    for s in &mut syms {
-        let Some(tl) = s.timeline.as_mut() else {
-            continue;
-        };
-        if timeline_scripted_and_tweened(tl) {
-            stripped.push(s.name.clone().unwrap_or_default());
-            walk_frames_mut(tl, &mut |fr| {
-                fr.script = None;
-            });
-        }
-    }
-    (doc, syms, stripped)
-}
-
 /// Boundary: authored morph hints drop everywhere
 /// (automatic pairing substitutes). Returns the
 /// hinted-frame count before stripping.
@@ -380,14 +338,12 @@ pub(crate) fn main_total_frames(document: &flex_xfl::DomDocument) -> usize {
     total
 }
 
-pub(crate) fn scripted_remaining(
-    symbols: &[flex_xfl::SymbolItem],
-    stripped: &HashSet<String>,
-) -> usize {
+pub(crate) fn scripted_remaining(symbols: &[flex_xfl::SymbolItem], reach: &Reach) -> usize {
     symbols
         .iter()
         .filter(|s| {
-            !stripped.contains(s.name.as_deref().unwrap_or(""))
+            // Classes record only for lowered (reachable) symbols.
+            reach.syms.contains(s.name.as_deref().unwrap_or(""))
                 && s.timeline.as_ref().is_some_and(|tl| {
                     let mut found = false;
                     walk_frames(tl, &mut |fr| {
@@ -397,4 +353,16 @@ pub(crate) fn scripted_remaining(
                 })
         })
         .count()
+}
+
+/// Whether the document main timeline carries frame scripts
+/// (its generated class counts alongside symbol classes).
+pub(crate) fn main_scripted(document: &flex_xfl::DomDocument) -> bool {
+    document.timelines.first().is_some_and(|tl| {
+        let mut found = false;
+        walk_frames(tl, &mut |fr| {
+            found |= fr.script.as_ref().is_some_and(|x| !x.is_empty());
+        });
+        found
+    })
 }

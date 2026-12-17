@@ -146,7 +146,9 @@ pub enum RegistrationGate {
     NoGenerator { identity: String },
     /// Scripted document has no known `<pkg>_fla` package name.
     NoDocumentPackage,
-    /// Tween pre-scan gated before invoking the generator.
+    /// Tween pre-scan gate (retired: scripted+tweened
+    /// timelines now lower through the generator seam;
+    /// retained for report compatibility).
     Tweened { identity: String },
     /// Main timeline is missing (documents only).
     NoTimeline,
