@@ -184,7 +184,10 @@ impl Codegen<'_> {
         if !self.is_2006 {
             let component_count = components
                 .iter()
-                .filter(|c| !Self::is_named_property(c))
+                .filter(|c| {
+                    !Self::is_named_property(c)
+                        && !matches!(c, Node::Component { tag, .. } if super::super::manifest::is_object_literal(tag))
+                })
                 .count();
             errors.extend(super::root_default_value_errors(
                 &flat,
