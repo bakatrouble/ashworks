@@ -113,6 +113,10 @@ impl Block for UniversalLoopItem {
     fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
         self.while_item.get_subs_mut()
     }
+
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+        self.while_item.get_subs_ref()
+    }
 }
 
 impl GraphTargetItem for UniversalLoopItem {

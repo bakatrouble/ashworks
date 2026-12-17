@@ -162,6 +162,10 @@ impl Block for SwitchItem {
         self.case_commands.iter_mut().collect()
     }
 
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+        self.case_commands.iter().collect()
+    }
+
     fn get_continues(&self) -> Vec<ContinueItem> {
         let mut ret = Vec::new();
         for commands in &self.case_commands {

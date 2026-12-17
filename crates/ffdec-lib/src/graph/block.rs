@@ -23,6 +23,10 @@ pub trait Block {
     /// Mutable sub lists (Java `getSubs()` live lists, needed by
     /// the restructuring passes that edit sub-blocks in place).
     fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>>;
+
+    /// Borrowed sub lists (Java `getSubs()`), for read-only
+    /// identity walks over the live tree.
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>>;
 }
 
 /// Collects continues from a command list the Java way: direct
@@ -140,6 +144,79 @@ pub fn block_breaks_via_dyn(item: &dyn GraphTargetItem) -> Vec<BreakItem> {
         return block.get_breaks();
     }
     Vec::new()
+}
+
+/// Immutable subs of a block item (Java `instanceof Block`
+/// plus `getSubs()`), dispatching over the concrete block
+/// types (same enumeration as `is_block_item`); returns
+/// cloned sub lists.
+pub fn block_subs(item: &dyn GraphTargetItem) -> Option<Vec<Vec<Box<dyn GraphTargetItem>>>> {
+    use crate::graph::model::dowhile_item::DoWhileItem;
+    use crate::graph::model::for_item::ForItem;
+    use crate::graph::model::goto_item::GotoItem;
+    use crate::graph::model::if_item::IfItem;
+    use crate::graph::model::switch_item::SwitchItem;
+    use crate::graph::model::universal_loop_item::UniversalLoopItem;
+    use crate::graph::model::while_item::WhileItem;
+
+    if let Some(block) = item.as_any().downcast_ref::<WhileItem>() {
+        return Some(block.get_subs());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<DoWhileItem>() {
+        return Some(block.get_subs());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<ForItem>() {
+        return Some(block.get_subs());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<IfItem>() {
+        return Some(block.get_subs());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<SwitchItem>() {
+        return Some(block.get_subs());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<GotoItem>() {
+        return Some(block.get_subs());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<UniversalLoopItem>() {
+        return Some(block.get_subs());
+    }
+    None
+}
+
+/// Borrowed subs of a block item (Java `instanceof Block`
+/// plus `getSubs()`), dispatching over the concrete block
+/// types (same enumeration as `is_block_item`).
+pub fn block_subs_ref(item: &dyn GraphTargetItem) -> Option<Vec<&Vec<Box<dyn GraphTargetItem>>>> {
+    use crate::graph::model::dowhile_item::DoWhileItem;
+    use crate::graph::model::for_item::ForItem;
+    use crate::graph::model::goto_item::GotoItem;
+    use crate::graph::model::if_item::IfItem;
+    use crate::graph::model::switch_item::SwitchItem;
+    use crate::graph::model::universal_loop_item::UniversalLoopItem;
+    use crate::graph::model::while_item::WhileItem;
+
+    if let Some(block) = item.as_any().downcast_ref::<WhileItem>() {
+        return Some(block.get_subs_ref());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<DoWhileItem>() {
+        return Some(block.get_subs_ref());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<ForItem>() {
+        return Some(block.get_subs_ref());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<IfItem>() {
+        return Some(block.get_subs_ref());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<SwitchItem>() {
+        return Some(block.get_subs_ref());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<GotoItem>() {
+        return Some(block.get_subs_ref());
+    }
+    if let Some(block) = item.as_any().downcast_ref::<UniversalLoopItem>() {
+        return Some(block.get_subs_ref());
+    }
+    None
 }
 
 /// Mutable subs of a boxed block item (Java `instanceof Block`

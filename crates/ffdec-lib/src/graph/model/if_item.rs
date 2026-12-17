@@ -97,6 +97,10 @@ impl Block for IfItem {
         vec![&mut self.on_true, &mut self.on_false]
     }
 
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+        vec![&self.on_true, &self.on_false]
+    }
+
     fn get_continues(&self) -> Vec<ContinueItem> {
         let mut ret = collect_continues(&self.on_true);
         ret.extend(collect_continues(&self.on_false));

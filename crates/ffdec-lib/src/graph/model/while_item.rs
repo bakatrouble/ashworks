@@ -128,6 +128,17 @@ impl Block for WhileItem {
         ret
     }
 
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+        let mut ret: Vec<&Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        if let Some(expression) = &self.expression {
+            ret.push(expression);
+        }
+        if let Some(commands) = &self.commands {
+            ret.push(commands);
+        }
+        ret
+    }
+
     fn get_continues(&self) -> Vec<ContinueItem> {
         self.commands
             .as_ref()

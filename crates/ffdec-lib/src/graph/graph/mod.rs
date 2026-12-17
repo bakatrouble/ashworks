@@ -6,11 +6,15 @@
 //! final-process restructuring) lands in following slices —
 //! see the file map.
 
+pub mod change_breaks;
 pub mod cmd_list;
 pub mod common_part;
+pub mod eliminate_breaks;
+pub mod final_process;
 pub mod finalize;
 pub mod form_if;
 pub mod get_loops;
+pub mod goto_processing;
 pub mod handle_loop;
 pub mod handle_loop_tail;
 pub mod handle_switch;
@@ -18,6 +22,7 @@ pub mod handle_switch_cases;
 pub mod hooks;
 pub mod loop_local_data;
 pub mod make_graph;
+pub mod merge_conditionals;
 pub mod populate;
 pub mod print_branches;
 pub mod print_graph;
@@ -32,9 +37,12 @@ pub mod print_switch_branch;
 pub mod print_translate;
 pub mod process_ifs;
 pub mod process_switches;
+pub mod propagate_breaks;
+pub mod propagate_loops;
 pub mod reachability;
 pub mod reachability_cache;
 pub mod reachability_plumbing;
+pub mod restructure_while;
 pub mod search_helpers;
 pub mod translate_part;
 

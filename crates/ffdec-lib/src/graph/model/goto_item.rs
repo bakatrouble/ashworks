@@ -93,6 +93,13 @@ impl Block for GotoItem {
             None => Vec::new(),
         }
     }
+
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+        match &self.target_commands {
+            Some(commands) => vec![commands],
+            None => Vec::new(),
+        }
+    }
 }
 
 impl GraphTargetItem for GotoItem {

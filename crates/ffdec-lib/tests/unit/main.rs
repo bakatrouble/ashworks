@@ -3,6 +3,7 @@
 //! TestNG tests (`libsrc/ffdec_lib/test/...`), one file per Java
 //! test class where ported.
 
+mod final_process_test;
 mod foundations;
 mod graph_part_marked_array_list_test;
 mod graph_print_test;

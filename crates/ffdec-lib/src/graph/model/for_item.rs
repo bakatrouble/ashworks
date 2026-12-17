@@ -141,6 +141,20 @@ impl Block for ForItem {
         ret
     }
 
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+        let mut ret: Vec<&Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        if let Some(first) = &self.first_commands {
+            ret.push(first);
+        }
+        if let Some(commands) = &self.commands {
+            ret.push(commands);
+        }
+        if let Some(final_commands) = &self.final_commands {
+            ret.push(final_commands);
+        }
+        ret
+    }
+
     fn get_continues(&self) -> Vec<ContinueItem> {
         self.commands
             .as_ref()

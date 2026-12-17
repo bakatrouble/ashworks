@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-5f tests (batch A/B): `finalProcess` constant-branch
+//! flattening, `expandGotos`, `processScriptEnd`,
+//! `processIfGotos` merging, `propagateBreaks` switch
+//! retargeting, `restructureWhileTrueContinueOuter`,
+//! `removeTrailingContinues`, and `mergeDuplicatedConditionals`,
+//! over hand-built item lists (no SWF needed).
+
+use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
+use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::loop_::Loop;
+use ffdec_lib::graph::model::break_item::BreakItem;
+use ffdec_lib::graph::model::continue_item::ContinueItem;
+use ffdec_lib::graph::model::duplicate_item::DuplicateItem;
+use ffdec_lib::graph::model::duplicate_source_item::DuplicateSourceItem;
+use ffdec_lib::graph::model::false_item::FalseItem;
+use ffdec_lib::graph::model::goto_item::GotoItem;
+use ffdec_lib::graph::model::if_item::IfItem;
+use ffdec_lib::graph::model::not_item::NotItem;
+use ffdec_lib::graph::model::pop_item::PopItem;
+use ffdec_lib::graph::model::push_item::PushItem;
+use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
+use ffdec_lib::graph::model::set_temporary_item::SetTemporaryItem;
+use ffdec_lib::graph::model::switch_item::SwitchItem;
+use ffdec_lib::graph::model::true_item::TrueItem;
+use ffdec_lib::graph::model::while_item::WhileItem;
+
+fn graph() -> Graph {
+    Graph::new(None, None, Vec::new(), 0)
+}
+
+fn true_box() -> Box<dyn GraphTargetItem> {
+    Box::new(TrueItem::new(None, None, None))
+}
+
+fn false_box() -> Box<dyn GraphTargetItem> {
+    Box::new(FalseItem::new(None, None, None))
+}
+
+#[test]
+fn final_process_flattens_if_true() {
+    let mut graph = graph();
+    let mut local_data = FinalProcessLocalData::new(Vec::new());
+    let ifi = IfItem::new(
+        None,
+        None,
+        None,
+        true_box(),
+        vec![true_box()],
+        vec![false_box()],
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(ifi), false_box()];
+    graph.final_process(None, &mut list, 0, &mut local_data, None);
+    assert_eq!(list.len(), 2);
+    assert!(list[0].as_any().downcast_ref::<TrueItem>().is_some());
+    assert!(list[1].as_any().downcast_ref::<FalseItem>().is_some());
+}
+
+#[test]
+fn expand_gotos_appends_label_and_targets() {
+    let mut graph = graph();
+    let mut goto = GotoItem::new(None, None, None, Some("addr1".to_string()));
+    goto.target_commands = Some(vec![false_box()]);
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![true_box(), Box::new(goto)];
+    graph.expand_gotos(&mut list);
+    assert_eq!(list.len(), 3);
+    assert!(
+        list[1]
+            .as_any()
+            .downcast_ref::<ffdec_lib::graph::model::label_item::LabelItem>()
+            .is_some_and(|label| label.label_name == "addr1")
+    );
+    assert!(list[2].as_any().downcast_ref::<FalseItem>().is_some());
+}
+
+#[test]
+fn process_script_end_strips_trailing() {
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![
+        true_box(),
+        Box::new(ScriptEndItem::new(None)),
+        Box::new(ScriptEndItem::new(None)),
+    ];
+    Graph::process_script_end(&mut list);
+    assert_eq!(list.len(), 1);
+    assert!(list[0].as_any().downcast_ref::<TrueItem>().is_some());
+}
+
+#[test]
+fn process_if_gotos_merges_branch_gotos() {
+    let goto_true = GotoItem::new(None, None, None, Some("a".to_string()));
+    let goto_false = GotoItem::new(None, None, None, Some("a".to_string()));
+    let ifi = IfItem::new(
+        None,
+        None,
+        None,
+        true_box(),
+        vec![Box::new(goto_true)],
+        vec![Box::new(goto_false)],
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(ifi), true_box()];
+    let mut all_gotos: Vec<GotoItem> = Vec::new();
+    Graph::process_if_gotos(&mut all_gotos, &mut list);
+    // Java phase 1 drops items after the if; phase 2 inserts
+    // the merged goto right after it.
+    assert_eq!(list.len(), 2);
+    let ifi = list[0].as_any().downcast_ref::<IfItem>().expect("if kept");
+    assert!(ifi.on_true.is_empty() && ifi.on_false.is_empty());
+    assert!(
+        list[1]
+            .as_any()
+            .downcast_ref::<GotoItem>()
+            .is_some_and(|gi| gi.label_name.as_deref() == Some("a"))
+    );
+}
+
+#[test]
+fn propagate_breaks_retargets_inner_switch_breaks() {
+    let mut graph = graph();
+    let inner_loop = Loop::new(9, None, None);
+    let inner = SwitchItem::new(
+        None,
+        None,
+        None,
+        inner_loop,
+        true_box(),
+        vec![true_box()],
+        vec![vec![Box::new(BreakItem::new(None, None, None, 7))]],
+        vec![0],
+    );
+    let outer_loop = Loop::new(7, None, None);
+    let outer = SwitchItem::new(
+        None,
+        None,
+        None,
+        outer_loop,
+        true_box(),
+        vec![true_box()],
+        vec![vec![Box::new(inner)]],
+        vec![0],
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(outer)];
+    graph.propagate_breaks(&mut list);
+    let outer = list[0]
+        .as_any()
+        .downcast_ref::<SwitchItem>()
+        .expect("outer switch kept");
+    let inner = outer.case_commands[0][0]
+        .as_any()
+        .downcast_ref::<SwitchItem>()
+        .expect("inner switch kept");
+    // The retargeted break (now loop 9) is then popped by
+    // fixSwitchEnd ("remove last break from last section");
+    // no break targeting the outer loop (7) remains.
+    let all = outer.get_all_sub_items_recursively();
+    assert!(
+        !all.iter().any(|item| item
+            .as_any()
+            .downcast_ref::<BreakItem>()
+            .is_some_and(|br| br.loop_id == 7)),
+        "outer-loop breaks retargeted to the inner switch"
+    );
+    assert!(inner.case_commands[0].is_empty());
+}
+
+#[test]
+fn restructure_while_true_outer_continue() {
+    let mut graph = graph();
+    let loop_ref = Loop::new(1, None, None);
+    let ifi = IfItem::new(
+        None,
+        None,
+        None,
+        true_box(),
+        vec![Box::new(ContinueItem::new(None, None, None, 2))],
+        Vec::new(),
+    );
+    let whi = WhileItem::new(
+        None,
+        None,
+        None,
+        loop_ref,
+        Some(vec![true_box()]),
+        Some(vec![Box::new(ifi)]),
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(whi), false_box()];
+    graph.restructure_while_true_continue_outer(&mut list);
+    assert_eq!(list.len(), 1, "trailing statements dropped (no breaks)");
+    let whi = list[0]
+        .as_any()
+        .downcast_ref::<WhileItem>()
+        .expect("while kept");
+    let expr = whi.expression.as_ref().expect("expression");
+    assert_eq!(expr.len(), 1);
+    assert!(
+        expr[0].as_any().downcast_ref::<FalseItem>().is_some(),
+        "condition inverted: TrueItem.invert() is FalseItem (Java)"
+    );
+    assert!(
+        whi.commands.as_ref().is_none_or(Vec::is_empty),
+        "if removed from body"
+    );
+}
+
+#[test]
+fn remove_trailing_continues_strips_body_end() {
+    let loop_ref = Loop::new(3, None, None);
+    let whi = WhileItem::new(
+        None,
+        None,
+        None,
+        loop_ref,
+        Some(vec![true_box()]),
+        Some(vec![
+            true_box(),
+            Box::new(ContinueItem::new(None, None, None, 3)),
+        ]),
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(whi)];
+    Graph::remove_trailing_continues(&mut list);
+    let whi = list[0]
+        .as_any()
+        .downcast_ref::<WhileItem>()
+        .expect("while kept");
+    let commands = whi.commands.as_ref().expect("commands");
+    assert_eq!(commands.len(), 1);
+    assert!(commands[0].as_any().downcast_ref::<TrueItem>().is_some());
+}
+
+#[test]
+fn merge_duplicated_conditionals_merges() {
+    let mut graph = graph();
+    let saved = SetTemporaryItem::new(None, None, None, true_box(), 5, "", 0);
+    let source = DuplicateSourceItem::new(None, None, None, true_box(), 5);
+    let push = PushItem::new(Box::new(source));
+    let duplicate = DuplicateItem::new(None, None, None, true_box(), 5);
+    let first = IfItem::new(
+        None,
+        None,
+        None,
+        Box::new(duplicate),
+        vec![true_box()],
+        Vec::new(),
+    );
+    let second = IfItem::new(
+        None,
+        None,
+        None,
+        Box::new(NotItem::new(
+            None,
+            None,
+            None,
+            Box::new(PopItem::new(None, None, None)),
+        )),
+        vec![false_box()],
+        Vec::new(),
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![
+        Box::new(saved),
+        Box::new(push),
+        Box::new(first),
+        Box::new(second),
+    ];
+    let root: Vec<Box<dyn GraphTargetItem>> = list.iter().map(|item| item.clone_box()).collect();
+    graph.merge_duplicated_conditionals(&mut list, &root);
+    // SetTemporary + Push + second If removed; first If now
+    // carries the second's onTrue as onFalse.
+    assert_eq!(list.len(), 1);
+    let ifi = list[0]
+        .as_any()
+        .downcast_ref::<IfItem>()
+        .expect("merged if kept");
+    assert_eq!(ifi.on_true.len(), 1);
+    assert_eq!(ifi.on_false.len(), 1);
+    assert!(
+        ifi.on_false[0]
+            .as_any()
+            .downcast_ref::<FalseItem>()
+            .is_some()
+    );
+    assert!(
+        ifi.expression.as_any().downcast_ref::<TrueItem>().is_some(),
+        "expression replaced by saved value"
+    );
+}
