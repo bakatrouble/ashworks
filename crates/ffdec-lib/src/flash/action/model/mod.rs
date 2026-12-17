@@ -6,10 +6,12 @@
 //! with their translate slices (see the port map).
 
 pub mod action_item;
+pub mod compoundable_binary_op_as12;
 pub mod constant_pool;
 pub mod direct_value_action_item;
 pub mod operations;
 
 pub use action_item::{ActionItem, ActionItemBase};
+pub use compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 pub use constant_pool::ConstantPool;
 pub use direct_value_action_item::DirectValueActionItem;

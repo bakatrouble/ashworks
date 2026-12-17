@@ -30,6 +30,39 @@ pub fn number_to_string(value: f64) -> String {
     s
 }
 
+/// AS2 number conversion (`EcmaScript.toNumberAs2`):
+/// null and the empty string are NaN, everything else
+/// delegates to the port number conversion.
+#[must_use]
+pub fn to_number_as2(value: &EcmaValue) -> f64 {
+    match value {
+        EcmaValue::Null => f64::NAN,
+        EcmaValue::Str(text) if text.is_empty() => f64::NAN,
+        _ => value.to_number(),
+    }
+}
+
+/// AS2 float-point conversion (`Action.toFloatPoint`)
+/// over the port domain: numbers pass through,
+/// null/undefined are NaN, booleans are 1/0, strings
+/// parse or are NaN (Java returns 0 for other types,
+/// which the port domain has no variants for).
+#[must_use]
+pub fn to_float_point(value: &EcmaValue) -> f64 {
+    match value {
+        EcmaValue::Number(number) => *number,
+        EcmaValue::Null | EcmaValue::Undefined => f64::NAN,
+        EcmaValue::Bool(flag) => {
+            if *flag {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        EcmaValue::Str(text) => text.trim().parse::<f64>().unwrap_or(f64::NAN),
+    }
+}
+
 /// ECMAScript abstract equality (`EcmaScript.equals`) over
 /// the port's primitive domain (`EcmaValue` has no object
 /// variants; Java object/array cases land with the ecma

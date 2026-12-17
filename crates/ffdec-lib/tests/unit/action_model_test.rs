@@ -183,3 +183,93 @@ fn action_graph_source_navigation() {
     assert_eq!(source.ins_to_string(0), "Action150");
     assert_eq!(source.get_path(), "test");
 }
+
+use ffdec_lib::flash::action::model::operations::{
+    AddActionItem, AndActionItem, BitAndActionItem, BitXorActionItem, DivideActionItem,
+    LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem, SubtractActionItem,
+    URShiftActionItem,
+};
+use ffdec_lib::graph::model::compoundable_binary_op::is_compoundable_binary_op;
+
+fn int_value(number: i64) -> Box<dyn GraphTargetItem> {
+    Box::new(DirectValueActionItem::new_value(PushValue::Int(number)))
+}
+
+#[test]
+fn as2_arithmetic_ops_results_and_printing() {
+    let multiply = MultiplyActionItem::new(None, None, int_value(6), int_value(7));
+    assert_eq!(multiply.get_result(), Some(EcmaValue::Number(42.0)));
+    assert_eq!(render(&multiply), "6 * 7");
+    assert!(is_compoundable_binary_op(&multiply));
+
+    let divide = DivideActionItem::new(None, None, int_value(1), int_value(0));
+    assert_eq!(divide.get_result(), Some(EcmaValue::Number(f64::INFINITY)));
+    let divide_neg = DivideActionItem::new(None, None, int_value(-1), int_value(0));
+    assert_eq!(
+        divide_neg.get_result(),
+        Some(EcmaValue::Number(f64::NEG_INFINITY))
+    );
+
+    let modulo = ModuloActionItem::new(None, None, int_value(7), int_value(3));
+    assert_eq!(modulo.get_result(), Some(EcmaValue::Number(1.0)));
+
+    let subtract = SubtractActionItem::new(None, None, int_value(0), int_value(5));
+    assert_eq!(subtract.get_result(), Some(EcmaValue::Number(-5.0)));
+    assert_eq!(render(&subtract), "- 5");
+
+    let add_v2 = AddActionItem::new(
+        None,
+        None,
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "a".to_string(),
+        ))),
+        int_value(1),
+        true,
+    );
+    assert_eq!(add_v2.get_result(), Some(EcmaValue::Str("a1".to_string())));
+    assert_eq!(add_v2.get_precedence(), 4);
+}
+
+#[test]
+fn as2_bitwise_and_logical_ops() {
+    let bit_and = BitAndActionItem::new(None, None, int_value(255), int_value(16));
+    assert_eq!(bit_and.get_result(), Some(EcmaValue::Number(16.0)));
+    assert_eq!(render(&bit_and), "0xFF & 0x10");
+
+    let bit_xor = BitXorActionItem::new(
+        None,
+        None,
+        int_value(5),
+        Box::new(DirectValueActionItem::new_value(PushValue::Double(
+            4_294_967_295.0,
+        ))),
+    );
+    assert_eq!(render(&bit_xor), "~5");
+
+    let lshift = LShiftActionItem::new(None, None, int_value(1), int_value(33));
+    assert_eq!(lshift.get_result(), Some(EcmaValue::Number(2.0)));
+
+    let urshift = URShiftActionItem::new(None, None, int_value(-1), int_value(0));
+    assert_eq!(
+        urshift.get_result(),
+        Some(EcmaValue::Number(4_294_967_295.0))
+    );
+
+    let and_item = AndActionItem::new(
+        None,
+        None,
+        Box::new(DirectValueActionItem::new_value(PushValue::Bool(true))),
+        Box::new(DirectValueActionItem::new_value(PushValue::Bool(false))),
+    );
+    assert_eq!(and_item.get_result(), Some(EcmaValue::Bool(false)));
+
+    let or_item = OrActionItem::new(
+        None,
+        None,
+        Box::new(DirectValueActionItem::new_value(PushValue::Bool(false))),
+        Box::new(DirectValueActionItem::new_value(PushValue::Bool(true))),
+    );
+    assert_eq!(or_item.get_result(), Some(EcmaValue::Bool(true)));
+    let or_type = or_item.return_type();
+    assert_eq!(render(or_type.as_ref()), "Boolean");
+}

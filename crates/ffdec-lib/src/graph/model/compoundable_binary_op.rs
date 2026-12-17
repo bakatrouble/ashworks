@@ -16,6 +16,10 @@ pub type BinaryOpSides = (Box<dyn GraphTargetItem>, Box<dyn GraphTargetItem>, St
 /// item (Java `BinaryOp` getters); concrete types
 /// enumerated as in [`is_compoundable_binary_op`].
 #[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "concrete-type registry enumeration (Java instanceof chain)"
+)]
 pub fn binary_op_sides(item: &dyn GraphTargetItem) -> Option<BinaryOpSides> {
     use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
@@ -29,6 +33,11 @@ pub fn binary_op_sides(item: &dyn GraphTargetItem) -> Option<BinaryOpSides> {
     use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
     use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
+    use crate::flash::action::model::operations::{
+        AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
+        DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
+        RShiftActionItem, SubtractActionItem, URShiftActionItem,
+    };
     use crate::graph::model::and_or_items::{AndItem, OrItem};
     use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
@@ -80,6 +89,45 @@ pub fn binary_op_sides(item: &dyn GraphTargetItem) -> Option<BinaryOpSides> {
     if let Some(item) = any.downcast_ref::<AndItem>() {
         return Some(sides(item.binary_base()));
     }
+    if let Some(item) = any.downcast_ref::<AddActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<SubtractActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<MultiplyActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<DivideActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<ModuloActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<BitAndActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<BitOrActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<BitXorActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<LShiftActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<RShiftActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<URShiftActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<AndActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
+    if let Some(item) = any.downcast_ref::<OrActionItem>() {
+        return Some(sides(item.binary_base()));
+    }
     if let Some(item) = any.downcast_ref::<OrItem>() {
         return Some(sides(item.binary_base()));
     }
@@ -104,6 +152,11 @@ pub fn is_compoundable_binary_op(item: &dyn GraphTargetItem) -> bool {
     use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
     use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
+    use crate::flash::action::model::operations::{
+        AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
+        DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
+        RShiftActionItem, SubtractActionItem, URShiftActionItem,
+    };
     use crate::graph::model::and_or_items::{AndItem, OrItem};
 
     let any = item.as_any();
@@ -121,4 +174,17 @@ pub fn is_compoundable_binary_op(item: &dyn GraphTargetItem) -> bool {
         || any.downcast_ref::<NullCoalesceAvm2Item>().is_some()
         || any.downcast_ref::<AndItem>().is_some()
         || any.downcast_ref::<OrItem>().is_some()
+        || any.downcast_ref::<AddActionItem>().is_some()
+        || any.downcast_ref::<SubtractActionItem>().is_some()
+        || any.downcast_ref::<MultiplyActionItem>().is_some()
+        || any.downcast_ref::<DivideActionItem>().is_some()
+        || any.downcast_ref::<ModuloActionItem>().is_some()
+        || any.downcast_ref::<BitAndActionItem>().is_some()
+        || any.downcast_ref::<BitOrActionItem>().is_some()
+        || any.downcast_ref::<BitXorActionItem>().is_some()
+        || any.downcast_ref::<LShiftActionItem>().is_some()
+        || any.downcast_ref::<RShiftActionItem>().is_some()
+        || any.downcast_ref::<URShiftActionItem>().is_some()
+        || any.downcast_ref::<AndActionItem>().is_some()
+        || any.downcast_ref::<OrActionItem>().is_some()
 }
