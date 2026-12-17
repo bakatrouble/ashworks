@@ -193,7 +193,7 @@ impl Graph {
         reason = "mirrors the 21-argument Java checkPartOutput hook"
     )]
     pub fn check_part_output(
-        &self,
+        &mut self,
         cx: &mut PrintCx<'_>,
         current_ret: &CmdList,
         stack: &mut TranslateStack,
@@ -204,8 +204,8 @@ impl Graph {
         current_loop: Option<&LoopRef>,
         recursion_level: i32,
     ) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.check_part_output(
+        if let Some(hooks) = self.hooks.clone() {
+            hooks.check_part_output(
                 self,
                 cx,
                 current_ret,
@@ -216,8 +216,9 @@ impl Graph {
                 stop_part_kind,
                 current_loop,
                 recursion_level,
-            ),
-            None => self.base_check_part_output(
+            )
+        } else {
+            self.base_check_part_output(
                 cx,
                 current_ret,
                 stack,
@@ -227,7 +228,7 @@ impl Graph {
                 stop_part_kind,
                 current_loop,
                 recursion_level,
-            ),
+            )
         }
     }
 

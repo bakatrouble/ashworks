@@ -15,13 +15,55 @@ use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::loop_::LoopRef;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
+use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
+use crate::graph::translate_stack::TranslateStack;
 
 use super::Avm2Graph;
 
-impl GraphHooksCheck for Avm2Graph {}
+impl GraphHooksCheck for Avm2Graph {
+    /// Java `checkPartOutput` (delegates to
+    /// `checkTry`).
+    fn check_part_output(
+        &self,
+        graph: &mut Graph,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        current_ret: &crate::graph::graph::cmd_list::CmdList,
+        stack: &mut TranslateStack,
+        _parent: Option<&GraphPartRef>,
+        part: &GraphPartRef,
+        stop_part: &[GraphPartRef],
+        stop_part_kind: &[StopPartKind],
+        _current_loop: Option<&LoopRef>,
+        recursion_level: i32,
+    ) -> bool {
+        let Some(detection) = self.check_try_detect(
+            graph,
+            cx,
+            current_ret,
+            stack,
+            part,
+            stop_part,
+            stop_part_kind,
+            recursion_level,
+        ) else {
+            return false;
+        };
+        self.check_try_catch(
+            graph,
+            cx,
+            current_ret,
+            stack,
+            stop_part,
+            stop_part_kind,
+            recursion_level,
+            detection,
+        )
+    }
+}
 
 impl GraphHooks for Avm2Graph {
     /// Java `canResolvePopsAfterExitIfs` (always true).
@@ -121,6 +163,43 @@ impl GraphHooks for Avm2Graph {
             return Vec::new();
         };
         self.get_throw_states_impl(graph, avm2_data, all_parts)
+    }
+
+    /// Java `canHandleVisited`.
+    fn can_handle_visited(
+        &self,
+        graph: &Graph,
+        local_data: &dyn BaseLocalData,
+        part: &GraphPartRef,
+    ) -> bool {
+        self.can_handle_visited_impl(graph, local_data, part)
+    }
+
+    /// Java `isPartReturnOnly`.
+    fn is_part_return_only(&self, _graph: &Graph, part: &GraphPartRef) -> bool {
+        self.is_part_return_only_impl(part)
+    }
+
+    /// Java `canUsePrecontinue`.
+    fn can_use_precontinue(
+        &self,
+        _graph: &Graph,
+        local_data: &dyn BaseLocalData,
+        loop_: &LoopRef,
+    ) -> bool {
+        self.can_use_precontinue_impl(local_data, loop_)
+    }
+
+    /// Java `canHandleLoop`.
+    fn can_handle_loop(
+        &self,
+        _graph: &Graph,
+        local_data: &dyn BaseLocalData,
+        part: &GraphPartRef,
+        loops: &[LoopRef],
+        _throw_states: &[ThrowState],
+    ) -> bool {
+        self.can_handle_loop_impl(local_data, part, loops)
     }
 
     /// Java `canBeBreakCandidate`: parts targeted by

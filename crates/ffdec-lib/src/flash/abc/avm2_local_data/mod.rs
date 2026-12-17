@@ -72,7 +72,7 @@ pub struct Avm2LocalData {
     pub finally_jumps_to_finally_index: Vec<(GraphPartRef, i32)>,
     /// Default part by finally index (Java
     /// `finallyIndexToDefaultGraphPart`).
-    pub finally_index_to_default_graph_part: HashMap<i32, GraphPartRef>,
+    pub finally_index_to_default_graph_part: HashMap<i32, Option<GraphPartRef>>,
     /// Ignored switches (Java `ignoredSwitches`).
     pub ignored_switches: HashMap<i32, GraphPartRef>,
     /// Default parts (Java `defaultParts`).

@@ -219,6 +219,52 @@ fn get_stats_and_throw_states_smoke() {
 }
 
 #[test]
+fn is_part_return_only_and_can_handle_visited() {
+    use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
+    use ffdec_lib::graph::graph_part::GraphPart;
+
+    // label; returnvoid  -> return only
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::Label, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 10,
+        abc_index: None,
+    });
+    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let part = GraphPart::new(0, 1);
+    assert!(graph.is_part_return_only(&part));
+    let data = Avm2LocalData::new();
+    assert!(
+        !graph.can_handle_visited(&data, &part),
+        "return-only parts are not handled as visited"
+    );
+
+    // pop; returnvoid -> not return only
+    let mut code2 = Avm2Code::new();
+    code2.code.push(ins(avm2_instructions::Pop, Vec::new()));
+    code2
+        .code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code2.mark_offsets();
+    let hooks2 = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code2)),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 10,
+        abc_index: None,
+    });
+    let graph2 = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks2);
+    assert!(!graph2.is_part_return_only(&part));
+    assert!(graph2.can_handle_visited(&data, &part));
+}
+
+#[test]
 fn translate_via_graph_straight_line() {
     let abc = Rc::new(make_abc());
     let mut code = Avm2Code::new();

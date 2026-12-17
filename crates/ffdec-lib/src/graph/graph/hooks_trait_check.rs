@@ -30,7 +30,7 @@ pub trait GraphHooksCheck {
     )]
     fn check_part_output(
         &self,
-        graph: &Graph,
+        graph: &mut Graph,
         cx: &mut PrintCx<'_>,
         current_ret: &CmdList,
         stack: &mut TranslateStack,

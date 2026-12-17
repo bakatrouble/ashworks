@@ -10,10 +10,16 @@
 
 pub mod before_loops;
 pub mod catch_walks;
+pub mod check_try;
+pub mod check_try_assembly;
+pub mod check_try_catch;
+pub mod check_try_finally;
 pub mod finally_apply;
 pub mod finally_switch_helpers;
 pub mod ignored_switches;
 pub mod local_regs_usage;
+pub mod loop_checks;
+pub mod selector_saves;
 pub mod simple_hooks;
 pub mod stack_switch_scan;
 pub mod throw_state_helpers;
