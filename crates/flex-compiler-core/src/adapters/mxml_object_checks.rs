@@ -192,6 +192,7 @@ fn dep_pass(
             | Node::XmlList {
                 attributes,
                 children: kids,
+                ..
             }
             | Node::Model {
                 attributes,

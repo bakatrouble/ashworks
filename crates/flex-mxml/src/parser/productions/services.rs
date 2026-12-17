@@ -172,6 +172,7 @@ pub(super) fn parse_xml_like(
         Ok(Node::XmlList {
             attributes: attrs,
             children,
+            line,
         })
     } else {
         Ok(Node::Xml {

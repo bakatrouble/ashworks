@@ -158,7 +158,7 @@ impl Codegen<'_> {
                             &fc.chain,
                         )?;
                         preceding.push(super::super::ContentSibling {
-                            id: attr_value(attributes, "id").unwrap_or_default(),
+                            id: self.id_value(attributes).unwrap_or_default(),
                             state_specific: true,
                             states: self.sibling_states(attributes),
                         });
@@ -267,10 +267,11 @@ impl Codegen<'_> {
                             self.import("mx.core.DeferredInstanceFromFunction");
                         }
                         if transient {
-                            super::text_runs::collect_declared_ids(child, &mut declared_ids);
+                            super::text_runs::collect_declared_ids(self, child, &mut declared_ids);
                         }
                         let call = self.descriptor_prop_value(child, class, &fc.chain)?;
-                        if let Some(sid) = super::super::content_sibling_id(attributes, &call) {
+                        if let Some(sid) = super::super::content_sibling_id(self, attributes, &call)
+                        {
                             preceding.push(super::super::ContentSibling {
                                 id: sid,
                                 state_specific: false,

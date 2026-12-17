@@ -49,44 +49,21 @@ impl MxmlAdapter {
         }
         let (script_warnings, script_result) =
             super::super::mxml_script_src::validate_script_sources(source, &text, &doc);
-        {
-            let path = embed::display_path(source);
-            let lines: Vec<&str> = text.lines().collect();
-            for (line, message) in &script_warnings {
-                unit.diagnostics.push(super::super::report::generic(
-                    &path,
-                    i32::try_from(*line).unwrap_or(i32::MAX),
-                    true,
-                    message,
-                    &lines,
-                ));
-            }
+        let script_blocks = render_warnings(source, &text, &script_warnings);
+        match script_result {
+            Ok(()) => unit.diagnostics.extend(script_blocks),
+            Err(err) => return Err(prepend_warning_blocks(err, &script_blocks)),
         }
-        script_result?;
         // External `<fx:XML source="…">` files resolve at analysis time
         // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.
         let (xml_errors, xml_warnings) =
             super::super::external_xml::validate_external_xml(source, &doc);
-        {
-            let path = embed::display_path(source);
-            let lines: Vec<&str> = text.lines().collect();
-            for (line, message) in &xml_warnings {
-                unit.diagnostics.push(super::super::report::generic(
-                    &path,
-                    i32::try_from(*line).unwrap_or(i32::MAX),
-                    true,
-                    message,
-                    &lines,
-                ));
-            }
-        }
+        let xml_blocks = render_warnings(source, &text, &xml_warnings);
         if !xml_errors.is_empty() {
-            return Err(mxml_model::render_validation_errors(
-                source,
-                &text,
-                &xml_errors,
-            ));
+            let err = mxml_model::render_validation_errors(source, &text, &xml_errors);
+            return Err(prepend_warning_blocks(err, &xml_blocks));
         }
+        unit.diagnostics.extend(xml_blocks);
         let (package, class) = self.derive(&source.name);
         unit.add_definition(dotted(&package, &class));
         for import in mxml_model::script_imports(&doc) {
@@ -163,5 +140,52 @@ impl MxmlAdapter {
             &self.defines,
         )?;
         Ok(())
+    }
+}
+
+/// Render `(line, message)` SyntaxAnalyzer warnings as generic
+/// warning blocks (`report::generic`).
+fn render_warnings(source: &Source, text: &str, warnings: &[(u32, String)]) -> Vec<String> {
+    let path = embed::display_path(source);
+    let lines: Vec<&str> = text.lines().collect();
+    warnings
+        .iter()
+        .map(|(line, message)| {
+            super::super::report::generic(
+                &path,
+                i32::try_from(*line).unwrap_or(i32::MAX),
+                true,
+                message,
+                &lines,
+            )
+        })
+        .collect()
+}
+
+/// Prepend already-rendered warning blocks to a diagnostics abort
+/// body: the reference logs SyntaxAnalyzer warnings inline with the
+/// errors that follow them (`SyntaxAnalyzer.log` has no severity
+/// gate), and unit diagnostics do not survive a parse1 abort — so
+/// the warnings ride the error body (exit count unchanged).
+fn prepend_warning_blocks(err: CompileError, blocks: &[String]) -> CompileError {
+    if blocks.is_empty() {
+        return err;
+    }
+    match err {
+        CompileError::ReportedDiagnostics {
+            source,
+            body,
+            errors,
+        } => {
+            let mut combined = blocks.join("\n");
+            combined.push('\n');
+            combined.push_str(&body);
+            CompileError::ReportedDiagnostics {
+                source,
+                body: combined,
+                errors,
+            }
+        }
+        other => other,
     }
 }

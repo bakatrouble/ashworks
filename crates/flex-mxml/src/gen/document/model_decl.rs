@@ -18,7 +18,6 @@
 
 use crate::dom::{Attribute, Node, Tag};
 
-use super::super::exprs::attr_value;
 use super::super::values::{is_binding_value, is_two_way_binding_expression, value_expr};
 use super::super::{Codegen, GenError, SupportDef, SupportEntry};
 
@@ -47,7 +46,7 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
     ) -> Result<(), GenError> {
-        let id = attr_value(attributes, "id");
+        let id = self.id_value(attributes);
         let root = match model_root(children) {
             ModelRoot::Unsupported => {
                 return match id {

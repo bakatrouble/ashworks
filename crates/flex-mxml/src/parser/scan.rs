@@ -223,7 +223,14 @@ pub(super) fn push_text_segment(
         // 'a'` after `<![CDATA[a]]>b` sits at the `>` column.
         Some((true, _)) => {
             if !text.trim().is_empty() {
-                push_fresh_text(toks, last, text, in_cdata, line, col.saturating_sub(1).max(1));
+                push_fresh_text(
+                    toks,
+                    last,
+                    text,
+                    in_cdata,
+                    line,
+                    col.saturating_sub(1).max(1),
+                );
             }
         }
         None => {

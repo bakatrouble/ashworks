@@ -203,6 +203,32 @@ fn mxml2006_state_filters_report_unresolved_attributes() {
 }
 
 #[test]
+fn fx_id_registers_like_plain_id() {
+    // `AnalyzerAdapter.getLanguageAttributeValue`
+    // (`AnalyzerAdapter.java:436-444`): a language-namespace `id`
+    // registers the declaration exactly like plain `id`; a plain
+    // `id` beside it wins.
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:Button fx:id=\"btn\" label=\"x\"/>\
+         <s:Button id=\"plain\" fx:id=\"other\" label=\"y\"/>\
+         </s:Application>",
+        "FxId",
+    );
+    assert!(
+        code.contains("public var btn"),
+        "fx:id must declare the member:\n{code}"
+    );
+    assert!(code.contains("temp.id = \"btn\";"), "{code}");
+    assert!(code.contains("public var plain"), "{code}");
+    assert!(
+        !code.contains("public var other"),
+        "plain id wins over fx:id:\n{code}"
+    );
+}
+
+#[test]
 fn explicit_state_children_rejected_in_2009_documents() {
     // `ComponentBuilder.analyze(StateNode)` (`ComponentBuilder.java:
     // 162-175`): version >= 4 rejects any explicitly declared State

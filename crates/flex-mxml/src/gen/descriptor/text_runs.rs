@@ -34,7 +34,6 @@
 
 use super::super::Codegen;
 use super::super::explicit_states::text_default_target;
-use super::super::exprs::attr_value;
 use super::super::model::{ComponentInfo, ValidationError};
 use super::super::values::escape_as3_string;
 use crate::dom::{Attribute, Node};
@@ -267,7 +266,11 @@ pub(super) fn resolve_text_runs(
 
 /// Declared ids in a default-content subtree, document order, deduped
 /// (`ValueInitializer.collectDeclarations`, ValueInitializer.java:652-669).
-pub(super) fn collect_declared_ids(node: &Node, out: &mut Vec<String>) {
+pub(super) fn collect_declared_ids(
+    codegen: &super::super::Codegen<'_>,
+    node: &Node,
+    out: &mut Vec<String>,
+) {
     let attrs = match node {
         Node::Component { attributes, .. }
         | Node::Application { attributes, .. }
@@ -275,12 +278,12 @@ pub(super) fn collect_declared_ids(node: &Node, out: &mut Vec<String>) {
         _ => None,
     };
     if let Some(attrs) = attrs
-        && let Some(id) = attr_value(attrs, "id")
+        && let Some(id) = codegen.id_value(attrs)
         && !out.contains(&id)
     {
         out.push(id);
     }
     for child in super::super::builder_dispatch::children_of(node) {
-        collect_declared_ids(child, out);
+        collect_declared_ids(codegen, child, out);
     }
 }

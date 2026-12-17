@@ -222,6 +222,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::XmlList {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "XmlList", attributes);
             dump_kids(children, indent, out);

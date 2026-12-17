@@ -57,6 +57,13 @@ impl ElementValidator<'_> {
                     },
                     true,
                 )),
+                Node::XmlList { line, .. } => rvalues.push((
+                    RValueChild {
+                        type_name: "XMLList".to_string(),
+                        line: *line,
+                    },
+                    true,
+                )),
                 Node::Vector {
                     attributes, line, ..
                 } => {
@@ -64,7 +71,7 @@ impl ElementValidator<'_> {
                         .unwrap_or_else(|| "Object".to_string());
                     rvalues.push((
                         RValueChild {
-                            type_name: format!("Vector.<{elem}>"),
+                            type_name: format!("__AS3__.vec.Vector.<{elem}>"),
                             line: *line,
                         },
                         true,
@@ -105,7 +112,7 @@ impl ElementValidator<'_> {
         target == "*"
             || target == "Object"
             || ty == target
-            || (ty.starts_with("Vector.<") && target == "Vector")
+            || (ty.contains(".Vector.<") && target.contains(".Vector.<"))
             || self
                 .model
                 .component_info(ty)
@@ -237,7 +244,7 @@ impl ElementValidator<'_> {
                     | "Boolean"
                     | "Class"
                     | "Function"
-            ) || child.starts_with("Vector.<")
+            ) || child.contains(".Vector.<")
             {
                 self.language_value_assignable(child, target)
             } else {

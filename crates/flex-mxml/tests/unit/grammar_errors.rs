@@ -263,9 +263,8 @@ fn model_cdata_then_plain_text_is_invalid_token() {
     );
     // Position: a plain run right after a CDATA section reports the
     // closing `>` column (one before the run's first character).
-    let source = app(
-        "<fx:Declarations><fx:Model id=\"m\"><![CDATA[a]]>b</fx:Model></fx:Declarations>",
-    );
+    let source =
+        app("<fx:Declarations><fx:Model id=\"m\"><![CDATA[a]]>b</fx:Model></fx:Declarations>");
     let err = parse(&source).expect_err("second text token must be rejected");
     match err {
         flex_mxml::ParseError::InvalidToken {

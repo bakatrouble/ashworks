@@ -24,7 +24,7 @@ impl Codegen<'_> {
                 attributes,
                 children,
             } => {
-                let id = attr_value(attributes, "id");
+                let id = self.id_value(attributes);
                 let mark = self.support.len();
                 let call =
                     self.support_component(tag, attributes, children, id.clone(), false, chain)?;
@@ -40,7 +40,7 @@ impl Codegen<'_> {
                 attributes,
                 children,
             } => {
-                let id = attr_value(attributes, "id");
+                let id = self.id_value(attributes);
                 let tag = crate::dom::Tag {
                     prefix: String::new(),
                     local: "Array".to_string(),
@@ -63,7 +63,7 @@ impl Codegen<'_> {
                 children,
                 line,
             } => {
-                let id = attr_value(attributes, "id");
+                let id = self.id_value(attributes);
                 let tag = crate::dom::Tag {
                     prefix: String::new(),
                     local: "Vector".to_string(),
@@ -87,7 +87,7 @@ impl Codegen<'_> {
                 text,
                 line,
             } => {
-                let Some(id) = attr_value(attributes, "id") else {
+                let Some(id) = self.id_value(attributes) else {
                     return Ok(());
                 };
                 let class = super::super::exprs::primitive_type(*kind);
@@ -163,7 +163,7 @@ impl Codegen<'_> {
                 children,
                 ..
             } => {
-                let Some(id) = attr_value(attributes, "id") else {
+                let Some(id) = self.id_value(attributes) else {
                     return Ok(());
                 };
                 self.xml_roots.insert(id.clone());
@@ -189,7 +189,7 @@ impl Codegen<'_> {
                 // materializes real objects, but the port only needs
                 // a compilable declaration here (tag sizes still
                 // diverge downstream, owned elsewhere).
-                let Some(id) = attr_value(attributes, "id") else {
+                let Some(id) = self.id_value(attributes) else {
                     return Ok(());
                 };
                 self.stub_object_decl(&id)
@@ -216,7 +216,7 @@ impl Codegen<'_> {
         line: u32,
         chain: &[LayerInfo],
     ) -> Result<(), GenError> {
-        let id = attr_value(attributes, "id");
+        let id = self.id_value(attributes);
         let Some(key) = id.clone() else {
             return Ok(());
         };

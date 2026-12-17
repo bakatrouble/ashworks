@@ -175,13 +175,14 @@ impl Codegen<'_> {
                             tag, attributes, children, None, None, &preceding, false, &fc.chain,
                         )?;
                         preceding.push(super::super::ContentSibling {
-                            id: attr_value(attributes, "id").unwrap_or_default(),
+                            id: self.id_value(attributes).unwrap_or_default(),
                             state_specific: true,
                             states: self.sibling_states(attributes),
                         });
                     } else {
                         let call = self.inline_value(child, &fc.chain)?;
-                        if let Some(id) = super::super::content_sibling_id(attributes, &call) {
+                        if let Some(id) = super::super::content_sibling_id(self, attributes, &call)
+                        {
                             preceding.push(super::super::ContentSibling {
                                 id,
                                 state_specific: false,

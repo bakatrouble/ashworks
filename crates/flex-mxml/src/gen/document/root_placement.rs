@@ -125,13 +125,13 @@ pub fn no_default_root_errors(
             Node::Primitive { kind, line, .. } => (kind.as_str().to_string(), *line, None),
             // Value-node language tags route through the same root
             // `nestedDeclaration` dispatch in version >= 4 documents
-            // (`DocumentBuilder.java:666-711`): `Model`/`XML`/`Vector`
-            // resolve to non-visual types (`Object`/`XML`/`Vector`),
-            // so they log this wording like the component arm.
-            // `XmlList` carries no source line in the port DOM and
-            // stays out of this check.
+            // (`DocumentBuilder.java:666-711`): `Model`/`XML`/`XMLList`/
+            // `Vector` resolve to non-visual types (`Object`/`XML`/
+            // `XMLList`/`Vector`), so they log this wording like the
+            // component arm.
             Node::Model { line, .. } => ("Model".to_string(), *line, None),
             Node::Xml { line, .. } => ("XML".to_string(), *line, None),
+            Node::XmlList { line, .. } => ("XMLList".to_string(), *line, None),
             Node::Vector { line, .. } => ("Vector".to_string(), *line, None),
             _ => continue,
         };
@@ -186,7 +186,6 @@ pub fn no_default_root_errors(
 /// a lone rvalue, multi-rvalue wording otherwise
 /// (`compiler_en.properties:205-206`). `component_count` is the
 /// non-named-property component sibling count (the other rvalues).
-/// `XmlList` carries no line in the port DOM and stays out.
 pub fn root_default_value_errors(
     flat: &[&Node],
     component_count: usize,
@@ -200,11 +199,18 @@ pub fn root_default_value_errors(
                 values.push(("Model".to_string(), *line, "Object".to_string()));
             }
             Node::Xml { line, .. } => values.push(("XML".to_string(), *line, "XML".to_string())),
+            Node::XmlList { line, .. } => {
+                values.push(("XMLList".to_string(), *line, "XMLList".to_string()));
+            }
             Node::Vector {
                 attributes, line, ..
             } => {
                 let elem = attr_value(attributes, "type").unwrap_or_else(|| "Object".to_string());
-                values.push(("Vector".to_string(), *line, format!("Vector.<{elem}>")));
+                values.push((
+                    "Vector".to_string(),
+                    *line,
+                    format!("__AS3__.vec.Vector.<{elem}>"),
+                ));
             }
             Node::Primitive { kind, line, .. } => values.push((
                 kind.as_str().to_string(),

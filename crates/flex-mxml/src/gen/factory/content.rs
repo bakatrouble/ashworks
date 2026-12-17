@@ -155,7 +155,7 @@ impl Codegen<'_> {
                             &fc.chain,
                         )?;
                         preceding.push(ContentSibling {
-                            id: attr_value(attributes, "id").unwrap_or_default(),
+                            id: self.id_value(attributes).unwrap_or_default(),
                             state_specific: true,
                             states: self.sibling_states(attributes),
                         });
@@ -186,7 +186,7 @@ impl Codegen<'_> {
                     _ => {
                         let call = self.inline_value(fc.node, &fc.chain)?;
                         if let Node::Component { attributes, .. } = fc.node
-                            && let Some(id) = content_sibling_id(attributes, &call)
+                            && let Some(id) = content_sibling_id(self, attributes, &call)
                         {
                             preceding.push(ContentSibling {
                                 id,
@@ -246,7 +246,7 @@ impl Codegen<'_> {
                     });
                 }
                 if is_object_literal(tag) {
-                    let id = attr_value(attributes, "id");
+                    let id = self.id_value(attributes);
                     if id.is_some() {
                         return self.support_component(tag, attributes, children, id, false, chain);
                     }
@@ -257,14 +257,14 @@ impl Codegen<'_> {
                     let (_, lit) = self.object_value(attributes, children)?;
                     return Ok(lit);
                 }
-                let id = attr_value(attributes, "id");
+                let id = self.id_value(attributes);
                 self.support_component(tag, attributes, children, id, false, chain)
             }
             Node::Array {
                 attributes,
                 children,
             } => {
-                let id = attr_value(attributes, "id");
+                let id = self.id_value(attributes);
                 if id.is_some() {
                     let tag = Tag {
                         prefix: String::new(),

@@ -260,7 +260,7 @@ impl Codegen<'_> {
                         &fc.chain,
                     )?;
                     preceding.push(ContentSibling {
-                        id: attr_value(attributes, "id").unwrap_or_default(),
+                        id: self.id_value(attributes).unwrap_or_default(),
                         state_specific: true,
                         states: self.sibling_states(attributes),
                     });
@@ -292,7 +292,7 @@ impl Codegen<'_> {
                 _ => {
                     let call = self.inline_value(fc.node, &fc.chain)?;
                     if let Node::Component { attributes, .. } = fc.node
-                        && let Some(id) = content_sibling_id(attributes, &call)
+                        && let Some(id) = content_sibling_id(self, attributes, &call)
                     {
                         preceding.push(ContentSibling {
                             id,

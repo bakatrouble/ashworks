@@ -57,7 +57,14 @@ fn walk(
                         "Ignoring inline XML because a source was specified.".to_string(),
                     ));
                 }
-                check_source(source, src, *line, "Problem finding external XML", errors);
+                check_source(
+                    source,
+                    src,
+                    *line,
+                    "Problem finding external XML",
+                    true,
+                    errors,
+                );
             }
         }
         Node::Model {
@@ -74,7 +81,14 @@ fn walk(
                         "Tag must be empty if source attribute is specified.".to_string(),
                     ));
                 }
-                check_source(source, src, *line, "Problem finding external Model", errors);
+                check_source(
+                    source,
+                    src,
+                    *line,
+                    "Problem finding external Model",
+                    true,
+                    errors,
+                );
             }
         }
         Node::Primitive {
@@ -92,7 +106,16 @@ fn walk(
                         "Ignoring embedded string because a source file was defined.".to_string(),
                     ));
                 }
-                check_source(source, src, *line, "Problem finding external file", errors);
+                // Primitive payloads are plain text (`parseExternalFile`
+                // reads them verbatim), never XML-parsed.
+                check_source(
+                    source,
+                    src,
+                    *line,
+                    "Problem finding external file",
+                    false,
+                    errors,
+                );
             }
         }
         _ => {}
@@ -107,6 +130,7 @@ fn check_source(
     src: &str,
     line: u32,
     not_found_prefix: &str,
+    parse_as_xml: bool,
     errors: &mut Vec<ValidationError>,
 ) {
     // `CompileTimeAttributeBindingExpressionUnsupported`
@@ -124,6 +148,9 @@ fn check_source(
     let err = |message: String| ValidationError { line, message };
     if !candidate.exists() {
         errors.push(err(format!("{not_found_prefix}: {src}")));
+        return;
+    }
+    if !parse_as_xml {
         return;
     }
     let display = display_candidate(&candidate);

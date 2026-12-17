@@ -188,6 +188,7 @@ impl<'a> InterfaceGen<'a> {
             | Node::XmlList {
                 attributes,
                 children,
+                ..
             }
             | Node::Vector {
                 attributes,

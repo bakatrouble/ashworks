@@ -3,7 +3,6 @@
 
 use crate::dom::{Attribute, Node};
 
-use super::exprs::attr_value;
 use super::manifest::EVENT_ATTRS;
 use super::model::ComponentInfo;
 use super::names::event_type;
@@ -86,7 +85,7 @@ impl Codegen<'_> {
         // methods and binding destinations have something to name. The
         // root never does (its `TagN` serves event methods; its
         // bindings use `this`).
-        let id = attr_value(attributes, "id");
+        let id = self.id_value(attributes);
         // A direct repeater child ensures this node's declaration
         // (see `has_repeater_child`).
         let repeater_child = self.has_repeater_child(children);
@@ -328,7 +327,7 @@ impl Codegen<'_> {
                 if Self::is_named_property(node) {
                     return self.descriptor_named_value(tag.local.as_str(), children, class);
                 }
-                let id = attr_value(attributes, "id");
+                let id = self.id_value(attributes);
                 self.support_component(tag, attributes, children, id, false, chain)
             }
             _ => self.inline_value(node, chain),
