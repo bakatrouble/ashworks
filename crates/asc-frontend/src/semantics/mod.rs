@@ -82,7 +82,7 @@ pub mod vector_coerce;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};
-pub use lookup::SymbolHit;
+pub use lookup::{ScopeContext, ScopeSymbols, SymbolHit};
 pub use multi_names::MultiNameUse;
 pub use symbols::{
     Binding, BindingKind, Diagnostic, ItemInfo, PackageSymbols, Resolution, ScopeId, ScopeKind,

@@ -29,9 +29,10 @@
 //!   only the receiver name itself resolves there; method calls
 //!   (`w.run()`) and `this.prop` accesses do resolve.
 
-use super::core::{Resolver, Use};
-use super::symbols::{BindingKind, ScopeId};
+use super::core::{Resolver, Use, UseKind};
+use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use crate::lexer::Span;
+use std::collections::HashSet;
 
 /// One resolved symbol for a declaration or use at a source offset.
 #[derive(Clone, Debug, PartialEq)]
@@ -52,6 +53,41 @@ pub struct SymbolHit {
     /// `var`/`const`/parameter/catch bindings known to the resolver;
     /// `None` for other kinds and for package-table member hits.
     pub declared_type: Option<String>,
+}
+
+/// Coarse syntactic context of the name seeding a
+/// [`Resolver::symbols_in_scope_at`] lookup: which completion
+/// family (if any) the position belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScopeContext {
+    /// A value is expected (`x`, `f(…)`, `return x`, assignment
+    /// target): bare identifiers in scope are candidates.
+    Value,
+    /// A type name is expected (`var x: T`, `new T(…)`, a cast):
+    /// type names in scope are candidates.
+    Type,
+    /// The offset is on a declaration name itself: no completion
+    /// family applies (the name is being defined, not used).
+    Declaration,
+    /// A member name after a receiver (`recv.name`): neither
+    /// bare scope symbols nor types apply.
+    Member,
+    /// Any other recorded use (qualified names, `use namespace`,
+    /// `super` in a rejected context, …): no completion family.
+    Other,
+}
+
+/// The symbols visible at one position (see
+/// [`Resolver::symbols_in_scope_at`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ScopeSymbols {
+    /// Context of the use (or declaration) at the seed offset.
+    pub context: ScopeContext,
+    /// Visible bindings, innermost scope first (names sorted
+    /// within a scope/package), shadowed names already resolved
+    /// in favor of the innermost binding. Builtins are excluded:
+    /// they have no source declaration to offer.
+    pub symbols: Vec<SymbolHit>,
 }
 
 /// `true` when `offset` is on `span` (see module docs for the
@@ -79,14 +115,21 @@ impl Resolver {
     /// Declaration-site lookup: the binding whose name span covers
     /// `offset` in a scope belonging to `file`.
     pub(super) fn decl_at(&self, file: usize, offset: usize) -> Option<SymbolHit> {
-        let mut best: Option<(usize, SymbolHit)> = None;
+        self.decl_at_scoped(file, offset).map(|(_, hit)| hit)
+    }
+
+    /// Like [`Self::decl_at`], keeping the owning scope id.
+    fn decl_at_scoped(&self, file: usize, offset: usize) -> Option<(ScopeId, SymbolHit)> {
+        let mut best: Option<(usize, ScopeId, SymbolHit)> = None;
         for (index, scope) in self.scopes.iter().enumerate() {
             if scope.file != Some(file) {
                 continue;
             }
             for (name, binding) in &scope.names {
                 if contains(binding.span, offset)
-                    && best.as_ref().is_none_or(|(len, _)| binding.span.len < *len)
+                    && best
+                        .as_ref()
+                        .is_none_or(|(len, _, _)| binding.span.len < *len)
                 {
                     let hit = if let BindingKind::Import { path, .. } = &binding.kind {
                         self.qname_hit(path)
@@ -94,11 +137,143 @@ impl Resolver {
                     } else {
                         self.binding_hit(name, ScopeId(index), file)
                     };
-                    best = Some((binding.span.len, hit));
+                    best = Some((binding.span.len, ScopeId(index), hit));
                 }
             }
         }
-        best.map(|(_, hit)| hit)
+        best.map(|(_, scope, hit)| (scope, hit))
+    }
+
+    /// Every name visible at `offset` in the source added under
+    /// `path` (see [`ScopeSymbols`]): the seed is the declaration
+    /// or recorded use covering the offset (the same inclusive
+    /// containment [`Self::symbol_at`] uses), its scope chain is
+    /// walked innermost-first with shadowing applied, then the
+    /// seed scope's package table and wildcard-imported packages
+    /// follow (the precedence [`Self::package_use_hit`] uses).
+    /// Call before [`Resolver::finish`], like `symbol_at`.
+    ///
+    /// `None` when the path was never added or no declaration/use
+    /// covers the offset (punctuation, strings, comments). An
+    /// empty `symbols` with `Some` context is a position that is
+    /// in scope but has nothing visible beyond builtins.
+    #[must_use]
+    pub fn symbols_in_scope_at(&self, path: &str, offset: usize) -> Option<ScopeSymbols> {
+        let file = self.files.iter().position(|f| f == path)?;
+        let (seed, context) = match self.decl_at_scoped(file, offset) {
+            Some((scope, _)) => (scope, ScopeContext::Declaration),
+            None => {
+                let use_ = self
+                    .uses
+                    .iter()
+                    .filter(|u| u.file == file && contains(u.span, offset))
+                    .min_by_key(|u| u.span.len)?;
+                (use_.scope, context_of(use_.kind))
+            }
+        };
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut symbols = Vec::new();
+        let mut wildcards: Vec<String> = Vec::new();
+        let mut current = Some(seed);
+        while let Some(id) = current {
+            let scope = &self.scopes[id.0];
+            let binding_file = scope.file.unwrap_or(file);
+            let mut names: Vec<&String> = scope.names.keys().collect();
+            names.sort();
+            for name in names {
+                if seen.contains(name) {
+                    continue;
+                }
+                let binding = &scope.names[name];
+                if matches!(binding.kind, BindingKind::Builtin) {
+                    continue;
+                }
+                let hit = if let BindingKind::Import { path, .. } = &binding.kind {
+                    self.qname_hit(path)
+                        .unwrap_or_else(|| self.binding_hit(name, id, binding_file))
+                } else {
+                    self.binding_hit(name, id, binding_file)
+                };
+                seen.insert(name.clone());
+                symbols.push(hit);
+            }
+            for wildcard in &scope.wildcards {
+                if !wildcards.contains(&wildcard.package) {
+                    wildcards.push(wildcard.package.clone());
+                }
+            }
+            current = scope.parent;
+        }
+        let own_package = self.scopes[seed.0].package.clone().unwrap_or_default();
+        let mut packages = vec![own_package];
+        for wildcard in wildcards {
+            if !packages.contains(&wildcard) {
+                packages.push(wildcard);
+            }
+        }
+        for package in &packages {
+            self.extend_package_symbols(package, &mut seen, &mut symbols);
+        }
+        Some(ScopeSymbols { context, symbols })
+    }
+
+    /// Append one package table's visible entries (classes,
+    /// interfaces, namespaces, top-level functions/variables, in
+    /// that order, names sorted) skipping shadowed names.
+    fn extend_package_symbols(
+        &self,
+        package: &str,
+        seen: &mut HashSet<String>,
+        out: &mut Vec<SymbolHit>,
+    ) {
+        let Some(symbols) = self.packages.get(package) else {
+            return;
+        };
+        let mut names: Vec<&String> = symbols.classes.keys().collect();
+        names.sort();
+        for name in names {
+            if seen.insert(name.clone())
+                && let Some(hit) = self.item_hit(&symbols.classes[name], BindingKind::Class)
+            {
+                out.push(hit);
+            }
+        }
+        let mut names: Vec<&String> = symbols.interfaces.keys().collect();
+        names.sort();
+        for name in names {
+            if seen.insert(name.clone())
+                && let Some(hit) = self.item_hit(&symbols.interfaces[name], BindingKind::Interface)
+            {
+                out.push(hit);
+            }
+        }
+        let mut names: Vec<&String> = symbols.namespaces.keys().collect();
+        names.sort();
+        for name in names {
+            if seen.insert(name.clone())
+                && let Some(hit) = self.item_hit(&symbols.namespaces[name], BindingKind::Namespace)
+            {
+                out.push(hit);
+            }
+        }
+        let mut names: Vec<&String> = symbols.functions.keys().collect();
+        names.sort();
+        for name in names {
+            if seen.insert(name.clone())
+                && let Some(hit) = self.top_level_hit(symbols.functions[name], name)
+            {
+                out.push(hit);
+            }
+        }
+        let mut names: Vec<&String> = symbols.variables.keys().collect();
+        names.sort();
+        for name in names {
+            if seen.insert(name.clone())
+                && let Some(hit) = self.top_level_hit(symbols.variables[name], name)
+            {
+                out.push(hit);
+            }
+        }
     }
 
     /// Use-site lookup: the recorded use covering `offset` in `file`,
@@ -166,5 +341,36 @@ impl Resolver {
             scope = self.scopes[id.0].parent;
         }
         None
+    }
+}
+
+/// Coarse completion context of a recorded use (see
+/// [`ScopeContext`]). Receiver-carrying kinds are the member
+/// families by construction.
+fn context_of(kind: UseKind) -> ScopeContext {
+    match kind {
+        UseKind::Load
+        | UseKind::BareCall
+        | UseKind::CallBase
+        | UseKind::AssignTarget
+        | UseKind::AssignTargetCompound
+        | UseKind::IncrementOperand
+        | UseKind::DecrementOperand => ScopeContext::Value,
+        UseKind::Type
+        | UseKind::Base
+        | UseKind::NewCall
+        | UseKind::CastAs
+        | UseKind::CastIs
+        | UseKind::CastInstanceOf => ScopeContext::Type,
+        UseKind::MethodCall
+        | UseKind::MemberAccess
+        | UseKind::LoadMember
+        | UseKind::AssignMember => ScopeContext::Member,
+        UseKind::Qualifier
+        | UseKind::NamespaceQualifier
+        | UseKind::UseDirective
+        | UseKind::QualifiedLoad
+        | UseKind::SuperExpression
+        | UseKind::SuperStatement => ScopeContext::Other,
     }
 }
