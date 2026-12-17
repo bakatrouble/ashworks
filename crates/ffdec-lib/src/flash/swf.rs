@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (start) of
+//! Port (core) of
 //! `com.jpexs.decompiler.flash.SWF`: header-byte
-//! generation and SWF decompression. The container
-//! model (tags, saving, exports) lands in later
-//! slices.
+//! generation, SWF decompression, and the
+//! container model (`Swf::from_bytes` mirrors the
+//! Java constructor sequence: decompress, header
+//! fields, resolved tag list, character index).
+//! Documented deferrals: `checkInvalidSprites`,
+//! export-name/class assignment to symbols,
+//! imported-asset resolution, identifier
+//! renaming, SWFDecompilerPlugin hooks, and
+//! saving/serialization (later slices).
 //!
 //! Documented deviations:
 //! - Harman-encrypted signatures (`cWS`/`zWS`/`fWS`)
@@ -22,6 +28,7 @@
 //! - ZLib failures surface as `SwfOpenException`
 //!   (Java `IOException` from the inflater).
 
+use std::collections::HashMap;
 use std::io::Read;
 use std::rc::Rc;
 
@@ -30,7 +37,10 @@ use crate::flash::swf_compression::SwfCompression;
 use crate::flash::swf_header::{SwfHeader, decode_header};
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::swf_open_exception::SwfOpenException;
+use crate::flash::tags::gfx::resolve_gfx_tag::resolve_gfx_tag;
+use crate::flash::tags::resolve_tag::{ResolvedTag, resolve_tag_with_version};
 use crate::flash::tags::tag_stub::{TagStub, read_tag_stub};
+use crate::flash::types::has_character_id::HasCharacterId;
 use crate::flash::types::rect::Rect;
 
 /// Java `SWF.getHeaderBytes(compression, gfx,
@@ -182,4 +192,197 @@ pub fn parse_tag_list(data: &Rc<[u8]>) -> Result<SwfTagList, SwfOpenException> {
         tags,
         has_end_tag,
     })
+}
+
+/// SWF container (Java `SWF` core fields; Java
+/// public fields port as `pub` fields).
+#[derive(Debug)]
+pub struct Swf {
+    /// SWF version (Java `version`).
+    pub version: i32,
+    /// Uncompressed file size (Java `fileSize`).
+    pub file_size: i64,
+    /// Compression mode (Java `compression`).
+    pub compression: SwfCompression,
+    /// GFX profile flag (Java `gfx`).
+    pub gfx: bool,
+    /// Harman encryption flag (Java `encrypted`).
+    pub encrypted: bool,
+    /// LZMA properties (Java `lzmaProperties`).
+    pub lzma_properties: Option<Vec<u8>>,
+    /// Display rect (Java `displayRect`).
+    pub display_rect: Rect,
+    /// Frame rate (Java `frameRate`).
+    pub frame_rate: f32,
+    /// Frame count (Java `frameCount`).
+    pub frame_count: i32,
+    /// Resolved tags, trailing End removed (Java
+    /// `tags` + `hasEndTag` handling).
+    pub tags: Vec<ResolvedTag>,
+    /// Whether a trailing End tag was present
+    /// (Java `hasEndTag`, default true).
+    pub has_end_tag: bool,
+    /// Normalized uncompressed bytes (Java
+    /// `uncompressedData`).
+    pub uncompressed_data: Rc<[u8]>,
+    /// Character index: character id -> index path
+    /// into `tags`/`sub_tags` (Java `characters`
+    /// map; first definition wins, duplicates are
+    /// logged and skipped upstream).
+    characters: HashMap<i32, Vec<usize>>,
+}
+
+impl Swf {
+    /// Parses a (possibly compressed) SWF from
+    /// bytes (Java `SWF(InputStream, ...)`
+    /// constructor sequence with
+    /// `allowUncompressed=true`).
+    pub fn from_bytes(data: &[u8]) -> Result<Self, SwfOpenException> {
+        let (header, bytes) = decompress(data, true)?;
+        let rc: Rc<[u8]> = Rc::from(bytes);
+        let list = parse_tag_list(&rc)?;
+        Ok(Self::build(header, &list, rc))
+    }
+
+    /// Parses already-decompressed SWF bytes
+    /// (Java constructor tail after `decompress`).
+    pub fn from_uncompressed(data: Rc<[u8]>) -> Result<Self, SwfOpenException> {
+        let list = parse_tag_list(&data)?;
+        let header = list.header.clone();
+        Ok(Self::build(header, &list, data))
+    }
+
+    fn build(header: SwfHeader, list: &SwfTagList, data: Rc<[u8]>) -> Self {
+        let tags: Vec<ResolvedTag> = list
+            .tags
+            .iter()
+            .map(|stub| {
+                if header.gfx {
+                    resolve_gfx_tag(stub, true)
+                } else {
+                    resolve_tag_with_version(stub, Some(header.version))
+                }
+            })
+            .collect();
+        let mut characters: HashMap<i32, Vec<usize>> = HashMap::new();
+        collect_characters(&tags, &mut Vec::new(), &mut characters);
+        Self {
+            version: header.version,
+            file_size: header.file_size,
+            compression: header.compression,
+            gfx: header.gfx,
+            encrypted: header.encrypted,
+            lzma_properties: header.lzma_properties,
+            display_rect: list.display_rect,
+            frame_rate: list.frame_rate,
+            frame_count: list.frame_count,
+            tags,
+            has_end_tag: list.has_end_tag,
+            uncompressed_data: data,
+            characters,
+        }
+    }
+
+    /// Character by id (Java `getCharacters().get(id)`;
+    /// `None` when absent).
+    #[must_use]
+    pub fn get_character(&self, character_id: i32) -> Option<&ResolvedTag> {
+        let path = self.characters.get(&character_id)?;
+        let mut list: &[ResolvedTag] = &self.tags;
+        let mut current: Option<&ResolvedTag> = None;
+        for (depth, index) in path.iter().enumerate() {
+            let tag = list.get(*index)?;
+            if depth + 1 == path.len() {
+                current = Some(tag);
+            } else if let ResolvedTag::DefineSprite(sprite) = tag {
+                list = &sprite.sub_tags;
+            } else {
+                return None;
+            }
+        }
+        current
+    }
+
+    /// Sorted character ids present in the index
+    /// (Java map keys; sorted here for determinism).
+    #[must_use]
+    pub fn character_ids(&self) -> Vec<i32> {
+        let mut ids: Vec<i32> = self.characters.keys().copied().collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// Top-level tags with the given tag id (Java
+    /// `getTagData(tagId)` over the tag list).
+    #[must_use]
+    pub fn tags_by_id(&self, tag_id: i32) -> Vec<&ResolvedTag> {
+        self.tags
+            .iter()
+            .filter(|tag| tag.tag().id == tag_id)
+            .collect()
+    }
+}
+
+/// Character id for `CharacterTag` variants (Java
+/// `parseCharacters` `instanceof CharacterTag`
+/// branch); `-1` ids are skipped like upstream.
+fn character_tag_id(tag: &ResolvedTag) -> Option<i32> {
+    let id = match tag {
+        ResolvedTag::DefineBinaryData(t) => t.get_character_id(),
+        ResolvedTag::DefineBits(t) => t.get_character_id(),
+        ResolvedTag::DefineBitsLossless(t) => t.get_character_id(),
+        ResolvedTag::DefineBitsJpeg2(t) => t.get_character_id(),
+        ResolvedTag::DefineBitsJpeg3(t) => t.get_character_id(),
+        ResolvedTag::DefineBitsJpeg4(t) => t.get_character_id(),
+        ResolvedTag::DefineButton(t) => t.get_character_id(),
+        ResolvedTag::DefineButton2(t) => t.get_character_id(),
+        ResolvedTag::DefineEditText(t) => t.get_character_id(),
+        ResolvedTag::DefineFont(t) => t.get_character_id(),
+        ResolvedTag::DefineFont2(t) => t.get_character_id(),
+        ResolvedTag::DefineFont3(t) => t.get_character_id(),
+        ResolvedTag::DefineFont4(t) => t.get_character_id(),
+        ResolvedTag::DefineMorphShape(t) => t.get_character_id(),
+        ResolvedTag::DefineMorphShape2(t) => t.get_character_id(),
+        ResolvedTag::DefineShape(t) => t.get_character_id(),
+        ResolvedTag::DefineShape2(t) => t.get_character_id(),
+        ResolvedTag::DefineShape3(t) => t.get_character_id(),
+        ResolvedTag::DefineShape4(t) => t.get_character_id(),
+        ResolvedTag::DefineSound(t) => t.get_character_id(),
+        ResolvedTag::DefineSprite(t) => t.get_character_id(),
+        ResolvedTag::DefineText(t) => t.get_character_id(),
+        ResolvedTag::DefineText2(t) => t.get_character_id(),
+        ResolvedTag::DefineVideoStream(t) => t.character_id,
+        ResolvedTag::DefineExternalImage(t) => t.get_character_id(),
+        ResolvedTag::DefineExternalImage2(t) => t.get_character_id(),
+        ResolvedTag::DefineExternalSound(t) => t.get_character_id(),
+        ResolvedTag::DefineSubImage(t) => t.get_character_id(),
+        ResolvedTag::DefineCompactedFont(t) => t.get_character_id(),
+        _ => return None,
+    };
+    if id == -1 { None } else { Some(id) }
+}
+
+/// Walks tags (recursing into sprites) collecting
+/// the first index path per character id (Java
+/// `parseCharacters`: duplicates keep the first
+/// entry; the SEVERE log is skipped).
+fn collect_characters(
+    tags: &[ResolvedTag],
+    prefix: &mut Vec<usize>,
+    characters: &mut HashMap<i32, Vec<usize>>,
+) {
+    for (index, tag) in tags.iter().enumerate() {
+        if let Some(id) = character_tag_id(tag) {
+            characters.entry(id).or_insert_with(|| {
+                let mut path = prefix.clone();
+                path.push(index);
+                path
+            });
+        }
+        if let ResolvedTag::DefineSprite(sprite) = tag {
+            prefix.push(index);
+            collect_characters(&sprite.sub_tags, prefix, characters);
+            prefix.pop();
+        }
+    }
 }

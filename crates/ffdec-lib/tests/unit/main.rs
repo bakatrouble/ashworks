@@ -57,6 +57,7 @@ mod source_generator_test;
 mod structural_items;
 mod swf_bitmap_tags_test;
 mod swf_button_tags_test;
+mod swf_container_test;
 mod swf_decompress_test;
 mod swf_define_button2_test;
 mod swf_define_button_test;

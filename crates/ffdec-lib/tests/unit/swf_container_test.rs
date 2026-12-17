@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6e-39 tests: SWF container model
+//! (`Swf::from_bytes` / `from_uncompressed`,
+//! character index, tag lookup).
+
+use std::rc::Rc;
+
+use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+
+#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
+    let word = (id << 6) | length_code;
+    [
+        u8::try_from(word & 0xff).unwrap(),
+        u8::try_from((word >> 8) & 0xff).unwrap(),
+    ]
+}
+
+#[allow(clippy::unwrap_used, reason = "test helper sizes are tiny")]
+fn tag_bytes(id: i32, payload: &[u8]) -> Vec<u8> {
+    let mut bytes = tag_header_word(id, i32::try_from(payload.len()).unwrap()).to_vec();
+    bytes.extend_from_slice(payload);
+    bytes
+}
+
+/// Minimal FWS: RECT(1,2,-1,3), 24.0 fps, 2 frames,
+/// SetBackgroundColor(9) RGB(1,2,3), DefineBinaryData
+/// (87) id 7 with data [9,8], a duplicate id-7
+/// DefineBinaryData (data [5]), ShowFrame, End.
+#[allow(clippy::unwrap_used, reason = "test helper sizes are tiny")]
+fn minimal_swf() -> Vec<u8> {
+    let mut data: Vec<u8> = Vec::new();
+    data.extend_from_slice(b"FWS");
+    data.push(10);
+    data.extend_from_slice(&0u32.to_le_bytes());
+    data.extend_from_slice(&[0x28, 0x45, 0xf1, 0x80]);
+    data.extend_from_slice(&6144u16.to_le_bytes());
+    data.extend_from_slice(&2u16.to_le_bytes());
+    data.extend_from_slice(&tag_bytes(9, &[1, 2, 3]));
+    // characterId 7, reserved UI32 0, data [9, 8]
+    data.extend_from_slice(&tag_bytes(87, &[7, 0, 0, 0, 0, 0, 9, 8]));
+    // duplicate character id 7, data [5]
+    data.extend_from_slice(&tag_bytes(87, &[7, 0, 0, 0, 0, 0, 5]));
+    data.extend_from_slice(&tag_bytes(1, &[]));
+    data.extend_from_slice(&tag_header_word(0, 0));
+    let file_size = u32::try_from(data.len()).unwrap();
+    data[4..8].copy_from_slice(&file_size.to_le_bytes());
+    data
+}
+
+#[test]
+fn container_header_fields() {
+    let data = minimal_swf();
+    let swf = Swf::from_bytes(&data).unwrap();
+    assert_eq!(swf.version, 10);
+    assert_eq!(swf.file_size, i64::try_from(data.len()).unwrap());
+    assert!(!swf.gfx);
+    assert_eq!(swf.frame_rate, 24.0);
+    assert_eq!(swf.frame_count, 2);
+    assert_eq!(swf.display_rect.x_min, 1);
+    assert_eq!(swf.display_rect.y_max, 3);
+    assert!(swf.has_end_tag);
+    assert_eq!(swf.uncompressed_data.len(), data.len());
+}
+
+#[test]
+fn container_resolved_tags() {
+    let swf = Swf::from_bytes(&minimal_swf()).unwrap();
+    assert_eq!(swf.tags.len(), 4);
+    assert!(matches!(swf.tags[0], ResolvedTag::SetBackgroundColor(_)));
+    assert!(matches!(swf.tags[1], ResolvedTag::DefineBinaryData(_)));
+    assert!(matches!(swf.tags[3], ResolvedTag::ShowFrame(_)));
+}
+
+#[test]
+fn container_character_index_first_wins() {
+    let swf = Swf::from_bytes(&minimal_swf()).unwrap();
+    assert_eq!(swf.character_ids(), vec![7]);
+    match swf.get_character(7) {
+        Some(ResolvedTag::DefineBinaryData(tag)) => {
+            assert_eq!(tag.character_id, 7);
+            assert_eq!(tag.binary_data.get_range_data(), vec![9, 8]);
+        }
+        other => panic!("expected first DefineBinaryData id 7, got {other:?}"),
+    }
+    assert!(swf.get_character(99).is_none());
+    assert_eq!(swf.tags_by_id(87).len(), 2);
+    assert_eq!(swf.tags_by_id(9).len(), 1);
+    assert!(swf.tags_by_id(82).is_empty());
+}
+
+#[test]
+fn container_from_uncompressed_and_errors() {
+    let data: Rc<[u8]> = Rc::from(minimal_swf());
+    let swf = Swf::from_uncompressed(data).unwrap();
+    assert_eq!(swf.version, 10);
+    assert_eq!(swf.tags.len(), 4);
+
+    // Truncated header and garbage signature error.
+    assert!(Swf::from_bytes(b"FWS").is_err());
+    assert!(Swf::from_bytes(b"XXX\x01\x08\x00\x00\x00").is_err());
+}
