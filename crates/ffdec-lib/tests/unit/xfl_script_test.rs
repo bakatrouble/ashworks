@@ -309,3 +309,49 @@ fn placement_clip_actions_become_clip_actionscript() {
         "string rendered: {script}"
     );
 }
+
+#[test]
+fn empty_sprite_initclip_becomes_class_script_file() {
+    // Empty sprite 2 (no sub-tags) with a
+    // DoInitAction and a __Packages. export name:
+    // Java writes scripts/com/example/Foo.as
+    // (XFLConverter.java:6325-6360).
+    let mut sprite_payload = Vec::new();
+    sprite_payload.extend(2_u16.to_le_bytes());
+    sprite_payload.extend(1_u16.to_le_bytes());
+    sprite_payload.extend(tag(0, &[]));
+
+    let mut init_payload = Vec::new();
+    init_payload.extend(2_u16.to_le_bytes());
+    init_payload.extend_from_slice(&trace_actions("class init"));
+
+    let mut exports = Vec::new();
+    exports.extend(1_u16.to_le_bytes());
+    exports.extend(2_u16.to_le_bytes());
+    exports.extend_from_slice(b"__Packages.com.example.Foo\0");
+
+    let bytes = swf_with_tags(&[
+        (69, AS2_ATTRIBUTES),
+        (39, &sprite_payload),
+        (59, &init_payload),
+        (56, &exports),
+    ]);
+    let export = convert(&bytes);
+    let (_, content) = export
+        .extra_files
+        .iter()
+        .find(|(path, _)| path == "scripts/com/example/Foo.as")
+        .unwrap_or_else(|| {
+            panic!(
+                "class script file written: {:?}",
+                export
+                    .extra_files
+                    .iter()
+                    .map(|(p, _)| p)
+                    .collect::<Vec<_>>()
+            )
+        });
+    let text = String::from_utf8_lossy(content);
+    assert!(text.contains("trace"), "trace call: {text}");
+    assert!(text.contains("\"class init\""), "string rendered: {text}");
+}

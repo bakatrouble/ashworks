@@ -68,6 +68,8 @@ fn shape_element(name: Option<&str>) -> TimelineElement {
         text: None,
         shape: Some(Box::new(rect_interior())),
         filters: vec![],
+        button_actionscript: None,
+        clip_actionscript: None,
         members: vec![],
         raw_attrs: std::collections::BTreeMap::new(),
     }

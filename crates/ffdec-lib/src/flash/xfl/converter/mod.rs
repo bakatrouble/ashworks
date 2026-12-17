@@ -200,6 +200,12 @@ pub fn convert_swf(
     for (name, bytes) in &converter.dat_files {
         extra_files.push((format!("bin/{name}"), bytes.clone()));
     }
+    if converter.settings.export_script {
+        extra_files.extend(script::as2_class_scripts(
+            swf,
+            &converter.as2_components.bundled,
+        ));
+    }
     Ok(XflExport {
         document,
         symbols,

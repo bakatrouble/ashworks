@@ -287,3 +287,56 @@ pub fn instance_actionscripts(
     let clip = clip_actions.and_then(|actions| clip_actionscript(actions, version));
     (button, clip)
 }
+
+/// AS1/2 class script files for empty sprites
+/// (Java `XFLConverter.java:6325-6360`: for each
+/// `DoInitAction` whose sprite has no tags,
+/// convert and write `scripts/<path>.as` under
+/// the stripped `__Packages.` export-name path).
+/// Bundled AS2 characters are skipped upstream;
+/// the port bundled set is empty until AS2
+/// registration matching lands (documented seam).
+/// Repeated tags for one path overwrite, as the
+/// Java `writeFile` per tag does.
+#[must_use]
+pub fn as2_class_scripts<S: std::hash::BuildHasher>(
+    swf: &Swf,
+    bundled: &std::collections::HashSet<i32, S>,
+) -> Vec<(String, Vec<u8>)> {
+    let mut out: Vec<(String, Vec<u8>)> = Vec::new();
+    for tag in &swf.tags {
+        let ResolvedTag::DoInitAction(dia) = tag else {
+            continue;
+        };
+        if bundled.contains(&dia.sprite_id) {
+            continue;
+        }
+        let Some(ResolvedTag::DefineSprite(sprite)) = swf.get_character(dia.sprite_id) else {
+            continue;
+        };
+        if !sprite.sub_tags.is_empty() {
+            continue;
+        }
+        let export_name = swf
+            .get_export_name(dia.sprite_id)
+            .unwrap_or_else(|| "_unk_".to_string());
+        let needs_detection = export_name.starts_with("__Packages.");
+        let bytes = dia.action_bytes.get_range_data();
+        let Some(script) =
+            actions_to_script(&bytes, swf.version, true, needs_detection, &dia.script_name)
+        else {
+            continue;
+        };
+        let exp_path = export_name
+            .strip_prefix("__Packages.")
+            .unwrap_or(&export_name)
+            .replace('.', "/");
+        let rel = format!("scripts/{exp_path}.as");
+        if let Some(existing) = out.iter_mut().find(|(path, _)| *path == rel) {
+            existing.1 = script.into_bytes();
+        } else {
+            out.push((rel, script.into_bytes()));
+        }
+    }
+    out
+}
