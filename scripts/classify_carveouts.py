@@ -55,7 +55,7 @@ DEFAULT_CACHE = ROOT / "target" / "jev-carveout-cache.jsonl"
 SKIP_DIRS = {"target", "node_modules", ".git", "apache-flex-sdk-4.16.1-src"}
 # Comparator normalization (masking volatile stamps/sizes in blessed-vs-live
 # text) matches literals by design; it is not production emission behaviour.
-SKIP_FILES = {"crates/golden-harness/src/normalize.rs"}
+SKIP_FILES = {"test/golden-harness/src/normalize.rs"}
 
 QUESTION = (
     "In this Rust code snippet, is there a carve-out: behaviour branched or "

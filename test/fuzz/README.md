@@ -8,7 +8,7 @@ allocation caps), plus the AVM2 reader and the MXML parser.
 
 ```sh
 cargo +nightly install cargo-fuzz   # done: cargo-fuzz 0.13.2
-cd fuzz                              # standalone workspace, not a member of the root workspace
+cd test/fuzz                              # standalone workspace, not a member of the root workspace
 RUSTUP_TOOLCHAIN=nightly cargo fuzz build
 ```
 
@@ -47,7 +47,7 @@ All targets early-return above 64 KiB input; runs use
 ## Run
 
 ```sh
-cd fuzz
+cd test/fuzz
 RUSTUP_TOOLCHAIN=nightly cargo fuzz run <target> seeds/<target> \
   -- -max_total_time=120 -timeout=10 -max_len=65536 -rss_limit_mb=2048
 ```

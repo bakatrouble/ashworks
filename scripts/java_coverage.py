@@ -48,7 +48,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_SDK = ROOT / "apache-flex-sdk-4.16.1-src" / "modules"
 DEFAULT_CACHE = ROOT / "target" / "jev-coverage-cache.jsonl"
 SKIP_DIRS = {"target", "node_modules", ".git", "apache-flex-sdk-4.16.1-src"}
-SKIP_FILES = {"crates/golden-harness/src/normalize.rs"}
+SKIP_FILES = {"test/golden-harness/src/normalize.rs"}
 JAVA_MODULES = ("compiler", "asc")
 MODULE_PREFERENCE = ("asc", "compiler")
 

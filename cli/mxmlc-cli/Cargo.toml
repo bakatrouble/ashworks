@@ -41,7 +41,7 @@ swf = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
-golden-harness = { path = "../../crates/golden-harness" }
+golden-harness = { path = "../../test/golden-harness" }
 swf = { workspace = true }
 zip = { workspace = true }
 
