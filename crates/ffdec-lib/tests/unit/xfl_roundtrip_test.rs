@@ -8,10 +8,18 @@
 //! Boundary surfaces that cannot round-trip yet are
 //! stripped test-locally and *counted from the model*
 //! (never silently; see `xfl_roundtrip_support_test`):
-//! library-face static text drops (XFL font
-//! items carry no glyph outlines — Java parity — and
-//! flex-media resolves static faces from system
-//! fonts, absent here). AS3 whole-SWF script packs (incl. sound
+//! library-face static text drops (faces are the
+//! document library fonts — SDT: Raleway Thin, Myriad
+//! Pro Bold, 冬青黑体简体中文 W3; 296 elements across
+//! 25 symbols. XFL `DOMFontItem` carries font name +
+//! embed ranges/characters only, no glyph outlines
+//! (XFLConverter.java:3389-3405, Java parity), and
+//! flex-media static lowering resolves faces from
+//! system fonts (`xfl_static_text::resolve_font_bytes`),
+//! none of which are installed on the gate host. A
+//! tractable path would need glyph-outline carriage
+//! the XFL format does not have (no SWF->TTF writer is
+//! landed; see FontExporter census row)). AS3 whole-SWF script packs (incl. sound
 //! embed classes) are not timeline lowering: SDT has
 //! no timeline sound placements, so recompiled sound
 //! chars are zero (the placement carriage path itself is

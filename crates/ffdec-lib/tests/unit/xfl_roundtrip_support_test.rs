@@ -136,9 +136,13 @@ fn strip_static_elements(
     *els = kept;
 }
 
-/// Boundary: static text in library faces (XFL font
-/// items carry no glyph outlines; flex-media resolves
-/// static faces from system fonts). Counted+stripped.
+/// Boundary: static text in library faces. XFL
+/// `DOMFontItem` carries font name + embed
+/// ranges/characters only, no glyph outlines
+/// (XFLConverter.java:3389-3405, Java parity), and
+/// flex-media static lowering resolves faces from
+/// system fonts (`xfl_static_text::resolve_font_bytes`).
+/// Counted+stripped; test/census docs name the faces.
 pub(crate) fn strip_library_static(
     doc: &mut flex_xfl::DomDocument,
     syms: &mut [flex_xfl::SymbolItem],
