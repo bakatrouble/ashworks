@@ -4,13 +4,14 @@
 //! SOUNDINFO/ENVELOPE, TEXTRECORD/GLYPHENTRY,
 //! morph records live in `styles`, KERNING/
 //! LANG/ZONE records, zlib helpers, PIX int
-//! forms, and TextFormatRecords. BITMAPDATA /
-//! ALPHABITMAPDATA writers are deferred with
-//! their unported pixel types (only Java
-//! `setImage` paths call them).
+//! forms, BITMAPDATA / ALPHABITMAPDATA pixel
+//! writers, and TextFormatRecords.
 
 use std::io::Write as _;
 
+use crate::flash::tags::define_bits_lossless_tag::DefineBitsLosslessTag;
+use crate::flash::types::alpha_bitmap_data::AlphaBitmapData;
+use crate::flash::types::bitmap_data::BitmapData;
 use crate::flash::types::glyph_entry::GlyphEntry;
 use crate::flash::types::kerning_record::KerningRecord;
 use crate::flash::types::lang_code::LangCode;
@@ -201,6 +202,57 @@ impl SwfOutputStream {
         self.write_ub(5, i64::from((value >> 19) & 0xff))?;
         self.write_ub(5, i64::from((value >> 11) & 0xff))?;
         self.write_ub(5, i64::from((value >> 3) & 0xff))
+    }
+
+    /// Writes BITMAPDATA pixels (Java
+    /// `writeBITMAPDATA`, SWFOutputStream.java:2124-2147):
+    /// rows pad to a 4-byte boundary with zero bytes.
+    pub fn write_bitmap_data(
+        &mut self,
+        value: &BitmapData,
+        bitmap_format: i32,
+        bitmap_width: i32,
+        bitmap_height: i32,
+    ) -> SwfOutputResult<()> {
+        let mut data_len = 0i32;
+        let mut pos = 0usize;
+        for _y in 0..bitmap_height {
+            for _x in 0..bitmap_width {
+                if bitmap_format == DefineBitsLosslessTag::FORMAT_15BIT_RGB {
+                    data_len += 2;
+                    self.write_pix15_int(value.bitmap_pixel_data_pix15[pos])?;
+                }
+                if bitmap_format == DefineBitsLosslessTag::FORMAT_24BIT_RGB {
+                    data_len += 4;
+                    self.write_pix24_int(value.bitmap_pixel_data_pix24[pos])?;
+                }
+                pos += 1;
+            }
+            while data_len % 4 != 0 {
+                data_len += 1;
+                self.write_ui8(0)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Writes ALPHABITMAPDATA pixels (Java
+    /// `writeALPHABITMAPDATA`, SWFOutputStream.java:2156-2167).
+    pub fn write_alpha_bitmap_data(
+        &mut self,
+        value: &AlphaBitmapData,
+        _bitmap_format: i32,
+        bitmap_width: i32,
+        bitmap_height: i32,
+    ) -> SwfOutputResult<()> {
+        let mut pos = 0usize;
+        for _y in 0..bitmap_height {
+            for _x in 0..bitmap_width {
+                self.write_argb_int(value.bitmap_pixel_data[pos])?;
+                pos += 1;
+            }
+        }
+        Ok(())
     }
 
     /// Writes TextFormatRecord list + zero

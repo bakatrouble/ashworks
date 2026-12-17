@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.types`.
 
+pub mod alpha_bitmap_data;
+pub mod bitmap_data;
 pub mod button_cond_action;
 pub mod button_record;
 pub mod clip_actions;

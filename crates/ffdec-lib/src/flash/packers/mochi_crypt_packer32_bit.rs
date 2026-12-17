@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.packers.MochiCryptPacker32Bit`
+//! (zlib inflate/deflate around an RC4-style XOR
+//! keyed by the 32-byte trailer).
+
+use std::io::{Read, Write};
+
+use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
+
+use super::packer::Packer;
+
+/// MochiCrypt 32-bit packer (Java class).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MochiCryptPacker32Bit;
+
+/// Trailer key length (Java `payload.length - 32`).
+const KEY_LEN: usize = 32;
+
+/// XOR scramble (Java private `handleXor`,
+/// MochiCryptPacker32Bit.java:59-103); symmetric.
+#[allow(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::many_single_char_names,
+    reason = "Java int table indices are masked to 0..255; variable names mirror the upstream locals"
+)]
+fn handle_xor(payload: &mut [u8]) -> bool {
+    if payload.len() < KEY_LEN {
+        return false;
+    }
+    let mut s = [0i32; 256];
+    for (i, slot) in s.iter_mut().enumerate() {
+        *slot = i as i32;
+    }
+    let n = payload.len() - KEY_LEN;
+    let mut j = 0i32;
+    let mut i = 0usize;
+    while i < 256 {
+        j = (j + s[i] + i32::from(payload[n + (i & 31)])) & 255;
+        s.swap(i, j as usize);
+        i += 1;
+    }
+    let mut n = payload.len() - KEY_LEN;
+    if n > 0x2_0000 {
+        n = 0x2_0000;
+    }
+    let (mut i, mut j) = (0i32, 0i32);
+    let mut k = 0usize;
+    while k < n {
+        i = (i + 1) & 255;
+        let u = s[i as usize];
+        j = (j + u) & 255;
+        let v = s[j as usize];
+        payload[k] ^= s[((u + v) & 255) as usize] as u8;
+        k += 1;
+    }
+    true
+}
+
+impl Packer for MochiCryptPacker32Bit {
+    fn suitable_for_binary_data(&self, _data_tag: &DefineBinaryDataTag) -> Option<bool> {
+        None
+    }
+
+    fn suitable_for_data(&self, _data: &[u8]) -> Option<bool> {
+        None
+    }
+
+    fn decrypt(&self, data: &[u8], _key: Option<&str>) -> Option<Vec<u8>> {
+        let mut payload = data.to_vec();
+        if !handle_xor(&mut payload) {
+            return None;
+        }
+        let mut out = Vec::new();
+        flate2::read::ZlibDecoder::new(&payload[..])
+            .read_to_end(&mut out)
+            .ok()?;
+        Some(out)
+    }
+
+    fn encrypt(&self, data: &[u8], _key: Option<&str>) -> Option<Vec<u8>> {
+        let mut encoder =
+            flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        encoder.write_all(data).ok()?;
+        let mut payload = encoder.finish().ok()?;
+        if !handle_xor(&mut payload) {
+            return None;
+        }
+        Some(payload)
+    }
+
+    fn name(&self) -> &'static str {
+        "MochiCrypt 32bit"
+    }
+
+    fn identifier(&self) -> &'static str {
+        "mochicrypt32"
+    }
+
+    fn uses_key(&self) -> bool {
+        false
+    }
+}
