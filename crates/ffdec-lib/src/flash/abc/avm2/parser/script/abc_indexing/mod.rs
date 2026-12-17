@@ -22,6 +22,7 @@ pub mod build;
 pub mod class_traits;
 pub mod index;
 pub mod lookup;
+pub mod lookup_types;
 pub mod types;
 
 pub use index::AbcIndexing;

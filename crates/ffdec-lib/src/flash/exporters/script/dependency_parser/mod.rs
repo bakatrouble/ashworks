@@ -6,10 +6,9 @@
 //! `findClassNamespace`/`nsValueToName`).
 //!
 //! Documented deviations:
-//! - `parseDependenciesFromMethodInfo` and
-//!   `parseDependenciesFromNewFunctionsInMethodInfo`
-//!   are deferred to a follow-up slice (they
-//!   walk converted method bodies).
+//! - Method-info parsing lives in
+//!   `method_info` (raw instruction scan; see
+//!   its module doc).
 //! - The final `IdentifiersDeobfuscation`
 //!   branch of `isInterfaceNamespace` returns
 //!   false (deobfuscation not ported).
@@ -31,7 +30,12 @@ use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
 pub mod abc_helpers;
+pub mod method_info;
 pub mod namespace;
+pub mod scan;
+pub mod scan_types;
+
+pub use method_info::{parse_dependencies_from_method_info, parse_dependencies_from_new_functions};
 
 pub use abc_helpers::abc_ns_value_to_name;
 
@@ -69,6 +73,39 @@ pub fn parse_dependencies_from_multiname(
         dependency_type,
         uses,
         false,
+    );
+}
+
+/// Multiname dependencies with member-access
+/// namespace handling (Java private overload
+/// with `memberAccess = true`).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java signature arity mirrors the upstream signature"
+)]
+pub fn parse_dependencies_from_multiname_member(
+    abc_index: &AbcIndexing,
+    abc: &Rc<Abc>,
+    script_index: i32,
+    class_index: i32,
+    dependencies: &mut Vec<Dependency>,
+    multiname_index: i32,
+    ignore_package: Option<&DottedChain>,
+    dependency_type: DependencyType,
+    uses: &mut NamespaceUses,
+    member_access: bool,
+) {
+    parse_from_multiname_inner(
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        dependencies,
+        multiname_index,
+        ignore_package,
+        dependency_type,
+        uses,
+        member_access,
     );
 }
 

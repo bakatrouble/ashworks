@@ -9,6 +9,9 @@ pub mod dependency_type;
 pub mod namespace_uses;
 
 pub use dependency::Dependency;
-pub use dependency_parser::parse_dependencies_from_multiname;
+pub use dependency_parser::{
+    parse_dependencies_from_method_info, parse_dependencies_from_multiname,
+    parse_dependencies_from_new_functions,
+};
 pub use dependency_type::DependencyType;
 pub use namespace_uses::NamespaceUses;

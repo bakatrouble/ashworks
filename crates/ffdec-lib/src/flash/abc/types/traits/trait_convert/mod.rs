@@ -50,7 +50,7 @@ pub mod script_pack;
 pub mod value_kind;
 pub mod write_imports;
 
-pub use dependencies::{trait_get_dependencies, trait_package};
+pub use dependencies::{trait_get_dependencies, trait_package, traits_get_dependencies};
 pub use write_imports::{BUILTIN_CLASSES, write_imports};
 
 pub use script_pack::{ScriptPack, script_packs};

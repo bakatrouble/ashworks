@@ -3,18 +3,9 @@
 //! `getAllClassTraitNames`.
 //!
 //! Documented deviations:
-//! - The `methodIndex != -1` branch
-//!   (script-initializer self-import
-//!   filtering via method-info/new-function
-//!   dependency parsing) is deferred to the
-//!   DependencyParser method-info slice;
-//!   `method_index` is accepted and ignored.
 //! - `namesInThisPackage` scans only the
 //!   owning ABC (Java scans every ABC
 //!   container tag in the SWF).
-//! - The `use number` context tail is omitted
-//!   (context is always unset until the
-//!   method-info slice).
 //! - Import paths print raw chains (Java
 //!   printable deobfuscation deferred
 //!   port-wide).
@@ -25,6 +16,7 @@ use std::rc::Rc;
 use abc::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::number_context::{NumberContext, USE_DECIMAL, USE_NUMBER};
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
@@ -34,7 +26,10 @@ use crate::graph::dotted_chain::DottedChain;
 pub mod helpers;
 
 use super::dependencies::{trait_get_dependencies, trait_package};
-use helpers::{abc_pos_of, get_all_class_trait_names, pool_string_id, trait_plain_name};
+use helpers::{
+    abc_pos_of, apply_method_index_filter, get_all_class_trait_names, pool_string_id,
+    trait_plain_name,
+};
 
 const KIND_NAMESPACE: i32 = 8;
 
@@ -92,7 +87,6 @@ pub fn write_imports(
     ignore_package: Option<&DottedChain>,
     fully_qualified_names: &mut Vec<DottedChain>,
 ) -> bool {
-    let _ = method_index;
     let pool = Avm2ConstantPool::new(abc.clone());
 
     // Names in this package (owning ABC only;
@@ -142,6 +136,7 @@ pub fn write_imports(
     let mut custom_ns: Option<String> = None;
     let collected = writer.generated_namespaces_enabled();
     let mut uses = NamespaceUses::new(Vec::new(), collected);
+    let mut number_context: Option<i32> = None;
     for trait_ in traits {
         let name_idx = i32::try_from(trait_.name).unwrap_or(0);
         if pool.multiname_simple_namespace_kind(name_idx) == KIND_NAMESPACE {
@@ -160,11 +155,23 @@ pub fn write_imports(
             &mut dependencies,
             ignore_package,
             &mut uses,
+            &mut number_context,
         );
     }
-    // The methodIndex branch (script-init
-    // self-import filtering) is deferred; see
-    // module doc.
+
+    apply_method_index_filter(
+        abc,
+        abc_index,
+        &pool,
+        &mut dependencies,
+        method_index,
+        script_index,
+        class_index,
+        is_static,
+        ignore_package,
+        &mut uses,
+        &mut number_context,
+    );
 
     let mut imports: Vec<DottedChain> = Vec::new();
     for dep in &dependencies {
@@ -318,8 +325,25 @@ pub fn write_imports(
             writer.new_line();
         }
     }
-    // Number-context tail omitted (see module
-    // doc).
+    if let Some(ctx_param) = number_context {
+        if uses.names.is_empty() && has_import {
+            writer.new_line();
+        }
+        writer.append("use ");
+        let ctx = NumberContext::from_param(ctx_param);
+        writer.append(NumberContext::usage_to_name(ctx.get_usage()));
+        if ctx.get_usage() == USE_NUMBER || ctx.get_usage() == USE_DECIMAL {
+            writer.append(", rounding ");
+            writer.append(NumberContext::rounding_to_name(ctx.get_rounding()));
+            if ctx.get_precision() != 34 {
+                writer.append(", precision ");
+                writer.append(&ctx.get_precision().to_string());
+            }
+        }
+        writer.append(";");
+        writer.new_line();
+        has_use = true;
+    }
     if has_import || has_use {
         writer.new_line();
     }

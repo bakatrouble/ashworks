@@ -10,12 +10,19 @@ use crate::graph::dotted_chain::DottedChain;
 
 use super::ins_behavior::InsBehavior;
 
+/// Alchemy package name (Java
+/// `ALCHEMY_PACKAGE`).
+#[must_use]
+pub fn alchemy_package() -> DottedChain {
+    DottedChain::from_parts(&["avm2", "intrinsics", "memory"])
+}
+
 /// Alchemy instruction (Java `AlchemyTypeIns`).
 pub trait AlchemyTypeIns: InsBehavior {
     /// Alchemy package name (Java `ALCHEMY_PACKAGE`).
     #[must_use]
     fn alchemy_package() -> DottedChain {
-        DottedChain::from_parts(&["avm2", "intrinsics", "memory"])
+        alchemy_package()
     }
 }
 

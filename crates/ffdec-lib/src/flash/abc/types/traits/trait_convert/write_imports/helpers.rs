@@ -9,6 +9,12 @@ use abc::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::exporters::script::dependency::Dependency;
+use crate::flash::exporters::script::dependency_parser::{
+    parse_dependencies_from_method_info, parse_dependencies_from_new_functions,
+};
+use crate::flash::exporters::script::namespace_uses::NamespaceUses;
+use crate::graph::dotted_chain::DottedChain;
 
 const KIND_PACKAGE: i32 = 22;
 const KIND_PROTECTED: i32 = 24;
@@ -101,4 +107,91 @@ pub(super) fn pool_string_id(pool: &Avm2ConstantPool, value: &str) -> i32 {
         }
     }
     -1
+}
+
+/// Script-initializer deps + self-import
+/// filtering (Java `methodIndex != -1`
+/// branch of `Trait.writeImports`).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    reason = "Java branch arity mirrors the upstream signature"
+)]
+pub(super) fn apply_method_index_filter(
+    abc: &Rc<Abc>,
+    abc_index: &AbcIndexing,
+    pool: &Avm2ConstantPool,
+    dependencies: &mut Vec<Dependency>,
+    method_index: i32,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    ignore_package: Option<&DottedChain>,
+    uses: &mut NamespaceUses,
+    number_context: &mut Option<i32>,
+) {
+    if method_index == -1 {
+        return;
+    }
+    let deps_from_traits: Vec<DottedChain> =
+        dependencies.iter().map(|dep| dep.id().clone()).collect();
+    let mut visited: Vec<i32> = Vec::new();
+    parse_dependencies_from_method_info(
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        dependencies,
+        ignore_package,
+        method_index,
+        uses,
+        number_context,
+        &mut visited,
+    );
+    let mut new_function_dependencies: Vec<Dependency> = Vec::new();
+    parse_dependencies_from_new_functions(
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        &mut new_function_dependencies,
+        ignore_package,
+        method_index,
+        uses,
+        number_context,
+    );
+    let deps_from_new_functions: Vec<DottedChain> = new_function_dependencies
+        .iter()
+        .map(|dep| dep.id().clone())
+        .collect();
+    let mut types_defined: Vec<DottedChain> = Vec::new();
+    let mut raw_types_defined: Vec<String> = Vec::new();
+    if let Some(script) = abc
+        .scripts
+        .get(usize::try_from(script_index).unwrap_or(usize::MAX))
+    {
+        for trait_ in &script.traits {
+            let name_idx = i32::try_from(trait_.name).unwrap_or(0);
+            let kind = pool.multiname_simple_namespace_kind(name_idx);
+            if kind == 22 || kind == 23 {
+                let st_id = pool.multiname_get_name_with_namespace(name_idx, &HashSet::new(), true);
+                raw_types_defined.push(st_id.to_raw_string());
+                types_defined.push(st_id);
+            }
+        }
+    }
+    let mut index = 0_usize;
+    while index < dependencies.len() {
+        let id = dependencies[index].id().clone();
+        if (types_defined.contains(&id) || raw_types_defined.contains(&id.get_last().to_string()))
+            && !deps_from_traits.contains(&id)
+            && !deps_from_new_functions.contains(&id)
+        {
+            dependencies.remove(index);
+        } else {
+            index += 1;
+        }
+    }
 }
