@@ -18,6 +18,7 @@ pub mod emit;
 pub mod flags;
 pub mod names;
 pub mod outputs;
+pub mod parse_checks;
 pub mod registration;
 pub mod report;
 pub mod resolve;

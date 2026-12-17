@@ -64,6 +64,30 @@ fn parse_row(error: &ParseError, file: &str, text: &str) -> DiagRow {
     )
 }
 
+/// Append parse-error rows, dropping exact duplicates (file,
+/// position, message) the frontend recovery emits twice; the
+/// reference parser reports each distinct error once.
+fn push_parse_rows(rows: &mut Vec<DiagRow>, errors: &[ParseError], file: &str, text: &str) {
+    for error in errors {
+        let row = parse_row(error, file, text);
+        let dup = rows.iter().any(|existing| {
+            existing.file == row.file
+                && existing.line == row.line
+                && existing.col == row.col
+                && existing.message == row.message
+        });
+        if !dup {
+            rows.push(row);
+        }
+    }
+}
+
+/// Append parse-phase check rows (`void` types, `void` bases,
+/// package-after-statement) for one successfully parsed program.
+fn push_checks(rows: &mut Vec<DiagRow>, program: &Program, file: &str, text: &str) {
+    rows.extend(crate::parse_checks::checks(program, file, text));
+}
+
 fn fnf_crash(display: &str, reason: &str, err: &mut dyn std::fmt::Write) {
     let _ = writeln!(
         err,
@@ -156,15 +180,16 @@ fn parse_imports(
             Ok(import_bytes) => {
                 let import_text = flex_compiler_core::decode_source_text(&import_bytes);
                 match asc_frontend::parser::parse_all_with_defines(&import_text, defines) {
-                    Ok(program) => imported.push(Imported {
-                        display: spec.clone(),
-                        text: import_text,
-                        program: Some(program),
-                    }),
+                    Ok(program) => {
+                        push_checks(rows, &program, spec, &import_text);
+                        imported.push(Imported {
+                            display: spec.clone(),
+                            text: import_text,
+                            program: Some(program),
+                        });
+                    }
                     Err(errors) => {
-                        for error in &errors {
-                            rows.push(parse_row(error, spec, &import_text));
-                        }
+                        push_parse_rows(rows, &errors, spec, &import_text);
                         imported.push(Imported {
                             display: spec.clone(),
                             text: import_text,
@@ -196,11 +221,12 @@ fn parse_includes(
             |b| flex_compiler_core::decode_source_text(&b),
         );
         let program = match asc_frontend::parser::parse_all_with_defines(&inc_text, defines) {
-            Ok(program) => Some(program),
+            Ok(program) => {
+                push_checks(rows, &program, spec, &inc_text);
+                Some(program)
+            }
             Err(errors) => {
-                for error in &errors {
-                    rows.push(parse_row(error, spec, &inc_text));
-                }
+                push_parse_rows(rows, &errors, spec, &inc_text);
                 None
             }
         };
@@ -285,11 +311,12 @@ pub fn compile_file(
 
     // Main program, then includes (reference parse order).
     let main_program = match asc_frontend::parser::parse_all_with_defines(&text, &defines) {
-        Ok(program) => Some(program),
+        Ok(program) => {
+            push_checks(&mut rows, &program, display, &text);
+            Some(program)
+        }
         Err(errors) => {
-            for error in &errors {
-                rows.push(parse_row(error, display, &text));
-            }
+            push_parse_rows(&mut rows, &errors, display, &text);
             None
         }
     };

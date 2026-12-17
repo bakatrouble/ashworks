@@ -312,6 +312,78 @@ fn strict_vector_import_is_per_program_segment() {
 }
 
 #[test]
+fn void_type_positions_are_parse_errors() {
+    // `#1135` for binding/parameter/catch types; return `void`
+    // stays valid. Errors are parse-phase: no later diagnostics.
+    for (tag, src) in [
+        ("void-var", "var x:void;\n"),
+        ("void-param", "function f(a:void):void {}\n"),
+        ("void-member", "class Foo { var x:void; }\n"),
+        ("void-local", "function f():void { var x:void; }\n"),
+        ("void-catch", "try {} catch(e:void) {}\n"),
+        ("void-for", "for (var i:void = 0;;) {}\n"),
+    ] {
+        let temp = TempDir::new(tag);
+        temp.write_src("V.as", src);
+        let (_, _, err) = compile(&temp, &["src/V.as"]);
+        assert!(
+            err.contains("#1135: Syntax error: void is not a valid type."),
+            "{tag}: {err}"
+        );
+        assert!(!err.contains("#1017"), "{tag}: {err}");
+        assert!(err.ends_with("1 error found\n"), "{tag}: {err}");
+    }
+    let temp = TempDir::new("void-two");
+    temp.write_src("V.as", "var a:void;\nvar b:void;\n");
+    let (_, _, err) = compile(&temp, &["src/V.as"]);
+    assert!(err.ends_with("2 errors found\n"), "{err}");
+    let temp2 = TempDir::new("void-ret");
+    temp2.write_src("V.as", "function f():void {}\nf();\n");
+    let (code, _, err2) = compile(&temp2, &["src/V.as"]);
+    assert_eq!(code, 0, "{err2}");
+    assert!(temp2.path.join("src/V.abc").exists(), "{err2}");
+    // `void` as a base is a `#1084` identifier error instead.
+    let temp3 = TempDir::new("void-base");
+    temp3.write_src("V.as", "class Foo extends void {}\n");
+    let (_, _, err3) = compile(&temp3, &["src/V.as"]);
+    assert!(
+        err3.contains("#1084: Syntax error: expecting identifier before void."),
+        "{err3}"
+    );
+    assert!(err3.ends_with("1 error found\n"), "{err3}");
+}
+
+#[test]
+fn package_after_statement_is_1083() {
+    let temp = TempDir::new("pkg-after");
+    temp.write_src("P.as", "trace(1);\npackage p {}\n");
+    let (_, _, err) = compile(&temp, &["src/P.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1083: Syntax error: package is unexpected.\n   src/P.as, Ln 2, Col 1: \n   package p {}\n   ^\n\n1 error found\n",
+        "{err}"
+    );
+    // Packages first, then statements: fine.
+    let temp2 = TempDir::new("pkg-first");
+    temp2.write_src("P.as", "package p {}\ntrace(1);\n");
+    let (code, _, err2) = compile(&temp2, &["src/P.as"]);
+    assert_eq!(code, 0, "{err2}");
+    assert!(temp2.path.join("src/P.abc").exists(), "{err2}");
+}
+
+#[test]
+fn duplicate_parse_rows_reported_once() {
+    let temp = TempDir::new("dupparse");
+    temp.write_src("P.as", "var x: = 3;\n");
+    let (_, _, err) = compile(&temp, &["src/P.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1084: Syntax error: expecting identifier before assign.\n   src/P.as, Ln 1, Col 8: \n   var x: = 3;\n   .......^\n\n1 error found\n",
+        "{err}"
+    );
+}
+
+#[test]
 fn vector_template_arg_reports_at_type_start() {
     let temp = TempDir::new("vect");
     temp.write_src("V.as", "var y:Vector.<Missing2>;\n");
