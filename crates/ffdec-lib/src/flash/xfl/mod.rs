@@ -49,6 +49,7 @@ pub mod motion_tween_segments;
 pub mod motion_tween_write;
 pub mod native_time_map;
 pub mod preset_easing;
+pub mod shapefixer;
 pub mod smart_clip_runtime;
 pub mod tween_detection_budget;
 

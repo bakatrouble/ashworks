@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.flash.xfl.shapefixer`
+//! (shape fixing for FLA/XFL export; see
+//! `docs/workflow/ffdec-lib-port.md` census).
+//! `package-info.java` is a Java package doc
+//! (N/A).
+
+pub mod curved_edge_record_advanced;
+pub mod path_area;
+pub mod path_converter_app;
+pub mod shape_record_advanced;
+pub mod straight_edge_record_advanced;
+pub mod style_change_record_advanced;
+
+pub use curved_edge_record_advanced::CurvedEdgeRecordAdvanced;
+pub use path_area::{Orientation, PathSegment};
+pub use shape_record_advanced::ShapeRecordAdvanced;
+pub use straight_edge_record_advanced::StraightEdgeRecordAdvanced;
+pub use style_change_record_advanced::StyleChangeRecordAdvanced;

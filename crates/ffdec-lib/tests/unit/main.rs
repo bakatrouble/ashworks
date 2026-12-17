@@ -98,6 +98,7 @@ mod process_test;
 mod profiles_test;
 mod push_registers_cleaner_test;
 mod script_pack_test;
+mod shapefixer_records_test;
 mod source_generator_test;
 mod store_type_action_test;
 mod structural_items;
