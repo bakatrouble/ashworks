@@ -27,4 +27,7 @@ pub fn is_exit_item(item: &dyn GraphTargetItem) -> bool {
         || any
             .downcast_ref::<crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item>()
             .is_some()
+        || any
+            .downcast_ref::<crate::flash::abc::avm2::model::invalid_avm2_item::InvalidAvm2Item>()
+            .is_some()
 }

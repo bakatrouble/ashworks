@@ -1,0 +1,171 @@
+//! // SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.HasNextAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+
+/// Has-next item (Java `HasNextAVM2Item`).
+#[derive(Debug)]
+pub struct HasNextAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Index (Java `index`; nullable in Java).
+    pub index: Option<Box<dyn GraphTargetItem>>,
+    /// Object (Java `obj`; nullable in Java).
+    pub obj: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl Clone for HasNextAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            index: self.index.as_ref().map(|item| item.clone_box()),
+            obj: self.obj.as_ref().map(|item| item.clone_box()),
+        }
+    }
+}
+
+impl HasNextAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        index: Option<Box<dyn GraphTargetItem>>,
+        obj: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(
+                instruction,
+                line_start_ins,
+                crate::graph::graph_target_item::NOPRECEDENCE,
+            ),
+            index,
+            obj,
+        }
+    }
+
+    /// Java `hashCode()` (`29`-based over index, object).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 29 * 5 + super::avm2_item::objects_hash_code(self.index.as_deref());
+        hash = 29 * hash + super::avm2_item::objects_hash_code(self.obj.as_deref());
+        hash
+    }
+}
+
+impl GraphTargetItem for HasNextAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        if let Some(index) = &self.index {
+            visitor.visit(index.as_ref());
+        }
+        if let Some(obj) = &self.obj {
+            visitor.visit(obj.as_ref());
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append("§§hasnext(");
+        match &self.obj {
+            Some(obj) => obj.append_try(writer, local_data),
+            None => {
+                writer.append("null");
+            }
+        }
+        writer.append(",");
+        match &self.index {
+            Some(index) => index.append_try(writer, local_data),
+            None => {
+                writer.append("null");
+            }
+        }
+        writer.append(")");
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::boolean())
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<HasNextAvm2Item>()
+            .is_some_and(
+                |other_item| match (self.index.as_deref(), other_item.index.as_deref()) {
+                    (None, None) => match (self.obj.as_deref(), other_item.obj.as_deref()) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => {
+                            crate::graph::graph_target_item::objects_value_equals(a, b)
+                        }
+                        _ => false,
+                    },
+                    (Some(a), Some(b)) => {
+                        crate::graph::graph_target_item::objects_value_equals(a, b)
+                            && match (self.obj.as_deref(), other_item.obj.as_deref()) {
+                                (None, None) => true,
+                                (Some(c), Some(d)) => {
+                                    crate::graph::graph_target_item::objects_value_equals(c, d)
+                                }
+                                _ => false,
+                            }
+                    }
+                    _ => false,
+                },
+            )
+    }
+}
+
+impl Avm2Item for HasNextAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for HasNextAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

@@ -63,6 +63,27 @@ impl Avm2ConstantPool {
         local
     }
 
+    /// Custom namespace of a namespace pool entry (Java
+    /// `ABC.findCustomNsOfNamespace`); the
+    /// `AbcIndexing.nsValueToName` fallback is the same
+    /// stand-in `None` as in the multiname variant.
+    #[must_use]
+    pub fn find_custom_ns_of_namespace(
+        &self,
+        link_ns_index: i32,
+        script_index: i32,
+    ) -> Option<DottedChain> {
+        let kind = self.namespace_kind(link_ns_index);
+        if kind != KIND_NAMESPACE && kind != KIND_PACKAGE_INTERNAL {
+            return None;
+        }
+        let name = self.namespace_raw_name(link_ns_index);
+        if name == "http://adobe.com/AS3/2006/builtin" {
+            return Some(DottedChain::parse_no_suffix(Some("AS3")));
+        }
+        self.find_script_private_namespace(&name, script_index)
+    }
+
     fn find_class_namespace(&self, uri: &str, class_index: i32) -> Option<DottedChain> {
         let abc = self.abc();
         let class_idx = usize::try_from(class_index).ok()?;
