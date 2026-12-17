@@ -82,7 +82,7 @@ impl Graph {
         clippy::cognitive_complexity,
         reason = "Java finalProcess phases kept sequential"
     )]
-    pub fn final_process(
+    pub fn base_final_process(
         &mut self,
         _parent: Option<&dyn GraphTargetItem>,
         list: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -269,7 +269,7 @@ impl Graph {
     }
 
     /// Final process after (Java `finalProcessAfter` hook).
-    pub fn final_process_after(
+    pub fn base_final_process_after(
         &mut self,
         list: &mut Vec<Box<dyn GraphTargetItem>>,
         level: i32,

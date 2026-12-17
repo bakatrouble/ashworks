@@ -23,7 +23,7 @@ use crate::graph::translate_stack::TranslateStack;
 impl Graph {
     /// Moves branch stack items to commands (Java
     /// `makeAllBranchCommands` hook; base = `makeAllCommands`).
-    pub fn make_all_branch_commands_cmd(
+    pub fn base_make_all_branch_commands_cmd(
         &self,
         list: &CmdList,
         stack: &mut TranslateStack,

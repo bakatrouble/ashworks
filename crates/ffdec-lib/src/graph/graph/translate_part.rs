@@ -206,7 +206,7 @@ impl Graph {
 
     /// Continue/break item for the current part, if any (Java
     /// final `checkLoop`).
-    pub fn check_loop(
+    pub fn base_check_loop(
         &self,
         _output: &[Box<dyn GraphTargetItem>],
         part: &GraphPartRef,

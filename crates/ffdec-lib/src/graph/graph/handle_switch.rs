@@ -38,7 +38,7 @@ pub(crate) fn unique_parts(parts: &[GraphPartRef]) -> Vec<GraphPartRef> {
 impl Graph {
     /// Shared tail of independent switch cases (Java
     /// `getIndependentSwitchCaseTail` hook; base null).
-    pub fn get_independent_switch_case_tail(
+    pub fn base_get_independent_switch_case_tail(
         &self,
         _cases: &[GraphPartRef],
         _loops: &[LoopRef],

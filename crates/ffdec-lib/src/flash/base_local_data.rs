@@ -44,6 +44,13 @@ pub trait BaseLocalData {
     /// break (Java may add null) is skipped here because the
     /// Rust list holds non-null parts (documented deviation).
     fn add_switch_break(&mut self, break_part: Option<GraphPartRef>);
+
+    /// Concrete type as `Any` (supports Java downcasts
+    /// such as `(AVM2LocalData) localData`).
+    fn as_any(&self) -> &dyn std::any::Any;
+
+    /// Concrete type as mutable `Any`.
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any;
 }
 
 /// Concrete base local data holding exactly the Java base fields.
@@ -107,6 +114,24 @@ impl BaseLocalDataBase {
     pub fn switch_breaks_mut(&mut self) -> &mut Vec<GraphPartRef> {
         &mut self.switch_breaks
     }
+
+    /// Copies base fields sharing the `Reference` cells
+    /// (Java copy constructor shares `maxTempIndex` /
+    /// `gotosUsed` reference objects and the switch
+    /// lists).
+    #[must_use]
+    pub fn share_from(other: &BaseLocalDataBase) -> Self {
+        Self {
+            line_start_instruction: other.line_start_instruction.clone(),
+            second_pass_data: other.second_pass_data.clone(),
+            swf_version: other.swf_version,
+            used_deobfuscations: other.used_deobfuscations.clone(),
+            max_temp_index: other.max_temp_index.clone(),
+            gotos_used: other.gotos_used.clone(),
+            switch_cases: other.switch_cases.clone(),
+            switch_breaks: other.switch_breaks.clone(),
+        }
+    }
 }
 
 impl BaseLocalData for BaseLocalDataBase {
@@ -157,5 +182,13 @@ impl BaseLocalData for BaseLocalDataBase {
         if let Some(part) = break_part {
             self.switch_breaks.push(part);
         }
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
     }
 }

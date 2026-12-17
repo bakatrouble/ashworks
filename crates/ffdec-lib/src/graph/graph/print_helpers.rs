@@ -97,7 +97,7 @@ impl Graph {
 
     /// Whether the part can be a loop continue (Java
     /// `canHandleLoop` hook; base true).
-    pub fn can_handle_loop(
+    pub fn base_can_handle_loop(
         &self,
         _local_data: &dyn BaseLocalData,
         _part: &GraphPartRef,
@@ -110,13 +110,17 @@ impl Graph {
     /// Whether the loop's shared tail can move into a for
     /// increment clause (Java `canUsePrecontinue` hook; base
     /// true).
-    pub fn can_use_precontinue(&self, _local_data: &dyn BaseLocalData, _loop: &LoopRef) -> bool {
+    pub fn base_can_use_precontinue(
+        &self,
+        _local_data: &dyn BaseLocalData,
+        _loop: &LoopRef,
+    ) -> bool {
         true
     }
 
     /// Whether the part can be checked over the visited list
     /// (Java `canHandleVisited` hook; base true).
-    pub fn can_handle_visited(
+    pub fn base_can_handle_visited(
         &self,
         _local_data: &dyn BaseLocalData,
         _part: &GraphPartRef,
@@ -127,7 +131,7 @@ impl Graph {
     /// Whether the part leads only through metadata/jumps to a
     /// value-less return (Java `isPartReturnOnly` hook; base
     /// false).
-    pub fn is_part_return_only(&self, _part: &GraphPartRef) -> bool {
+    pub fn base_is_part_return_only(&self, _part: &GraphPartRef) -> bool {
         false
     }
 
@@ -140,7 +144,7 @@ impl Graph {
 
     /// If-expression from the stack (Java `getIfExpression`
     /// hook; base pops).
-    pub fn get_if_expression(
+    pub fn base_get_if_expression(
         &self,
         _local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
@@ -216,7 +220,7 @@ impl Graph {
     /// discards the left operand and leaves `v` (comma-wrapped
     /// with the middle expressions when present).
     #[must_use]
-    pub fn get_short_circuit_right_side(
+    pub fn base_get_short_circuit_right_side(
         &self,
         commands: &[Box<dyn GraphTargetItem>],
     ) -> Option<Box<dyn GraphTargetItem>> {
@@ -324,7 +328,7 @@ impl Graph {
         clippy::too_many_arguments,
         reason = "mirrors the 21-argument Java check hook"
     )]
-    pub fn check(
+    pub fn base_check(
         &self,
         _has_empty_stack_pops: &Reference<bool>,
         _current_ret: &CmdList,
@@ -356,7 +360,7 @@ impl Graph {
         clippy::too_many_arguments,
         reason = "mirrors the 21-argument Java checkPartOutput hook"
     )]
-    pub fn check_part_output(
+    pub fn base_check_part_output(
         &self,
         _cx: &mut PrintCx<'_>,
         _current_ret: &CmdList,
@@ -373,7 +377,7 @@ impl Graph {
 
     /// Check of part with output (Java `checkPartWithOutput`;
     /// base delegates to `checkPart`).
-    pub fn check_part_with_output(
+    pub fn base_check_part_with_output(
         &self,
         _output: &CmdList,
         _stack: &TranslateStack,

@@ -29,7 +29,7 @@ use crate::graph::model::set_temporary_item::SetTemporaryItem;
 impl Graph {
     /// Printed children hook (Java `getPrintedChildren`;
     /// base null = use visited children).
-    pub fn get_printed_children(
+    pub fn base_get_printed_children(
         &self,
         _item: &dyn GraphTargetItem,
     ) -> Option<Vec<Box<dyn GraphTargetItem>>> {

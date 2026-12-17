@@ -315,7 +315,7 @@ impl Graph {
     /// Replaces a ternar with a custom value (Java `handleTernar`
     /// hook; base identity).
     #[must_use]
-    pub fn handle_ternar(&self, ternar: TernarOpItem) -> Box<dyn GraphTargetItem> {
+    pub fn base_handle_ternar(&self, ternar: TernarOpItem) -> Box<dyn GraphTargetItem> {
         Box::new(ternar)
     }
 }

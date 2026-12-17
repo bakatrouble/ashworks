@@ -186,7 +186,7 @@ impl Graph {
     }
 
     /// Final-process data (Java `getFinalData` hook).
-    pub fn get_final_data(
+    pub fn base_get_final_data(
         &self,
         _local_data: &dyn BaseLocalData,
         loops: Vec<LoopRef>,
@@ -200,7 +200,7 @@ impl Graph {
     pub fn after_populate_all_parts(&self, _all_parts: &[GraphPartRef]) {}
 
     /// Throw states hook (Java `getThrowStates`; base empty).
-    pub fn get_throw_states(
+    pub fn base_get_throw_states(
         &self,
         _local_data: &dyn BaseLocalData,
         _all_parts: &[GraphPartRef],
@@ -209,7 +209,7 @@ impl Graph {
     }
 
     /// Before-loops hook (Java `beforeGetLoops`; base no-op).
-    pub fn before_get_loops(
+    pub fn base_before_get_loops(
         &self,
         _local_data: &dyn BaseLocalData,
         _path: Option<&str>,
@@ -219,7 +219,7 @@ impl Graph {
     }
 
     /// After-loops hook (Java `afterGetLoops`; base no-op).
-    pub fn after_get_loops(
+    pub fn base_after_get_loops(
         &self,
         _local_data: &dyn BaseLocalData,
         _path: Option<&str>,
@@ -229,7 +229,7 @@ impl Graph {
 
     /// Whether a part is empty (Java `isPartEmpty` hook;
     /// base false).
-    pub fn is_part_empty(&self, _part: &GraphPartRef) -> bool {
+    pub fn base_is_part_empty(&self, _part: &GraphPartRef) -> bool {
         false
     }
 

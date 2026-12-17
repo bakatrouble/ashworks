@@ -351,7 +351,7 @@ impl Graph {
     }
 
     /// Checks a switch (Java `checkSwitch` hook; base no-op).
-    pub fn check_switch(
+    pub fn base_check_switch(
         &self,
         _local_data: &dyn crate::flash::base_local_data::BaseLocalData,
         _switch_item: &crate::graph::model::switch_item::SwitchItem,

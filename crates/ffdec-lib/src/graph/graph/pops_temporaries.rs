@@ -27,7 +27,7 @@ impl Graph {
     /// Whether pop resolution applies (Java
     /// `canResolvePopsAfterExitIfs` hook; base false).
     #[must_use]
-    pub fn can_resolve_pops_after_exit_ifs(&self) -> bool {
+    pub fn base_can_resolve_pops_after_exit_ifs(&self) -> bool {
         false
     }
 

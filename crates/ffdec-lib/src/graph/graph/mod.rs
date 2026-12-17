@@ -22,6 +22,9 @@ pub mod handle_loop_tail;
 pub mod handle_switch;
 pub mod handle_switch_cases;
 pub mod hooks;
+pub mod hooks_dispatch;
+pub mod hooks_trait;
+pub mod hooks_trait_check;
 pub mod loop_local_data;
 pub mod make_graph;
 pub mod merge_conditionals;
@@ -88,6 +91,10 @@ pub struct Graph {
     /// Instruction positions targeted by unstructured jumps
     /// (Java `gotoTargetIps`).
     pub goto_target_ips: std::collections::HashSet<i32>,
+    /// Subclass hook overrides (Java virtual dispatch to
+    /// subclasses such as `AVM2Graph`); `None` = base
+    /// `Graph` behavior via the `base_*` methods.
+    pub hooks: Option<Rc<dyn hooks_trait::GraphHooks>>,
 
     reachability_caches: Vec<(ReachabilityContext, ReachabilityCache)>,
     reachability_cache_index: Option<usize>,
@@ -114,6 +121,7 @@ impl Graph {
             start_ip,
             do_not_process_ifs: false,
             goto_target_ips: std::collections::HashSet::new(),
+            hooks: None,
             reachability_caches: Vec::new(),
             reachability_cache_index: None,
             reachability_context: None,
@@ -121,6 +129,21 @@ impl Graph {
             reachability_cache_full: false,
             reachability_cache_rows: 0,
         }
+    }
+
+    /// Constructs a graph with subclass hooks installed
+    /// (Java subclass constructor, e.g. `AVM2Graph`).
+    #[must_use]
+    pub fn new_with_hooks(
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        code: Option<Rc<dyn GraphSource>>,
+        exceptions: Vec<GraphException>,
+        start_ip: i32,
+        hooks: Rc<dyn hooks_trait::GraphHooks>,
+    ) -> Self {
+        let mut graph = Self::new(dialect, code, exceptions, start_ip);
+        graph.hooks = Some(hooks);
+        graph
     }
 
     /// The graph source (Java `getGraphCode`).
@@ -162,7 +185,7 @@ impl Graph {
 
     /// Checks a part, possibly substituting another (Java
     /// `checkPart` hook; base returns the part unchanged).
-    pub fn check_part(
+    pub fn base_check_part(
         &self,
         _local_data: &dyn BaseLocalData,
         _prev: Option<&GraphPartRef>,
@@ -179,12 +202,12 @@ impl Graph {
 
     /// Checks the built graph (Java `checkGraph` hook; base
     /// no-op). `&self` here; Java is instance-level too.
-    pub fn check_graph(&self, _all_blocks: &[GraphPartRef]) {}
+    pub fn base_check_graph(&self, _all_blocks: &[GraphPartRef]) {}
 
     /// Next parts of a part (Java `getNextParts`; base returns
     /// `part.nextParts`).
     #[must_use]
-    pub fn get_next_parts(
+    pub fn base_get_next_parts(
         &self,
         _local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
@@ -193,25 +216,35 @@ impl Graph {
     }
 
     /// Prepares local data for a branch (Java
-    /// `prepareBranchLocalData` hook; base identity).
-    pub fn prepare_branch_local_data<'a>(
+    /// `prepareBranchLocalData` hook; base identity:
+    /// the same shared cell).
+    pub fn base_prepare_branch_local_data(
         &self,
-        local_data: &'a dyn BaseLocalData,
-    ) -> &'a dyn BaseLocalData {
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+    ) -> Rc<std::cell::RefCell<dyn BaseLocalData>> {
         let _ = self;
-        local_data
+        local_data.clone()
     }
 
-    /// Backs up walked local data (Java `backupWalkedLocalData`
-    /// hook; base has no backup).
+    /// Backs up walked local data (Java
+    /// `backupWalkedLocalData` hook returning
+    /// `Object`; base has no backup).
     #[must_use]
-    pub fn backup_walked_local_data(&self, _local_data: &dyn BaseLocalData) -> Option<()> {
+    pub fn base_backup_walked_local_data(
+        &self,
+        _local_data: &dyn BaseLocalData,
+    ) -> Option<Box<dyn std::any::Any>> {
         None
     }
 
     /// Restores backed-up local data (Java
     /// `restoreWalkedLocalData` hook; base no-op).
-    pub fn restore_walked_local_data(&self, _local_data: &dyn BaseLocalData, _backup: Option<()>) {}
+    pub fn base_restore_walked_local_data(
+        &self,
+        _local_data: &dyn BaseLocalData,
+        _backup: Option<Box<dyn std::any::Any>>,
+    ) {
+    }
 
     /// Source items of a part, following single-ref chains
     /// (Java `getPartItems`).
@@ -279,7 +312,7 @@ impl Graph {
     }
 
     /// Moves all stack items to commands (Java `makeAllCommands`).
-    pub fn make_all_commands(
+    pub fn base_make_all_commands(
         &self,
         commands: &mut Vec<Box<dyn GraphTargetItem>>,
         stack: &mut TranslateStack,
