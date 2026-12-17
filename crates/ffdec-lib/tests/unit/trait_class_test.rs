@@ -121,9 +121,12 @@ fn class_header_and_body() {
     let abc = fixture_abc(0);
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut writer = GraphTextWriter::new();
-    write_class_header(&mut writer, &abc, &pool, &abc.instances[0], &[]);
+    write_class_header(&mut writer, &abc, &pool, &abc.instances[0], &[], &[]);
     let header = writer.to_string();
-    assert!(header.contains("class Foo!"), "{header:?}");
+    // Flags 0 = nullable (CLASS_NON_NULLABLE clear):
+    // no "!" marker (Java InstanceInfo.java:324-326).
+    assert!(header.contains("class Foo"), "{header:?}");
+    assert!(!header.contains("Foo!"), "{header:?}");
     assert!(!header.contains("extends"), "{header:?}");
     assert!(header.contains("dynamic"), "{header:?}");
 
@@ -156,7 +159,7 @@ fn class_header_and_body() {
 
 #[test]
 fn interface_class_no_ctor_no_bang() {
-    let abc = fixture_abc(0x04 | 0x10);
+    let abc = fixture_abc(0x04);
     let index = AbcIndexing::new();
     let class_trait = Trait {
         name: 1,
@@ -183,4 +186,31 @@ fn interface_class_no_ctor_no_bang() {
     assert!(!text.contains("Foo!"), "{text:?}");
     assert!(!text.contains("function Foo("), "{text:?}");
     assert!(text.contains("function bar(p1:Object) : void;"), "{text:?}");
+}
+
+#[test]
+fn non_nullable_class_header_has_bang() {
+    // CLASS_NON_NULLABLE (0x10) set: Java prints the
+    // marker (InstanceInfo.java:324-326, :396-398).
+    let abc = fixture_abc(0x10);
+    let pool = Avm2ConstantPool::new(abc.clone());
+    let mut writer = GraphTextWriter::new();
+    write_class_header(&mut writer, &abc, &pool, &abc.instances[0], &[], &[]);
+    let header = writer.to_string();
+    assert!(header.contains("class Foo!"), "{header:?}");
+    assert!(header.contains("dynamic"), "{header:?}");
+}
+
+#[test]
+fn sealed_class_header_has_no_bang() {
+    // CLASS_SEALED (0x01) without NON_NULLABLE:
+    // plain sealed class, no marker, no dynamic.
+    let abc = fixture_abc(0x01);
+    let pool = Avm2ConstantPool::new(abc.clone());
+    let mut writer = GraphTextWriter::new();
+    write_class_header(&mut writer, &abc, &pool, &abc.instances[0], &[], &[]);
+    let header = writer.to_string();
+    assert!(header.contains("class Foo"), "{header:?}");
+    assert!(!header.contains("Foo!"), "{header:?}");
+    assert!(!header.contains("dynamic"), "{header:?}");
 }

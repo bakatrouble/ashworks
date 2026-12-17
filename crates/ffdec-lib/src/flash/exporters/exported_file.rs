@@ -75,7 +75,12 @@ pub fn make_file_name(name: &str) -> String {
 /// `CharacterTag.getCharacterExportFileName`,
 /// `flash/tags/base/CharacterTag.java:139-150`): the id, plus
 /// `_exportName` when set, plus `_` + the single class name
-/// when exactly one class name is present.
+/// when exactly one class name is present. An empty export
+/// name contributes no segment:
+/// `SWF.assignExportNamesToSymbols` stores `""` for absent
+/// names (SWF.java:2842-2844), and the FFDec 26.6.0 oracle
+/// exports single-underscore stems (e.g. Sauce
+/// `97_DT_HighlightFilter.bin`, not `97__DT_HighlightFilter.bin`).
 #[must_use]
 pub fn character_export_file_name(
     character_id: i32,
@@ -83,7 +88,7 @@ pub fn character_export_file_name(
     class_names: &[String],
 ) -> String {
     let mut result = character_id.to_string();
-    if let Some(name) = export_name {
+    if let Some(name) = export_name.filter(|name| !name.is_empty()) {
         result.push('_');
         result.push_str(name);
     }

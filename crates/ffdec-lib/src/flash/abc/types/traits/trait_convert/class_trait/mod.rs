@@ -4,9 +4,13 @@
 //! class header over in-tree records.
 //!
 //! Documented deviations:
-//! - `[SWF(...)]` document-class metadata and
-//!   `[Embed(...)]` headers are deferred (they
-//!   need the SWF container/character lookup).
+//! - `[SWF(...)]` document-class metadata is
+//!   deferred. `[Embed(...)]` headers are the
+//!   synthesized ones from `InstanceInfo`
+//!   (see `embed` module), looked up by raw
+//!   class name in `ConvertData.embed_lines`
+//!   (Java resolves them through
+//!   `abc.getSwf()` at print time).
 //! - The Java `convert()` pre-pass (which
 //!   collects assigned values into a
 //!   `NulWriter`) is approximated by
@@ -57,14 +61,21 @@ impl TraitKindFilter {
 
 /// Writes the class header (Java
 /// `InstanceInfo.getClassHeaderStr` core;
-/// embed block deferred).
+/// the synthesized `[Embed(...)]` lines from
+/// `embed_lines` print first, Java
+/// InstanceInfo.java:173-296).
 pub fn write_class_header(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
     pool: &Avm2ConstantPool,
     instance: &Instance,
     fully_qualified_names: &[DottedChain],
+    embed_lines: &[String],
 ) {
+    for line in embed_lines {
+        writer.append(line);
+        writer.new_line();
+    }
     let name_index = i32::try_from(instance.name).unwrap_or(0);
     let ns_index = pool.multiname_namespace_index(name_index);
     let prefix = if ns_index == 0 {
@@ -88,7 +99,10 @@ pub fn write_class_header(
     writer.append(if is_interface { "interface " } else { "class " });
     let class_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
     writer.hilight_special(&class_name, HighlightSpecialType::ClassName);
-    if instance.flags & 16 == 0 {
+    // Non-nullable marker (Java InstanceInfo.java:324-326 +
+    // isNullable at :396-398): printed only when
+    // CLASS_NON_NULLABLE (16, :109) is SET.
+    if instance.flags & 16 != 0 {
         writer.append("!");
     }
     if instance.super_name > 0 {
@@ -242,5 +256,7 @@ fn find_body_rc(
 }
 
 pub mod class_body;
+pub mod embed;
 
 pub use class_body::class_trait_to_string;
+pub use embed::embed_lines_by_class;

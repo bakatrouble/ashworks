@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Embedded asset export (split of
 //! `AS3ScriptExporter.java`:
-//! `exportEmbeddedAssets`, :604-762).
+//! `exportEmbeddedAssets`, :604-762; also hosts
+//! the file-name dedup and include-classes scan
+//! helpers moved here for the layout gate).
 //!
 //! Java collects the pack-linked character tags
 //! and runs the BinaryData/Image/Sound/Font/
@@ -30,6 +32,7 @@
 //!   instead of opening the Java retry dialog.
 
 use std::collections::HashSet;
+use std::fmt::Write as _;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -46,7 +49,7 @@ use crate::flash::exporters::sound_exporter::{export_extension, export_sound};
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
-use super::{IGNORE_CLIKE_PACKAGES, is_sound_tag};
+use super::{IGNORE_CLIKE_PACKAGES, is_font_tag, is_image_tag, is_sound_tag};
 
 /// Assets directory prefix for returned file
 /// names (Java `outdir + exportSettings.assetsDir`,
@@ -213,4 +216,70 @@ fn image_tag_ref(tag: &ResolvedTag) -> Option<ImageTagRef<'_>> {
         ResolvedTag::DefineBitsLossless2(t) => Some(ImageTagRef::DefineBitsLossless2(t)),
         _ => None,
     }
+}
+
+/// Duplicate export-file disambiguation (Java
+/// :486-497: `name_2.ext`, `name_3.ext`, ... while
+/// the lowercase path is taken).
+pub(super) fn dedup_file_name(path: &str, files: &HashSet<String>) -> String {
+    let (dir_prefix, file_name) = match path.rfind('/') {
+        Some(idx) => (&path[..=idx], &path[idx + 1..]),
+        None => ("", path),
+    };
+    let (stem, extension) = match file_name.rfind('.') {
+        Some(idx) => (&file_name[..idx], &file_name[idx..]),
+        None => (file_name, ""),
+    };
+    let mut i = 2_i32;
+    loop {
+        let candidate = format!("{dir_prefix}{stem}_{i}{extension}");
+        if files.contains(&candidate.to_lowercase()) {
+            i += 1;
+        } else {
+            return candidate;
+        }
+    }
+}
+
+/// Include-classes scan (Java
+/// AS3ScriptExporter.java:418-456): printable
+/// import/include lines for pack classes backed
+/// by a sound/image/font character. Returns
+/// `(imports, include_classes)` with the class
+/// header prepended when any class matched.
+pub(super) fn scan_include_classes(
+    swf: &Swf,
+    packs: &[ScriptPack],
+    flex_class: Option<&str>,
+    ignored_classes: &[String],
+) -> (String, String) {
+    let mut imports = String::new();
+    let mut include_classes = String::new();
+    for item in packs {
+        if !item.is_simple && IGNORE_CLIKE_PACKAGES {
+            continue;
+        }
+        let raw = item.class_path_raw();
+        if ignored_classes.contains(&raw) {
+            continue;
+        }
+        if flex_class == Some(raw.as_str()) {
+            continue;
+        }
+        let character = swf.get_character_by_class(&raw);
+        let allowed =
+            character.is_some_and(|tag| is_sound_tag(tag) || is_image_tag(tag) || is_font_tag(tag));
+        if allowed {
+            let printable = item.class_path_printable(&mut HashSet::new(), Some(swf));
+            if !item.package_name.is_empty() {
+                let _ = write!(imports, "   import {printable};\r\n");
+            }
+            let _ = write!(include_classes, "      {printable};\r\n");
+        }
+    }
+    if !include_classes.is_empty() {
+        let prep = "   /**\r\n    * This class contains references to all decompiled sound/image/font classes.\r\n    * It is needed for compilation otherwise some classes will be missed.\r\n    */\r\n   public class FFDecIncludeClasses\r\n   {\r\n";
+        include_classes.insert_str(0, prep);
+    }
+    (imports, include_classes)
 }

@@ -52,7 +52,7 @@ use std::fmt::Write as _;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::traits::trait_convert::ScriptPack;
+use crate::flash::abc::types::traits::trait_convert::{ScriptPack, embed_lines_by_class};
 use crate::flash::exporters::exported_file::ExportedFile;
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
@@ -152,7 +152,8 @@ pub fn export_action_script3(
     });
 
     if document_class.is_some() {
-        let scanned = scan_include_classes(swf, &packs, flex_class.as_deref(), &ignored_classes);
+        let scanned =
+            embedded::scan_include_classes(swf, &packs, flex_class.as_deref(), &ignored_classes);
         imports = scanned.0;
         include_classes = scanned.1;
     }
@@ -162,6 +163,19 @@ pub fn export_action_script3(
     if include_classes.is_empty() {
         effective_settings.include_all_classes = false;
     }
+
+    // Synthesized [Embed] header lines (Java
+    // InstanceInfo.java:173-296 via TraitClass.java:257):
+    // precomputed once for the pack renders below.
+    let embed_lines = embed_lines_by_class(
+        swf,
+        &indexing,
+        effective_settings
+            .assets_dir
+            .as_deref()
+            .unwrap_or("/_assets/"),
+        effective_settings.export_embed_fla_mode,
+    );
 
     let mut ret: Vec<ExportedFile> = Vec::new();
     let mut files: HashSet<String> = HashSet::new();
@@ -193,7 +207,7 @@ pub fn export_action_script3(
             let mut file_path =
                 item.export_file_name(effective_settings.file_extension(), Some(swf));
             if files.contains(&file_path.to_lowercase()) {
-                file_path = dedup_file_name(&file_path, &files);
+                file_path = embedded::dedup_file_name(&file_path, &files);
             }
             files.insert(file_path.to_lowercase());
             rel_file = Some(file_path);
@@ -205,6 +219,7 @@ pub fn export_action_script3(
             item,
             &effective_settings,
             document_class.as_deref(),
+            &embed_lines,
         );
         match rel_file {
             Some(file_name) => ret.push(ExportedFile {
@@ -270,12 +285,14 @@ fn render_pack(
     pack: &ScriptPack,
     settings: &ScriptExportSettings,
     document_class: Option<&str>,
+    embed_lines: &std::collections::HashMap<String, Vec<String>>,
 ) -> String {
     let mut convert_data = ConvertData::new();
     convert_data.ignore_frame_scripts = settings.ignore_frame_scripts;
     convert_data.ignore_accessibility = settings.ignore_accessibility;
     convert_data.export_embed = settings.export_embed;
     convert_data.export_embed_fla_mode = settings.export_embed_fla_mode;
+    convert_data.embed_lines.clone_from(embed_lines);
     if let Some(assets_dir) = &settings.assets_dir {
         convert_data.assets_dir.clone_from(assets_dir);
     }
@@ -330,70 +347,4 @@ fn render_pack(
     text.push_str(replacements_writer.as_str());
 
     text
-}
-
-/// Duplicate export-file disambiguation (Java
-/// :486-497: `name_2.ext`, `name_3.ext`, ... while
-/// the lowercase path is taken).
-fn dedup_file_name(path: &str, files: &HashSet<String>) -> String {
-    let (dir_prefix, file_name) = match path.rfind('/') {
-        Some(idx) => (&path[..=idx], &path[idx + 1..]),
-        None => ("", path),
-    };
-    let (stem, extension) = match file_name.rfind('.') {
-        Some(idx) => (&file_name[..idx], &file_name[idx..]),
-        None => (file_name, ""),
-    };
-    let mut i = 2_i32;
-    loop {
-        let candidate = format!("{dir_prefix}{stem}_{i}{extension}");
-        if files.contains(&candidate.to_lowercase()) {
-            i += 1;
-        } else {
-            return candidate;
-        }
-    }
-}
-
-/// Include-classes scan (Java
-/// AS3ScriptExporter.java:418-456): printable
-/// import/include lines for pack classes backed
-/// by a sound/image/font character. Returns
-/// `(imports, include_classes)` with the class
-/// header prepended when any class matched.
-fn scan_include_classes(
-    swf: &Swf,
-    packs: &[ScriptPack],
-    flex_class: Option<&str>,
-    ignored_classes: &[String],
-) -> (String, String) {
-    let mut imports = String::new();
-    let mut include_classes = String::new();
-    for item in packs {
-        if !item.is_simple && IGNORE_CLIKE_PACKAGES {
-            continue;
-        }
-        let raw = item.class_path_raw();
-        if ignored_classes.contains(&raw) {
-            continue;
-        }
-        if flex_class == Some(raw.as_str()) {
-            continue;
-        }
-        let character = swf.get_character_by_class(&raw);
-        let allowed =
-            character.is_some_and(|tag| is_sound_tag(tag) || is_image_tag(tag) || is_font_tag(tag));
-        if allowed {
-            let printable = item.class_path_printable(&mut HashSet::new(), Some(swf));
-            if !item.package_name.is_empty() {
-                let _ = write!(imports, "   import {printable};\r\n");
-            }
-            let _ = write!(include_classes, "      {printable};\r\n");
-        }
-    }
-    if !include_classes.is_empty() {
-        let prep = "   /**\r\n    * This class contains references to all decompiled sound/image/font classes.\r\n    * It is needed for compilation otherwise some classes will be missed.\r\n    */\r\n   public class FFDecIncludeClasses\r\n   {\r\n";
-        include_classes.insert_str(0, prep);
-    }
-    (imports, include_classes)
 }

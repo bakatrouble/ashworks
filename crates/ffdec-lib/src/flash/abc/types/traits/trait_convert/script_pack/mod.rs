@@ -14,8 +14,11 @@
 //!   pre-convert still runs for assigned
 //!   values); Java pre-converts everything
 //!   into the `NulWriter` first.
-//! - `[SWF]`/embed/document-class tails and
+//! - `[SWF]`/document-class tails and
 //!   identifier replacement tables deferred.
+//!   (`[Embed]` headers print from
+//!   `ConvertData.embed_lines`, see
+//!   `super::class_trait::embed`.)
 
 use std::collections::HashSet;
 use std::rc::Rc;

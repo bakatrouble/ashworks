@@ -162,10 +162,26 @@ impl ScriptPack {
         let pkg_chain = DottedChain::parse_no_suffix(Some(&self.package_name));
         let mut fully_qualified_names: Vec<DottedChain> = Vec::new();
 
-        // Import block for the pack's traits
-        // (Java `Trait.writeImports`; the
-        // script-init method branch is inert
-        // until the method-info slice).
+        self.write_packaged_traits(
+            writer,
+            abc_index,
+            &pool,
+            convert_data,
+            swf_version,
+            &mut remaining,
+            &mut first,
+            &mut fully_qualified_names,
+        );
+        if !first {
+            writer.new_line();
+        }
+        // Imports for the traits remaining outside
+        // the package block plus the script
+        // initializer (Java ScriptPack.java:383-407,
+        // after the packaged loop at :359-381; the
+        // packaged traits print their own imports
+        // inside `package{...}` via
+        // Trait.toStringPackaged, Trait.java:986-998).
         let prints_sinit =
             (self.is_simple || self.trait_indices.is_empty()) && !script_initializer_is_empty;
         let needs_sinit_deps = prints_sinit
@@ -190,20 +206,6 @@ impl ScriptPack {
                 None,
                 &mut fully_qualified_names,
             );
-        }
-
-        self.write_packaged_traits(
-            writer,
-            abc_index,
-            &pool,
-            convert_data,
-            swf_version,
-            &mut remaining,
-            &mut first,
-            &mut fully_qualified_names,
-        );
-        if !first {
-            writer.new_line();
         }
         first = true;
         write_bare_traits(

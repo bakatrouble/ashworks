@@ -50,7 +50,30 @@ pub fn class_trait_to_string(
     let is_interface = instance.flags & 0x04 != 0;
     let pool = Avm2ConstantPool::new(abc.clone());
     super::super::write_meta_data(writer, abc, &pool, trait_);
-    write_class_header(writer, abc, &pool, &instance, fully_qualified_names);
+    // Synthesized [Embed] lines by raw class name
+    // (Java InstanceInfo.java:175-176, TraitClass.java:257
+    // via getClassHeaderStr; precomputed into
+    // ConvertData by the exporter, see convert_data.rs).
+    let raw_class_name = pool
+        .multiname_get_name_with_namespace(
+            i32::try_from(instance.name).unwrap_or(0),
+            &HashSet::new(),
+            false,
+        )
+        .to_raw_string();
+    let embed_lines: Vec<String> = convert_data
+        .embed_lines
+        .get(&raw_class_name)
+        .cloned()
+        .unwrap_or_default();
+    write_class_header(
+        writer,
+        abc,
+        &pool,
+        &instance,
+        fully_qualified_names,
+        &embed_lines,
+    );
     writer.start_block();
 
     // Pre-convert initializers (assigned-value

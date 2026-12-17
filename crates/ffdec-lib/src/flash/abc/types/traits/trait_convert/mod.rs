@@ -51,7 +51,8 @@ pub mod value_kind;
 pub mod write_imports;
 
 pub use class_trait::{
-    TraitKindFilter, class_trait_to_string, traits_to_string, write_class_header,
+    TraitKindFilter, class_trait_to_string, embed_lines_by_class, traits_to_string,
+    write_class_header,
 };
 pub use dependencies::{trait_get_dependencies, trait_package, traits_get_dependencies};
 pub use method_infos::{global_trait_id, trait_get_method_infos, traits_get_method_infos};

@@ -103,6 +103,7 @@ mod method_body_to_source_test;
 mod method_infos_test;
 mod model_items;
 mod morph_shape_fixer_test;
+mod pack_render_test;
 mod packer_bitmap_test;
 mod pcode_container_test;
 mod pcode_lexer_test;

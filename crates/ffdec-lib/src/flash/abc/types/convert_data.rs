@@ -10,7 +10,7 @@
 //! `Configuration.autoDeobfuscate`, not yet ported;
 //! the port default is 0 (documented).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use abc::structured::{Abc, Trait};
 
@@ -91,6 +91,16 @@ pub struct ConvertData {
     pub export_embed_fla_mode: bool,
     /// Assets directory (Java `assetsDir`).
     pub assets_dir: String,
+    /// Synthesized `[Embed(...)]` header lines by
+    /// raw class name (Java resolves them via
+    /// `abc.getSwf().getCharacterByClass` in
+    /// `InstanceInfo.getClassHeaderStr`,
+    /// InstanceInfo.java:173-296, gated by
+    /// `TraitClass.toString`, TraitClass.java:225-257;
+    /// the port ABC has no SWF back-ref, so the
+    /// exporter precomputes them here). Empty =
+    /// no SWF (Java `abc.getSwf() == null`).
+    pub embed_lines: HashMap<String, Vec<String>>,
 }
 
 use std::rc::Rc;
@@ -118,6 +128,7 @@ impl ConvertData {
             export_embed: false,
             export_embed_fla_mode: false,
             assets_dir: "/_assets/".to_string(),
+            embed_lines: HashMap::new(),
         }
     }
 
