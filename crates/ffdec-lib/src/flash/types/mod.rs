@@ -33,6 +33,8 @@ pub mod morph_gradient;
 pub mod morph_line_style;
 pub mod morph_line_style2;
 pub mod morph_line_style_array;
+pub mod pix15;
+pub mod pix24;
 pub mod rect;
 pub mod rgb;
 pub mod rgba;

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (core) of
-//! `com.jpexs.decompiler.flash.SWFInputStream`:
-//! byte-slice cursor with bit reading and the
-//! primitive SWF type readers. Bit-level readers
-//! live in the `bit_reads` submodule.
+//! Port (core) of `com.jpexs.decompiler.flash.SWFInputStream`:
+//! byte-slice cursor with bit reading and the primitive
+//! SWF type readers. Bit-level readers live in `bit_reads`.
 //!
 //! Documented deviations:
 //! - DumpInfo `name` parameters and progress
@@ -14,8 +12,8 @@
 //! - AMF3 reads land in `amf3_io`; byte-range reads are
 //!   deferred. Zlib byte reads are ported (flate2).
 //! - The `InputStream` constructor (old-GFX hack)
-//!   is not ported: byte slices only.
-//! - Negative seek clamps to 0 (Java delegates to
+//!   is not ported: byte slices only. Negative
+//!   seek clamps to 0 (Java delegates to
 //!   `MemoryInputStream.seek`).
 //! - Tag dispatch (`readNextTag` and friends) is
 //!   deferred to the tag-model slice.
@@ -25,6 +23,7 @@ pub mod bit_reads;
 pub mod button_reads;
 pub mod filter_reads;
 pub mod morph_reads;
+pub mod pix_reads;
 pub mod shape_reads;
 pub mod text_reads;
 pub mod text_record_reads;

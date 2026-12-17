@@ -109,6 +109,7 @@ mod packer_bitmap_test;
 mod pcode_container_test;
 mod pcode_lexer_test;
 mod pcode_parser_test;
+mod pix_types_test;
 mod precontinues_test;
 mod process_test;
 mod profiles_test;

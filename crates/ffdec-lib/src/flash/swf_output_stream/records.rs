@@ -185,14 +185,37 @@ impl SwfOutputStream {
         Self::compress_byte_array_inner(data)
     }
 
+    /// Writes PIX24 struct (Java
+    /// `writePIX24(PIX24)`, SWFOutputStream.java:2172-2177).
+    pub fn write_pix24(
+        &mut self,
+        value: &crate::flash::types::pix24::Pix24,
+    ) -> SwfOutputResult<()> {
+        self.write_ui8(value.reserved)?;
+        self.write_ui8(value.red)?;
+        self.write_ui8(value.green)?;
+        self.write_ui8(value.blue)
+    }
+
     /// Writes PIX24 int (Java `writePIX24(int)`,
-    /// line 2185). The struct form needs the
-    /// unported `PIX24` type.
+    /// line 2185).
     pub fn write_pix24_int(&mut self, value: i32) -> SwfOutputResult<()> {
         self.write_ui8((value >> 24) & 0xff)?;
         self.write_ui8((value >> 16) & 0xff)?;
         self.write_ui8((value >> 8) & 0xff)?;
         self.write_ui8(value & 0xff)
+    }
+
+    /// Writes PIX15 struct (Java
+    /// `writePIX15(PIX15)`, SWFOutputStream.java:2198-2203).
+    pub fn write_pix15(
+        &mut self,
+        value: &crate::flash::types::pix15::Pix15,
+    ) -> SwfOutputResult<()> {
+        self.write_ub(1, i64::from(value.reserved))?;
+        self.write_ub(5, i64::from(value.red))?;
+        self.write_ub(5, i64::from(value.green))?;
+        self.write_ub(5, i64::from(value.blue))
     }
 
     /// Writes PIX15 int (Java `writePIX15(int)`,
