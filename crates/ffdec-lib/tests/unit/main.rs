@@ -161,6 +161,7 @@ mod switched_fixer_test;
 mod timeline_test;
 mod trait_class_test;
 mod trait_convert_test;
+mod trait_method_info_test;
 mod trait_method_test;
 mod translate_stack_test;
 mod translate_test;

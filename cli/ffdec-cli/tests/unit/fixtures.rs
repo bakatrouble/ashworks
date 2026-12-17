@@ -129,11 +129,11 @@ pub fn fixture_abc(broken_body: bool) -> Abc {
         vec![0x24, 5, 0x47]
     };
     let bodies = vec![body(0, vec![0x47]), body(1, middle), body(2, vec![0x47])];
-    let method_trait = |name: u32, disp: u32| Trait {
+    let method_trait = |name: u32, method: u32| Trait {
         name,
         kind: 1,
-        slot_or_disp: disp,
-        type_or_target: 0,
+        slot_or_disp: 0,
+        type_or_target: method,
         value: 0,
         value_kind: 0,
         metadata: None,

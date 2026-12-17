@@ -83,7 +83,7 @@ fn fixture_abc() -> Rc<Abc> {
         init_method: 0,
         traits: vec![
             trait_(3, 0, 1, 2), // slot bar:Object
-            trait_(4, 1, 1, 0), // method baz():Object
+            trait_(4, 1, 0, 1), // method baz():Object
         ],
     }];
     let classes = vec![Class {

@@ -88,7 +88,7 @@ fn method_info_dependencies(
         is_static,
         dependencies,
         ignore_package,
-        i32::try_from(trait_.slot_or_disp).unwrap_or(-1),
+        i32::try_from(trait_.method_info()).unwrap_or(-1),
         uses,
         number_context,
         &mut visited,

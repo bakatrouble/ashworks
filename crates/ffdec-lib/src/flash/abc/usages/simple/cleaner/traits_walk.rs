@@ -74,7 +74,7 @@ pub fn walk_traits(
         remap_field(&mut trait_.name, ItemKind::Multiname, replace);
         match trait_.tag() {
             1..=3 | 5 => {
-                remap_field(&mut trait_.slot_or_disp, ItemKind::MethodInfo, replace);
+                remap_field(&mut trait_.type_or_target, ItemKind::MethodInfo, replace);
             }
             0 | 6 => {
                 remap_field(&mut trait_.type_or_target, ItemKind::Multiname, replace);

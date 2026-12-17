@@ -27,10 +27,10 @@ fn trait_(name: u32, kind: u8, slot_or_disp: u32, type_or_target: u32) -> Trait 
     }
 }
 
-/// ABC with one class: static method-disp 11
-/// (cinit 21), instance method-disp 10 + slot
+/// ABC with one class: static method-info 11
+/// (cinit 21), instance method-info 10 + slot
 /// (iinit 20); script: class trait + method
-/// disp 12 (sinit 30).
+/// info 12 (sinit 30).
 fn fixture_abc() -> Rc<Abc> {
     Rc::new(Abc {
         minor: 16,
@@ -64,15 +64,15 @@ fn fixture_abc() -> Rc<Abc> {
             has_protected_ns: false,
             interfaces: vec![],
             init_method: 20,
-            traits: vec![trait_(1, 1, 10, 0), trait_(2, 0, 3, 0)],
+            traits: vec![trait_(1, 1, 0, 10), trait_(2, 0, 3, 0)],
         }],
         classes: vec![Class {
             init_method: 21,
-            traits: vec![trait_(3, 1, 11, 0)],
+            traits: vec![trait_(3, 1, 0, 11)],
         }],
         scripts: vec![Script {
             init_method: 30,
-            traits: vec![trait_(4, 4, 0, 0), trait_(5, 1, 12, 0)],
+            traits: vec![trait_(4, 4, 0, 0), trait_(5, 1, 0, 12)],
         }],
         bodies: vec![],
     })

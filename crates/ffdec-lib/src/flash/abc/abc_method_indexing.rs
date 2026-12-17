@@ -106,7 +106,7 @@ impl AbcMethodIndexing {
             // TraitFunction / TraitMethodGetterSetter
             // (method, getter, setter tags 1-3).
             1..=3 | 5 => {
-                if trait_.slot_or_disp == method_info {
+                if trait_.method_info() == method_info {
                     result.push(trait_.clone());
                 }
             }

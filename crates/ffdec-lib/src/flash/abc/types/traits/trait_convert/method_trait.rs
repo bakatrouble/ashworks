@@ -38,7 +38,7 @@ fn find_body(abc: &Rc<Abc>, method_index: u32) -> Option<(usize, Rc<MethodBody>)
 
 fn method_of<'a>(abc: &'a Abc, trait_: &Trait) -> Option<&'a abc::structured::Method> {
     abc.methods
-        .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
+        .get(usize::try_from(trait_.method_info()).unwrap_or(usize::MAX))
 }
 
 fn is_interface_class(abc: &Abc, class_index: i32) -> bool {
@@ -82,7 +82,7 @@ fn write_signature(
     native_first: bool,
 ) {
     let method = method_of(abc, trait_);
-    let body_ref = find_body(abc, trait_.slot_or_disp).map(|(_, body)| body);
+    let body_ref = find_body(abc, trait_.method_info()).map(|(_, body)| body);
     let is_native = method.is_some_and(|m| m.flags & FLAG_NATIVE != 0);
     if native_first && body_ref.is_none() {
         writer.append("native ");
@@ -151,7 +151,7 @@ fn write_method_body(
     script_index: i32,
     fully_qualified_names: &[DottedChain],
 ) -> bool {
-    let Some((_pos, body_rc)) = find_body(abc, trait_.slot_or_disp) else {
+    let Some((_pos, body_rc)) = find_body(abc, trait_.method_info()) else {
         return false;
     };
     let body = (*body_rc).clone();
@@ -229,7 +229,7 @@ pub fn method_trait_to_string(
         add_kind,
         false,
     );
-    let has_body = find_body(abc, trait_.slot_or_disp).is_some();
+    let has_body = find_body(abc, trait_.method_info()).is_some();
     if is_interface_class(abc, class_index) || !has_body {
         writer.append(";");
     } else {

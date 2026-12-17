@@ -70,7 +70,7 @@ pub fn trait_remove_traps(
     match trait_.tag() {
         1..=3 | 5 => body_remove_traps(
             abc,
-            trait_.slot_or_disp,
+            trait_.method_info(),
             trait_,
             script_index,
             class_index,

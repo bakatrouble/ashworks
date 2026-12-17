@@ -50,7 +50,7 @@ pub fn trait_get_method_infos(
             method_infos.push(MethodId::new(
                 trait_id,
                 class_index,
-                i32::try_from(trait_.slot_or_disp).unwrap_or(i32::MAX),
+                i32::try_from(trait_.method_info()).unwrap_or(i32::MAX),
             ));
         }
         4 => {

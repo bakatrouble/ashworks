@@ -177,10 +177,10 @@ pub(super) fn analyze(
         let method = name_of_trait(&pool, trait_);
         if let Some(frame) = frame_methods.get(&method).copied()
             && let Some(items) =
-                convert_method(swf, abc_index, pack, class_index, trait_.slot_or_disp)
+                convert_method(swf, abc_index, pack, class_index, trait_.method_info())
         {
             callers_entry(&mut callers, frame).extend(items);
-            supported_callers.insert(trait_.slot_or_disp);
+            supported_callers.insert(trait_.method_info());
         }
     }
     let mut unsafe_methods: HashSet<String> = HashSet::new();

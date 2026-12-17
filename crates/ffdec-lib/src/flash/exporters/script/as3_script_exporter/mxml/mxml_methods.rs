@@ -46,7 +46,7 @@ pub(super) fn handle_mxml_method(
     let items = convert_for_mxml(
         abc_index,
         pack,
-        trait_.slot_or_disp,
+        trait_.method_info(),
         class_index,
         trait_,
         swf_version,
@@ -170,7 +170,7 @@ pub(super) fn handle_mxml_arr_method(
     let items = convert_for_mxml(
         abc_index,
         pack,
-        trait_.slot_or_disp,
+        trait_.method_info(),
         class_index,
         trait_,
         swf_version,

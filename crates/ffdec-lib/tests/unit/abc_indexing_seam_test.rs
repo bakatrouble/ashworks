@@ -338,17 +338,17 @@ fn abc_method_indexing_port() {
             has_protected_ns: false,
             interfaces: vec![],
             init_method: 0,
-            traits: vec![trait_(10, 1, 1, 0)], // method -> info 1
+            traits: vec![trait_(10, 1, 0, 1)], // method -> info 1
         }],
         classes: vec![Class {
             init_method: 0,
-            traits: vec![trait_(11, 2, 1, 0)], // getter -> info 1
+            traits: vec![trait_(11, 2, 0, 1)], // getter -> info 1
         }],
         scripts: vec![Script {
             init_method: 0,
             traits: vec![
                 trait_(12, 4, 0, 0), // class 0
-                trait_(13, 5, 1, 0), // function -> info 1
+                trait_(13, 5, 0, 1), // function -> info 1
                 trait_(14, 0, 1, 0), // slot (never matched)
             ],
         }],

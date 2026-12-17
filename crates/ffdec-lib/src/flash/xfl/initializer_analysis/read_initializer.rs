@@ -59,7 +59,7 @@ pub(super) fn read_initializer(
     if !name_of_trait(&pool, trait_).starts_with("__setProp_") {
         return None;
     }
-    let method_index = trait_.slot_or_disp;
+    let method_index = trait_.method_info();
     let method = pack.abc.methods.get(usize::try_from(method_index).ok()?)?;
     if !method.params.is_empty() {
         return None;

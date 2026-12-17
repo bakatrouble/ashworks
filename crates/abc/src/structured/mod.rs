@@ -96,6 +96,20 @@ impl Trait {
     pub const fn is_override(&self) -> bool {
         self.kind & 0x20 != 0
     }
+    /// Method-info index for method/getter/setter
+    /// (tags 1-3) and function (tag 5) traits: the
+    /// second wire field, stored in
+    /// `type_or_target` (Java
+    /// `TraitMethodGetterSetter.method_info` /
+    /// `TraitFunction.method_info`,
+    /// `ABCInputStream.java:596-597,608-609`).
+    /// `slot_or_disp` instead carries the trait's
+    /// `disp_id` (methods) or `slot_id` (function),
+    /// which is never a method index.
+    #[must_use]
+    pub const fn method_info(&self) -> u32 {
+        self.type_or_target
+    }
     /// Has-metadata bit (0x40).
     #[must_use]
     pub const fn has_metadata(&self) -> bool {

@@ -226,12 +226,12 @@ pub fn is_initializer(abc: &Abc, method_info: u32) -> bool {
 
 /// Whether traits contain a method/getter/setter trait for
 /// `method_info` (Java `hasMethod`; in-tree trait tag 1/2/3
-/// with `slot_or_disp` = method index).
+/// with `method_info` (the trait's second field).
 #[must_use]
 pub fn has_method(traits: &[Trait], method_info: u32) -> bool {
     traits
         .iter()
-        .any(|trait_| matches!(trait_.tag(), 1..=3) && trait_.slot_or_disp == method_info)
+        .any(|trait_| matches!(trait_.tag(), 1..=3) && trait_.method_info() == method_info)
 }
 
 /// Whether traits contain a trait with the given name (Java

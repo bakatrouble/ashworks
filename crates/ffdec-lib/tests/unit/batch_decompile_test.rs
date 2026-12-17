@@ -69,11 +69,11 @@ fn synthetic_abc() -> Abc {
             traits: vec![],
         })
         .collect();
-    let method_trait = |name: u32, disp: u32| Trait {
+    let method_trait = |name: u32, method: u32| Trait {
         name,
         kind: 1,
-        slot_or_disp: disp,
-        type_or_target: 0,
+        slot_or_disp: 0,
+        type_or_target: method,
         value: 0,
         value_kind: 0,
         metadata: None,

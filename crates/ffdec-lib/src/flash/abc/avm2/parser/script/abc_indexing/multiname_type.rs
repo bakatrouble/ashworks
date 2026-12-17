@@ -124,7 +124,7 @@ pub(crate) fn trait_return_type(pool: &Avm2ConstantPool, abc: &Abc, trait_: &Tra
     };
     let method = || {
         abc.methods
-            .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
+            .get(usize::try_from(trait_.method_info()).unwrap_or(usize::MAX))
     };
     match trait_.tag() {
         // TraitSlotConst
@@ -163,7 +163,7 @@ pub(crate) fn trait_call_return_type(
     let empty = HashSet::new();
     let method_ret = |trait_: &Trait| {
         abc.methods
-            .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
+            .get(usize::try_from(trait_.method_info()).unwrap_or(usize::MAX))
             .and_then(|method| {
                 i32::try_from(method.return_type)
                     .ok()

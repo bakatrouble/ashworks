@@ -237,7 +237,7 @@ pub fn class_trait_to_string(
             || ((1..=3).contains(&trait_.tag())
                 && convert_data
                     .ignored_instance_methods
-                    .contains(&trait_.slot_or_disp));
+                    .contains(&trait_.method_info()));
         if ignored {
             ignored_instance_names.push(plain_name(&pool, trait_, false));
         }

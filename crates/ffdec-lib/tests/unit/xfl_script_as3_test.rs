@@ -89,7 +89,7 @@ fn as3_fixture_abc() -> std::rc::Rc<abc::structured::Abc> {
             has_protected_ns: false,
             interfaces: vec![],
             init_method: 0,
-            traits: vec![bare_trait(2, 1, 1, 0)],
+            traits: vec![bare_trait(2, 1, 0, 1)],
         }],
         classes: vec![Class {
             init_method: 0,

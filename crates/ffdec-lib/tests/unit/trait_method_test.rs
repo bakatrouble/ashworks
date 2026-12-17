@@ -101,8 +101,8 @@ fn method_trait(kind: u8) -> Trait {
     Trait {
         name: 2,
         kind,
-        slot_or_disp: 1,
-        type_or_target: 0,
+        slot_or_disp: 0,
+        type_or_target: 1,
         value: 0,
         value_kind: 0,
         metadata: None,

@@ -374,7 +374,7 @@ fn find_multiname_in_traits(
                     abc,
                     multiname_index,
                     exact_match,
-                    trait_.slot_or_disp,
+                    trait_.method_info(),
                     ret,
                     Ctx {
                         trait_index: t,

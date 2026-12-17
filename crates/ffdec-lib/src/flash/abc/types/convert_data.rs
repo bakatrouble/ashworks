@@ -191,7 +191,9 @@ impl ConvertData {
             // Method/getter/setter traits (tags 1/2/3)
             // whose method body is ignored.
             if matches!(trait_.tag(), 1..=3)
-                && self.ignored_instance_methods.contains(&trait_.slot_or_disp)
+                && self
+                    .ignored_instance_methods
+                    .contains(&trait_.method_info())
             {
                 let name_index = i32::try_from(trait_.name).unwrap_or(i32::MAX);
                 names.insert(constants.multiname_get_name(

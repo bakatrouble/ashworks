@@ -269,7 +269,7 @@ pub fn frame_scripts_from_pack(
                 false,
                 true,
             );
-            by_name.insert(name, trait_.slot_or_disp);
+            by_name.insert(name, trait_.method_info());
         }
     }
     for (frame, trait_name) in frame_traits {

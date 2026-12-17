@@ -341,7 +341,7 @@ fn find_all_in_traits(abc: &Abc, traits: &[Trait], ctx: Ctx, ret: &mut [Vec<Mult
                 );
                 check_all_in_method(
                     abc,
-                    trait_.slot_or_disp,
+                    trait_.method_info(),
                     ret,
                     Ctx {
                         trait_index: t,

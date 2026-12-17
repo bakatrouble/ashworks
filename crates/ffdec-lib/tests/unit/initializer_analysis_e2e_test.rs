@@ -172,7 +172,7 @@ fn fixture_abc() -> Abc {
             init_method: 0,
             traits: vec![
                 trait_record(4, 0, 1, 2), // slot comp: UIScrollBar
-                trait_record(5, 1, 1, 0), // method __setProp_comp_0
+                trait_record(5, 1, 0, 1), // method __setProp_comp_0
             ],
         }],
         classes: vec![abc::structured::Class {
