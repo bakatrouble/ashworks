@@ -42,14 +42,44 @@ pub(super) fn archive_files(args: &CompcArgs, config: &Config) -> Result<Vec<Ext
             // convention for preformatted compiler errors).
             let text = String::from_utf8_lossy(&bytes);
             let dir = path.parent().unwrap_or(Path::new(""));
-            directive_errors.push_str(
-                &bundle_props::validate_directives(&text, &path.display().to_string(), dir).errors,
-            );
+            let directives =
+                bundle_props::validate_directives(&text, &path.display().to_string(), dir);
+            directive_errors.push_str(&directives.errors);
             out.push(ExtraFile {
                 name: format!("locale/{locale}/{rel}.properties"),
                 bytes,
                 modtime: file_modtime(&path),
             });
+            // Resolvable `Embed(...)` assets archive next to the
+            // properties file (`I18nCompiler.java:219-241`):
+            // `locale/<locale>/[<bundle-relative-dir>/]<original>`
+            // with the resolved file's bytes.
+            let rel_prefix = match rel.rsplit_once('/') {
+                Some((parent, _)) => format!("{parent}/"),
+                None => String::new(),
+            };
+            for source in &directives.embeds {
+                let original = source.split('#').next().unwrap_or(source).replace('\\', "/");
+                let candidate = Path::new(&original);
+                let resolved = if candidate.is_absolute() {
+                    candidate.to_path_buf()
+                } else if dir.join(candidate).is_file() {
+                    dir.join(candidate)
+                } else {
+                    candidate.to_path_buf()
+                };
+                let Ok(asset_bytes) = std::fs::read(&resolved) else {
+                    continue;
+                };
+                let name = format!("locale/{locale}/{rel_prefix}{original}");
+                if !out.iter().any(|f| f.name == name) {
+                    out.push(ExtraFile {
+                        name,
+                        bytes: asset_bytes,
+                        modtime: file_modtime(&resolved),
+                    });
+                }
+            }
         }
         if !found {
             return Err(format!(

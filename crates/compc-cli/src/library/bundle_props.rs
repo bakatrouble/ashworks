@@ -4,9 +4,9 @@
 //! `Embed(...)` value directives. Invalid directives are
 //! compiler errors that abort the SWC; valid `ClassReference`
 //! parameters seed the bundle dependency closure
-//! (`dependency_units`). Valid `Embed` asset generation is
-//! not modeled (the properties file is still archived
-//! verbatim; see `docs/workflow/small-tools.md`).
+//! (`dependency_units`). Valid `Embed` sources are harvested
+//! for archiving (`I18nCompiler.java:219-241` archive mode:
+//! the asset file joins the SWC next to the properties file).
 
 use std::path::Path;
 
@@ -23,6 +23,10 @@ pub struct Entry {
 pub struct Directives {
     /// Valid `ClassReference` class names (dotted, as written).
     pub class_refs: Vec<String>,
+    /// `Embed(...)` source values as written (before any
+    /// `#symbol` split), in file order. Only meaningful when
+    /// `errors` is empty (an unresolvable source aborts).
+    pub embeds: Vec<String>,
     /// Fully formatted error text (empty when clean); the
     /// caller returns it as a raw (marker-prefixed) error.
     pub errors: String,
@@ -168,6 +172,7 @@ const EMBED_PREFIX: &str = "Embed(";
 #[must_use]
 pub fn validate_directives(text: &str, file: &str, dir: &Path) -> Directives {
     let mut class_refs = Vec::new();
+    let mut embeds = Vec::new();
     let mut errors = String::new();
     for (_key, entry) in parse_properties(text) {
         let value = entry.value.as_str();
@@ -184,6 +189,7 @@ pub fn validate_directives(text: &str, file: &str, dir: &Path) -> Directives {
                 // and prints the throwable message.
                 return Directives {
                     class_refs,
+                    embeds,
                     errors: format!("{errors}Error: Index 0 out of bounds for length 0\n\n"),
                 };
             }
@@ -204,17 +210,24 @@ pub fn validate_directives(text: &str, file: &str, dir: &Path) -> Directives {
                 );
             }
         } else if value.starts_with(EMBED_PREFIX) {
+            if let Some(source) = embed_source(value) {
+                embeds.push(source);
+            }
             errors.push_str(&embed_errors(value, &entry, file, dir));
         }
     }
-    Directives { class_refs, errors }
+    Directives {
+        class_refs,
+        embeds,
+        errors,
+    }
 }
 
 /// `Embed(...)` validation: unresolvable or missing source
 /// logs `InvalidEmbed` twice (once from
 /// `tokenizeAndResolveSource`, once from `create`); a missing
 /// source parameter logs once. A resolvable source is valid
-/// (asset generation itself is not modeled).
+/// and harvested into `Directives.embeds` for archiving.
 fn embed_errors(value: &str, entry: &Entry, file: &str, dir: &Path) -> String {
     let row = format!(
         "{file}({}): Error: Invalid Embed directive in stylesheet - can't resolve source '{value}'.\n\n{}\n\n",
