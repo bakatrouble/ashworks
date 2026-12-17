@@ -178,10 +178,12 @@ fn parse_ui_child_ex(
                 line,
             })
         }
-        Some(Lang::Metadata) => parse_leaf_text(cursor, open).map(|(attrs, text, _)| Node::Metadata {
-            attributes: attrs,
-            text,
-        }),
+        Some(Lang::Metadata) => {
+            parse_leaf_text(cursor, open).map(|(attrs, text, _)| Node::Metadata {
+                attributes: attrs,
+                text,
+            })
+        }
         Some(Lang::Declarations) => parse_declarations(cursor, &open),
         Some(Lang::State) => parse_state(cursor, open),
         Some(Lang::Array) => parse_array(cursor, open),

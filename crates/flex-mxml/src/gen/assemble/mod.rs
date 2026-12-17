@@ -308,8 +308,10 @@ impl Codegen<'_> {
                         if let Some(lines) = super::genco_render::render_support_def(def) {
                             lines
                         } else {
-                            let mut manual =
-                                vec![format!("private function {}() : {}", def.name, def.ret), "{".to_string()];
+                            let mut manual = vec![
+                                format!("private function {}() : {}", def.name, def.ret),
+                                "{".to_string(),
+                            ];
                             manual.extend(def.body.iter().map(|line| format!("\t{line}")));
                             manual.push("}".to_string());
                             manual

@@ -50,6 +50,7 @@ mod fxg_images;
 mod gen_errors;
 mod gen_imports;
 mod gen_includes;
+mod gen_root_line;
 mod gen_scripts;
 mod i18n;
 mod mxml;

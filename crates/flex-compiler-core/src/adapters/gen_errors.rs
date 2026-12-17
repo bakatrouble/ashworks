@@ -155,36 +155,6 @@ fn script_end_line(
 /// with a real MXML line) plus Script-embed segments by verbatim search,
 /// mirroring [`remap_line`]. Unmapped generated lines stay `None` (the
 /// reference emits no debug line for internal generated code).
-/// Line (1-based) of the root opening tag's closing `>` in MXML source.
-fn root_tag_close_line(text: &str, doc: &flex_mxml::dom::Document) -> Option<u32> {
-    use flex_mxml::dom::Node;
-    let start_line = match &doc.root {
-        Node::Application { tag, .. }
-        | Node::Component { tag, .. }
-        | Node::Anonymous { tag, .. } => tag.line,
-        _ => return None,
-    };
-    let mut line = 1u32;
-    let mut i = 0usize;
-    let bytes = text.as_bytes();
-    while i < bytes.len() && line < start_line {
-        if bytes[i] == b'\n' {
-            line += 1;
-        }
-        i += 1;
-    }
-    while i < bytes.len() {
-        if bytes[i] == b'\n' {
-            line += 1;
-        }
-        if bytes[i] == b'>' {
-            return Some(line);
-        }
-        i += 1;
-    }
-    Some(start_line)
-}
-
 pub(crate) fn debug_line_map(
     text: &str,
     generated: &flex_mxml::r#gen::Generated,
@@ -248,7 +218,7 @@ fn fill_root_boilerplate(
     doc: &flex_mxml::dom::Document,
     generated: &flex_mxml::r#gen::Generated,
 ) {
-    if let Some(root_line) = root_tag_close_line(text, doc) {
+    if let Some(root_line) = super::gen_root_line::root_tag_close_line(text, doc) {
         let lines: Vec<&str> = generated.code.lines().collect();
         let mut selected: Vec<usize> = Vec::new();
         let class_name = lines.iter().find_map(|l| {
@@ -261,11 +231,12 @@ fn fill_root_boilerplate(
         let ctor_def = format!("function {}(", class_name.as_deref().unwrap_or(""));
         // The class-definition line is the `$init` entry position
         // (reference `$init` flushes `DebugLine <root close>`).
-        if let Some(name) = &class_name {
-            let class_def = format!("public class {name}");
-            if let Some(idx) = lines.iter().position(|l| l.contains(&class_def)) {
-                selected.push(idx + 1);
-            }
+        if let Some(idx) = class_name.as_ref().and_then(|n| {
+            lines
+                .iter()
+                .position(|l| l.contains(&format!("public class {n}")))
+        }) {
+            selected.push(idx + 1);
         }
         let mut in_properties = false;
         let mut in_factory = false;

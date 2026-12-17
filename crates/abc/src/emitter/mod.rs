@@ -53,6 +53,7 @@ mod computed_calls;
 mod cond;
 mod control;
 mod cross_refs;
+mod debug_file_name;
 mod debug_info;
 mod decimal128;
 mod decls;
