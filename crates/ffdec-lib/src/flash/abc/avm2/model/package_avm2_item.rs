@@ -93,13 +93,17 @@ impl GraphTargetItem for PackageAvm2Item {
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         // Java: appendNoHilight("package") — the plain-core
         // writer has no no-hilight hook (see its module doc).
+        // The package name prints via toPrintableString
+        // (PackageAVM2Item.java:54; SWF None + cloned used
+        // set — see FindDefAVM2Item doc, 6e-99).
         writer.append("package");
         if !self.package_name.is_empty() {
             writer.append(" ");
             let chain = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(
                 &self.package_name,
             ));
-            writer.append(&chain.to_raw_string());
+            let mut used = local_data.used_deobfuscations.clone();
+            writer.append(&chain.to_printable_string(&mut used, None, true));
         }
         writer.start_block();
         crate::graph::graph::Graph::graph_to_string(&self.items, writer, local_data);

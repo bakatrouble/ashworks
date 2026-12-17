@@ -4,14 +4,15 @@
 //!
 //! Name resolution ports onto the constant-pool adapter
 //! (`avm2_constant_pool::name_resolution`). Documented
-//! stand-ins until their slices land (see that module):
+//! stand-ins (see that module):
 //! `Configuration.as3QNameObfuscatedPropsInSquareBrackets`
-//! holds its shipped default `false`;
-//! `IdentifiersDeobfuscation.isValidName` is a stand-in
-//! predicate (unreachable under the shipped default in
-//! both callers); `DottedChain.toPrintableString`
-//! degrades to the raw form; `AbcIndexing` ambiguity
-//! (`isPropertyAmbiguous`) and
+//! holds its shipped default `false` (the isValidName
+//! branches are unreachable under it; the predicate
+//! itself delegated in 6e-93);
+//! `DottedChain.toPrintableString` delegates since
+//! 6e-95/6e-99 with SWF `None` (the adapter/LocalData
+//! carry no SWF reference — see FindDefAVM2Item doc);
+//! `AbcIndexing` ambiguity (`isPropertyAmbiguous`) and
 //! `getLexicalPackagePropertyName` run when the caller
 //! sets `LocalData.abc_index` (Java `abcIndex`), else
 //! stay `None`; `toSource` deferred with
@@ -160,8 +161,9 @@ impl FullMultinameAvm2Item {
     /// `isTopLevel`). The Java `LocalData.create(...)`
     /// factory is constructed directly over the port
     /// fields (the ABC is cloned into an `Rc` for the
-    /// port `LocalData`); namespace printable form
-    /// degrades to raw (see module doc).
+    /// port `LocalData`); the namespace chain uses its
+    /// raw form (Java `toPrintableString` — indistinguishable
+    /// here: the result feeds only the `isEmpty` check).
     #[must_use]
     pub fn is_top_level(
         &self,

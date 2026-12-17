@@ -170,8 +170,20 @@ impl FullMultinameAvm2Item {
             if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
                 if let Some(custom) = &custom_ns {
                     let ns_name = custom.get_last().to_string();
+                    // Java FullMultinameAVM2Item.java:274:
+                    // printIdentifier(swf, used, true, nsname);
+                    // SWF None + cloned used set (FindDef doc).
+                    let mut used = local_data.used_deobfuscations.clone();
+                    let identifier =
+                        crate::flash::identifiers_deobfuscation::print::print_identifier(
+                            None,
+                            &mut used,
+                            true,
+                            &ns_name,
+                            &[],
+                        );
                     writer.hilight_special_with_value(
-                        &ns_name,
+                        &identifier,
                         HighlightSpecialType::TypeName,
                         &custom.to_raw_string(),
                     );
