@@ -177,7 +177,14 @@ fn declining_generator_gates() {
 }
 
 #[test]
-fn tweened_scripted_document_never_invoked() {
+fn tweened_scripted_document_invokes_once() {
+    // Boundary follow-up (was the document-side Tweened-wall
+    // pin): scripted+tweened documents now invoke the
+    // generator exactly once (frame scripts are orthogonal
+    // to tween interpolation); this fixture's motion span
+    // is itself malformed (end keyframe missing), so
+    // lowering still gates — in span validation, not a
+    // pre-generator wall.
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let doc = scripted_document(true);
     let result = flex_media::lower_document_with_generator(
@@ -187,7 +194,11 @@ fn tweened_scripted_document_never_invoked() {
         "BreathCounter_fla",
     );
     assert!(result.is_none());
-    assert!(calls.borrow().is_empty());
+    assert_eq!(
+        calls.borrow().len(),
+        1,
+        "generator invoked once (no tween wall)"
+    );
 }
 
 fn text_element(name: &str, dynamic: bool) -> flex_xfl::TimelineElement {
