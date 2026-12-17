@@ -89,5 +89,6 @@ fn compile_inputs_over_real_binaries() {
         "scripts without ABC: {:?}",
         &stats.scripts_missing_abc[..stats.scripts_missing_abc.len().min(10)]
     );
-    check_stale_digests(&stats);
+    let roots_present = usize::from(samples.exists()) + usize::from(sdk.exists());
+    check_stale_digests(&stats, roots_present);
 }

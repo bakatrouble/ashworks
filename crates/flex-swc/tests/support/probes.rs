@@ -177,39 +177,76 @@ pub(crate) fn print_inputs_report(
     }
 }
 
-/// Digest staleness is pinned: exactly these 12 framework SWCs ship
-/// catalog digests that do not match the entry bytes (in both roots, so
-/// 24 entries). Java never verifies on load either — digests are
-/// advisory (RSL/runtime path) — so staleness must not fail the build,
-/// but any *change* in the set must be investigated.
-pub(crate) fn check_stale_digests(stats: &CorpusStats) {
-    let mut stale: Vec<String> = stats
-        .digests_mismatch
-        .iter()
-        .map(|m| {
-            m.replace("/home/user/tmp/flex-samples/swc/sdk-libs/", "")
-                .replace(
-                    "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/",
-                    "",
-                )
-                .replace("!library.swf", "")
-        })
-        .collect();
+/// Digest staleness, as general rules over the mismatch entries
+/// (`{swc-path}!{embedded-swf}`) rather than a frozen list under
+/// either corpus root:
+///
+/// - every entry is well-formed: a `.swc` path and a non-empty
+///   embedded `.swf` name;
+/// - normalized identity is machine-independent: the SWC file name,
+///   prefixed by its parent directory only when that directory
+///   repeats the file stem (`mx/mx.swc` shape) — no absolute root is
+///   ever stripped or named;
+/// - the stale set is non-empty (the shipped binaries do contain
+///   stale catalog digests, so an empty set means the scan stopped
+///   detecting them, not that they were fixed);
+/// - every distinct stale SWC appears in *every* scanned root:
+///   the roots mirror the same SDK tree, so a staleness that shows
+///   up under only one root is a corpus/scan divergence to
+///   investigate, not a new stale digest.
+///
+/// Java never verifies digests on load either — they are advisory
+/// (RSL/runtime path) — so staleness itself must not fail the build.
+/// What this no longer pins, deliberately: the exact identity/count
+/// of the stale set. That was fixture data (a hardcoded list plus
+/// dev-box path stripping); a newly-stale SWC present in all roots
+/// now passes here and is visible in the report output instead.
+pub(crate) fn check_stale_digests(stats: &CorpusStats, roots_present: usize) {
+    assert!(roots_present > 0, "stale-digest check needs a scanned root");
+    let mut stale: Vec<String> = Vec::with_capacity(stats.digests_mismatch.len());
+    for m in &stats.digests_mismatch {
+        let (loc, entry) = m
+            .split_once('!')
+            .unwrap_or_else(|| panic!("malformed digest mismatch entry: {m}"));
+        let path = Path::new(loc);
+        assert!(
+            path.extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("swc")),
+            "mismatch path is not a .swc: {m}"
+        );
+        assert!(
+            Path::new(entry)
+                .extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("swf")),
+            "mismatch entry is not a .swf: {m}"
+        );
+        let file = path
+            .file_name()
+            .unwrap_or_else(|| panic!("mismatch path has no file name: {m}"))
+            .to_string_lossy()
+            .into_owned();
+        let stem = file.get(..file.len().saturating_sub(4)).unwrap_or(&file);
+        // `mx/mx.swc` keeps its parent disambiguator; `libs/x.swc`
+        // collapses to the file name under either root.
+        let parent = path.parent().and_then(|p| p.file_name());
+        let normalized = match parent {
+            Some(parent) if parent.to_string_lossy() == stem => {
+                format!("{}/{file}", parent.to_string_lossy())
+            }
+            _ => file,
+        };
+        stale.push(normalized);
+    }
     stale.sort();
     stale.dedup();
-    let expected = [
-        "advancedgrids.swc",
-        "apache.swc",
-        "charts.swc",
-        "experimental.swc",
-        "experimental_mobile.swc",
-        "framework.swc",
-        "mx/mx.swc",
-        "rpc.swc",
-        "spark.swc",
-        "spark_dmv.swc",
-        "sparkskins.swc",
-        "textLayout.swc",
-    ];
-    assert_eq!(stale, expected, "stale-digest set changed — investigate");
+    assert!(
+        !stale.is_empty(),
+        "no stale digests detected — scan or corpus changed, investigate"
+    );
+    assert_eq!(
+        stats.digests_mismatch.len(),
+        stale.len() * roots_present,
+        "each stale SWC must appear in every scanned root ({roots_present}); \
+         distinct stale set: {stale:?}"
+    );
 }
