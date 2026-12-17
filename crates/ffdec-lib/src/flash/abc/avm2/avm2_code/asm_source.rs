@@ -4,8 +4,8 @@
 //! (indent/label-on-separate-line true, show-all-
 //! addresses false, offset-matching limit 20000 —
 //! documented stand-ins pending the Configuration
-//! port). Method-body trait headers are deferred
-//! with the Trait header slice (documented PARTIAL).
+//! port). Method-body trait headers render via
+//! `trait_asm` (6e-8).
 
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -139,10 +139,14 @@ impl Avm2Code {
             writer.append("maxscopedepth ");
             writer.append_int(i32::try_from(body.max_scope_depth).unwrap_or(i32::MAX));
             writer.new_line();
-            // Trait headers deferred (see module doc):
-            // Java emits convertTraitHeader + "end ;
-            // trait" per body trait here.
-            let _ = &body.traits;
+            for trait_ in &body.traits {
+                super::trait_asm::convert_trait_header(trait_, abc, constants, writer);
+                if INDENT_AS3_PCODE {
+                    writer.unindent();
+                }
+                writer.append("end ; trait");
+                writer.new_line();
+            }
         }
 
         writer.new_line();

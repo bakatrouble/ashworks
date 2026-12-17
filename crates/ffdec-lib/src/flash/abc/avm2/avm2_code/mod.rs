@@ -41,6 +41,7 @@ pub mod to_graph_items_promote;
 pub mod to_graph_items_script;
 pub mod to_graph_target_items;
 pub mod to_source_output;
+pub mod trait_asm;
 pub mod visit_code;
 
 /// Java `AVM2Code.toSourceLimit` (static; -1 = no
