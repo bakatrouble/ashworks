@@ -83,6 +83,10 @@ impl MorphShapeExportMode {
     }
 }
 
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "15-variant Java enum name table"
+)]
 impl fmt::Display for MorphShapeExportMode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
@@ -110,6 +114,10 @@ mod tests {
     use super::MorphShapeExportMode;
 
     #[test]
+    #[allow(
+        clippy::cognitive_complexity,
+        reason = "15-variant Java name table assertions"
+    )]
     fn java_names_round_trip() {
         assert_eq!(
             MorphShapeExportMode::Svg {

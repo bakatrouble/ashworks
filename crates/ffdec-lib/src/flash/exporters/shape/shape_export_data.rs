@@ -261,12 +261,12 @@ mod tests {
     #[test]
     fn square_with_fill_and_no_stroke() {
         // StyleChange(fill1=1, move 0,0), square 20x20 twips*20.
-        let mut sc = StyleChangeRecord::default();
-        sc.state_fill_style1 = true;
-        sc.fill_style1 = 1;
-        sc.state_move_to = true;
-        sc.move_delta_x = 0;
-        sc.move_delta_y = 0;
+        let sc = StyleChangeRecord {
+            state_fill_style1: true,
+            fill_style1: 1,
+            state_move_to: true,
+            ..StyleChangeRecord::default()
+        };
         let straight = |dx: i32, dy: i32| {
             ShapeRecord::Straight(StraightEdgeRecord {
                 num_bits: 0,
@@ -303,10 +303,12 @@ mod tests {
 
     #[test]
     fn curved_edge_control_point() {
-        let mut sc = StyleChangeRecord::default();
-        sc.state_fill_style1 = true;
-        sc.fill_style1 = 1;
-        sc.state_move_to = true;
+        let sc = StyleChangeRecord {
+            state_fill_style1: true,
+            fill_style1: 1,
+            state_move_to: true,
+            ..StyleChangeRecord::default()
+        };
         let mut shape = ShapeWithStyle {
             fill_styles: FillStyleArray {
                 fill_styles: vec![solid(0, 255, 0)],

@@ -96,6 +96,7 @@ pub fn base64_encode(data: &[u8]) -> String {
 }
 
 /// Gradient element (Java `populateGradientElement`).
+#[must_use]
 pub fn populate_gradient(
     zoom: f64,
     type_: i32,

@@ -177,7 +177,7 @@ impl PixlImage {
             &payload,
             20 + usize::try_from(padding_len.max(0)).unwrap_or(0),
             16,
-        )?;
+        );
         let width = sis.read_ui32()?;
         let height = sis.read_ui32()?;
         let format_id = sis.read_ui32()?;
@@ -300,10 +300,10 @@ fn take_range(
     payload: &ByteArrayRange,
     at: usize,
     len: usize,
-) -> Result<ByteArrayRange, EndOfStreamException> {
+) -> ByteArrayRange {
     let range = range_of(payload, at, len);
     sis.skip_bytes(i64::try_from(len).unwrap_or(0));
-    Ok(range)
+    range
 }
 
 impl Default for PixlImage {
@@ -328,6 +328,7 @@ impl ImageTag for PixlImage {
 mod tests {
     use super::PixlImage;
     use crate::flash::helpers::byte_array_range::ByteArrayRange;
+    use crate::flash::swf_input_stream::SwfInputStream;
 
     fn le32(v: u32) -> [u8; 4] {
         v.to_le_bytes()
@@ -372,7 +373,6 @@ mod tests {
         payload.extend_from_slice(&[0u8; 12]); // reservedData
         payload.extend_from_slice(&[10, 20, 30, 255, 40, 50, 60, 255]); // pixels
         payload.extend(le32(0)); // relocationCount=0 -> footer 4
-        use crate::flash::swf_input_stream::SwfInputStream;
         let data = ByteArrayRange::new(payload.clone().into());
         let mut sis = SwfInputStream::new(&payload);
         let parsed = PixlImage::from_data(&mut sis, data).expect("parse");

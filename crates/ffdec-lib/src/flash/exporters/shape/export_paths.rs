@@ -295,14 +295,14 @@ mod tests {
     use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 
     fn square(fill: Rgba, stroke: Option<Rgba>) -> ShapeWithStyle {
-        let mut sc = StyleChangeRecord::default();
-        sc.state_fill_style1 = true;
-        sc.fill_style1 = 1;
-        if stroke.is_some() {
-            sc.state_line_style = true;
-            sc.line_style = 1;
-        }
-        sc.state_move_to = true;
+        let sc = StyleChangeRecord {
+            state_fill_style1: true,
+            fill_style1: 1,
+            state_line_style: stroke.is_some(),
+            line_style: i32::from(stroke.is_some()),
+            state_move_to: true,
+            ..StyleChangeRecord::default()
+        };
         let straight = |dx: i32, dy: i32| {
             ShapeRecord::Straight(StraightEdgeRecord {
                 num_bits: 0,
@@ -324,16 +324,13 @@ mod tests {
                     bitmap_matrix: None,
                 }],
             },
-            line_styles: LineStyleArray::V1(
-                stroke
-                    .map(|c| {
-                        vec![LineStyle {
-                            width: 20,
-                            color: Some(c),
-                        }]
-                    })
-                    .unwrap_or_default(),
-            ),
+            line_styles: LineStyleArray::V1(match stroke {
+                Some(c) => vec![LineStyle {
+                    width: 20,
+                    color: Some(c),
+                }],
+                None => Vec::new(),
+            }),
             num_fill_bits: 0,
             num_line_bits: 0,
             shape_records: vec![

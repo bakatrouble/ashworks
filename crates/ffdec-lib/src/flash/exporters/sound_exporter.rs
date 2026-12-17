@@ -234,12 +234,6 @@ mod tests {
     };
     use crate::flash::exporters::modes::sound_export_mode::SoundExportMode;
     use crate::flash::helpers::byte_array_range::ByteArrayRange;
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_possible_wrap,
-        clippy::cast_sign_loss,
-        reason = "SWF sound fields are UB[2]/UB[4] codes and RIFF sizes bounded by in-memory buffers"
-    )]
     use crate::flash::tags::define_sound_tag::DefineSoundTag;
 
     fn tag(format: i32, bytes: &[u8]) -> DefineSoundTag {

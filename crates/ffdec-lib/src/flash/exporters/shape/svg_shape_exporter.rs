@@ -14,7 +14,6 @@
 //! always append. The fill/line dispatch driver lives in
 //! `export_paths.rs` (Java `ShapeExporterBase`).
 
-use crate::flash::types::fill_style::FillStyle;
 use crate::flash::types::grad_record::GradRecord;
 use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rgba::Rgba;

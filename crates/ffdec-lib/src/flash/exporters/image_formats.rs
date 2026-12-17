@@ -4,7 +4,7 @@
 //! write arm of `ImageExporter.java:134-145`). JPEG quality
 //! 75 matches the ImageIO default (Java `ImageHelper.write`).
 
-use image::{DynamicImage, ImageEncoder, RgbaImage};
+use image::{DynamicImage, RgbaImage};
 
 use super::image_exporter::ImageExportError;
 

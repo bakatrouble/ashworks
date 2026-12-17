@@ -889,6 +889,7 @@ dependencies = [
  "abc",
  "flate2",
  "flex-xfl",
+ "image",
  "lzma-rust2",
  "sha2",
  "thiserror",
