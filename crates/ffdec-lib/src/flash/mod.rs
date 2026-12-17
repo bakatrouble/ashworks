@@ -5,11 +5,14 @@
 //! exporters are out of scope for this crate; in-tree crates (`abc`,
 //! `flex-swf`) already cover reading.
 
+pub mod abc;
 pub mod action;
 pub mod app_resources;
 pub mod base_local_data;
 pub mod ecma;
+pub mod final_process_local_data;
 pub mod helpers;
+pub mod source_generator_local_data;
 
 use std::collections::HashSet;
 

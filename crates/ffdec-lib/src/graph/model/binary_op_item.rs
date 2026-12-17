@@ -182,6 +182,15 @@ impl GraphTargetItem for BinaryOpItemBase {
         &mut self.base
     }
 
+    // Java BinaryOpItem.visit: left side, then right side.
+    fn visit_children(
+        &self,
+        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    ) {
+        visitor.visit(self.left_side.as_ref());
+        visitor.visit(self.right_side.as_ref());
+    }
+
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         self.append_binary_to(writer, local_data);
     }

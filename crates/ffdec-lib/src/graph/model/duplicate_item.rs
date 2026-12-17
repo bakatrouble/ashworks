@@ -81,6 +81,13 @@ impl GraphTargetItem for DuplicateItem {
         &mut self.base
     }
 
+    // Java visit() is empty for DuplicateItem.
+    fn visit_children(
+        &self,
+        _visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    ) {
+    }
+
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         if self.temp_index == 0 {
             writer.append("\u{00a7}\u{00a7}dup(");

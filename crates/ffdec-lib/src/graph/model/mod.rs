@@ -20,6 +20,7 @@ pub mod if_item;
 pub mod loop_item;
 pub mod not_item;
 pub mod or_item;
+pub mod parenthesis_item;
 pub mod pop_item;
 pub mod push_item;
 pub mod script_end_item;

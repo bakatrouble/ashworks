@@ -81,6 +81,13 @@ impl GraphTargetItem for TemporaryItem {
         &mut self.base
     }
 
+    // Java visit() is empty for TemporaryItem.
+    fn visit_children(
+        &self,
+        _visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    ) {
+    }
+
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
         writer.append("_temp_");
         writer.append_int(self.temp_index);

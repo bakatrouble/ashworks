@@ -91,6 +91,13 @@ macro_rules! logical_item {
                 self.bin.base_mut()
             }
 
+            fn visit_children(
+                &self,
+                visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+            ) {
+                <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
+            }
+
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 self.bin.append_binary_to(writer, local_data);
             }
@@ -155,7 +162,9 @@ macro_rules! logical_item {
                 BinaryOp::get_precedence(&self.bin)
             }
             fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
-                self.bin.get_all_sub_items()
+                // BinaryOp trait method (Java BinaryOpItem override);
+                // qualified because GraphTargetItem also defines one.
+                <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
             }
             fn get_operator(&self) -> &str {
                 self.bin.get_operator()

@@ -39,6 +39,7 @@ pub mod scope_stack;
 pub mod second_pass_data;
 pub mod second_pass_exception;
 pub mod simple_value;
+pub mod source_generator;
 pub mod stop_part_kind;
 pub mod throw_prev_next_walker;
 pub mod throw_state;

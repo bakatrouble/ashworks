@@ -2,31 +2,31 @@
 //! Port (core) of `com.jpexs.decompiler.graph.GraphTargetItem`.
 //!
 //! Java: abstract class holding dialect/src/line-start/precedence
-//! state plus the tree operations (`appendTo`, `simplify`,
-//! `isCompileTime`, visitors, `toSource`, ...), subclassed by every
-//! `graph/model/*Item` and `flash/abc/avm2/model/*Item`.
+//! state plus tree operations (`appendTo`, `simplify`, visitors,
+//! `toSource`, ...), subclassed by every `*Item`.
 //!
 //! Rust idiom: this module defines the [`GraphTargetItem`] trait
-//! and [`TargetBase`], the shared state every subclass embeds as its
-//! first field (Java `super(...)` constructor arguments). Methods
-//! whose Java bodies need not-yet-ported model items
-//! (`simplify` needs `PushItem`/`PopItem` coercion rules,
-//! `toSource` needs `SourceGenerator`, `visit` needs the subclass
-//! child enumeration) land in the dedicated GraphTargetItem slice;
-//! see the file map (status PARTIAL, methods enumerated here).
-//! Implemented now (Java defaults verified against the source):
-//! precedence constants and accessors, `isEmpty() = false` default,
-//! `isCompileTime(Set) = false` default, `isConvertedCompileTime`
-//! delegating to `isCompileTime()`.
+//! and [`TargetBase`] (in `target_base.rs`; shared state embedded
+//! as first field via Java `super(...)` arguments). Implemented
+//! (Java defaults verified against source): precedence constants
+//! and accessors, `isEmpty`/`isCompileTime(Set)` false defaults,
+//! `getMoreSrc`/`getNeededSources`, `visit` base semantics (see
+//! `visit_children`), `visitRecursively[NoBlock]` and
+//! `getAllSubItems[Recursively]` (in `helpers.rs`), and the
+//! `toSource` family (default empty). Still deferred: `appendTry`
+//! implicit-coerce insertion (needs `ConvertAVM2Item`).
 
 use std::rc::Rc;
 
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::graph::graph_part::GraphPartRef;
+use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
+use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::source_generator::SourceGenerator;
 
 /// Primary precedence (Java `PRECEDENCE_PRIMARY`).
 pub const PRECEDENCE_PRIMARY: i32 = 0;
@@ -65,106 +65,9 @@ pub const PRECEDENCE_COMMA: i32 = 16;
 /// No precedence (Java `NOPRECEDENCE`).
 pub const NOPRECEDENCE: i32 = 17;
 
-/// Shared state every target item carries (Java base-class fields).
-pub struct TargetBase {
-    /// Dialect (Java `dialect`).
-    pub dialect: Option<Rc<dyn GraphTargetDialect>>,
-    /// Source instruction (Java `src`, via constructor).
-    pub src: Option<Rc<dyn GraphSourceItem>>,
-    /// Line start instruction (Java `lineStartItem`).
-    pub line_start_item: Option<Rc<dyn GraphSourceItem>>,
-    /// Precedence (Java `precedence`).
-    pub precedence: i32,
-    /// Wrapped value (Java `value`; used e.g. by `PushItem`).
-    pub value: Option<Box<dyn GraphTargetItem>>,
-    /// First graph part (Java `firstPart`).
-    pub first_part: Option<GraphPartRef>,
-    /// Position (Java `pos`).
-    pub pos: i32,
-    /// Output position, -1 when unset (Java `outputPos`).
-    pub output_pos: i32,
-    /// Line (Java `line`).
-    pub line: i32,
-    /// Comment (Java `comment`).
-    pub comment: String,
-}
+pub mod target_base;
 
-impl Clone for TargetBase {
-    /// Java `clone()` shares sub-objects; here the wrapped value is
-    /// deep-cloned via `clone_box`, other fields are shared/cloned
-    /// shallowly like Java references.
-    fn clone(&self) -> Self {
-        Self {
-            dialect: self.dialect.clone(),
-            src: self.src.clone(),
-            line_start_item: self.line_start_item.clone(),
-            precedence: self.precedence,
-            value: self.value.as_ref().map(|v| v.clone_box()),
-            first_part: self.first_part.clone(),
-            pos: self.pos,
-            output_pos: self.output_pos,
-            line: self.line,
-            comment: self.comment.clone(),
-        }
-    }
-}
-
-impl Default for TargetBase {
-    fn default() -> Self {
-        Self::new(None, None, None, NOPRECEDENCE, None)
-    }
-}
-
-impl TargetBase {
-    /// Constructs the base state (Java constructors).
-    #[must_use]
-    pub fn new(
-        dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
-        precedence: i32,
-        value: Option<Box<dyn GraphTargetItem>>,
-    ) -> Self {
-        Self {
-            dialect,
-            src,
-            line_start_item,
-            precedence,
-            value,
-            first_part: None,
-            pos: 0,
-            output_pos: -1,
-            line: 0,
-            comment: String::new(),
-        }
-    }
-
-    /// Base with `NOPRECEDENCE` and no value (common Java
-    /// `super(null, null, null, NOPRECEDENCE)` shape).
-    #[must_use]
-    pub fn noprec(
-        dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
-    ) -> Self {
-        Self::new(dialect, src, line_start_item, NOPRECEDENCE, None)
-    }
-}
-
-impl std::fmt::Debug for TargetBase {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("TargetBase")
-            .field("precedence", &self.precedence)
-            .field("pos", &self.pos)
-            .field("output_pos", &self.output_pos)
-            .field("line", &self.line)
-            .field("comment", &self.comment)
-            .field("has_dialect", &self.dialect.is_some())
-            .field("has_src", &self.src.is_some())
-            .field("has_value", &self.value.is_some())
-            .finish_non_exhaustive()
-    }
-}
+pub use target_base::TargetBase;
 
 /// Graph target item (Java abstract class `GraphTargetItem`).
 pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
@@ -264,6 +167,32 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.base_mut().pos = pos;
     }
 
+    /// Additional source positions (Java `getMoreSrc()`; Java
+    /// lazily creates the list, here it always exists).
+    fn get_more_src(&mut self) -> &mut Vec<GraphSourceItemPos> {
+        &mut self.base_mut().more_src
+    }
+
+    /// Needed sources (Java `getNeededSources()`): `(src, pos)`,
+    /// then `moreSrc`, then the wrapped value's. Java admits a
+    /// null-`src` entry; here a missing `src` adds no entry.
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
+        if let Some(src) = &self.base().src {
+            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+        }
+        ret.extend(
+            self.base()
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+        );
+        if let Some(value) = &self.base().value {
+            ret.extend(value.get_needed_sources());
+        }
+        ret
+    }
+
     /// Whether a semicolon is needed (Java `needsSemicolon()`,
     /// default true).
     fn needs_semicolon(&self) -> bool {
@@ -315,12 +244,20 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.base().src.as_ref().map(|src| src.get_file())
     }
 
-    /// Visits child items (Java `visit(GraphTargetVisitorInterface)`,
-    /// default: no children).
+    /// Visits child items (Java `visit(GraphTargetVisitorInterface)`).
+    /// Default is the Java base-class body: visit the wrapped
+    /// `value` when present. Subclasses whose Java `visit)`
+    /// overrides enumerate other fields override this (e.g.
+    /// `BlockItem`); subclasses with an empty Java `visit`
+    /// (`DuplicateItem`, `TemporaryItem`) override with an empty
+    /// body.
     fn visit_children(
         &self,
-        _visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
     ) {
+        if let Some(value) = &self.base().value {
+            visitor.visit(value.as_ref());
+        }
     }
 
     /// Visits child items excluding blocks (Java `visitNoBlock`,
@@ -385,6 +322,74 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// `simplify_something`).
     fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
         simplify_something(&*self.clone_box(), implicit_coerce)
+    }
+
+    /// Visits this item recursively (Java final
+    /// `visitRecursively`): each not-yet-visited child is offered
+    /// to the visitor and recursed into when it returns true.
+    /// Identity is by data pointer (Java `LinkedIdentityHashSet`).
+    fn visit_recursively(
+        &self,
+        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    ) {
+        helpers::visit_recursively(&*self.clone_box(), visitor);
+    }
+
+    /// Visits recursively without blocks (Java final
+    /// `visitRecursivelyNoBlock`); the parent stack holds clones
+    /// (Java holds the live items).
+    fn visit_recursively_no_block(
+        &self,
+        visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
+    ) {
+        helpers::visit_recursively_no_block(&*self.clone_box(), visitor);
+    }
+
+    /// All direct sub items (Java `getAllSubItems`).
+    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+        helpers::get_all_sub_items(&*self.clone_box())
+    }
+
+    /// All sub items recursively, identity-deduplicated (Java
+    /// `getAllSubItemsRecursively` returning a `Set`).
+    fn get_all_sub_items_recursively(&self) -> Vec<Box<dyn GraphTargetItem>> {
+        helpers::get_all_sub_items_recursively(&*self.clone_box())
+    }
+
+    /// Converts this item to low-level source (Java `toSource`,
+    /// default empty; subclasses override).
+    fn to_source(
+        &self,
+        _local_data: &mut SourceGeneratorLocalData,
+        _generator: &mut dyn SourceGenerator,
+    ) -> Result<Vec<Rc<dyn GraphSourceItem>>, CompilationException> {
+        Ok(Vec::new())
+    }
+
+    /// Converts to source ignoring the return value (Java
+    /// `toSourceIgnoreReturnValue`).
+    fn to_source_ignore_return_value(
+        &self,
+        local_data: &mut SourceGeneratorLocalData,
+        generator: &mut dyn SourceGenerator,
+    ) -> Result<Vec<Rc<dyn GraphSourceItem>>, CompilationException> {
+        if !self.has_return_value() {
+            return self.to_source(local_data, generator);
+        }
+        // Java passes `this`; trait defaults cannot unsized-cast
+        // `self`, so a clone is passed (as in `simplify`).
+        generator.generate_discard_value(local_data, &*self.clone_box())
+    }
+
+    /// Converts to source with a binary operation (Java
+    /// `toSourceBinary`, default empty). Java `protected`; public
+    /// here (trait visibility).
+    fn to_source_binary(
+        &self,
+        _op: &dyn BinaryOp,
+        _action: Rc<dyn GraphSourceItem>,
+    ) -> Vec<Rc<dyn GraphSourceItem>> {
+        Vec::new()
     }
 }
 
