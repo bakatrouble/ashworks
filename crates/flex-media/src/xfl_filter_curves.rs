@@ -5,7 +5,9 @@
 
 use crate::xfl_motion_object::{effective_time_map, evaluated, property};
 use crate::xfl_timemap::time_map_progress;
-use flex_xfl::{Frame, MotionObject, TimelineElement};
+use flex_xfl::{MotionObject, TimelineElement};
+
+pub(crate) use crate::xfl_filter_support::filter_curves_supported;
 
 fn frame_time(mo: &MotionObject, time: f64, fps: f64) -> f64 {
     time / mo.time_scale * fps
@@ -40,6 +42,85 @@ pub(crate) fn evaluated_packed_color(
     Some(current)
 }
 
+type GradientGolden = (Vec<u32>, Vec<u8>);
+
+#[allow(clippy::option_option, reason = "outer gates, inner = absent property")]
+fn evaluated_gradient(
+    mo: &MotionObject,
+    id: &str,
+    t_frames: f64,
+    span_frames: f64,
+    fps: f64,
+) -> Option<Option<GradientGolden>> {
+    let Some(prop) = property(mo, id) else {
+        return Some(None);
+    };
+    let t = match effective_time_map(mo, prop)? {
+        Some(map) => time_map_progress(map, t_frames / span_frames) * span_frames,
+        None => t_frames,
+    };
+    let mut current: Option<GradientGolden> = None;
+    for key in &prop.keyframes {
+        if frame_time(mo, key.time, fps) <= t {
+            current = match (&key.gradient_colors, &key.gradient_indexes) {
+                (Some(colors), Some(indexes)) => Some((colors.clone(), indexes.clone())),
+                _ => None,
+            };
+        } else {
+            break;
+        }
+    }
+    if current.is_none() {
+        current = prop.keyframes.first().and_then(|key| {
+            match (&key.gradient_colors, &key.gradient_indexes) {
+                (Some(colors), Some(indexes)) => Some((colors.clone(), indexes.clone())),
+                _ => None,
+            }
+        });
+    }
+    Some(current)
+}
+
+#[allow(clippy::unnecessary_wraps, reason = "gate propagation shape")]
+fn apply_gradient(
+    mo: &MotionObject,
+    data: &mut flex_xfl::GradientFilterData,
+    prefix: &str,
+    t_frames: f64,
+    span_frames: f64,
+    fps: f64,
+) -> Option<()> {
+    let id = |suffix: &str| format!("{prefix}_{suffix}");
+    if let Some(v) = ev(mo, &id("BlurX"), t_frames, span_frames, fps)? {
+        data.blur_x = Some(v);
+    }
+    if let Some(v) = ev(mo, &id("BlurY"), t_frames, span_frames, fps)? {
+        data.blur_y = Some(v);
+    }
+    if let Some(v) = ev(mo, &id("Strength"), t_frames, span_frames, fps)? {
+        data.strength = Some(v.floor().max(0.0) / 100.0);
+    }
+    if let Some(v) = ev(mo, &id("Angle"), t_frames, span_frames, fps)? {
+        data.angle = Some(v);
+    }
+    if let Some(v) = ev(mo, &id("Distance"), t_frames, span_frames, fps)? {
+        data.distance = Some(v);
+    }
+    if let Some((colors, indexes)) =
+        evaluated_gradient(mo, &id("Gradient"), t_frames, span_frames, fps)?
+    {
+        if colors.len() != data.entries.len() || colors.len() != indexes.len() {
+            return None;
+        }
+        for (entry, (&packed, &ratio)) in data.entries.iter_mut().zip(colors.iter().zip(&indexes)) {
+            entry.color = Some(format!("#{:06X}", packed & 0xFF_FFFF));
+            entry.alpha = Some(f64::from((packed >> 24) as u8) / 255.0);
+            entry.ratio = Some(f64::from(ratio) / 255.0);
+        }
+    }
+    Some(())
+}
+
 pub(crate) fn apply_filter_curves(
     mo: &MotionObject,
     placed: &mut TimelineElement,
@@ -54,13 +135,19 @@ pub(crate) fn apply_filter_curves(
             flex_xfl::FilterKind::Bevel(data) => {
                 apply_bevel(mo, data, t_frames, span_frames, fps)?;
             }
+            flex_xfl::FilterKind::GradientGlow(data) => {
+                apply_gradient(mo, data, "GradientGlow", t_frames, span_frames, fps)?;
+            }
+            flex_xfl::FilterKind::GradientBevel(data) => {
+                apply_gradient(mo, data, "GradientBevel", t_frames, span_frames, fps)?;
+            }
             flex_xfl::FilterKind::AdjustColor(data) => {
                 apply_adjust(mo, data, t_frames, span_frames, fps)?;
             }
             flex_xfl::FilterKind::DropShadow(data) => {
                 apply_shadow(mo, data, t_frames, span_frames, fps)?;
             }
-            _ => {}
+            flex_xfl::FilterKind::Unknown(_) => {}
         }
     }
     Some(())
@@ -202,103 +289,4 @@ fn apply_shadow(
         data.alpha = Some(f64::from((packed >> 24) as u8) / 255.0);
     }
     Some(())
-}
-
-pub(crate) fn filter_curves_supported(mo: &MotionObject, frame: &Frame, end: &Frame) -> bool {
-    let props: Vec<&str> = mo
-        .properties
-        .iter()
-        .filter(|p| p.enabled)
-        .map(|p| p.id.as_str())
-        .collect();
-    let blur = props.iter().filter(|id| id.starts_with("Blur_")).count();
-    let glow = props.iter().filter(|id| id.starts_with("Glow_")).count();
-    let shadow = props
-        .iter()
-        .filter(|id| id.starts_with("DropShadow_"))
-        .count();
-    let adjust = props
-        .iter()
-        .filter(|id| id.starts_with("AdjColor_"))
-        .count();
-    let bevel = props.iter().filter(|id| id.starts_with("Bevel_")).count();
-    if blur + glow + shadow + adjust + bevel == 0 {
-        return true;
-    }
-    // One family per span; ids limited to landed channels.
-    let families = [blur > 0, glow > 0, shadow > 0, adjust > 0, bevel > 0]
-        .iter()
-        .filter(|b| **b)
-        .count();
-    if families != 1 {
-        return false;
-    }
-    #[allow(
-        clippy::items_after_statements,
-        reason = "channel table local to the gate"
-    )]
-    const ALLOWED: [&str; 23] = [
-        "Blur_BlurX",
-        "Blur_BlurY",
-        "Glow_BlurX",
-        "Glow_BlurY",
-        "Glow_Strength",
-        "Glow_Color",
-        "AdjColor_Brightness",
-        "AdjColor_Contrast",
-        "AdjColor_Saturation",
-        "AdjColor_Hue",
-        "DropShadow_BlurX",
-        "DropShadow_BlurY",
-        "DropShadow_Strength",
-        "DropShadow_Angle",
-        "DropShadow_Distance",
-        "DropShadow_Color",
-        "Bevel_BlurX",
-        "Bevel_BlurY",
-        "Bevel_Strength",
-        "Bevel_Angle",
-        "Bevel_Distance",
-        "Bevel_HilightColor",
-        "Bevel_ShadowColor",
-    ];
-    let allowed = |id: &str| ALLOWED.contains(&id);
-    if !props
-        .iter()
-        .filter(|id| {
-            id.starts_with("Blur_")
-                || id.starts_with("Glow_")
-                || id.starts_with("DropShadow_")
-                || id.starts_with("AdjColor_")
-                || id.starts_with("Bevel_")
-        })
-        .all(|id| allowed(id))
-    {
-        return false;
-    }
-    let kind_ok = |f: &flex_xfl::FilterEntry, glow: bool, shadow: bool| {
-        if bevel > 0 {
-            matches!(f.kind, flex_xfl::FilterKind::Bevel(_))
-        } else if adjust > 0 {
-            matches!(f.kind, flex_xfl::FilterKind::AdjustColor(_))
-        } else if glow {
-            matches!(f.kind, flex_xfl::FilterKind::Glow(_))
-        } else if shadow {
-            matches!(f.kind, flex_xfl::FilterKind::DropShadow(_))
-        } else {
-            matches!(f.kind, flex_xfl::FilterKind::Blur(_))
-        }
-    };
-    frame.elements.len() == end.elements.len()
-        && frame.elements.iter().zip(&end.elements).all(|(a, b)| {
-            a.filters.len() == b.filters.len()
-                && a.filters.iter().zip(&b.filters).all(|(x, y)| {
-                    kind_ok(x, glow > 0, shadow > 0) == kind_ok(y, glow > 0, shadow > 0)
-                })
-                && a.filters
-                    .iter()
-                    .filter(|x| kind_ok(x, glow > 0, shadow > 0))
-                    .count()
-                    <= 1
-        })
 }

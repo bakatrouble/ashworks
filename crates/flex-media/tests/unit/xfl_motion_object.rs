@@ -15,6 +15,8 @@ fn key(time: f64, anchor: f64, prev: (f64, f64), next: (f64, f64)) -> MotionKeyf
         previous: prev,
         next,
         color_value: None,
+        gradient_colors: None,
+        gradient_indexes: None,
     }
 }
 

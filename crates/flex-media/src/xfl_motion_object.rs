@@ -183,6 +183,8 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
             && !prop.id.starts_with("DropShadow_")
             && !prop.id.starts_with("AdjColor_")
             && !prop.id.starts_with("Bevel_")
+            && !prop.id.starts_with("GradientGlow_")
+            && !prop.id.starts_with("GradientBevel_")
         {
             return None;
         }

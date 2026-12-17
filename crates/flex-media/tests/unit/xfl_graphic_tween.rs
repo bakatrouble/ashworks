@@ -191,6 +191,8 @@ fn graphic_loop_inside_motion_object_span_bakes() {
         previous: prev,
         next,
         color_value: None,
+        gradient_colors: None,
+        gradient_indexes: None,
     };
     let prop = MotionProperty {
         id: "Motion_X".to_string(),

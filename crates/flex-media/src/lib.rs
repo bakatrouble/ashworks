@@ -41,6 +41,7 @@ pub use xfl_publish::{
     PublishHeaderOptions, publish_as3_strict, publish_header_options, publish_omit_trace,
 };
 pub(crate) mod xfl_filter_curves;
+pub(crate) mod xfl_filter_support;
 pub(crate) mod xfl_font_embed;
 #[path = "xfl_font_ranges.generated.rs"]
 pub(crate) mod xfl_font_ranges;

@@ -41,7 +41,7 @@ pub struct MotionSettings {
 /// One property keyframe: `time` in AnimationCore time
 /// units, `anchor` value, and `previous`/`next` handle
 /// points as (time-offset, value) from this keyframe.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MotionKeyframe {
     pub time: f64,
     pub anchor: f64,
@@ -50,6 +50,10 @@ pub struct MotionKeyframe {
     /// Packed `0xAARRGGBB` golden (filter color
     /// curves; `None` for numeric curves).
     pub color_value: Option<u32>,
+    /// Gradient goldens (`colors`/`indexes` attrs,
+    /// FFDec writeGradient form; `None` otherwise).
+    pub gradient_colors: Option<Vec<u32>>,
+    pub gradient_indexes: Option<Vec<u8>>,
 }
 
 /// One animated property (`Motion_X`, `Scale_Y`, ...).
@@ -95,21 +99,48 @@ fn parse_packed_color(raw: &str) -> Option<u32> {
 }
 
 fn parse_keyframe(node: Node) -> Option<MotionKeyframe> {
+    let time = num(node, "timevalue")?;
+    if let (Some(colors), Some(indexes)) = (attr(node, "colors"), attr(node, "indexes")) {
+        let gradient_colors = colors
+            .split(',')
+            .map(|s| parse_packed_color(s.trim()))
+            .collect::<Option<Vec<_>>>()?;
+        let gradient_indexes = indexes
+            .split(',')
+            .map(|s| s.trim().parse::<u8>().ok())
+            .collect::<Option<Vec<_>>>()?;
+        if gradient_colors.len() != gradient_indexes.len() || gradient_colors.is_empty() {
+            return None;
+        }
+        return Some(MotionKeyframe {
+            time,
+            anchor: 0.0,
+            previous: (0.0, 0.0),
+            next: (0.0, 0.0),
+            color_value: None,
+            gradient_colors: Some(gradient_colors),
+            gradient_indexes: Some(gradient_indexes),
+        });
+    }
     if let Some(raw) = attr(node, "value") {
         return Some(MotionKeyframe {
-            time: num(node, "timevalue")?,
+            time,
             anchor: 0.0,
             previous: (0.0, 0.0),
             next: (0.0, 0.0),
             color_value: Some(parse_packed_color(raw)?),
+            gradient_colors: None,
+            gradient_indexes: None,
         });
     }
     Some(MotionKeyframe {
-        time: num(node, "timevalue")?,
+        time,
         anchor: point(attr(node, "anchor")?)?.1,
         previous: point(attr(node, "previous")?)?,
         next: point(attr(node, "next")?)?,
         color_value: None,
+        gradient_colors: None,
+        gradient_indexes: None,
     })
 }
 
