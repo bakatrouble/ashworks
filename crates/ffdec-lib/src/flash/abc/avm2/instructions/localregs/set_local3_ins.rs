@@ -4,7 +4,7 @@
 //! (behavior core; translate lands with
 //! `SetLocalTypeIns` — see that module).
 
-use super::super::ins_behavior::InsBehavior;
+use super::super::ins_behavior::{InsBehavior, InsTranslateCtx};
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
@@ -24,6 +24,10 @@ impl InsBehavior for SetLocal3Ins {
                 crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal3,
             )
         })
+    }
+
+    fn translate(&self, ctx: &mut InsTranslateCtx) {
+        super::set_local_type_ins::translate::translate_set_local(ctx, self.register_id(&ctx.ins));
     }
 }
 

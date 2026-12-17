@@ -306,6 +306,17 @@ pub fn behavior_for(code: i32) -> Option<&'static dyn InsBehavior> {
         avm2_instructions::DecLocal => Some(&localregs::dec_local_ins::DecLocalIns),
         avm2_instructions::DecLocalI => Some(&localregs::dec_local_i_ins::DecLocalIIns),
         avm2_instructions::Kill => Some(&localregs::kill_ins::KillIns),
+
+        avm2_instructions::GetLocal => Some(&localregs::get_local_ins::GetLocalIns),
+        avm2_instructions::GetLocal0 => Some(&localregs::get_local0_ins::GetLocal0Ins),
+        avm2_instructions::GetLocal1 => Some(&localregs::get_local1_ins::GetLocal1Ins),
+        avm2_instructions::GetLocal2 => Some(&localregs::get_local2_ins::GetLocal2Ins),
+        avm2_instructions::GetLocal3 => Some(&localregs::get_local3_ins::GetLocal3Ins),
+        avm2_instructions::SetLocal => Some(&localregs::set_local_ins::SetLocalIns),
+        avm2_instructions::SetLocal0 => Some(&localregs::set_local0_ins::SetLocal0Ins),
+        avm2_instructions::SetLocal1 => Some(&localregs::set_local1_ins::SetLocal1Ins),
+        avm2_instructions::SetLocal2 => Some(&localregs::set_local2_ins::SetLocal2Ins),
+        avm2_instructions::SetLocal3 => Some(&localregs::set_local3_ins::SetLocal3Ins),
         _ => None,
     }
 }
