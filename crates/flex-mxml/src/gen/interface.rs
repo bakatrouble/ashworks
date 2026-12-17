@@ -213,10 +213,12 @@ impl<'a> InterfaceGen<'a> {
             | Node::Operation {
                 attributes,
                 children,
+                ..
             }
             | Node::Method {
                 attributes,
                 children,
+                ..
             }
             | Node::Arguments {
                 attributes,

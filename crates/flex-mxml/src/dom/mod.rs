@@ -156,10 +156,14 @@ pub enum Node {
     Operation {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Method {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Arguments {
         attributes: Vec<Attribute>,

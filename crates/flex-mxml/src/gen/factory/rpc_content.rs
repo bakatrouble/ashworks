@@ -85,10 +85,12 @@ impl Codegen<'_> {
                 let (Node::Operation {
                     attributes: attrs,
                     children: kids,
+                    line: op_line,
                 }
                 | Node::Method {
                     attributes: attrs,
                     children: kids,
+                    line: op_line,
                 }) = child
                 else {
                     continue;
@@ -106,7 +108,7 @@ impl Codegen<'_> {
                         name: fname.clone(),
                         ret: op_class.to_string(),
                         body: Vec::new(),
-                        line: 0,
+                        line: *op_line,
                     }));
                 let (body, methods) = self.fn_body(
                     op_class,

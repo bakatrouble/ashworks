@@ -388,10 +388,12 @@ pub(super) fn parse_service(
         ServiceKind::Operation => Ok(Node::Operation {
             attributes: attrs,
             children,
+            line,
         }),
         ServiceKind::Method => Ok(Node::Method {
             attributes: attrs,
             children,
+            line,
         }),
     }
 }

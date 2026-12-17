@@ -185,6 +185,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Operation {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "Operation", attributes);
             dump_kids(children, indent, out);
@@ -192,6 +193,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Method {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "Method", attributes);
             dump_kids(children, indent, out);
