@@ -8,6 +8,7 @@
 
 mod args;
 mod benchmark_output;
+mod bundle_props;
 mod catalog_jobs;
 mod catalog_mod;
 mod catalog_roots;

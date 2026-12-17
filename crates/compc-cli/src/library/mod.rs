@@ -20,6 +20,7 @@ use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
 pub(crate) mod bench_wire;
+pub mod bundle_props;
 pub(crate) mod bundles;
 pub(crate) mod cache_wire;
 pub(crate) mod catalog;

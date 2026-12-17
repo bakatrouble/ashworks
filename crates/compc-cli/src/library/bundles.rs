@@ -7,11 +7,12 @@
 //! dependency walker).
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use flex_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
 
 use super::Unit;
+use super::bundle_props;
 use super::export::file_modtime;
 use crate::args::CompcArgs;
 use crate::assets::ExtraFile;
@@ -25,6 +26,7 @@ pub(super) fn archive_files(args: &CompcArgs, config: &Config) -> Result<Vec<Ext
     names.sort();
     names.dedup();
     let mut out = Vec::new();
+    let mut directive_errors = String::new();
     for name in &names {
         let rel = roots::bundle_rel_path(name);
         let mut found = false;
@@ -35,6 +37,14 @@ pub(super) fn archive_files(args: &CompcArgs, config: &Config) -> Result<Vec<Ext
             found = true;
             let bytes = std::fs::read(&path)
                 .map_err(|e| format!("could not read resource bundle '{}': {e}", path.display()))?;
+            // `PropertyText.load` directive validation (`\u{1}`-
+            // marked raw errors render through the lib.rs Err
+            // convention for preformatted compiler errors).
+            let text = String::from_utf8_lossy(&bytes);
+            let dir = path.parent().unwrap_or(Path::new(""));
+            directive_errors.push_str(
+                &bundle_props::validate_directives(&text, &path.display().to_string(), dir).errors,
+            );
             out.push(ExtraFile {
                 name: format!("locale/{locale}/{rel}.properties"),
                 bytes,
@@ -48,7 +58,52 @@ pub(super) fn archive_files(args: &CompcArgs, config: &Config) -> Result<Vec<Ext
             ));
         }
     }
+    if !directive_errors.is_empty() {
+        return Err(format!("\u{1}{directive_errors}"));
+    }
     Ok(out)
+}
+
+/// Directories the closure walker scans: the configured
+/// library-path (`flex-config.xml` lists `libs`, `libs/mx`,
+/// `locale/{locale}`), relative elements resolved under the
+/// flexlib, `{locale}` expanded per configured locale.
+/// Falls back to `<flexlib>/libs`.
+fn library_dirs(config: &Config) -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    let push_dir = |dirs: &mut Vec<PathBuf>, path: PathBuf| {
+        if path.is_dir() && !dirs.contains(&path) {
+            dirs.push(path);
+        }
+    };
+    for element in &config.library_path {
+        let expanded: Vec<String> = if element.contains("{locale}") {
+            config
+                .locales
+                .iter()
+                .map(|locale| element.replace("{locale}", locale))
+                .collect()
+        } else {
+            vec![element.clone()]
+        };
+        for entry in expanded {
+            if entry.contains('{') {
+                continue;
+            }
+            let path = PathBuf::from(&entry);
+            let resolved = if path.is_absolute() {
+                path
+            } else {
+                Path::new(&config.flexlib).join(path)
+            };
+            push_dir(&mut dirs, resolved);
+        }
+    }
+    if dirs.is_empty() {
+        let fallback = Path::new(&config.flexlib).join("libs");
+        push_dir(&mut dirs, fallback);
+    }
+    dirs
 }
 
 /// Framework/SWC scripts needed by generated resource-bundle classes:
@@ -59,15 +114,34 @@ pub(super) fn dependency_units(args: &CompcArgs, config: &Config) -> Vec<Unit> {
     if args.include_resource_bundles.is_empty() || config.locales.is_empty() {
         return Vec::new();
     }
-    let libs = Path::new(&config.flexlib).join("libs");
-    if !libs.is_dir() {
+    let lib_dirs = library_dirs(config);
+    if lib_dirs.is_empty() {
         return Vec::new();
     }
-    let Ok(libpath) = flex_compiler_core::SwcLibpath::load_flat(&[libs]) else {
+    let Ok(libpath) = flex_compiler_core::SwcLibpath::load_flat(&lib_dirs) else {
         return Vec::new();
     };
     let mut queue: VecDeque<String> = VecDeque::new();
     queue.push_back("mx.resources:ResourceBundle".to_string());
+    // Valid `ClassReference("...")` imports from the bundle
+    // properties join the closure seeds (`PropertyText`
+    // imports fed the generated bundle class).
+    for name in &args.include_resource_bundles {
+        for locale in &config.locales {
+            let Some(path) = roots::bundle_source(args, locale, name) else {
+                continue;
+            };
+            let Ok(bytes) = std::fs::read(&path) else {
+                continue;
+            };
+            let text = String::from_utf8_lossy(&bytes);
+            let dir = path.parent().unwrap_or(Path::new(""));
+            let found = bundle_props::validate_directives(&text, "", dir);
+            for class_ref in found.class_refs {
+                queue.push_back(bundle_props::to_def(&class_ref));
+            }
+        }
+    }
     let mut seen_defs: HashSet<String> = HashSet::new();
     let mut seen_scripts: HashSet<(String, String)> = HashSet::new();
     let mut out = Vec::new();

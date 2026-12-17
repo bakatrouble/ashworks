@@ -149,8 +149,15 @@ fn run_parsed(
     // Library compile/export (SWC directory or archive).
     match library::build(args, &config, &resolved, stdout, stderr) {
         Ok(()) => ExitCode::SUCCESS,
+        // `\u{1}`-marked messages are preformatted compiler
+        // error text (bundle directive validation), written
+        // verbatim instead of the generic `Error:` framing.
         Err(message) => {
-            let _ = writeln!(stderr, "Error: {message}");
+            if let Some(raw) = message.strip_prefix('\u{1}') {
+                let _ = write!(stderr, "{raw}");
+            } else {
+                let _ = writeln!(stderr, "Error: {message}");
+            }
             ExitCode::from(1)
         }
     }
