@@ -211,7 +211,14 @@ fn concurrent_compiles_share_cache_without_lost_index_lines() {
     assert_eq!(index_names(&cache), expected, "index union complete");
     let size = PersistentCache::dir_size(&cache);
     assert_eq!(size.generate_entries, 12, "one generate entry per unit");
-    assert_eq!(size.parsed_entries, 12, "one parsed entry per unit");
+    // Parsed files may exceed one per unit: units whose
+    // preprocess-peek key differs from their parse1-entry key
+    // store an alias copy under the peek key as well (see
+    // `cache_peek`). The invariant here is no lost entries.
+    assert!(
+        size.parsed_entries >= 12,
+        "every unit's parsed entry present (aliases allowed): {size:?}"
+    );
     assert_eq!(size.analyzed_entries, 12, "one analyzed entry per unit");
 
     // Steady warm afterwards (concurrently written entries intact).
