@@ -45,6 +45,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
+        line: u32,
     ) -> Result<(), GenError> {
         let id = self.id_value(attributes);
         let root = match model_root(children) {
@@ -62,30 +63,37 @@ impl Codegen<'_> {
         let anon = format!("_{class_name}_ObjectProxy{n}");
         let fname = format!("{anon}_i");
         let member = id.clone().unwrap_or_else(|| anon.clone());
-        self.declare(&member, OBJECT_PROXY, id.is_none(), false, 0)?;
+        // Factory and ctor-call lines map to the model element's
+        // line (bin-SDK ABC probe, `_ObjectProxy1_i`); dynamic
+        // assignment lines map to their child element's line.
+        self.declare(&member, OBJECT_PROXY, id.is_none(), false, line)?;
         let (assigns, defs) = match root {
             ModelRoot::Root(root) => self.model_children(root, false),
             _ => (Vec::new(), Vec::new()),
         };
         let mut body = vec![format!("var temp : {OBJECT_PROXY} = new {OBJECT_PROXY}();")];
-        body.extend(
-            assigns
-                .iter()
-                .map(|(name, expr)| format!("temp.{name} = {expr};")),
-        );
+        let mut body_lines = vec![line];
+        for (name, expr, child_line) in &assigns {
+            body.push(format!("temp.{name} = {expr};"));
+            body_lines.push(*child_line);
+        }
         if let Some(id) = &id {
             body.push(format!("{id} = temp;"));
+            body_lines.push(line);
             body.push(format!(
                 "mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"
             ));
+            body_lines.push(line);
         }
         body.push("return temp;".to_string());
+        body_lines.push(line);
         let mark = self.support.len();
         self.support.push(SupportEntry::Def(SupportDef {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
             body,
-            line: 0,
+            line,
+            body_lines,
         }));
         self.support.extend(defs.into_iter().map(SupportEntry::Def));
         self.decl_calls
@@ -120,7 +128,7 @@ impl Codegen<'_> {
         &mut self,
         node: &Node,
         attrs_processed: bool,
-    ) -> (Vec<(String, String)>, Vec<SupportDef>) {
+    ) -> (Vec<(String, String, u32)>, Vec<SupportDef>) {
         let Some((_, _, attrs, children)) = element_parts(node) else {
             return (Vec::new(), Vec::new());
         };
@@ -138,13 +146,14 @@ impl Codegen<'_> {
                 }
             }
         }
-        let mut assigns: Vec<(String, String)> = Vec::new();
+        let mut assigns: Vec<(String, String, u32)> = Vec::new();
         let mut defs: Vec<SupportDef> = Vec::new();
+        let node_line = element_parts(node).map_or(0, |(_, tag, _, _)| tag.line);
         if attrs_processed {
             for attr in attrs {
                 if !arrays.iter().any(|(n, _)| n == &attr.name) {
                     let expr = self.model_value_expr(&attr.value);
-                    assigns.push((attr.name.clone(), expr));
+                    assigns.push((attr.name.clone(), expr, node_line));
                 }
             }
         }
@@ -160,7 +169,7 @@ impl Codegen<'_> {
         }
         for name in array_order {
             if let Some((_, entries)) = arrays.iter().find(|(n, _)| *n == name) {
-                assigns.push((name, format!("[{}]", entries.join(", "))));
+                assigns.push((name, format!("[{}]", entries.join(", ")), node_line));
             }
         }
         (assigns, defs)
@@ -213,7 +222,7 @@ impl Codegen<'_> {
         child: &Node,
         arrays: &mut [(String, Vec<String>)],
         array_order: &mut Vec<String>,
-        assigns: &mut Vec<(String, String)>,
+        assigns: &mut Vec<(String, String, u32)>,
         defs: &mut Vec<SupportDef>,
     ) {
         let Some((local, tag, _, _)) = element_parts(child) else {
@@ -229,7 +238,7 @@ impl Codegen<'_> {
             }
             entries.push(expr);
         } else {
-            assigns.push((local.to_string(), expr));
+            assigns.push((local.to_string(), expr, tag.line));
         }
     }
 
@@ -258,17 +267,19 @@ impl Codegen<'_> {
         let fname = format!("_{class_name}_ObjectProxy{n}_c");
         let (assigns, subdefs) = self.model_children(node, true);
         let mut body = vec![format!("var temp : {OBJECT_PROXY} = new {OBJECT_PROXY}();")];
-        body.extend(
-            assigns
-                .iter()
-                .map(|(name, expr)| format!("temp.{name} = {expr};")),
-        );
+        let mut body_lines = vec![mtag.line];
+        for (name, expr, child_line) in &assigns {
+            body.push(format!("temp.{name} = {expr};"));
+            body_lines.push(*child_line);
+        }
         body.push("return temp;".to_string());
+        body_lines.push(mtag.line);
         defs.push(SupportDef {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
             body,
             line: mtag.line,
+            body_lines,
         });
         defs.extend(subdefs);
         format!("{fname}()")
@@ -288,6 +299,7 @@ impl Codegen<'_> {
             ret: "Object".to_string(),
             body: vec![format!("{id} = new Object();"), "return null;".to_string()],
             line: 0,
+            body_lines: Vec::new(),
         }));
         self.decl_calls
             .insert(id.to_string(), format!("{fname}();"));

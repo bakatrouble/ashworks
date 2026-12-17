@@ -301,11 +301,15 @@ impl Codegen<'_> {
             match entry {
                 super::SupportEntry::Def(def) => {
                     // Genco-as3 signature surface with manual
-                    // fallback (FLEX-30 follow-up 2). Content lines
-                    // map to the built element's line (AST-mode node
-                    // positions); signature/braces and the
-                    // `var temp`/`return`/`temp.document` wiring
-                    // lines stay unmapped.
+                    // fallback (FLEX-30 follow-up 2). Every line
+                    // maps to the built element's line: in the
+                    // reference AST mode (default) the factory AST
+                    // nodes all carry the element position, so the
+                    // entry flush, each statement flush (including
+                    // `var temp`, the `temp.document` wiring and
+                    // `return`), and the temp slot all land there
+                    // (bin-SDK ABC probe). Model assignments carry
+                    // per-line overrides (`body_lines`).
                     let lines: Vec<String> =
                         if let Some(lines) = super::genco_render::render_support_def(def) {
                             lines
@@ -318,12 +322,19 @@ impl Codegen<'_> {
                             manual.push("}".to_string());
                             manual
                         };
-                    for line in &lines {
-                        let mxml_line = if factory_line_mapped(line, &def.name) {
-                            usize::try_from(def.line).unwrap_or(0)
+                    let aligned = lines.len() == def.body.len() + 3;
+                    for (idx, line) in lines.iter().enumerate() {
+                        let override_line = if aligned && (2..lines.len() - 1).contains(&idx) {
+                            def.body_lines.get(idx - 2).copied().unwrap_or(0)
                         } else {
                             0
                         };
+                        let raw_line = if override_line > 0 {
+                            override_line
+                        } else {
+                            def.line
+                        };
+                        let mxml_line = usize::try_from(raw_line).unwrap_or(0);
                         e.embed_text(line, mxml_line);
                     }
                 }
@@ -333,20 +344,4 @@ impl Codegen<'_> {
             }
         }
     }
-}
-
-/// Whether a factory body line carries the built element's position
-/// in the reference: everything except the signature, braces,
-/// blanks, and the `var temp` / `return temp` / `temp.document`
-/// wiring (mirrors the exclusion set the debug-line heuristic
-/// converged on against reference ABCs).
-fn factory_line_mapped(line: &str, def_name: &str) -> bool {
-    let trimmed = line.trim();
-    !trimmed.is_empty()
-        && trimmed != "{"
-        && trimmed != "}"
-        && !trimmed.starts_with("var temp")
-        && !trimmed.starts_with("return")
-        && !trimmed.contains("temp.document")
-        && !trimmed.contains(&format!("function {def_name}("))
 }

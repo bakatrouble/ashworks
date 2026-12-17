@@ -109,6 +109,7 @@ impl Codegen<'_> {
                         ret: op_class.to_string(),
                         body: Vec::new(),
                         line: *op_line,
+                        body_lines: Vec::new(),
                     }));
                 let (body, methods) = self.fn_body(
                     op_class,

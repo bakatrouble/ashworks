@@ -203,15 +203,18 @@ pub(crate) fn debug_line_map(
 }
 
 /// Fallback for [`debug_line_map`]: map selected boilerplate regions to
-/// the root tag close line. The reference (Velocity templates + DualMode
-/// line map) attributes only these generated lines to the root element:
-/// the class definition line (`$init` entry flush), the ctor definition
-/// line (entry flush), the ctor `// properties`
-/// content lines, and component-factory property lines (everything in a
-/// `_<X>_c` factory except the `var temp` declaration, the document
-/// wiring and the return). All other boilerplate (super(), _document,
-/// initialize, Array/StylesInit helpers, imports, class definition)
-/// stays unmapped.
+/// the root tag close line. The reference attributes only these
+/// generated lines to the root element: the class definition line
+/// (`$init` entry flush) and the ctor `// properties` content lines
+/// (root attributes and the content-factory assignment). The ctor
+/// definition line itself stays unmapped (the reference ctor flushes
+/// only the file at entry; its first line flush is the first
+/// properties statement — bin-SDK ABC probe, cf. plain-AS ctors which
+/// do flush their definition line). Factory lines now arrive mapped
+/// from the generator line map; the `_<X>_c` factory pass below only
+/// backfills lines the generator left unmapped (all-line mapping
+/// covers the rest). All other boilerplate (super(), _document,
+/// initialize, Array/StylesInit helpers, imports) stays unmapped.
 fn fill_root_boilerplate(
     map: &mut [Option<u32>],
     text: &str,
@@ -228,7 +231,6 @@ fn fill_root_boilerplate(
                 .filter(|name| !name.is_empty())
                 .map(str::to_string)
         });
-        let ctor_def = format!("function {}(", class_name.as_deref().unwrap_or(""));
         // The class-definition line is the `$init` entry position
         // (reference `$init` flushes `DebugLine <root close>`).
         if let Some(idx) = class_name.as_ref().and_then(|n| {
@@ -245,9 +247,6 @@ fn fill_root_boilerplate(
         for (idx, l) in lines.iter().enumerate() {
             let ln = idx + 1;
             let trimmed = l.trim();
-            if class_name.is_some() && l.contains(&ctor_def) {
-                selected.push(ln);
-            }
             if l.contains("// properties") {
                 in_properties = true;
                 continue;

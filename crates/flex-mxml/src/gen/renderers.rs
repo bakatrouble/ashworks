@@ -139,6 +139,7 @@ pub(crate) fn named_factory(
             "return temp;".into(),
         ],
         line: 0,
+        body_lines: Vec::new(),
     }));
     Ok(Some(format!("{fname}()")))
 }
@@ -177,6 +178,7 @@ pub(crate) fn inline_factory_expr(
             "return temp;".into(),
         ],
         line: 0,
+        body_lines: Vec::new(),
     }));
     Ok(Some(format!("{fname}()")))
 }
@@ -261,6 +263,7 @@ pub(crate) fn declaration_inline_unit(
             "return temp;".into(),
         ],
         line: 0,
+        body_lines: Vec::new(),
     });
     codegen.decl_calls.insert(id.clone(), format!("{fname}();"));
     codegen.decl_defs.entry(id).or_default().push(def);

@@ -319,6 +319,7 @@ impl Codegen<'_> {
                         "return temp;".to_string(),
                     ],
                     line: 0,
+                    body_lines: Vec::new(),
                 }),
             );
             let extra = if transient {
@@ -338,6 +339,7 @@ impl Codegen<'_> {
                         ret: "void".to_string(),
                         body,
                         line: 0,
+                        body_lines: Vec::new(),
                     }),
                 );
                 format!(", {rname}")

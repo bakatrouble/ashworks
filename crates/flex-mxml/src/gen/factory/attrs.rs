@@ -203,7 +203,18 @@ impl Codegen<'_> {
                 }
                 continue;
             }
-            if super::super::names::is_style_attr(&name, info) {
+            // Effect attributes (`[Effect]` names in the harvested
+            // table) ride the style bucket: `EffectInitializer`
+            // emits `setStyle(name, value)`
+            // (`EffectInitializer.java:70`), and the factory closes
+            // with `registerEffects([...])`
+            // (`ValueInitializer.java:509`). Declaration-handler
+            // order is event → property → effect → style
+            // (`DeclarationHandler.java:81-129`), so the effect
+            // check precedes the style check.
+            if info.is_some_and(|info| info.effects.contains(&name))
+                || super::super::names::is_style_attr(&name, info)
+            {
                 styles.push((name, attr));
             } else {
                 props.push((name, attr));

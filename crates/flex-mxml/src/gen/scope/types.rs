@@ -81,6 +81,10 @@ pub(crate) struct SupportDef {
     /// content lines map there, AST-mode node positions); `0` for
     /// synthesized definitions without an owning element.
     pub(crate) line: u32,
+    /// Per-body-line MXML overrides parallel to `body` (`0` or a
+    /// shortfall entry falls back to `line`): model assignments map
+    /// to their child element's line, not the model element's.
+    pub(crate) body_lines: Vec<u32>,
 }
 
 /// Ordered support stream: definitions and event methods interleave

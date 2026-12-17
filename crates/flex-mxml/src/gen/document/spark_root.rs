@@ -216,6 +216,7 @@ impl Codegen<'_> {
                             "return temp;".to_string(),
                         ],
                         line: 0,
+                        body_lines: Vec::new(),
                     }),
                 );
                 self.root_props_push(format!(

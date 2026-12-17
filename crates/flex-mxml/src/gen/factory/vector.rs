@@ -75,6 +75,7 @@ impl super::super::Codegen<'_> {
                 ret: ty,
                 body: lines,
                 line: tag.line,
+                body_lines: Vec::new(),
             }));
         Ok(format!("{fname}()"))
     }

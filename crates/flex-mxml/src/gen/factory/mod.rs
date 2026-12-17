@@ -155,6 +155,7 @@ impl Codegen<'_> {
                 ret: class.clone(),
                 body: Vec::new(),
                 line: tag.line,
+                body_lines: Vec::new(),
             }));
         let (body, methods) = if class == "Object" {
             let (mut stmts, lit) = self.object_value(attributes, children)?;
@@ -327,7 +328,11 @@ impl Codegen<'_> {
             });
             lines.push(format!("temp.addEventListener(\"{name}\", {method});"));
         }
+        let mut effect_names: Vec<String> = Vec::new();
         for (name, attr) in styles {
+            if info.is_some_and(|info| info.effects.contains(&name)) {
+                effect_names.push(name.clone());
+            }
             // `TextParser.java:447-451` + `AbstractBuilder.java:265-278`:
             // a class-ref-typed style (e.g. `skinClass`) takes its value as
             // a bare class name, and the builder imports that name so the
@@ -347,6 +352,16 @@ impl Codegen<'_> {
                 }
             }
             lines.push(format!("temp.setStyle(\"{name}\", {expr});"));
+        }
+        if !effect_names.is_empty() {
+            // `ValueInitializer.java:503-512`: effect names register
+            // after the effect assignments.
+            let joined = effect_names
+                .iter()
+                .map(|name| format!("\"{name}\""))
+                .collect::<Vec<_>>()
+                .join(", ");
+            lines.push(format!("temp.registerEffects([ {joined} ]);"));
         }
         // Named property values in MXML order first (the builder
         // buffers default content last), then default content: both

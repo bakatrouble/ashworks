@@ -201,6 +201,7 @@ impl Codegen<'_> {
             ret: "mx.core.DesignLayer".to_string(),
             body,
             line: 0,
+            body_lines: Vec::new(),
         }));
         for method in methods {
             self.layers.defs.push(SupportEntry::Method(method));

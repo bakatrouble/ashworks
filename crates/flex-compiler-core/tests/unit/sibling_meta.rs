@@ -18,7 +18,7 @@ use flex_compiler_core::{
 };
 
 fn stub_symbols() -> SymbolTable {
-    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
+    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}public function setStyle(styleProp:String,value:Object):void{}public function registerEffects(effectNames:Array):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let dir = std::env::temp_dir().join(format!("flex-sibling-meta-stubs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut symbols = SymbolTable::default();
@@ -76,13 +76,18 @@ fn compile_main(
 }
 
 /// Stage one sibling class (metadata `meta` lines above the class)
-/// plus the document using it; returns the scratch dir.
+/// plus the document using it; returns the scratch dir. The class
+/// extends the `mx.events.EventDispatcher` stub: event wiring emits
+/// `temp.addEventListener(...)` in its factory, and the reference
+/// (bin-SDK AST mode) errors at the element line when the target
+/// type has no such method — with the dispatcher base the declared
+/// event compiles and only undeclared attributes are rejected.
 fn stage(dir_name: &str, meta: &str, main: &str) -> std::path::PathBuf {
     let dir = scratch_dir(dir_name);
     let pkg = dir.join("spark/views/styleTest");
     std::fs::create_dir_all(&pkg).unwrap();
     let sibling = format!(
-        "package spark.views.styleTest {{\n{meta}\n    public class StyledThing {{\n        public var content:Array;\n        public function StyledThing() {{}}\n    }}\n}}\n"
+        "package spark.views.styleTest {{\n    import mx.events.EventDispatcher;\n{meta}\n    public class StyledThing extends EventDispatcher {{\n        public var content:Array;\n        public function StyledThing() {{}}\n    }}\n}}\n"
     );
     std::fs::write(pkg.join("StyledThing.as"), sibling).unwrap();
     std::fs::write(dir.join("Main.mxml"), main).unwrap();

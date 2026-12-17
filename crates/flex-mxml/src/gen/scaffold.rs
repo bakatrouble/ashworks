@@ -268,15 +268,17 @@ pub(crate) fn emit_event_method(e: &mut Emitter, method: &EventMethod) {
             method.name, method.event_ty
         ),
     );
-    e.push_line(&event_sig);
-    e.push_line("{");
+    // Signature, braces and body all carry the owning element's
+    // line (AST-mode `EventHandler` position, not the attribute's
+    // line): the entry flush, the body flush and the implicit-return
+    // flush (closing-brace line) land there in the reference.
+    let mxml_line = usize::try_from(method.line).unwrap_or(0);
+    e.embed_text(&event_sig, mxml_line);
+    e.embed_text("{", mxml_line);
     for line in method.body.split('\n') {
-        // Handler bodies map to the owning element's line (AST-mode
-        // `EventHandler` position), not the attribute's line.
-        let mxml_line = usize::try_from(method.line).unwrap_or(0);
         e.embed_text(&format!("\t{line}"), mxml_line);
     }
-    e.push_line("}");
+    e.embed_text("}", mxml_line);
 }
 
 /// `_bindings` / `_watchers` / `_bindingsByDestination` /

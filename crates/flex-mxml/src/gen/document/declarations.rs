@@ -33,27 +33,18 @@ impl Codegen<'_> {
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
                 // Move the just-built definition into the per-id buffer.
-                let mut built: Vec<super::super::SupportEntry> =
-                    self.support.drain(mark..).collect();
-                // Declarations components carry no element position
-                // in the reference: their factory lines resolve to
-                // the root element (entry ops unmapped, property/
-                // event lines at the root line) and the ctor call
-                // flushes nothing — unlike visual-content factories
-                // and `fx:Array` declarations (element line,
-                // verified against bin-SDK ABCs). Zeroing the def
-                // lines (handler methods keep theirs) restores the
-                // unmapped state: analyze diagnostics on these
-                // lines stay dropped by the port's filter, and
-                // DebugLine falls back to the boilerplate heuristic.
-                for entry in &mut built {
-                    if let super::super::SupportEntry::Def(def) = entry {
-                        def.line = 0;
-                    }
-                }
-                if let Some(member) = self.members.get_mut(&key) {
-                    member.line = 0;
-                }
+                // Declaration factories map exactly like visual-content
+                // factories in the reference AST mode (default;
+                // `CompilerConfiguration.java:3132`): every factory
+                // line and the ctor declaration call carry the
+                // declaring element's line (bin-SDK ABC probe:
+                // `_ProbeDecl_Button1_i` flushes the element line per
+                // statement, ctor call flushes it too). The earlier
+                // root-line/unmapped reading came from a
+                // Velocity-text-mode probe
+                // (`-compiler.generate-abstract-syntax-tree=false`),
+                // whose DualMode map never sees factory bodies.
+                let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
                 self.decl_defs.entry(key).or_default().extend(built);
                 Ok(())
             }
@@ -116,7 +107,10 @@ impl Codegen<'_> {
                 self.import(class);
                 let expr = self.primitive_expr(*kind, text, attributes, *line);
                 // `PrimitiveBuilder` marks every primitive inspectable.
-                self.declare(&id, class, false, true, 0)?;
+                // The ctor declaration call maps to the primitive
+                // element's line (bin-SDK ABC probe, `_String1_i` ctor
+                // flush at the element line).
+                self.declare(&id, class, false, true, *line)?;
                 let n = self.next_num(class);
                 let class_name = self.opts.class_name.clone();
                 let fname = format!("_{class_name}_{class}{n}_i");
@@ -125,6 +119,7 @@ impl Codegen<'_> {
                         name: fname.clone(),
                         ret: class.to_string(),
                         line: *line,
+                        body_lines: Vec::new(),
                         body: vec![
                             format!("var temp : {class} = {expr};"),
                             format!("{id} = temp;"),
@@ -179,18 +174,18 @@ impl Codegen<'_> {
             Node::Xml {
                 attributes,
                 children,
-                ..
+                line,
             }
             | Node::XmlList {
                 attributes,
                 children,
-                ..
+                line,
             } => {
                 let Some(id) = self.id_value(attributes) else {
                     return Ok(());
                 };
                 self.xml_roots.insert(id.clone());
-                if !self.xml_literal_decl(node, &id, attributes, children)? {
+                if !self.xml_literal_decl(node, &id, attributes, children, *line)? {
                     self.stub_object_decl(&id)?;
                 }
                 Ok(())
@@ -198,8 +193,8 @@ impl Codegen<'_> {
             Node::Model {
                 attributes,
                 children,
-                ..
-            } => self.model_decl(attributes, children),
+                line,
+            } => self.model_decl(attributes, children, *line),
             Node::Operation { attributes, .. }
             | Node::Method { attributes, .. }
             | Node::Arguments { attributes, .. }
@@ -273,6 +268,7 @@ impl Codegen<'_> {
         id: &str,
         attributes: &[crate::dom::Attribute],
         children: &[Node],
+        line: u32,
     ) -> Result<bool, GenError> {
         let is_list = matches!(node, Node::XmlList { .. });
         if attr_value(attributes, "source").is_some() {
@@ -324,7 +320,9 @@ impl Codegen<'_> {
             self.import("mx.utils.XMLUtil");
             self.import("mx.rpc.xml.NamespaceUtil");
         }
-        self.declare(id, ty, false, false, 0)?;
+        // Factory and ctor-call lines map to the XML element's line
+        // (bin-SDK ABC probe, `_XML1_i`).
+        self.declare(id, ty, false, false, line)?;
         let n = self.next_num(short);
         let class_name = self.opts.class_name.clone();
         let fname = format!("_{class_name}_{short}{n}_i");
@@ -338,7 +336,8 @@ impl Codegen<'_> {
                     format!("mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"),
                     "return temp;".to_string(),
                 ],
-                line: 0,
+                line,
+                body_lines: Vec::new(),
             }));
         self.decl_calls
             .insert(id.to_string(), format!("{fname}();"));
