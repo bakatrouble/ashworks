@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-videoplayervolumebarskin-normal",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/mediaClasses/normal/VideoPlayerVolumeBarSkin.mxml",
+  "src_sha256": "f5d3920c8140db2932769a5a4baed14ed3b17ba24f2c9b2b45151b7f334a865c",
+  "src_bytes": 3947,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "a2aee577871900649c5617c88609924c34bc9ceb5e073f5861493f2fcf424004",
+  "swf_bytes": 256241,
+  "swf_uncompressed_bytes": 551332,
+  "swf_stable": true,
+  "swf_masked_sha256": "b8ba74357d76b4b985fafd32512badf80e5a739f5bf693b60a0669bb6f739fe4",
+  "swf_volatile_windows": [
+    [
+      522,
+      6
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

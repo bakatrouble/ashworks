@@ -1,0 +1,26 @@
+{
+  "name": "arcade-defaultbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/DefaultButtonSkin.mxml",
+  "src_sha256": "cb8b272b3ebb516e91a4ae19e2533294be52dda5a8db101e29cee4d8946f48da",
+  "src_bytes": 1475,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "e7179ba3c5ca868d2237c9e2dac5fa1c02db34e28e7deeba3ac3c3b94f59924e",
+  "swf_bytes": 214074,
+  "swf_uncompressed_bytes": 453159,
+  "swf_stable": true,
+  "swf_masked_sha256": "e843615b7e7f5b73a370710514b7489e38fc0abac5bf5c1de93a696e8b34801a",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

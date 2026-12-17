@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-tabbarskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/TabBarSkin.mxml",
+  "src_sha256": "8bb386fe64d8b37caea60b2f48fe594fa83b58278ae4478bcf7b30266b912d4c",
+  "src_bytes": 3061,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "943024225546520790699981840022f99873471a60a2023fade83c3e5f85e615",
+  "swf_bytes": 235489,
+  "swf_uncompressed_bytes": 500669,
+  "swf_stable": true,
+  "swf_masked_sha256": "9c181e21b14697ed1b5de975b357f052f926839c38188ff490920cd802910d23",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

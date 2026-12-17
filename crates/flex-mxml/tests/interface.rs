@@ -89,15 +89,58 @@ fn corpus_rows() -> Vec<(String, String, String, String)> {
 }
 
 /// Package-class resolvability for `pkg:<dir>` / `sib:<glob>=<dest>`
-/// corpus flags (`None` without one): class `<pkg>.<Simple>` is provided
-/// iff the staged sibling file sits beside the case source in the SDK
-/// tree (mirrors `gen.rs`).
+/// / plain `sib:<file>` corpus flags (`None` without one): class
+/// `<pkg>.<Simple>` is provided iff the staged sibling file sits
+/// beside the case source in the SDK tree (mirrors `gen.rs`).
 fn package_check(src: &str, flags: &str) -> Option<PackageClassCheck> {
     let mut pkgs: Vec<(String, PathBuf, &'static str)> = Vec::new();
     let src_dir = sdk_src_dir().join(src).parent()?.to_path_buf();
+    // Staged directory of the main source (under `root:`), for the
+    // plain-`sib:` packages below.
+    let root_prefix = flags.split(',').find_map(|flag| flag.strip_prefix("root:"));
+    let staged_rel = match root_prefix {
+        Some(root) => src
+            .strip_prefix(root)
+            .unwrap_or(src)
+            .trim_start_matches('/'),
+        None => src,
+    };
+    let staged_dir = staged_rel.rsplit_once('/').map_or("", |(dir, _)| dir);
     for flag in flags.split(',') {
         if let Some(dir) = flag.strip_prefix("pkg:") {
             pkgs.push((dir.replace('/', "."), src_dir.clone(), ".fxg"));
+        }
+        // Plain `sib:<file>` (no dest override): the sibling stages
+        // at its source-relative path beside the main source, so its
+        // package is the staged sibling directory (lexically
+        // normalized, `../normal/X.mxml` included).
+        if let Some(glob) = flag.strip_prefix("sib:")
+            && !glob.contains('=')
+            && !glob.contains('*')
+        {
+            let ext: &'static str = {
+                let found = std::path::Path::new(glob)
+                    .extension()
+                    .map(|ext| ext.to_string_lossy().into_owned());
+                match found.as_deref() {
+                    Some(ext) if ext.eq_ignore_ascii_case("mxml") => ".mxml",
+                    Some(ext) if ext.eq_ignore_ascii_case("as") => ".as",
+                    Some(ext) if ext.eq_ignore_ascii_case("fxg") => ".fxg",
+                    _ => continue,
+                }
+            };
+            let glob_dir = glob.rsplit_once('/').map_or("", |(dir, _)| dir);
+            let mut segs: Vec<&str> = Vec::new();
+            for seg in staged_dir.split('/').chain(glob_dir.split('/')) {
+                match seg {
+                    "" | "." => {}
+                    ".." => {
+                        let _ = segs.pop();
+                    }
+                    seg => segs.push(seg),
+                }
+            }
+            pkgs.push((segs.join("."), src_dir.join(glob_dir), ext));
         }
         if let Some((glob, dest)) = flag.strip_prefix("sib:").and_then(|s| s.split_once('=')) {
             let (glob_dir, ext) = match glob.rsplit_once('/') {

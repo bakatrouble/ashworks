@@ -1,0 +1,26 @@
+{
+  "name": "graphite-mutebuttonskin-fullscreen",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/mediaClasses/fullScreen/MuteButtonSkin.mxml",
+  "src_sha256": "e43df6691d8aaf81223d18a83dd26363e99b52c49d30d0f0d3b2d77c398a8b4c",
+  "src_bytes": 5994,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f22de0233d44ee9b4e6adb7234d760aa86e00c1dcb6b97672b54ffa446aee440",
+  "swf_bytes": 210507,
+  "swf_uncompressed_bytes": 449378,
+  "swf_stable": true,
+  "swf_masked_sha256": "fdc967612d368f3574a4c833e042970dda25efa9f2f9a63a44d44ddd4647bdb3",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

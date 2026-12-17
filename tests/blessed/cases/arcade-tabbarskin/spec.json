@@ -1,0 +1,26 @@
+{
+  "name": "arcade-tabbarskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/TabBarSkin.mxml",
+  "src_sha256": "12e5e7e4e3d93d88b16f7b3aabe8f416f30b78ba98751d136775e57ba40aa8ca",
+  "src_bytes": 3061,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "185ccc5b40ed5e2736a434d43361829fda4f6c57d616c9a63f28de51693bf252",
+  "swf_bytes": 236311,
+  "swf_uncompressed_bytes": 498465,
+  "swf_stable": true,
+  "swf_masked_sha256": "fff580e0cb3c5887c9a2a116ef7b0da189ae97a7392b0bdc37aed894bf140f09",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

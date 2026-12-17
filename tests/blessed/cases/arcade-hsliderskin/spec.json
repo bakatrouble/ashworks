@@ -1,0 +1,26 @@
+{
+  "name": "arcade-hsliderskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/HSliderSkin.mxml",
+  "src_sha256": "3f1e07cbe44d79ae7e1e9571e673f000e4122cc8e954c5ff203926290cbf3f13",
+  "src_bytes": 2983,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "e22c550afaf5c399ca8429e3497322fddd7d38c1217ac840bf6a56bb5cba1de7",
+  "swf_bytes": 236613,
+  "swf_uncompressed_bytes": 498893,
+  "swf_stable": true,
+  "swf_masked_sha256": "4e81abc3f54b16af84d8db7e52faebb4c05dc29eb348ca92cde60e620ba3fcb1",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

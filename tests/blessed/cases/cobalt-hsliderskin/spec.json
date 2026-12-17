@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-hsliderskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/HSliderSkin.mxml",
+  "src_sha256": "d18693bf12cf68c5bb9b37c02f3835775573d66da14adabad38daf3370c60c88",
+  "src_bytes": 2938,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f00c180384d8cd6b98344bb5f25977f3d463bb9a91cd4e1e66f0a26e10a6ae18",
+  "swf_bytes": 228495,
+  "swf_uncompressed_bytes": 482402,
+  "swf_stable": true,
+  "swf_masked_sha256": "298e740e8dec1ce08b0960d2d3890df5145e0702975beaea684f78837fc44a09",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

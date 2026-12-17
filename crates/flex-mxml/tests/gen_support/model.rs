@@ -2,7 +2,7 @@
 
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 
-use super::custom_rows::apply_custom_rows;
+use super::custom_rows::{apply_ancestors, apply_custom_rows};
 
 const ATTR_NAMES: &[&str] = &[
     // `alpha`/`enabled`/`creationPolicy`/`selected` etc. — harvest rows.
@@ -297,6 +297,16 @@ impl ComponentModel for GoldenModel {
                 },
             );
         }
+        // `includeInLayout` Boolean property
+        // (`mx.core.UIComponent` getter/setter, `UIComponent.as:6141-6152`).
+        info.properties.insert(
+            "includeInLayout".into(),
+            PropertyInfo {
+                type_name: Some("Boolean".into()),
+                writable: true,
+                ..Default::default()
+            },
+        );
         // `columns` scoped to DataGrid in `custom_rows` (see there).
         for name in ["mxmlContent", "helpContent", "source"] {
             info.properties.insert(
@@ -358,42 +368,5 @@ impl ComponentModel for GoldenModel {
             .into(),
         );
         Some(info)
-    }
-}
-
-/// Interface-ancestor census rows for `GoldenModel::component_info`.
-fn apply_ancestors(info: &mut ComponentInfo, qname: &str, short: &str) {
-    let imxml = qname.starts_with("fxg.views.")
-        || qname.starts_with("mx.rpc.")
-        || qname.starts_with("spark.primitives.")
-        || qname.starts_with("spark.formatters.")
-        || qname.starts_with("spark.collections.")
-        || qname.starts_with("mx.collections.")
-        || qname.starts_with("mx.graphics.");
-    if imxml {
-        info.ancestors.insert("mx.core.IMXMLObject".into());
-    }
-    // `mx.core.UIComponent` implements `IUIComponent`,
-    // `IDeferredInstantiationUIComponent`, and `IFlexModule`
-    // (`UIComponent.as:1436-1437`); layouts extend
-    // `EventDispatcher`, never `UIComponent`.
-    if !matches!(short, "GridColumn" | "DataGridColumn" | "Object" | "Array")
-        && !qname.starts_with("spark.layouts.")
-    {
-        info.ancestors.insert("mx.core.IUIComponent".into());
-        info.ancestors
-            .insert("mx.core.IDeferredInstantiationUIComponent".into());
-        info.ancestors.insert("mx.core.IFlexModule".into());
-        // `UIComponent` implements `IAdvancedStyleClient`, which
-        // extends `IStyleClient`, which extends
-        // `ISimpleStyleClient` (`IAdvancedStyleClient.as:32`,
-        // `IStyleClient.as:42`).
-        info.ancestors.insert("mx.styles.ISimpleStyleClient".into());
-    }
-    // Halo containers implement `mx.core.IContainer`
-    // (`mx.containers.Container`); the harvest supplies the
-    // interface closure through the base chain.
-    if qname == "mx.core.Application" || qname.starts_with("mx.containers.") {
-        info.ancestors.insert("mx.core.IContainer".into());
     }
 }

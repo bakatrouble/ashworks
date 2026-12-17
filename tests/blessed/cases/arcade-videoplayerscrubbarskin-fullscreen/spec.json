@@ -1,0 +1,26 @@
+{
+  "name": "arcade-videoplayerscrubbarskin-fullscreen",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/mediaClasses/fullScreen/VideoPlayerScrubBarSkin.mxml",
+  "src_sha256": "b0c605eb0689d58a45cae012d5c671c16daec2ce337d45d2978b2faf61763caa",
+  "src_bytes": 4904,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "4a8d48c0c9c4a00a812eb9d15d9a38a432e9c404592fa4859338dc434012a88d",
+  "swf_bytes": 237049,
+  "swf_uncompressed_bytes": 500879,
+  "swf_stable": true,
+  "swf_masked_sha256": "c1ca8042f251d56c2d3d1f6087332e06e7cc7681d821af9370d4ba2ed22c85ec",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

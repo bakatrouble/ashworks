@@ -87,3 +87,40 @@ pub(super) fn apply_custom_rows(info: &mut ComponentInfo, qname: &str) {
         }
     }
 }
+
+/// Interface-ancestor census rows for `GoldenModel::component_info`.
+pub(super) fn apply_ancestors(info: &mut ComponentInfo, qname: &str, short: &str) {
+    let imxml = qname.starts_with("fxg.views.")
+        || qname.starts_with("mx.rpc.")
+        || qname.starts_with("spark.primitives.")
+        || qname.starts_with("spark.formatters.")
+        || qname.starts_with("spark.collections.")
+        || qname.starts_with("mx.collections.")
+        || qname.starts_with("mx.graphics.");
+    if imxml {
+        info.ancestors.insert("mx.core.IMXMLObject".into());
+    }
+    // `mx.core.UIComponent` implements `IUIComponent`,
+    // `IDeferredInstantiationUIComponent`, and `IFlexModule`
+    // (`UIComponent.as:1436-1437`); layouts extend
+    // `EventDispatcher`, never `UIComponent`.
+    if !matches!(short, "GridColumn" | "DataGridColumn" | "Object" | "Array")
+        && !qname.starts_with("spark.layouts.")
+    {
+        info.ancestors.insert("mx.core.IUIComponent".into());
+        info.ancestors
+            .insert("mx.core.IDeferredInstantiationUIComponent".into());
+        info.ancestors.insert("mx.core.IFlexModule".into());
+        // `UIComponent` implements `IAdvancedStyleClient`, which
+        // extends `IStyleClient`, which extends
+        // `ISimpleStyleClient` (`IAdvancedStyleClient.as:32`,
+        // `IStyleClient.as:42`).
+        info.ancestors.insert("mx.styles.ISimpleStyleClient".into());
+    }
+    // Halo containers implement `mx.core.IContainer`
+    // (`mx.containers.Container`); the harvest supplies the
+    // interface closure through the base chain.
+    if qname == "mx.core.Application" || qname.starts_with("mx.containers.") {
+        info.ancestors.insert("mx.core.IContainer".into());
+    }
+}

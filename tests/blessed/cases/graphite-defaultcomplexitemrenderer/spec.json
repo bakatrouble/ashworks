@@ -1,0 +1,26 @@
+{
+  "name": "graphite-defaultcomplexitemrenderer",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/DefaultComplexItemRenderer.mxml",
+  "src_sha256": "f703d867945694c561864f2870ac978e065137a3a8dfacdefd98c9ad92bd6336",
+  "src_bytes": 3653,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "76c3cbbd72bd2603c8853627c421947bf393c1577bede25e89ddf56b7398cc39",
+  "swf_bytes": 193438,
+  "swf_uncompressed_bytes": 411578,
+  "swf_stable": true,
+  "swf_masked_sha256": "c55e79fbf7bd29923ccc4f0b25ae554adc0c298e7aecfc17a7114b945ff3befd",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

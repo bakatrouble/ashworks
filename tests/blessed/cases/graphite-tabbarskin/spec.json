@@ -1,0 +1,28 @@
+{
+  "name": "graphite-tabbarskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/TabBarSkin.mxml",
+  "src_sha256": "a2ece162837ab90844928732a16bd0c5531676b24ae29b6d812daa8ede4bf695",
+  "src_bytes": 3063,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "04ad84ccc1af3a79743367b05686a4cbb3a284998be4d34afc1b9a54a3a2ef6d",
+  "swf_bytes": 229141,
+  "swf_uncompressed_bytes": 483913,
+  "swf_stable": true,
+  "swf_masked_sha256": "dc9cb601c04d5bfbfc42909c1e36f061f724076282eb3181ec042051512c9d80",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    5
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

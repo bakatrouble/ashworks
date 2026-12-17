@@ -1,0 +1,26 @@
+{
+  "name": "graphite-scrubbarskin-fullscreen",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/mediaClasses/fullScreen/ScrubBarSkin.mxml",
+  "src_sha256": "645a83135dbc133eaa9d055ad94bd23301401951f6152bd3e3fca4b1674a1e67",
+  "src_bytes": 4544,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "78d2408913b2fff3300c5fae126937f7273b52de033402b2e1e6901115c7091d",
+  "swf_bytes": 232431,
+  "swf_uncompressed_bytes": 490289,
+  "swf_stable": true,
+  "swf_masked_sha256": "d0f54db27f94ccad8b42358e80973222a43964d5a15cbf598b0cbf38297613a0",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

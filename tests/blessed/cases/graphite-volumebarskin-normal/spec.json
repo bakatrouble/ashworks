@@ -1,0 +1,26 @@
+{
+  "name": "graphite-volumebarskin-normal",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/mediaClasses/normal/VolumeBarSkin.mxml",
+  "src_sha256": "3793bb6e56f300af95af1a59b7bfdcee61cf08b2b2661480caa19c3e55d72e74",
+  "src_bytes": 3389,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "9e113866c524d95738c02b9740c430f64b852be908f66c9bbe51d077116f66c8",
+  "swf_bytes": 252706,
+  "swf_uncompressed_bytes": 537469,
+  "swf_stable": true,
+  "swf_masked_sha256": "8c2f14b3c0b634856ae6b9f6a3cafb2582d1ae9e5aa8224f5ca461337c4dac5c",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

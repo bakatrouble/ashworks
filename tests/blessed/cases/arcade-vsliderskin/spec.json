@@ -1,0 +1,26 @@
+{
+  "name": "arcade-vsliderskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/VSliderSkin.mxml",
+  "src_sha256": "8bdc0fb85c8201afe4e20ca58927fb8de5dab37ca3a986a6aa4f207d379cf3b7",
+  "src_bytes": 3044,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "df62345dbc7f7ff5722147ddfbfabd31490cf36bf2f04582c8f43cd088245680",
+  "swf_bytes": 236515,
+  "swf_uncompressed_bytes": 498921,
+  "swf_stable": true,
+  "swf_masked_sha256": "49cd052b73a5c0410f83b5ea17317eeacf763539f6e6c7c2b3df7e9ed1ed8cba",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
