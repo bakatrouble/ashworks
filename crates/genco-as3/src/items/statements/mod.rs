@@ -6,6 +6,9 @@ pub use statement_item::Statement;
 pub(crate) mod if_item;
 pub use if_item::IfItem;
 
+pub(crate) mod if_statement_item;
+pub use if_statement_item::IfStatementItem;
+
 pub(crate) mod return_item;
 pub use return_item::ReturnItem;
 

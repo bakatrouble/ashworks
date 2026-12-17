@@ -101,6 +101,12 @@ genco::impl_lang! {
         }
     }
 
+    IfStatementItem(IfStatementItem) {
+        fn format(&self, out: &mut fmt::Formatter<'_>, config: &FormatOptions, format: &()) -> fmt::Result {
+            self.format_item(out, config, format)
+        }
+    }
+
     FunctionItem(FunctionItem) {
         fn format(&self, out: &mut fmt::Formatter<'_>, config: &FormatOptions, format: &()) -> fmt::Result {
             self.format_item(out, config, format)

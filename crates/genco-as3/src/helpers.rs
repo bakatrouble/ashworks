@@ -57,6 +57,7 @@ pub use crate::items::statements::expression_statement_item::ExpressionStatement
 pub use crate::items::statements::for_in_item::ForInItem;
 pub use crate::items::statements::for_item::ForItem;
 pub use crate::items::statements::if_item::IfItem;
+pub use crate::items::statements::if_statement_item::IfStatementItem;
 pub use crate::items::statements::labeled_item::LabeledItem;
 pub use crate::items::statements::return_item::ReturnItem;
 pub use crate::items::statements::sequence_item::SequenceItem;

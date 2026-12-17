@@ -357,6 +357,29 @@ fn unterminated_imports_render_without_semicolon() {
 }
 
 #[test]
+fn braceless_if_statement_preserves_guard_shape() {
+    let opts = genco_as3::FormatOptions {
+        indent_package_contents: false,
+        open_brace_new_line: true,
+        insert_space_after_type_colon: false,
+        ..genco_as3::FormatOptions::default()
+    };
+    let guard = h::IfStatementItem::tokens(
+        &quote!(!mainClass),
+        &h::ReturnItem::tokens(Some(&quote!(null))),
+        Some(&h::ReturnItem::tokens(Some(&quote!(mainClass)))),
+    );
+    let body = h::IfItem::tokens(&quote!(ready), &guard, None);
+    let source = opts
+        .format(&FunctionItem::tokens("", "run", &[], None, &body))
+        .expect("format");
+    assert!(source.contains("if (!mainClass)"), "{source}");
+    assert!(!source.contains("{\n            return"), "{source}");
+    assert!(source.contains("else"), "{source}");
+    parses(&FunctionItem::tokens("", "run", &[], None, &body).to_file_string().unwrap());
+}
+
+#[test]
 fn type_operators_type_application_and_comma_expressions() {
     let applied = h::ApplyTypeItem::tokens(&quote!(Vector), &["String"]);
     let cast = h::TypeOperatorItem::tokens(&quote!(value), "as", "String");
