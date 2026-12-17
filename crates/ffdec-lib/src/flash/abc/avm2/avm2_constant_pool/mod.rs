@@ -59,6 +59,66 @@ impl Avm2ConstantPool {
         i32::try_from(self.abc.pool.multinames.len()).unwrap_or(i32::MAX)
     }
 
+    /// Number of ints in the pool (Java
+    /// `getIntCount`).
+    #[must_use]
+    pub fn get_int_count(&self) -> i32 {
+        i32::try_from(self.abc.pool.ints.len()).unwrap_or(i32::MAX)
+    }
+
+    /// Number of uints in the pool (Java
+    /// `getUIntCount`).
+    #[must_use]
+    pub fn get_uint_count(&self) -> i32 {
+        i32::try_from(self.abc.pool.uints.len()).unwrap_or(i32::MAX)
+    }
+
+    /// Number of doubles in the pool (Java
+    /// `getDoubleCount`).
+    #[must_use]
+    pub fn get_double_count(&self) -> i32 {
+        i32::try_from(self.abc.pool.doubles.len()).unwrap_or(i32::MAX)
+    }
+
+    /// Number of decimals in the pool (Java
+    /// `getDecimalCount`; 0 when the pool has none).
+    #[must_use]
+    pub fn get_decimal_count(&self) -> i32 {
+        self.abc.pool.decimals.as_ref().map_or(0, |decimals| {
+            i32::try_from(decimals.len()).unwrap_or(i32::MAX)
+        })
+    }
+
+    /// Number of strings in the pool (Java
+    /// `getStringCount`).
+    #[must_use]
+    pub fn get_string_count(&self) -> i32 {
+        i32::try_from(self.abc.pool.strings.len()).unwrap_or(i32::MAX)
+    }
+
+    /// Number of namespaces in the pool (Java
+    /// `getNamespaceCount`).
+    #[must_use]
+    pub fn get_namespace_count(&self) -> i32 {
+        i32::try_from(self.abc.pool.namespaces.len()).unwrap_or(i32::MAX)
+    }
+
+    /// Number of floats in the pool (Java
+    /// `getFloatCount`; the in-tree pool has no float
+    /// section, so this is 0 until that lands).
+    #[must_use]
+    pub fn get_float_count(&self) -> i32 {
+        0
+    }
+
+    /// Number of float4s in the pool (Java
+    /// `getFloat4Count`; the in-tree pool has no float4
+    /// section, so this is 0 until that lands).
+    #[must_use]
+    pub fn get_float4_count(&self) -> i32 {
+        0
+    }
+
     /// String at a pool index (Java `getString`); empty for
     /// index 0 / out-of-range / invalid UTF-8.
     #[must_use]
@@ -78,6 +138,36 @@ impl Avm2ConstantPool {
     }
 
     /// Multiname at an index (Java `getMultiname`).
+    #[must_use]
+    /// Whether the multiname needs a name popped from
+    /// the stack (Java `Multiname.needsName`).
+    pub fn multiname_needs_name(&self, index: i32) -> bool {
+        matches!(
+            self.get_multiname(index),
+            Some(
+                Multiname::RTQNameL
+                    | Multiname::RTQNameLA
+                    | Multiname::MultinameL { .. }
+                    | Multiname::MultinameLA { .. }
+            )
+        )
+    }
+
+    /// Whether the multiname needs a namespace popped
+    /// from the stack (Java `Multiname.needsNs`).
+    #[must_use]
+    pub fn multiname_needs_ns(&self, index: i32) -> bool {
+        matches!(
+            self.get_multiname(index),
+            Some(
+                Multiname::RTQName { .. }
+                    | Multiname::RTQNameA { .. }
+                    | Multiname::RTQNameL
+                    | Multiname::RTQNameLA
+            )
+        )
+    }
+
     #[must_use]
     pub fn get_multiname(&self, index: i32) -> Option<&Multiname> {
         if index <= 0 {

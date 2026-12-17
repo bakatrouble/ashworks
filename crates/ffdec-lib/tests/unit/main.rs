@@ -11,6 +11,7 @@ mod avm2_convert_coerce_set_local_test;
 mod avm2_foundations_test;
 mod avm2_get_set_items_test;
 mod avm2_inc_dec_items_test;
+mod avm2_ins_behavior_test;
 mod avm2_instructions_test;
 mod avm2_leaf_items_test;
 mod avm2_model_items_test;

@@ -8,10 +8,12 @@
 
 use std::sync::OnceLock;
 
+pub mod arithmetic;
 pub mod avm2_instruction;
 pub mod avm2_instruction_flag;
 pub mod avm2_instructions;
 pub mod generated;
+pub mod ins_behavior;
 pub mod instruction_definition;
 
 pub use avm2_instruction::Avm2Instruction;
