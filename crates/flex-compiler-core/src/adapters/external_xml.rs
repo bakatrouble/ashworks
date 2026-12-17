@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_mxml::dom::{Document, Node};
+use flex_mxml::dom::{Attribute, Document, Node};
 use flex_mxml::r#gen::ValidationError;
 
 use super::mxml_model::children_of;
@@ -30,7 +30,7 @@ pub fn validate_external_xml(
     (errors, warnings)
 }
 
-fn source_attr<'a>(attributes: &'a [flex_mxml::dom::Attribute]) -> Option<&'a str> {
+fn source_attr(attributes: &[Attribute]) -> Option<&str> {
     attributes
         .iter()
         .find(|a| a.name == "source")

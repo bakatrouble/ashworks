@@ -19,6 +19,10 @@ use crate::{CompileError, Source};
 /// is the abort body (the reference logs warnings inline with
 /// errors); on success only the external-warning entries surface
 /// (inline warning diagnostics keep their existing drop behavior).
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "one arm per style-block shape, mirroring SyntaxAnalyzer.analyze(StyleNode)"
+)]
 pub(crate) fn check_mxml_styles(
     source: &Source,
     text: &str,
@@ -47,7 +51,7 @@ pub(crate) fn check_mxml_styles(
         // Style text starts mid-`tag_line` (right after `>`), so style
         // line L maps to file line `tag_line + L - 1`.
         let check =
-            flex_css::check_stylesheet(&style_text, true, i32::try_from(tag_line).unwrap_or(0) - 1);
+            flex_css::check_stylesheet(style_text, true, i32::try_from(tag_line).unwrap_or(0) - 1);
         for diag in &check.diags {
             if diag.level == CheckLevel::Error {
                 errors += 1;
@@ -91,7 +95,7 @@ pub(crate) fn check_mxml_styles(
                 continue;
             }
             let (style_text, tag_line) = (&block.inner, block.tag_line);
-            let sheet = flex_css::parse_stylesheet(&style_text);
+            let sheet = flex_css::parse_stylesheet(style_text);
             for rule in &sheet.rules {
                 let flex_css::Rule::Style(style_rule) = rule else {
                     continue;

@@ -10,55 +10,10 @@ use super::validate::ElementValidator;
 use crate::dom::Node;
 
 impl ElementValidator<'_> {
-    /// Validate default-content children: the default property takes
-    /// the same `processRValueNodes` dispatch with
-    /// `isDefaultProperty` messages (`AbstractBuilder.java:917-970,
-    /// 1203-1278` + `TypeCompatibility.java:61-113`). Component
-    /// children of `Array`-typed defaults keep the existing lenient
-    /// rule (their element assignability rides the harvested model
-    /// elsewhere); value-node children (`fx:Model`/`XML`/`Vector`,
-    /// primitives, `fx:Object`/`Array`) carry known language types
-    /// and are checked against the target/element types here.
-    pub fn default_content(&mut self, parent_line: u32, children: &[&Node]) {
-        let _ = parent_line;
-        let texts: Vec<&String> = children
-            .iter()
-            .filter_map(|child| match child {
-                Node::Text(text) if !text.trim().is_empty() => Some(text),
-                _ => None,
-            })
-            .collect();
-        if !texts.is_empty() {
-            // Array[element] defaults with a harvested non-Object
-            // element type diagnose text runs as element initializers
-            // (`text_run_errors`); other text arms ride
-            // `check_text_content` (validate_text_content.rs).
-            if let Some(default) = self.info.default_property.clone()
-                && let Some(prop) = self.info.properties.get(&default)
-            {
-                let ty = lvalue_type(prop).unwrap_or_default();
-                if ty == "Array"
-                    && prop
-                        .array_element_type
-                        .as_deref()
-                        .is_some_and(|e| !matches!(e, "Object" | "*"))
-                {
-                    let runs: Vec<String> = texts.iter().map(|t| t.trim().to_string()).collect();
-                    let errs = text_run_errors(
-                        &default,
-                        &ty,
-                        prop.array_element_type.as_deref(),
-                        true,
-                        &runs,
-                        self.line,
-                    );
-                    self.errors.extend(errs);
-                    return;
-                }
-            }
-            self.check_text_content(children.len(), &texts);
-            return;
-        }
+    /// Default-content rvalues with their resolved types (see
+    /// `default_content`); `None` when a component child does not
+    /// resolve (the existing lenient bail).
+    fn default_rvalues(&self, children: &[&Node]) -> Option<Vec<(RValueChild, bool)>> {
         // Rvalues: component children resolve through the model
         // (unresolved keeps the existing lenient bail); value-node
         // children carry their language type (`NodeTypeResolver`
@@ -68,7 +23,6 @@ impl ElementValidator<'_> {
         let mut rvalues: Vec<(RValueChild, bool)> = Vec::new();
         for child in children {
             match child {
-                Node::Text(_) => {}
                 Node::Component { tag, .. } => {
                     if super::manifest::is_object_literal(tag) {
                         rvalues.push((
@@ -79,9 +33,7 @@ impl ElementValidator<'_> {
                             true,
                         ));
                     } else {
-                        let Some(child_class) = self.model_child_class(tag) else {
-                            return;
-                        };
+                        let child_class = self.model_child_class(tag)?;
                         rvalues.push((
                             RValueChild {
                                 type_name: child_class,
@@ -143,6 +95,107 @@ impl ElementValidator<'_> {
                 _ => {}
             }
         }
+        Some(rvalues)
+    }
+
+    /// Strict assignability for the known language value types:
+    /// identity, `*`/`Object`, raw `Vector`, or a harvested ancestor
+    /// — never the lenient unknown-info pass.
+    fn language_value_assignable(&self, ty: &str, target: &str) -> bool {
+        target == "*"
+            || target == "Object"
+            || ty == target
+            || (ty.starts_with("Vector.<") && target == "Vector")
+            || self
+                .model
+                .component_info(ty)
+                .is_some_and(|info| info.ancestors.contains(target))
+    }
+
+    /// `Array`-typed default: value-node rvalues must be assignable
+    /// to the target `Array` or its element type (singleton) / the
+    /// element type (multiple), `AbstractBuilder` wording.
+    fn check_array_values(&mut self, default: &str, elem: &str, rvalues: &[(RValueChild, bool)]) {
+        let singleton = rvalues.len() == 1;
+        for (child, is_value) in rvalues {
+            if !is_value {
+                continue;
+            }
+            let ty = child.type_name.as_str();
+            let ok = if singleton {
+                self.language_value_assignable(ty, "Array")
+                    || self.language_value_assignable(ty, elem)
+            } else {
+                self.language_value_assignable(ty, elem)
+            };
+            if ok {
+                continue;
+            }
+            let message = if singleton {
+                format!(
+                    "In initializer for '{default}', type {ty} is not assignable to target type Array or target element type {elem}."
+                )
+            } else {
+                format!(
+                    "In initializer for '{default}', type {ty} is not assignable to target Array element type {elem}."
+                )
+            };
+            self.err(child.line, message);
+        }
+    }
+
+    /// Validate default-content children: the default property takes
+    /// the same `processRValueNodes` dispatch with
+    /// `isDefaultProperty` messages (`AbstractBuilder.java:917-970,
+    /// 1203-1278` + `TypeCompatibility.java:61-113`). Component
+    /// children of `Array`-typed defaults keep the existing lenient
+    /// rule (their element assignability rides the harvested model
+    /// elsewhere); value-node children (`fx:Model`/`XML`/`Vector`,
+    /// primitives, `fx:Object`/`Array`) carry known language types
+    /// and are checked against the target/element types here.
+    pub fn default_content(&mut self, parent_line: u32, children: &[&Node]) {
+        let _ = parent_line;
+        let texts: Vec<&String> = children
+            .iter()
+            .filter_map(|child| match child {
+                Node::Text(text) if !text.trim().is_empty() => Some(text),
+                _ => None,
+            })
+            .collect();
+        if !texts.is_empty() {
+            // Array[element] defaults with a harvested non-Object
+            // element type diagnose text runs as element initializers
+            // (`text_run_errors`); other text arms ride
+            // `check_text_content` (validate_text_content.rs).
+            if let Some(default) = self.info.default_property.clone()
+                && let Some(prop) = self.info.properties.get(&default)
+            {
+                let ty = lvalue_type(prop).unwrap_or_default();
+                if ty == "Array"
+                    && prop
+                        .array_element_type
+                        .as_deref()
+                        .is_some_and(|e| !matches!(e, "Object" | "*"))
+                {
+                    let runs: Vec<String> = texts.iter().map(|t| t.trim().to_string()).collect();
+                    let errs = text_run_errors(
+                        &default,
+                        &ty,
+                        prop.array_element_type.as_deref(),
+                        true,
+                        &runs,
+                        self.line,
+                    );
+                    self.errors.extend(errs);
+                    return;
+                }
+            }
+            self.check_text_content(children.len(), &texts);
+            return;
+        }
+        let Some(rvalues) = self.default_rvalues(children) else {
+            return;
+        };
         if rvalues.is_empty() {
             return;
         }
@@ -155,50 +208,11 @@ impl ElementValidator<'_> {
         let Some(expected) = lvalue_type(&prop) else {
             return;
         };
-        // Strict assignability for the known language value types:
-        // identity, `*`/`Object`, raw `Vector`, or a harvested
-        // ancestor — never the lenient unknown-info pass.
-        let value_assignable = |ty: &str, target: &str| {
-            target == "*"
-                || target == "Object"
-                || ty == target
-                || (ty.starts_with("Vector.<") && target == "Vector")
-                || self
-                    .model
-                    .component_info(ty)
-                    .is_some_and(|info| info.ancestors.contains(target))
-        };
         if expected == "Array" {
-            let Some(elem) = prop.array_element_type.as_deref() else {
-                return;
-            };
-            if matches!(elem, "Object" | "*") {
-                return;
-            }
-            let singleton = rvalues.len() == 1;
-            for (child, is_value) in &rvalues {
-                if !is_value {
-                    continue;
-                }
-                let ty = child.type_name.as_str();
-                let ok = if singleton {
-                    value_assignable(ty, "Array") || value_assignable(ty, elem)
-                } else {
-                    value_assignable(ty, elem)
-                };
-                if ok {
-                    continue;
-                }
-                let message = if singleton {
-                    format!(
-                        "In initializer for '{default}', type {ty} is not assignable to target type Array or target element type {elem}."
-                    )
-                } else {
-                    format!(
-                        "In initializer for '{default}', type {ty} is not assignable to target Array element type {elem}."
-                    )
-                };
-                self.err(child.line, message);
+            if let Some(elem) = prop.array_element_type.as_deref()
+                && !matches!(elem, "Object" | "*")
+            {
+                self.check_array_values(&default, elem, &rvalues);
             }
             return;
         }
@@ -225,7 +239,7 @@ impl ElementValidator<'_> {
                     | "Function"
             ) || child.starts_with("Vector.<")
             {
-                value_assignable(child, target)
+                self.language_value_assignable(child, target)
             } else {
                 self.assignable(child, target)
             }
