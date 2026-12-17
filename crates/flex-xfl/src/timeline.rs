@@ -113,7 +113,7 @@ fn element_kind(name: &str) -> ElementKind {
     match name {
         "DOMShape" => ElementKind::Shape,
         "DOMGroup" => ElementKind::Group,
-        "DOMSymbolInstance" => ElementKind::SymbolInstance,
+        "DOMSymbolInstance" | "DOMComponentInstance" => ElementKind::SymbolInstance,
         "DOMBitmapInstance" => ElementKind::BitmapInstance,
         "DOMText" | "DOMDynamicText" | "DOMInputText" | "DOMStaticText" | "DOMTLFText" => {
             ElementKind::Text
@@ -135,14 +135,15 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
     let is_primitive = kind == ElementKind::Primitive;
     let is_group = kind == ElementKind::Group;
     let is_text = kind == ElementKind::Text;
-    let text_content = (kind == ElementKind::Text).then(|| {
-        node.children()
-            .filter_map(|c| c.text())
-            .collect::<Vec<_>>()
-            .join("")
-            .trim()
-            .to_string()
-    });
+    let text_content =
+        (kind == ElementKind::Text || kind_name == "DOMComponentInstance").then(|| {
+            node.children()
+                .filter_map(|c| c.text())
+                .collect::<Vec<_>>()
+                .join("")
+                .trim()
+                .to_string()
+        });
     let color = child(node, "color")
         .and_then(|c| child(c, "Color"))
         .map(|c| {

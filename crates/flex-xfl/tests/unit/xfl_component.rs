@@ -101,3 +101,35 @@ fn component_parameters_malformed_gate() {
         "missing id gates"
     );
 }
+
+/// Rule: `DOMComponentInstance` parses as a symbol
+/// instance (follow-up 79): library ref + name +
+/// instance parametersAsXML payload carried raw;
+/// lowering still gates via the component symbol.
+#[test]
+fn component_instance_parses_with_payload() {
+    let doc = r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
+ <timelines><DOMTimeline name="Main Timeline"><layers>
+  <DOMLayer name="Art"><frames>
+   <DOMFrame index="0"><elements>
+    <DOMComponentInstance libraryItemName="Comp" name="btn1" uniqueID="1">
+     <parametersAsXML><![CDATA[<property id="label"><Inspectable defaultValue="Go"/></property>]]></parametersAsXML>
+    </DOMComponentInstance>
+   </elements></DOMFrame></frames></DOMLayer>
+  </layers></DOMTimeline></timelines>
+ </DOMDocument>"#;
+    let dir = scratch("component-instance");
+    let path = write_zip(&dir, &[("DOMDocument.xml", doc.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let parsed = pkg.parse_document().unwrap();
+    let element = &parsed.timelines[0].layers[0].frames[0].elements[0];
+    assert_eq!(element.kind, flex_xfl::ElementKind::SymbolInstance);
+    assert_eq!(element.library_item_ref.as_deref(), Some("Comp"));
+    assert_eq!(element.name.as_deref(), Some("btn1"));
+    let payload = element
+        .text_content
+        .as_deref()
+        .expect("instance payload text");
+    assert!(payload.contains("<property id=\"label\">"), "{payload}");
+}
