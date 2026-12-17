@@ -13,6 +13,7 @@ use super::enable_debugger2_tag::EnableDebugger2Tag;
 use super::place_object_tag::PlaceObjectTag;
 use super::place_object2_tag::PlaceObject2Tag;
 use super::place_object3_tag::PlaceObject3Tag;
+use super::place_object4_tag::PlaceObject4Tag;
 use super::resolved_tag::ResolvedTag;
 use super::tag_stub::TagStub;
 
@@ -20,7 +21,7 @@ use super::resolve_helpers::{data_range, resolve_with};
 
 /// Late-batch `resolveTag` arms (Java
 /// `SWFInputStream.resolveTag` cases 4, 12, 13,
-/// 17, 23, 26, 42, 51, 64, 70).
+/// 17, 23, 26, 42, 51, 64, 70, 94).
 pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
     let data = data_range(stub);
     match stub.tag.id {
@@ -83,6 +84,12 @@ pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
             data,
             |sis, data| Ok(PlaceObject3Tag::from_data(sis, data)?),
             ResolvedTag::PlaceObject3,
+        )),
+        PlaceObject4Tag::ID => Some(resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(PlaceObject4Tag::from_data(sis, data)?),
+            ResolvedTag::PlaceObject4,
         )),
         _ => None,
     }
