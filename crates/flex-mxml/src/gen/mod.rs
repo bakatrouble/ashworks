@@ -87,6 +87,7 @@ mod states_validate;
 mod style_values;
 pub(crate) mod text_runs;
 mod validate;
+pub(crate) mod validate_default;
 pub(crate) mod validate_text;
 mod validate_text_content;
 mod values;

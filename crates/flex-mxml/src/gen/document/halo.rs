@@ -177,6 +177,22 @@ impl Codegen<'_> {
                 },
             });
         }
+        // Value-node children take the same root nested-declaration
+        // dispatch (root_default_value_errors); MXML 2006 documents
+        // register them as declarations instead, so the arm stays
+        // version-gated.
+        if !self.is_2006 {
+            let component_count = components
+                .iter()
+                .filter(|c| !Self::is_named_property(c))
+                .count();
+            errors.extend(super::root_default_value_errors(
+                &flat,
+                component_count,
+                &default_ty,
+                &elem_ty,
+            ));
+        }
         if errors.is_empty() {
             Ok(())
         } else {

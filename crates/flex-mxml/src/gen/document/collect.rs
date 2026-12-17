@@ -287,7 +287,24 @@ impl Codegen<'_> {
     pub(crate) fn collect_specials(&mut self, children: &[Node]) {
         for child in children {
             match child {
-                Node::Script { text, .. } => self.scripts.push(text.clone()),
+                Node::Script {
+                    attributes, text, ..
+                } => {
+                    // `SyntaxAnalyzer.script` (`SyntaxAnalyzer.java:
+                    // 591-627`): a `source` script's inline body is
+                    // ignored and the generated class carries
+                    // `include "…";` (the ASC include expansion in
+                    // the driver splices the fragment, exactly like
+                    // the reference `Parser.java:4780-4828`).
+                    if let Some(src) = attr_value(attributes, "source") {
+                        self.scripts.push(format!(
+                            "include \"{}\";",
+                            super::super::values::escape_as3_string(&src)
+                        ));
+                    } else {
+                        self.scripts.push(text.clone());
+                    }
+                }
                 Node::Metadata { text, .. } => self.metadata.push(text.clone()),
                 Node::Style {
                     attributes,

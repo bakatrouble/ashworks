@@ -12,7 +12,9 @@ mod prepare;
 mod root_placement;
 mod spark_root;
 
-pub use root_placement::{halo_root_is_declaration, no_default_root_errors};
+pub use root_placement::{
+    halo_root_is_declaration, no_default_root_errors, root_default_value_errors,
+};
 
 pub(crate) use collect::{is_flex_module_root, is_visual_root};
 
@@ -128,7 +130,7 @@ impl Codegen<'_> {
         self.check_states_elements(&doc.root);
         // Nested `State` content is a reference rejection (legacy
         // overrides syntax); fail loudly instead of commenting.
-        Self::reject_nested_states(children)?;
+        self.reject_nested_states(children)?;
         // MXML 2006 `<mx:State>` overrides are component declarations:
         // build them before the root walk so their factories precede the
         // transitions in the support stream.

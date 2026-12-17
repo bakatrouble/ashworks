@@ -33,6 +33,7 @@ pub mod package_form;
 pub mod probe_miscres;
 pub mod reparent_layers;
 pub mod repeater;
+pub mod root_placement_values;
 pub mod rpc_services;
 mod skin_state;
 pub mod state_model;

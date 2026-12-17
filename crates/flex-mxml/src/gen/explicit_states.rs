@@ -56,6 +56,13 @@ impl Codegen<'_> {
     /// definitions precede the transitions' definitions in the support
     /// stream (the reference `StatesGenerator` phase order).
     pub(crate) fn collect_explicit_states(&mut self, children: &[Node]) -> Result<(), GenError> {
+        // Explicit override children are processed only below
+        // version 4 (`ComponentBuilder.analyze(StateNode)`,
+        // `ComponentBuilder.java:162-167`); `reject_nested_states`
+        // has already rejected them in 2009 documents.
+        if !self.is_2006 {
+            return Ok(());
+        }
         let mut states: Vec<&Node> = Vec::new();
         for child in children {
             if let Node::Component {

@@ -130,16 +130,22 @@ impl Codegen<'_> {
         Ok(())
     }
 
-    /// Reject nested `State` content at the root `<states>` element: the
-    /// reference (`StatesModel` legacy check) reports
-    /// `State overrides may no longer be explicitly declared`
-    /// for exactly this shape.
-    pub(crate) fn reject_nested_states(children: &[Node]) -> Result<(), GenError> {
-        // Legacy override elements the reference still accepts inside a
-        // `State` (`AddChild`, `AddItems`, `RemoveChild`, `SetProperty`,
+    /// Reject explicitly declared `State` content
+    /// (`ComponentBuilder.analyze(StateNode)`,
+    /// `ComponentBuilder.java:162-175`): in version >= 4 documents a
+    /// `State` with any child or an `overrides` attribute logs
+    /// `InvalidOverrideDeclaration` ("State overrides may no longer
+    /// be explicitly declared…", `compiler_en.properties:287`); only
+    /// version < 4 documents process explicit override children
+    /// (`processChildren`, ibid.:164-167). The walk covers every
+    /// `states` property element (Java analyzes `StateNode`s wherever
+    /// the property initializer appears), not just root children.
+    pub(crate) fn reject_nested_states(&self, nodes: &[Node]) -> Result<(), GenError> {
+        // Legacy override elements a version < 4 `State` may still
+        // carry (`AddChild`, `AddItems`, `RemoveChild`, `SetProperty`,
         // `SetStyle`, `SetEventHandler`, `Reparent`, `SetTransient` …):
-        // anything else (a visual child like `<s:Button>`) is the
-        // explicitly-declared-override error.
+        // anything else (a visual child like `<mx:Button>`) is the
+        // explicitly-declared-override error there too.
         const OVERRIDES: &[&str] = &[
             "AddChild",
             "AddItems",
@@ -150,31 +156,43 @@ impl Codegen<'_> {
             "Reparent",
             "SetTransient",
         ];
-        for child in children {
-            if let Node::Component { tag, children, .. } = child {
-                if tag.local != "states" {
-                    continue;
-                }
+        for node in nodes {
+            if let Node::Component { tag, children, .. } = node
+                && tag.local == "states"
+                && Self::is_named_property(node)
+            {
                 for state in children {
-                    if let Node::State { children, line, .. } = state {
-                        for item in children {
-                            if matches!(item, Node::Text(_)) {
-                                continue;
-                            }
-                            let allowed = match item {
-                                Node::Component { tag, .. } | Node::Anonymous { tag, .. } => {
-                                    OVERRIDES.contains(&tag.local.as_str())
-                                }
-                                Node::Reparent { .. } => true,
-                                _ => false,
-                            };
-                            if !allowed {
-                                return Err(GenError::InvalidOverrideDeclaration { line: *line });
-                            }
+                    if let Node::State {
+                        attributes,
+                        children: kids,
+                        line,
+                    } = state
+                    {
+                        let explicit = if self.is_2006 {
+                            kids.iter().any(|item| {
+                                !matches!(item, Node::Text(_))
+                                    && !match item {
+                                        Node::Component { tag, .. }
+                                        | Node::Anonymous { tag, .. } => {
+                                            OVERRIDES.contains(&tag.local.as_str())
+                                        }
+                                        Node::Reparent { .. } => true,
+                                        _ => false,
+                                    }
+                            })
+                        } else {
+                            !kids.is_empty()
+                                || attributes
+                                    .iter()
+                                    .any(|a| a.name.rsplit(':').next() == Some("overrides"))
+                        };
+                        if explicit {
+                            return Err(GenError::InvalidOverrideDeclaration { line: *line });
                         }
                     }
                 }
             }
+            self.reject_nested_states(super::builder_dispatch::children_of(node))?;
         }
         Ok(())
     }

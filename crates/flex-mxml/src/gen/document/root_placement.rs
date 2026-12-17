@@ -8,6 +8,7 @@
 
 use crate::dom::Node;
 
+use super::super::exprs::{attr_value, primitive_type};
 use super::super::manifest::{is_object_literal, resolve_tag_class};
 use super::super::model::{ComponentInfo, ValidationError};
 use super::super::names::is_assignable_to;
@@ -122,6 +123,16 @@ pub fn no_default_root_errors(
             }
             Node::Anonymous { tag, .. } => (tag.local.clone(), tag.line, None),
             Node::Primitive { kind, line, .. } => (kind.as_str().to_string(), *line, None),
+            // Value-node language tags route through the same root
+            // `nestedDeclaration` dispatch in version >= 4 documents
+            // (`DocumentBuilder.java:666-711`): `Model`/`XML`/`Vector`
+            // resolve to non-visual types (`Object`/`XML`/`Vector`),
+            // so they log this wording like the component arm.
+            // `XmlList` carries no source line in the port DOM and
+            // stays out of this check.
+            Node::Model { line, .. } => ("Model".to_string(), *line, None),
+            Node::Xml { line, .. } => ("XML".to_string(), *line, None),
+            Node::Vector { line, .. } => ("Vector".to_string(), *line, None),
             _ => continue,
         };
         if let Some(class) = &class {
@@ -159,6 +170,79 @@ pub fn no_default_root_errors(
             message: format!(
                 "'{local}' declaration must be contained within the <Declarations> tag since it does not implement 'mx.core.IUIComponent'."
             ),
+        });
+    }
+    errors
+}
+
+/// Placement errors for value-node direct root children when the
+/// root declares a default property (`DocumentBuilder` root
+/// `nestedDeclaration` dispatch via `NestedDeclarationNodeHandler`,
+/// `DocumentBuilder.java:430-460,720-723`): `fx:Model`/`XML`/
+/// `Vector`, primitives, `fx:Object` and `fx:Array` resolve to
+/// language types (`Object` for Model/Object, `XML`, `Vector.<T>`,
+/// the primitive type, `Array`) checked against the default
+/// property type / `Array` element type — single-rvalue wording for
+/// a lone rvalue, multi-rvalue wording otherwise
+/// (`compiler_en.properties:205-206`). `component_count` is the
+/// non-named-property component sibling count (the other rvalues).
+/// `XmlList` carries no line in the port DOM and stays out.
+pub fn root_default_value_errors(
+    flat: &[&Node],
+    component_count: usize,
+    default_ty: &str,
+    elem_ty: &str,
+) -> Vec<ValidationError> {
+    let mut values: Vec<(String, u32, String)> = Vec::new();
+    for child in flat {
+        match child {
+            Node::Model { line, .. } => {
+                values.push(("Model".to_string(), *line, "Object".to_string()));
+            }
+            Node::Xml { line, .. } => values.push(("XML".to_string(), *line, "XML".to_string())),
+            Node::Vector {
+                attributes, line, ..
+            } => {
+                let elem = attr_value(attributes, "type").unwrap_or_else(|| "Object".to_string());
+                values.push(("Vector".to_string(), *line, format!("Vector.<{elem}>")));
+            }
+            Node::Primitive { kind, line, .. } => values.push((
+                kind.as_str().to_string(),
+                *line,
+                primitive_type(*kind).to_string(),
+            )),
+            Node::Array { line, .. } => {
+                values.push(("Array".to_string(), *line, "Array".to_string()));
+            }
+            Node::Component { tag, .. } if is_object_literal(tag) => {
+                values.push(("Object".to_string(), tag.line, "Object".to_string()));
+            }
+            Node::Anonymous { tag, .. } => {
+                values.push((tag.local.clone(), tag.line, "Object".to_string()));
+            }
+            _ => {}
+        }
+    }
+    let singleton = component_count + values.len() == 1;
+    let mut errors = Vec::new();
+    for (local, line, ty) in values {
+        let assignable = |target: &str| {
+            !target.is_empty() && (target == "*" || target == "Object" || ty == target)
+        };
+        if assignable(default_ty) || assignable(elem_ty) {
+            continue;
+        }
+        errors.push(ValidationError {
+            line,
+            message: if singleton {
+                format!(
+                    "'{local}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's type '{default_ty}' or element type '{elem_ty}'."
+                )
+            } else {
+                format!(
+                    "'{local}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type '{elem_ty}'."
+                )
+            },
         });
     }
     errors

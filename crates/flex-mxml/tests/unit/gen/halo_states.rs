@@ -201,3 +201,43 @@ fn mxml2006_state_filters_report_unresolved_attributes() {
         "excludeFrom error missing:\n{text}"
     );
 }
+
+#[test]
+fn explicit_state_children_rejected_in_2009_documents() {
+    // `ComponentBuilder.analyze(StateNode)` (`ComponentBuilder.java:
+    // 162-175`): version >= 4 rejects any explicitly declared State
+    // content — legacy override elements included — and a bare
+    // `overrides` attribute. Only version < 4 processes children.
+    for body in [
+        "<mx:SetProperty target=\"p\" name=\"title\" value=\"hi\"/>",
+        "<mx:AddChild target=\"p\"/>",
+    ] {
+        let doc = parse(&format!(
+            "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+             xmlns:s=\"library://ns.adobe.com/flex/spark\" \
+             xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+             <s:states><s:State name=\"a\"/><s:State name=\"b\">{body}</s:State></s:states>\
+             <s:Panel id=\"p\"/></s:Application>"
+        ))
+        .unwrap();
+        let err = generate(&doc, &GenOptions::new("", "Explicit2009")).unwrap_err();
+        assert_eq!(
+            err,
+            flex_mxml::r#gen::GenError::InvalidOverrideDeclaration { line: 1 },
+            "{body}: {err}"
+        );
+    }
+    let doc = parse(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:states><s:State name=\"a\" overrides=\"[]\"/></s:states>\
+         </s:Application>",
+    )
+    .unwrap();
+    let err = generate(&doc, &GenOptions::new("", "OverridesAttr")).unwrap_err();
+    assert_eq!(
+        err,
+        flex_mxml::r#gen::GenError::InvalidOverrideDeclaration { line: 1 },
+        "{err}"
+    );
+}
