@@ -129,6 +129,11 @@ pub struct CompilerOptions {
     pub default_frame_rate: Option<i64>,
     /// `[max-recursion-depth, max-execution-time]`.
     pub default_script_limits: Option<Vec<i64>>,
+    /// Benchmark timings (`-benchmark`, top-level `Configuration` var).
+    pub benchmark: Option<bool>,
+    /// Benchmark detail level (`-benchmark-compiler-details`, int;
+    /// >0 coarse phase lines, >4 per-source lines).
+    pub benchmark_compiler_details: Option<i64>,
     /// Parallel worker count (port-only `-jobs`; slice 3a). Accepts
     /// an integer (`jobs = 4`), a numeric string, or `"auto"`
     /// (available parallelism); stored verbatim as the CLI scalar

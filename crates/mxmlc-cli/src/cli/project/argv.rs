@@ -31,6 +31,8 @@ const SCALAR_KEYS: &[&str] = &[
     "default-background-color",
     "default-frame-rate",
     "default-script-limits",
+    "benchmark",
+    "benchmark-compiler-details",
     "jobs",
     "flexlib",
 ];
@@ -247,6 +249,22 @@ fn scalar_tail_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
         opts.default_script_limits.as_deref(),
         explicit,
         "default-script-limits",
+    );
+    push_bool(
+        &mut argv,
+        "benchmark",
+        opts.benchmark,
+        explicit,
+        "benchmark",
+    );
+    push_scalar(
+        &mut argv,
+        "benchmark-compiler-details",
+        opts.benchmark_compiler_details
+            .map(|v| v.to_string())
+            .as_deref(),
+        explicit,
+        "benchmark-compiler-details",
     );
     push_scalar(&mut argv, "jobs", opts.jobs.as_deref(), explicit, "jobs");
     argv

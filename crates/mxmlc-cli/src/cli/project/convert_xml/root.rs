@@ -105,6 +105,45 @@ where
     apply_scalar(srcs, ctx, slot, dotted, value, append, dotted, dotted)
 }
 
+/// `benchmark` + `benchmark-compiler-details` slots (top-level
+/// `Configuration` vars, converted like the other root scalars).
+fn parse_benchmark(acc: &mut Acc, ctx: &Ctx<'_>, node: Node) -> Result<bool, ConvertError> {
+    match local(node) {
+        "benchmark" => {
+            bool_slot(
+                &mut acc.srcs,
+                ctx,
+                node,
+                "benchmark",
+                "benchmark",
+                &mut acc.compiler.benchmark,
+            )?;
+            Ok(true)
+        }
+        "benchmark-compiler-details" => {
+            let value = i64::try_from(int_value(ctx, node, "benchmark-compiler-details")?)
+                .map_err(|_| {
+                    ctx.error(
+                        "configuration variable 'benchmark-compiler-details' requires an integer in i64 range".to_string(),
+                        "benchmark-compiler-details",
+                    )
+                })?;
+            apply_scalar(
+                &mut acc.srcs,
+                ctx,
+                &mut acc.compiler.benchmark_compiler_details,
+                "benchmark-compiler-details",
+                value,
+                false,
+                "benchmark-compiler-details",
+                "benchmark-compiler-details",
+            )?;
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
+}
+
 fn parse_root_scalar(acc: &mut Acc, ctx: &Ctx<'_>, node: Node) -> Result<bool, ConvertError> {
     match local(node) {
         "target-player" => {
@@ -170,6 +209,9 @@ fn parse_root_scalar(acc: &mut Acc, ctx: &Ctx<'_>, node: Node) -> Result<bool, C
             "use-network",
             &mut acc.compiler.use_network,
         )?,
+        "benchmark" | "benchmark-compiler-details" => {
+            parse_benchmark(acc, ctx, node)?;
+        }
         "warnings" => bool_slot(
             &mut acc.srcs,
             ctx,
