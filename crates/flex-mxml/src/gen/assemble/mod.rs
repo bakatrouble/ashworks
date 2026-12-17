@@ -41,8 +41,10 @@ impl Codegen<'_> {
         self.prepare_bindings(&class_name);
         self.prepare_state_interfaces();
         // Unconditional `ClassDef` import seed; MXML 2006 seeds
-        // `flash.filters.*` instead of `mx.filters.*`.
-        for seed in implicit_imports(self.is_2006) {
+        // `flash.filters.*` instead of `mx.filters.*`. AIR compiles
+        // add the AIR-only seeds (`InterfaceCompiler.java:742,760`,
+        // same DocumentInfo seed feeding both generated classes).
+        for seed in implicit_imports(self.is_2006, self.opts.compiling_for_air) {
             self.import(seed);
         }
         if module {

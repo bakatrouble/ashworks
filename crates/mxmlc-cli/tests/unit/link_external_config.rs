@@ -25,11 +25,16 @@ fn commented_config_blocks_are_not_live_entries() {
         </compiler></flex-config>";
     let extra = mxmlc_cli::staging::config::parse_extra_config(&[air_like]);
     assert!(extra.themes.is_empty(), "themes: {:?}", extra.themes);
-    let entries =
-        mxmlc_cli::staging::swc_inputs::config_external_entries(&[air_like.to_string()], "/sdk", "11.1");
+    let entries = mxmlc_cli::staging::swc_inputs::config_external_entries(
+        &[air_like.to_string()],
+        "/sdk",
+        "11.1",
+    );
     assert!(entries.is_empty(), "externals: {entries:?}");
     // Live entries after a comment still scan.
-    let mixed = format!("{air_like}<flex-config><compiler><theme><filename>real.css</filename></theme></compiler></flex-config>");
+    let mixed = format!(
+        "{air_like}<flex-config><compiler><theme><filename>real.css</filename></theme></compiler></flex-config>"
+    );
     let extra = mxmlc_cli::staging::config::parse_extra_config(&[&mixed]);
     assert_eq!(extra.themes, vec!["real.css".to_string()]);
 }
@@ -54,7 +59,10 @@ fn runtime_homes_precedence_file_over_env() {
     assert_eq!(homes.playerglobal, "/env/player");
     let props = vec![
         ("env.AIR_HOME".to_string(), "/file/air".to_string()),
-        ("env.PLAYERGLOBAL_HOME".to_string(), "/file/player".to_string()),
+        (
+            "env.PLAYERGLOBAL_HOME".to_string(),
+            "/file/player".to_string(),
+        ),
     ];
     let homes = mxmlc_cli::staging::env::resolve_runtime_homes("/sdk/frameworks", &props, &env);
     assert_eq!(homes.air, "/file/air");
@@ -63,8 +71,11 @@ fn runtime_homes_precedence_file_over_env() {
     let air_config = "<flex-config><compiler><external-library-path>\n\
         <path-element>{airHome}/frameworks/libs/air/airglobal.swc</path-element>\n\
         </external-library-path></compiler></flex-config>";
-    let entries =
-        mxmlc_cli::staging::swc_inputs::config_external_entries(&[air_config.to_string()], "/sdk/frameworks", "27.0");
+    let entries = mxmlc_cli::staging::swc_inputs::config_external_entries(
+        &[air_config.to_string()],
+        "/sdk/frameworks",
+        "27.0",
+    );
     let air_home = mxmlc_cli::staging::env::runtime_homes("/sdk/frameworks").air;
     assert_eq!(
         entries,

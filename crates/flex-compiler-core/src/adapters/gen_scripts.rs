@@ -24,6 +24,11 @@ pub(crate) struct GeneratedScriptInput<'a> {
     /// 3398-3410`; `SourcePath.java:179-214`) exactly like an
     /// explicitly imported one does through the census seed.
     pub(crate) source_path: Option<&'a crate::SourcePath>,
+    /// `-keep-generated-actionscript`: generated sources are parsed
+    /// from text, so seed-import errors anchor at the root element
+    /// line; AST-generated compiles anchor them position-free
+    /// (`(-1)`, verified against the reference both ways).
+    pub(crate) keep_generated: bool,
 }
 
 /// One Script segment in generated code: generated lines
@@ -68,12 +73,14 @@ pub(crate) fn check_generated_scripts(
         return Ok(());
     };
     let segments = script_segments(input.text, &input.generated.code, &doc.root);
-    // No Script embeds and no bindings: nothing can surface (the
-    // generated-only read-only stores below all originate in
-    // binding reverses/initializers).
-    if segments.is_empty() && !input.generated.has_bindings {
-        return Ok(());
-    }
+    // No Script embeds and no bindings: the script diagnostics below
+    // cannot surface (the generated-only read-only stores all
+    // originate in binding reverses/initializers) — but generated
+    // import resolution still runs: the reference resolves the
+    // document's imports unconditionally (`InterfaceCompiler`
+    // `resolveImportStatements`), so a script-less AIR document
+    // against a stub airglobal still reports the missing AIR
+    // packages. Thin catalogs filter those out in the render loop.
     // Multiple constructor definitions (`SyntaxTreeEvaluator.java:
     // 118-137`): the generated constructor is seen first; a second
     // constructor-shaped function (only reachable from `<Script/>`
@@ -86,7 +93,27 @@ pub(crate) fn check_generated_scripts(
             body: report::join_blocks(&blocks),
         });
     }
-    render_script_diagnostics(&input, symbols, abc, strict, strip_trace, &segments, unit)
+    render_script_diagnostics(
+        &input,
+        symbols,
+        abc,
+        strict,
+        strip_trace,
+        &segments,
+        root_line(&doc),
+        unit,
+    )
+}
+
+/// Root element line for keep-generated seed-import anchors (`-1`
+/// when the document has no usable root span).
+fn root_line(doc: &flex_mxml::dom::Document) -> i32 {
+    match &doc.root {
+        flex_mxml::dom::Node::Application { tag, .. } if tag.line > 0 => {
+            i32::try_from(tag.line).unwrap_or(i32::MAX)
+        }
+        _ => -1,
+    }
 }
 
 /// `MultipleConstructorDefs` blocks for constructors after the
@@ -219,11 +246,58 @@ fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
     segments
 }
 
+/// Top-level package families (`flash`, `mx`, `spark`, …) the catalog
+/// proves resolvable: at least one definition under the family whose
+/// source is a real (on-disk) `.swc` file. This is the
+/// import-resolution provability gate: hermetic provisions mark stub
+/// definitions with the literal source `framework.swc` (not a file),
+/// and partial real catalogs (a lone custom library SWC, no
+/// playerglobal/framework globals) cannot prove a missing framework
+/// or player package absent either. Only a catalog seeded from the
+/// actual globals SWCs (production staging) proves absence.
+pub(crate) fn provable_families(symbols: &crate::SymbolTable) -> std::collections::HashSet<String> {
+    let mut families = std::collections::HashSet::new();
+    for (qname, source) in &symbols.definitions {
+        if source.to_ascii_lowercase().ends_with(".swc") && std::path::Path::new(source).is_file() {
+            let family = qname
+                .split(['.', ':'])
+                .next()
+                .unwrap_or_default()
+                .to_string();
+            if !family.is_empty() {
+                families.insert(family);
+            }
+        }
+    }
+    families
+}
+
+/// Top-level family of a package/definition path (`flash.data` →
+/// `flash`).
+pub(crate) fn path_family(path: &str) -> &str {
+    path.split('.').next().unwrap_or(path)
+}
+
+/// Whether a package sits under an external prefix
+/// (`asc-frontend` `EXTERNAL_PREFIXES`: `flash.`, `mx.`, `spark.`,
+/// `fl.`, `air.`, `__AS3__.` — the packages resolved from the loaded
+/// globals/framework SWCs rather than the source path). Only these
+/// are subject to the provability gate: a non-external import
+/// (`import a.B;`) resolves against the source path alone, so its
+/// absence is always provable.
+pub(crate) fn is_external_family(pkg: &str) -> bool {
+    matches!(
+        path_family(pkg),
+        "flash" | "mx" | "spark" | "fl" | "air" | "__AS3__"
+    )
+}
+
 /// Run the resolver over the generated program against the catalog.
 /// The second result is the thin-catalog flag: with no SWC-seeded
 /// definitions the catalog cannot answer framework/player name
 /// resolution, so name-resolution diagnostics stay silent (the ASC
-/// adapter takes the same thin path for generated factories).
+/// adapter takes the same thin path for generated factories). The
+/// third is [`provable_families`] for the import blocks.
 fn run_generated_resolver(
     source: &Source,
     program: &asc_frontend::ast::Program,
@@ -232,7 +306,11 @@ fn run_generated_resolver(
     strict: bool,
     strip_trace: bool,
     source_path: Option<&crate::SourcePath>,
-) -> (asc_frontend::semantics::Resolution, bool) {
+) -> (
+    asc_frontend::semantics::Resolution,
+    bool,
+    std::collections::HashSet<String>,
+) {
     // Under omit-trace the reference drops bare `trace(...)`
     // statements before analysis (`NodeFactory.callExpression`
     // with `omitTrace`), so Script trace arguments stay silent.
@@ -269,14 +347,16 @@ fn run_generated_resolver(
     let catalog = crate::resolve::SymbolCatalog::with_source_path(catalog_symbols, source_path);
     let tables = crate::resolve::AbcMemberTables::new(catalog_symbols, abc);
     let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
-    (resolution, thin)
+    (resolution, thin, provable_families(symbols))
 }
 
 /// Filter resolver diagnostics to the Script segments, remap them to
 /// MXML lines, and apply the log-adapter last-message-per-line dedup.
 #[allow(
     clippy::too_many_lines,
-    reason = "diagnostic filtering/remapping pipeline"
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    reason = "diagnostic filtering/remapping pipeline over resolver-ordered diagnostics"
 )]
 fn render_script_diagnostics(
     input: &GeneratedScriptInput<'_>,
@@ -285,9 +365,10 @@ fn render_script_diagnostics(
     strict: bool,
     strip_trace: bool,
     segments: &[ScriptSegment],
+    root_anchor: i32,
     unit: &mut crate::CompilationUnit,
 ) -> Result<(), CompileError> {
-    let (resolution, thin) = run_generated_resolver(
+    let (resolution, thin, provable) = run_generated_resolver(
         input.source,
         input.program,
         symbols,
@@ -299,6 +380,8 @@ fn render_script_diagnostics(
     let path = embed::display_path(input.source);
     let lines: Vec<&str> = input.text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
+    let mut import_blocks: Vec<String> = Vec::new();
+    let mut seen_import_pkgs: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut warning_blocks: Vec<String> = Vec::new();
     let mut last_by_line: std::collections::HashMap<u32, String> = std::collections::HashMap::new();
     for diag in &resolution.diagnostics {
@@ -321,19 +404,52 @@ fn render_script_diagnostics(
         {
             continue;
         }
-        if matches!(
-            diag.code,
-            asc_frontend::diag::AscCode::DuplicateClassDefinition
-                | asc_frontend::diag::AscCode::DuplicateInterfaceDefinition
-                // Driver resolves imports separately (hermetic catalogs).
-                | asc_frontend::diag::AscCode::UnresolvedImport
-        ) {
-            continue;
-        }
         let gen_line = usize::try_from(diag.span.line).unwrap_or(usize::MAX);
         let segment = segments
             .iter()
             .find(|s| gen_line >= s.gen_start && gen_line < s.gen_start + s.lines);
+        // Generated-import resolution (`resolveImportStatements` against
+        // the real SWC tables): with a full catalog, seed imports that
+        // resolve nowhere (e.g. AIR packages absent from a stub
+        // airglobal) are the reference's position-free
+        // `{file}(-1): Error: Definition {pkg} could not be found.`
+        // blocks. Script-segment imports keep the driver-resolved
+        // path below; thin catalogs cannot prove absence.
+        if diag.code == asc_frontend::diag::AscCode::UnresolvedImport {
+            if thin || segment.is_some() {
+                continue;
+            }
+            let Some(pkg) = unresolved_import_package(&diag.message) else {
+                continue;
+            };
+            // Only external-prefix packages participate: source-path
+            // imports keep their driver-resolved path (a generated
+            // component import can be staged after generation).
+            if !is_external_family(&pkg) || !provable.contains(path_family(&pkg)) {
+                continue;
+            }
+            if seen_import_pkgs.insert(pkg.clone()) {
+                let anchor = if input.keep_generated {
+                    root_anchor
+                } else {
+                    -1
+                };
+                import_blocks.push(report::error_line(
+                    &path,
+                    anchor,
+                    &format!("Definition {pkg} could not be found."),
+                    &lines,
+                ));
+            }
+            continue;
+        }
+        if matches!(
+            diag.code,
+            asc_frontend::diag::AscCode::DuplicateClassDefinition
+                | asc_frontend::diag::AscCode::DuplicateInterfaceDefinition
+        ) {
+            continue;
+        }
         let mxml_line = if let Some(segment) = segment {
             segment.mxml_start + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX)
         } else if matches!(
@@ -386,6 +502,19 @@ fn render_script_diagnostics(
             ));
         }
     }
+    // Workflow gating: generated-import resolution failures are
+    // parse1-shaped — the reference skips the unit's later analysis
+    // passes, so only the import blocks surface (an AIR compile
+    // against a stub airglobal reports the missing packages, not
+    // cascaded possibly-undefined uses through the broken imports).
+    if !import_blocks.is_empty() {
+        let errors = import_blocks.len();
+        return Err(CompileError::ReportedDiagnostics {
+            source: input.source.name.clone(),
+            body: report::join_blocks(&import_blocks),
+            errors,
+        });
+    }
     if blocks.is_empty() {
         // The Lint pass runs only with a clean ConstantEvaluator pass
         // (`As3Compiler.java:792-811`): warnings surface only if no error fired.
@@ -397,4 +526,18 @@ fn render_script_diagnostics(
         body: report::join_blocks(&blocks),
         errors: blocks.len(),
     })
+}
+
+/// Package/definition name out of an `unresolved import \`…\`` resolver
+/// message (wildcard `.*` stripped, matching the reference's
+/// `Definition {pkg} could not be found.` naming).
+pub(crate) fn unresolved_import_package(message: &str) -> Option<String> {
+    let start = message.find('`')? + 1;
+    let end = message[start..].find('`')? + start;
+    Some(
+        message[start..end]
+            .strip_suffix(".*")
+            .unwrap_or(&message[start..end])
+            .to_string(),
+    )
 }

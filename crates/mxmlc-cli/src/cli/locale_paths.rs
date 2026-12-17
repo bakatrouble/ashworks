@@ -98,7 +98,7 @@ pub(crate) fn report_config_path_error(
 /// defaults declare nothing).
 #[must_use]
 pub(crate) fn config_path_error(
-    config: &flex_config::FlexConfig,
+    _config: &flex_config::FlexConfig,
     config_texts: &[String],
     loaded: &[String],
     flexlib: &str,
@@ -108,11 +108,10 @@ pub(crate) fn config_path_error(
     for (index, text) in config_texts.iter().enumerate() {
         let stripped = crate::staging::config::strip_xml_comments(text);
         for (section, value, line, excerpt) in section_entries(&stripped) {
-            let expanded =
-                crate::staging::config_entries::expand_runtime_player_tokens(
-                    &value, player, &homes,
-                )
-                .replace("${flexlib}", flexlib);
+            let expanded = crate::staging::config_entries::expand_runtime_player_tokens(
+                &value, player, &homes,
+            )
+            .replace("${flexlib}", flexlib);
             // Port scope (see doc): externals always commit-check;
             // library entries only when a non-locale token survived
             // expansion (unresolved `{airHome}` with no
@@ -123,8 +122,7 @@ pub(crate) fn config_path_error(
                 continue;
             }
             for candidate in [expanded] {
-                if Path::new(&candidate).exists() || Path::new(flexlib).join(&candidate).exists()
-                {
+                if Path::new(&candidate).exists() || Path::new(flexlib).join(&candidate).exists() {
                     continue;
                 }
                 return Some(format!(
@@ -180,9 +178,8 @@ fn section_entries(text: &str) -> Vec<(&'static str, String, u32, String)> {
 
 /// `(1-based line, line text)` of the byte offset (section close tag).
 fn close_anchor(text: &str, at: usize) -> (u32, String) {
-    let line = u32::try_from(text[..at].bytes().filter(|&b| b == b'\n').count())
-        .unwrap_or(u32::MAX)
-        + 1;
+    let line =
+        u32::try_from(text[..at].bytes().filter(|&b| b == b'\n').count()).unwrap_or(u32::MAX) + 1;
     let excerpt = text
         .lines()
         .nth(line.saturating_sub(1) as usize)

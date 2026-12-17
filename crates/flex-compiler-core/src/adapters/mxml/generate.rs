@@ -50,6 +50,7 @@ impl MxmlAdapter {
             ));
         }
         opts.renderer_source = renderer_units::renderer_source(self.source_path.clone());
+        opts = opts.with_compiling_for_air(self.compiling_for_air);
         if self
             .main_source
             .as_deref()
@@ -118,6 +119,10 @@ impl MxmlAdapter {
                 generated: &generated,
                 program: &program,
                 source_path: self.source_path.as_ref(),
+                keep_generated: self
+                    .keep_generated
+                    .as_ref()
+                    .is_some_and(|config| config.keep_generated),
             },
             symbols,
             &self.abc,

@@ -6,6 +6,35 @@ use flex_compiler_core::{
     PreLinkConfig, SourcePath,
 };
 
+/// `true` when any external-library-path entry (CLI or layered config)
+/// names `airglobal.swc` — Java's `cfgExternalLibraryPath` rule
+/// (`CompilerConfiguration.java:804-814`, checked on the raw pathlist;
+/// the expanded forms keep the same suffix): the entry equals
+/// `airglobal.swc` or ends with `/airglobal.swc` or `\airglobal.swc`.
+fn compiling_for_air(request: &super::compile::CompileRequest<'_>) -> bool {
+    fn is_air_external(path: &str) -> bool {
+        path == "airglobal.swc"
+            || path.ends_with("/airglobal.swc")
+            || path.ends_with("\\airglobal.swc")
+    }
+    let player = crate::staging::swc_side::player_version(request.args, request.config);
+    let cli_hit = request
+        .args
+        .paths
+        .compiler_external_library_path
+        .iter()
+        .flat_map(|value| value.split(','))
+        .any(|piece| is_air_external(piece.trim()));
+    cli_hit
+        || crate::staging::config_entries::config_external_entries(
+            request.config_texts,
+            &request.tokens.flexlib,
+            player,
+        )
+        .iter()
+        .any(|entry| is_air_external(entry))
+}
+
 pub(crate) fn configured_adapters(
     request: &super::compile::CompileRequest<'_>,
     strict: bool,
@@ -40,6 +69,7 @@ pub(crate) fn configured_adapters(
         .with_keep_embed_metadata(keep_embed)
         .with_show_binding_warnings(request.config.compiler.show_binding_warnings.value)
         .with_warnings(request.config.compiler.warnings.value)
+        .with_compiling_for_air(compiling_for_air(request))
         .with_main_source(request.target.to_string());
     let css = CssAdapter::new()
         .with_keep_generated(keep_config.clone())

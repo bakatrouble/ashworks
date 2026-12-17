@@ -53,6 +53,10 @@ pub struct MxmlAdapter {
     /// `-define=NS::name,value` pairs: generated-code and script-body
     /// parses run under the same config vars as plain `.as` units.
     defines: Vec<(String, String)>,
+    /// Compiling against `airglobal.swc`
+    /// (`CompilerConfiguration.getCompilingForAIR`): MXML generation
+    /// seeds the AIR-only implicit imports.
+    compiling_for_air: bool,
 }
 
 pub(super) mod component_tags;

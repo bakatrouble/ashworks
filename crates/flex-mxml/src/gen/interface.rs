@@ -284,7 +284,7 @@ impl<'a> InterfaceGen<'a> {
                 base_class_name: tag.local.clone(),
             })?;
         // Seed imports first (same version rule as the implementation).
-        for seed in implicit_imports(is_mxml_2006(&tag.namespace)) {
+        for seed in implicit_imports(is_mxml_2006(&tag.namespace), self.opts.compiling_for_air) {
             self.imports.push(seed.to_string());
         }
         // Superclass recorded verbatim even when dotless (Java

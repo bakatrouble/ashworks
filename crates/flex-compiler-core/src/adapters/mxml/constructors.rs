@@ -18,6 +18,7 @@ impl Default for MxmlAdapter {
             warnings: true,
             parse_memo: super::super::ParseMemo::new(),
             defines: Vec::new(),
+            compiling_for_air: false,
         }
     }
 }
@@ -44,6 +45,7 @@ impl MxmlAdapter {
             warnings: true,
             parse_memo: super::super::ParseMemo::new(),
             defines: Vec::new(),
+            compiling_for_air: false,
         }
     }
     /// Set the compile target name for `getIsMain()` gating.
@@ -92,6 +94,14 @@ impl MxmlAdapter {
     #[must_use]
     pub fn with_warnings(mut self, warnings: bool) -> Self {
         self.warnings = warnings;
+        self
+    }
+    /// Set compiling-for-AIR (`airglobal.swc` on the external path):
+    /// MXML generation seeds the AIR-only implicit imports
+    /// (`InterfaceCompiler.java:742,760`).
+    #[must_use]
+    pub fn with_compiling_for_air(mut self, air: bool) -> Self {
+        self.compiling_for_air = air;
         self
     }
     /// Adapter that also writes kept generated sources (main +

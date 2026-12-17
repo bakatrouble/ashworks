@@ -196,6 +196,38 @@ const FIXTURES: &[(&str, &str, &str)] = &[
 ];
 
 #[test]
+fn air_compiles_seed_air_only_imports() {
+    // `InterfaceCompiler.java:742,760`: compiling against airglobal
+    // adds the five AIR-only implicit imports to both generated
+    // classes; Flash compiles keep the base seed list untouched.
+    const SRC: &str = r#"<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark"><s:Label text="x"/></s:Application>"#;
+    let air_seeds = [
+        "import flash.data.*;",
+        "import flash.desktop.*;",
+        "import flash.filesystem.*;",
+        "import flash.html.*;",
+        "import flash.html.script.*;",
+    ];
+    let base = test_opts("", "AppShell");
+    let flash_code = parse_and_generate(SRC, &base)
+        .expect("flash generates")
+        .code;
+    for seed in air_seeds {
+        assert!(!flash_code.contains(seed), "flash code has {seed}");
+    }
+    let air = test_opts("", "AppShell").with_compiling_for_air(true);
+    let air_code = parse_and_generate(SRC, &air).expect("air generates").code;
+    for seed in air_seeds {
+        assert!(air_code.contains(seed), "air code missing {seed}");
+    }
+    let doc = flex_mxml::parser::parse(SRC).expect("parses");
+    let iface = flex_mxml::generate_interface(&doc, &air).expect("air interface generates");
+    for seed in air_seeds {
+        assert!(iface.contains(seed), "air interface missing {seed}");
+    }
+}
+
+#[test]
 fn fixture_goldens() {
     for (name, package, class) in FIXTURES {
         let source = fs::read_to_string(fixture_path(name)).unwrap();

@@ -299,6 +299,10 @@ pub struct GenOptions {
     /// The document is the compile target (`MxmlDocument.getIsMain()`),
     /// which gates `_StylesInit` for Flex applications.
     pub main_document: bool,
+    /// Compiling against `airglobal.swc`
+    /// (`CompilerConfiguration.getCompilingForAIR`): seeds the AIR-only
+    /// implicit imports (`InterfaceCompiler.java:742,760`).
+    pub compiling_for_air: bool,
 }
 
 impl GenOptions {
@@ -315,6 +319,7 @@ impl GenOptions {
             renderer: false,
             inline_outer: None,
             main_document: true,
+            compiling_for_air: false,
         }
     }
 
@@ -344,6 +349,14 @@ impl GenOptions {
     #[must_use]
     pub fn with_source(mut self, source_path: &str) -> Self {
         self.source_path = source_path.to_string();
+        self
+    }
+
+    /// Mark the compile as targeting AIR (airglobal on the external
+    /// path): seeds the AIR-only implicit imports.
+    #[must_use]
+    pub fn with_compiling_for_air(mut self, air: bool) -> Self {
+        self.compiling_for_air = air;
         self
     }
 }

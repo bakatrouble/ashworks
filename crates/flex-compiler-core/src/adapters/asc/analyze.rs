@@ -28,6 +28,10 @@ impl AscAdapter {
     /// files on disk. Writes only `unit`. `augmented_symbols`
     /// clones the snapshot before stub-seeding its clone, so the
     /// shared table is never mutated here.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one sequential analyze pass over a unit (parse, resolve, extend, record)"
+    )]
     pub(super) fn analyze_with(
         &self,
         source: &Source,
@@ -132,13 +136,7 @@ impl AscAdapter {
         // unchanged path and dependency collection above is
         // unaffected.
         let augmented = augmented_symbols(symbols);
-        // Thin catalog (no SWC seeds, `gen_scripts` definition): the
-        // framework views are stub/source provisions that cannot
-        // prove absence for `OverrideNotFound`.
-        let stubbed = !symbols
-            .definitions
-            .values()
-            .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
+        let (stubbed, provable) = catalog_proofs(symbols);
         let resolution = match &augmented {
             Some(augmented) => {
                 let catalog = crate::resolve::SymbolCatalog::with_source_path(
@@ -150,7 +148,14 @@ impl AscAdapter {
             }
             None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),
         };
-        let errors = resolution_errors(&resolution, &segments, &expanded, stubbed, source);
+        let errors = resolution_errors(
+            &resolution,
+            &segments,
+            &expanded,
+            stubbed,
+            &provable,
+            source,
+        );
         if !errors.is_empty() {
             return Err(fail(source, stage, errors.join("; ")));
         }
@@ -167,6 +172,21 @@ impl AscAdapter {
     }
 }
 
+/// Catalog completeness proofs for one analyze pass: `(stubbed,
+/// provable)` — stubbed = no `.swc`-sourced definitions at all (the
+/// framework views are stub/source provisions that cannot prove
+/// absence for `OverrideNotFound`); provable = per-family real-SWC
+/// presence for `UnresolvedImport` (hermetic provisions fake the
+/// `.swc` source marker; partial catalogs lack the globals).
+fn catalog_proofs(symbols: &crate::SymbolTable) -> (bool, std::collections::HashSet<String>) {
+    let stubbed = !symbols
+        .definitions
+        .values()
+        .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
+    let provable = super::super::gen_scripts::provable_families(symbols);
+    (stubbed, provable)
+}
+
 /// Rendered resolution errors for one analyze pass. Stub-seeded
 /// (thin) catalogs cannot prove absence, and generated units carry
 /// the generator's own override markers against framework surfaces
@@ -174,18 +194,35 @@ impl AscAdapter {
 /// aliases): both stay silent for `OverrideNotFound` (1020), like
 /// the other catalog-completeness-dependent diagnostics. User-code
 /// units with a complete catalog still report it.
+/// `UnresolvedImport` stays silent unless the import's top-level
+/// family has real SWC-sourced definitions (`provable`): stub
+/// provisions seed only the framework views the hermetic corpus
+/// exercises, so an absent external package proves nothing there
+/// (real globals seeds do report it, e.g. an `airglobal.swc` lacking
+/// the AIR packages a wildcard import names).
 fn resolution_errors(
     resolution: &asc_frontend::semantics::Resolution,
     segments: &[super::IncludeSegment],
     expanded: &str,
     stubbed: bool,
+    provable: &std::collections::HashSet<String>,
     source: &Source,
 ) -> Vec<String> {
     resolution
         .errors()
         .filter(|diag| {
-            (!stubbed && !source.is_generated())
-                || diag.code != asc_frontend::diag::AscCode::OverrideNotFound
+            let stub_suppressed =
+                stubbed && diag.code == asc_frontend::diag::AscCode::OverrideNotFound;
+            let import_suppressed = diag.code == asc_frontend::diag::AscCode::UnresolvedImport
+                && super::super::gen_scripts::unresolved_import_package(&diag.message).is_some_and(
+                    |pkg| {
+                        super::super::gen_scripts::is_external_family(&pkg)
+                            && !provable.contains(super::super::gen_scripts::path_family(&pkg))
+                    },
+                );
+            let generated_suppressed =
+                source.is_generated() && diag.code == asc_frontend::diag::AscCode::OverrideNotFound;
+            !stub_suppressed && !import_suppressed && !generated_suppressed
         })
         .map(|diag| {
             let diag = remap_include_origin(diag, segments, expanded);

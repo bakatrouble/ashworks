@@ -243,8 +243,10 @@ fn import_path(head: &str) -> Option<String> {
 /// QName fold); wildcard and
 /// undotted paths pass through.
 fn definition_name(path: &str) -> String {
-    if path.ends_with(".*") {
-        return path.to_string();
+    if let Some(package) = path.strip_suffix(".*") {
+        // Wildcard import errors name the package, not the `.*`
+        // (`Definition flash.bogus could not be found.`).
+        return package.to_string();
     }
     match path.rsplit_once('.') {
         Some((pkg, name)) => format!("{pkg}:{name}"),

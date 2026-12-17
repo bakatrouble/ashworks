@@ -13,10 +13,19 @@ impl Resolver {
         import: &ImportUse,
         catalog: Option<&dyn DefinitionCatalog>,
     ) {
-        if is_external(&import.path) {
-            return;
-        }
-        if !self.import_ok(&import.path, import.wildcard, catalog) {
+        // Closed world (`resolveImportStatements` against the loaded
+        // SWC/source tables, `As3Compiler.java:611-616`): with a
+        // catalog present, external-prefix imports must still resolve
+        // — `import flash.bogus.*;` errors `Definition flash.bogus
+        // could not be found.` in the reference. Without a catalog the
+        // resolver cannot prove absence, so external prefixes stay
+        // lenient (per-unit isolation).
+        let ok = if catalog.is_some() {
+            self.import_resolvable(&import.path, import.wildcard, catalog, false)
+        } else {
+            self.import_ok(&import.path, import.wildcard, catalog)
+        };
+        if !ok {
             // Dotted imports carry the separator position for the
             // reference `(line): col:` block; undotted ones keep the
             // position-free shape.
@@ -40,18 +49,34 @@ impl Resolver {
         }
     }
 
-    /// Shared import-resolvability test: external prefixes always resolve;
-    /// explicit paths need a known package item (local tables or the shared
-    /// catalog); wildcards need a known package (local tables or the
-    /// catalog's package index); top-level `import Foo;` is accepted as
-    /// dynamic.
+    /// Shared import-resolvability test for use resolution: external
+    /// prefixes always resolve (a broken explicit import still binds
+    /// its name, so uses do not cascade — the reference logs the
+    /// import error once); explicit paths need a known package item
+    /// (local tables or the shared catalog); wildcards need a known
+    /// package (local tables or the catalog's package index);
+    /// top-level `import Foo;` is accepted as dynamic.
     pub(crate) fn import_ok(
         &self,
         path: &str,
         wildcard: bool,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
-        if is_external(path) {
+        self.import_resolvable(path, wildcard, catalog, true)
+    }
+
+    /// [`Self::import_ok`] core; `external_shortcut` keeps the
+    /// external-prefix leniency for use resolution, while the
+    /// closed-world import check passes `false` when a catalog is
+    /// present so packages/definitions must actually exist.
+    fn import_resolvable(
+        &self,
+        path: &str,
+        wildcard: bool,
+        catalog: Option<&dyn DefinitionCatalog>,
+        external_shortcut: bool,
+    ) -> bool {
+        if external_shortcut && is_external(path) {
             return true;
         }
         if wildcard {
