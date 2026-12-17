@@ -54,6 +54,15 @@ impl GraphPrecontinueDetector {
             return;
         }
 
+        // Java takes a Set<GraphPart>: duplicate equal parts in
+        // the input collapse (first occurrence wins).
+        let mut unique_parts: Vec<GraphPartRef> = Vec::new();
+        for part in all_parts {
+            if !unique_parts.iter().any(|known| part_eq(known, part)) {
+                unique_parts.push(part.clone());
+            }
+        }
+        let all_parts: &[GraphPartRef] = &unique_parts;
         let mut part_to_node: HashMap<PartKey, NodeRef> = HashMap::new();
         for part in all_parts {
             let node = Node::new();

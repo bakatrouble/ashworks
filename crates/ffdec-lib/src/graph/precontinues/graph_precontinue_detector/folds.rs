@@ -218,8 +218,6 @@ impl GraphPrecontinueDetector {
             return node.clone();
         }
 
-        // Three Java shapes, ported in order. Helper closures
-        // snapshot the needed edges under short borrows.
         let shape = Self::if_shape(node);
         if let Some((on_true, on_false, after)) = shape {
             let if_ref = if_node();
