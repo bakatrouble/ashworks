@@ -342,7 +342,7 @@ pub(crate) fn collect_scripts(node: &Node, out: &mut Vec<(String, u32, bool)>, i
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
+        | Node::Declarations { children, .. }
         | Node::State { children, .. }
         | Node::Array { children, .. }
         | Node::HttpService { children, .. }

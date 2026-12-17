@@ -68,7 +68,10 @@ pub(super) fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Nod
         }
     }
     cursor.expect_close(&qual, expected_lang)?;
-    Ok(Node::Declarations { children })
+    Ok(Node::Declarations {
+        children,
+        line: open.tag.line,
+    })
 }
 
 /// `parseState`: design-layer / faceless / UI children (spike subset).

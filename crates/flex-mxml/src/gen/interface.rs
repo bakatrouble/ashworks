@@ -148,7 +148,7 @@ impl<'a> InterfaceGen<'a> {
                 self.has_script = true;
                 Ok(())
             }
-            Node::Declarations { children }
+            Node::Declarations { children, .. }
             | Node::State { children, .. }
             | Node::Array { children, .. }
             | Node::Request { children, .. }
@@ -239,6 +239,7 @@ impl<'a> InterfaceGen<'a> {
             Node::DesignLayer {
                 attributes,
                 children,
+                ..
             } => {
                 if let Some(id) = attr_value(attributes, "id") {
                     self.import("mx.core.DesignLayer");

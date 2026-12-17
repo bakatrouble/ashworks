@@ -348,7 +348,7 @@ fn children(node: &Node) -> &[Node] {
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
+        | Node::Declarations { children, .. }
         | Node::Array { children, .. }
         | Node::HttpService { children, .. }
         | Node::RemoteObject { children, .. }

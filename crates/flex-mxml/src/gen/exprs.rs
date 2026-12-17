@@ -304,7 +304,7 @@ pub(crate) fn declared_states(children: &[Node]) -> Vec<StateDecl> {
             }
             Node::Component { children, .. }
             | Node::Anonymous { children, .. }
-            | Node::Declarations { children }
+            | Node::Declarations { children, .. }
             | Node::State { children, .. }
             | Node::Array { children, .. }
             | Node::Request { children, .. }

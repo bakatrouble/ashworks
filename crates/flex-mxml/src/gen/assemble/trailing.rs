@@ -333,8 +333,11 @@ impl Codegen<'_> {
             e.push_blank();
         }
         e.push_line("        // layer initializers");
-        for line in &self.layers.init_lines {
-            e.push_line(&format!("        {line}"));
+        for (line, mxml_line) in &self.layers.init_lines {
+            // Layer initializer calls flush the DesignLayer
+            // element's line (bin-SDK ABC probe, ctor first flush).
+            let mxml_line = usize::try_from(*mxml_line).unwrap_or(0);
+            e.embed_text(&format!("        {line}"), mxml_line);
         }
         e.push_blank();
         e.push_line("       ");

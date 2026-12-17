@@ -111,9 +111,13 @@ pub enum Node {
     Metadata {
         attributes: Vec<Attribute>,
         text: String,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Declarations {
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     State {
         attributes: Vec<Attribute>,
@@ -217,6 +221,9 @@ pub enum Node {
     DesignLayer {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<` (the layer
+        /// factory's element line).
+        line: u32,
     },
     Reparent {
         attributes: Vec<Attribute>,

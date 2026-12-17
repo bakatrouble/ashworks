@@ -232,7 +232,7 @@ fn children_mut(node: &mut Node) -> Option<&mut Vec<Node>> {
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
+        | Node::Declarations { children, .. }
         | Node::State { children, .. }
         | Node::Array { children, .. }
         | Node::HttpService { children, .. }

@@ -87,6 +87,27 @@ pub(crate) struct SupportDef {
     pub(crate) body_lines: Vec<u32>,
 }
 
+impl SupportDef {
+    /// Expand named-property spans `(start, end, line)` over a
+    /// factory body into per-line overrides: lines inside a span
+    /// (a named property element's assignment block) flush the
+    /// property element's line, the rest the owning element's
+    /// (bin-SDK ABC probe, `_List1_i` itemRenderer assignment).
+    pub(crate) fn lines_for(
+        owner_line: u32,
+        body_len: usize,
+        spans: &[(usize, usize, u32)],
+    ) -> Vec<u32> {
+        let mut lines = vec![owner_line; body_len];
+        for &(start, end, line) in spans {
+            for slot in lines.iter_mut().take(end.min(body_len)).skip(start) {
+                *slot = line;
+            }
+        }
+        lines
+    }
+}
+
 /// Ordered support stream: definitions and event methods interleave
 /// in `MovieClip.getSubDefinitionsIterator` order (own, properties,
 /// events, visual children), so the stream decides emission order.

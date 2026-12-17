@@ -254,7 +254,7 @@ impl Codegen<'_> {
                 }
             }
             Node::Anonymous { children, .. }
-            | Node::Declarations { children }
+            | Node::Declarations { children, .. }
             | Node::State { children, .. }
             | Node::Array { children, .. }
             | Node::Request { children, .. }
@@ -318,7 +318,7 @@ impl Codegen<'_> {
                 Node::Application { children, .. }
                 | Node::Component { children, .. }
                 | Node::Anonymous { children, .. }
-                | Node::Declarations { children }
+                | Node::Declarations { children, .. }
                 | Node::State { children, .. }
                 | Node::Array { children, .. }
                 | Node::Request { children, .. }

@@ -277,7 +277,7 @@ fn walk(node: &Node, check: Option<&PackageClassCheck>, info: &mut ComponentInfo
         _ => {
             let children: &[Node] = match node {
                 Node::Application { children, .. }
-                | Node::Declarations { children }
+                | Node::Declarations { children, .. }
                 | Node::DesignLayer { children, .. } => children,
                 _ => &[],
             };

@@ -42,11 +42,19 @@ pub(crate) struct LayerInfo {
     /// (`ComponentBuilder.hasStateSpecificAttributes`, ibid.:258-269).
     stateful: bool,
     attributes: Vec<Attribute>,
+    /// 1-based MXML line of the `<fx:DesignLayer>` element's `<`
+    /// (its factory's element line).
+    line: u32,
 }
 
 impl LayerInfo {
     fn from_node(node: &Node, attributes: &[Attribute]) -> Self {
+        let line = match node {
+            Node::DesignLayer { line, .. } => *line,
+            _ => 0,
+        };
         LayerInfo {
+            line,
             key: std::ptr::from_ref(node).addr(),
             id: attr_value(attributes, "id"),
             alpha: attr_value(attributes, "alpha"),
@@ -96,6 +104,7 @@ fn flatten_into<'a>(children: &'a [Node], chain: &[LayerInfo], out: &mut Vec<Fla
             Node::DesignLayer {
                 attributes,
                 children,
+                ..
             } => {
                 let mut next = chain.to_vec();
                 next.push(LayerInfo::from_node(child, attributes));
@@ -132,7 +141,7 @@ struct LayerModel {
 pub(crate) struct LayerState {
     models: BTreeMap<usize, LayerModel>,
     pub(crate) defs: Vec<SupportEntry>,
-    pub(crate) init_lines: Vec<String>,
+    pub(crate) init_lines: Vec<(String, u32)>,
 }
 
 impl Codegen<'_> {
@@ -180,33 +189,41 @@ impl Codegen<'_> {
             .clone()
             .unwrap_or_else(|| format!("_{class_name}_DesignLayer{n}"));
         self.import("mx.core.DesignLayer");
-        // The DOM carries no line for DesignLayer nodes; declaration
-        // diagnostics for layers report line 0 like other synthesized
-        // members.
-        self.declare(&member, "mx.core.DesignLayer", layer.id.is_none(), false, 0)?;
+        // Layer factory and ctor call lines carry the DesignLayer
+        // element's line (DOM line, like every other factory).
+        self.declare(
+            &member,
+            "mx.core.DesignLayer",
+            layer.id.is_none(),
+            false,
+            layer.line,
+        )?;
         self.record_factory(&member, &fname);
-        let (body, methods) = self.fn_body(
+        let (body, named_spans, methods) = self.fn_body(
             "mx.core.DesignLayer",
             "DesignLayer",
             n,
-            0,
+            layer.line,
             "",
             &layer.attributes,
             &[],
             Some(&member),
             prefix,
         )?;
+        let body_lines = SupportDef::lines_for(layer.line, body.len(), &named_spans);
         self.layers.defs.push(SupportEntry::Def(SupportDef {
             name: fname.clone(),
             ret: "mx.core.DesignLayer".to_string(),
             body,
-            line: 0,
-            body_lines: Vec::new(),
+            line: layer.line,
+            body_lines,
         }));
         for method in methods {
             self.layers.defs.push(SupportEntry::Method(method));
         }
-        self.layers.init_lines.push(format!("{fname}();"));
+        self.layers
+            .init_lines
+            .push((format!("{fname}();"), layer.line));
         self.layers.models.insert(
             layer.key,
             LayerModel {
@@ -237,6 +254,7 @@ fn collect_orphans(node: &Node, chain: &[LayerInfo], out: &mut Vec<Vec<LayerInfo
         Node::DesignLayer {
             attributes,
             children,
+            ..
         } => {
             let info = LayerInfo::from_node(node, attributes);
             let mut next = chain.to_vec();
@@ -251,7 +269,7 @@ fn collect_orphans(node: &Node, chain: &[LayerInfo], out: &mut Vec<Vec<LayerInfo
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
+        | Node::Declarations { children, .. }
         | Node::State { children, .. }
         | Node::Array { children, .. }
         | Node::Request { children, .. }

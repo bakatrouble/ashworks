@@ -143,7 +143,7 @@ impl Codegen<'_> {
                         name: handler.clone(),
                         event_ty: ty,
                         body: attr.value.trim().to_string(),
-                        line: 0,
+                        line,
                     });
                 }
                 for st in &expanded {

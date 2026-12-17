@@ -5,7 +5,7 @@ use crate::dom::Attribute;
 use super::super::Codegen;
 use super::super::manifest::EVENT_ATTRS;
 use super::super::model::ComponentInfo;
-use super::super::names::is_style_attr;
+use super::super::names::{event_type, is_style_attr};
 use super::super::values::style_value_expr;
 
 impl Codegen<'_> {
@@ -76,5 +76,40 @@ impl Codegen<'_> {
         }
         lines.push(format!("{indent}}}"));
         lines
+    }
+}
+
+impl Codegen<'_> {
+    /// Event-handler methods into the support stream (after property
+    /// and children definitions, like `getSubDefinitionsIterator`).
+    pub(super) fn build_event_methods(
+        &mut self,
+        attributes: &[Attribute],
+        id: Option<&str>,
+        info: Option<&ComponentInfo>,
+        line: u32,
+    ) {
+        let id = id.unwrap_or_default();
+        for attr in attributes {
+            if !EVENT_ATTRS.contains(&attr.name.as_str()) {
+                continue;
+            }
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                continue;
+            }
+            let method = format!("__{id}_{}", attr.name);
+            let ty = event_type(&attr.name, info);
+            self.import(&super::super::names::event_import(&attr.name, info));
+            self.support.push(super::super::SupportEntry::Method(
+                super::super::EventMethod {
+                    name: method,
+                    event_ty: ty.clone(),
+                    body: attr.value.trim().to_string(),
+                    line,
+                },
+            ));
+        }
     }
 }

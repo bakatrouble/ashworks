@@ -217,8 +217,10 @@ impl Codegen<'_> {
             Node::InlineComponent {
                 attributes,
                 children,
-                ..
-            } => super::super::renderers::declaration_inline_unit(self, attributes, children),
+                line,
+            } => {
+                super::super::renderers::declaration_inline_unit(self, attributes, children, *line)
+            }
             _ => Ok(()),
         }
     }

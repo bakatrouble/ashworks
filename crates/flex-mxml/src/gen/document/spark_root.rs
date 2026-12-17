@@ -23,7 +23,7 @@ impl Codegen<'_> {
         root_end_line: u32,
     ) -> Result<(), GenError> {
         for fc in super::super::flatten(children) {
-            if let Node::Declarations { children } = fc.node {
+            if let Node::Declarations { children, .. } = fc.node {
                 for decl in super::super::flatten(children) {
                     self.build_declaration(decl.node, &decl.chain)?;
                 }

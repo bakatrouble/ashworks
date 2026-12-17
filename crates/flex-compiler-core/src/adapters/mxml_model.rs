@@ -273,7 +273,7 @@ pub(crate) fn children_of(node: &Node) -> &[Node] {
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
+        | Node::Declarations { children, .. }
         | Node::State { children, .. }
         | Node::Array { children, .. }
         | Node::HttpService { children, .. }
@@ -383,7 +383,7 @@ fn walk_scripts(node: &flex_mxml::dom::Node, out: &mut Vec<String>) {
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
+        | Node::Declarations { children, .. }
         | Node::State { children, .. }
         | Node::Array { children, .. }
         | Node::Request { children, .. }

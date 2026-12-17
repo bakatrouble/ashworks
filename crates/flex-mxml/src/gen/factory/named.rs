@@ -42,8 +42,9 @@ impl Codegen<'_> {
         // just `itemRenderer` (`itemEditor` included). Scoped inline
         // values keep the plain assignment (recorded gap: no corpus
         // case exercises them).
-        if super::super::renderers::inline_factory_assignment(self, target, &prop, children, lines)?
-        {
+        if super::super::renderers::inline_factory_assignment(
+            self, target, &prop, children, lines, tag.line,
+        )? {
             return Ok(());
         }
         // DesignLayer children splice into the named element too

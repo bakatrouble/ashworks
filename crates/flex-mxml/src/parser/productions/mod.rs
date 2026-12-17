@@ -179,9 +179,11 @@ fn parse_ui_child_ex(
             })
         }
         Some(Lang::Metadata) => {
+            let line = open.tag.line;
             parse_leaf_text(cursor, open).map(|(attrs, text, _)| Node::Metadata {
                 attributes: attrs,
                 text,
+                line,
             })
         }
         Some(Lang::Declarations) => parse_declarations(cursor, &open),

@@ -123,8 +123,10 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Style {
             attributes, text, ..
         } => dump_leaf(out, "Style", attributes, text),
-        Node::Metadata { attributes, text } => dump_leaf(out, "Metadata", attributes, text),
-        Node::Declarations { children } => {
+        Node::Metadata {
+            attributes, text, ..
+        } => dump_leaf(out, "Metadata", attributes, text),
+        Node::Declarations { children, .. } => {
             out.push_str("Declarations\n");
             dump_kids(children, indent, out);
         }
@@ -257,6 +259,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::DesignLayer {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "DesignLayer", attributes);
             dump_kids(children, indent, out);

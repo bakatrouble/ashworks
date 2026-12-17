@@ -125,7 +125,7 @@ impl Codegen<'_> {
         let mut routed: std::collections::HashSet<*const Node> = std::collections::HashSet::new();
         for fc in super::super::flatten(children) {
             match fc.node {
-                Node::Declarations { children } => {
+                Node::Declarations { children, .. } => {
                     for decl in super::super::flatten(children) {
                         self.build_declaration(decl.node, &decl.chain)?;
                     }
@@ -205,7 +205,7 @@ impl Codegen<'_> {
                 name: method.clone(),
                 event_ty: ty.clone(),
                 body: attr.value.trim().to_string(),
-                line: 0,
+                line,
             });
             self.root_events.push(format!(
                 "{target}.addEventListener(\"{}\", {method});",

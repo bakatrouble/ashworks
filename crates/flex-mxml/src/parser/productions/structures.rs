@@ -201,6 +201,7 @@ pub(super) fn parse_design_layer(cursor: &mut Cursor, open: Open) -> Result<Node
     Ok(Node::DesignLayer {
         attributes: attrs,
         children,
+        line: open.tag.line,
     })
 }
 

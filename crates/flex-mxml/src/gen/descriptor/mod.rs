@@ -4,8 +4,6 @@
 use crate::dom::{Attribute, Node};
 
 use super::manifest::EVENT_ATTRS;
-use super::model::ComponentInfo;
-use super::names::event_type;
 use super::values::is_binding_value;
 use super::{Codegen, GenError};
 
@@ -214,7 +212,7 @@ impl Codegen<'_> {
             for method in state_methods {
                 self.support.push(super::SupportEntry::Method(method));
             }
-            self.build_event_methods(attributes, id.as_deref(), info.as_ref());
+            self.build_event_methods(attributes, id.as_deref(), info.as_ref(), line);
         }
         // Rendered sections in `DescriptorGenerator` order.
         if !top {
@@ -280,37 +278,6 @@ impl Codegen<'_> {
         Ok(props)
     }
 
-    /// Event-handler methods into the support stream (after property
-    /// and children definitions, like `getSubDefinitionsIterator`).
-    fn build_event_methods(
-        &mut self,
-        attributes: &[Attribute],
-        id: Option<&str>,
-        info: Option<&ComponentInfo>,
-    ) {
-        let id = id.unwrap_or_default();
-        for attr in attributes {
-            if !EVENT_ATTRS.contains(&attr.name.as_str()) {
-                continue;
-            }
-            // Empty handlers warn (checked in flex-compiler-core) and are
-            // not wired, matching ASC's behavior.
-            if attr.value.trim().is_empty() {
-                continue;
-            }
-            let method = format!("__{id}_{}", attr.name);
-            let ty = event_type(&attr.name, info);
-            self.import(&super::names::event_import(&attr.name, info));
-            self.support
-                .push(super::SupportEntry::Method(super::EventMethod {
-                    name: method,
-                    event_ty: ty.clone(),
-                    body: attr.value.trim().to_string(),
-                    line: 0,
-                }));
-        }
-    }
-
     /// One descriptor property value: components via supporting
     /// functions, arrays inline, literals inline. Named property
     /// elements (`<mx:columns>…`) become value expressions.
@@ -327,7 +294,12 @@ impl Codegen<'_> {
                 children,
             } => {
                 if Self::is_named_property(node) {
-                    return self.descriptor_named_value(tag.local.as_str(), children, class);
+                    return self.descriptor_named_value(
+                        tag.local.as_str(),
+                        children,
+                        class,
+                        tag.line,
+                    );
                 }
                 let id = self.id_value(attributes);
                 self.support_component(tag, attributes, children, id, false, chain)
@@ -342,6 +314,7 @@ impl Codegen<'_> {
         local: &str,
         children: &[Node],
         class: &str,
+        owner_line: u32,
     ) -> Result<String, GenError> {
         let info = self.component_info_for(class);
         let elements: Vec<super::FlatChild<'_>> = super::flatten(children)
@@ -364,7 +337,9 @@ impl Codegen<'_> {
                 // `fx:Component` carry the `ClassFactory` call, like
                 // factory-path properties (`InlineComponentBuilder.java:
                 // 50-54`); previously these degraded to `null`.
-                if let Some(expr) = super::renderers::inline_factory_expr(self, children)? {
+                if let Some(expr) =
+                    super::renderers::inline_factory_expr(self, children, owner_line)?
+                {
                     if super::names::is_array_prop(local, info.as_ref()) {
                         let _ = self.next_num("Array");
                         return Ok(format!("[{expr}]"));

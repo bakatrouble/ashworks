@@ -118,9 +118,11 @@ pub(crate) fn named(opts: &GenOptions, name: &str) -> Option<Result<GeneratedUni
 
 /// Emit the `ClassFactory` function for a named renderer and return its
 /// call expression (the assignment line is built by the caller).
+/// Factory lines carry the owning element's line.
 pub(crate) fn named_factory(
     codegen: &mut Codegen<'_>,
     value: &str,
+    line: u32,
 ) -> Result<Option<String>, GenError> {
     let name = value.trim();
     let opts = codegen.opts.clone();
@@ -139,7 +141,7 @@ pub(crate) fn named_factory(
             format!("temp.generator = {name};"),
             "return temp;".into(),
         ],
-        line: 0,
+        line,
         body_lines: Vec::new(),
     }));
     Ok(Some(format!("{fname}()")))
@@ -158,6 +160,7 @@ pub(crate) fn named_factory(
 pub(crate) fn inline_factory_expr(
     codegen: &mut Codegen<'_>,
     children: &[Node],
+    owner_line: u32,
 ) -> Result<Option<String>, GenError> {
     let Some(doc) = inline_document(children) else {
         return Ok(None);
@@ -169,6 +172,18 @@ pub(crate) fn inline_factory_expr(
     codegen.renderer_units.push(unit);
     let n = codegen.next_num("ClassFactory");
     let fname = format!("_{}_ClassFactory{n}_c", opts.class_name);
+    // Factory lines split by owner: the `var temp`/`return` wiring
+    // flushes the property element's line, the `generator`/
+    // `properties` assignments the `fx:Component` element's line
+    // (bin-SDK ABC probe, `_ClassFactory1_c`).
+    let component_line = children
+        .iter()
+        .find_map(|child| match child {
+            Node::InlineComponent { line, .. } => Some(*line),
+            _ => None,
+        })
+        .filter(|line| *line > 0)
+        .unwrap_or(owner_line);
     codegen.support.push(SupportEntry::Def(SupportDef {
         name: fname.clone(),
         ret: "mx.core.ClassFactory".to_string(),
@@ -178,8 +193,8 @@ pub(crate) fn inline_factory_expr(
             "temp.properties = {outerDocument: this};".into(),
             "return temp;".into(),
         ],
-        line: 0,
-        body_lines: Vec::new(),
+        line: owner_line,
+        body_lines: vec![owner_line, component_line, component_line, owner_line],
     }));
     Ok(Some(format!("{fname}()")))
 }
@@ -233,6 +248,7 @@ pub(crate) fn declaration_inline_unit(
     codegen: &mut Codegen<'_>,
     attributes: &[Attribute],
     children: &[Node],
+    line: u32,
 ) -> Result<(), GenError> {
     let Some(doc) = inline_body_document(children) else {
         return Ok(());
@@ -249,7 +265,7 @@ pub(crate) fn declaration_inline_unit(
         return Ok(());
     };
     codegen.import("mx.core.ClassFactory");
-    codegen.declare(&id, "mx.core.ClassFactory", false, false, 0)?;
+    codegen.declare(&id, "mx.core.ClassFactory", false, false, line)?;
     let n = codegen.next_num("ClassFactory");
     let fname = format!("_{}_ClassFactory{n}_i", codegen.opts.class_name);
     let def = SupportEntry::Def(SupportDef {
@@ -263,7 +279,7 @@ pub(crate) fn declaration_inline_unit(
             format!("mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"),
             "return temp;".into(),
         ],
-        line: 0,
+        line,
         body_lines: Vec::new(),
     });
     codegen.decl_calls.insert(id.clone(), format!("{fname}();"));
@@ -280,8 +296,9 @@ pub(crate) fn inline_factory_assignment(
     prop: &str,
     children: &[Node],
     lines: &mut Vec<String>,
+    owner_line: u32,
 ) -> Result<bool, GenError> {
-    let Some(expr) = inline_factory_expr(codegen, children)? else {
+    let Some(expr) = inline_factory_expr(codegen, children, owner_line)? else {
         return Ok(false);
     };
     lines.push(format!("{target}.{prop} = {expr};"));

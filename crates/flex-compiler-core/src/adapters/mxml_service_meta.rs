@@ -188,7 +188,7 @@ fn children_of(node: &Node) -> &[Node] {
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
+        | Node::Declarations { children, .. }
         | Node::HttpService { children, .. }
         | Node::RemoteObject { children, .. }
         | Node::WebService { children, .. }

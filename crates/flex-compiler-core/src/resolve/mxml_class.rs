@@ -137,7 +137,7 @@ fn collect(node: &Node, is_root: bool, scripts: &mut Vec<String>, ids: &mut Vec<
             record_id(service_member_type("WebService", *line), attributes, ids);
             collect_children(children, scripts, ids);
         }
-        Node::Declarations { children }
+        Node::Declarations { children, .. }
         | Node::State { children, .. }
         | Node::Array { children, .. }
         | Node::Operation { children, .. }

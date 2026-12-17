@@ -318,7 +318,7 @@ impl Codegen<'_> {
                         format!("var temp : Array = [{}];", default_items.join(", ")),
                         "return temp;".to_string(),
                     ],
-                    line: 0,
+                    line,
                     body_lines: Vec::new(),
                 }),
             );
@@ -338,7 +338,7 @@ impl Codegen<'_> {
                         name: rname.clone(),
                         ret: "void".to_string(),
                         body,
-                        line: 0,
+                        line,
                         body_lines: Vec::new(),
                     }),
                 );

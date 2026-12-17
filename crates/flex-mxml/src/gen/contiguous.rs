@@ -52,7 +52,7 @@ where
 
 fn node_children(node: &Node) -> &[Node] {
     match node {
-        Node::Declarations { children }
+        Node::Declarations { children, .. }
         | Node::State { children, .. }
         | Node::Array { children, .. }
         | Node::Request { children, .. }

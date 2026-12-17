@@ -111,11 +111,11 @@ impl Codegen<'_> {
                         line: *op_line,
                         body_lines: Vec::new(),
                     }));
-                let (body, methods) = self.fn_body(
+                let (body, named_spans, methods) = self.fn_body(
                     op_class,
                     "Operation",
                     n,
-                    0,
+                    *op_line,
                     super::super::manifest::MX_NS,
                     attrs,
                     kids,
@@ -123,7 +123,11 @@ impl Codegen<'_> {
                     &[],
                 )?;
                 match &mut self.support[slot] {
-                    super::super::SupportEntry::Def(def) => def.body = body,
+                    super::super::SupportEntry::Def(def) => {
+                        def.body_lines =
+                            super::super::SupportDef::lines_for(def.line, body.len(), &named_spans);
+                        def.body = body;
+                    }
                     super::super::SupportEntry::Method(_) => {
                         return Err(GenError::Unsupported {
                             element: fname,
