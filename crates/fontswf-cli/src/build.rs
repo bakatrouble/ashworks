@@ -27,6 +27,44 @@ pub struct BuiltFontSwf {
     pub alias: String,
 }
 
+/// DF3-vs-DF4 decision incl. the `fontswf-cff-synthesis` gate
+/// (explicit `-4` on a glyf face errors; defaulted `-4` falls
+/// back to DF3 with a warning) and the `fontswf-cff-subset`
+/// warning. Returns true when a `DefineFont4` should be emitted.
+fn df4_decision(
+    mode: FontMode,
+    has_cff: bool,
+    alias: &str,
+    range_given: bool,
+    warnings: &mut Vec<String>,
+) -> Result<bool, String> {
+    let emit = match (mode, has_cff) {
+        (FontMode::DefineFont4 { .. }, true) => true,
+        (FontMode::DefineFont4 { explicit: true }, false) => {
+            return Err(format!(
+                "DefineFont4 (CFF) requires a CFF-outlined face; '{alias}' has TrueType outlines \
+                 (gate: fontswf-cff-synthesis); re-run with -3 to embed as DefineFont3"
+            ));
+        }
+        (FontMode::DefineFont4 { explicit: false }, false) => {
+            warnings.push(format!(
+                "-4 is the default but '{alias}' has no CFF table; embedding as DefineFont3 instead \
+                 (gate: fontswf-cff-synthesis)"
+            ));
+            false
+        }
+        (FontMode::DefineFont3, _) => false,
+    };
+    if emit && range_given {
+        warnings.push(
+            "unicode-range subsetting is not applied to the verbatim CFF payload; embedding the \
+             full CFF font (gate: fontswf-cff-subset)"
+                .to_string(),
+        );
+    }
+    Ok(emit)
+}
+
 fn header() -> swf::Header {
     swf::Header {
         compression: swf::Compression::Zlib,
@@ -93,30 +131,13 @@ pub fn build_font_swf(bytes: &[u8], args: &Args) -> Result<BuiltFontSwf, String>
     } else {
         None
     };
-    let emit_df4 = match (args.mode, df4_cff) {
-        (FontMode::DefineFont4 { .. }, Some(_)) => true,
-        (FontMode::DefineFont4 { explicit: true }, None) => {
-            return Err(format!(
-                "DefineFont4 (CFF) requires a CFF-outlined face; '{alias}' has TrueType outlines \
-                 (gate: fontswf-cff-synthesis); re-run with -3 to embed as DefineFont3"
-            ));
-        }
-        (FontMode::DefineFont4 { explicit: false }, None) => {
-            warnings.push(format!(
-                "-4 is the default but '{alias}' has no CFF table; embedding as DefineFont3 instead \
-                 (gate: fontswf-cff-synthesis)"
-            ));
-            false
-        }
-        (FontMode::DefineFont3, _) => false,
-    };
-    if emit_df4 && range.is_some() {
-        warnings.push(
-            "unicode-range subsetting is not applied to the verbatim CFF payload; embedding the \
-             full CFF font (gate: fontswf-cff-subset)"
-                .to_string(),
-        );
-    }
+    let emit_df4 = df4_decision(
+        args.mode,
+        df4_cff.is_some(),
+        &alias,
+        range.is_some(),
+        &mut warnings,
+    )?;
 
     let alias_str = swf::SwfStr::from_utf8_str(&alias);
     // DF3 name buffer (see the DF3 arm for the encoding rationale);

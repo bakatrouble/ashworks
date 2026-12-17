@@ -7,3 +7,4 @@
 )]
 
 mod cli;
+mod swf_output;
