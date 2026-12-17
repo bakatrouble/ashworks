@@ -5,9 +5,6 @@
 //! below.
 //!
 //! Documented deviations:
-//! - `uninitializedClassTraits` holds opaque
-//!   `Rc<dyn Any>` values: Java's `flash.action.as2.Trait`
-//!   is not ported yet (the AS2 class-model slice).
 //! - Java shares the three registry maps by reference
 //!   with `ActionGraphSource`; the port shares
 //!   `Rc<RefCell<...>>` cells for `regNames`,
@@ -25,6 +22,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::second_pass_data::SecondPassData;
 
 use super::action_second_pass::ActionSecondPassData;
+use super::as2::trait_::Trait;
 use crate::helpers::reference::Reference;
 
 /// Shared register-name map (Java `regNames`).
@@ -34,9 +32,8 @@ pub type ActionVariables = Rc<RefCell<HashMap<String, Box<dyn GraphTargetItem>>>
 /// Shared function map (Java `functions`).
 pub type ActionFunctions = Rc<RefCell<HashMap<String, Box<dyn GraphTargetItem>>>>;
 /// Uninitialized class traits by class/member name
-/// (Java `uninitializedClassTraits`; values opaque
-/// until the AS2 trait port).
-pub type UninitializedClassTraits = HashMap<String, HashMap<String, Rc<dyn Any>>>;
+/// (Java `uninitializedClassTraits`).
+pub type UninitializedClassTraits = HashMap<String, HashMap<String, Rc<dyn Trait>>>;
 
 /// AS2 local data (Java `ActionLocalData`).
 pub struct ActionLocalData {

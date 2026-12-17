@@ -29,6 +29,7 @@ pub mod action_list;
 pub mod action_local_data;
 pub mod action_register_usage;
 pub mod action_second_pass;
+pub mod as2;
 pub mod flashlite;
 pub mod model;
 pub mod reader;
