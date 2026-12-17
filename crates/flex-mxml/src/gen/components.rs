@@ -316,7 +316,15 @@ impl Codegen<'_> {
             return;
         }
         self.import("mx.states.State");
-        self.import("mx.states.AddItems");
+        // `AddItems` is imported only when an `AddItems` override is
+        // actually emitted (state-specific deferred children reach
+        // `add_items_init` via `state_specifics`): the reference
+        // template imports referenced classes only, and an unused
+        // import seeds a linker dependency edge that pulls the
+        // `mx.states.AddItems` script closure into the SWF.
+        if !self.state_specifics.is_empty() {
+            self.import("mx.states.AddItems");
+        }
         self.import("mx.core.DeferredInstanceFromFunction");
         let mut lines = Vec::new();
         // `StatesModel.setInitialState` (StatesModel.java:139-150)

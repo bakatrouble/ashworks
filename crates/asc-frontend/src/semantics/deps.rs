@@ -129,27 +129,6 @@ pub(crate) fn normalize_qname(qname: &str) -> String {
 }
 
 impl Resolver {
-    #[must_use]
-    pub fn referenced_definitions(
-        &self,
-        catalog: Option<&dyn DefinitionCatalog>,
-    ) -> Vec<Dependency> {
-        let mut out = Vec::new();
-        let mut seen = HashSet::new();
-        for use_ in &self.uses {
-            let Some((qname, kind)) = self.resolve_use_qname(use_, catalog) else {
-                continue;
-            };
-            // Per-category membership (Java's `expressions`/`types`/…
-            // sets are independent): dedup by `(qname, kind)` so a name
-            // used as both type and value yields both entries.
-            if seen.insert((qname.clone(), kind)) {
-                out.push(Dependency { qname, kind });
-            }
-        }
-        out
-    }
-
     pub(crate) fn resolve_use_qname(
         &self,
         use_: &Use,
@@ -190,6 +169,11 @@ impl Resolver {
         } else {
             self.resolve_bare(&use_.path, use_.scope, catalog)
         }?;
+        // Package-head-only resolutions (see `deps_harvest`) mint
+        // no edge: the linker would expand the bare package.
+        if self.is_package_only_resolution(&qname, kind, catalog) {
+            return None;
+        }
         Some((qname, kind))
     }
 

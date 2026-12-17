@@ -45,7 +45,6 @@ import mx.graphics.LinearGradient;
 import mx.graphics.LinearGradientStroke;
 import mx.graphics.SolidColor;
 import mx.graphics.SolidColorStroke;
-import mx.states.AddItems;
 import mx.states.State;
 import mx.styles.*;
 import spark.components.Group;

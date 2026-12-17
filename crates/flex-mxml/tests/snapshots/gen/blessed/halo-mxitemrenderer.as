@@ -50,7 +50,6 @@ import mx.core.UIComponentDescriptor;
 import mx.core.mx_internal;
 import mx.events.FlexEvent;
 import mx.filters.*;
-import mx.states.AddItems;
 import mx.states.State;
 import mx.styles.*;
 

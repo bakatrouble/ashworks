@@ -53,6 +53,7 @@ pub mod collect_stmt;
 pub mod core;
 pub mod deps;
 pub mod deps_call_base;
+pub mod deps_harvest;
 pub mod driver;
 pub mod driver_assign;
 pub mod driver_imports;

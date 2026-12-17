@@ -42,7 +42,6 @@ import mx.core.mx_internal;
 import mx.filters.*;
 import mx.graphics.SolidColor;
 import mx.graphics.SolidColorStroke;
-import mx.states.AddItems;
 import mx.states.SetProperty;
 import mx.states.State;
 import mx.styles.*;

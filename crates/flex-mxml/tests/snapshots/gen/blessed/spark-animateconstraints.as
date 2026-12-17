@@ -43,7 +43,6 @@ import mx.core.mx_internal;
 import mx.effects.Parallel;
 import mx.filters.*;
 import mx.graphics.SolidColorStroke;
-import mx.states.AddItems;
 import mx.states.SetProperty;
 import mx.states.State;
 import mx.states.Transition;

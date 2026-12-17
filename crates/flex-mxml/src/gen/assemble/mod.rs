@@ -141,9 +141,10 @@ impl Codegen<'_> {
         }
         self.import("mx.states.State");
         // `StatesModel.java:109-113`: MXML 2009+ implements
-        // `IStateClient2` and uses `AddItems`; MXML 2006 does neither.
+        // `IStateClient2`; MXML 2006 does not. (`AddItems` is
+        // imported by `finish_states` only when an override is
+        // emitted, matching the referenced-classes-only template.)
         if !self.is_2006 {
-            self.import("mx.states.AddItems");
             self.import("mx.core.IStateClient2");
             if !self.interfaces.iter().any(|i| i == "mx.core.IStateClient2") {
                 self.interfaces.push("mx.core.IStateClient2".to_string());
