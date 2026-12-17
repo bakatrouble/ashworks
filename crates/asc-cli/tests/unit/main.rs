@@ -9,6 +9,7 @@
 mod cli;
 mod common;
 mod compile;
+mod compile_followups;
 mod outputs;
 mod phases;
 mod probe_compare;
