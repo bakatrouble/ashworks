@@ -54,4 +54,13 @@ fn debug_file_operand_is_plain_absolutized_path() {
     let expected = "./pkg/Widget.as";
     assert_eq!(debug_file_operand("pkg/Widget.as", Some("pkg")), expected);
     assert_eq!(debug_file_operand("./pkg/./Widget.as", None), expected);
+    // `..` resolves lexically against the absolutized prefix.
+    assert_eq!(
+        debug_file_operand("pkg/../Widget.as", None),
+        "./Widget.as"
+    );
+    assert_eq!(
+        debug_file_operand("/work/pkg/../Widget.as", None),
+        "/work/Widget.as"
+    );
 }

@@ -10,10 +10,9 @@
 //! before the `DebugLine` flush of its init ops, and methods without a
 //! prologue flush start with their slots.
 //! MXML units map generated lines through `line_map`: an unmapped line
-//! flush emits nothing and keeps the file-dirty flag pending, so the
-//! `DebugFile` lands together with the first mapped `DebugLine` (the
-//! script-init trailing flush is the one exception: it emits the file
-//! alone).
+//! flush emits the lone `DebugFile` (only `DebugLine` is suppressed),
+//! so methods whose lines never map still carry their file — the
+//! script-init trailing flush covers the never-flushed remainder.
 
 use super::frame::Frame;
 use crate::op::{OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE};
@@ -119,20 +118,26 @@ impl super::Emitter<'_> {
     }
 
     /// `flushDebugInfo`: pending `DebugFile` + `DebugLine` at this point.
-    /// An unmapped current line (MXML boilerplate) emits nothing and
-    /// keeps the file-dirty flag pending for the first mapped line.
+    /// An unmapped current line (MXML boilerplate) still emits the
+    /// lone `DebugFile` (the reference `flushDebugInfo` emits the file
+    /// on the first flush regardless of line mapping; only the
+    /// `DebugLine` is suppressed — `BytecodeEmitter.java:176-209`).
     pub(super) fn dbg_flush(&mut self, fr: &mut Frame) {
         if !self.debug_ops || fr.dbg.suppress || !fr.dbg.dirty || fr.dbg.line < 0 {
             return;
         }
         fr.dbg.dirty = false;
-        let Some(line) = self.dbg_map_line(fr.dbg.line as u32) else {
-            return;
-        };
-        if line == 0 {
-            return;
+        match self.dbg_map_line(fr.dbg.line as u32) {
+            Some(line) if line > 0 => self.dbg_emit_file_line(fr, line),
+            _ => {
+                if fr.dbg.file_dirty {
+                    fr.dbg.file_dirty = false;
+                    let idx = self.debug_file_idx();
+                    fr.asm.u8(OP_DEBUGFILE);
+                    fr.asm.u30(idx);
+                }
+            }
         }
-        self.dbg_emit_file_line(fr, line);
     }
 
     /// Trailing script-init flush: emits a pending `DebugFile` even when
@@ -291,6 +296,29 @@ impl super::Emitter<'_> {
     }
 }
 
+/// Lexical path normalization: `.` dropped, `..` resolved against
+/// the preceding component without touching the filesystem.
+fn lexical_normalize(path: &std::path::Path) -> std::path::PathBuf {
+    use std::path::Component;
+    let mut out = std::path::PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                match out.components().next_back() {
+                    Some(Component::Normal(_)) => {
+                        out.pop();
+                    }
+                    _ if out.as_os_str().is_empty() => out.push(part.as_os_str()),
+                    _ => {}
+                }
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
 /// `DebugFile` operand: the plain source path — absolutized, `.`
 /// components dropped, then cwd-relativized (`./…`) when under the
 /// working directory (FLEX-8 reproducible naming below). The
@@ -311,10 +339,7 @@ fn build_debug_file_name(src: Option<&str>, _relative_path: Option<&str>) -> Str
             Err(_) => path.to_path_buf(),
         }
     };
-    let abs: std::path::PathBuf = abs
-        .components()
-        .filter(|part| !matches!(part, std::path::Component::CurDir))
-        .collect();
+    let abs = lexical_normalize(&abs);
     // Reproducible builds (FLEX-8): a source under the working
     // directory is named relative to it (`./…`), never with the
     // machine's absolute cwd — the same inputs compiled from a

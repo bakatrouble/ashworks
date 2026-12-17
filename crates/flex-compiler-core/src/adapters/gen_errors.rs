@@ -235,9 +235,9 @@ pub(crate) fn debug_line_map(
 /// Fallback for [`debug_line_map`]: map selected boilerplate regions to
 /// the root tag close line. The reference (Velocity templates + DualMode
 /// line map) attributes only these generated lines to the root element:
-/// the ctor definition line (entry flush), the ctor `// properties`
-/// content lines, the moduleFactory setter's `super.moduleFactory`
-/// line, and component-factory property lines (everything in a
+/// the class definition line (`$init` entry flush), the ctor definition
+/// line (entry flush), the ctor `// properties`
+/// content lines, and component-factory property lines (everything in a
 /// `_<X>_c` factory except the `var temp` declaration, the document
 /// wiring and the return). All other boilerplate (super(), _document,
 /// initialize, Array/StylesInit helpers, imports, class definition)
@@ -259,6 +259,14 @@ fn fill_root_boilerplate(
                 .map(str::to_string)
         });
         let ctor_def = format!("function {}(", class_name.as_deref().unwrap_or(""));
+        // The class-definition line is the `$init` entry position
+        // (reference `$init` flushes `DebugLine <root close>`).
+        if let Some(name) = &class_name {
+            let class_def = format!("public class {name}");
+            if let Some(idx) = lines.iter().position(|l| l.contains(&class_def)) {
+                selected.push(idx + 1);
+            }
+        }
         let mut in_properties = false;
         let mut in_factory = false;
         let mut factory_ok = false;
@@ -278,9 +286,6 @@ fn fill_root_boilerplate(
                 continue;
             }
             if in_properties && !trimmed.is_empty() && trimmed != "{" && trimmed != "}" {
-                selected.push(ln);
-            }
-            if l.contains("super.moduleFactory") {
                 selected.push(ln);
             }
             let factory_def = l.contains("function ") && l.contains("_c()");
