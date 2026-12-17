@@ -89,7 +89,7 @@ if [ "$MODE" != "confirm" ] && [ "$MODE" != "skip-fab" ]; then
             *crates/flex-compiler/*|*crates/flex-compiler-core/*|*crates/flex-mxml/*|\
             *crates/flex-swc/*|*crates/flex-linker/*|*crates/flex-config/*|\
             *crates/flex-config-derive/*|*crates/flex-css/*|*crates/flex-media/*|\
-            *crates/flex-xfl/*|*crates/flex-localization/*|*crates/flex-oem/*|\
+            *crates/flex-xfl/*|*crates/flex-localization/*|\
             *crates/genco-as2/*|*crates/genco-as3/*|*crates/genco-xml/*|\
             *crates/mxmlc-cli/*|*crates/compc-cli/*|*crates/flex-cli/*|\
             *crates/golden-harness/*|*tests/fabricated/*|*Cargo.toml*|*Cargo.lock*|\

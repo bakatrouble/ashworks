@@ -22,7 +22,6 @@ members = [
     "crates/flex-lsp",
     "crates/flex-media",
     "crates/flex-mxml",
-    "crates/flex-oem",
     "crates/flex-swc",
     "crates/flex-swf",
     "crates/flex-xfl",

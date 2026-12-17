@@ -24,7 +24,6 @@ for crate in $CHANGED; do
         flex-css)          add cli-config; add css-media; add mxml ;;
         flex-media)        add as3; add cli-config; add css-media; add link-swc; add mxml ;;
         flex-localization) add cli-config; add link-swc; add mxml ;;
-        flex-oem)          add as3; add cli-config; add mxml ;;
         flex-xfl)          add cli-config; add link-swc; add mxml ;;
         *) echo FULL; exit 0 ;;
     esac
