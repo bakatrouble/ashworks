@@ -347,6 +347,56 @@ fn generated_swfs_satisfy_compiler_font_face_lookup() {
     let _ = std::fs::remove_file(&df4);
 }
 
+/// TTC gate: collections embed face 0 with a named warning
+/// (skip-if-absent, like the flex-media system-font probes).
+#[test]
+fn ttc_collection_warns_face_index_gate() {
+    let ttc = "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc";
+    if !std::path::Path::new(ttc).exists() {
+        eprintln!("skip: {ttc} absent");
+        return;
+    }
+    let out_path = temp_swf("ttc-face0");
+    let (code, _out, err) = run(&[
+        "-3".into(),
+        "-u".into(),
+        "U+0041-U+0043".into(),
+        "-o".into(),
+        out_path.to_string_lossy().into_owned(),
+        ttc.to_string(),
+    ]);
+    assert_eq!(code, 0, "err: {err}");
+    assert!(err.contains("fontswf-face-index"), "{err}");
+    let _ = std::fs::remove_file(&out_path);
+}
+
+/// `-u '*'` is the documented full-face default, not a range error.
+#[test]
+fn wildcard_unicode_range_means_full_face() {
+    let out_path = temp_swf("wildcard");
+    let (code, _out, err) = run(&[
+        "-3".into(),
+        "-u".into(),
+        "*".into(),
+        "-o".into(),
+        out_path.to_string_lossy().into_owned(),
+        roboto_ttf(),
+    ]);
+    assert_eq!(code, 0, "err: {err}");
+    let movie = parse_output(&out_path);
+    let glyphs = movie
+        .tags
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineFont2(f) => Some(f.glyphs.len()),
+            _ => None,
+        })
+        .expect("font tag present");
+    // Full-face walk covers far more than the 95 printable ASCII.
+    assert!(glyphs > 200, "full Roboto walk, got {glyphs}");
+    let _ = std::fs::remove_file(&out_path);
+}
+
 #[test]
 fn args_parser_surface() {
     use fontswf_cli::args::{FontMode, parse};
