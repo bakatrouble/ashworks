@@ -7,6 +7,7 @@
 )]
 
 mod commands;
+mod extended;
 mod halted;
 mod help;
 mod protocol;

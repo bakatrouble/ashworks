@@ -82,7 +82,7 @@ impl Repl<'_> {
     }
 
     /// Resolve a file token (`#n`, filename, unambiguous abbreviation).
-    fn resolve_file(&mut self, token: &str) -> Option<u32> {
+    pub(crate) fn resolve_file_pub(&mut self, token: &str) -> Option<u32> {
         if let Some(number) = token.strip_prefix('#')
             && let Ok(module) = number.parse::<u32>()
         {
@@ -92,6 +92,9 @@ impl Repl<'_> {
             .scripts
             .values()
             .filter(|info| {
+                if !self.swf_visible(info) {
+                    return false;
+                }
                 let name = script_file_name(info);
                 name == token || name.starts_with(token) || name.contains(token)
             })
@@ -145,7 +148,7 @@ impl Repl<'_> {
         let module = if file_part == token && !token.starts_with('#') && !looks_like_file(token) {
             default_module
         } else {
-            self.resolve_file(file_part)?
+            self.resolve_file_pub(file_part)?
         };
         let line = if let Some(tail) = tail {
             if let Ok(line) = tail.parse::<u32>() {
@@ -252,7 +255,7 @@ impl Repl<'_> {
             return;
         }
         if let Some(token) = args.first() {
-            match self.resolve_file(token) {
+            match self.resolve_file_pub(token) {
                 Some(module) => {
                     self.list_module = module;
                     self.list_line = 1;
@@ -269,7 +272,7 @@ impl Repl<'_> {
     }
 
     /// `show` subcommands needing the session.
-    pub(crate) fn do_show_halted(&mut self, sub: &str) {
+    pub(crate) fn do_show_halted(&mut self, sub: &str, args: &[&str]) {
         match sub {
             "uri" => {
                 if !self.require_connected() {
@@ -297,6 +300,8 @@ impl Repl<'_> {
             "break" | "locations" => {
                 self.do_info_halted("breakpoints", &[]);
             }
+            "variable" => self.do_show_variable(args),
+            "functions" => self.do_info_functions(args),
             _ => {
                 if self.session.is_none() {
                     self.no_session();
@@ -319,12 +324,22 @@ impl Repl<'_> {
     pub(crate) fn require_halted(&mut self) -> bool {
         if self.session.is_none() {
             self.no_session();
-            false
-        } else if !self.halted_check() {
+            return false;
+        }
+        if self.halted_check() {
+            return true;
+        }
+        // Reference `waitTilHalted`: halted-only commands suspend a
+        // running player (`OutStopDebug` loop) instead of erroring.
+        if let Some(session) = &self.session {
+            let _ = session.send_simple(crate::protocol::ids::OUT_STOP_DEBUG);
+        }
+        self.wait_for_halt();
+        if self.halted_check() {
+            true
+        } else {
             self.println("Command cannot be issued while Player is running");
             false
-        } else {
-            true
         }
     }
 }

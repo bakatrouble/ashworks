@@ -217,3 +217,57 @@ pub fn format_value(value: &AtomValue) -> String {
 pub fn format_variable(variable: &Variable) -> String {
     format!("{} = {}", variable.name, format_value(&variable.value))
 }
+
+/// Decode an `InFrame` response: registers, then frame variables
+/// split by the `$arguments` / `$scopechain` markers.
+pub(crate) fn decode_frame_pub(
+    reader: &mut PayloadReader<'_>,
+) -> std::io::Result<(Vec<Variable>, Vec<Variable>)> {
+    let depth = i64::from(reader.dword()?);
+    if depth > -1 {
+        let count = reader.dword()?;
+        for index in 1..=count {
+            let _ = decode_register(reader, index)?;
+        }
+    }
+    let mut arguments = Vec::new();
+    let mut locals = Vec::new();
+    let mut section = 0u8; // 0 locals, 1 arguments, 2 scopechain
+    let mut first = true;
+    while reader.remaining() > 0 {
+        let _frame_id = reader.ptr()?;
+        let variable = decode_variable(reader)?;
+        if first {
+            first = false;
+            continue; // frame value itself, trashed by the reference
+        }
+        match variable.name.as_str() {
+            "$arguments" => section = 1,
+            "$scopechain" => section = 2,
+            _ => match section {
+                0 => {
+                    if variable.flags & ATTR_IS_LOCAL != 0 {
+                        locals.push(variable);
+                    }
+                }
+                1 => arguments.push(variable),
+                _ => {}
+            },
+        }
+    }
+    Ok((arguments, locals))
+}
+
+/// Scalar literal → (typeName, value-text) for `OutSetVariable`.
+pub(crate) fn scalar_literal(rhs: &str) -> (&'static str, String) {
+    let trimmed = rhs.trim();
+    if (trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2)
+        || (trimmed.starts_with('\'') && trimmed.ends_with('\'') && trimmed.len() >= 2)
+    {
+        ("string", trimmed[1..trimmed.len() - 1].to_string())
+    } else if trimmed == "true" || trimmed == "false" {
+        ("boolean", trimmed.to_string())
+    } else {
+        ("number", trimmed.to_string())
+    }
+}

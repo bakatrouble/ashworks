@@ -8,7 +8,6 @@ use crate::protocol::PayloadReader;
 use crate::protocol::ids;
 use crate::repl::Repl;
 use crate::variables;
-use crate::variables::Variable;
 
 impl Repl<'_> {
     /// `break [loc]`.
@@ -140,7 +139,7 @@ impl Repl<'_> {
             self.println("No stack available");
             return;
         };
-        let (type_name, value) = scalar_literal(rhs);
+        let (type_name, value) = variables::scalar_literal(rhs);
         let Some(session) = &self.session else { return };
         let sent = session.send_set_variable(frame.this_id, lhs, type_name, &value);
         if sent.is_err() {
@@ -172,6 +171,13 @@ impl Repl<'_> {
                 modules.sort_unstable();
                 for module in modules {
                     let _ = args;
+                    if self
+                        .scripts
+                        .get(&module)
+                        .is_some_and(|info| !self.swf_visible(info))
+                    {
+                        continue;
+                    }
                     self.println(&format!("{}#{}", self.module_label(module), module));
                 }
             }
@@ -222,6 +228,9 @@ impl Repl<'_> {
                     ));
                 }
             }
+            "functions" => self.do_info_functions(args),
+            "workers" => self.do_info_workers(),
+            "handle" => self.print_fault_table(),
             _ => self.dispatch_halted_only(),
         }
     }
@@ -242,7 +251,7 @@ impl Repl<'_> {
             .as_ref()
             .map_or(4, super::session::Session::ptr_size);
         let mut reader = PayloadReader::new(&message.payload, ptr_size);
-        let Ok((args_vars, locals)) = decode_frame(&mut reader) else {
+        let Ok((args_vars, locals)) = variables::decode_frame_pub(&mut reader) else {
             self.println("Expression could not be evaluated.");
             return;
         };
@@ -298,56 +307,89 @@ impl Repl<'_> {
             }
         }
     }
-}
-
-/// Decode an `InFrame` response: registers, then frame variables
-/// split by the `$arguments` / `$scopechain` markers.
-fn decode_frame(reader: &mut PayloadReader<'_>) -> std::io::Result<(Vec<Variable>, Vec<Variable>)> {
-    let depth = i64::from(reader.dword()?);
-    if depth > -1 {
-        let count = reader.dword()?;
-        for index in 1..=count {
-            let _ = variables::decode_register(reader, index)?;
+    /// `show variable <id> <property>`: raw member fetch.
+    pub(crate) fn do_show_variable(&mut self, args: &[&str]) {
+        if !self.require_connected_pub() {
+            return;
+        }
+        let (Some(id_text), Some(property)) = (args.first(), args.get(1)) else {
+            self.println("Command expected at least one more argument.");
+            return;
+        };
+        let Ok(id) = id_text.parse::<u64>() else {
+            self.println("Command argument was string, expected integer.");
+            return;
+        };
+        let Some(session) = &self.session else { return };
+        if session.send_get_variable(id, property, false).is_err() {
+            self.println("Player did not respond to the command as expected; command aborted.");
+            return;
+        }
+        let Some(message) = self.await_response(&[ids::IN_GET_VARIABLE]) else {
+            self.println("Player did not respond to the command as expected; command aborted.");
+            return;
+        };
+        let ptr_size = self
+            .session
+            .as_ref()
+            .map_or(4, crate::session::Session::ptr_size);
+        let mut reader = PayloadReader::new(&message.payload, ptr_size);
+        let _parent = reader.ptr();
+        match variables::decode_variable(&mut reader) {
+            Ok(variable) => {
+                self.println(&format!(
+                    "{} = {}",
+                    variable.name,
+                    variables::format_value(&variable.value)
+                ));
+            }
+            Err(_) => self.println("Expression could not be evaluated."),
         }
     }
-    let mut arguments = Vec::new();
-    let mut locals = Vec::new();
-    let mut section = 0u8; // 0 locals, 1 arguments, 2 scopechain
-    let mut first = true;
-    while reader.remaining() > 0 {
-        let _frame_id = reader.ptr()?;
-        let variable = variables::decode_variable(reader)?;
-        if first {
-            first = false;
-            continue; // frame value itself, trashed by the reference
-        }
-        match variable.name.as_str() {
-            "$arguments" => section = 1,
-            "$scopechain" => section = 2,
-            _ => match section {
-                0 => {
-                    if variable.flags & variables::ATTR_IS_LOCAL != 0 {
-                        locals.push(variable);
-                    }
-                }
-                1 => arguments.push(variable),
-                _ => {}
-            },
-        }
-    }
-    Ok((arguments, locals))
-}
 
-/// Scalar literal → (typeName, value-text) for `OutSetVariable`.
-fn scalar_literal(rhs: &str) -> (&'static str, String) {
-    let trimmed = rhs.trim();
-    if (trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2)
-        || (trimmed.starts_with('\'') && trimmed.ends_with('\'') && trimmed.len() >= 2)
-    {
-        ("string", trimmed[1..trimmed.len() - 1].to_string())
-    } else if trimmed == "true" || trimmed == "false" {
-        ("boolean", trimmed.to_string())
-    } else {
-        ("number", trimmed.to_string())
+    /// Auto-display expressions evaluated at every halt (plain
+    /// names only; richer expressions are GATE-EXPRESSION).
+    pub(crate) fn dump_displays(&mut self) {
+        let expressions: Vec<String> = self
+            .state
+            .displays
+            .iter()
+            .filter(|entry| entry.enabled)
+            .map(|entry| entry.expression.clone())
+            .collect();
+        if expressions.is_empty() {
+            return;
+        }
+        let Some(frame) = self.frames.get(self.display_frame).cloned() else {
+            return;
+        };
+        for expr in expressions {
+            if !expr.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                continue;
+            }
+            let Some(session) = &self.session else { return };
+            if session
+                .send_get_variable(frame.this_id, &expr, false)
+                .is_err()
+            {
+                continue;
+            }
+            let Some(message) = self.await_response(&[ids::IN_GET_VARIABLE]) else {
+                continue;
+            };
+            let ptr_size = self
+                .session
+                .as_ref()
+                .map_or(4, crate::session::Session::ptr_size);
+            let mut reader = PayloadReader::new(&message.payload, ptr_size);
+            let _parent = reader.ptr();
+            if let Ok(variable) = variables::decode_variable(&mut reader) {
+                self.println(&format!(
+                    "{} = {}",
+                    expr,
+                    variables::format_value(&variable.value)
+                ));
+            }
+        }
     }
 }

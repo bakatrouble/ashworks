@@ -11,6 +11,8 @@
 //! protocol and the `GATE-LIVE-PLAYER` gate.
 
 pub mod commands;
+pub(crate) mod extended;
+pub(crate) mod faults;
 pub(crate) mod halted;
 pub mod help;
 pub mod ids;

@@ -46,6 +46,11 @@ pub(crate) fn spawn_reader(
                     ptr_size.store(size, Ordering::SeqCst);
                     let _ = tx.send(SessionEvent::Other(message.clone()));
                 }
+                ids::IN_ERROR_CONSOLE => {
+                    if let Ok(text) = input.string() {
+                        let _ = tx.send(SessionEvent::ConsoleError(text));
+                    }
+                }
                 ids::IN_TRACE => {
                     if let Ok(text) = input.string() {
                         let _ = tx.send(SessionEvent::Trace(text));

@@ -49,6 +49,16 @@ pub struct Repl<'w> {
     pub(crate) list_line: u32,
     /// `print` result history (`$1`, `$2`, …).
     pub(crate) print_history: Vec<String>,
+    /// Fault action bits (`handle`/`info handle`).
+    pub(crate) faults: std::collections::BTreeMap<String, u32>,
+    /// `viewswf` filter (SWF index token), if set.
+    pub(crate) view_swf: Option<String>,
+    /// Watchpoint transaction tag counter.
+    pub(crate) watch_tag: u16,
+    /// Breakpoint number collecting `commands` lines, if any.
+    pub(crate) pending_commands: Option<usize>,
+    /// Catchpoint class names (`*` = pass-all), in set order.
+    pub(crate) catchpoints: Vec<String>,
 }
 
 impl<'w> Repl<'w> {
@@ -66,6 +76,11 @@ impl<'w> Repl<'w> {
             list_module: 0,
             list_line: 1,
             print_history: Vec::new(),
+            faults: crate::faults::default_faults(),
+            view_swf: None,
+            watch_tag: 0,
+            pending_commands: None,
+            catchpoints: Vec::new(),
         }
     }
 
@@ -99,7 +114,11 @@ impl<'w> Repl<'w> {
                 continue;
             }
             self.pump_events();
-            let _ = write!(self.out, "(fdb) ");
+            if self.pending_commands.is_some() {
+                let _ = write!(self.out, ">");
+            } else {
+                let _ = write!(self.out, "(fdb) ");
+            }
             let Some(mut line) = input.next() else { break };
             if let Some(confirm) = self.pending_confirm.take() {
                 if self.answer_confirm(confirm, &line) {
@@ -120,6 +139,9 @@ impl<'w> Repl<'w> {
 
     /// Process one input line; returns true when `quit` was hit.
     pub fn process_line(&mut self, raw: &str) -> bool {
+        if self.feed_pending_command(raw) {
+            return false;
+        }
         if let Some(confirm) = self.pending_confirm.take() {
             return self.answer_confirm(confirm, raw);
         }
@@ -260,6 +282,58 @@ impl<'w> Repl<'w> {
             }
             "info stack" => {
                 self.do_info_halted("stack", args);
+                false
+            }
+            "awatch" | "rwatch" => {
+                // No switch case in the reference CLI (commented
+                // out): falls through to doUnknown.
+                self.println(&format!("Unknown command '{name}', ignoring it"));
+                false
+            }
+            "watch" => {
+                self.do_watch(args);
+                false
+            }
+            "catch" => {
+                self.do_catch(args);
+                false
+            }
+            "halt" => {
+                self.do_halt();
+                false
+            }
+            "home" => {
+                self.do_home();
+                false
+            }
+            "handle" => {
+                self.do_handle(args);
+                false
+            }
+            "condition" => {
+                self.do_condition(args);
+                false
+            }
+            "commands" => {
+                self.do_commands(args);
+                false
+            }
+            "viewswf" => {
+                self.do_viewswf(args);
+                false
+            }
+            "what" => {
+                self.do_what(args);
+                false
+            }
+            "worker" => {
+                self.do_worker(args);
+                false
+            }
+            "disassemble" | "mctree" => {
+                // AS2-only surfaces (help text: disassembly is
+                // ActionScript 2 only; mctree walks AS2 movieclips).
+                self.dispatch_halted_only();
                 false
             }
             _ => {

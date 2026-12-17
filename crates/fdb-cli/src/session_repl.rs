@@ -180,6 +180,11 @@ impl Repl<'_> {
                 self.println(&format!("[trace] {text}"));
                 true
             }
+            SessionEvent::ConsoleError(text) => {
+                // dumpFaultLine ConsoleErrorFault format.
+                self.println(&format!("[Error] {text}"));
+                true
+            }
             SessionEvent::Break(frames) => {
                 self.frames = frames;
                 self.display_frame = 0;
@@ -189,6 +194,7 @@ impl Repl<'_> {
                     self.list_line = first.line;
                 }
                 self.print_halt_banner();
+                self.dump_displays();
                 true
             }
             SessionEvent::Script(info) => {
@@ -221,23 +227,23 @@ impl Repl<'_> {
             self.println("Execution halted");
             return;
         };
-        let reason = self
-            .state
-            .breakpoints
-            .iter()
-            .find(|bp| {
-                bp.enabled
-                    && bp
-                        .location
-                        .rsplit(':')
-                        .next()
-                        .and_then(|line| line.parse::<u32>().ok())
-                        == Some(frame.line)
-            })
-            .map_or_else(
-                || "Execution halted".to_string(),
-                |bp| format!("Breakpoint {}", bp.number),
-            );
+        let hit = self.state.breakpoints.iter().find(|bp| {
+            bp.enabled
+                && bp
+                    .location
+                    .rsplit(':')
+                    .next()
+                    .and_then(|line| line.parse::<u32>().ok())
+                    == Some(frame.line)
+        });
+        if hit.is_some_and(|bp| bp.silent) {
+            // `commands` + `silent`: no banner on hit.
+            return;
+        }
+        let reason = hit.map_or_else(
+            || "Execution halted".to_string(),
+            |bp| format!("Breakpoint {}", bp.number),
+        );
         let file = file_label(&self.scripts, &frame);
         let banner = if frame.stack.is_empty() {
             format!("{reason}, {file}:{}", frame.line)

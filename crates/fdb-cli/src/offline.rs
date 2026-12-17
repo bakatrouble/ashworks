@@ -82,7 +82,7 @@ impl Repl<'_> {
                     }
                 }
                 "memory" => self.println("Used 0 - free 0 - total 0"),
-                other => self.do_show_halted(other),
+                other => self.do_show_halted(other, &args[1..]),
             },
             Match::Unknown | Match::Ambiguous(_) => {
                 self.println(&crate::help::topic("show"));

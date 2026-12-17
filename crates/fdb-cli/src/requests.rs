@@ -86,4 +86,40 @@ impl Session {
             payload: payload.into_bytes(),
         })
     }
+
+    /// `OutAddWatch2`: ptr id, string name, word kind, word tag
+    /// (reference `addWatch` AS3 path; caller awaits `InWatch2`).
+    pub fn send_add_watch2(&self, id: u64, name: &str, kind: u16, tag: u16) -> io::Result<()> {
+        let mut payload = PayloadWriter::new(self.ptr_size());
+        payload.ptr(id);
+        payload.string(name);
+        payload.word(kind);
+        payload.word(tag);
+        self.send_message(&Message {
+            command: ids::OUT_ADD_WATCH2,
+            payload: payload.into_bytes(),
+        })
+    }
+
+    /// `OutSetExceptionBreakpoint`: class-name string; caller
+    /// awaits `InSetExceptionBreakpoint`.
+    pub fn send_set_exception_breakpoint(&self, exception_class: &str) -> io::Result<()> {
+        let mut payload = PayloadWriter::new(self.ptr_size());
+        payload.string(exception_class);
+        self.send_message(&Message {
+            command: ids::OUT_SET_EXCEPTION_BREAKPOINT,
+            payload: payload.into_bytes(),
+        })
+    }
+
+    /// `OutPassAllExceptionsToDebugger`: 1-byte flag; caller awaits
+    /// `InPassAllExceptionsToDebugger`.
+    pub fn send_pass_all_exceptions(&self, on: bool) -> io::Result<()> {
+        let mut payload = PayloadWriter::new(self.ptr_size());
+        payload.byte(u8::from(on));
+        self.send_message(&Message {
+            command: ids::OUT_PASS_ALL_EXCEPTIONS,
+            payload: payload.into_bytes(),
+        })
+    }
 }

@@ -51,6 +51,8 @@ impl Default for Timeouts {
 pub enum SessionEvent {
     /// `InTrace` — `trace()` output line.
     Trace(String),
+    /// `InErrorConsole` — console error line (`[Error] …`).
+    ConsoleError(String),
     /// `InBreakAt` / `InBreakAtExt` halt with frame locations.
     Break(Vec<FrameInfo>),
     /// `InScript` — a source file registration.
