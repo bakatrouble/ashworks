@@ -65,11 +65,42 @@ fn sorted_payloads(swf: &[u8]) -> Vec<(String, Vec<u8>)> {
 
 /// ABC payloads of the archive-mode output SWC in `dir`.
 pub(crate) fn archive_payloads(dir: &Path) -> Vec<(String, Vec<u8>)> {
-    let archive = flex_swc::SwcArchive::open(&dir.join("lib.swc")).expect("open lib.swc");
-    let swf = archive
-        .library_bytes(flex_swc::LIBRARY_SWF)
-        .expect("library.swf");
-    sorted_payloads(swf)
+    try_archive_payloads(dir).expect("open lib.swc")
+}
+
+/// Archive payloads, `None` while missing/torn (the watch child
+/// rewrites `lib.swc` in place; readers racing a rewrite or a
+/// bounded recheck rebuild can observe a transient state —
+/// pollers retry, like `dir_payloads`).
+pub(crate) fn try_archive_payloads(dir: &Path) -> Option<Vec<(String, Vec<u8>)>> {
+    let archive = flex_swc::SwcArchive::open(&dir.join("lib.swc")).ok()?;
+    let swf = archive.library_bytes(flex_swc::LIBRARY_SWF)?;
+    Some(sorted_payloads(swf))
+}
+
+/// Poll the archive payloads until `pred` holds (bounded by
+/// `WAIT`), returning the settled payloads. A progress line
+/// proves a write finished, but a bounded recheck rebuild may
+/// immediately rewrite the SWC; single-shot reads after the
+/// progress wait can observe that transient. On timeout the
+/// last observed payloads (or the strict `archive_payloads`
+/// panic) surface for diagnosis.
+pub(crate) fn wait_archive_payloads(
+    dir: &Path,
+    pred: impl Fn(&[(String, Vec<u8>)]) -> bool,
+) -> Vec<(String, Vec<u8>)> {
+    let deadline = Instant::now() + WAIT;
+    loop {
+        if let Some(payloads) = try_archive_payloads(dir)
+            && pred(&payloads)
+        {
+            return payloads;
+        }
+        if Instant::now() >= deadline {
+            return archive_payloads(dir);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 /// ABC payloads of a directory-mode `library.swf`; `None` while

@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 
 use super::watch_harness::{
     BROKEN_HELPER, WAIT, WatchChild, archive_payloads, cache_entries, clean_payloads, dir_payloads,
-    exe, fixture_args, helper_as, normalize_progress, progress_lines, scratch, write_helper,
+    exe, fixture_args, helper_as, normalize_progress, progress_lines, scratch,
+    wait_archive_payloads, write_helper,
 };
 
 fn payload_has(payloads: &[(String, Vec<u8>)], needle: &[u8]) -> bool {
@@ -114,7 +115,7 @@ fn rebuild_on_source_edit_and_idle_is_stable() {
         child.stdout,
         child.stderr
     );
-    let v2_payloads = archive_payloads(&dir);
+    let v2_payloads = wait_archive_payloads(&dir, |p| payload_has(p, b"hello-v2"));
     assert!(payload_has(&v2_payloads, b"hello-v2"), "rebuild carries v2");
     assert_ne!(v2_payloads, v1_payloads, "rebuild changed the ABC");
     assert_eq!(
@@ -166,11 +167,8 @@ fn broken_edit_keeps_watching_fix_rebuilds_interrupt_reports_last() {
         child.stderr
     );
     assert!(child.alive());
-    assert_eq!(
-        archive_payloads(&dir),
-        clean_payloads(&dir),
-        "fix rebuild == clean"
-    );
+    let fixed_payloads = wait_archive_payloads(&dir, |p| payload_has(p, b"hello-v3"));
+    assert_eq!(fixed_payloads, clean_payloads(&dir), "fix rebuild == clean");
 
     // Break again, then interrupt: exit code is the last compile's.
     write_helper(&dir, BROKEN_HELPER);
@@ -318,7 +316,11 @@ fn new_include_sources_member_joins_after_refresh() {
         child.stdout,
         child.stderr
     );
-    let v2 = archive_payloads(&dir);
+    let v2 = wait_archive_payloads(&dir, |p| {
+        p.iter().any(|(name, _)| name.ends_with("Other"))
+            && payload_has(p, b"other-v1")
+            && payload_has(p, b"v2")
+    });
     let v2_names: Vec<&str> = v2.iter().map(|(name, _)| name.as_str()).collect();
     assert!(
         v2.iter().any(|(name, _)| name.ends_with("Other")),
@@ -347,7 +349,10 @@ fn new_include_sources_member_joins_after_refresh() {
         child.stderr
     );
     assert!(
-        payload_has(&archive_payloads(&dir), b"other-v2"),
+        payload_has(
+            &wait_archive_payloads(&dir, |p| payload_has(p, b"other-v2")),
+            b"other-v2"
+        ),
         "edit to the adopted root rebuilds"
     );
 
