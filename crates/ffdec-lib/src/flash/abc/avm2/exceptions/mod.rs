@@ -3,5 +3,6 @@
 //! (see the file map).
 
 pub mod avm2_execution_exception;
+pub mod avm2_range_error_exception;
 pub mod avm2_type_error_exception;
 pub mod avm2_verify_error_exception;

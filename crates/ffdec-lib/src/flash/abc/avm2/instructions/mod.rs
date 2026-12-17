@@ -8,6 +8,8 @@
 
 use std::sync::OnceLock;
 
+pub mod alchemy;
+pub mod alchemy_type_ins;
 pub mod arithmetic;
 pub mod avm2_instruction;
 pub mod avm2_instruction_flag;

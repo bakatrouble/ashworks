@@ -3,6 +3,7 @@
 //! TestNG tests (`libsrc/ffdec_lib/test/...`), one file per Java
 //! test class where ported.
 
+mod avm2_alchemy_test;
 mod avm2_call_slot_items_test;
 mod avm2_clauses_test;
 mod avm2_code_test;
