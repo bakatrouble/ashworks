@@ -4,6 +4,7 @@
 //! fixers; Java `Point2D`/`Rectangle2D` port as
 //! `Point2d`/`Rect2d`).
 
+pub mod area;
 pub mod bezier_edge;
 pub mod bezier_edge_eval;
 pub mod bezier_edge_intersect;
@@ -15,6 +16,7 @@ pub mod point2d;
 pub mod polynomial;
 pub mod polynomial_quartic;
 
+pub use area::BezierArea;
 pub use bezier_edge::BezierEdge;
 pub use bezier_utils::BezierUtils;
 pub use distances::Distances;

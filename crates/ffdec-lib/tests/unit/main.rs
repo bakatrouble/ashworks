@@ -87,6 +87,7 @@ mod harman_test;
 mod loop_detector_oracle_test;
 mod loop_detector_switch_test;
 mod loop_detector_test;
+mod math_area_test;
 mod math_bezier_test;
 mod method_body_to_source_test;
 mod model_items;
