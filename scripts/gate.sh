@@ -11,6 +11,12 @@
 # already ran fabricated on this exact tree after self-rebasing; the lead
 # then only confirms fmt/clippy/tests and compares the lane's report).
 #
+# Relevance skip (automatic, user direction 2026-12-17): when the
+# committed diff vs merge-base(master) touches no compiler-output-
+# relevant path (see SKIP_FAB derivation below), build+run are
+# recorded as skipped-no-compiler-touch instead of running the
+# synthetic suite. Dirty trees and empty diffs always run full.
+#
 # --confirm-only <lane-gate-dir>: the lane ran the FULL gate on its final
 # rebased tree into <lane-gate-dir>. The lead re-verifies cheaply against
 # that exact tree: fmt + layout rerun here (~seconds), lane rc.txt must
@@ -66,6 +72,35 @@ elif [ "$DERIVED" != "FULL" ]; then
 else
     EFFECTIVE_FILTER=""
 fi
+# Synthetic-suite relevance (user direction 2026-12-17): skip the
+# build+run stages when the committed diff vs merge-base(master)
+# touches no compiler-output-relevant path. ffdec-lib (decompiler,
+# never linked into compiler crates), docs, and auxiliary CLIs
+# cannot change fabricated-parity output. Conservative guards:
+# dirty trees and empty diffs (gating master itself) always run.
+SKIP_FAB=""
+if [ "$MODE" != "confirm" ] && [ "$MODE" != "skip-fab" ]; then
+    BASE_FAB="$(git merge-base HEAD master 2>/dev/null || echo "")"
+    if [ -n "$BASE_FAB" ] && [ "$BASE_FAB" != "$(git rev-parse HEAD)" ] \
+        && [ -z "$(git status --porcelain -- crates tests scripts Cargo.toml Cargo.lock | head -1)" ]; then
+        FAB_CHANGED="$(git diff --name-only "$BASE_FAB"..HEAD)"
+        case "$FAB_CHANGED" in
+            *crates/abc/*|*crates/abc-*/*|*crates/asc-frontend/*|*crates/flex-as3/*|\
+            *crates/flex-compiler/*|*crates/flex-compiler-core/*|*crates/flex-mxml/*|\
+            *crates/flex-swc/*|*crates/flex-linker/*|*crates/flex-config/*|\
+            *crates/flex-config-derive/*|*crates/flex-css/*|*crates/flex-media/*|\
+            *crates/flex-xfl/*|*crates/flex-localization/*|*crates/flex-oem/*|\
+            *crates/genco-as2/*|*crates/genco-as3/*|*crates/genco-xml/*|\
+            *crates/mxmlc-cli/*|*crates/compc-cli/*|*crates/flex-cli/*|\
+            *crates/golden-harness/*|*tests/fabricated/*|*Cargo.toml|*Cargo.lock|\
+            *scripts/gate.sh|*scripts/filter-areas.sh|*scripts/check-parity.py)
+                ;;
+            *)
+                SKIP_FAB=1
+                ;;
+        esac
+    fi
+fi
 # Adaptive fabricated-jobs default (see header): clamp(nproc-4, 8, 24).
 # A caller-set FABRICATED_JOBS wins over the computed default.
 NPROC="$(nproc 2>/dev/null || echo 8)"
@@ -75,7 +110,11 @@ DEFAULT_FAB_JOBS=$((NPROC - 4))
 FAB_JOBS="${FABRICATED_JOBS:-$DEFAULT_FAB_JOBS}"
 finish() {
     echo "head=$(git rev-parse HEAD)" >> "$L/rc.txt"
-    echo "filter=${EFFECTIVE_FILTER:-full}" >> "$L/rc.txt"
+    if [ -n "$SKIP_FAB" ]; then
+        echo "filter=skipped-no-compiler-touch" >> "$L/rc.txt"
+    else
+        echo "filter=${EFFECTIVE_FILTER:-full}" >> "$L/rc.txt"
+    fi
     echo DONE >> "$L/rc.txt"
 }
 # Reflink-copied targets keep test binaries built at the old checkout path
@@ -100,7 +139,7 @@ if [ "$MODE" = "confirm" ]; then
         echo "confirm: lane gated $HEAD_LANE, worktree HEAD is $HEAD_WT" >> "$L/rc.txt"; FAIL=1
     fi
     for s in fmt layout clippy nextest doc build run; do
-        if ! grep -q "^$s=0 " "$LANE_RC" 2>/dev/null && ! grep -q "^$s=0$" "$LANE_RC" 2>/dev/null; then
+        if ! grep -Eq "^$s=(0|skipped-no-compiler-touch)( |$)" "$LANE_RC" 2>/dev/null; then
             echo "confirm: lane stage $s not clean in $LANE_RC" >> "$L/rc.txt"; FAIL=1
         fi
     done
@@ -142,13 +181,16 @@ fi
 stage clippy cargo clippy --workspace --all-targets --keep-going -- -D warnings
 stage nextest cargo nextest run --workspace --no-fail-fast -E 'not test(=fabricated_parity)'
 stage doc cargo test --workspace --doc
-if [ "$MODE" != "skip-fab" ]; then
+if [ "$MODE" != "skip-fab" ] && [ -z "$SKIP_FAB" ]; then
     stage build cargo build --release -p mxmlc-cli -p compc-cli -p flex-cli
     if [ -n "$EFFECTIVE_FILTER" ]; then
         stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "$FAB_JOBS" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
     else
         stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "$FAB_JOBS" --report "$L/report.jsonl"
     fi
+elif [ -n "$SKIP_FAB" ]; then
+    echo "build=skipped-no-compiler-touch elapsed=0s" >> "$L/rc.txt"
+    echo "run=skipped-no-compiler-touch elapsed=0s" >> "$L/rc.txt"
 else
     echo "build=skipped elapsed=0s" >> "$L/rc.txt"
     echo "run=skipped elapsed=0s" >> "$L/rc.txt"
