@@ -214,24 +214,7 @@ pub fn resolve_all(
     let resolution = resolver.finish();
 
     let mut classified = classify(&resolution.diagnostics, flags, &texts);
-    // Imported `.abc` names register (`AbcParser` programs):
-    // the resolver never saw those sources, so drop undefined
-    // name/call rows naming a harvested script trait.
-    let abc_names: HashSet<&str> = imported
-        .iter()
-        .flat_map(|imp| {
-            imp.abc.as_ref().map_or_else(Vec::new, |abc| {
-                abc.names.iter().map(String::as_str).collect()
-            })
-        })
-        .collect();
-    if !abc_names.is_empty() {
-        let keep = |row: &DiagRow| {
-            !(matches!(row.code, Some(1120 | 1180)) && abc_names.contains(row.arg1.as_str()))
-        };
-        classified.errors.retain(keep);
-        classified.calls.retain(keep);
-    }
+    drop_abc_name_rows(&mut classified, imported);
 
     // Main phase: base-family rows in topological order. The
     // resolver's own unresolved-base rows are consumed here
@@ -254,6 +237,28 @@ pub fn resolve_all(
         error_rows,
         lint_rows: classified.lint,
     }
+}
+
+/// Imported `.abc` names register (`AbcParser` programs): the
+/// resolver never saw those sources, so drop undefined
+/// name/call rows naming a harvested script trait.
+fn drop_abc_name_rows(classified: &mut crate::classify::Classified, imported: &[Imported]) {
+    let abc_names: HashSet<&str> = imported
+        .iter()
+        .flat_map(|imp| {
+            imp.abc.as_ref().map_or_else(Vec::new, |abc| {
+                abc.names.iter().map(String::as_str).collect()
+            })
+        })
+        .collect();
+    if abc_names.is_empty() {
+        return;
+    }
+    let keep = |row: &DiagRow| {
+        !(matches!(row.code, Some(1120 | 1180)) && abc_names.contains(row.arg1.as_str()))
+    };
+    classified.errors.retain(keep);
+    classified.calls.retain(keep);
 }
 
 /// Constant-evaluator phase rows per program segment

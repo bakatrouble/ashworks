@@ -379,6 +379,8 @@ pub fn compile_file(
         span: main_program.span,
     };
 
+    let doc_units = crate::doc::units_for(&included, display, &text, &main_program);
+
     let out_dir = Path::new(&pathspec);
     crate::emit::emit_outputs(
         &scriptname,
@@ -386,6 +388,7 @@ pub fn compile_file(
         out_dir,
         flags,
         &merged,
+        &doc_units,
         &mut sink,
         &mut log_writer,
         err,

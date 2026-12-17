@@ -258,6 +258,7 @@ pub fn emit_outputs(
     out_dir: &Path,
     flags: &Flags,
     merged: &Program,
+    doc_units: &[crate::doc::DocUnit],
     sink: &mut String,
     log_writer: &mut Option<std::io::BufWriter<std::fs::File>>,
     err: &mut dyn std::fmt::Write,
@@ -273,7 +274,7 @@ pub fn emit_outputs(
     if flags.emit_doc_info {
         let _ = std::fs::write(
             out_dir.join(format!("{scriptname}.xml")),
-            outputs::doc_xml(merged, scriptname),
+            crate::doc::doc_xml(doc_units, file_name),
         );
         let _ = writeln!(
             sink,

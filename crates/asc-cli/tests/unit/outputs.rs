@@ -153,7 +153,13 @@ fn doc_xml_escapes_values_and_parses() {
 
     let src = "var s = \"a'b&c\";\nvar n = 1;\n";
     let program = asc_frontend::parser::parse(src).unwrap();
-    let xml = asc_cli::outputs::doc_xml(&program, "D");
+    let unit = asc_cli::doc::DocUnit {
+        origin: "D.as".to_string(),
+        text: src.to_string(),
+        program,
+        ticket: 0,
+    };
+    let xml = asc_cli::doc::doc_xml(&[unit], "D.as");
     let mut reader = Reader::from_str(&xml);
     let mut defaults: Vec<String> = Vec::new();
     loop {
@@ -177,6 +183,109 @@ fn doc_xml_escapes_values_and_parses() {
         "{xml} {defaults:?}"
     );
     assert!(defaults.iter().any(|d| d == "1"), "{xml} {defaults:?}");
+}
+
+/// `-doc` retains descriptions and `@param`/`@return` tags as
+/// CDATA segments (`DocCommentNode.emit` doctext verbatim) and
+/// emits `<method>` entries the port previously dropped.
+#[test]
+fn doc_retains_descriptions_param_return_and_methods() {
+    let temp = TempDir::new("docret");
+    temp.write_src(
+        "D.as",
+        "package {\n  /** Top var doc. */\n  public var topv = 1;\n  /**\n   * Does add.\n   * @param a first\n   * @return the sum\n   */\n  public function add(a) { return a; }\n}\n",
+    );
+    let res = run_port(&temp.path, &["-doc", "src/D.as"]);
+    assert_eq!(res.code, 0, "{}", res.stderr);
+    let xml = std::fs::read_to_string(temp.path.join("src/D.xml")).expect("xml");
+    assert!(
+        xml.contains(
+            "<field name='topv' fullname='topv' type='' isStatic='false' isConst='false' defaultValue='1'><description><![CDATA[ Top var doc. ]]></description>"
+        ),
+        "{xml}"
+    );
+    assert!(xml.contains("<method name='add' fullname='add'"), "{xml}");
+    assert!(xml.contains("param_names='a'"), "{xml}");
+    assert!(
+        xml.contains("<description><![CDATA[\n   Does add.\n   ]]></description>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<param><![CDATA[a first\n   ]]></param>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<return><![CDATA[the sum\n   ]]></return>"),
+        "{xml}"
+    );
+}
+
+/// Class/interface/member doc shapes (fullnames, typed fields,
+/// signature canonical strings, deferred classRec order) over a
+/// parsed program directly.
+#[test]
+fn doc_class_member_and_signature_shapes() {
+    let src = "package {\n  public class Object {}\n  /** Lib class doc. */\n  public class Lib {\n    /** A field. */\n    public var f = 1;\n    /** Getter doc. */\n    public function get g() { return 1; }\n    public static const C = 2;\n    /** Multi. */\n    public var a = 1, b = 2;\n  }\n  /** Iface doc. */\n  public interface IFace {\n    /** Method doc. */\n    function m(x, y = 3, ...rest);\n  }\n}\n";
+    let program = asc_frontend::parser::parse(src).unwrap();
+    let unit = asc_cli::doc::DocUnit {
+        origin: "D.as".to_string(),
+        text: src.to_string(),
+        program,
+        ticket: 0,
+    };
+    let xml = asc_cli::doc::doc_xml(&[unit], "D.as");
+    assert!(xml.contains("fullname='Lib/f'"), "{xml}");
+    assert!(xml.contains("fullname='Lib/g/get'"), "{xml}");
+    assert!(
+        xml.contains(
+            "name='C' fullname='Lib/C' type='' isStatic='true' isConst='true' defaultValue='2'"
+        ),
+        "{xml}"
+    );
+    // Multi-binding vars emit the first binding only.
+    assert!(xml.contains("name='a' fullname='Lib/a'"), "{xml}");
+    assert!(!xml.contains("name='b'"), "{xml}");
+    assert!(xml.contains("fullname='IFace/IFace:m'"), "{xml}");
+    assert!(xml.contains("param_names='x;y;rest'"), "{xml}");
+    assert!(xml.contains("param_types=';;restParam'"), "{xml}");
+    assert!(
+        xml.contains("param_defaults='undefined;3;undefined'"),
+        "{xml}"
+    );
+    // classRec/interfaceRec deferred after member entries.
+    let member_at = xml.find("name='f'").expect("member");
+    let class_at = xml.find("<classRec name='Object'").expect("classRec");
+    let iface_at = xml
+        .find("<interfaceRec name='IFace'")
+        .expect("interfaceRec");
+    assert!(member_at < class_at && class_at < iface_at, "{xml}");
+    assert!(
+        xml.contains("<classRec name='Lib' fullname='Lib' sourcefile='D.as' namespace='' access='public' baseclass='Object'"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<interfaceRec name='IFace' fullname='IFace' sourcefile='D.as' namespace='' access='public' baseClasses='Object'"),
+        "{xml}"
+    );
+}
+
+/// Scanner doctext machine quirks (`Scanner.java:1426-1570`):
+/// `*` eats the next char, `@tag` whitespace is skipped.
+#[test]
+fn doctext_scanner_quirks() {
+    use asc_cli::doc_comment::doctext;
+    assert_eq!(
+        doctext("/** Top var doc. */"),
+        "<description><![CDATA[ Top var doc. ]]></description>"
+    );
+    assert_eq!(
+        doctext("/** a*b */"),
+        "<description><![CDATA[ a ]]></description>"
+    );
+    assert_eq!(
+        doctext("/**\n   * Does add.\n   * @param a first\n   */"),
+        "<description><![CDATA[\n   Does add.\n   ]]></description>\n<param><![CDATA[a first\n   ]]></param>"
+    );
 }
 
 #[test]
