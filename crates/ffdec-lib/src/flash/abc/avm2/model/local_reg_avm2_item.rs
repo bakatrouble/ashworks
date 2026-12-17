@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.LocalRegAVM2Item`
+//! (`appendTo` filter branch deferred with the clauses
+//! slice; `toSource` deferred with `AVM2SourceGenerator`;
+//! src-data localName side effect not ported).
+
+use std::any::Any;
+use std::hash::{Hash, Hasher};
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, local_reg_name};
+use super::this_avm2_item::ThisAvm2Item;
+use super::undefined_avm2_item::UndefinedAvm2Item;
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+
+/// Local register item (Java `LocalRegAVM2Item`).
+#[derive(Debug)]
+pub struct LocalRegAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Register index (Java `regIndex`).
+    pub reg_index: i32,
+    /// Computed value (Java `computedValue`).
+    pub computed_value: Option<Box<dyn GraphTargetItem>>,
+    /// Declared type (Java `type`).
+    pub type_item: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl Clone for LocalRegAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            reg_index: self.reg_index,
+            computed_value: self.computed_value.as_ref().map(|value| value.clone_box()),
+            type_item: self.type_item.as_ref().map(|value| value.clone_box()),
+        }
+    }
+}
+
+impl LocalRegAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        reg_index: i32,
+        computed_value: Option<Box<dyn GraphTargetItem>>,
+        type_item: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            reg_index,
+            computed_value,
+            type_item,
+        }
+    }
+
+    /// Java `hashCode()` (67-based over the register index).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        67 * 3 + self.reg_index
+    }
+}
+
+impl GraphTargetItem for LocalRegAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        // Java first delegates to a FilterAVM2Item computed
+        // value (clauses slice); otherwise prints the local
+        // name (src-data localName side effect not ported).
+        let name = local_reg_name(
+            &local_data.local_reg_names,
+            self.reg_index,
+            &local_data.used_deobfuscations,
+        );
+        writer.append(&name);
+    }
+
+    fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
+        match &self.computed_value {
+            None => self.clone_box(),
+            Some(computed) => computed.get_through_register(),
+        }
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        self.computed_value
+            .as_ref()
+            .and_then(|computed| computed.get_result())
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.computed_value.as_ref().is_some_and(|computed| {
+            computed
+                .as_any()
+                .downcast_ref::<UndefinedAvm2Item>()
+                .is_some()
+        })
+    }
+
+    fn is_converted_compile_time(&self) -> bool {
+        self.computed_value.as_ref().is_some_and(|computed| {
+            computed.as_any().downcast_ref::<ThisAvm2Item>().is_some()
+                && computed.is_converted_compile_time()
+        })
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        match &self.type_item {
+            Some(type_item) => type_item.clone_box(),
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<LocalRegAvm2Item>()
+            .is_some_and(|other_item| other_item.reg_index == self.reg_index)
+    }
+}
+
+impl Avm2Item for LocalRegAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl PartialEq for LocalRegAvm2Item {
+    fn eq(&self, other: &Self) -> bool {
+        other.reg_index == self.reg_index
+    }
+}
+
+impl Eq for LocalRegAvm2Item {}
+
+impl Hash for LocalRegAvm2Item {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.java_hash_code().hash(state);
+    }
+}
+
+impl SimpleValue for LocalRegAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

@@ -1,0 +1,359 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6e-3b tests: `Avm2Graph` exception entries,
+//! simple hooks, `translate_via_graph` straight line.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
+use ffdec_lib::flash::abc::avm2::graph::avm2_graph::{Avm2Graph, translate_via_graph};
+use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
+use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::scope_stack::ScopeStack;
+use ffdec_lib::graph::throw_state::ThrowState;
+
+use crate::avm2_property_fixture::make_abc;
+
+fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
+    Avm2Instruction::new_with_code(0, code, operands)
+}
+
+#[test]
+fn exception_entries_from_body() {
+    // One method body with one exception range.
+    let body = abc::structured::MethodBody {
+        method: 0,
+        max_stack: 1,
+        max_locals: 1,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code: Vec::new(),
+        exceptions: vec![abc::structured::Exception {
+            from_offset: 0,
+            to_offset: 2,
+            target_offset: 2,
+            type_name: 0,
+            variable_name: 0,
+        }],
+        traits: Vec::new(),
+    };
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let entries = Avm2Graph::get_exception_entries(&code, &body);
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].start, 0);
+    assert_eq!(entries[0].end, 1);
+    assert_eq!(entries[0].target, 1);
+}
+
+#[test]
+fn simple_hooks_via_graph_dispatch() {
+    use ffdec_lib::graph::graph_part::GraphPart;
+
+    let part = GraphPart::new(0, 0);
+    let target = GraphPart::new(2, 2);
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(Avm2Code::new())),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 0,
+        abc_index: None,
+    });
+    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    assert!(graph.can_resolve_pops_after_exit_ifs());
+    let mut throw_state = ThrowState::new(0);
+    assert!(graph.can_be_break_candidate(
+        &ffdec_lib::flash::base_local_data::BaseLocalDataBase::new(),
+        &part,
+        &[throw_state.clone()]
+    ));
+    throw_state.target_part = Some(target.clone());
+    assert!(!graph.can_be_break_candidate(
+        &ffdec_lib::flash::base_local_data::BaseLocalDataBase::new(),
+        &target,
+        &[throw_state]
+    ));
+}
+
+#[test]
+fn before_get_loops_calculates_local_usages() {
+    use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
+    use ffdec_lib::graph::graph_part::GraphPart;
+
+    // pushbyte 1; setlocal 1; getlocal 1; pop; returnvoid
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::GetLocal1, Vec::new()));
+    code.code.push(ins(avm2_instructions::Pop, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(make_abc()),
+        body: Some(Rc::new(abc::structured::MethodBody {
+            method: 0,
+            max_stack: 1,
+            max_locals: 2,
+            init_scope_depth: 0,
+            max_scope_depth: 0,
+            code: Vec::new(),
+            exceptions: Vec::new(),
+            traits: Vec::new(),
+        })),
+        swf_version: 10,
+        abc_index: None,
+    });
+    let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let part = GraphPart::new(0, 4);
+    let all_parts = vec![part.clone()];
+    let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =
+        Rc::new(RefCell::new(Avm2LocalData::new()));
+    let mut throw_states: Vec<ThrowState> = Vec::new();
+    graph.before_get_loops(&cell, None, &all_parts, &mut throw_states);
+    {
+        let borrowed = cell.borrow();
+        let data = borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .expect("avm2 local data");
+        assert!(data.in_get_loops);
+        let usages = data.set_local_pos_to_get_local_pos.borrow();
+        assert_eq!(usages.get(&1).map(std::collections::HashSet::len), Some(1));
+        assert!(
+            usages[&1].contains(&2),
+            "getlocal at ip 2 uses setlocal at ip 1"
+        );
+    }
+    graph.after_get_loops(&cell, None, &all_parts);
+    let borrowed = cell.borrow();
+    assert!(
+        !borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .expect("avm2 local data")
+            .in_get_loops
+    );
+}
+
+#[test]
+fn get_stats_and_throw_states_smoke() {
+    use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
+    use ffdec_lib::graph::graph_part::{GraphPart, part_eq};
+
+    // pushbyte 1; setlocal 1; getlocal 1; returnvoid
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::GetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let abc = make_abc();
+    // Non-finally catch: type_name != 0.
+    let body = abc::structured::MethodBody {
+        method: 0,
+        max_stack: 2,
+        max_locals: 2,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code: Vec::new(),
+        exceptions: vec![abc::structured::Exception {
+            from_offset: 0,
+            to_offset: 5,
+            target_offset: 2,
+            type_name: 1,
+            variable_name: 0,
+        }],
+        traits: Vec::new(),
+    };
+    let stats = code
+        .get_stats(&abc, &body, 0, false)
+        .expect("stats computed");
+    assert!(stats.max_local >= 2, "setlocal1/getlocal1 seen");
+    assert_eq!(stats.instruction_stats[1].stack_pos, 1);
+
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(abc),
+        body: Some(Rc::new(body)),
+        swf_version: 10,
+        abc_index: None,
+    });
+    let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let part = GraphPart::new(0, 3);
+    let all_parts = vec![part.clone()];
+    let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =
+        Rc::new(RefCell::new(Avm2LocalData::new()));
+    let throw_states = graph.get_throw_states(&cell, &all_parts);
+    assert_eq!(throw_states.len(), 1);
+    assert_eq!(throw_states[0].exception_id, 0);
+    assert!(
+        throw_states[0]
+            .throwing_parts
+            .iter()
+            .any(|throwing| part_eq(throwing, &part)),
+        "try part recorded as throwing"
+    );
+    let borrowed = cell.borrow();
+    assert!(
+        borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .expect("avm2 local data")
+            .code_stats
+            .is_some(),
+        "code stats stored on local data"
+    );
+}
+
+#[test]
+fn is_part_return_only_and_can_handle_visited() {
+    use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
+    use ffdec_lib::graph::graph_part::GraphPart;
+
+    // label; returnvoid  -> return only
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::Label, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 10,
+        abc_index: None,
+    });
+    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let part = GraphPart::new(0, 1);
+    assert!(graph.is_part_return_only(&part));
+    let data = Avm2LocalData::new();
+    assert!(
+        !graph.can_handle_visited(&data, &part),
+        "return-only parts are not handled as visited"
+    );
+
+    // pop; returnvoid -> not return only
+    let mut code2 = Avm2Code::new();
+    code2.code.push(ins(avm2_instructions::Pop, Vec::new()));
+    code2
+        .code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code2.mark_offsets();
+    let hooks2 = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code2)),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 10,
+        abc_index: None,
+    });
+    let graph2 = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks2);
+    assert!(!graph2.is_part_return_only(&part));
+    assert!(graph2.can_handle_visited(&data, &part));
+}
+
+#[test]
+fn switch_and_part_hooks() {
+    use ffdec_lib::graph::graph_part::GraphPart;
+
+    // pushbyte 1; lookupswitch ...  (part ends at switch)
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(avm2_instructions::LookupSwitch, vec![0, 0]));
+    code.mark_offsets();
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 10,
+        abc_index: None,
+    });
+    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let switch_part = GraphPart::new(0, 1);
+    let plain_part = GraphPart::new(0, 0);
+    assert!(graph.part_is_switch(&switch_part));
+    assert!(!graph.part_is_switch(&plain_part));
+    assert!(!graph.is_part_empty(&GraphPart::new(0, 0)));
+}
+
+#[test]
+fn translate_via_graph_straight_line() {
+    let abc = Rc::new(make_abc());
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![5]));
+    code.code
+        .push(ins(avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+
+    let run = |second_pass| {
+        translate_via_graph(
+            HashSet::new(),
+            10,
+            second_pass,
+            Vec::new(),
+            None,
+            "test",
+            Rc::new(RefCell::new(code.clone())),
+            abc.clone(),
+            Some(Rc::new(abc::structured::MethodBody {
+                method: 0,
+                max_stack: 1,
+                max_locals: 2,
+                init_scope_depth: 0,
+                max_scope_depth: 0,
+                code: Vec::new(),
+                exceptions: Vec::new(),
+                traits: Vec::new(),
+            })),
+            false,
+            0,
+            -1,
+            Rc::new(RefCell::new(HashMap::new())),
+            Rc::new(RefCell::new(ScopeStack::new(true))),
+            HashMap::new(),
+            Rc::new(RefCell::new(HashMap::new())),
+            Vec::new(),
+            0,
+            Rc::new(RefCell::new(HashMap::new())),
+            false,
+        )
+    };
+    let items = match run(None) {
+        Ok(items) => items,
+        Err(second_pass) => {
+            let data = second_pass.get_data().clone();
+            run(Some(data)).expect("second pass ok")
+        }
+    };
+    assert!(
+        items.iter().any(|item| item
+            .as_any()
+            .downcast_ref::<
+                ffdec_lib::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item,
+            >()
+            .is_some()
+            || item
+                .as_any()
+                .downcast_ref::<
+                    ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
+                >()
+                .is_some()),
+        "setlocal or declaration produced, got {} items",
+        items.len()
+    );
+}

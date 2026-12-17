@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.NotCompileTimeItem`: wraps
+//! an item that cannot be statically computed.
+
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// Item that cannot be statically computed (Java
+/// `NotCompileTimeItem`).
+pub struct NotCompileTimeItem {
+    base: TargetBase,
+    /// The wrapped object (Java `object`, public in Java).
+    pub object: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl std::fmt::Debug for NotCompileTimeItem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotCompileTimeItem")
+            .field("has_object", &self.object.is_some())
+            .finish_non_exhaustive()
+    }
+}
+
+impl NotCompileTimeItem {
+    /// Constructs a not-compile-time item (Java constructor:
+    /// instruction, line-start instruction, wrapped object).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        object: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            base: TargetBase::new(None, instruction, line_start_ins, NOPRECEDENCE, None),
+            object,
+        }
+    }
+
+    /// Through the wrapped object (Java `getThroughNotCompilable`):
+    /// returns the wrapped item itself (the Java recursion through
+    /// nested wrappers collapses to the innermost via the trait
+    /// method the wrapper implements below).
+    #[must_use]
+    pub fn through(&self) -> Option<&dyn GraphTargetItem> {
+        self.object.as_deref()
+    }
+}
+
+impl Clone for NotCompileTimeItem {
+    fn clone(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            object: self.object.as_ref().map(|item| item.clone_box()),
+        }
+    }
+}
+
+impl SimpleValue for NotCompileTimeItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl GraphTargetItem for NotCompileTimeItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        // Java: object.toString(writer, localData) (NPEs on null).
+        if let Some(object) = &self.object {
+            object.append_to(writer, local_data);
+        }
+    }
+
+    fn is_compile_time(&self) -> bool {
+        false
+    }
+
+    fn has_return_value(&self) -> bool {
+        // Java: object.hasReturnValue() (NPEs on null object).
+        self.object.as_ref().is_some_and(|o| o.has_return_value())
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        // Java: null object -> null; else object's through-item.
+        self.object
+            .as_deref()
+            .and_then(|object| object.get_through_not_compilable())
+    }
+}

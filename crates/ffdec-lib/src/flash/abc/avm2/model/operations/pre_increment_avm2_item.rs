@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.operations.PreIncrementAVM2Item.java`
+//! Java implements the clauses `AssignmentAVM2Item`
+//! interface; ported as the inherent `get_object`.
+//! `toSource` via `AssignableAVM2Item` deferred with
+//! the parser/script slice.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::abc::avm2::model::clauses::assignment_avm2_item::AssignmentAvm2Item;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::unary_op::UnaryOp;
+use crate::graph::model::unary_op_item::UnaryOpItemBase;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// PreIncrementAvm2Item (Java `PreIncrementAVM2Item`).
+#[derive(Debug)]
+pub struct PreIncrementAvm2Item {
+    unary: UnaryOpItemBase,
+    /// Declared type (Java `type`).
+    pub type_item: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl Clone for PreIncrementAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            unary: self.unary.clone(),
+            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+        }
+    }
+}
+
+impl PreIncrementAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        value: Box<dyn GraphTargetItem>,
+        type_item: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            unary: UnaryOpItemBase::new(
+                Some(Avm2GraphTargetDialect::instance()),
+                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                PRECEDENCE_UNARY,
+                Some(value),
+                "++",
+                None,
+            ),
+            type_item,
+        }
+    }
+
+    /// Shared unary-operation state.
+    #[must_use]
+    pub fn unary_base(&self) -> &UnaryOpItemBase {
+        &self.unary
+    }
+
+    /// Mutable shared unary-operation state.
+    pub fn unary_base_mut(&mut self) -> &mut UnaryOpItemBase {
+        &mut self.unary
+    }
+
+    /// The incremented object (Java `getObject`).
+    #[must_use]
+    pub fn get_object(&self) -> Option<&dyn GraphTargetItem> {
+        self.unary.get_value()
+    }
+}
+
+impl GraphTargetItem for PreIncrementAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        self.unary.base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.unary.base_mut()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        <UnaryOpItemBase as GraphTargetItem>::visit_children(&self.unary, visitor);
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        self.unary.append_unary_to(writer, local_data);
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        match &self.type_item {
+            Some(type_item) => type_item.clone_box(),
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<PreIncrementAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<PreIncrementAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
+    }
+}
+
+impl UnaryOp for PreIncrementAvm2Item {
+    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.unary.get_value()
+    }
+
+    fn get_precedence(&self) -> i32 {
+        <UnaryOpItemBase as UnaryOp>::get_precedence(&self.unary)
+    }
+}
+
+impl SimpleValue for PreIncrementAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl AssignmentAvm2Item for PreIncrementAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        match self.get_object() {
+            Some(object) => object.clone_box(),
+            None => crate::graph::type_item::TypeItem::unbounded_boxed(),
+        }
+    }
+}

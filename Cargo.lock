@@ -883,6 +883,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ffdec-lib"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "flate2",
+ "flex-xfl",
+ "lzma-rust2",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
 name = "filtra_types"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

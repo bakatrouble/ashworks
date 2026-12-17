@@ -1,0 +1,31 @@
+[package]
+name = "ffdec-lib"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# LGPL-3.0-or-later on purpose: this crate is a faithful file-by-file
+# port of JPEXS FFDec `ffdec_lib` (LGPL-3.0-or-later), decompiler part
+# only. It must never be linked into compiler crates (which stay
+# Apache-2.0); see docs/workflow/ffdec-lib-port.md for the file map.
+license = "LGPL-3.0-or-later"
+
+[lib]
+name = "ffdec_lib"
+path = "src/lib.rs"
+
+[dependencies]
+abc = { workspace = true }
+flex-xfl = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+# Raw LZMA1 decoding for ZWS/ABC signatures (the
+# Java side uses the 7-Zip LZMA decoder jar).
+lzma-rust2 = "0.25"
+# ZLib inflate for CWS decompression (SWF container).
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+
+[dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+
+[lints]
+workspace = true

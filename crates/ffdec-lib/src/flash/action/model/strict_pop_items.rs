@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Ports of `StrictModeActionItem` and
+//! `PopActionItem` (`toSource` deferred).
+//!
+//! Documented deviation: `spaceBeforeCallParenthesis`
+//! dropped (no plain-core writer equivalent).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, NOPRECEDENCE, PRECEDENCE_PRIMARY, TargetBase,
+};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase};
+
+/// Strict mode (Java `StrictModeActionItem`).
+#[derive(Debug, Clone)]
+pub struct StrictModeActionItem {
+    action_item: ActionItemBase,
+    /// Mode flag (Java `mode`).
+    pub mode: i32,
+}
+
+impl StrictModeActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        mode: i32,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_precedence(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+            ),
+            mode,
+        }
+    }
+}
+
+impl GraphTargetItem for StrictModeActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        if self.mode == 1 {
+            writer.append("#strict");
+        } else {
+            writer.append("§§strict");
+            writer.append("(");
+            writer.append_int(self.mode);
+            writer.append(")");
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        false
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<StrictModeActionItem>()
+            .is_some_and(|other_item| self.mode == other_item.mode)
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        self.item_equals(other)
+    }
+}
+
+impl ActionItem for StrictModeActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for StrictModeActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+/// Pop (Java `PopActionItem`): prints nothing.
+#[derive(Debug, Clone)]
+pub struct PopActionItem {
+    action_item: ActionItemBase,
+}
+
+impl PopActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_precedence(instruction, line_start_ins, NOPRECEDENCE),
+        }
+    }
+}
+
+impl GraphTargetItem for PopActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn append_to(&self, _writer: &mut GraphTextWriter, _local_data: &LocalData) {}
+
+    fn is_empty(&self) -> bool {
+        true
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        false
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other.as_any().downcast_ref::<PopActionItem>().is_some()
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other.as_any().downcast_ref::<PopActionItem>().is_some()
+    }
+}
+
+impl ActionItem for PopActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for PopActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

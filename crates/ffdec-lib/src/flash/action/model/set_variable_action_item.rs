@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.SetVariableActionItem`
+//! (`toSource` deferred with `ActionSourceGenerator`).
+//!
+//! Documented deviations: highlight data dropped;
+//! identifier printing/validation use the documented
+//! stand-ins in `action_item`; the compile-time
+//! dependency-set cycle guard is dropped (port box
+//! trees cannot cycle).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase, is_valid_name, print_identifier};
+use super::direct_value_action_item::DirectValueActionItem;
+use super::get_variable_action_item::GetVariableActionItem;
+use super::set_type_action_item::SetTypeActionItem;
+use super::store_register_action_item::StoreRegisterActionItem;
+
+/// Set variable (Java `SetVariableActionItem`).
+#[derive(Debug)]
+pub struct SetVariableActionItem {
+    action_item: ActionItemBase,
+    /// Variable name item (Java `name`).
+    pub name: Box<dyn GraphTargetItem>,
+    /// Compound-assignment right side (Java
+    /// `compoundValue`).
+    pub compound_value: Option<Box<dyn GraphTargetItem>>,
+    /// Compound operator text (Java
+    /// `compoundOperator`).
+    pub compound_operator: Option<String>,
+    /// Force the `set()` form in source output (Java
+    /// `forceUseSet`).
+    pub force_use_set: bool,
+    temp_register: i32,
+}
+
+impl Clone for SetVariableActionItem {
+    fn clone(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            name: self.name.clone_box(),
+            compound_value: self.compound_value.as_ref().map(|value| value.clone_box()),
+            compound_operator: self.compound_operator.clone(),
+            force_use_set: self.force_use_set,
+            temp_register: self.temp_register,
+        }
+    }
+}
+
+impl SetVariableActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        name: Box<dyn GraphTargetItem>,
+        value: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_value(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_ASSIGNMENT,
+                Some(value),
+            ),
+            name,
+            compound_value: None,
+            compound_operator: None,
+            force_use_set: false,
+            temp_register: -1,
+        }
+    }
+
+    /// The assigned value (Java `value` field; always
+    /// set by the constructor unless replaced via
+    /// `set_value` with `None`-carrying trait calls —
+    /// the base slot is `Option` in the port).
+    #[must_use]
+    #[allow(
+        clippy::expect_used,
+        reason = "constructor always sets the wrapped value, as Java's super(value)"
+    )]
+    pub fn value(&self) -> &dyn GraphTargetItem {
+        self.action_item
+            .base
+            .value
+            .as_deref()
+            .expect("value set by constructor")
+    }
+
+    fn result_needed(&self) -> bool {
+        self.value()
+            .as_any()
+            .downcast_ref::<StoreRegisterActionItem>()
+            .is_some_and(|item| item.temporary)
+    }
+
+    fn is_valid_name(&self, local_data: &LocalData) -> bool {
+        match self.name.as_any().downcast_ref::<DirectValueActionItem>() {
+            Some(item) => {
+                item.is_string()
+                    && is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"])
+            }
+            None => false,
+        }
+    }
+}
+
+impl GraphTargetItem for SetVariableActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.name.as_ref());
+        if let Some(value) = &self.action_item.base.value {
+            visitor.visit(value.as_ref());
+        }
+        if let Some(compound) = &self.compound_value {
+            visitor.visit(compound.as_ref());
+        }
+    }
+
+    fn get_first_part(&self) -> Option<GraphPartRef> {
+        // Java: value.getFirstPart().
+        self.value().get_first_part()
+    }
+
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
+        if let Some(src) = &self.base().src {
+            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+        }
+        ret.extend(
+            self.base()
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+        );
+        ret.extend(self.name.get_needed_sources());
+        ret.extend(self.value().get_needed_sources());
+        ret
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        if self.is_valid_name(local_data) || self.result_needed() {
+            let name_text = self
+                .name
+                .as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .map_or_default(|item| item.to_string_no_quotes(local_data));
+            writer.append(&print_identifier(&name_text));
+            if let Some(operator) = &self.compound_operator {
+                writer.append(" ");
+                writer.append(operator);
+                writer.append("= ");
+                if let Some(compound) = &self.compound_value {
+                    compound.append_to(writer, local_data);
+                }
+                return;
+            }
+            writer.append(" = ");
+            self.value().append_to(writer, local_data);
+        } else {
+            writer.append("set");
+            writer.append("(");
+            self.name.append_to(writer, local_data);
+            writer.append(",");
+            self.value().append_to(writer, local_data);
+            writer.append(")");
+        }
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.value().is_compile_time()
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<SetVariableActionItem>() {
+            Some(other_item) => {
+                self.name.item_equals(other_item.name.as_ref())
+                    && self.value().item_equals(other_item.value())
+            }
+            None => false,
+        }
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<SetVariableActionItem>() {
+            Some(other_item) => {
+                objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
+                    && objects_value_equals(self.value(), other_item.value())
+            }
+            None => false,
+        }
+    }
+}
+
+impl ActionItem for SetVariableActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SetTypeActionItem for SetVariableActionItem {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(GetVariableActionItem::new(
+            self.get_src(),
+            self.get_line_start_item(),
+            self.name.clone_box(),
+        ))
+    }
+
+    fn get_value(&self) -> Box<dyn GraphTargetItem> {
+        self.value().clone_box()
+    }
+
+    fn set_temp_register(&mut self, reg_index: i32) {
+        self.temp_register = reg_index;
+    }
+
+    fn get_temp_register(&self) -> i32 {
+        self.temp_register
+    }
+
+    fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
+        self.action_item.base.value = Some(value);
+    }
+
+    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.compound_value.as_deref()
+    }
+
+    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+        self.compound_value = value;
+    }
+
+    fn set_compound_operator(&mut self, operator: Option<String>) {
+        self.compound_operator = operator;
+    }
+
+    fn get_compound_operator(&self) -> Option<&str> {
+        self.compound_operator.as_deref()
+    }
+}
+
+impl SimpleValue for SetVariableActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

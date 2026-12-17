@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port (core) of
+//! `com.jpexs.decompiler.flash.abc.types.MethodBody`
+//! conversion helpers over in-tree
+//! `abc::structured::MethodBody` (the FFDec
+//! `MethodBody` class surface used by the
+//! decompiler export path; `to_source` lives in
+//! the `to_source` submodule).
+//!
+//! Documented deviations:
+//! - Configuration stand-ins at assumed shipped
+//!   defaults (no Configuration port yet):
+//!   `paramNamesEnable = true`,
+//!   `getLocalNamesFromDebugInfo = true`.
+//! - `convertMethodBody`'s deobfuscation
+//!   failure fallback (clone + redo prelude on
+//!   throwable) is not ported; panics propagate.
+//!   The `false` branch runs
+//!   `AVM2DeobfuscatorPushFalseIfFalse` (6e-54);
+//!   remaining removers are deferred there.
+//!   In-tree ABCs are immutable snapshots, so
+//!   `removeTraps` edits cloned bodies only.
+
+pub mod to_source;
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use abc::structured::Abc;
+use abc::structured::{MethodBody, Trait};
+
+use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+use crate::flash::abc::avm2::deobfuscation::push_false_if_false;
+use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
+use crate::graph::graph_source_item::GraphSourceItem;
+
+pub use to_source::{convert_method_body_items, to_source_method_body, write_method_body_items};
+
+/// Method flags (Java `MethodInfo` flag bits).
+const FLAG_NEED_ARGUMENTS: u8 = 0x01;
+/// Need-rest flag bit.
+const FLAG_NEED_REST_BYTE: u8 = 0x04;
+/// Has-param-names flag bit.
+const FLAG_HAS_PARAMNAMES: u8 = 0x80;
+/// `newcatch` opcode (Java `NewCatchIns`
+/// instanceof proxy used by the port).
+const NEWCATCH_CODE: i32 = 90;
+
+/// Local register names (Java
+/// `getLocalRegNames`): `param<N>` or the
+/// declared parameter names, then `arguments`/
+/// `rest`, overlaid with debug-info names.
+#[must_use]
+pub fn get_local_reg_names(
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    code: &Avm2Code,
+) -> HashMap<i32, String> {
+    let pool = Avm2ConstantPool::new(abc.clone());
+    let mut result: HashMap<i32, String> = HashMap::new();
+    let method = abc
+        .methods
+        .get(usize::try_from(body.method).unwrap_or(usize::MAX));
+    let param_count = method.map_or(0, |m| m.params.len());
+    if let Some(method) = method {
+        for index in 1..=param_count {
+            let param_name = if method.flags & FLAG_HAS_PARAMNAMES != 0 {
+                method.param_names.get(index - 1).map_or_else(
+                    || format!("param{index}"),
+                    |name_index| pool.get_string(i32::try_from(*name_index).unwrap_or(0)),
+                )
+            } else {
+                format!("param{index}")
+            };
+            result.insert(i32::try_from(index).unwrap_or(i32::MAX), param_name);
+        }
+        let mut pos = i32::try_from(param_count).unwrap_or(i32::MAX) + 1;
+        if method.flags & FLAG_NEED_ARGUMENTS != 0 {
+            result.insert(pos, String::from("arguments"));
+            pos += 1;
+        }
+        if method.flags & FLAG_NEED_REST_BYTE != 0 {
+            result.insert(pos, String::from("rest"));
+        }
+    }
+    // getLocalNamesFromDebugInfo assumed true.
+    for (key, value) in code.get_local_reg_names_from_debug(abc, body.max_locals.cast_signed()) {
+        result.insert(key, value);
+    }
+    result
+}
+
+/// Marks instructions with out-of-range multiname
+/// operands as deobfuscate-invalid (Java
+/// `markInvalidMultinameOperands` +
+/// `DeobfuscateInvalidIns`): the definition
+/// becomes exit + not-compile-time upstream;
+/// the port sets the exit flag and records the
+/// reason on the instruction.
+pub fn mark_invalid_multiname_operands(code: &mut Avm2Code, pool: &Avm2ConstantPool) {
+    let count = pool.get_multiname_count();
+    for instruction in &mut code.code {
+        for (operand_pos, operand_type) in instruction.definition.operands.iter().enumerate() {
+            if *operand_type != DAT_MULTINAME_INDEX {
+                continue;
+            }
+            let Some(index) = instruction.operands.get(operand_pos).copied() else {
+                continue;
+            };
+            if index >= 0 && index < count {
+                continue;
+            }
+            let reason = format!(
+                "Invalid multiname index {index} (pool size {count}) in {} at ofs{:04x}",
+                instruction.definition.name,
+                instruction.get_address()
+            );
+            instruction.definition.is_exit_instruction = true;
+            instruction.invalid_reason = Some(reason);
+            break;
+        }
+    }
+}
+
+/// Drops malformed exception handlers from the
+/// conversion copy (Java
+/// `removeInvalidExceptionHandlers`), remapping
+/// `newcatch` operands; returns warning texts
+/// (the Java SEVERE/WARNING logs are dropped).
+pub fn remove_invalid_exception_handlers(
+    code: &mut Avm2Code,
+    body: &mut MethodBody,
+    _path: &str,
+) -> Vec<String> {
+    let mut warnings: Vec<String> = Vec::new();
+    if body.exceptions.is_empty() {
+        return warnings;
+    }
+    let end = crate::flash::abc::avm2::avm2_code::end_offset_of(&code.code);
+    let mut indices: Vec<i32> = vec![-1; body.exceptions.len()];
+    let mut valid: Vec<abc::structured::Exception> = Vec::new();
+    for (index, entry) in body.exceptions.iter().enumerate() {
+        let start = i64::from(entry.from_offset);
+        let range_end = i64::from(entry.to_offset);
+        let target_addr = i64::from(entry.target_offset);
+        let target = if target_addr >= 0 && target_addr < end {
+            crate::flash::abc::avm2::avm2_code::adr2pos_of(&code.code, target_addr)
+                .unwrap_or(i32::try_from(code.code.len()).unwrap_or(i32::MAX))
+        } else {
+            i32::try_from(code.code.len()).unwrap_or(i32::MAX)
+        };
+        let target_ok = target >= 0
+            && usize::try_from(target).is_ok_and(|pos| {
+                code.code
+                    .get(pos)
+                    .is_some_and(|ins| ins.get_address() == target_addr)
+            });
+        if start >= 0 && start <= range_end && range_end <= end && target_ok {
+            indices[index] = i32::try_from(valid.len()).unwrap_or(i32::MAX);
+            valid.push(entry.clone());
+        } else {
+            warnings.push(format!(
+                "Ignored invalid exception handler #{index} (from ofs{start:04x} to ofs{range_end:04x}, target ofs{target_addr:04x}). Exception handling may be incomplete."
+            ));
+        }
+    }
+    if valid.len() == body.exceptions.len() {
+        return warnings;
+    }
+    let valid_count = i32::try_from(valid.len()).unwrap_or(i32::MAX);
+    body.exceptions = valid;
+    for instruction in &mut code.code {
+        if instruction.definition.code == NEWCATCH_CODE {
+            let index = instruction.operands.first().copied().unwrap_or(-1);
+            if index >= 0
+                && let Some(mapped) = indices.get(usize::try_from(index).unwrap_or(usize::MAX))
+            {
+                instruction.operands[0] = if *mapped < 0 { valid_count } else { *mapped };
+            }
+        }
+    }
+    warnings
+}
+
+/// Trap removal on a body (Java
+/// `MethodBody.removeTraps`).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java removeTraps arity mirrors the upstream signature"
+)]
+pub fn method_body_remove_traps(
+    code: &mut Avm2Code,
+    body: &mut MethodBody,
+    abc: &Rc<Abc>,
+    trait_: Option<&Trait>,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    path: &str,
+) -> i32 {
+    let method_info = i32::try_from(body.method).unwrap_or(-1);
+    code.remove_traps(
+        body,
+        abc,
+        trait_,
+        method_info,
+        script_index,
+        class_index,
+        is_static,
+        path,
+    )
+}
+
+/// Deobfuscation dispatch (Java
+/// `MethodBody.deobfuscate`; the parent-tag
+/// modified flag has no port counterpart).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java deobfuscate arity mirrors the upstream signature"
+)]
+pub fn method_body_deobfuscate(
+    code: &mut Avm2Code,
+    body: &mut MethodBody,
+    abc: &Rc<Abc>,
+    level: DeobfuscationLevel,
+    trait_: Option<&Trait>,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    path: &str,
+) {
+    match level {
+        DeobfuscationLevel::RemoveDeadCode => {
+            code.remove_dead_code(body);
+        }
+        DeobfuscationLevel::RemoveTraps => {
+            method_body_remove_traps(
+                code,
+                body,
+                abc,
+                trait_,
+                script_index,
+                class_index,
+                is_static,
+                path,
+            );
+        }
+    }
+}
+
+/// Conversion-copy preparation (Java
+/// `convertMethodBody`): clone, virtual
+/// addresses, invalid-operand marking, invalid
+/// exception removal, jump fixing, then the
+/// deobfuscation branch (`removeTraps` when
+/// `deobfuscate`, else
+/// `AVM2DeobfuscatorPushFalseIfFalse`).
+/// Returns the converted body, its code, and
+/// warning texts.
+#[must_use]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java convertMethodBody arity mirrors the upstream signature"
+)]
+pub fn convert_method_body(
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    path: &str,
+    deobfuscate: bool,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    trait_: Option<&Trait>,
+) -> (MethodBody, Avm2Code, Vec<String>) {
+    let mut converted = body.clone();
+    let mut code = Avm2Code::from_code_bytes(&converted.code, Some(&converted));
+    code.mark_virtual_addresses();
+    let pool = Avm2ConstantPool::new(abc.clone());
+    mark_invalid_multiname_operands(&mut code, &pool);
+    let warnings = remove_invalid_exception_handlers(&mut code, &mut converted, path);
+    code.fix_jumps(path, Some(&mut converted));
+    if deobfuscate {
+        method_body_remove_traps(
+            &mut code,
+            &mut converted,
+            abc,
+            trait_,
+            script_index,
+            class_index,
+            is_static,
+            path,
+        );
+        code.remove_labels_and_debug_line(Some(&mut converted));
+    } else {
+        push_false_if_false::avm2_code_remove_traps(&mut code, &converted);
+    }
+    (converted, code, warnings)
+}

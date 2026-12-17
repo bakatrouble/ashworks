@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Ports of the simple unary AS2 value items:
+//! `ToNumberActionItem`, `ToStringActionItem`,
+//! `ToIntegerActionItem`, `AsciiToCharActionItem`,
+//! `CharToAsciiActionItem`, `MBAsciiToCharActionItem`,
+//! `MBCharToAsciiActionItem`, `StringLengthActionItem`,
+//! `TargetPathActionItem` (macro-generated thin
+//! subclasses after the swf4 precedent; `TypeOf` and
+//! `MBStringLength` carry custom append logic and
+//! live in their own files).
+//!
+//! Documented deviations:
+//! - `toSource` deferred with `ActionSourceGenerator`.
+//! - `spaceBeforeCallParenthesis` has no plain-core
+//!   writer equivalent and is dropped (as in the AVM2
+//!   item ports).
+//! - `getResult` requires the operand result present
+//!   (missing-result stance); `TargetPath` has no Java
+//!   `getResult` and always yields `None`.
+//! - `isCompileTime` is false except `CharToAscii`'s
+//!   direct-string check, matching the Java overrides
+//!   (the Java default for the rest is false).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::action::swf4::push::PushValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase};
+use super::direct_value_action_item::DirectValueActionItem;
+
+macro_rules! unary_value_item {
+    ($name:ident, $printed:expr, $result:expr, $ct:expr, $doc:expr) => {
+        #[doc = $doc]
+        #[derive(Debug, Clone)]
+        pub struct $name {
+            action_item: ActionItemBase,
+        }
+
+        impl $name {
+            /// Constructs the item (Java constructor).
+            #[must_use]
+            pub fn new(
+                instruction: Option<Rc<dyn GraphSourceItem>>,
+                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                value: Box<dyn GraphTargetItem>,
+            ) -> Self {
+                Self {
+                    action_item: ActionItemBase::with_value(
+                        instruction,
+                        line_start_ins,
+                        PRECEDENCE_PRIMARY,
+                        Some(value),
+                    ),
+                }
+            }
+
+            /// The operand (Java `value` field; always
+            /// set by the constructor).
+            #[must_use]
+            #[allow(
+                clippy::expect_used,
+                reason = "constructor always sets the wrapped value, as Java's super(value)"
+            )]
+            pub fn value(&self) -> &dyn GraphTargetItem {
+                self.action_item
+                    .base
+                    .value
+                    .as_deref()
+                    .expect("value set by constructor")
+            }
+        }
+
+        impl GraphTargetItem for $name {
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+
+            fn as_any_mut(&mut self) -> &mut dyn Any {
+                self
+            }
+
+            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+                Some(self)
+            }
+
+            fn base(&self) -> &TargetBase {
+                &self.action_item.base
+            }
+
+            fn base_mut(&mut self) -> &mut TargetBase {
+                &mut self.action_item.base
+            }
+
+            fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+                visitor.visit(self.value());
+            }
+
+            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+                writer.append($printed);
+                writer.append("(");
+                self.value().append_to(writer, local_data);
+                writer.append(")");
+            }
+
+            fn is_compile_time(&self) -> bool {
+                ($ct)(self.value())
+            }
+
+            fn get_result(&self) -> Option<EcmaValue> {
+                let value = self.value().get_result()?;
+                ($result)(&value)
+            }
+
+            fn has_return_value(&self) -> bool {
+                true
+            }
+
+            fn return_type(&self) -> Box<dyn GraphTargetItem> {
+                TypeItem::unbounded_boxed()
+            }
+
+            fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+                Box::new(self.clone())
+            }
+
+            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+                other
+                    .as_any()
+                    .downcast_ref::<$name>()
+                    .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+            }
+
+            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+                other
+                    .as_any()
+                    .downcast_ref::<$name>()
+                    .is_some_and(|other_item| {
+                        objects_value_equals(self.value(), other_item.value())
+                    })
+            }
+        }
+
+        impl ActionItem for $name {
+            fn action_item_base(&self) -> &ActionItemBase {
+                &self.action_item
+            }
+
+            fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+                &mut self.action_item
+            }
+        }
+
+        impl SimpleValue for $name {
+            fn is_simple_value(&self) -> bool {
+                false
+            }
+        }
+    };
+}
+
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "uniform result-closure signature (macro result hook returns Option)"
+)]
+fn ascii_to_char_result(value: &EcmaValue) -> Option<EcmaValue> {
+    let code = value.to_int32() & 0xffff;
+    if code == 0 {
+        return Some(EcmaValue::Str(String::new()));
+    }
+    let ch = char::from_u32(code.cast_unsigned()).unwrap_or('\0');
+    Some(EcmaValue::Str(ch.to_string()))
+}
+
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "uniform result-closure signature (macro result hook returns Option)"
+)]
+fn char_to_ascii_result(value: &EcmaValue) -> Option<EcmaValue> {
+    let text = value.to_string_value();
+    let first = text.encode_utf16().next().map_or(0, i32::from);
+    Some(EcmaValue::Number(f64::from(first)))
+}
+
+fn char_to_ascii_compile_time(value: &dyn GraphTargetItem) -> bool {
+    match value.as_any().downcast_ref::<DirectValueActionItem>() {
+        Some(item) => {
+            matches!(&item.value, PushValue::Str(text) if !text.is_empty())
+        }
+        None => false,
+    }
+}
+
+unary_value_item!(
+    ToNumberActionItem,
+    "Number",
+    |value: &EcmaValue| Some(EcmaValue::Number(crate::flash::ecma::to_number_as2(value))),
+    |_value: &dyn GraphTargetItem| false,
+    "To number (Java `ToNumberActionItem`)."
+);
+unary_value_item!(
+    ToStringActionItem,
+    "String",
+    |value: &EcmaValue| Some(EcmaValue::Str(value.to_string_value())),
+    |_value: &dyn GraphTargetItem| false,
+    "To string (Java `ToStringActionItem`)."
+);
+unary_value_item!(
+    ToIntegerActionItem,
+    "int",
+    |value: &EcmaValue| Some(EcmaValue::Number(f64::from(value.to_int32()))),
+    |_value: &dyn GraphTargetItem| false,
+    "To integer (Java `ToIntegerActionItem`)."
+);
+unary_value_item!(
+    AsciiToCharActionItem,
+    "chr",
+    ascii_to_char_result,
+    |_value: &dyn GraphTargetItem| false,
+    "ASCII to char (Java `AsciiToCharActionItem`)."
+);
+unary_value_item!(
+    CharToAsciiActionItem,
+    "ord",
+    char_to_ascii_result,
+    char_to_ascii_compile_time,
+    "Char to ASCII (Java `CharToAsciiActionItem`)."
+);
+unary_value_item!(
+    MBAsciiToCharActionItem,
+    "mbchr",
+    ascii_to_char_result,
+    |_value: &dyn GraphTargetItem| false,
+    "MB ASCII to char (Java `MBAsciiToCharActionItem`)."
+);
+unary_value_item!(
+    MBCharToAsciiActionItem,
+    "mbord",
+    char_to_ascii_result,
+    |_value: &dyn GraphTargetItem| false,
+    "MB char to ASCII (Java `MBCharToAsciiActionItem`)."
+);
+unary_value_item!(
+    StringLengthActionItem,
+    "length",
+    |value: &EcmaValue| Some(EcmaValue::Number(f64::from(
+        i32::try_from(value.to_string_value().encode_utf16().count()).unwrap_or(0)
+    ))),
+    |_value: &dyn GraphTargetItem| false,
+    "String length (Java `StringLengthActionItem`)."
+);
+unary_value_item!(
+    TargetPathActionItem,
+    "targetPath",
+    |_value: &EcmaValue| None,
+    |_value: &dyn GraphTargetItem| false,
+    "Target path (Java `TargetPathActionItem`)."
+);

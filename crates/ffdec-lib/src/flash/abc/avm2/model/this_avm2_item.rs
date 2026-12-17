@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.ThisAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`;
+//! `getResult` for basic objects returns `None` until the
+//! ecma `ObjectType` port lands — Java returns an empty
+//! `ObjectType` whose `toString` is `[object <class>]`).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+
+/// `this` item (Java `ThisAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct ThisAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Class name (Java `className`).
+    pub class_name: Option<DottedChain>,
+    /// Basic object flag (Java `basicObject`).
+    pub basic_object: bool,
+    /// Show class name (Java `showClassName`).
+    pub show_class_name: bool,
+}
+
+impl ThisAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        class_name: Option<DottedChain>,
+        basic_object: bool,
+        show_class_name: bool,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            class_name,
+            basic_object,
+            show_class_name,
+        }
+    }
+
+    /// Whether this is a basic object (Java `isBasicObject`).
+    #[must_use]
+    pub fn is_basic_object(&self) -> bool {
+        self.basic_object
+    }
+}
+
+impl GraphTargetItem for ThisAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        if self.show_class_name
+            && let Some(class_name) = &self.class_name
+        {
+            if local_data
+                .fully_qualified_names
+                .iter()
+                .any(|qualified| qualified == class_name)
+            {
+                // Java: className.toPrintableString(...) + ".this";
+                // toPrintableString is PARTIAL in the port —
+                // plain chain form used until then.
+                writer.append(&format!("{class_name}.this"));
+                return;
+            }
+            writer.append(class_name.get_last());
+            writer.append(".this");
+            return;
+        }
+        writer.append("this");
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java returns an empty ObjectType for basic objects
+        // (deferred with the ecma ObjectType port).
+        None
+    }
+
+    fn is_converted_compile_time(&self) -> bool {
+        self.is_basic_object()
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        match &self.class_name {
+            Some(class_name) => Box::new(TypeItem::from_chain(class_name.clone())),
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other.as_any().downcast_ref::<ThisAvm2Item>().is_some()
+    }
+}
+
+impl Avm2Item for ThisAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for ThisAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.GetVariableActionItem`
+//! (`toSource` deferred with `ActionSourceGenerator`).
+//!
+//! Documented deviations: highlight data dropped;
+//! identifier printing/validation use the documented
+//! stand-ins in `action_item`.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{
+    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes,
+};
+use super::direct_value_action_item::DirectValueActionItem;
+
+/// Get variable (Java `GetVariableActionItem`).
+#[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "Java carries the four independent flags as fields"
+)]
+pub struct GetVariableActionItem {
+    action_item: ActionItemBase,
+    /// Variable name item (Java `name`).
+    pub name: Box<dyn GraphTargetItem>,
+    /// Print the raw (obfuscated) name form (Java
+    /// `printObfuscatedName`).
+    pub print_obfuscated_name: bool,
+    computed_value: Option<Box<dyn GraphTargetItem>>,
+    computed_result: Option<EcmaValue>,
+    computed_compiletime: bool,
+    computed_variable_computed: bool,
+    is_simple: bool,
+}
+
+impl Clone for GetVariableActionItem {
+    fn clone(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            name: self.name.clone_box(),
+            print_obfuscated_name: self.print_obfuscated_name,
+            computed_value: self.computed_value.as_ref().map(|value| value.clone_box()),
+            computed_result: self.computed_result.clone(),
+            computed_compiletime: self.computed_compiletime,
+            computed_variable_computed: self.computed_variable_computed,
+            is_simple: self.is_simple,
+        }
+    }
+}
+
+impl GetVariableActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        name: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_precedence(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+            ),
+            name,
+            print_obfuscated_name: false,
+            computed_value: None,
+            computed_result: None,
+            computed_compiletime: false,
+            computed_variable_computed: false,
+            is_simple: false,
+        }
+    }
+
+    /// Sets the computed value cache (Java
+    /// `setComputedValue`).
+    pub fn set_computed_value(&mut self, computed_value: Option<Box<dyn GraphTargetItem>>) {
+        self.computed_compiletime = false;
+        self.computed_result = None;
+        self.computed_variable_computed = false;
+        if let Some(value) = &computed_value {
+            self.computed_compiletime = value.is_compile_time();
+            if self.computed_compiletime {
+                self.computed_result = value.get_result();
+            }
+            self.computed_variable_computed = value.is_variable_computed();
+        }
+        self.computed_value = computed_value;
+    }
+
+    /// Cached computed value (Java `computedValue`).
+    #[must_use]
+    pub fn computed_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.computed_value.as_deref()
+    }
+
+    /// Cached computed result (Java `computedResult`).
+    #[must_use]
+    pub fn computed_result(&self) -> Option<&EcmaValue> {
+        self.computed_result.as_ref()
+    }
+
+    /// Whether the computed value was compile-time
+    /// (Java `computedCompiletime`).
+    #[must_use]
+    pub fn computed_compiletime(&self) -> bool {
+        self.computed_compiletime
+    }
+
+    /// Whether the computed value is variable-computed
+    /// (Java `computedVariableComputed`).
+    #[must_use]
+    pub fn computed_variable_computed(&self) -> bool {
+        self.computed_variable_computed
+    }
+
+    /// Sets the simple-value flag (Java `setSimple`).
+    pub fn set_simple(&mut self, value: bool) {
+        self.is_simple = value;
+    }
+}
+
+impl GraphTargetItem for GetVariableActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.name.as_ref());
+    }
+
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
+        if let Some(src) = &self.base().src {
+            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+        }
+        ret.extend(
+            self.base()
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+        );
+        ret.extend(self.name.get_needed_sources());
+        ret
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let direct = self.name.as_any().downcast_ref::<DirectValueActionItem>();
+        if direct.is_some() && self.print_obfuscated_name {
+            let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
+            writer.append(&print_identifier(&text));
+            return;
+        }
+        let valid_string_name = direct.is_some_and(|item| {
+            item.is_string()
+                && (self.print_obfuscated_name
+                    || is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"]))
+        });
+        if valid_string_name {
+            strip_quotes(self.name.as_ref(), local_data, writer);
+        } else {
+            writer.append("eval(");
+            self.name.append_try(writer, local_data);
+            writer.append(")");
+        }
+    }
+
+    fn is_variable_computed(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<GetVariableActionItem>()
+            .is_some_and(|other_item| self.name.item_equals(other_item.name.as_ref()))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<GetVariableActionItem>()
+            .is_some_and(|other_item| {
+                objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
+            })
+    }
+}
+
+impl ActionItem for GetVariableActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for GetVariableActionItem {
+    fn is_simple_value(&self) -> bool {
+        self.is_simple
+    }
+}

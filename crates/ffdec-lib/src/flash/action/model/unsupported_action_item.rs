@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.UnsupportedActionItem`.
+//!
+//! Documented deviation: the resource-bundle text
+//! (`AppResources` key `decompilation.unsupported` =
+//! "Unsupported by decompiler" in the default locale)
+//! is inlined; locale selection is not ported.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase};
+
+/// Unsupported placeholder (Java
+/// `UnsupportedActionItem`).
+#[derive(Debug, Clone)]
+pub struct UnsupportedActionItem {
+    action_item: ActionItemBase,
+    /// Unsupported description (Java `value`).
+    pub value: String,
+}
+
+impl UnsupportedActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        value: String,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_precedence(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+            ),
+            value,
+        }
+    }
+}
+
+impl GraphTargetItem for UnsupportedActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        writer.append("// Unsupported by decompiler:");
+        writer.append(&self.value);
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<UnsupportedActionItem>()
+            .is_some_and(|other_item| self.value == other_item.value)
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        self.item_equals(other)
+    }
+}
+
+impl ActionItem for UnsupportedActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for UnsupportedActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

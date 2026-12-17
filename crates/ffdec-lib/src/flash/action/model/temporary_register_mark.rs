@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.TemporaryRegisterMark`:
+//! invisible mark item referencing a `TemporaryRegister`.
+
+use std::any::Any;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase};
+use super::temporary_register::TemporaryRegister;
+
+/// Temporary register mark (Java
+/// `TemporaryRegisterMark`).
+#[derive(Debug, Clone)]
+pub struct TemporaryRegisterMark {
+    action_item: ActionItemBase,
+    /// Referenced temporary register (Java `tempReg`).
+    pub temp_reg: TemporaryRegister,
+}
+
+impl TemporaryRegisterMark {
+    /// Constructs the mark (Java constructor).
+    #[must_use]
+    pub fn new(temp_reg: TemporaryRegister) -> Self {
+        Self {
+            action_item: ActionItemBase::new(),
+            temp_reg,
+        }
+    }
+}
+
+impl GraphTargetItem for TemporaryRegisterMark {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn append_to(&self, _writer: &mut GraphTextWriter, _local_data: &LocalData) {}
+
+    fn is_empty(&self) -> bool {
+        true
+    }
+
+    fn needs_new_line(&self) -> bool {
+        false
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        false
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+}
+
+impl ActionItem for TemporaryRegisterMark {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for TemporaryRegisterMark {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.RandomNumberActionItem`
+//! (`toSource` deferred with `ActionSourceGenerator`).
+//!
+//! Documented deviations: Java's shared
+//! `java.util.Random` ports as a thread-local 48-bit
+//! LCG with the same `nextInt(bound)` algorithm,
+//! seeded from the system clock (Java's
+//! `Random()` seeding mixes a uniquifier with
+//! `nanoTime`; the values are nondeterministic either
+//! way, only the range contract is observable).
+
+use std::any::Any;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase};
+
+/// `java.util.Random` 48-bit LCG (Java `Random.nextInt`).
+struct JavaRandom {
+    seed: u64,
+}
+
+impl JavaRandom {
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Java Random.next shifts the 48-bit seed; the top bits fit u32 by construction"
+    )]
+    fn next_bits(&mut self, bits: u32) -> u32 {
+        self.seed = (self.seed.wrapping_mul(0x5DEE_CE66D).wrapping_add(0xB)) & ((1u64 << 48) - 1);
+        (self.seed >> (48 - bits)) as u32
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        reason = "Java Random.nextInt int arithmetic wraps deliberately"
+    )]
+    fn next_int(&mut self, bound: i32) -> i32 {
+        if bound.isolate_lowest_one() == bound {
+            return ((i64::from(bound) * i64::from(self.next_bits(31))) >> 31) as i32;
+        }
+        loop {
+            let bits = self.next_bits(31).cast_signed();
+            let value = bits % bound;
+            // Java int overflow in the rejection test.
+            if bits - value + (bound - 1) >= 0 {
+                return value;
+            }
+        }
+    }
+}
+
+thread_local! {
+    static RANDOM: RefCell<JavaRandom> = RefCell::new(JavaRandom {
+        seed: {
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(0));
+            (nanos ^ 0x5DEE_CE66D) & ((1u64 << 48) - 1)
+        },
+    });
+}
+
+/// Random number item (Java `RandomNumberActionItem`).
+#[derive(Debug, Clone)]
+pub struct RandomNumberActionItem {
+    action_item: ActionItemBase,
+}
+
+impl RandomNumberActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        maximum: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_value(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+                Some(maximum),
+            ),
+        }
+    }
+
+    /// The maximum operand (Java `value` field; always
+    /// set by the constructor).
+    #[must_use]
+    #[allow(
+        clippy::expect_used,
+        reason = "constructor always sets the wrapped value, as Java's super(value)"
+    )]
+    pub fn value(&self) -> &dyn GraphTargetItem {
+        self.action_item
+            .base
+            .value
+            .as_deref()
+            .expect("value set by constructor")
+    }
+
+    /// Java static result: `0` for non-positive maxima,
+    /// else a random int below the maximum.
+    #[must_use]
+    pub fn java_get_result(maximum: &EcmaValue) -> EcmaValue {
+        let maximum_int = maximum.to_int32();
+        if maximum_int <= 0 {
+            return EcmaValue::Number(0.0);
+        }
+        let value = RANDOM.with(|random| random.borrow_mut().next_int(maximum_int));
+        EcmaValue::Number(f64::from(value))
+    }
+}
+
+impl GraphTargetItem for RandomNumberActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.value());
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append("random");
+        writer.append("(");
+        self.value().append_to(writer, local_data);
+        writer.append(")");
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        let maximum = self.value().get_result()?;
+        Some(Self::java_get_result(&maximum))
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<RandomNumberActionItem>()
+            .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<RandomNumberActionItem>()
+            .is_some_and(|other_item| objects_value_equals(self.value(), other_item.value()))
+    }
+}
+
+impl ActionItem for RandomNumberActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for RandomNumberActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.GetSlotAVM2Item`.
+//!
+//! Mapping: Java `slotName` holds an FFDec `Multiname`
+//! object; the port stores its pool index
+//! (`slot_name_index`, `None` for Java null) and
+//! resolves through the constant-pool adapter. The
+//! src-data `localName` assignment is not ported (same
+//! as `LocalRegAVM2Item`); a missing `constantsAvm2`
+//! (Java NPE) yields an empty name.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+
+/// Get-slot item (Java `GetSlotAVM2Item`).
+#[derive(Debug)]
+pub struct GetSlotAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Slot multiname pool index (Java `slotName`;
+    /// `None` for Java null).
+    pub slot_name_index: Option<i32>,
+    /// Scope (Java `scope`).
+    pub scope: Box<dyn GraphTargetItem>,
+    /// Slot object (Java `slotObject`).
+    pub slot_object: Box<dyn GraphTargetItem>,
+    /// Slot index (Java `slotIndex`).
+    pub slot_index: i32,
+    /// Slot type (Java `slotType`).
+    pub slot_type: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl Clone for GetSlotAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            slot_name_index: self.slot_name_index,
+            scope: self.scope.clone_box(),
+            slot_object: self.slot_object.clone_box(),
+            slot_index: self.slot_index,
+            slot_type: self.slot_type.as_ref().map(|item| item.clone_box()),
+        }
+    }
+}
+
+impl GetSlotAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        scope: Box<dyn GraphTargetItem>,
+        slot_object: Box<dyn GraphTargetItem>,
+        slot_index: i32,
+        slot_name_index: Option<i32>,
+        slot_type: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            slot_name_index,
+            scope,
+            slot_object,
+            slot_index,
+            slot_type,
+        }
+    }
+
+    /// Slot name as string (Java `getNameAsStr`).
+    #[must_use]
+    pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
+        match self.slot_name_index {
+            None => {
+                let mut writer = GraphTextWriter::new();
+                self.slot_object.append_to(&mut writer, local_data);
+                format!("{}.§§slot[{}]", writer.as_str(), self.slot_index)
+            }
+            Some(index) => match &local_data.constants_avm2 {
+                Some(constants) => constants.multiname_get_name(
+                    index,
+                    &local_data.used_deobfuscations,
+                    &local_data.fully_qualified_names,
+                    false,
+                    true,
+                ),
+                None => String::new(),
+            },
+        }
+    }
+
+    /// Appends the slot name (Java `getName`).
+    pub fn get_name(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let name = self.get_name_as_str(local_data);
+        writer.append(&name);
+    }
+
+    /// Java `hashCode()` (`67`-based over scope and slot
+    /// index; scope hash via `objects_hash_code`, see
+    /// `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 3;
+        hash = 67 * hash + objects_hash_code(Some(self.scope.as_ref()));
+        hash = 67 * hash + self.slot_index;
+        hash
+    }
+}
+
+impl GraphTargetItem for GetSlotAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.scope.as_ref());
+        visitor.visit(self.slot_object.as_ref());
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let name = self.get_name_as_str(local_data);
+        writer.append(&name);
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        match &self.slot_type {
+            Some(slot_type) => slot_type.clone_box(),
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<GetSlotAvm2Item>()
+            .is_some_and(|other_item| {
+                self.slot_index == other_item.slot_index
+                    && objects_value_equals(self.scope.as_ref(), other_item.scope.as_ref())
+            })
+    }
+}
+
+impl Avm2Item for GetSlotAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for GetSlotAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

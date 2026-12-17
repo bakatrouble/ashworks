@@ -1,0 +1,328 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Shared helpers for the executing (call) package:
+//! method-name resolution (Java
+//! `getMethodInfo().get(i).getName(constants)`, inlined
+//! per Java file) and the TemporaryItem/FindProperty
+//! unwrap (duplicated verbatim in CallPropertyIns and
+//! CallPropVoidIns upstream).
+
+use crate::graph::graph_target_item::GraphTargetItem;
+
+use super::super::avm2_instruction::Avm2Instruction;
+use super::super::instruction_definition::InstructionDefinition;
+use super::{InsTranslateCtx, default_verify};
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
+use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+
+/// Resolved method name (Java
+/// `localData.getMethodInfo().get(methodIndex)
+/// .getName(localData.getConstants())`); empty string
+/// when the ABC/method/constants are unavailable (Java
+/// throws in those cases).
+#[must_use]
+pub fn method_name_of(ctx: &InsTranslateCtx, method_index: i32) -> String {
+    let Some(abc) = ctx.local_data.abc.as_deref() else {
+        return String::new();
+    };
+    let Some(method) = abc
+        .methods
+        .get(usize::try_from(method_index).unwrap_or(usize::MAX))
+    else {
+        return String::new();
+    };
+    let name_index = i32::try_from(method.name).unwrap_or(i32::MAX);
+    ctx.local_data
+        .constants_avm2
+        .as_ref()
+        .map_or_else(String::new, |constants| {
+            constants.multiname_get_name(
+                name_index,
+                &ctx.local_data.used_deobfuscations,
+                &ctx.local_data.fully_qualified_names,
+                false,
+                false,
+            )
+        })
+}
+
+/// Whether an in-tree trait is slot/const (Java
+/// `TraitSlotConst`/`TraitWithSlot`: ABC tags 0 and 6).
+#[must_use]
+pub fn is_slot_const_trait(trait_: &abc::structured::Trait) -> bool {
+    matches!(trait_.tag(), 0 | 6)
+}
+
+/// Multiname display string for comparisons (Java
+/// `Multiname.getName(..., true, true)` with an empty
+/// fully-qualified list); empty without a pool.
+#[must_use]
+pub fn multiname_str(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
+    ctx.local_data
+        .constants_avm2
+        .as_ref()
+        .map_or_else(String::new, |constants| {
+            constants.multiname_get_name(
+                multiname_index,
+                &ctx.local_data.used_deobfuscations,
+                &[],
+                true,
+                true,
+            )
+        })
+}
+
+/// Java slot-const trait scan shared by
+/// `resolvePropertyType`/`resolveLexType`: walks the
+/// call-stack bodies' slot/const traits for a name
+/// match and types it (AbcIndexing.multinameToType).
+#[must_use]
+pub fn scan_slot_const_type(
+    ctx: &InsTranslateCtx,
+    multiname_str: &str,
+) -> Option<Box<dyn GraphTargetItem>> {
+    let constants = ctx.local_data.constants_avm2.as_ref()?;
+    for body in ctx.local_data.call_stack.iter().rev() {
+        for trait_ in &body.traits {
+            if is_slot_const_trait(trait_)
+                && multiname_str_for(ctx, i32::try_from(trait_.name).unwrap_or(i32::MAX))
+                    == multiname_str
+            {
+                return super::multiname_to_type::multiname_to_type(
+                    constants,
+                    &ctx.local_data.used_deobfuscations,
+                    i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
+                );
+            }
+        }
+    }
+    None
+}
+
+fn multiname_str_for(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
+    multiname_str(ctx, multiname_index)
+}
+
+/// Java `InstructionDefinition.searchSlotName`: finds
+/// the slot multiname index for `slot_index` on `obj`
+/// (and the real object when found). Returns
+/// `(slot_name_index, real_obj)`.
+pub fn search_slot_name(
+    ctx: &InsTranslateCtx,
+    slot_index: i32,
+    obj: &dyn GraphTargetItem,
+) -> (Option<i32>, Option<Box<dyn GraphTargetItem>>) {
+    search_slot_name_inner(ctx, slot_index, obj, -1)
+}
+
+fn search_slot_name_inner(
+    ctx: &InsTranslateCtx,
+    slot_index: i32,
+    obj: &dyn GraphTargetItem,
+    multi_name_index: i32,
+) -> (Option<i32>, Option<Box<dyn GraphTargetItem>>) {
+    use crate::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
+    use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+    use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+    use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+    use crate::flash::abc::avm2::model::global_avm2_item::GlobalAvm2Item;
+    use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+    use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
+    use crate::graph::model::comma_expression_item::CommaExpressionItem;
+
+    let any = obj.as_any();
+    if let Some(comma) = any.downcast_ref::<CommaExpressionItem>()
+        && let Some(last) = comma.commands.last()
+    {
+        return search_slot_name_inner(ctx, slot_index, last.as_ref(), multi_name_index);
+    }
+    if let Some(exception) = any.downcast_ref::<ExceptionAvm2Item>() {
+        let name_index = i32::try_from(exception.exception.type_name).unwrap_or(i32::MAX);
+        if multi_name_index == -1 || name_index == multi_name_index {
+            return (Some(name_index), None);
+        }
+    }
+    if let Some(find_prop) = any.downcast_ref::<FindPropertyAvm2Item>() {
+        let name_index = find_prop
+            .property_name
+            .as_any()
+            .downcast_ref::<FullMultinameAvm2Item>()
+            .map_or(-1, |multiname| multiname.multiname_index);
+        for item in ctx.local_scope_stack.items() {
+            let (found, real_obj) =
+                search_slot_name_inner(ctx, slot_index, item.as_ref(), name_index);
+            if found.is_some() {
+                return (found, real_obj);
+            }
+        }
+        return (None, None);
+    }
+
+    let traits: Option<&[abc::structured::Trait]> =
+        if any.downcast_ref::<NewActivationAvm2Item>().is_some() {
+            ctx.method_body
+                .as_deref()
+                .map(|body| body.traits.as_slice())
+        } else if any.downcast_ref::<ThisAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
+            ctx.local_data.abc.as_deref().and_then(|abc| {
+                abc.instances
+                    .get(usize::try_from(ctx.local_data.class_index).ok()?)
+                    .map(|instance| instance.traits.as_slice())
+            })
+        } else if any.downcast_ref::<ClassAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
+            ctx.local_data.abc.as_deref().and_then(|abc| {
+                abc.classes
+                    .get(usize::try_from(ctx.local_data.class_index).ok()?)
+                    .map(|class| class.traits.as_slice())
+            })
+        } else if any.downcast_ref::<GlobalAvm2Item>().is_some() {
+            ctx.local_data.abc.as_deref().and_then(|abc| {
+                abc.scripts
+                    .get(usize::try_from(ctx.local_data.script_index).ok()?)
+                    .map(|script| script.traits.as_slice())
+            })
+        } else {
+            None
+        };
+
+    if let Some(traits) = traits {
+        for trait_ in traits {
+            if is_slot_const_trait(trait_)
+                && (multi_name_index == -1
+                    || i32::try_from(trait_.name).unwrap_or(i32::MAX) == multi_name_index)
+                && i32::try_from(trait_.slot_or_disp).unwrap_or(i32::MIN) == slot_index
+            {
+                return (
+                    Some(i32::try_from(trait_.name).unwrap_or(i32::MAX)),
+                    Some(obj.clone_box()),
+                );
+            }
+        }
+    }
+    (None, None)
+}
+
+/// Java slot type lookup (GetSlotIns/GetGlobalSlotIns):
+/// NewActivation objects take the matching slot trait's
+/// type, everything else is UNBOUNDED.
+#[must_use]
+pub fn slot_type_of(
+    ctx: &InsTranslateCtx,
+    slot_index: i32,
+    obj: &dyn GraphTargetItem,
+) -> Box<dyn GraphTargetItem> {
+    use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+    use crate::graph::type_item::TypeItem;
+
+    if obj
+        .as_any()
+        .downcast_ref::<NewActivationAvm2Item>()
+        .is_some()
+        && let Some(body) = ctx.method_body.as_deref()
+        && let Some(constants) = &ctx.local_data.constants_avm2
+    {
+        for trait_ in &body.traits {
+            if is_slot_const_trait(trait_)
+                && i32::try_from(trait_.slot_or_disp).unwrap_or(i32::MIN) == slot_index
+            {
+                if let Some(ty) = super::multiname_to_type::multiname_to_type(
+                    constants,
+                    &ctx.local_data.used_deobfuscations,
+                    i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
+                ) {
+                    return ty;
+                }
+                break;
+            }
+        }
+    }
+    TypeItem::unbounded_boxed()
+}
+
+/// Java `getMultinameRequiredStackSize(abc.constants,
+/// idx)` (adapter rebuilt from the ABC).
+#[must_use]
+pub fn multiname_stack_extra(abc: Option<&abc::structured::Abc>, multiname_index: i32) -> i32 {
+    match abc {
+        Some(abc) => {
+            let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
+                std::rc::Rc::new(abc.clone()),
+            );
+            super::multiname_required_stack_size(&constants, multiname_index)
+        }
+        None => 0,
+    }
+}
+
+/// Java TemporaryItem unwrap (CallPropertyIns /
+/// CallPropVoidIns): when `obj` is a TemporaryItem
+/// wrapping a FindProperty item and the output holds the
+/// matching SetTemporaryItem, remove it and use the
+/// wrapped value as the object.
+pub fn unwrap_temporary_find_property(
+    ctx: &mut InsTranslateCtx,
+    obj: Box<dyn GraphTargetItem>,
+) -> Box<dyn GraphTargetItem> {
+    use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+    use crate::graph::model::set_temporary_item::SetTemporaryItem;
+    use crate::graph::model::temporary_item::TemporaryItem;
+
+    let Some(temp) = obj.as_any().downcast_ref::<TemporaryItem>() else {
+        return obj;
+    };
+    let temp_index = temp.temp_index;
+    let Some(value) = temp
+        .base()
+        .value
+        .as_ref()
+        .filter(|value| {
+            value
+                .as_any()
+                .downcast_ref::<FindPropertyAvm2Item>()
+                .is_some()
+        })
+        .map(|value| value.clone_box())
+    else {
+        return obj;
+    };
+    for index in (0..ctx.output.len()).rev() {
+        if let Some(set_temp) = ctx
+            .output
+            .get(index)
+            .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
+            && set_temp.temp_index == temp_index
+        {
+            ctx.output.remove(index);
+            return value;
+        }
+    }
+    obj
+}
+
+/// Java `illegalOpCode` guard shared by the
+/// float/decimal/unknown verify overrides: Adobe Flash
+/// rejects the opcode, other runtimes fall through to
+/// the default verify.
+pub fn verify_no_flash_player(
+    definition: &InstructionDefinition,
+    lda: &LocalDataArea,
+    constants: &Avm2ConstantPool,
+    ins: &Avm2Instruction,
+) -> Result<(), Avm2VerifyErrorException> {
+    use crate::flash::abc::avm2::avm2_runtime::Avm2Runtime;
+    use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::ILLEGAL_OPCODE;
+    use crate::graph::graph_source_item::GraphSourceItem;
+
+    if lda.get_runtime() == Avm2Runtime::AdobeFlash {
+        return Err(Avm2VerifyErrorException::with_params(
+            ILLEGAL_OPCODE,
+            lda.is_debug(),
+            &[
+                lda.method_name.clone().unwrap_or_default(),
+                definition.code.to_string(),
+                ins.get_address().to_string(),
+            ],
+        ));
+    }
+    default_verify(definition, lda, constants, ins)
+}

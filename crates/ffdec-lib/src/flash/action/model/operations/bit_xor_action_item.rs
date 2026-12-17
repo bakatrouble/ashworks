@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.operations.BitXorActionItem`
+//! (split of the `operations` package module for the
+//! <400-line layout gate; mapping in the port map;
+//! `toSource` and missing-result stance as in
+//! `arithmetic`).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
+use crate::flash::action::swf4::push::PushValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_BITWISEXOR, PRECEDENCE_UNARY, TargetBase,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::binary_op::BinaryOp;
+use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::super::direct_value_action_item::DirectValueActionItem;
+use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, append_binary_bitwise};
+
+/// Bitwise XOR (Java `BitXorActionItem`): a right operand
+/// of exactly 2^32-1 prints as bitwise NOT.
+#[derive(Debug, Clone)]
+pub struct BitXorActionItem {
+    base: BitwiseBinaryOpActionItemBase,
+}
+
+impl BitXorActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        left_side: Box<dyn GraphTargetItem>,
+        right_side: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            base: BitwiseBinaryOpActionItemBase::new(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_BITWISEXOR,
+                left_side,
+                right_side,
+                "^",
+                Some("int".to_string()),
+                Some("int".to_string()),
+            ),
+        }
+    }
+
+    /// Shared binary-operation state.
+    #[must_use]
+    pub fn binary_base(&self) -> &BinaryOpItemBase {
+        &self.base.bin
+    }
+
+    /// Mutable shared binary-operation state.
+    pub fn binary_base_mut(&mut self) -> &mut BinaryOpItemBase {
+        &mut self.base.bin
+    }
+}
+
+impl GraphTargetItem for BitXorActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        self.base.bin.base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.base.bin.base_mut()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
+    }
+
+    #[allow(
+        clippy::float_cmp,
+        reason = "Java Double.equals(4.294967295E9) exact-value check for the NOT pattern"
+    )]
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let right_is_mask = self
+            .binary_base()
+            .right_side
+            .as_any()
+            .downcast_ref::<DirectValueActionItem>()
+            .is_some_and(
+                |item| matches!(&item.value, PushValue::Double(value) if *value == 4_294_967_295.0),
+            );
+        if right_is_mask {
+            writer.append("~");
+            let left_side_precedence = self.binary_base().left_side.get_precedence();
+            if left_side_precedence > PRECEDENCE_UNARY {
+                writer.append("(");
+            }
+            self.binary_base().left_side.append_try(writer, local_data);
+            if left_side_precedence > PRECEDENCE_UNARY {
+                writer.append(")");
+            }
+            return;
+        }
+        append_binary_bitwise(self.binary_base(), writer, local_data);
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.binary_base().is_compile_time()
+    }
+
+    fn is_variable_computed(&self) -> bool {
+        self.binary_base().is_variable_computed()
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        reason = "Java toInt32/long casts mirror EcmaScript numeric conversion"
+    )]
+    fn get_result(&self) -> Option<EcmaValue> {
+        let left = self.binary_base().left_side.get_result()?;
+        let right = self.binary_base().right_side.get_result()?;
+        Some(EcmaValue::Number(f64::from(
+            left.to_int32() ^ right.to_int32(),
+        )))
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.binary_base().has_side_effect()
+    }
+
+    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+        self.binary_base().get_first_part()
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<BitXorActionItem>()
+            .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<BitXorActionItem>()
+            .is_some_and(|other_item| {
+                self.binary_base()
+                    .base_value_equals(other_item.binary_base())
+            })
+    }
+}
+
+impl BinaryOp for BitXorActionItem {
+    fn get_left_side(&self) -> &dyn GraphTargetItem {
+        <BinaryOpItemBase as BinaryOp>::get_left_side(self.binary_base())
+    }
+
+    fn get_right_side(&self) -> &dyn GraphTargetItem {
+        <BinaryOpItemBase as BinaryOp>::get_right_side(self.binary_base())
+    }
+
+    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+        <BinaryOpItemBase as BinaryOp>::set_left_side(self.binary_base_mut(), value);
+    }
+
+    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+        <BinaryOpItemBase as BinaryOp>::set_right_side(self.binary_base_mut(), value);
+    }
+
+    fn get_precedence(&self) -> i32 {
+        <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
+    }
+
+    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+        <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
+    }
+
+    fn get_operator(&self) -> &str {
+        <BinaryOpItemBase as BinaryOp>::get_operator(self.binary_base())
+    }
+
+    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+        vec![Rc::new(crate::flash::action::swf5::ActionBitXor::new()) as Rc<dyn GraphSourceItem>]
+    }
+}
+
+impl crate::graph::model::compoundable_binary_op::CompoundableBinaryOp for BitXorActionItem {}
+
+impl CompoundableBinaryOpAs12 for BitXorActionItem {}
+
+impl SimpleValue for BitXorActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

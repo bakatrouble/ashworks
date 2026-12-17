@@ -1,0 +1,315 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.InitPropertyAVM2Item`
+//! (Implements the ported `SetTypeAVM2Item` /
+//! `AssignmentAVM2Item` clause traits, delegating to the
+//! inherent accessors; `toSource` deferred with
+//! `AVM2SourceGenerator`).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property, objects_hash_code};
+use super::clauses::assignment_avm2_item::AssignmentAvm2Item;
+use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
+use super::full_multiname_avm2_item::FullMultinameAvm2Item;
+use super::get_property_avm2_item::GetPropertyAvm2Item;
+use super::set_type_avm2_item::SetTypeAvm2Item;
+
+/// Init-property item (Java `InitPropertyAVM2Item`).
+#[derive(Debug)]
+pub struct InitPropertyAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Object (Java `object`).
+    pub object: Box<dyn GraphTargetItem>,
+    /// Property name (Java `propertyName`, typed
+    /// `FullMultinameAVM2Item` in Java).
+    pub property_name: Box<FullMultinameAvm2Item>,
+    /// Declaration (Java `declaration`).
+    pub declaration: Option<Box<DeclarationAvm2Item>>,
+    /// Compound-assignment value (Java `compoundValue`).
+    pub compound_value: Option<Box<dyn GraphTargetItem>>,
+    /// Compound-assignment operator (Java
+    /// `compoundOperator`).
+    pub compound_operator: Option<String>,
+    /// Declared type (Java `type`).
+    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    /// Call type (Java `callType`).
+    pub call_type: Option<Box<dyn GraphTargetItem>>,
+    /// Static flag (Java `isStatic`).
+    pub is_static: bool,
+}
+
+impl Clone for InitPropertyAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            object: self.object.clone_box(),
+            property_name: self.property_name.clone(),
+            declaration: self
+                .declaration
+                .as_ref()
+                .map(|item| Box::new((**item).clone())),
+            compound_value: self.compound_value.as_ref().map(|item| item.clone_box()),
+            compound_operator: self.compound_operator.clone(),
+            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            call_type: self.call_type.as_ref().map(|item| item.clone_box()),
+            is_static: self.is_static,
+        }
+    }
+}
+
+impl InitPropertyAvm2Item {
+    /// Constructs the item (Java constructor; the value
+    /// is stored in the base `value` field as in Java).
+    #[must_use]
+    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        object: Box<dyn GraphTargetItem>,
+        property_name: Box<FullMultinameAvm2Item>,
+        value: Option<Box<dyn GraphTargetItem>>,
+        type_item: Option<Box<dyn GraphTargetItem>>,
+        call_type: Option<Box<dyn GraphTargetItem>>,
+        is_static: bool,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new_with_value(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_ASSIGNMENT,
+                value,
+            ),
+            object,
+            property_name,
+            declaration: None,
+            compound_value: None,
+            compound_operator: None,
+            type_item,
+            call_type,
+            is_static,
+        }
+    }
+
+    /// The assigned value (Java `getValue` / base
+    /// `value` field).
+    #[must_use]
+    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.avm2.base.value.as_deref()
+    }
+
+    /// The corresponding get-property item (Java
+    /// `SetTypeAVM2Item.getObject`).
+    #[must_use]
+    pub fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(GetPropertyAvm2Item::new(
+            self.avm2.instruction.clone(),
+            self.avm2.line_start_ins.clone(),
+            self.object.clone_box(),
+            Box::new((*self.property_name).clone()),
+            self.type_item.as_ref().map(|item| item.clone_box()),
+            self.call_type.as_ref().map(|item| item.clone_box()),
+            self.is_static,
+        ))
+    }
+
+    /// Declaration (Java `AssignmentAVM2Item
+    /// .getDeclaration`).
+    #[must_use]
+    pub fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
+        self.declaration.as_deref()
+    }
+
+    /// Sets the declaration (Java
+    /// `AssignmentAVM2Item.setDeclaration`).
+    pub fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
+        self.declaration = declaration;
+    }
+
+    /// Compound value (Java `getCompoundValue`).
+    #[must_use]
+    pub fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.compound_value.as_deref()
+    }
+
+    /// Sets the compound value (Java `setCompoundValue`).
+    pub fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+        self.compound_value = value;
+    }
+
+    /// Compound operator (Java `getCompoundOperator`).
+    #[must_use]
+    pub fn get_compound_operator(&self) -> Option<&str> {
+        self.compound_operator.as_deref()
+    }
+
+    /// Sets the compound operator (Java
+    /// `setCompoundOperator`).
+    pub fn set_compound_operator(&mut self, operator: Option<String>) {
+        self.compound_operator = operator;
+    }
+
+    /// Java `hashCode()` (`17`-based over object and
+    /// property name; child hashes via
+    /// `objects_hash_code`, see `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 3;
+        hash = 17 * hash + objects_hash_code(Some(self.object.as_ref()));
+        hash = 17 * hash + objects_hash_code(Some(self.property_name.as_ref()));
+        hash
+    }
+}
+
+impl GraphTargetItem for InitPropertyAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.object.as_ref());
+        visitor.visit(self.property_name.as_ref());
+        if let Some(value) = self.get_value() {
+            visitor.visit(value);
+        }
+        if let Some(compound_value) = &self.compound_value {
+            visitor.visit(compound_value.as_ref());
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        format_property(
+            writer,
+            self.object.as_ref(),
+            self.property_name.as_ref(),
+            local_data,
+            self.is_static,
+            false,
+        );
+        if let Some(compound_operator) = &self.compound_operator {
+            writer.append(" ");
+            writer.append(compound_operator);
+            writer.append("= ");
+            if let Some(compound_value) = &self.compound_value {
+                compound_value.append_to(writer, local_data);
+            }
+            return;
+        }
+        writer.append(" = ");
+        if let Some(value) = self.get_value() {
+            value.append_to(writer, local_data);
+        }
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<InitPropertyAvm2Item>()
+            .is_some_and(|other_item| {
+                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
+                    && objects_value_equals(
+                        self.property_name.as_ref(),
+                        other_item.property_name.as_ref(),
+                    )
+            })
+    }
+}
+
+impl Avm2Item for InitPropertyAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for InitPropertyAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl SetTypeAvm2Item for InitPropertyAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        self.get_object()
+    }
+
+    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.get_value()
+    }
+
+    fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
+        self.get_declaration()
+    }
+
+    fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
+        self.set_declaration(declaration);
+    }
+
+    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.get_compound_value()
+    }
+
+    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+        self.set_compound_value(value);
+    }
+
+    fn set_compound_operator(&mut self, operator: Option<String>) {
+        self.set_compound_operator(operator);
+    }
+
+    fn get_compound_operator(&self) -> Option<&str> {
+        self.get_compound_operator()
+    }
+}
+
+impl AssignmentAvm2Item for InitPropertyAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        self.get_object()
+    }
+}

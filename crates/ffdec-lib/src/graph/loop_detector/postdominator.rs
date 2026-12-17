@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Nearest common postdominator of `LoopDetector` (split of
+//! `LoopDetector.java` at the postdominator seam): successor
+//! graph construction, iterative bitset fixed point with Java's
+//! candidate ordering, and nearest selection by summed BFS
+//! distance with direct-out / closed-time tie-breaks.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+
+use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq, part_key};
+use crate::graph::graph_part_edge::GraphPartEdge;
+use crate::graph::loop_detector::{LoopDetector, contains_edge, part_set_contains};
+use crate::graph::prev_next_walker::PrevNextWalker;
+
+type Key = (i32, i32);
+type Successors = Vec<(GraphPartRef, Vec<GraphPartRef>)>;
+
+impl LoopDetector {
+    /// Java `findNearestCommonPostDominator`.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "mirrors the 7-argument Java findNearestCommonPostDominator"
+    )]
+    pub fn find_nearest_common_post_dominator(
+        self,
+        start_parts: &[GraphPartRef],
+        back_edges: &[GraphPartEdge],
+        stop_parts: &[GraphPartRef],
+        pnw: &dyn PrevNextWalker,
+        ignored_edges: &[GraphPartEdge],
+        excluded_candidates: &[GraphPartRef],
+        direct_out_parts: &[GraphPartRef],
+    ) -> Option<GraphPartRef> {
+        if start_parts.is_empty() {
+            return None;
+        }
+        let successors =
+            build_successor_graph(start_parts, stop_parts, pnw, back_edges, ignored_edges);
+        let (post_dominators, post_dominator_order) = compute_post_dominators(&successors);
+        select_nearest(
+            &successors,
+            &post_dominators,
+            &post_dominator_order,
+            start_parts,
+            excluded_candidates,
+            direct_out_parts,
+        )
+    }
+}
+
+/// Builds the reachable successor graph (Java first phase;
+/// stop parts are included as sinks).
+fn build_successor_graph(
+    start_parts: &[GraphPartRef],
+    stop_parts: &[GraphPartRef],
+    pnw: &dyn PrevNextWalker,
+    back_edges: &[GraphPartEdge],
+    ignored_edges: &[GraphPartEdge],
+) -> Successors {
+    let mut successors: Successors = Vec::new();
+    let mut queue: VecDeque<GraphPartRef> = start_parts.iter().cloned().collect();
+    let mut queued: HashSet<Key> = HashSet::new();
+    while let Some(part) = queue.pop_front() {
+        if successors.iter().any(|(known, _)| part_eq(known, &part)) {
+            continue;
+        }
+        let mut next_parts: Vec<GraphPartRef> = Vec::new();
+        successors.push((part.clone(), Vec::new()));
+        if contains_part(stop_parts, &part) {
+            continue;
+        }
+        for next in pnw.get_next(&part) {
+            let edge = GraphPartEdge::new(part.clone(), next.clone());
+            if contains_edge(ignored_edges, &edge) || contains_edge(back_edges, &edge) {
+                continue;
+            }
+            next_parts.push(next.clone());
+            if queued.insert(part_key(&next)) {
+                queue.push_back(next);
+            }
+        }
+        if let Some(entry) = successors
+            .iter_mut()
+            .find(|(known, _)| part_eq(known, &part))
+        {
+            entry.1 = next_parts;
+        }
+    }
+    successors
+}
+
+/// Iterative postdominator fixed point with Java's candidate
+/// ordering (Java second phase).
+fn compute_post_dominators(successors: &Successors) -> (Vec<HashSet<usize>>, Vec<Vec<usize>>) {
+    let parts_len = successors.len();
+    let indices: HashMap<Key, usize> = successors
+        .iter()
+        .enumerate()
+        .map(|(index, (part, _))| (part_key(part), index))
+        .collect();
+    let all_indices: Vec<usize> = (0..parts_len).collect();
+    let next_indices: Vec<Vec<usize>> = successors
+        .iter()
+        .map(|(_, nexts)| {
+            nexts
+                .iter()
+                .filter_map(|next| indices.get(&part_key(next)).copied())
+                .collect()
+        })
+        .collect();
+
+    let mut post_dominators: Vec<HashSet<usize>> = Vec::with_capacity(parts_len);
+    let mut post_dominator_order: Vec<Vec<usize>> = Vec::with_capacity(parts_len);
+    for (i, (_, nexts)) in successors.iter().enumerate() {
+        if nexts.is_empty() {
+            post_dominators.push(HashSet::from([i]));
+            post_dominator_order.push(vec![i]);
+        } else {
+            post_dominators.push(all_indices.iter().copied().collect());
+            post_dominator_order.push(all_indices.clone());
+        }
+    }
+
+    loop {
+        let mut changed = false;
+        for i in 0..parts_len {
+            let next = &next_indices[i];
+            let mut updated: HashSet<usize> = HashSet::new();
+            if let Some(first) = next.first() {
+                updated.clone_from(&post_dominators[*first]);
+                for other in &next[1..] {
+                    updated.retain(|candidate| post_dominators[*other].contains(candidate));
+                }
+            }
+            updated.insert(i);
+            if updated != post_dominators[i] {
+                let mut order = vec![i];
+                if let Some(first) = next.first() {
+                    for candidate in post_dominator_order[*first].clone() {
+                        if candidate != i && updated.contains(&candidate) {
+                            order.push(candidate);
+                        }
+                    }
+                }
+                post_dominator_order[i] = order;
+                post_dominators[i] = updated;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    (post_dominators, post_dominator_order)
+}
+
+/// Common-candidate intersection, distance sums, and nearest
+/// selection (Java third phase).
+fn select_nearest(
+    successors: &Successors,
+    post_dominators: &[HashSet<usize>],
+    post_dominator_order: &[Vec<usize>],
+    start_parts: &[GraphPartRef],
+    excluded_candidates: &[GraphPartRef],
+    direct_out_parts: &[GraphPartRef],
+) -> Option<GraphPartRef> {
+    let parts: Vec<GraphPartRef> = successors.iter().map(|(part, _)| part.clone()).collect();
+    let indices: HashMap<Key, usize> = parts
+        .iter()
+        .enumerate()
+        .map(|(index, part)| (part_key(part), index))
+        .collect();
+
+    let mut common: Option<HashSet<usize>> = None;
+    let mut common_order: Vec<usize> = Vec::new();
+    for start_part in start_parts {
+        let index = *indices.get(&part_key(start_part))?;
+        match &mut common {
+            None => {
+                common = Some(post_dominators[index].clone());
+                common_order.clone_from(&post_dominator_order[index]);
+            }
+            Some(common_set) => {
+                common_set.retain(|candidate| post_dominators[index].contains(candidate));
+            }
+        }
+    }
+    let common = common?;
+
+    let common_candidates: Vec<GraphPartRef> = common_order
+        .iter()
+        .filter(|index| common.contains(index))
+        .map(|index| parts[*index].clone())
+        .filter(|part| !part_set_contains(excluded_candidates, part))
+        .collect();
+    if common_candidates.is_empty() {
+        return None;
+    }
+
+    let successor_map: HashMap<Key, Vec<GraphPartRef>> = successors
+        .iter()
+        .map(|(part, nexts)| (part_key(part), nexts.clone()))
+        .collect();
+    let mut distance_sums: HashMap<Key, i64> = common_candidates
+        .iter()
+        .map(|part| (part_key(part), 0i64))
+        .collect();
+    for start_part in start_parts {
+        let mut distances: HashMap<Key, i64> = HashMap::new();
+        let mut distance_queue: VecDeque<GraphPartRef> = VecDeque::new();
+        distances.insert(part_key(start_part), 0);
+        distance_queue.push_back(start_part.clone());
+        while let Some(part) = distance_queue.pop_front() {
+            let next_distance = distances[&part_key(&part)] + 1;
+            if let Some(nexts) = successor_map.get(&part_key(&part)) {
+                for next in nexts.clone() {
+                    if let std::collections::hash_map::Entry::Vacant(e) =
+                        distances.entry(part_key(&next))
+                    {
+                        e.insert(next_distance);
+                        distance_queue.push_back(next);
+                    }
+                }
+            }
+        }
+        for candidate in &common_candidates {
+            let distance = *distances.get(&part_key(candidate))?;
+            // Candidate keys were inserted into the sums map
+            // above, so the entry always exists.
+            if let Some(sum) = distance_sums.get_mut(&part_key(candidate)) {
+                *sum += distance;
+            }
+        }
+    }
+
+    let mut result: Option<GraphPartRef> = None;
+    for candidate in &common_candidates {
+        let Some(current) = result.clone() else {
+            result = Some(candidate.clone());
+            continue;
+        };
+        let candidate_sum = distance_sums[&part_key(candidate)];
+        let result_sum = distance_sums[&part_key(&current)];
+        let candidate_direct = part_set_contains(direct_out_parts, candidate);
+        let result_direct = part_set_contains(direct_out_parts, &current);
+        let better = candidate_sum < result_sum
+            || (candidate_sum == result_sum && candidate_direct && !result_direct)
+            || (candidate_sum == result_sum
+                && candidate_direct == result_direct
+                && candidate.borrow().closed_time < current.borrow().closed_time);
+        if better {
+            result = Some(candidate.clone());
+        }
+    }
+    result
+}

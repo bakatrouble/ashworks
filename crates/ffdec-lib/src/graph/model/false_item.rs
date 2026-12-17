@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.FalseItem`.
+
+use std::any::Any;
+use std::hash::{Hash, Hasher};
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::logical_op_item::LogicalOpItem;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// FalseItem value (Java `FalseItem`).
+#[derive(Debug, Clone)]
+pub struct FalseItem {
+    base: TargetBase,
+}
+
+impl FalseItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+    ) -> Self {
+        Self {
+            base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_PRIMARY, None),
+        }
+    }
+}
+
+impl SimpleValue for FalseItem {
+    fn is_simple_value(&self) -> bool {
+        true
+    }
+}
+
+impl LogicalOpItem for FalseItem {
+    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        // Java: new TrueItem(dialect, getSrc(), getLineStartItem())
+        // — the invert() argument is unused.
+        Box::new(crate::graph::model::true_item::TrueItem::new(
+            self.base.dialect.clone(),
+            self.base.src.clone(),
+            self.base.line_start_item.clone(),
+        ))
+    }
+}
+
+impl GraphTargetItem for FalseItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        writer.append("false");
+    }
+    fn is_compile_time(&self) -> bool {
+        true
+    }
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some(EcmaValue::Bool(false))
+    }
+    fn has_return_value(&self) -> bool {
+        true
+    }
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::boolean())
+    }
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        // Java: the LogicalOpItem invert override also serves as
+        // GraphTargetItem.invert for this class.
+        <Self as LogicalOpItem>::invert(self, src)
+    }
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        // Java equals: any instance of the same class.
+        other.as_any().downcast_ref::<FalseItem>().is_some()
+    }
+}
+
+impl PartialEq for FalseItem {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for FalseItem {}
+
+impl Hash for FalseItem {
+    fn hash<H: Hasher>(&self, _state: &mut H) {
+        // Java hashCode() = 3 for all instances.
+    }
+}
+
+/// Java `hashCode()` = 3.
+#[must_use]
+pub fn java_hash_code() -> i32 {
+    3
+}

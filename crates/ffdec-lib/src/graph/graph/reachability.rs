@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Reachable/common-part search of `Graph` (split of
+//! `Graph.java`): `getReachableParts` both forms,
+//! `getNextCommonPart`, `getCommonPart`, `getMostCommonPart`,
+//! and the `PartCommon` candidate type.
+//!
+//! Java `LinkedHashSet<GraphPart>` results are insertion-ordered
+//! `Vec<GraphPartRef>` with `(start, end)` membership; Java `==`
+//! identity checks on parts are `Rc::ptr_eq`. Java debug-flag
+//! `System.err` prints are dropped (flags are constants false).
+
+use std::rc::Rc;
+
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph::Graph;
+use crate::graph::graph_part::reachability::leads_to;
+use crate::graph::graph_part::{GraphPartRef, contains_part};
+use crate::graph::graph_part_queue::GraphPartQueue;
+use crate::graph::loop_::LoopRef;
+use crate::graph::throw_state::ThrowState;
+
+fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
+    a.is_some_and(|part| Rc::ptr_eq(part, b))
+}
+
+impl Graph {
+    /// Reachable parts from `part` appended to `ret` in visit
+    /// order (Java `getReachableParts`).
+    pub fn get_reachable_parts(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        part: &GraphPartRef,
+        ret: &mut Vec<GraphPartRef>,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+    ) {
+        self.get_reachable_parts_stop(local_data, part, ret, loops, throw_states, &[]);
+    }
+
+    /// Reachable parts, not traversing successors of `stop_parts`
+    /// (Java private `getReachableParts` with `stopParts`).
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        reason = "Java getReachableParts stack algorithm kept whole"
+    )]
+    pub fn get_reachable_parts_stop(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        part: &GraphPartRef,
+        ret: &mut Vec<GraphPartRef>,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+        stop_parts: &[GraphPartRef],
+    ) {
+        let code_size = self.code.as_ref().map_or(0, |code| code.size());
+        let start_part = part.clone();
+        let mut stack: Vec<GraphPartQueue> = Vec::new();
+        let mut queue = GraphPartQueue::new();
+        queue.push_back(part.clone());
+        stack.push(queue);
+
+        'stacknext: while !stack.is_empty() {
+            // Peek the top queue (Java `stack.peek()`), deciding
+            // without holding a borrow across `stack.pop()`.
+            enum Head {
+                Part(GraphPartRef),
+                Pop,
+                Empty,
+            }
+            let head = {
+                let Some(queue) = stack.last_mut() else {
+                    break 'stacknext;
+                };
+                if !queue.is_empty() {
+                    queue.pop_front().map_or(Head::Empty, Head::Part)
+                } else if let Some(c_loop) = queue.current_loop.clone() {
+                    let break_part = c_loop.borrow().loop_break.clone();
+                    queue.current_loop = None;
+                    match break_part {
+                        Some(break_part) => {
+                            if contains_part(ret, &break_part) {
+                                Head::Empty
+                            } else {
+                                ret.push(break_part.clone());
+                                if let Ok(mut borrowed) = c_loop.try_borrow_mut() {
+                                    borrowed.reachable_mark = 2;
+                                }
+                                Head::Part(break_part)
+                            }
+                        }
+                        None => Head::Empty,
+                    }
+                } else {
+                    Head::Pop
+                }
+            };
+            let current = match head {
+                Head::Part(part) => part,
+                Head::Pop => {
+                    stack.pop();
+                    continue 'stacknext;
+                }
+                Head::Empty => continue 'stacknext,
+            };
+
+            if !Rc::ptr_eq(&current, &start_part) && contains_part(stop_parts, &current) {
+                continue 'stacknext;
+            }
+            // Enclosing print frames may hold loop borrows
+            // across nested walks (Java fields); reset is
+            // best-effort (documented deviation).
+            for loop_ref in loops {
+                if let Ok(mut borrowed) = loop_ref.try_borrow_mut() {
+                    borrowed.reachable_mark = 0;
+                }
+            }
+
+            let mut current_loop: Option<LoopRef> = None;
+            for loop_ref in loops {
+                let (phase, mark, continue_part, break_part, pre_continue) =
+                    match loop_ref.try_borrow() {
+                        Ok(borrowed) => (
+                            borrowed.phase,
+                            borrowed.reachable_mark,
+                            borrowed.loop_continue.clone(),
+                            borrowed.loop_break.clone(),
+                            borrowed.loop_pre_continue.clone(),
+                        ),
+                        Err(_) => (0, 0, None, None, None),
+                    };
+                if phase == 1 || mark == 1 {
+                    if opt_ptr_eq(continue_part.as_ref(), &current) {
+                        continue 'stacknext;
+                    }
+                    if opt_ptr_eq(break_part.as_ref(), &current) {
+                        continue 'stacknext;
+                    }
+                    if opt_ptr_eq(pre_continue.as_ref(), &current) {
+                        continue 'stacknext;
+                    }
+                }
+                if mark == 0 && opt_ptr_eq(continue_part.as_ref(), &current) {
+                    if let Ok(mut borrowed) = loop_ref.try_borrow_mut() {
+                        borrowed.reachable_mark = 1;
+                    }
+                    current_loop = Some(loop_ref.clone());
+                }
+            }
+
+            let mut new_parts = GraphPartQueue::new();
+            let next_parts = self.get_next_parts(local_data, &current);
+            for ts in throw_states {
+                if ts.state != 1
+                    && contains_part(&ts.throwing_parts, &current)
+                    && let Some(target) = &ts.target_part
+                {
+                    new_parts.push_back(target.clone());
+                }
+            }
+            'loopnext: for next_raw in &next_parts {
+                let Some(next) = self.check_part(local_data, Some(&current), next_raw) else {
+                    continue;
+                };
+                if next.borrow().start >= code_size {
+                    continue;
+                }
+                for loop_ref in loops {
+                    if let Ok(borrowed) = loop_ref.try_borrow()
+                        && (borrowed.phase == 1 || borrowed.reachable_mark == 1)
+                        && (opt_ptr_eq(borrowed.loop_continue.as_ref(), &next)
+                            || opt_ptr_eq(borrowed.loop_break.as_ref(), &next)
+                            || opt_ptr_eq(borrowed.loop_pre_continue.as_ref(), &next))
+                    {
+                        continue 'loopnext;
+                    }
+                }
+                if !contains_part(ret, &next) {
+                    new_parts.push_back(next);
+                }
+            }
+
+            for new_part in new_parts.parts() {
+                if !contains_part(ret, new_part) {
+                    ret.push(new_part.clone());
+                }
+            }
+            if current_loop
+                .as_ref()
+                .is_some_and(|l| l.borrow().loop_break.is_some())
+            {
+                new_parts.current_loop = current_loop;
+            }
+            if !new_parts.is_empty() || new_parts.current_loop.is_some() {
+                stack.push(new_parts);
+            }
+        }
+    }
+
+    /// Common successor of the next parts of `part` (Java
+    /// `getNextCommonPart`).
+    pub fn get_next_common_part(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        part: &GraphPartRef,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+    ) -> Option<GraphPartRef> {
+        let next_parts = self.get_next_parts(local_data, part);
+        self.get_common_part(local_data, Some(part), &next_parts, loops, throw_states)
+    }
+
+    /// Common successor of `parts` (Java `getCommonPart`).
+    #[allow(
+        clippy::cognitive_complexity,
+        reason = "Java getCommonPart two-phase search kept whole"
+    )]
+    pub fn get_common_part(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        _prev: Option<&GraphPartRef>,
+        parts: &[GraphPartRef],
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+    ) -> Option<GraphPartRef> {
+        if parts.is_empty() {
+            return None;
+        }
+        // Java uses the graph code field directly; a missing code
+        // (Java: non-null invariant) yields no common part here.
+        let code = self.code.clone()?;
+        let mut loop_continues: Vec<GraphPartRef> = Vec::new();
+        let mut loop_breaks: Vec<GraphPartRef> = Vec::new();
+        for loop_ref in loops {
+            let borrowed = loop_ref.borrow();
+            if borrowed.phase == 1 {
+                if let Some(part) = &borrowed.loop_continue {
+                    loop_continues.push(part.clone());
+                }
+                if let Some(part) = &borrowed.loop_pre_continue {
+                    loop_continues.push(part.clone());
+                }
+                if let Some(part) = &borrowed.loop_break {
+                    loop_breaks.push(part.clone());
+                }
+            }
+        }
+
+        for p in parts {
+            if contains_part(&loop_continues, p) {
+                break;
+            }
+            if contains_part(&loop_breaks, p) {
+                break;
+            }
+            let mut common = true;
+            for q in parts {
+                if Rc::ptr_eq(q, p) {
+                    continue;
+                }
+                if !leads_to(
+                    local_data,
+                    self,
+                    code.as_ref(),
+                    q,
+                    p,
+                    loops,
+                    throw_states,
+                    false,
+                ) {
+                    common = false;
+                    break;
+                }
+            }
+            if common {
+                return Some(p.clone());
+            }
+        }
+
+        let mut reachable: Vec<Vec<GraphPartRef>> = Vec::new();
+        for p in parts {
+            let mut r1: Vec<GraphPartRef> = Vec::new();
+            self.get_reachable_parts(local_data, p, &mut r1, loops, throw_states);
+            if !contains_part(&r1, p) {
+                r1.push(p.clone());
+            }
+            reachable.push(r1);
+        }
+        let first = &reachable[0];
+        for p in first.clone() {
+            let common = reachable.iter().all(|r| contains_part(r, &p));
+            if common {
+                if contains_part(&loop_continues, &p) {
+                    return None;
+                }
+                if contains_part(&loop_breaks, &p) {
+                    return None;
+                }
+                return Some(p);
+            }
+        }
+        None
+    }
+}

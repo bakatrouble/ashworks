@@ -1,0 +1,152 @@
+//! // SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.ClassAVM2Item`
+//! (`toSource` has no Java counterpart here; Java `getResultAsBoolean() == true` has no port trait hook and is not represented.)
+
+use std::any::Any;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+
+/// Class item (Java `ClassAVM2Item`).
+#[derive(Debug)]
+pub struct ClassAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Class multiname pool index (Java `className`
+    /// `Multiname` field, held as its pool index).
+    pub class_name_index: Option<i32>,
+    /// Class name chain (Java `classNameAsStr`).
+    pub class_name_as_str: Option<crate::graph::dotted_chain::DottedChain>,
+}
+
+impl Clone for ClassAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            class_name_index: self.class_name_index,
+            class_name_as_str: self.class_name_as_str.clone(),
+        }
+    }
+}
+
+impl ClassAvm2Item {
+    /// Constructs the item from a multiname pool index
+    /// (Java `ClassAVM2Item(Multiname)` constructor).
+    #[must_use]
+    pub fn new_with_multiname_index(class_name_index: i32) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(
+                None,
+                None,
+                crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
+            ),
+            class_name_index: Some(class_name_index),
+            class_name_as_str: None,
+        }
+    }
+
+    /// Constructs the item from a name chain (Java
+    /// `ClassAVM2Item(DottedChain)` constructor).
+    #[must_use]
+    pub fn new_with_name(class_name_as_str: crate::graph::dotted_chain::DottedChain) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(
+                None,
+                None,
+                crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
+            ),
+            class_name_index: None,
+            class_name_as_str: Some(class_name_as_str),
+        }
+    }
+}
+
+impl GraphTargetItem for ClassAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        if let Some(chain) = &self.class_name_as_str {
+            if local_data.fully_qualified_names.contains(chain) {
+                writer.append(&chain.to_raw_string());
+            } else {
+                // Java: IdentifiersDeobfuscation.printIdentifier
+                // (identity stand-in in the port).
+                writer.append(chain.get_last());
+            }
+            return;
+        }
+        if let Some(index) = self.class_name_index
+            && let Some(constants) = local_data.constants_avm2.as_deref()
+        {
+            let name = constants.multiname_get_name(
+                index,
+                &local_data.used_deobfuscations,
+                &local_data.fully_qualified_names,
+                false,
+                true,
+            );
+            writer.append(&name);
+        }
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<ClassAvm2Item>()
+            .is_some_and(|other_item| {
+                other_item.class_name_index == self.class_name_index
+                    && other_item.class_name_as_str == self.class_name_as_str
+            })
+    }
+}
+
+impl Avm2Item for ClassAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for ClassAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

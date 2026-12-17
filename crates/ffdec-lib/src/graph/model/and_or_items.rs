@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Ports of `com.jpexs.decompiler.graph.model.AndItem` and
+//! `OrItem` — split note: the two Java files share one Rust
+//! part-file because both are thin `BinaryOpItem` subclasses
+//! differing only in operator/precedence; module paths remain
+//! `model::and_item` / `model::or_item` via re-exports in
+//! `binary_op_item.rs` companions below. (Mapping recorded in the
+//! port map: AndItem.java -> this file, OrItem.java -> this file.)
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR, TargetBase,
+};
+use crate::graph::model::binary_op::BinaryOp;
+use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+macro_rules! logical_item {
+    ($name:ident, $precedence:expr, $operator:expr, $doc:expr) => {
+        #[doc = $doc]
+        #[derive(Debug, Clone)]
+        pub struct $name {
+            bin: BinaryOpItemBase,
+        }
+
+        impl $name {
+            /// Constructs the item (Java constructor: dialect, src,
+            /// line-start, left, right; operator/coerces fixed).
+            pub fn new(
+                dialect: Option<Rc<dyn GraphTargetDialect>>,
+                src: Option<Rc<dyn GraphSourceItem>>,
+                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                left_side: Box<dyn GraphTargetItem>,
+                right_side: Box<dyn GraphTargetItem>,
+            ) -> Self {
+                Self {
+                    bin: BinaryOpItemBase::new(
+                        dialect,
+                        src,
+                        line_start_ins,
+                        $precedence,
+                        left_side,
+                        right_side,
+                        $operator,
+                        Some("Boolean".to_string()),
+                        Some("Boolean".to_string()),
+                    ),
+                }
+            }
+
+            /// Shared binary-operation state.
+            pub fn binary_base(&self) -> &BinaryOpItemBase {
+                &self.bin
+            }
+
+            /// Mutable shared binary-operation state.
+            pub fn binary_base_mut(&mut self) -> &mut BinaryOpItemBase {
+                &mut self.bin
+            }
+        }
+
+        impl SimpleValue for $name {
+            fn is_simple_value(&self) -> bool {
+                false
+            }
+        }
+
+        impl GraphTargetItem for $name {
+            fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+                self
+            }
+
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+
+            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+                Some(self)
+            }
+
+            fn base(&self) -> &TargetBase {
+                self.bin.base()
+            }
+
+            fn base_mut(&mut self) -> &mut TargetBase {
+                self.bin.base_mut()
+            }
+
+            fn visit_children(
+                &self,
+                visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+            ) {
+                <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
+            }
+
+            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+                self.bin.append_binary_to(writer, local_data);
+            }
+
+            fn is_compile_time(&self) -> bool {
+                self.bin.is_compile_time()
+            }
+
+            fn is_variable_computed(&self) -> bool {
+                self.bin.is_variable_computed()
+            }
+
+            fn has_side_effect(&self) -> bool {
+                self.bin.has_side_effect()
+            }
+
+            fn get_first_part(&self) -> Option<GraphPartRef> {
+                self.bin.get_first_part()
+            }
+
+            fn has_return_value(&self) -> bool {
+                true
+            }
+
+            fn return_type(&self) -> Box<dyn GraphTargetItem> {
+                Box::new(TypeItem::boolean())
+            }
+
+            fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+                Box::new(self.clone())
+            }
+
+            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+                match other.as_any().downcast_ref::<$name>() {
+                    Some(other_item) => self.bin.base_equals(&other_item.bin),
+                    None => false,
+                }
+            }
+
+            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+                match other.as_any().downcast_ref::<$name>() {
+                    Some(other_item) => self.bin.base_value_equals(&other_item.bin),
+                    None => false,
+                }
+            }
+        }
+
+        impl BinaryOp for $name {
+            fn get_left_side(&self) -> &dyn GraphTargetItem {
+                self.bin.get_left_side()
+            }
+            fn get_right_side(&self) -> &dyn GraphTargetItem {
+                self.bin.get_right_side()
+            }
+            fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+                self.bin.set_left_side(value);
+            }
+            fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+                self.bin.set_right_side(value);
+            }
+            fn get_precedence(&self) -> i32 {
+                BinaryOp::get_precedence(&self.bin)
+            }
+            fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+                // BinaryOp trait method (Java BinaryOpItem override);
+                // qualified because GraphTargetItem also defines one.
+                <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
+            }
+            fn get_operator(&self) -> &str {
+                self.bin.get_operator()
+            }
+            fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+                // Java AndItem/OrItem: empty list (//??? in source).
+                Vec::new()
+            }
+        }
+
+        impl CompoundableBinaryOp for $name {}
+    };
+}
+
+logical_item!(
+    AndItem,
+    PRECEDENCE_LOGICALAND,
+    "&&",
+    "Logical AND (Java `AndItem`)."
+);
+logical_item!(
+    OrItem,
+    PRECEDENCE_LOGICALOR,
+    "||",
+    "Logical OR (Java `OrItem`)."
+);

@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port (core) of `ScriptInfo.getPacks` +
+//! `ScriptPack.convert`/`appendTo` over
+//! in-tree `abc::structured` records (the
+//! Java `ClassPath`/`Openable` file machinery
+//! collapses to plain fields here).
+//!
+//! Documented deviations:
+//! - `Trait.writeImports` runs with its
+//!   method-info branch deferred (see
+//!   `super::write_imports` module doc).
+//! - Trait `convert()` passes run lazily at
+//!   print time (the script-initializer
+//!   pre-convert still runs for assigned
+//!   values); Java pre-converts everything
+//!   into the `NulWriter` first.
+//! - `[SWF]`/embed/document-class tails and
+//!   identifier replacement tables deferred.
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use abc::structured::{Abc, Trait};
+
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+
+pub mod dispatch;
+pub mod phases;
+pub mod source;
+
+const KIND_PACKAGE: i32 = 22;
+const KIND_PACKAGE_INTERNAL: i32 = 23;
+
+/// One script pack (Java `ScriptPack` core
+/// fields; `ClassPath` collapsed).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScriptPack {
+    /// Package chain text (Java
+    /// `ClassPath.package`).
+    pub package_name: String,
+    /// Script/object name (Java
+    /// `ClassPath.scriptName`).
+    pub script_name: String,
+    /// Namespace suffix (Java
+    /// `ClassPath.namespaceSuffix`).
+    pub namespace_suffix: String,
+    /// Owning ABC.
+    pub abc: Rc<Abc>,
+    /// Script index.
+    pub script_index: i32,
+    /// Trait indices in the script (Java
+    /// `traitIndices`).
+    pub trait_indices: Vec<usize>,
+    /// Single public trait pack (Java
+    /// `isSimple`).
+    pub is_simple: bool,
+}
+
+pub(crate) fn simple_kind(pool: &Avm2ConstantPool, trait_: &Trait) -> i32 {
+    pool.multiname_simple_namespace_kind(i32::try_from(trait_.name).unwrap_or(0))
+}
+
+pub(crate) fn is_package_kind(kind: i32) -> bool {
+    kind == KIND_PACKAGE || kind == KIND_PACKAGE_INTERNAL
+}
+
+pub(crate) fn find_body_rc(
+    abc: &Rc<Abc>,
+    method_index: u32,
+) -> Option<Rc<abc::structured::MethodBody>> {
+    abc.bodies
+        .iter()
+        .find(|body| body.method == method_index)
+        .map(|body| Rc::new(body.clone()))
+}
+
+/// Packs for one script (Java
+/// `ScriptInfo.getPacks` core; the pack cache
+/// is dropped).
+#[must_use]
+pub fn script_packs(
+    abc: &Rc<Abc>,
+    script_index: i32,
+    package_prefix: Option<&str>,
+) -> Vec<ScriptPack> {
+    let Some(script) = abc
+        .scripts
+        .get(usize::try_from(script_index).unwrap_or(usize::MAX))
+    else {
+        return Vec::new();
+    };
+    let pool = Avm2ConstantPool::new(abc.clone());
+    let traits = &script.traits;
+
+    let mut initial_private: Vec<usize> = Vec::new();
+    for (index, trait_) in traits.iter().enumerate() {
+        if is_package_kind(simple_kind(&pool, trait_)) {
+            break;
+        }
+        initial_private.push(index);
+    }
+    let public_count = traits
+        .iter()
+        .filter(|trait_| is_package_kind(simple_kind(&pool, trait_)))
+        .count();
+    let is_simple = public_count == 1;
+
+    let mut packs: Vec<ScriptPack> = Vec::new();
+    for (index, trait_) in traits.iter().enumerate() {
+        if !is_simple && (trait_.tag() == 0 || trait_.tag() == 6) {
+            continue;
+        }
+        if !is_package_kind(simple_kind(&pool, trait_)) {
+            continue;
+        }
+        let name_idx = i32::try_from(trait_.name).unwrap_or(0);
+        let package_name = pool
+            .multiname_simple_namespace_name(name_idx)
+            .map_or_else(String::new, |chain| chain.to_string());
+        let object_name = pool.multiname_get_name(name_idx, &HashSet::new(), &[], true, false);
+        let suffix = pool.multiname_namespace_suffix(name_idx);
+        let mut trait_indices: Vec<usize> = vec![index];
+        if !initial_private.is_empty() {
+            trait_indices.append(&mut initial_private);
+        }
+        for (offset, next_trait) in traits.iter().skip(index + 1).enumerate() {
+            if is_package_kind(simple_kind(&pool, next_trait)) {
+                break;
+            }
+            trait_indices.push(index + 1 + offset);
+        }
+        if package_prefix.is_none_or(|prefix| package_name.starts_with(prefix)) {
+            packs.push(ScriptPack {
+                package_name,
+                script_name: object_name,
+                namespace_suffix: suffix,
+                abc: abc.clone(),
+                script_index,
+                trait_indices,
+                is_simple,
+            });
+        }
+    }
+    if packs.is_empty() && !initial_private.is_empty() {
+        for trait_index in initial_private {
+            let private_trait = &traits[trait_index];
+            let name_idx = i32::try_from(private_trait.name).unwrap_or(0);
+            packs.push(ScriptPack {
+                package_name: pool
+                    .multiname_simple_namespace_name(name_idx)
+                    .map_or_else(String::new, |chain| chain.to_string()),
+                script_name: pool.multiname_get_name(name_idx, &HashSet::new(), &[], true, false),
+                namespace_suffix: pool.multiname_namespace_suffix(name_idx),
+                abc: abc.clone(),
+                script_index,
+                trait_indices: vec![trait_index],
+                is_simple,
+            });
+        }
+    }
+    if !is_simple {
+        packs.push(ScriptPack {
+            package_name: String::new(),
+            script_name: format!("script_{script_index}"),
+            namespace_suffix: String::new(),
+            abc: abc.clone(),
+            script_index,
+            trait_indices: Vec::new(),
+            is_simple,
+        });
+    }
+    packs
+}

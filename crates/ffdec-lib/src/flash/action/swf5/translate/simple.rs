@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Simple SWF5/SWF6/SWF7 translations.
+
+use std::rc::Rc;
+
+use crate::flash::action::action::Action;
+use crate::flash::action::model::operations::{
+    AddActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem, EqActionItem, GtActionItem,
+    InstanceOfActionItem, LShiftActionItem, LtActionItem, ModuloActionItem, RShiftActionItem,
+    StrictEqActionItem, StringGtActionItem, URShiftActionItem,
+};
+use crate::flash::action::model::{
+    CastOpActionItem, DecrementActionItem, DeleteActionItem, EnumerateActionItem,
+    EnumeratedValueActionItem, ExtendsActionItem, GetMemberActionItem, GetVariableActionItem,
+    IncrementActionItem, TargetPathActionItem, ThrowActionItem, ToNumberActionItem,
+    ToStringActionItem, TypeOfActionItem,
+};
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::translate_stack::TranslateStack;
+
+use super::pop_required;
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "concrete action dispatch enumeration"
+)]
+pub fn binary_version2(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    action: &dyn Action,
+    stack: &mut TranslateStack,
+) {
+    let a = pop_required(stack);
+    let b = pop_required(stack);
+    let any = action.as_any();
+    if any
+        .downcast_ref::<crate::flash::action::swf5::ActionAdd2>()
+        .is_some()
+    {
+        stack.push(Box::new(AddActionItem::new(src, line, b, a, true)));
+    } else if any
+        .downcast_ref::<crate::flash::action::swf5::ActionEquals2>()
+        .is_some()
+    {
+        stack.push(Box::new(EqActionItem::new(src, line, b, a, true)));
+    } else if any
+        .downcast_ref::<crate::flash::action::swf5::ActionLess2>()
+        .is_some()
+    {
+        stack.push(Box::new(LtActionItem::new(src, line, b, a, true)));
+    }
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "concrete action dispatch enumeration"
+)]
+pub fn binary_plain(
+    src: &Option<Rc<dyn GraphSourceItem>>,
+    line: &Option<Rc<dyn GraphSourceItem>>,
+    action: &dyn Action,
+    stack: &mut TranslateStack,
+) {
+    let a = pop_required(stack);
+    let b = pop_required(stack);
+    let any = action.as_any();
+    macro_rules! plain {
+        ($action:ty, $item:ty) => {
+            if any.downcast_ref::<$action>().is_some() {
+                stack.push(Box::new(<$item>::new(
+                    src.clone(),
+                    line.clone(),
+                    b.clone_box(),
+                    a.clone_box(),
+                )));
+            }
+        };
+    }
+    plain!(crate::flash::action::swf5::ActionBitAnd, BitAndActionItem);
+    plain!(crate::flash::action::swf5::ActionBitOr, BitOrActionItem);
+    plain!(crate::flash::action::swf5::ActionBitXor, BitXorActionItem);
+    plain!(
+        crate::flash::action::swf5::ActionBitLShift,
+        LShiftActionItem
+    );
+    plain!(
+        crate::flash::action::swf5::ActionBitRShift,
+        RShiftActionItem
+    );
+    plain!(
+        crate::flash::action::swf5::ActionBitURShift,
+        URShiftActionItem
+    );
+    plain!(crate::flash::action::swf5::ActionModulo, ModuloActionItem);
+    plain!(crate::flash::action::swf6::ActionGreater, GtActionItem);
+    plain!(
+        crate::flash::action::swf6::ActionInstanceOf,
+        InstanceOfActionItem
+    );
+    plain!(
+        crate::flash::action::swf6::ActionStrictEquals,
+        StrictEqActionItem
+    );
+    plain!(
+        crate::flash::action::swf6::ActionStringGreater,
+        StringGtActionItem
+    );
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "concrete action dispatch enumeration"
+)]
+pub fn unary(
+    src: &Option<Rc<dyn GraphSourceItem>>,
+    line: &Option<Rc<dyn GraphSourceItem>>,
+    action: &dyn Action,
+    stack: &mut TranslateStack,
+) {
+    let operand = pop_required(stack);
+    let any = action.as_any();
+    macro_rules! un {
+        ($action:ty, $item:ty) => {
+            if any.downcast_ref::<$action>().is_some() {
+                stack.push(Box::new(<$item>::new(
+                    src.clone(),
+                    line.clone(),
+                    operand.clone_box(),
+                )));
+            }
+        };
+    }
+    un!(
+        crate::flash::action::swf5::ActionIncrement,
+        IncrementActionItem
+    );
+    un!(
+        crate::flash::action::swf5::ActionDecrement,
+        DecrementActionItem
+    );
+    un!(
+        crate::flash::action::swf5::ActionToNumber,
+        ToNumberActionItem
+    );
+    un!(
+        crate::flash::action::swf5::ActionToString,
+        ToStringActionItem
+    );
+    un!(crate::flash::action::swf5::ActionTypeOf, TypeOfActionItem);
+    un!(
+        crate::flash::action::swf5::ActionTargetPath,
+        TargetPathActionItem
+    );
+}
+
+/// GetMember.
+pub fn get_member(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+) {
+    let member_name = pop_required(stack);
+    let object = pop_required(stack);
+    stack.push(Box::new(GetMemberActionItem::new(
+        src,
+        line,
+        object,
+        member_name,
+    )));
+}
+
+/// Delete with object.
+pub fn delete(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+) {
+    let property_name = pop_required(stack);
+    let object = pop_required(stack);
+    stack.push(Box::new(DeleteActionItem::new(
+        src,
+        line,
+        object,
+        property_name,
+    )));
+}
+
+/// Delete without object.
+pub fn delete2(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+) {
+    let property_name = pop_required(stack);
+    stack.push(Box::new(DeleteActionItem::with_optional_object(
+        src,
+        line,
+        None,
+        property_name,
+    )));
+}
+
+/// Enumerate (SWF5: wraps the object in a GetVariable).
+pub fn enumerate(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+) {
+    let object = pop_required(stack);
+    stack.push(Box::new(EnumeratedValueActionItem::new()));
+    stack.add_to_output(Box::new(EnumerateActionItem::new(
+        src.clone(),
+        line.clone(),
+        Box::new(GetVariableActionItem::new(src, line, object)),
+    )));
+}
+
+/// Enumerate2 (SWF6).
+pub fn enumerate2(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+) {
+    let object = pop_required(stack);
+    stack.push(Box::new(EnumeratedValueActionItem::new()));
+    stack.add_to_output(Box::new(EnumerateActionItem::new(src, line, object)));
+}
+
+/// CastOp (SWF7).
+pub fn cast_op(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+) {
+    let object = pop_required(stack);
+    let constructor = pop_required(stack);
+    stack.push(Box::new(CastOpActionItem::new(
+        src,
+        line,
+        constructor,
+        object,
+    )));
+}
+
+/// Extends output (SWF7).
+pub fn extends(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+) {
+    let superclass = pop_required(stack);
+    let subclass = pop_required(stack);
+    stack.add_to_output(Box::new(ExtendsActionItem::new(
+        src, line, subclass, superclass,
+    )));
+}
+
+/// Throw output (SWF7).
+pub fn throw(
+    src: Option<Rc<dyn GraphSourceItem>>,
+    line: Option<Rc<dyn GraphSourceItem>>,
+    stack: &mut TranslateStack,
+    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+) {
+    let object = pop_required(stack);
+    stack.add_to_output(Box::new(ThrowActionItem::new(src, line, object)));
+}

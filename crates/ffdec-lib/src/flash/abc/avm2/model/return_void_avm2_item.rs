@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.ReturnVoidAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::model::exit_item::ExitItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+
+/// Return-void item (Java `ReturnVoidAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct ReturnVoidAvm2Item {
+    avm2: Avm2ItemBase,
+}
+
+impl ReturnVoidAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
+        }
+    }
+
+    /// Java `hashCode()` = 3.
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        3
+    }
+}
+
+impl GraphTargetItem for ReturnVoidAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        writer.append("return");
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        // Java: same-class check only (any two instances
+        // compare equal).
+        other
+            .as_any()
+            .downcast_ref::<ReturnVoidAvm2Item>()
+            .is_some()
+    }
+}
+
+impl Avm2Item for ReturnVoidAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl ExitItem for ReturnVoidAvm2Item {}
+
+impl SimpleValue for ReturnVoidAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

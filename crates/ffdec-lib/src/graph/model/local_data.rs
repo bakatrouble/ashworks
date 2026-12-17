@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port (core) of `com.jpexs.decompiler.graph.model.LocalData`.
+//!
+//! Java fields referencing not-yet-ported types (`SWF`,
+//! `AbcIndexing`, `ConstantPool`, `As2ClassMemberScope`,
+//! `ScriptExportMode`) are represented by the documented
+//! stand-ins below until their own port slices land; every
+//! field is named here so the mapping is complete.
+//! `create(...)` factory overloads land with those types.
+//! ABC-bound fields (`abc`, `constantsAvm2`, `callStack`)
+//! now hold real in-tree `abc` types via the adapter in
+//! `flash::abc::avm2::avm2_constant_pool`. See the file map
+//! (PARTIAL).
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use abc::structured::{Abc, MethodBody};
+
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::dotted_chain::DottedChain;
+
+/// Local data for printing/translation (Java `LocalData`).
+#[derive(Debug, Clone)]
+pub struct LocalData {
+    /// Used deobfuscations (Java `usedDeobfuscations`).
+    pub used_deobfuscations: HashSet<String>,
+    /// Fully qualified names (Java `fullyQualifiedNames`).
+    pub fully_qualified_names: Vec<DottedChain>,
+    /// Local register names by index (Java `localRegNames`).
+    pub local_reg_names: HashMap<i32, String>,
+    /// SWF version (Java `swfVersion`).
+    pub swf_version: i32,
+    /// Class index (Java `classIndex`).
+    pub class_index: i32,
+    /// Script index, -1 when none (Java `scriptIndex`).
+    pub script_index: i32,
+    /// Seen method ids (Java `seenMethods`).
+    pub seen_methods: HashSet<i32>,
+    /// Stand-in for Java `constantsAvm2 != null` (printed code
+    /// branches on `as3 = localData.constantsAvm2 != null`):
+    /// whether an AVM2 constant pool is present. New code
+    /// sets `constants_avm2`; `is_as3` checks either.
+    pub has_avm2_constants: bool,
+    /// Wrapped ABC (Java `abc`, in-tree `abc::structured::Abc`).
+    pub abc: Option<Rc<Abc>>,
+    /// AVM2 constant pool adapter (Java `constantsAvm2`).
+    pub constants_avm2: Option<Rc<Avm2ConstantPool>>,
+    /// Method body call stack (Java `callStack`).
+    pub call_stack: Vec<Rc<MethodBody>>,
+    /// AS2 class member scope (Java `as2ClassMemberScope`,
+    /// default null; set by the AS2 class conversion).
+    pub as2_class_member_scope:
+        Option<crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope>,
+}
+
+impl Default for LocalData {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl LocalData {
+    /// Constructs local data with Java defaults (Java `empty`
+    /// singleton shape; Rust returns a fresh value per call instead
+    /// of a shared mutable singleton).
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            used_deobfuscations: HashSet::new(),
+            fully_qualified_names: Vec::new(),
+            local_reg_names: HashMap::new(),
+            swf_version: 0,
+            class_index: 0,
+            script_index: -1,
+            seen_methods: HashSet::new(),
+            has_avm2_constants: false,
+            abc: None,
+            constants_avm2: None,
+            call_stack: Vec::new(),
+            as2_class_member_scope: None,
+        }
+    }
+
+    /// Java `LocalData.empty` equivalent (fresh instance).
+    #[must_use]
+    pub fn empty() -> Self {
+        Self::new()
+    }
+
+    /// Conversion local data (Java
+    /// `LocalData.create(callStack, abcIndex, abc,
+    /// localRegNames, fullyQualifiedNames,
+    /// seenMethods, exportMode, swfVersion,
+    /// usedDeobfuscations, classIndex,
+    /// scriptIndex)`). Documented drops: the
+    /// port `LocalData` has no `abcIndex`,
+    /// `exportMode`, or `swf` fields; the ABC
+    /// constant pool is wrapped in
+    /// `constants_avm2`.
+    #[must_use]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Java create() arity mirrors the upstream factory"
+    )]
+    pub fn create(
+        call_stack: Vec<Rc<MethodBody>>,
+        abc: &Rc<Abc>,
+        local_reg_names: HashMap<i32, String>,
+        fully_qualified_names: Vec<DottedChain>,
+        seen_methods: HashSet<i32>,
+        swf_version: i32,
+        used_deobfuscations: HashSet<String>,
+        class_index: i32,
+        script_index: i32,
+    ) -> Self {
+        Self {
+            used_deobfuscations,
+            fully_qualified_names,
+            local_reg_names,
+            swf_version,
+            class_index,
+            script_index,
+            seen_methods,
+            has_avm2_constants: true,
+            abc: Some(abc.clone()),
+            constants_avm2: Some(Rc::new(Avm2ConstantPool::new(abc.clone()))),
+            call_stack,
+            as2_class_member_scope: None,
+        }
+    }
+
+    /// Whether printing as AS3 (Java `as3` derivation in items:
+    /// `localData.constantsAvm2 != null`).
+    #[must_use]
+    pub fn is_as3(&self) -> bool {
+        self.constants_avm2.is_some() || self.has_avm2_constants
+    }
+}

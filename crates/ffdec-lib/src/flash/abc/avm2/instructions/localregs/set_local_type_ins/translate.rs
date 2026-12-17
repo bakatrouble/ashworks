@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! `SetLocalTypeIns.translate` split (Java object
+//! sharing between stack/output items ports as clones;
+//! the `top == inside` identity check ports as
+//! structural value equality).
+
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
+use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
+use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
+use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
+use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
+use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
+use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
+use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::flash::abc::avm2::model::store_new_activation_avm2_item::StoreNewActivationAvm2Item;
+use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::model::comma_expression_item::CommaExpressionItem;
+use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
+use crate::graph::model::duplicate_item::DuplicateItem;
+use crate::graph::model::pop_item::PopItem;
+
+use crate::flash::abc::avm2::instructions::set_type_ins::{get_number_type, handle_result};
+
+/// Fold outcome for the inc/dec branches.
+#[derive(PartialEq, Eq)]
+enum Fold {
+    /// Continue with the plain setlocal result.
+    None,
+    /// Handled (returned from translate).
+    Handled,
+}
+
+/// Java `SetLocalTypeIns.translate` for any register id.
+pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
+    let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
+        ctx.ins_rc();
+    let value = ctx.pop_required();
+
+    if let Some(comma) = value.as_any().downcast_ref::<CommaExpressionItem>() {
+        if let Some(last) = comma.commands.last() {
+            ctx.local_regs.insert(reg_id, last.clone_box());
+        }
+    } else if value.as_any().downcast_ref::<PopItem>().is_none() {
+        ctx.local_regs.insert(reg_id, value.clone_box());
+    }
+    *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
+
+    if value
+        .get_through_duplicate()
+        .as_any()
+        .downcast_ref::<NewActivationAvm2Item>()
+        .is_some()
+    {
+        ctx.stack
+            .add_to_output(Box::new(StoreNewActivationAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                reg_id,
+            )));
+        return;
+    }
+    if value
+        .as_any()
+        .downcast_ref::<FindPropertyAvm2Item>()
+        .is_some()
+    {
+        return;
+    }
+
+    if fold_inc_dec(ctx, value.as_ref(), reg_id, true) == Fold::Handled {
+        return;
+    }
+    if fold_inc_dec(ctx, value.as_ref(), reg_id, false) == Fold::Handled {
+        return;
+    }
+
+    let return_type = value.return_type();
+    let mut result = SetLocalAvm2Item::new(
+        Some(ins_rc),
+        ctx.line_start_instruction.clone(),
+        reg_id,
+        Some(value.clone_box()),
+        Some(return_type.clone_box()),
+    );
+    let not_coerced = value.get_not_coerced();
+    if is_compoundable_binary_op(not_coerced.as_ref())
+        && let Some((left, right, operator)) =
+            crate::graph::model::compoundable_binary_op::binary_op_sides(not_coerced.as_ref())
+    {
+        let left_not_coerced = left.get_not_coerced();
+        if let Some(loc) = left_not_coerced.as_any().downcast_ref::<LocalRegAvm2Item>()
+            && loc.reg_index == reg_id
+        {
+            result.set_compound_value(Some(right));
+            result.set_compound_operator(Some(operator));
+        }
+    }
+    if value.as_any().downcast_ref::<DuplicateItem>().is_some() {
+        result.directly_caused_by_dup = true;
+    }
+
+    handle_result(
+        value,
+        ctx.stack,
+        ctx.output,
+        ctx.local_reg_types,
+        ctx.line_start_instruction.clone(),
+        Box::new(result),
+        reg_id,
+        return_type,
+    );
+}
+
+/// Java incremented/decremented fold branches.
+fn fold_inc_dec(
+    ctx: &mut InsTranslateCtx,
+    value: &dyn GraphTargetItem,
+    reg_id: i32,
+    increment: bool,
+) -> Fold {
+    let not_coerced = value.get_not_coerced();
+    let is_target = if increment {
+        not_coerced
+            .as_any()
+            .downcast_ref::<IncrementAvm2Item>()
+            .is_some()
+    } else {
+        not_coerced
+            .as_any()
+            .downcast_ref::<DecrementAvm2Item>()
+            .is_some()
+    };
+    if !is_target {
+        return Fold::None;
+    }
+    let Some(inner_value) = not_coerced
+        .base()
+        .value
+        .as_ref()
+        .map(|item| item.clone_box().get_not_coerced())
+    else {
+        return Fold::None;
+    };
+    let inside = inner_value.get_through_duplicate();
+    let Some(local_reg) = inside.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+        return Fold::None;
+    };
+    if local_reg.reg_index != reg_id {
+        return Fold::None;
+    }
+    let inside_box = inside.clone_box();
+    let number_type = get_number_type(value);
+    if !ctx.stack.is_empty() {
+        let peek_box = ctx
+            .stack
+            .peek()
+            .map(|peek| peek.get_not_coerced().get_through_duplicate());
+        if let Some(top) = &peek_box {
+            if objects_value_equals(top.as_ref(), inside_box.as_ref()) {
+                let popped = ctx.stack.pop().unwrap_or_else(|| top.clone_box());
+                let dup_arg = not_coerced
+                    .base()
+                    .value
+                    .as_ref()
+                    .map_or_else(|| value.clone_box(), |item| item.clone_box());
+                crate::graph::graph_target_item::helpers::check_dup(
+                    ctx.stack,
+                    ctx.output,
+                    popped.as_ref(),
+                    dup_arg.as_ref(),
+                );
+                push_post(ctx, inside_box, number_type, increment);
+                return Fold::Handled;
+            }
+            let top_is_inc_dec = if increment {
+                top.as_any().downcast_ref::<IncrementAvm2Item>().is_some()
+            } else {
+                top.as_any().downcast_ref::<DecrementAvm2Item>().is_some()
+            };
+            let top_inner = top.base().value.as_ref().map(|item| item.clone_box());
+            if top_is_inc_dec
+                && top_inner
+                    .as_ref()
+                    .is_some_and(|inner| objects_value_equals(inner.as_ref(), inside_box.as_ref()))
+            {
+                let popped = ctx.stack.pop().unwrap_or_else(|| top.clone_box());
+                crate::graph::graph_target_item::helpers::check_dup(
+                    ctx.stack,
+                    ctx.output,
+                    popped.as_ref(),
+                    value,
+                );
+                push_pre(ctx, inside_box, number_type, increment);
+                return Fold::Handled;
+            }
+        }
+        add_post_to_output(ctx, inside_box, number_type, increment);
+        return Fold::Handled;
+    }
+    add_post_to_output(ctx, inside_box, number_type, increment);
+    Fold::Handled
+}
+
+fn push_post(
+    ctx: &mut InsTranslateCtx,
+    object: Box<dyn GraphTargetItem>,
+    type_item: Box<dyn GraphTargetItem>,
+    increment: bool,
+) {
+    if increment {
+        ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            object,
+            Some(type_item),
+        )));
+    } else {
+        ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            object,
+            Some(type_item),
+        )));
+    }
+}
+
+fn push_pre(
+    ctx: &mut InsTranslateCtx,
+    object: Box<dyn GraphTargetItem>,
+    type_item: Box<dyn GraphTargetItem>,
+    increment: bool,
+) {
+    if increment {
+        ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            object,
+            Some(type_item),
+        )));
+    } else {
+        ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            object,
+            Some(type_item),
+        )));
+    }
+}
+
+fn add_post_to_output(
+    ctx: &mut InsTranslateCtx,
+    object: Box<dyn GraphTargetItem>,
+    type_item: Box<dyn GraphTargetItem>,
+    increment: bool,
+) {
+    if increment {
+        ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            object,
+            Some(type_item),
+        )));
+    } else {
+        ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            object,
+            Some(type_item),
+        )));
+    }
+}

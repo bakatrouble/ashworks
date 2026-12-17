@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.operations.MultiplyAVM2Item.java`
+//! (`toSource` deferred with `AVM2SourceGenerator`).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_MULTIPLICATIVE, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::binary_op::BinaryOp;
+use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// MultiplyAvm2Item (Java `MultiplyAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct MultiplyAvm2Item {
+    bin: BinaryOpItemBase,
+}
+
+impl MultiplyAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        left_side: Box<dyn GraphTargetItem>,
+        right_side: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            bin: BinaryOpItemBase::new(
+                Some(Avm2GraphTargetDialect::instance()),
+                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                PRECEDENCE_MULTIPLICATIVE,
+                left_side,
+                right_side,
+                "*",
+                Some("Number".to_string()),
+                Some("Number".to_string()),
+            ),
+        }
+    }
+
+    /// Shared binary-operation state.
+    #[must_use]
+    pub fn binary_base(&self) -> &BinaryOpItemBase {
+        &self.bin
+    }
+
+    /// Mutable shared binary-operation state.
+    pub fn binary_base_mut(&mut self) -> &mut BinaryOpItemBase {
+        &mut self.bin
+    }
+}
+
+impl GraphTargetItem for MultiplyAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        self.binary_base().base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.binary_base_mut().base_mut()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let bin = self.binary_base();
+        if bin
+            .right_side
+            .as_ref()
+            .as_any()
+            .downcast_ref::<super::modulo_avm2_item::ModuloAvm2Item>()
+            .is_some()
+        {
+            if bin.left_side.get_precedence() > bin.base().precedence {
+                writer.append("(");
+                bin.left_side.append_to(writer, local_data);
+                writer.append(")");
+            } else {
+                bin.left_side.append_to(writer, local_data);
+            }
+            writer.append(" ");
+            writer.append(&bin.operator);
+            writer.append(" ");
+            writer.append("(");
+            bin.right_side.append_to(writer, local_data);
+            writer.append(")");
+        } else {
+            bin.append_binary_to(writer, local_data);
+        }
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.binary_base().is_compile_time()
+    }
+
+    fn is_variable_computed(&self) -> bool {
+        self.binary_base().is_variable_computed()
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        let left = self.binary_base().left_side.get_result()?;
+        let right = self.binary_base().right_side.get_result()?;
+        Some(EcmaValue::Number(left.to_number() * right.to_number()))
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.binary_base().has_side_effect()
+    }
+
+    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+        self.binary_base().get_first_part()
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::number())
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<MultiplyAvm2Item>()
+            .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<MultiplyAvm2Item>()
+            .is_some_and(|other_item| {
+                self.binary_base()
+                    .base_value_equals(other_item.binary_base())
+            })
+    }
+}
+
+impl BinaryOp for MultiplyAvm2Item {
+    fn get_left_side(&self) -> &dyn GraphTargetItem {
+        self.binary_base().get_left_side()
+    }
+
+    fn get_right_side(&self) -> &dyn GraphTargetItem {
+        self.binary_base().get_right_side()
+    }
+
+    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+        self.binary_base_mut().set_left_side(value);
+    }
+
+    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+        self.binary_base_mut().set_right_side(value);
+    }
+
+    fn get_precedence(&self) -> i32 {
+        <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
+    }
+
+    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+        <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
+    }
+
+    fn get_operator(&self) -> &str {
+        self.binary_base().get_operator()
+    }
+
+    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+        vec![Rc::new(crate::flash::abc::avm2::model::avm2_item::ins(
+            crate::flash::abc::avm2::instructions::avm2_instructions::Multiply,
+            &[],
+        )) as Rc<dyn GraphSourceItem>]
+    }
+}
+impl CompoundableBinaryOp for MultiplyAvm2Item {}
+
+impl SimpleValue for MultiplyAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

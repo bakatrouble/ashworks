@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.DefineLocalActionItem`
+//! (`toSource` deferred with `ActionSourceGenerator`).
+//!
+//! Documented deviations: highlight data dropped;
+//! identifier validity/printing use the documented
+//! stand-ins (invalid names print via the identity
+//! `print_identifier`, as Java's obfuscated form does
+//! without deobfuscation data).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::action::swf4::push::PushValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{
+    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes,
+};
+use super::direct_value_action_item::DirectValueActionItem;
+use super::set_type_action_item::SetTypeActionItem;
+
+/// Extra invalid-name exceptions (Java literal list in
+/// `DefineLocalActionItem.appendTo`).
+const NAME_EXCEPTIONS: &[&str] = &[
+    "this",
+    "super",
+    "true",
+    "false",
+    "NaN",
+    "null",
+    "newline",
+    "Infinity",
+    "undefined",
+    "get",
+    "set",
+    "each",
+];
+
+/// Define local (Java `DefineLocalActionItem`).
+#[derive(Debug)]
+pub struct DefineLocalActionItem {
+    action_item: ActionItemBase,
+    /// Variable name item (Java `name`).
+    pub name: Box<dyn GraphTargetItem>,
+    temp_register: i32,
+}
+
+impl Clone for DefineLocalActionItem {
+    fn clone(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            name: self.name.clone_box(),
+            temp_register: self.temp_register,
+        }
+    }
+}
+
+impl DefineLocalActionItem {
+    /// Constructs the item (Java constructor; `value`
+    /// may be absent).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        name: Box<dyn GraphTargetItem>,
+        value: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_value(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+                value,
+            ),
+            name,
+            temp_register: -1,
+        }
+    }
+
+    /// Optional assigned value (Java `value` field).
+    #[must_use]
+    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
+        self.action_item.base.value.as_deref()
+    }
+}
+
+impl GraphTargetItem for DefineLocalActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.name.as_ref());
+        if let Some(value) = self.value() {
+            visitor.visit(value);
+        }
+    }
+
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
+        if let Some(src) = &self.base().src {
+            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+        }
+        ret.extend(
+            self.base()
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+        );
+        if let Some(value) = self.value() {
+            ret.extend(value.get_needed_sources());
+        }
+        ret.extend(self.name.get_needed_sources());
+        ret
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append("var ");
+        let invalid_direct_string = self
+            .name
+            .as_any()
+            .downcast_ref::<DirectValueActionItem>()
+            .is_some_and(|item| {
+                item.is_string()
+                    && !is_valid_name(&item.to_string_no_quotes(local_data), NAME_EXCEPTIONS)
+            });
+        if invalid_direct_string {
+            let text = self
+                .name
+                .as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .map_or_default(|item| item.to_string_no_quotes(local_data));
+            writer.append(&print_identifier(&text));
+        } else {
+            strip_quotes(self.name.as_ref(), local_data, writer);
+        }
+        let undefined_direct = self.value().is_some_and(|value| {
+            value
+                .as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .is_some_and(|item| matches!(item.value, PushValue::Undefined))
+        });
+        if self.value().is_none() || undefined_direct {
+            return;
+        }
+        writer.append(" = ");
+        if let Some(value) = self.value() {
+            value.append_to(writer, local_data);
+        }
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<DefineLocalActionItem>() {
+            Some(other_item) => {
+                self.name.item_equals(other_item.name.as_ref())
+                    && match (self.value(), other_item.value()) {
+                        (Some(left), Some(right)) => left.item_equals(right),
+                        (None, None) => true,
+                        _ => false,
+                    }
+            }
+            None => false,
+        }
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<DefineLocalActionItem>() {
+            Some(other_item) => {
+                objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
+                    && match (self.value(), other_item.value()) {
+                        (Some(left), Some(right)) => objects_value_equals(left, right),
+                        (None, None) => true,
+                        _ => false,
+                    }
+            }
+            None => false,
+        }
+    }
+}
+
+impl ActionItem for DefineLocalActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SetTypeActionItem for DefineLocalActionItem {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(DefineLocalActionItem::new(
+            self.get_src(),
+            self.get_line_start_item(),
+            self.name.clone_box(),
+            None,
+        ))
+    }
+
+    fn get_value(&self) -> Box<dyn GraphTargetItem> {
+        match self.value() {
+            Some(value) => value.clone_box(),
+            None => Box::new(crate::graph::model::any_item::AnyItem::new()),
+        }
+    }
+
+    fn set_temp_register(&mut self, reg_index: i32) {
+        self.temp_register = reg_index;
+    }
+
+    fn get_temp_register(&self) -> i32 {
+        self.temp_register
+    }
+
+    fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
+        self.action_item.base.value = Some(value);
+    }
+
+    // Java throws UnsupportedOperationException here.
+    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+        panic!("Not supported.");
+    }
+
+    fn set_compound_value(&mut self, _value: Option<Box<dyn GraphTargetItem>>) {
+        panic!("Not supported.");
+    }
+
+    fn set_compound_operator(&mut self, _operator: Option<String>) {
+        panic!("Not supported.");
+    }
+
+    fn get_compound_operator(&self) -> Option<&str> {
+        panic!("Not supported.");
+    }
+}
+
+impl SimpleValue for DefineLocalActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

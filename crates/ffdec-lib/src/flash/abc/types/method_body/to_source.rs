@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port (core) of `MethodBody.toSource` +
+//! `MethodBody.convert`/`toString(writer)` AS
+//! branch over in-tree
+//! `abc::structured::MethodBody`.
+//!
+//! Documented deviations:
+//! - ASM export modes (`exportMode != AS`) are
+//!   deferred to the ASM pipeline slice; this
+//!   entry is AS-only like Java `toSource`.
+//! - Java prints the converted items twice
+//!   (convert's `NulWriter` pass, then the real
+//!   writer); the port prints once into the
+//!   real writer.
+//! - Deobfuscator branches of
+//!   `convertMethodBody` are deferred (see
+//!   `super` module doc); the
+//!   `Configuration.decompile` skip and timeout
+//!   paths are not ported.
+//! - A fresh `ScopeStack` is created per
+//!   conversion (Java threads the caller's).
+//! - Java returns `null` on interruption; the
+//!   port propagates panics like the SDT probe.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use abc::structured::{Abc, MethodBody};
+
+use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph::Graph;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::comment_item::CommentItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::scope_stack::ScopeStack;
+
+/// Converts a method body to graph items (Java
+/// `MethodBody.convert` AS branch core).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java convert arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+pub fn convert_method_body_items(
+    abc: &Rc<Abc>,
+    abc_index: &AbcIndexing,
+    body: &MethodBody,
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    convert_data: &mut ConvertData,
+    call_stack: Vec<Rc<MethodBody>>,
+    path: &str,
+    fully_qualified_names: &[DottedChain],
+    is_static: bool,
+    initializer_type: i32,
+    init_traits: Option<Vec<abc::structured::Trait>>,
+    seen_methods: &mut HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+) -> Vec<Box<dyn GraphTargetItem>> {
+    seen_methods.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
+    // No Configuration port: deobfuscation is
+    // off (Java `autoDeobfuscate` shipped
+    // default), trait context unavailable.
+    let (converted_body, mut code, warnings) = super::convert_method_body(
+        abc,
+        body,
+        path,
+        false,
+        script_index,
+        class_index,
+        is_static,
+        None,
+    );
+    let local_reg_names = super::get_local_reg_names(abc, &converted_body, &code);
+    let mut items = code.to_graph_target_items(
+        used_deobfuscations.clone(),
+        swf_version,
+        call_stack,
+        Some(Rc::new(abc_index.clone()) as Rc<dyn std::any::Any>),
+        convert_data.this_has_default_to_primitive,
+        convert_data,
+        path,
+        i32::try_from(body.method).unwrap_or(i32::MAX),
+        is_static,
+        script_index,
+        class_index,
+        abc.clone(),
+        Some(Rc::new(converted_body.clone())),
+        local_reg_names,
+        Rc::new(RefCell::new(ScopeStack::new(true))),
+        initializer_type,
+        fully_qualified_names.to_vec(),
+        init_traits,
+        0,
+        Rc::new(RefCell::new(HashMap::new())),
+        Vec::new(),
+    );
+    convert_data.remove_ignored_method_calls(abc, class_index, &mut items);
+    if let Some(filter) = &convert_data.restored_statement_filter {
+        filter(body, &mut items);
+    }
+    for warning in warnings.iter().rev() {
+        items.insert(0, Box::new(CommentItem::new(warning.clone())));
+    }
+    items
+}
+
+/// Prints converted items (Java
+/// `MethodBody.toString(writer)` AS branch).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+pub fn write_method_body_items(
+    writer: &mut GraphTextWriter,
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    items: &[Box<dyn GraphTargetItem>],
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: Vec<Rc<MethodBody>>,
+    fully_qualified_names: &[DottedChain],
+    seen_methods: &HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+) {
+    let code = Avm2Code::from_code_bytes(&body.code, Some(body));
+    let local_reg_names = super::get_local_reg_names(abc, body, &code);
+    // fullyQualifiedNames minus this body's
+    // trait names (Java `toString` adjustment).
+    let pool = Avm2ConstantPool::new(abc.clone());
+    let mut fqn2: Vec<DottedChain> = fully_qualified_names.to_vec();
+    for trait_ in &body.traits {
+        let name = pool.multiname_get_name(
+            i32::try_from(trait_.name).unwrap_or(0),
+            used_deobfuscations,
+            &[],
+            false,
+            true,
+        );
+        let chain = DottedChain::parse_with_suffix(Some(&name));
+        fqn2.retain(|existing| *existing != chain);
+    }
+    let local_data = LocalData::create(
+        call_stack,
+        abc,
+        local_reg_names,
+        fqn2,
+        seen_methods.clone(),
+        swf_version,
+        used_deobfuscations.clone(),
+        class_index,
+        script_index,
+    );
+    Graph::graph_to_string(items, writer, &local_data);
+}
+
+/// Decompiles one method body to AS3 source
+/// text (Java `MethodBody.toSource` with its
+/// `convert` + `toString` sequence; the
+/// three-level indent of the Java writer is
+/// preserved).
+#[must_use]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java toSource arity mirrors the upstream signature"
+)]
+pub fn to_source_method_body(
+    abc: &Rc<Abc>,
+    abc_index: &AbcIndexing,
+    body: &MethodBody,
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: &[Rc<MethodBody>],
+) -> String {
+    let mut convert_data = ConvertData::new();
+    convert_data.deobfuscation_mode = 0;
+    let mut seen_methods: HashSet<i32> = HashSet::new();
+    let used_deobfuscations: HashSet<String> = HashSet::new();
+    let items = convert_method_body_items(
+        abc,
+        abc_index,
+        body,
+        swf_version,
+        script_index,
+        class_index,
+        &mut convert_data,
+        call_stack.to_vec(),
+        "",
+        &[],
+        false,
+        0,
+        Some(Vec::new()),
+        &mut seen_methods,
+        &used_deobfuscations,
+    );
+    let mut writer = GraphTextWriter::new();
+    writer.indent().indent().indent();
+    write_method_body_items(
+        &mut writer,
+        abc,
+        body,
+        &items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack.to_vec(),
+        &[],
+        &seen_methods,
+        &used_deobfuscations,
+    );
+    writer.unindent().unindent().unindent();
+    writer.to_string()
+}

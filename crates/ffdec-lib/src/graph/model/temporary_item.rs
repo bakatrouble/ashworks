@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.TemporaryItem`: temporary item.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::model::has_temp_index::HasTempIndex;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+
+/// TemporaryItem (Java `TemporaryItem`).
+#[derive(Debug, Clone)]
+pub struct TemporaryItem {
+    base: TargetBase,
+    /// Temporary index (Java `tempIndex`).
+    pub temp_index: i32,
+}
+
+impl TemporaryItem {
+    /// Constructs the item (Java constructor; value stored in the
+    /// base `value` field as in Java `super(..., value)`).
+    #[must_use]
+    pub fn new(
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        value: Box<dyn GraphTargetItem>,
+        temp_index: i32,
+    ) -> Self {
+        Self {
+            base: TargetBase::new(
+                dialect,
+                src,
+                line_start_ins,
+                crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
+                Some(value),
+            ),
+            temp_index,
+        }
+    }
+
+    /// The wrapped value (Java `value` field).
+    #[must_use]
+    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
+        self.base.value.as_deref()
+    }
+}
+
+impl HasTempIndex for TemporaryItem {
+    fn get_temp_index(&self) -> i32 {
+        self.temp_index
+    }
+}
+
+impl SimpleValue for TemporaryItem {
+    fn is_simple_value(&self) -> bool {
+        // Java: value is SimpleValue && value.isSimpleValue()
+        self.value()
+            .is_some_and(super::super::simple_value::SimpleValue::is_simple_value)
+    }
+}
+
+impl GraphTargetItem for TemporaryItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    // Java visit() is empty for TemporaryItem.
+    fn visit_children(
+        &self,
+        _visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    ) {
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        writer.append("_temp_");
+        writer.append_int(self.temp_index);
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.value()
+            .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
+    }
+
+    fn is_variable_computed(&self) -> bool {
+        self.value()
+            .is_some_and(super::super::graph_target_item::GraphTargetItem::is_variable_computed)
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.value()
+            .is_some_and(super::super::graph_target_item::GraphTargetItem::has_side_effect)
+    }
+
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+        self.value()
+            .and_then(super::super::graph_target_item::GraphTargetItem::get_result)
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        self.value().map_or_else(
+            crate::graph::type_item::TypeItem::unbounded_boxed,
+            |value| value.return_type(),
+        )
+    }
+
+    fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
+        self.value()
+            .map_or_else(|| self.clone_box(), |value| value.get_not_coerced())
+    }
+
+    fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
+        self.clone_box()
+    }
+
+    fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
+        self.value()
+            .map_or_else(|| self.clone_box(), |value| value.get_through_register())
+    }
+
+    fn get_through_duplicate(&self) -> Box<dyn GraphTargetItem> {
+        self.value()
+            .map_or_else(|| self.clone_box(), |value| value.get_through_duplicate())
+    }
+
+    fn simplify(&self, _implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+        // Java simplify() returns this.
+        self.clone_box()
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+}

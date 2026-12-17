@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.ActionGraphTargetDialect`:
+//! the AS2 dialect singleton.
+//!
+//! Documented deviations:
+//! - Java `valToItem` returns `null` for `null` and for
+//!   unhandled types; the port trait takes the port
+//!   `EcmaValue` domain (all handled) and returns a box.
+//! - ECMA `ArrayType`/`ObjectType` values have no port
+//!   `EcmaValue` variants yet, so the Java
+//!   `InitArray`/`InitObject` arms are deferred until
+//!   the ECMA object port lands (documented here).
+//! - `writeTemporaryDeclaration` always writes the
+//!   initializer (the port trait passes a non-null
+//!   value where Java checks `value != null`).
+
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::action::swf4::push::PushValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::false_item::FalseItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::true_item::TrueItem;
+
+use super::model::direct_value_action_item::DirectValueActionItem;
+
+/// AS2 dialect (Java `ActionGraphTargetDialect`).
+#[derive(Debug)]
+pub struct ActionGraphTargetDialect;
+
+impl ActionGraphTargetDialect {
+    /// Shared instance (Java `INSTANCE`).
+    #[must_use]
+    pub fn instance() -> Rc<dyn GraphTargetDialect> {
+        Rc::new(Self)
+    }
+
+    fn dialect_ref() -> Rc<dyn GraphTargetDialect> {
+        Self::instance()
+    }
+}
+
+impl GraphTargetDialect for ActionGraphTargetDialect {
+    fn get_name(&self) -> String {
+        "Action".to_string()
+    }
+
+    fn val_to_item(&self, value: &EcmaValue) -> Box<dyn GraphTargetItem> {
+        match value {
+            EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
+            EcmaValue::Bool(false) => {
+                Box::new(FalseItem::new(Some(Self::dialect_ref()), None, None))
+            }
+            EcmaValue::Str(text) => Box::new(DirectValueActionItem::new_value(PushValue::Str(
+                text.clone(),
+            ))),
+            EcmaValue::Number(number) => {
+                // Java Long/Integer/Double arms all build
+                // a DirectValueActionItem; the port number
+                // is a double (integral values keep their
+                // numeric result through getResult).
+                Box::new(DirectValueActionItem::new_value(PushValue::Double(*number)))
+            }
+            EcmaValue::Null => Box::new(DirectValueActionItem::new_value(PushValue::Null)),
+            EcmaValue::Undefined => {
+                Box::new(DirectValueActionItem::new_value(PushValue::Undefined))
+            }
+        }
+    }
+
+    fn does_allow_multilevel_breaks(&self) -> bool {
+        false
+    }
+
+    fn write_temporary_declaration(
+        &self,
+        writer: &mut GraphTextWriter,
+        local_data: &LocalData,
+        suffix: &str,
+        temp_index: i32,
+        value: &dyn GraphTargetItem,
+    ) {
+        writer.append("var ");
+        writer.append("_temp");
+        writer.append(suffix);
+        writer.append("_");
+        writer.append_int(temp_index);
+        writer.append(" = ");
+        value.append_try(writer, local_data);
+    }
+}
