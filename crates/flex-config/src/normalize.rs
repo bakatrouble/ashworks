@@ -64,11 +64,6 @@ pub const JAVA_LONG_FLAGS: &[&str] = &[
     "compiler.preloader",
 ];
 
-/// Rewrite Java single-dash long spellings in `args` to clap two-dash
-/// spellings using the `mxmlc` [`JAVA_LONG_FLAGS`] table (the table is
-/// consulted for bare names; dotted/dashed/multi-char names are longs
-/// regardless, as in the original).
-#[must_use]
 /// Whether the raw argv already sets the `configname` token (any
 /// spelling: `+configname[=v]`, `++configname`, `-configname`,
 /// `--configname`), scanning stops at `--`. The AIR launchers
@@ -94,6 +89,10 @@ pub fn has_configname_token(args: &[String]) -> bool {
     false
 }
 
+/// Normalize Java argv spellings using the `mxmlc` [`JAVA_LONG_FLAGS`]
+/// table (the table is consulted for bare names; dotted/dashed/
+/// multi-char names are longs regardless, as in the original).
+#[must_use]
 pub fn normalize_java_flags(args: &[String]) -> Vec<String> {
     normalize_with_flags(args, JAVA_LONG_FLAGS)
 }
