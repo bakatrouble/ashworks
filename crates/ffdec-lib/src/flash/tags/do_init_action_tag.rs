@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.DoInitActionTag`.
-//! Documented deferrals: AS1/2 action parsing into
-//! the action model and the `ASMSource` script
+//! Documented deferrals: full AS1/2 action parsing
+//! (minimal sequential reader landed 6e-59; model
+//! items deferred) and the `ASMSource` script
 //! export (script names default `"-"` like the
 //! Java field initializers).
 
@@ -74,6 +75,18 @@ impl DoInitActionTag {
     /// Sets the script name (Java `setScriptName`).
     pub fn set_script_name(&mut self, script_name: &str) {
         self.script_name = script_name.to_string();
+    }
+
+    /// Parses the action bytes with the minimal
+    /// sequential reader (6e-59; the full reader lands
+    /// with the action-model slices). The byte window
+    /// is copied out of the shared backing array.
+    #[must_use]
+    pub fn actions(&self, version: i32) -> crate::flash::action::ActionList {
+        crate::flash::action::reader::read_action_list_from_bytes(
+            &self.action_bytes.get_range_data(),
+            version,
+        )
     }
 }
 

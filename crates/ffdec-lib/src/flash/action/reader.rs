@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Ports (core) of `SWFInputStream.readAction()`
+//! (dispatch, covered codes) and
+//! `ActionListReader.readActionList` (minimal
+//! sequential walk).
+//!
+//! Documented deviations from the Java reader:
+//! - Sequential walk only: no jump queue, container
+//!   nesting (`GraphSourceItemContainer` actions such
+//!   as define-function/with/try are treated as
+//!   ordinary actions), boolean-context reads,
+//!   `fixActionList`/`fixConstantPools`/
+//!   `updateActionStores` (so `ActionStore.skipped`
+//!   stays empty and push constant indexes stay
+//!   unresolved), entry `ActionDeobfuscateJump`
+//!   insertion (the sequential entry is the first
+//!   action), plugin fire, and the mode-1
+//!   `ActionDeobfuscator` pass. These land with the
+//!   AS1/2 model/graph slices.
+//! - Only SWF1-SWF4 + special codes are dispatched;
+//!   every other code (SWF5/6/7, flashlite, ...) reads
+//!   as `ActionUnknown`, exactly like Java's default
+//!   branch for unhandled codes (profile hook and
+//!   `InvalidActionException` handling deferred).
+//! - The SWF `version` (Java `sis.swf.version`, used by
+//!   wait-for-frame actions) is an explicit parameter
+//!   because the ported stream carries no `SWF`.
+//! - End-of-stream anywhere inside one action makes
+//!   `read_action` return `None` (Java `null`).
+
+use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::flash::swf_input_stream::SwfInputStream;
+
+use super::action::{Action, UTF8_CHARSET};
+use super::action_list::ActionList;
+use super::special::{ActionEnd, ActionUnknown};
+use super::swf1::{
+    ActionGetURL, ActionGotoFrame, ActionNextFrame, ActionPlay, ActionPrevFrame, ActionStop,
+    ActionToggleQuality,
+};
+use super::swf2::ActionStopSounds;
+use super::swf3::{ActionGoToLabel, ActionSetTarget, ActionWaitForFrame};
+use super::swf4::{
+    ActionAdd, ActionAnd, ActionAsciiToChar, ActionCall, ActionCharToAscii, ActionCloneSprite,
+    ActionDivide, ActionEndDrag, ActionEquals, ActionGetProperty, ActionGetTime, ActionGetURL2,
+    ActionGetVariable, ActionGotoFrame2, ActionIf, ActionJump, ActionLess, ActionMBAsciiToChar,
+    ActionMBCharToAscii, ActionMBStringExtract, ActionMBStringLength, ActionMultiply, ActionNot,
+    ActionOr, ActionPop, ActionPush, ActionRandomNumber, ActionRemoveSprite, ActionSetProperty,
+    ActionSetTarget2, ActionSetVariable, ActionStartDrag, ActionStringAdd, ActionStringEquals,
+    ActionStringExtract, ActionStringLength, ActionStringLess, ActionSubtract, ActionToInteger,
+    ActionTrace, ActionWaitForFrame2,
+};
+
+fn read_action_inner(
+    sis: &mut SwfInputStream<'_>,
+    version: i32,
+) -> Result<Option<Box<dyn Action>>, EndOfStreamException> {
+    let action_code = sis.read_ui8()?;
+    if action_code == 0 {
+        return Ok(Some(Box::new(ActionEnd::new())));
+    }
+    let action_length = if action_code >= 0x80 {
+        sis.read_ui16()?
+    } else {
+        0
+    };
+    let action: Box<dyn Action> = match action_code {
+        // SWF1 actions (flash/action/swf1).
+        0x81 => Box::new(ActionGotoFrame::from_stream(sis, action_length)?),
+        0x83 => Box::new(ActionGetURL::from_stream(sis, action_length)?),
+        0x04 => Box::new(ActionNextFrame::new()),
+        0x05 => Box::new(ActionPrevFrame::new()),
+        0x06 => Box::new(ActionPlay::new()),
+        0x07 => Box::new(ActionStop::new()),
+        0x08 => Box::new(ActionToggleQuality::new()),
+        // SWF2 actions (flash/action/swf2).
+        0x09 => Box::new(ActionStopSounds::new()),
+        // SWF3 actions (flash/action/swf3).
+        0x8A => Box::new(ActionWaitForFrame::from_stream(
+            sis,
+            action_length,
+            version,
+        )?),
+        0x8B => Box::new(ActionSetTarget::from_stream(sis, action_length)?),
+        0x8C => Box::new(ActionGoToLabel::from_stream(sis, action_length)?),
+        // SWF4 field actions.
+        0x96 => Box::new(ActionPush::from_stream(sis, action_length)?),
+        0x99 => Box::new(ActionJump::from_stream(sis, action_length)?),
+        0x9D => Box::new(ActionIf::from_stream(sis, action_length)?),
+        0x9E => Box::new(ActionCall::new_with_length(action_length, UTF8_CHARSET)),
+        0x9A => Box::new(ActionGetURL2::from_stream(
+            sis,
+            action_length,
+            UTF8_CHARSET,
+        )?),
+        0x9F => Box::new(ActionGotoFrame2::from_stream(sis, action_length)?),
+        0x20 => Box::new(ActionSetTarget2::new(UTF8_CHARSET)),
+        0x8D => Box::new(ActionWaitForFrame2::from_stream(
+            sis,
+            action_length,
+            version,
+        )?),
+        // SWF4 no-field actions.
+        0x17 => Box::new(ActionPop::new()),
+        0x0A => Box::new(ActionAdd::new()),
+        0x0B => Box::new(ActionSubtract::new()),
+        0x0C => Box::new(ActionMultiply::new()),
+        0x0D => Box::new(ActionDivide::new()),
+        0x0E => Box::new(ActionEquals::new()),
+        0x0F => Box::new(ActionLess::new()),
+        0x10 => Box::new(ActionAnd::new()),
+        0x11 => Box::new(ActionOr::new()),
+        0x12 => Box::new(ActionNot::new()),
+        0x13 => Box::new(ActionStringEquals::new()),
+        0x14 => Box::new(ActionStringLength::new()),
+        0x21 => Box::new(ActionStringAdd::new()),
+        0x15 => Box::new(ActionStringExtract::new()),
+        0x29 => Box::new(ActionStringLess::new()),
+        0x31 => Box::new(ActionMBStringLength::new()),
+        0x35 => Box::new(ActionMBStringExtract::new()),
+        0x18 => Box::new(ActionToInteger::new()),
+        0x32 => Box::new(ActionCharToAscii::new()),
+        0x33 => Box::new(ActionAsciiToChar::new()),
+        0x36 => Box::new(ActionMBCharToAscii::new()),
+        0x37 => Box::new(ActionMBAsciiToChar::new()),
+        0x1C => Box::new(ActionGetVariable::new()),
+        0x1D => Box::new(ActionSetVariable::new()),
+        0x22 => Box::new(ActionGetProperty::new()),
+        0x23 => Box::new(ActionSetProperty::new()),
+        0x24 => Box::new(ActionCloneSprite::new()),
+        0x25 => Box::new(ActionRemoveSprite::new()),
+        0x27 => Box::new(ActionStartDrag::new()),
+        0x28 => Box::new(ActionEndDrag::new()),
+        0x26 => Box::new(ActionTrace::new()),
+        0x34 => Box::new(ActionGetTime::new()),
+        0x30 => Box::new(ActionRandomNumber::new()),
+        // Java default branch (profile hook deferred).
+        _ => Box::new(ActionUnknown::from_stream(
+            action_code,
+            action_length,
+            sis,
+            UTF8_CHARSET,
+        )?),
+    };
+    Ok(Some(action))
+}
+
+/// Reads one action (Java `SWFInputStream.readAction`);
+/// `None` at end of stream (Java `null`). Codes outside
+/// the covered SWF1-SWF4/special set read as
+/// `ActionUnknown` until their slices land.
+#[must_use]
+pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn Action>> {
+    read_action_inner(sis, version).ok().flatten()
+}
+
+/// Reads a sequential action list starting at
+/// `start_ip` (Java `ActionListReader.readActionList`
+/// core; see the module doc for the deferred passes).
+/// An empty read yields an empty list (Java); otherwise
+/// a trailing `ActionEnd` is appended when the last
+/// action is not already one.
+#[must_use]
+pub fn read_action_list(
+    sis: &mut SwfInputStream<'_>,
+    version: i32,
+    start_ip: i64,
+    end_ip: i64,
+) -> ActionList {
+    let mut list = ActionList::new(UTF8_CHARSET, version);
+    sis.seek(start_ip);
+    let mut next_address = start_ip;
+    loop {
+        let ip = sis.get_pos();
+        if end_ip != -1 && ip >= end_ip {
+            break;
+        }
+        let Some(mut action) = read_action(sis, version) else {
+            break;
+        };
+        let total_length = i64::from(action.get_total_action_length());
+        action.set_address(ip);
+        action.action_base_mut().file_offset = ip;
+        next_address = ip + total_length;
+        let is_end = action.action_code() == 0;
+        list.actions.push(action);
+        if is_end {
+            break;
+        }
+    }
+    let needs_end = list
+        .actions
+        .last()
+        .is_some_and(|last| last.action_code() != 0);
+    if needs_end {
+        let mut end = ActionEnd::new();
+        end.set_address(next_address);
+        end.action_base_mut().file_offset = next_address;
+        list.actions.push(Box::new(end));
+    }
+    list
+}
+
+/// Reads a sequential action list from raw bytes
+/// (addresses are 0-based stream offsets).
+#[must_use]
+pub fn read_action_list_from_bytes(data: &[u8], version: i32) -> ActionList {
+    let mut sis = SwfInputStream::new(data);
+    read_action_list(&mut sis, version, 0, -1)
+}
