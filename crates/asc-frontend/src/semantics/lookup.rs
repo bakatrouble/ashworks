@@ -30,7 +30,7 @@
 //!   (`w.run()`) and `this.prop` accesses do resolve.
 
 use super::core::{Resolver, Use, UseKind};
-use super::symbols::{BindingKind, ScopeId, ScopeKind};
+use super::symbols::{BindingKind, ScopeId};
 use crate::lexer::Span;
 use std::collections::HashSet;
 
@@ -160,18 +160,17 @@ impl Resolver {
     #[must_use]
     pub fn symbols_in_scope_at(&self, path: &str, offset: usize) -> Option<ScopeSymbols> {
         let file = self.files.iter().position(|f| f == path)?;
-        let (seed, context) = match self.decl_at_scoped(file, offset) {
-            Some((scope, _)) => (scope, ScopeContext::Declaration),
-            None => {
-                let use_ = self
-                    .uses
-                    .iter()
-                    .filter(|u| u.file == file && contains(u.span, offset))
-                    .min_by_key(|u| u.span.len)?;
-                (use_.scope, context_of(use_.kind))
-            }
+        let (seed, context) = if let Some((scope, _)) = self.decl_at_scoped(file, offset) {
+            (scope, ScopeContext::Declaration)
+        } else {
+            let use_ = self
+                .uses
+                .iter()
+                .filter(|u| u.file == file && contains(u.span, offset))
+                .min_by_key(|u| u.span.len)?;
+            (use_.scope, context_of(use_.kind))
         };
-        let mut seen: HashSet<String> = HashSet::new();
+        let mut offered: HashSet<String> = HashSet::new();
         let mut symbols = Vec::new();
         let mut wildcards: Vec<String> = Vec::new();
         let mut current = Some(seed);
@@ -181,7 +180,7 @@ impl Resolver {
             let mut names: Vec<&String> = scope.names.keys().collect();
             names.sort();
             for name in names {
-                if seen.contains(name) {
+                if offered.contains(name) {
                     continue;
                 }
                 let binding = &scope.names[name];
@@ -194,7 +193,7 @@ impl Resolver {
                 } else {
                     self.binding_hit(name, id, binding_file)
                 };
-                seen.insert(name.clone());
+                offered.insert(name.clone());
                 symbols.push(hit);
             }
             for wildcard in &scope.wildcards {
@@ -212,7 +211,7 @@ impl Resolver {
             }
         }
         for package in &packages {
-            self.extend_package_symbols(package, &mut seen, &mut symbols);
+            self.extend_package_symbols(package, &mut offered, &mut symbols);
         }
         Some(ScopeSymbols { context, symbols })
     }
@@ -223,7 +222,7 @@ impl Resolver {
     fn extend_package_symbols(
         &self,
         package: &str,
-        seen: &mut HashSet<String>,
+        offered: &mut HashSet<String>,
         out: &mut Vec<SymbolHit>,
     ) {
         let Some(symbols) = self.packages.get(package) else {
@@ -232,7 +231,7 @@ impl Resolver {
         let mut names: Vec<&String> = symbols.classes.keys().collect();
         names.sort();
         for name in names {
-            if seen.insert(name.clone())
+            if offered.insert(name.clone())
                 && let Some(hit) = self.item_hit(&symbols.classes[name], BindingKind::Class)
             {
                 out.push(hit);
@@ -241,7 +240,7 @@ impl Resolver {
         let mut names: Vec<&String> = symbols.interfaces.keys().collect();
         names.sort();
         for name in names {
-            if seen.insert(name.clone())
+            if offered.insert(name.clone())
                 && let Some(hit) = self.item_hit(&symbols.interfaces[name], BindingKind::Interface)
             {
                 out.push(hit);
@@ -250,7 +249,7 @@ impl Resolver {
         let mut names: Vec<&String> = symbols.namespaces.keys().collect();
         names.sort();
         for name in names {
-            if seen.insert(name.clone())
+            if offered.insert(name.clone())
                 && let Some(hit) = self.item_hit(&symbols.namespaces[name], BindingKind::Namespace)
             {
                 out.push(hit);
@@ -259,7 +258,7 @@ impl Resolver {
         let mut names: Vec<&String> = symbols.functions.keys().collect();
         names.sort();
         for name in names {
-            if seen.insert(name.clone())
+            if offered.insert(name.clone())
                 && let Some(hit) = self.top_level_hit(symbols.functions[name], name)
             {
                 out.push(hit);
@@ -268,7 +267,7 @@ impl Resolver {
         let mut names: Vec<&String> = symbols.variables.keys().collect();
         names.sort();
         for name in names {
-            if seen.insert(name.clone())
+            if offered.insert(name.clone())
                 && let Some(hit) = self.top_level_hit(symbols.variables[name], name)
             {
                 out.push(hit);

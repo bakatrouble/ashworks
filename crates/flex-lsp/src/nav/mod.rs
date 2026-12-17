@@ -190,26 +190,25 @@ pub(crate) fn workspace_symbols(
     )))
 }
 
-/// `textDocument/completion` (member contexts only, see
-/// [`completion::completion`]); `None` (answered `null`) when
-/// `context.triggerCharacter` is present and is not `"."`, or
-/// the params do not name an open document position.
+/// `textDocument/completion` (see [`completion::completion`]);
+/// `None` (answered `null`) when the params do not name an open
+/// document position. The `context.triggerCharacter`, when
+/// present, is passed through: a non-`"."` trigger at a member
+/// position answers `null` there, while bare-name positions
+/// complete regardless of trigger.
 pub(crate) fn completion(
     docs: &DocumentStore,
     params: &Value,
     encoding: PositionEncoding,
 ) -> Option<Value> {
-    if let Some(trigger) = params
+    let trigger = params
         .get("context")
         .and_then(|ctx| ctx.get("triggerCharacter"))
         .and_then(Value::as_str)
-        && trigger != "."
-    {
-        return None;
-    }
+        .map(str::to_string);
     let (uri, position) = crate::documents::text_position(params)?;
     let doc = docs.get(&uri)?;
-    completion::completion(doc, docs, position, encoding)
+    completion::completion(doc, docs, position, encoding, trigger.as_deref())
 }
 
 /// Signature text from the AST declaration whose name span equals

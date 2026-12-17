@@ -283,7 +283,9 @@ fn unknown_positions_answer_null() {
 }
 
 #[test]
-fn completion_still_answers_null() {
+fn completion_at_value_use_offers_scope_names() {
+    // Slice-2 era this answered null (identifier completion did
+    // not exist); a bare-name use now completes its scope.
     let (line, character) = pos_of(MAIN_SRC, "count", 1);
     let output = session(&[text_position_request(
         10,
@@ -292,10 +294,17 @@ fn completion_still_answers_null() {
         line,
         character,
     )]);
-    assert!(
-        result_for(&output, 10).expect("result present").is_null(),
-        "completion must answer null"
-    );
+    let items = result_for(&output, 10)
+        .expect("completion result")
+        .as_array()
+        .expect("item array");
+    let labels: Vec<&str> = items
+        .iter()
+        .filter_map(|item| item["label"].as_str())
+        .collect();
+    for expected in ["count", "name", "upper", "greet", "Util", "Main"] {
+        assert!(labels.contains(&expected), "{expected} in {labels:?}");
+    }
 }
 
 #[test]

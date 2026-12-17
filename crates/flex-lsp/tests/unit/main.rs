@@ -16,6 +16,7 @@ mod formatting;
 mod framing;
 mod harness;
 mod hover_definition;
+mod identifier_completion;
 mod lifecycle;
 mod mxml_script;
 mod position_encodings;

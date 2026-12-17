@@ -1,14 +1,17 @@
-//! `textDocument/completion` (member completion only) for
-//! ActionScript documents.
+//! `textDocument/completion` for ActionScript documents:
+//! member completion after `.` here, bare-name completion at
+//! other positions in [`identifier`].
 //!
-//! Boundary of what the resolver exposes: `symbol_at` is a
-//! point lookup (one hit, with `declared_type` for scope
-//! bindings); there is no public member/scope enumeration
+//! Boundary of what the resolver exposes for members:
+//! `symbol_at` is a point lookup (one hit, with `declared_type`
+//! for scope bindings); there is no public member enumeration
 //! (`Resolver`'s tables are crate-private, and `finish`
-//! consumes the resolver). So this module resolves the
+//! consumes the resolver). So the member path resolves the
 //! receiver through `symbol_at` and lists members by walking
 //! the open documents' ASTs itself — the same walk
-//! `documentSymbol` uses — with no new `asc-frontend` API.
+//! `documentSymbol` uses. Bare-name positions use the additive
+//! `symbols_in_scope_at` enumeration instead (see
+//! [`identifier`]).
 //!
 //! Completion is requested mid-typing, where the cursor
 //! document is often unparseable (`u.` with nothing after the
@@ -51,10 +54,15 @@
 //! inside the declaring class; other access modifiers are not
 //! filtered in this slice. The full list for the context is
 //! returned (labels carry no `textEdit`); prefix filtering is
-//! the client's, per LSP. Identifier completion at expression
-//! starts is not implemented (it needs scope-at-position
-//! enumeration the resolver does not expose) and answers
-//! `null` like every other non-member context.
+//! the client's, per LSP.
+//!
+//! Non-member positions (bare identifiers at expression starts,
+//! type names) are handled by [`identifier`]: the resolver's
+//! `symbols_in_scope_at` enumeration classifies the position
+//! (value/type/declaration/member/other) and lists the visible
+//! bindings — member contexts the receiver rule above cannot
+//! resolve, declaration names, and every other context answer
+//! `null` there.
 
 use std::collections::HashSet;
 
@@ -69,6 +77,7 @@ use crate::positions::{self, LspPosition, PositionEncoding};
 use super::Parsed;
 use super::document_symbols::ranges::brace_end;
 
+mod identifier;
 mod types;
 
 use types::{
@@ -88,19 +97,38 @@ enum Receiver {
     Segment(usize),
 }
 
-/// `textDocument/completion` result (member contexts only);
-/// `None` (answered `null`) outside one — see module docs.
+/// `textDocument/completion` result; `None` (answered `null`)
+/// outside a member or bare-name context — see module docs.
+/// A present non-`"."` `trigger` answers `null` at member
+/// positions (the slice-6 rule); bare-name positions complete
+/// under any trigger (or none: manual invocation).
 pub(crate) fn completion(
     doc: &Document,
     docs: &DocumentStore,
     position: LspPosition,
     encoding: PositionEncoding,
+    trigger: Option<&str>,
 ) -> Option<Value> {
     if doc.kind() != DocumentKind::ActionScript {
         return None;
     }
     let cursor = positions::position_to_offset(&doc.text, position, encoding)?;
-    let receiver = member_receiver(&doc.text, cursor)?;
+    match member_receiver(&doc.text, cursor) {
+        Some(receiver) if trigger.is_none_or(|t| t == ".") => {
+            member_completion(doc, docs, cursor, receiver)
+        }
+        Some(_) => None,
+        None => identifier::completion(doc, docs, cursor),
+    }
+}
+
+/// Member completion at `cursor` for the `receiver` found there.
+fn member_completion(
+    doc: &Document,
+    docs: &DocumentStore,
+    cursor: usize,
+    receiver: Receiver,
+) -> Option<Value> {
     let modified = splice_dummy(&doc.text, cursor);
     let (resolver, parsed) = build_completion(docs, doc, &modified);
     let cursor_parsed = parsed.iter().find(|p| p.doc.uri == doc.uri)?;
