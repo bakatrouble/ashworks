@@ -37,6 +37,7 @@ pub(crate) mod primary;
 pub(crate) mod program;
 pub(crate) mod recover_spike;
 pub(crate) mod simple;
+pub(crate) mod snippet;
 pub(crate) mod stmt;
 pub(crate) mod tokens;
 pub(crate) mod tokens_stmt;

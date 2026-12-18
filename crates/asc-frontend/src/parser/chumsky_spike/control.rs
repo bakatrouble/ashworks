@@ -286,7 +286,50 @@ pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
         .ignore_then(expect_insert(ctx, TokenKind::Colon))
         .ignore_then(case_body)
         .map(|body| Case { value: None, body });
-    let cases = case_alt.or(default_alt).repeated().collect::<Vec<_>>();
+    // Bad case head (mirrors `bad_case_head`, `Parser.java:3673-3678`):
+    // neither `case` nor `default` is the CaseLabel diagnostic, then
+    // skip to the switch close and `match(COLON)` cascades.
+    let bad_head = custom::<_, &[crate::lexer::Token], Case, super::tokens::SpikeExtra>(|inp| {
+        let idx = super::tokens::cursor_index(inp);
+        let boundary = super::tokens::peek_map(inp, |t| {
+            matches!(
+                t.kind,
+                TokenKind::KwCase | TokenKind::KwDefault | TokenKind::RBrace | TokenKind::Eof
+            )
+        })
+        .unwrap_or(true);
+        if boundary {
+            return Err(SpikeError::text(
+                SimpleSpan::from(idx..idx),
+                "Expecting CaseLabel.".to_string(),
+            ));
+        }
+        inp.state().config_errors.push(SpikeError::text(
+            SimpleSpan::from(idx..idx),
+            "Expecting CaseLabel.".to_string(),
+        ));
+        while let Some(kind) = super::tokens::peek_map(inp, |t| t.kind.clone()) {
+            if matches!(kind, TokenKind::RBrace | TokenKind::Eof) {
+                break;
+            }
+            super::tokens::take_next(inp);
+        }
+        let colon_idx = super::tokens::cursor_index(inp);
+        inp.state().config_errors.push(SpikeError::expecting(
+            SimpleSpan::from(colon_idx..colon_idx),
+            "colon",
+        ));
+        let span = super::tokens::tok_at(super::tokens::state_ctx(inp.state()), idx).span;
+        Ok(Case {
+            value: Some(Expr::new(crate::ast::ExprKind::Ident(String::new()), span)),
+            body: Vec::new(),
+        })
+    });
+    let cases = case_alt
+        .or(default_alt)
+        .or(bad_head)
+        .repeated()
+        .collect::<Vec<_>>();
     kind_is(&TokenKind::KwSwitch)
         .ignore_then(paren_expr(ctx, expr))
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
@@ -297,7 +340,7 @@ pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
         .boxed()
 }
 
-pub(crate) fn try_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+pub(crate) fn try_stmt<'a>(ctx: &Ctx, expr_b: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     let catch_alt = kind_is(&TokenKind::KwCatch)
         .ignore_then(expect_insert(ctx, TokenKind::LParen))
         .then(expect_insert(ctx, TokenKind::Ident(String::new())))
@@ -324,33 +367,62 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     let finally_alt = kind_is(&TokenKind::KwFinally)
         .ignore_then(block_body(ctx, stmt_b.clone()))
         .map(|(stmts, _close)| Box::new(Stmt::Block(stmts)));
-    kind_is(&TokenKind::KwTry)
-        .ignore_then(block_body(ctx, stmt_b))
-        .then(catch_alt.repeated().collect::<Vec<_>>())
-        .then(finally_alt.or_not())
-        .map(|parts| {
-            let (((stmts, _close), catches), finally) = parts;
-            Stmt::Try {
-                body: Box::new(Stmt::Block(stmts)),
-                catches,
-                finally,
+    let catches_p = catch_alt.repeated().collect::<Vec<_>>().boxed();
+    let finally_p = finally_alt.or_not().boxed();
+    let body_p = block_body(ctx, stmt_b).boxed();
+    // Naked-try recovery (mirrors `recover_try_cascade`): the missing
+    // catch/finally diagnostic, then the following expression is
+    // parsed as try-block content and a terminating `;` raises the
+    // rightbrace cascade. Non-recovery parses keep the single error
+    // (the driver keeps the first diagnostic either way).
+    custom::<_, &[crate::lexer::Token], Stmt, super::tokens::SpikeExtra>(move |inp| {
+        inp.parse(kind_is(&TokenKind::KwTry))?;
+        let (stmts, _close) = inp.parse(body_p.clone())?;
+        let catches = inp.parse(catches_p.clone())?;
+        let finally = inp.parse(finally_p.clone())?;
+        if catches.is_empty() && finally.is_none() {
+            let idx = super::tokens::cursor_index(inp);
+            inp.state().config_errors.push(SpikeError::text(
+                SimpleSpan::from(idx..idx),
+                "Syntax error: expecting a catch or a finally clause.".to_string(),
+            ));
+            match super::tokens::peek_map(inp, |t| t.kind.clone()) {
+                Some(TokenKind::RBrace | TokenKind::Eof) | None => {}
+                Some(TokenKind::Semi) => {
+                    let semi_idx = super::tokens::cursor_index(inp);
+                    inp.state().config_errors.push(SpikeError::text(
+                        SimpleSpan::from(semi_idx..semi_idx),
+                        "Syntax error: expecting rightbrace before semicolon.".to_string(),
+                    ));
+                    super::tokens::take_next(inp);
+                }
+                Some(_) => match inp.parse(expr_b.clone()) {
+                    Ok(_) => {
+                        if super::tokens::peek_map(inp, |t| matches!(t.kind, TokenKind::Semi))
+                            .unwrap_or(false)
+                        {
+                            let semi_idx = super::tokens::cursor_index(inp);
+                            inp.state().config_errors.push(SpikeError::text(
+                                SimpleSpan::from(semi_idx..semi_idx),
+                                "Syntax error: expecting rightbrace before semicolon.".to_string(),
+                            ));
+                            super::tokens::take_next(inp);
+                        }
+                    }
+                    Err(e) => {
+                        let pe = e.to_parse_error(super::tokens::state_ctx(inp.state()));
+                        inp.state()
+                            .config_errors
+                            .push(SpikeError::text(SimpleSpan::from(idx..idx), pe.message));
+                    }
+                },
             }
+        }
+        Ok(Stmt::Try {
+            body: Box::new(Stmt::Block(stmts)),
+            catches,
+            finally,
         })
-        .validate(|stmt: Stmt, extra, emit| {
-            if let Stmt::Try {
-                catches, finally, ..
-            } = &stmt
-                && catches.is_empty()
-                && finally.is_none()
-            {
-                let mut span = extra.span();
-                span.start = span.end;
-                emit.emit(SpikeError::at(
-                    span,
-                    "Syntax error: expecting a catch or a finally clause.".to_string(),
-                ));
-            }
-            stmt
-        })
-        .boxed()
+    })
+    .boxed()
 }

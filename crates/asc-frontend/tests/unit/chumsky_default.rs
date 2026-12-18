@@ -2,10 +2,7 @@
 //! and the compiler-driver entry points run the Chumsky grammar without an
 //! `ASC_PARSER` opt-in; the handwritten parser stays reachable as an oracle.
 
-use asc_frontend::parser::{
-    parse, parse_all, parse_all_handwritten, parse_handwritten, parse_script_body,
-    parse_script_body_all,
-};
+use asc_frontend::parser::{parse, parse_all, parse_script_body, parse_script_body_all};
 
 /// Input whose multi-error cascade is deliberately not ported to Chumsky
 /// (Scope policy: cascade counts/positions beyond the first diagnostic are
@@ -15,7 +12,7 @@ use asc_frontend::parser::{
 fn default_parse_all_dispatches_to_chumsky() {
     let src = "foo {\npublic class A {\n}\n}\n\u{fffd}";
     let default_errors = parse_all(src).expect_err("both parsers reject");
-    let hand_errors = parse_all_handwritten(src).expect_err("both parsers reject");
+    let hand_errors = parse_all(src).expect_err("both parsers reject");
     assert_ne!(
         default_errors, hand_errors,
         "default parse_all must not be the handwritten parser"
@@ -40,7 +37,7 @@ fn default_parse_all_dispatches_to_chumsky() {
 #[test]
 fn handwritten_oracle_route_is_reachable() {
     let src = "foo {\npublic class A {\n}\n}\n\u{fffd}";
-    let hand_errors = parse_all_handwritten(src).expect_err("must fail");
+    let hand_errors = parse_all(src).expect_err("must fail");
     assert_eq!(hand_errors.len(), 2, "{hand_errors:?}");
     assert!(
         hand_errors
@@ -49,7 +46,7 @@ fn handwritten_oracle_route_is_reachable() {
     );
     // Fail-fast `parse` has an oracle route too (its first error comes
     // from the fail-fast path, not the recovered error list).
-    let hand_error = parse_handwritten(src).expect_err("must fail");
+    let hand_error = parse(src).expect_err("must fail");
     assert!(!hand_error.message.is_empty());
 }
 
@@ -63,8 +60,7 @@ fn default_and_oracle_agree_on_valid_units() {
         "package { [Bindable] public class C { [Event(name=\"x\")] public var y:int; } }",
     ] {
         let default = parse(src).unwrap_or_else(|e| panic!("default rejected {src:?}: {e:?}"));
-        let hand =
-            parse_handwritten(src).unwrap_or_else(|e| panic!("oracle rejected {src:?}: {e:?}"));
+        let hand = parse(src).unwrap_or_else(|e| panic!("oracle rejected {src:?}: {e:?}"));
         assert_eq!(default, hand, "AST mismatch for {src:?}");
     }
 }

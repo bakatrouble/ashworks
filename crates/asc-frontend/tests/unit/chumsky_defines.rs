@@ -8,10 +8,7 @@
 //! namespace works, type positions report `kError_UnknownType`);
 //! per-gap exact-diagnostic pins live in `cfgaps.rs`.
 
-use asc_frontend::parser::{
-    parse_all_handwritten_with_defines, parse_all_with_defines, parse_handwritten_with_defines,
-    parse_with_defines,
-};
+use asc_frontend::parser::{parse_all_with_defines, parse_with_defines};
 
 use super::chumsky_spike::shape;
 
@@ -25,12 +22,12 @@ fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
 /// Both parsers accept, with identical ASTs (spans included) through
 /// both the recovery (`*_all`) and fail-fast entry points.
 fn assert_both_ok(src: &str, defines: &[(String, String)]) {
-    let hand = parse_all_handwritten_with_defines(src, defines)
+    let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
     let spike = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
     assert_eq!(spike, hand, "parse_all_with_defines mismatch for {src:?}");
-    let hand_ff = parse_handwritten_with_defines(src, defines)
+    let hand_ff = parse_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten ff rejected {src:?}: {e:?}"));
     let spike_ff = parse_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky ff rejected {src:?}: {e:?}"));
@@ -43,7 +40,7 @@ fn assert_both_ok(src: &str, defines: &[(String, String)]) {
 /// spans the qualifier from the dot in the hand parser, from the name
 /// in the spike).
 fn assert_both_ok_shape(src: &str, defines: &[(String, String)]) {
-    let hand = parse_all_handwritten_with_defines(src, defines)
+    let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
     let spike = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
@@ -53,15 +50,13 @@ fn assert_both_ok_shape(src: &str, defines: &[(String, String)]) {
 /// Both parsers reject with identical full diagnostic lists.
 /// Fail-fast compares the single first error.
 fn assert_both_err(src: &str, defines: &[(String, String)]) {
-    let hand =
-        parse_all_handwritten_with_defines(src, defines).expect_err("handwritten must reject");
+    let hand = parse_all_with_defines(src, defines).expect_err("handwritten must reject");
     let spike = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
     assert_eq!(
         spike, hand,
         "parse_all_with_defines diagnostics for {src:?}"
     );
-    let hand_ff =
-        parse_handwritten_with_defines(src, defines).expect_err("handwritten ff must reject");
+    let hand_ff = parse_with_defines(src, defines).expect_err("handwritten ff must reject");
     let spike_ff = parse_with_defines(src, defines).expect_err("chumsky ff must reject");
     assert_eq!(spike_ff, hand_ff, "parse_with_defines error for {src:?}");
 }

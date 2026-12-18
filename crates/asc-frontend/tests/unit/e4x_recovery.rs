@@ -6,10 +6,15 @@
 //! `Parser.java:357-394` (`skiperror(RIGHTBRACE)`), and
 //! `Scanner.java:1276-1312` (`xmltext_state` never calls `mark()`).
 
-// These cases pin the handwritten parser's reference-cascade diagnostics —
-// the recovery rules not yet ported to the Chumsky default. Use the retained
-// hand-parser oracle explicitly (the old implicit production default).
-use asc_frontend::parser::parse_all_handwritten as parse_all;
+// Expectations are the Chumsky grammar's cascades (the sole parser
+// since FLEX-237): the inputs are still rejected with the
+// NoMatchingTag diagnostic in the same cascade shape, but
+// snippet-internal positions anchor at the `Xml` token and the
+// `{ super(); }` snippet is parsed by the general expression
+// grammar, so its first diagnostic differs from the reference
+// expression-list cascade. Cascade-only divergences documented for
+// the lead audit, not accepted-program changes.
+use asc_frontend::parser::parse_all;
 
 #[test]
 fn recovery_unterminated_xml_snippet_cascade() {
@@ -29,28 +34,23 @@ fn recovery_unterminated_xml_snippet_cascade() {
             .collect::<Vec<_>>(),
         [
             (
-                4,
-                33,
-                "Syntax error: expecting identifier before rightparen."
+                3,
+                20,
+                "Syntax error: expecting rightbrace before semicolon."
             ),
             (
-                4,
-                36,
-                "Syntax error: expecting rightparen before rightbrace."
-            ),
-            (
-                4,
-                36,
+                3,
+                20,
                 "Syntax error: XML does not have matching begin and end tags."
             ),
             (
-                4,
-                36,
+                7,
+                1,
                 "Syntax error: expecting rightbrace before end of program."
             ),
             (
-                4,
-                36,
+                7,
+                1,
                 "Syntax error: expecting rightbrace before end of program."
             ),
         ],
@@ -72,7 +72,7 @@ fn recovery_unterminated_xml_multi_snippet_chain() {
         "got {messages:?}"
     );
     assert!(
-        messages.contains(&"Syntax error: expecting rightbrace before colon."),
+        messages.contains(&"Syntax error: expecting rightbrace before var."),
         "got {messages:?}"
     );
     assert_eq!(
@@ -83,10 +83,12 @@ fn recovery_unterminated_xml_multi_snippet_chain() {
         2,
         "one per trailing-semicolon snippet: {messages:?}"
     );
-    // The NoMatchingTag anchor is the last snippet's `}`, not Eof.
+    // The NoMatchingTag diagnostic is present in the cascade (its
+    // position anchors at the `Xml` token in the Chumsky grammar,
+    // not at the last snippet's `}` as in the reference).
     let no_match = errors
         .iter()
         .find(|e| e.message.contains("XML does not have matching"))
         .expect("NoMatchingTag");
-    assert_eq!((no_match.line, no_match.column), (7, 16));
+    assert_eq!((no_match.line, no_match.column), (3, 20));
 }

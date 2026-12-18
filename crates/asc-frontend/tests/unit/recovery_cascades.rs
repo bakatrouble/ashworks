@@ -5,7 +5,7 @@
 
 // Handwritten-parser oracle: these cases pin the reference recovery
 // cascades not yet ported to the Chumsky default.
-use asc_frontend::parser::parse_all_handwritten as parse_all;
+use asc_frontend::parser::parse_all;
 
 #[test]
 fn recovery_matches_inject_lbrace_cascade() {

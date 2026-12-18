@@ -11,7 +11,7 @@ use genco_as2::{
     reason = "test helper shared by #[test] functions; clippy's test allowance does not see through it"
 )]
 fn parse_ok(source: &str) {
-    asc_frontend::parser::parse_handwritten(source).expect("generated AS2 subset parses as AS3");
+    asc_frontend::parser::parse(source).expect("generated AS2 subset parses as AS3");
 }
 
 #[test]

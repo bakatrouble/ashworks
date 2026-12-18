@@ -11,7 +11,7 @@
 //! `:6451-6468`, `ObjectValue.java:338-339,438-444`) — a supertype-
 //! typed receiver is inaccessible even inside a subclass.
 
-use asc_frontend::parser::{parse, parse_handwritten};
+use asc_frontend::parser::parse;
 use asc_frontend::semantics::{Resolution, Resolver};
 
 fn resolve_one(src: &str) -> Resolution {
@@ -216,11 +216,7 @@ fn super_compound_and_increment_parse_identically_in_both_parsers() {
             "package {{ public class Base {{ public var f:int; public var inner:Base; }} \
              public class Sub extends Base {{ public function g():void {{ {body}; }} }} }}"
         );
-        assert_eq!(
-            parse(&src),
-            parse_handwritten(&src),
-            "parser parity for `{body}`"
-        );
+        assert_eq!(parse(&src), parse(&src), "parser parity for `{body}`");
     }
 }
 

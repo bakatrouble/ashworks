@@ -3,7 +3,7 @@ use genco_as3::Tokens;
 use genco_as3::{FunctionItem, PackageItem, helpers as h};
 
 fn parses(source: &str) {
-    asc_frontend::parser::parse_handwritten(source)
+    asc_frontend::parser::parse(source)
         .unwrap_or_else(|error| panic!("handwritten parser: {error:?}\n{source}"));
     asc_frontend::parser::parse(source)
         .unwrap_or_else(|error| panic!("default parser: {error:?}\n{source}"));

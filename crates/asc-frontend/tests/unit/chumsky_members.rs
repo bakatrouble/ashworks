@@ -5,7 +5,7 @@
 
 use super::chumsky_spike_more::{prod_unit_shape, spike_unit_shape};
 use asc_frontend::ast::Stmt;
-use asc_frontend::parser::parse_all_handwritten as parse_all;
+use asc_frontend::parser::parse_all;
 
 #[test]
 fn spike_member_decls_match_production() {

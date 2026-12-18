@@ -6,12 +6,9 @@
 use asc_frontend::AscCode;
 use asc_frontend::ast::{ExprKind, Program, Stmt};
 use asc_frontend::parser::define_parse::{
-    parse_all_handwritten_script_body_with_defines, parse_handwritten_script_body_with_defines,
     parse_script_body_all_with_defines, parse_script_body_with_defines,
 };
-use asc_frontend::parser::{
-    ParseError, parse_all_handwritten_with_defines, parse_all_with_defines, parse_with_defines,
-};
+use asc_frontend::parser::{ParseError, parse_all_with_defines, parse_with_defines};
 
 fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
@@ -37,8 +34,7 @@ fn err(offset: usize, line: u32, column: u32, message: &str) -> ParseError {
     reason = "test helper owns the expected vector for exact-list assertions"
 )]
 fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<ParseError>) {
-    let hand =
-        parse_all_handwritten_with_defines(src, defines).expect_err("handwritten must reject");
+    let hand = parse_all_with_defines(src, defines).expect_err("handwritten must reject");
     assert_eq!(hand, expected, "handwritten diagnostics for {src:?}");
     let spike = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
     assert_eq!(spike, expected, "chumsky diagnostics for {src:?}");
@@ -53,7 +49,7 @@ fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<
 /// Both parsers accept with identical programs; returns the
 /// handwritten program for shape assertions.
 fn assert_both_ok(src: &str, defines: &[(String, String)]) -> Program {
-    let hand = parse_all_handwritten_with_defines(src, defines)
+    let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
     let spike = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
@@ -201,7 +197,7 @@ fn cfgap4_type_position_unknown_type() {
         "function f(a:CONFIG::N):void {}",
         "var x:Vector.<CONFIG::N>;",
     ] {
-        let hand = parse_all_handwritten_with_defines(src, &defs(&[("N", "42")]))
+        let hand = parse_all_with_defines(src, &defs(&[("N", "42")]))
             .expect_err("type position must reject");
         let spike = parse_all_with_defines(src, &defs(&[("N", "42")]))
             .expect_err("type position must reject");
@@ -226,14 +222,13 @@ fn cfgap5_script_body_defines_splice_and_error() {
     // in the generated class under the same ASC context).
     let body = "var y:* = CONFIG::DEBUG;";
     let d = defs(&[("DEBUG", "true")]);
-    let hand =
-        parse_handwritten_script_body_with_defines(body, &d).expect("handwritten script body");
+    let hand = parse_script_body_with_defines(body, &d).expect("handwritten script body");
     let spike = parse_script_body_with_defines(body, &d).expect("chumsky script body");
     assert_eq!(spike, hand);
     assert_eq!(first_init_kind(&hand), ExprKind::Bool(true));
     // Fully-recovered entry points agree too.
-    let hand_all = parse_all_handwritten_script_body_with_defines(body, &d)
-        .expect("handwritten script body_all");
+    let hand_all =
+        parse_script_body_all_with_defines(body, &d).expect("handwritten script body_all");
     let spike_all = parse_script_body_all_with_defines(body, &d).expect("chumsky script body_all");
     assert_eq!(spike_all, hand_all);
     // Hex/non-literal values fold in script bodies as well.
@@ -243,7 +238,7 @@ fn cfgap5_script_body_defines_splice_and_error() {
     // Undefined reads error identically in both parsers.
     let expected = vec![err(18, 1, 19, "Access of undefined property DEBUG.")];
     assert_eq!(
-        parse_all_handwritten_script_body_with_defines(body, &[]).expect_err("must reject"),
+        parse_script_body_all_with_defines(body, &[]).expect_err("must reject"),
         expected
     );
     assert_eq!(
@@ -259,7 +254,7 @@ fn cfgap5_script_body_defines_splice_and_error() {
     assert_eq!(prog.statements, vec![Stmt::Empty]);
     // Fail-fast agrees with parse_all's head.
     assert_eq!(
-        parse_handwritten_script_body_with_defines(body, &[]),
+        parse_script_body_with_defines(body, &[]),
         Err(err(18, 1, 19, "Access of undefined property DEBUG."))
     );
     assert_eq!(

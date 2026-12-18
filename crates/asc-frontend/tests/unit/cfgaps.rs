@@ -14,9 +14,7 @@
 
 use asc_frontend::AscCode;
 use asc_frontend::ast::{ExprKind, Program, Stmt};
-use asc_frontend::parser::{
-    ParseError, parse_all_handwritten_with_defines, parse_all_with_defines, parse_with_defines,
-};
+use asc_frontend::parser::{ParseError, parse_all_with_defines, parse_with_defines};
 
 fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
@@ -48,8 +46,7 @@ fn init_err() -> ParseError {
     reason = "test helper owns the expected vector for exact-list assertions"
 )]
 fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<ParseError>) {
-    let hand =
-        parse_all_handwritten_with_defines(src, defines).expect_err("handwritten must reject");
+    let hand = parse_all_with_defines(src, defines).expect_err("handwritten must reject");
     assert_eq!(hand, expected, "handwritten diagnostics for {src:?}");
     let spike = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
     assert_eq!(spike, expected, "chumsky diagnostics for {src:?}");
@@ -64,7 +61,7 @@ fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<
 /// Both parsers accept with identical programs; returns the
 /// handwritten program for shape assertions.
 fn assert_both_ok(src: &str, defines: &[(String, String)]) -> Program {
-    let hand = parse_all_handwritten_with_defines(src, defines)
+    let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
     let spike = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));

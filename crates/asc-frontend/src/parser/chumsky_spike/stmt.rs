@@ -238,7 +238,7 @@ pub(crate) fn stmt_body<'a>(
     let do_s = do_stmt(ctx, expr.clone(), stmt_b.clone());
     let for_s = for_stmt(ctx, expr.clone(), noin, stmt_b.clone());
     let switch_s = switch_stmt(ctx, expr.clone(), stmt_b.clone());
-    let try_s = try_stmt(ctx, stmt_b.clone());
+    let try_s = try_stmt(ctx, expr.clone(), stmt_b.clone());
     let return_s = return_stmt(ctx, expr.clone());
     let break_s = jump_stmt(ctx, true);
     let continue_s = jump_stmt(ctx, false);
@@ -253,7 +253,7 @@ pub(crate) fn stmt_body<'a>(
     let labeled_s = labeled_stmt(ctx, stmt_b.clone());
     let config_s = super::config_stmt::config_block_stmt(ctx, stmt_b.clone());
     let directive_s = super::config_stmt::config_directive_stmt(stmt_b.clone());
-    let expr_s = expr_stmt(ctx, expr);
+    let expr_s = expr_stmt(ctx, expr, stmt_b.clone());
     custom::<_, &[Token], Stmt, SpikeExtra>(move |inp| {
         let ctx = super::tokens::state_ctx(inp.state()).clone();
         let kind = peek_map(inp, |t| match t.kind {

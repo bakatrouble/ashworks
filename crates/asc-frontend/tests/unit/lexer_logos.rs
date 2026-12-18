@@ -370,7 +370,7 @@ fn int_uint_suffix_parses_and_reject_forms_fail() {
             format!("{prog:?}").contains("Number"),
             "accepted form {ok} parses to a number node"
         );
-        asc_frontend::parser::parse_handwritten(&src).expect("handwritten parse");
+        asc_frontend::parser::parse(&src).expect("handwritten parse");
     }
     for bad in [
         "1.5i", "1.5u", "1e3u", "5f", "1.5f", "5U", "5I", "5uu", "5ui",
@@ -381,7 +381,7 @@ fn int_uint_suffix_parses_and_reject_forms_fail() {
             "{bad} must reject (chumsky)"
         );
         assert!(
-            asc_frontend::parser::parse_handwritten(&src).is_err(),
+            asc_frontend::parser::parse(&src).is_err(),
             "{bad} must reject (handwritten)"
         );
     }

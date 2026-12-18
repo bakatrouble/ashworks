@@ -12,7 +12,7 @@ fn package_imports_and_nested_declarations_parse() {
         .expect("format");
     assert!(output.find("package demo").unwrap() < output.find("import ").unwrap());
     assert!(output.find("import ").unwrap() < output.find("public class").unwrap());
-    asc_frontend::parser::parse_handwritten(&output).expect("generated AS3 parses");
+    asc_frontend::parser::parse(&output).expect("generated AS3 parses");
 }
 
 #[test]
@@ -36,7 +36,7 @@ fn empty_package_and_block_parse() {
     let output = PackageItem::tokens("", &[], &class)
         .to_file_string()
         .expect("format");
-    asc_frontend::parser::parse_handwritten(&output).expect("generated AS3 parses");
+    asc_frontend::parser::parse(&output).expect("generated AS3 parses");
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn structured_functions_variables_and_calls_parse() {
     )
     .to_file_string()
     .expect("format");
-    asc_frontend::parser::parse_handwritten(&output).expect("generated AS3 parses");
+    asc_frontend::parser::parse(&output).expect("generated AS3 parses");
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn optional_declaration_parts_and_multiple_arguments() {
     let source = PackageItem::tokens("", &[], &function)
         .to_file_string()
         .unwrap();
-    asc_frontend::parser::parse_handwritten(&source).expect("generated AS3 parses");
+    asc_frontend::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn import_is_a_composable_genco_language_item() {
     })
     .to_file_string()
     .unwrap();
-    asc_frontend::parser::parse_handwritten(&source).expect("generated AS3 parses");
+    asc_frontend::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]
@@ -155,7 +155,7 @@ fn grammar_families_use_language_items_and_preserve_layout() {
     .to_file_string()
     .unwrap();
     assert!(source.contains("        return (left) + (right);"));
-    asc_frontend::parser::parse_handwritten(&source).expect("generated AS3 parses");
+    asc_frontend::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]
@@ -176,7 +176,7 @@ fn construct_specific_items_interpolate_directly() {
     let source = FunctionItem::tokens("", "run", &[], None, &body)
         .to_file_string()
         .unwrap();
-    asc_frontend::parser::parse_handwritten(&source).expect("generated AS3 parses");
+    asc_frontend::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]

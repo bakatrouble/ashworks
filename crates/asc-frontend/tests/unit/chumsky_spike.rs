@@ -3,7 +3,7 @@
 //! AST shapes (spans stripped) and first diagnostics are compared.
 
 use asc_frontend::ast::{Expr, Stmt};
-use asc_frontend::parser::{parse_all_handwritten as parse_all, parse_handwritten as parse};
+use asc_frontend::parser::{parse, parse_all};
 
 #[test]
 fn spike_depth_errors_preserve_prior_errors_and_resume() {

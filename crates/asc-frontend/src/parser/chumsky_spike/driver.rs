@@ -33,14 +33,14 @@ fn first_deep_token(ctx: &Ctx) -> Option<Token> {
 /// Cached grammars: built once per worker thread, then reused for every
 /// input by swapping the per-file token context in `SpikeState`.
 #[derive(Clone)]
-struct Grammars<'a> {
-    expr: tokens::BP<'a, Expr>,
-    unit: tokens::BP<'a, Program>,
-    program: tokens::BP<'a, Vec<Stmt>>,
+pub(crate) struct Grammars<'a> {
+    pub(crate) expr: tokens::BP<'a, Expr>,
+    pub(crate) unit: tokens::BP<'a, Program>,
+    pub(crate) program: tokens::BP<'a, Vec<Stmt>>,
 }
 
 #[derive(Default)]
-struct GrammarMaker;
+pub(crate) struct GrammarMaker;
 
 impl Cached for GrammarMaker {
     type Parser<'src> = Grammars<'src>;
@@ -68,7 +68,7 @@ impl Cached for GrammarMaker {
 }
 
 thread_local! {
-    static GRAMMARS: Cache<GrammarMaker> = Cache::default();
+    pub(crate) static GRAMMARS: Cache<GrammarMaker> = Cache::default();
 }
 
 #[allow(

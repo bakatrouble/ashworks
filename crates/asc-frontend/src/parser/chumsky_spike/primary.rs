@@ -10,8 +10,6 @@ use super::tokens::{
 use super::types::type_args;
 use crate::ast::{Expr, ExprKind, Qualified, TypeExpression};
 use crate::lexer::{Span, Token, TokenKind, XmlMark, XmlSeg};
-use crate::parser::ParseError;
-use crate::parser::Parser as ProductionParser;
 use chumsky::prelude::*;
 
 /// Text of a member-name token (mirrors `parse_member_name`).
@@ -71,25 +69,16 @@ pub(crate) fn at_qualified_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a
     choice_bp![ns_form.boxed(), qualified_tail(ctx, self_expr, true),]
 }
 
-/// Convert a lexed `Xml` token payload to `ExprKind::Xml`, reusing the
-/// handwritten parser's E4X snippet conversion for `{…}` embeddings
-/// (their spans stay snippet-relative, as in production). This keeps the
-/// snippet/missing-close diagnostics behaviour identical to the hand
-/// parser without duplicating its recovery rules here.
+/// Convert a lexed `Xml` token payload to `ExprKind::Xml`; `{…}`
+/// embeddings are converted by the Chumsky snippet chain
+/// (`super::snippet`), mirroring the reference recovery rules.
 fn xml_kind(
     segs: Vec<XmlSeg>,
     is_list: bool,
     no_match: Option<XmlMark>,
     ts: Span,
-) -> Result<ExprKind, ParseError> {
-    let eof = Token {
-        kind: TokenKind::Eof,
-        span: ts,
-        newline_before: false,
-    };
-    let mut p = ProductionParser::new(vec![eof]);
-    let xml = p.finish_xml_literal(ts, segs, is_list, no_match)?;
-    Ok(xml.kind)
+) -> Result<ExprKind, Vec<crate::parser::ParseError>> {
+    super::snippet::xml_kind(segs, is_list, no_match, ts)
 }
 
 /// Leaf kind for one token (mirrors `parse_primary`'s match arms).
@@ -104,12 +93,8 @@ fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeErro
             pattern: pattern.clone(),
             flags: flags.clone(),
         }),
-        TokenKind::Xml {
-            segs,
-            is_list,
-            no_match,
-        } => xml_kind(segs.clone(), *is_list, *no_match, tok.span)
-            .map_err(|e| SpikeError::at(span, e.message)),
+        // `Xml` tokens are intercepted in `leaf_primary` (recovered
+        // diagnostics); reaching here is unreachable in practice.
         TokenKind::Ident(s) => Ok(ExprKind::Ident(s.clone())),
         TokenKind::KwPublic | TokenKind::KwPrivate | TokenKind::KwProtected => {
             Ok(ExprKind::Ident(member_text(tok)))
@@ -134,10 +119,42 @@ fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeErro
 
 /// Leaf primaries: literals and identifier-like tokens in one
 /// dispatch (mirrors `parse_primary`'s match arms and messages).
+/// An `Xml` conversion failure (unterminated element / snippet
+/// errors) is a recovered diagnostic, not a hard primary failure:
+/// the reference `finish_xml_literal` records its diagnostics and
+/// returns the literal in recovery mode, and in fail-fast mode its
+/// first diagnostic is the parse result — either way the surrounding
+/// binding must not backtrack to a terminator error at `=`.
 fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
     super::tokens::any_tok()
-        .try_map(|tok, span| {
+        .try_map_with(|tok, extra| {
+            let span = extra.span();
             let start = tok.span;
+            if let TokenKind::Xml {
+                segs,
+                is_list,
+                no_match,
+            } = &tok.kind
+            {
+                return match xml_kind(segs.clone(), *is_list, *no_match, start) {
+                    Ok(kind) => Ok((kind, start)),
+                    Err(errs) => {
+                        for e in errs {
+                            extra
+                                .state()
+                                .config_errors
+                                .push(SpikeError::at(span, e.message));
+                        }
+                        Ok((
+                            ExprKind::Xml {
+                                parts: Vec::new(),
+                                is_list: *is_list,
+                            },
+                            start,
+                        ))
+                    }
+                };
+            }
             leaf_kind(&tok, span).map(|kind| (kind, start))
         })
         .map_with(|(kind, start): (ExprKind, crate::lexer::Span), extra| {

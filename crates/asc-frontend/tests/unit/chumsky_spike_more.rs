@@ -5,7 +5,7 @@ use super::chumsky_spike::{
     prod_expr_shape, prod_stmts_shape, shape, spike_expr_shape, spike_stmts_shape,
 };
 use asc_frontend::ast::{ExprKind, Stmt};
-use asc_frontend::parser::{parse_all_handwritten as parse_all, parse_handwritten as parse};
+use asc_frontend::parser::{parse, parse_all};
 
 #[test]
 fn spike_insert_recovery_missing_paren() {

@@ -46,10 +46,7 @@ pub(crate) fn is_member_name(tok: &Token) -> bool {
 pub(crate) fn member_name<'a>(ctx: &Ctx) -> BP<'a, String> {
     let missing = terminator_peek(ctx)
         .ignore_then(empty::<_, SpikeExtra>())
-        .validate(|(), extra, emit| {
-            emit.emit(SpikeError::expecting(extra.span(), "identifier"));
-            String::new()
-        });
+        .validate(|(), _, _emit| String::new());
     token_if("identifier", is_member_name)
         .map(|t| match &t.kind {
             TokenKind::Ident(s) => s.clone(),
