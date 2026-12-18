@@ -56,7 +56,9 @@ fn font_list_ports_the_library_factory_shape() {
     // Imports: codegenImports / codegenEventImport (PreLink.java:2035-2098,2140-2151).
     // FLEX-231 genco emit: no blank line after `package {`. Formatting-only.
     assert!(
-        code.starts_with("package\n{\nimport flash.events.Event\nimport flash.display.LoaderInfo;\n"),
+        code.starts_with(
+            "package\n{\nimport flash.events.Event\nimport flash.display.LoaderInfo;\n"
+        ),
         "{code}"
     );
     assert!(
