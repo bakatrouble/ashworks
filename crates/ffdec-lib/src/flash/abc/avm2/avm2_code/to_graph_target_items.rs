@@ -71,9 +71,15 @@ impl Avm2Code {
         let constants = Avm2ConstantPool::new(abc.clone());
         let reg_count = self.get_register_count();
         let mut local_regs: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
-        // Upstream bug preserved: the loop always puts
-        // key 0 (Java `localRegs.put(0, ...)` in the loop).
-        for _ in 0..reg_count {
+        // Upstream bug preserved in effect: the Java loop
+        // always puts key 0 (`localRegs.put(0, ...)` in the
+        // loop), so the final map holds one fresh undefined
+        // item at key 0 whenever reg_count > 0. Collapsing
+        // the loop to a single insert yields the identical
+        // map; the literal loop hangs on garbage bodies
+        // whose setlocal operands make reg_count enormous
+        // (FLEX-243 corpus bodies).
+        if reg_count > 0 {
             local_regs.insert(0, Box::new(UndefinedAvm2Item::new(None, None)));
         }
         let mut local_reg_types: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();

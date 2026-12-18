@@ -29,7 +29,7 @@ impl InsBehavior for ApplyTypeIns {
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
-        let arg_count = ctx.operand(0);
+        let arg_count = ctx.checked_arg_count(ctx.operand(0));
         let mut params: Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> = Vec::new();
         for _ in 0..arg_count {
             params.push(ctx.pop_required());

@@ -169,20 +169,31 @@ impl Avm2Code {
                     let after_case_pos = start_pos
                         + i64::try_from(reader.pos).unwrap_or(0)
                         + 3 * (i64::from(case_count) + 1);
-                    let mut invalid_switch = false;
-                    let mut a = start_offset;
-                    while a < after_case_pos {
-                        if code_map.contains_key(&a) && !is_nop(a, &code_map) {
-                            invalid_switch = true;
-                            break;
-                        }
-                        a += 1;
-                    }
+                    // Java checks `afterCasePos > totalBytes`
+                    // after the occupied-position scan
+                    // (AVM2Code.java:1225-1239); the port
+                    // checks it first. The verdict is the
+                    // same boolean OR, but a garbage
+                    // case_count (untrusted u30) makes the
+                    // scan walk ~3*case_count positions
+                    // through the hash map — effectively a
+                    // hang (FLEX-243 corpus body). With the
+                    // bound first, the scan only runs when
+                    // after_case_pos <= total_bytes, i.e.
+                    // bounded by the actual code length.
                     let total_bytes = start_pos
                         + i64::try_from(reader.pos).unwrap_or(0)
                         + i64::try_from(reader.available()).unwrap_or(0);
-                    if after_case_pos > total_bytes {
-                        invalid_switch = true;
+                    let mut invalid_switch = after_case_pos > total_bytes;
+                    if !invalid_switch {
+                        let mut a = start_offset;
+                        while a < after_case_pos {
+                            if code_map.contains_key(&a) && !is_nop(a, &code_map) {
+                                invalid_switch = true;
+                                break;
+                            }
+                            a += 1;
+                        }
                     }
                     if invalid_switch {
                         continue 'loopaddr;

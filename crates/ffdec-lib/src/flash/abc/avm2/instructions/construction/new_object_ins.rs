@@ -51,7 +51,7 @@ impl InsBehavior for NewObjectIns {
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
-        let arg_count = ctx.operand(0);
+        let arg_count = ctx.checked_arg_count(ctx.operand(0));
         let mut args: Vec<NameValuePair> = Vec::new();
         for _ in 0..arg_count.max(0) {
             // No PopItems in this loop (upstream comment).

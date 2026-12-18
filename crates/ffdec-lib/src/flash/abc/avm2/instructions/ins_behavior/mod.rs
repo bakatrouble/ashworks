@@ -127,6 +127,40 @@ impl InsTranslateCtx<'_> {
     pub fn operand(&self, index: usize) -> i32 {
         self.ins.operands.get(index).copied().unwrap_or(0)
     }
+
+    /// Bounds an arg-count operand by the body
+    /// `max_stack` (FLEX-243 corpus bodies).
+    ///
+    /// Java translates loop `argCount` times popping the
+    /// operand stack (`ConstructPropIns.translate` and
+    /// siblings); a garbage u30 arg count therefore loops
+    /// (and allocates) unboundedly in FFDec too, but only
+    /// for bodies whose (also garbage) jump targets happen
+    /// to be valid — Java's `adr2pos` ConvertException
+    /// shields the rest. In valid bytecode every argument
+    /// sits on the operand stack at once, so
+    /// `arg_count <= max_stack` is a verifier invariant;
+    /// exceeding it is malformed input, aborted here with
+    /// the typed ConvertException failure the batch seams
+    /// map per body. Bodies without a method body (script
+    /// initializers) keep the Java loop unchanged.
+    #[must_use]
+    #[allow(
+        clippy::panic,
+        reason = "Java ConvertException port for malformed arg counts (see above)"
+    )]
+    pub fn checked_arg_count(&self, arg_count: i32) -> i32 {
+        let count = arg_count.max(0);
+        if let Some(body) = &self.method_body {
+            let max_stack = i32::try_from(body.max_stack).unwrap_or(i32::MAX);
+            if count > max_stack {
+                panic!(
+                    "ConvertException: arg count {count} exceeds body max stack {max_stack}"
+                );
+            }
+        }
+        count
+    }
 }
 
 /// Per-opcode behavior (Java `*Ins` overrides of

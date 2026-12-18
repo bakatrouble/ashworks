@@ -35,7 +35,7 @@ impl InsBehavior for ConstructSuperIns {
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
-        let arg_count = ctx.operand(0);
+        let arg_count = ctx.checked_arg_count(ctx.operand(0));
         let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
         for _ in 0..arg_count.max(0) {
             args.insert(0, ctx.pop_required());

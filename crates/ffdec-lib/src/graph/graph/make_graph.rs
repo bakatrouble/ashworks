@@ -148,6 +148,24 @@ impl Graph {
             let mut last_ip = window_last_ip;
 
             let mut ip = start_ip;
+            // Negative window starts are invalid
+            // branch/jump/exception targets: the port's
+            // `adr2pos` maps a miss to -1, where Java
+            // `adr2pos` throws ConvertException ("Invalid
+            // jump to ofs...", AVM2Code.java `adr2pos`)
+            // out of `getBranches`/`getExceptionEntries`
+            // before the window queues. Abort the body
+            // with the same typed failure instead of
+            // indexing `visited[ip]` (raw OOB) or silently
+            // skipping the window (which lets garbage
+            // bodies reach translate, where e.g. a bogus
+            // constructprop arg count loops unboundedly).
+            // The batch seams map this panic to a typed
+            // per-body error (FLEX-240 category (c)).
+            #[allow(clippy::panic, reason = "Java ConvertException port (see above)")]
+            if ip < 0 {
+                panic!("ConvertException: invalid jump target position {ip}");
+            }
             if let Some(existing) = self.search_part(ip, all_blocks) {
                 if let Some(parent_part) = &parent {
                     existing.borrow_mut().refs.push(parent_part.clone());
@@ -161,10 +179,14 @@ impl Graph {
                 part.borrow_mut().refs.push(parent_part.clone());
                 parent_part.borrow_mut().next_parts.push(part.clone());
             }
-            while ip < code.size() {
+            while ip >= 0 && ip < code.size() {
                 let aip = self.check_ip(ip);
                 if ip >= code.size() {
                     break;
+                }
+                #[allow(clippy::panic, reason = "Java ConvertException port (see above)")]
+                if aip < 0 {
+                    panic!("ConvertException: invalid jump target position {aip}");
                 }
                 if aip >= code.size() {
                     ip = aip;
@@ -200,6 +222,10 @@ impl Graph {
                         end_addr += size;
                     }
                     ip = code.adr2pos(end_addr);
+                    #[allow(clippy::panic, reason = "Java ConvertException port (see above)")]
+                    if ip < 0 {
+                        panic!("ConvertException: invalid jump target position {ip}");
+                    }
                     continue;
                 }
                 if ins.is_exit() {
