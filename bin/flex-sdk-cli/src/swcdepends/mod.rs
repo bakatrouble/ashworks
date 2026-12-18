@@ -25,8 +25,8 @@ mod validate;
 
 use std::collections::HashSet;
 
-use config::{Buffer, ConfigError, peek_values};
-use help::{HELP_SUFFIX, START_MESSAGE, VERSION_LINE};
+use crate::swcdepends::config::{Buffer, ConfigError, peek_values};
+use crate::swcdepends::help::{HELP_SUFFIX, START_MESSAGE, VERSION_LINE};
 
 const PROGRAM: &str = "swcdepends";
 

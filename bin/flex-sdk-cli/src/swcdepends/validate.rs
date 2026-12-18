@@ -7,8 +7,8 @@
 
 use std::path::Path;
 
-use crate::config::{Buffer, Committed, ConfigError, Value, peek_simple, resolve_virtual_file};
-use crate::dump;
+use crate::swcdepends::config::{Buffer, Committed, ConfigError, Value, peek_simple, resolve_virtual_file};
+use crate::swcdepends::dump;
 
 pub(crate) fn load_config_arg(
     buf: &mut Buffer,
@@ -25,7 +25,7 @@ pub(crate) fn load_config_arg(
         .map(|p| p.to_string_lossy().into_owned());
     let text = std::fs::read_to_string(&resolved)
         .map_err(|_| ConfigError::at(&cv.source, cv.line, format!("unable to open '{path}'")))?;
-    crate::config::load_config_file(buf, &text, &canonical, parent.as_deref(), out)
+    crate::swcdepends::config::load_config_file(buf, &text, &canonical, parent.as_deref(), out)
 }
 
 pub(crate) fn read_resolved(

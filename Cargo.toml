@@ -32,7 +32,6 @@ members = [
     "bin/flex-cli",
     "test/golden-harness",
     "bin/mxmlc-cli",
-    "bin/swcdepends-cli",
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
     "bin/fdb-cli",

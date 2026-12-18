@@ -6,8 +6,8 @@
 
 use std::collections::BTreeSet;
 
-use crate::config::{VarInfo, leaf_alias, resolve_alias, var_info, var_infos};
-use crate::javahash::java_string_cmp;
+use crate::swcdepends::config::{VarInfo, leaf_alias, resolve_alias, var_info, var_infos};
+use crate::swcdepends::javahash::java_string_cmp;
 
 pub const VERSION_LINE: &str = "Version 4.16.1 build 20171115\n";
 /// `Mxmlc.StartMessage(program=swcdepends)`.
@@ -61,7 +61,7 @@ fn reverse_alias(var: &str) -> Option<String> {
     if let Some(leaf) = leaf_alias(info.name) {
         return Some(leaf.to_string());
     }
-    crate::config::STATIC_ALIASES
+    crate::swcdepends::config::STATIC_ALIASES
         .iter()
         .find(|&&(_, v)| v == var)
         .map(|&(a, _)| a.to_string())

@@ -3,8 +3,8 @@
 
 use flex_swc::{ArchiveError, CatalogError, SwcCatalog};
 
-use crate::javahash::JavaHashMap;
-use crate::swc_load::{LoadedLibrary, LoadedScript, io_strerror};
+use crate::swcdepends::javahash::JavaHashMap;
+use crate::swcdepends::swc_load::{LoadedLibrary, LoadedScript, io_strerror};
 
 /// SAX well-formedness scan (`CatalogReader`'s parser throws
 /// on truncated/mismatched documents where the lenient

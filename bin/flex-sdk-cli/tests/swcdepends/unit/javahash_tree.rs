@@ -6,7 +6,7 @@
 //! Expected orders are recorded from live JVM `HashMap` runs
 //! (Java 8 and 17 agree), including `with_capacity` shapes.
 
-use swcdepends_cli::javahash::{JavaHashMap, java_string_hash};
+use flex_sdk_cli::swcdepends::javahash::{JavaHashMap, java_string_hash};
 
 fn bucket_of(key: &str, cap: usize) -> usize {
     let h = java_string_hash(key).cast_unsigned();

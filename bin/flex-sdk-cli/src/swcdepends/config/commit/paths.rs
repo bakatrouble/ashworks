@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use super::Committer;
-use crate::config::{ConfigError, Value};
+use crate::swcdepends::config::{ConfigError, Value};
 
 impl Committer<'_> {
     /// `CompilerConfiguration.expandTokens`: runtime tokens,

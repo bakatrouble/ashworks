@@ -2,12 +2,12 @@
 //! `SwcDependencyUtil.getSwcDependencyInfo` plus
 //! `SwcDependencyInfoImpl`/`DependencyGraph`/
 //! `Algorithms.topologicalSort`, with the Java hash-collection
-//! iteration orders simulated by [`crate::javahash`].
+//! iteration orders simulated by [`crate::swcdepends::javahash`].
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::javahash::{JavaHashMap, java_string_cmp};
-use crate::swc_load::{LoadedLibrary, LoadedSwc};
+use crate::swcdepends::javahash::{JavaHashMap, java_string_cmp};
+use crate::swcdepends::swc_load::{LoadedLibrary, LoadedSwc};
 
 /// One external script's record (`SwcExternalScriptInfoImpl`):
 /// dependency types (a Java `HashSet`, `null` type allowed) and

@@ -2,14 +2,14 @@
 //! simulation vectors, Java split/parse semantics through
 //! the library entry point, and `formatText` wrapping.
 
-use swcdepends_cli::config::Buffer;
-use swcdepends_cli::help::format_text;
-use swcdepends_cli::javahash::{JavaHashMap, java_string_hash};
+use flex_sdk_cli::swcdepends::config::Buffer;
+use flex_sdk_cli::swcdepends::help::format_text;
+use flex_sdk_cli::swcdepends::javahash::{JavaHashMap, java_string_hash};
 
 fn run_lib(args: &[String]) -> (i32, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = swcdepends_cli::run(args, &mut out, &mut err);
+    let code = flex_sdk_cli::swcdepends::run(args, &mut out, &mut err);
     (code, out, err)
 }
 

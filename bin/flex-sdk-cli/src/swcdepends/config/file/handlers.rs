@@ -6,7 +6,7 @@ use std::path::Path;
 use quick_xml::events::BytesStart;
 
 use super::{Frame, Loader, attr_value, canonical_name, get_file_path, local_tag};
-use crate::config::{Buffer, ConfigError, incorrect_count, unalias, unknown_variable};
+use crate::swcdepends::config::{Buffer, ConfigError, incorrect_count, unalias, unknown_variable};
 
 impl Loader {
     pub(super) fn start_element(

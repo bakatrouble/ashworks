@@ -17,6 +17,10 @@ path = "src/bin/digest.rs"
 name = "fontswf"
 path = "src/bin/fontswf.rs"
 
+[[bin]]
+name = "swcdepends"
+path = "src/bin/swcdepends.rs"
+
 [[test]]
 name = "unit-digest"
 path = "tests/digest/unit/main.rs"
@@ -24,6 +28,10 @@ path = "tests/digest/unit/main.rs"
 [[test]]
 name = "unit-fontswf"
 path = "tests/fontswf/unit/main.rs"
+
+[[test]]
+name = "unit-swcdepends"
+path = "tests/swcdepends/unit/main.rs"
 
 [dependencies]
 abc = { workspace = true }

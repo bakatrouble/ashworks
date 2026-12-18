@@ -6,8 +6,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::config::{Buffer, VarInfo, var_infos};
-use crate::javahash::java_string_cmp;
+use crate::swcdepends::config::{Buffer, VarInfo, var_infos};
+use crate::swcdepends::javahash::java_string_cmp;
 
 struct Node {
     fullname: String,

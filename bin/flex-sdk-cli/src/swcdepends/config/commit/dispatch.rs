@@ -5,8 +5,8 @@
 use std::path::Path;
 
 use super::{Committer, missing_argument, resolve_virtual_file};
-use crate::config::commit::AVAILABLE_LOCALES_CSV;
-use crate::config::{ConfigError, Value};
+use crate::swcdepends::config::commit::AVAILABLE_LOCALES_CSV;
+use crate::swcdepends::config::{ConfigError, Value};
 
 impl Committer<'_> {
     pub(super) fn dispatch(
