@@ -1,0 +1,59 @@
+# ffdec — SWF decompiler
+
+Cargo binary: `ffdec` (in `bin/ffdec-cli`, LGPL-3.0-or-later). A
+port of FFDec's `ffdec_lib` decompiler: `ffdec --help` prints:
+
+```text
+Usage: ffdec <COMMAND>
+Commands:
+  decompile   Decompile a SWF to a loose XFL project directory
+  check       Validate a SWF by decompiling every ABC method body
+  export-as3  Export all AS3 scripts of a SWF as .as files
+```
+
+## Verified examples
+
+On `Hello.swf` from the [Quickstart](../quickstart.md):
+
+```console
+$ ffdec check Hello.swf
+check: ok file=Hello.swf bytes=550 bodies=3 failures=0 warnings=0
+$ ffdec check --json Hello.swf
+{"file":"Hello.swf","bytes":550,"status":"ok","bodies":3,"warnings":0,"warning_kinds":{},"failures":[]}
+$ ffdec export-as3 Hello.swf --output scripts
+exported 1 AS3 file(s) to scripts
+$ ffdec decompile Hello.swf --output hello-xfl
+decompiled Hello.swf -> hello-xfl (timelines: 1, symbols: 0)
+```
+
+Verified trees: `scripts/Hello.as`;
+`hello-xfl/{DOMDocument.xml, PublishSettings.xml, META-INF/metadata.xml, scripts/Hello.as}`.
+All exit 0. `check --json` emits exactly one JSON object line.
+
+## Options
+
+- `--threads <N>` (`decompile`, `check`, `export-as3`): worker
+  threads for the batch/parallel seams; **0 or omitted** = available
+  parallelism capped at 16, **1** = sequential. Results are
+  identical for every value.
+- `--heuristic-local-names` (`decompile`, `export-as3`): name
+  unnamed AS3 locals heuristically (loop counters, type-based
+  names, `count`, `event`, `result`) instead of the default
+  synthetic `_loc{reg}_` names. Opt-in; off by default.
+- `-v, --verbose`: print every sloppy-ABC warning one per line to
+  stderr.
+- `--output <DIR>` (`decompile`, `export-as3`, required): output
+  directory, created if needed. `decompile` produces a loose XFL
+  project directory (not a binary `.fla`).
+
+## Planned / unverified
+
+- `--deobfuscate` is **absent** in this build: verified
+  `ffdec decompile --deobfuscate …` exits 2 with
+  `error: unexpected argument '--deobfuscate' found`. Treat
+  deobfuscation support as planned until a binary accepts the flag.
+- Recompiling the emitted XFL back to SWF with this repo's compiler
+  (round-trip) is the decompiler's goal; see the
+  [Decompiler guide](../decompiler-guide.md) for scope and the
+  corpus-measured limits before relying on a round-trip for a
+  given input.
