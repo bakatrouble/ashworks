@@ -4,10 +4,10 @@ use super::attrs::{attrs_parser, qualifier_attrs};
 use super::decl::function_head;
 use super::error::SpikeError;
 use super::postfix::{pop_block, push_block};
-use super::stmt::{block_body, skip_element, stmt_list, synchronize};
+use super::stmt::{block_body, skip_element, stmt_list};
 use super::tokens::{
-    BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, ident_text, ident_tok, kind_is,
-    peek_if, peek_kind, peek_map, separated1, terminator,
+    BP, Ctx, SpikeExtra, choice_bp, cursor_index, emit_now, expect_insert, ident_text, ident_tok,
+    kind_is, peek_if, peek_kind, peek_map, separated1, skip_to_match, terminator,
 };
 use super::types::committed_type;
 use crate::ast::{ClassDef, Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt};
@@ -29,17 +29,41 @@ pub(crate) fn function_decl_stmt<'a>(
         .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
     let body_newline = peek_if("newline", |t| t.newline_before)
         .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
-    let body_missing = synchronize().validate(|idx, _, emit| {
-        emit.emit(SpikeError::text(
-            SimpleSpan::from(idx..idx),
-            "Syntax error: missing left brace ({) before the function body.".to_string(),
-        ));
-        (None, None)
-    });
+    // At EOF the reference stays silent here (only the enclosing
+    // unclosed blocks report rightbrace). The feeding slice excludes
+    // the trailing Eof token, so EOF is peek-absence here.
+    let body_eof =
+        custom::<_, &[Token], (Option<Vec<Stmt>>, Option<crate::lexer::Span>), SpikeExtra>(|inp| {
+            match peek_map(inp, |t| t.kind.clone()) {
+                None => Ok((None, None)),
+                Some(TokenKind::Eof) => Ok((None, None)),
+                Some(_) => Err(SpikeError::expecting(
+                    SimpleSpan::from(cursor_index(inp)..cursor_index(inp)),
+                    "leftbrace",
+                )),
+            }
+        });
+    // Missing brace mid-file: record the diagnostic, then skip to
+    // the statement terminator so following members still parse
+    // without re-reporting the skipped statement.
+    let body_missing =
+        custom::<_, &[Token], (Option<Vec<Stmt>>, Option<crate::lexer::Span>), SpikeExtra>(|inp| {
+            let idx = cursor_index(inp);
+            emit_now(
+                inp,
+                SpikeError::text(
+                    SimpleSpan::from(idx..idx),
+                    "Syntax error: missing left brace ({) before the function body.".to_string(),
+                ),
+            );
+            let _ = skip_to_match(inp, &TokenKind::Semi);
+            Ok((None, None))
+        });
     let body = choice_bp![
         body_block.boxed(),
         body_semi.boxed(),
         body_newline.boxed(),
+        body_eof.boxed(),
         body_missing.boxed(),
     ];
     let declaration_name = custom::<_, &[Token], Option<usize>, SpikeExtra>(|inp| {

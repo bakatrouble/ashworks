@@ -57,6 +57,65 @@ pub(crate) fn member_name<'a>(ctx: &Ctx) -> BP<'a, String> {
         .boxed()
 }
 
+/// Emit one diagnostic into the parser error stream at the current
+/// parse point (generation order, not deferred to a validate tail).
+pub(crate) fn emit_now<'a>(
+    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
+    err: SpikeError,
+) {
+    let p = empty::<_, SpikeExtra>().validate(move |(), _, emit| {
+        emit.emit(err.clone());
+    });
+    let _ = inp.parse(p);
+}
+
+/// Handwritten `skip_to_match` (`Parser.java:357-394`): skip to the
+/// expected kind and consume it; `}`/EOF stop unconsumed, `;` is
+/// consumed (unless matching `}`), `{` stops unconsumed.
+pub(crate) fn skip_to_match<'a>(
+    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
+    kind: &TokenKind,
+) -> Option<Token> {
+    let want = discrim(kind);
+    loop {
+        let peeked = peek_map(inp, |t| t.clone());
+        let Some(tok) = peeked else { return None };
+        if discrim(&tok.kind) == want {
+            take_next(inp);
+            return Some(tok);
+        }
+        match &tok.kind {
+            TokenKind::Eof | TokenKind::RBrace => return None,
+            TokenKind::Semi if !matches!(kind, TokenKind::RBrace) => {
+                take_next(inp);
+                return None;
+            }
+            TokenKind::LBrace if !matches!(kind, TokenKind::RBrace) => return None,
+            _ => take_next(inp),
+        }
+    }
+}
+
+/// Handwritten `expect(kind)` in recovery mode: record the
+/// expecting-… diagnostic at the current token, then
+/// `skip_to_match(kind)` and continue as if found.
+pub(crate) fn expect_skip<'a>(
+    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
+    kind: &TokenKind,
+) {
+    let at = peek_map(inp, |t| discrim(&t.kind)).is_some_and(|d| d == discrim(kind));
+    if at {
+        take_next(inp);
+        return;
+    }
+    let idx = cursor_index(inp);
+    emit_now(
+        inp,
+        SpikeError::expecting(SimpleSpan::from(idx..idx), kind.reference_name()),
+    );
+    let _ = skip_to_match(inp, kind);
+}
+
 /// Lookahead for a token that cannot start an operand/name:
 /// `;` `,` `)` `]` `}` or end of input.
 pub(crate) fn terminator_peek<'a>(ctx: &Ctx) -> BP<'a, ()> {
@@ -286,75 +345,78 @@ fn split_gt_close(tok: &Token, pending: &mut super::tokens::RollbackStack<Token>
     }
 }
 
+/// Consume one gt-class close (pending stack first, then the input
+/// slice), splitting multi-char tokens. Returns the consumed token
+/// kind's span token when present.
+fn take_gt_close<'a>(
+    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
+) -> Option<Token> {
+    if let Some(front) = inp.state().pending.last() {
+        if is_gt_class(&front.kind) {
+            let tok = inp.state().pending.pop()?;
+            let state = &mut inp.state().pending;
+            return Some(split_gt_close(&tok, state));
+        }
+        return None;
+    }
+    let tok = peek_map(inp, |t| t.clone())?;
+    if is_gt_class(&tok.kind) {
+        take_next(inp);
+        let state = &mut inp.state().pending;
+        Some(split_gt_close(&tok, state))
+    } else {
+        None
+    }
+}
+
 /// One `>` closing type arguments, with token splitting (mirrors
-/// `Parser::expect_gt_close`): a multi-character token (`>>`,
-/// `>>>`, `>=`, `>>=`, `>>>=`) closes one argument list and pushes
-/// its remainder onto the pending stack, where the next close (or
-/// the following `=`-expecting parser) picks it up. Insert-recovery
-/// when no close is present matches the other closers.
+/// `Parser::expect_gt_close` + `missing_gt_close`): a multi-character
+/// token (`>>`, `>>>`, `>=`, `>>=`, `>>>=`) closes one argument list
+/// and pushes its remainder onto the pending stack. When no close
+/// is present, record the greaterthan diagnostic and skip to the
+/// next gt-class token (consuming it), stopping unconsumed at
+/// `{`/`}`/EOF and consuming a `;`.
 pub(crate) fn gt_close<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
-    let pending = empty::<_, super::tokens::SpikeExtra>().try_map_with(move |(), extra| {
-        let span = extra.span();
-        let state = &mut extra.state().pending;
-        match state.last() {
-            Some(front) if is_gt_class(&front.kind) => match state.pop() {
-                Some(tok) => Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state))),
-                None => Err(SpikeError::at(
-                    span,
-                    expecting_message("greaterthan", &TokenKind::Eof),
-                )),
-            },
-            Some(front) => Err(SpikeError::at(
-                span,
-                expecting_message("greaterthan", &front.kind),
-            )),
-            None => Err(SpikeError::at(
-                span,
-                expecting_message("greaterthan", &TokenKind::Eof),
-            )),
-        }
-    });
-    let input = super::tokens::any_tok().try_map_with(|tok, extra| {
-        let span = extra.span();
-        if let Some(front) = extra.state().pending.last() {
-            return Err(SpikeError::text(
-                span,
-                expecting_message("greaterthan", &front.kind),
-            ));
-        }
-        if is_gt_class(&tok.kind) {
-            let state = &mut extra.state().pending;
-            Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state)))
-        } else {
-            Err(SpikeError::expecting(span, "greaterthan"))
-        }
-    });
-    let close = choice_bp![pending.boxed(), input.boxed(),];
-    let recovered = close
-        .recover_with(chumsky::recovery::via_parser(
-            empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
-                let span = extra.span();
-                let idx = span.end;
-                let found_span = tok_at(super::tokens::state_ctx(extra.state()), idx).span;
-                emit.emit(SpikeError::expecting(span, "greaterthan"));
-                super::tokens::Tok::Owned(Token {
-                    kind: TokenKind::Gt,
-                    span: found_span,
-                    newline_before: false,
-                })
-            }),
-        ))
-        .boxed();
     custom::<_, &[Token], super::tokens::Tok<'a>, super::tokens::SpikeExtra>(move |inp| {
         if inp.state().depth_aborting {
             let idx = inp.state().depth_trip_at;
-            Err(SpikeError::text(
+            return Err(SpikeError::text(
                 SimpleSpan::from(idx..idx),
                 "Syntax error: input nested too deeply.".to_string(),
-            ))
-        } else {
-            inp.parse(recovered.clone())
+            ));
         }
+        if let Some(tok) = take_gt_close(inp) {
+            return Ok(super::tokens::Tok::Owned(tok));
+        }
+        let idx = cursor_index(inp);
+        let found = peek_map(inp, |t| t.clone())
+            .unwrap_or_else(|| tok_at(state_ctx(inp.state()), idx).clone());
+        emit_now(
+            inp,
+            SpikeError::expecting(SimpleSpan::from(idx..idx), "greaterthan"),
+        );
+        loop {
+            let Some(kind) = peek_map(inp, |t| t.kind.clone()) else {
+                break;
+            };
+            if is_gt_class(&kind) {
+                let _ = take_gt_close(inp);
+                break;
+            }
+            match kind {
+                TokenKind::Eof | TokenKind::RBrace | TokenKind::LBrace => break,
+                TokenKind::Semi => {
+                    take_next(inp);
+                    break;
+                }
+                _ => take_next(inp),
+            }
+        }
+        Ok(super::tokens::Tok::Owned(Token {
+            kind: TokenKind::Gt,
+            span: found.span,
+            newline_before: false,
+        }))
     })
     .boxed()
 }

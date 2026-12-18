@@ -8,8 +8,9 @@ use super::decl::pragma_item;
 use super::error::SpikeError;
 use super::postfix::args_parser;
 use super::tokens::{
-    BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, expecting_message, ident_text,
-    ident_tok, kind_is, peek_if, peek_kind, peek_map, separated1, take_next, terminator,
+    BP, Ctx, SpikeExtra, choice_bp, cursor_index, emit_now, expect_insert, expect_skip,
+    expecting_message, ident_text, ident_tok, kind_is, peek_if, peek_kind, peek_map, separated1,
+    skip_to_match, take_next, terminator,
 };
 
 use super::types::dotted_name;
@@ -263,66 +264,6 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
             }
         })
         .boxed()
-}
-
-/// Handwritten `skip_to_match` (`Parser.java:357-394`): skip to the
-/// expected kind and consume it; `}`/EOF stop unconsumed, `;` is
-/// consumed (unless matching `}`), `{` stops unconsumed.
-fn skip_to_match<'a>(
-    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
-    kind: &TokenKind,
-) -> Option<Token> {
-    let want = super::tokens::discrim(kind);
-    loop {
-        let peeked = peek_map(inp, |t| t.clone());
-        let Some(tok) = peeked else { return None };
-        if super::tokens::discrim(&tok.kind) == want {
-            take_next(inp);
-            return Some(tok);
-        }
-        match &tok.kind {
-            TokenKind::Eof | TokenKind::RBrace => return None,
-            TokenKind::Semi if !matches!(kind, TokenKind::RBrace) => {
-                take_next(inp);
-                return None;
-            }
-            TokenKind::LBrace if !matches!(kind, TokenKind::RBrace) => return None,
-            _ => take_next(inp),
-        }
-    }
-}
-
-/// Emit one diagnostic into the parser error stream at the current
-/// parse point (generation order, not deferred to a validate tail).
-fn emit_now<'a>(
-    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
-    err: SpikeError,
-) {
-    let p = empty::<_, SpikeExtra>().validate(move |(), _, emit| {
-        emit.emit(err.clone());
-    });
-    let _ = inp.parse(p);
-}
-
-/// Handwritten `expect(kind)` in recovery mode: record the
-/// expecting-… diagnostic at the current token, then
-/// `skip_to_match(kind)` and continue as if found.
-fn expect_skip<'a>(
-    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
-    kind: &TokenKind,
-) {
-    let at = peek_map(inp, |t| super::tokens::discrim(&t.kind))
-        .is_some_and(|d| d == super::tokens::discrim(kind));
-    if at {
-        take_next(inp);
-        return;
-    }
-    let idx = cursor_index(inp);
-    emit_now(
-        inp,
-        SpikeError::expecting(SimpleSpan::from(idx..idx), kind.reference_name()),
-    );
-    let _ = skip_to_match(inp, kind);
 }
 
 pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {

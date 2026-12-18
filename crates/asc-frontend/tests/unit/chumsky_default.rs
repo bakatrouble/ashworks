@@ -1,67 +1,45 @@
-//! Regression tests for the production default parser: `parse`/`parse_all`
-//! and the compiler-driver entry points run the Chumsky grammar without an
-//! `ASC_PARSER` opt-in; the handwritten parser stays reachable as an oracle.
+//! Regression tests for the sole production parser: `parse`/`parse_all`
+//! and the compiler-driver entry points run the Chumsky grammar
+//! unconditionally (FLEX-237 retired the handwritten oracle).
 
 use asc_frontend::parser::{parse, parse_all, parse_script_body, parse_script_body_all};
 
-/// Input whose multi-error cascade is deliberately not ported to Chumsky
-/// (Scope policy: cascade counts/positions beyond the first diagnostic are
-/// soft). The default route must therefore differ from the handwritten
-/// oracle — a direct proof that `parse_all` dispatches to Chumsky.
+/// The soft-cascade input from the migration era: with the
+/// attribute-temp-before-block port (`foo {` is silent), the sole
+/// parser now produces the reference cascade exactly — the
+/// attribute error and the lex error only.
 #[test]
-fn default_parse_all_dispatches_to_chumsky() {
+fn default_parse_all_cascade_shape() {
     let src = "foo {\npublic class A {\n}\n}\n\u{fffd}";
-    let default_errors = parse_all(src).expect_err("both parsers reject");
-    let hand_errors = parse_all(src).expect_err("both parsers reject");
-    assert_ne!(
-        default_errors, hand_errors,
-        "default parse_all must not be the handwritten parser"
-    );
-    // Chumsky's first diagnostic for this cascade is the speculative
-    // expression statement's terminator error; the hand parser reports
-    // the attribute error first.
-    assert!(
-        default_errors
-            .iter()
-            .any(|e| e.message.contains("expecting semicolon before leftbrace"))
-    );
-    assert!(
-        !hand_errors
-            .iter()
-            .any(|e| e.message.contains("expecting semicolon before leftbrace"))
+    let errors = parse_all(src).expect_err("must fail");
+    let got: Vec<(u32, u32, &str)> = errors
+        .iter()
+        .map(|e| (e.line, e.column, e.message.as_str()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (
+                2,
+                1,
+                "The public attribute can only be used inside a package."
+            ),
+            (5, 1, "Syntax error."),
+        ],
+        "got {errors:?}"
     );
 }
 
-/// The handwritten parser remains reachable through the explicit oracle
-/// entry points, with its own (reference) diagnostics.
+/// Valid sources parse through the sole parser (the default flip
+/// must not change accepted programs).
 #[test]
-fn handwritten_oracle_route_is_reachable() {
-    let src = "foo {\npublic class A {\n}\n}\n\u{fffd}";
-    let hand_errors = parse_all(src).expect_err("must fail");
-    assert_eq!(hand_errors.len(), 2, "{hand_errors:?}");
-    assert!(
-        hand_errors
-            .iter()
-            .any(|e| e.message == "The public attribute can only be used inside a package.")
-    );
-    // Fail-fast `parse` has an oracle route too (its first error comes
-    // from the fail-fast path, not the recovered error list).
-    let hand_error = parse(src).expect_err("must fail");
-    assert!(!hand_error.message.is_empty());
-}
-
-/// Valid sources produce the same AST through the default and oracle routes
-/// (the default flip must not change accepted programs).
-#[test]
-fn default_and_oracle_agree_on_valid_units() {
+fn valid_units_parse() {
     for src in [
         "package { public class C { public var x:int = 1; public function f():void {} } }",
         "var a:Array = [1, 2]; trace(a[0]);",
         "package { [Bindable] public class C { [Event(name=\"x\")] public var y:int; } }",
     ] {
-        let default = parse(src).unwrap_or_else(|e| panic!("default rejected {src:?}: {e:?}"));
-        let hand = parse(src).unwrap_or_else(|e| panic!("oracle rejected {src:?}: {e:?}"));
-        assert_eq!(default, hand, "AST mismatch for {src:?}");
+        parse(src).unwrap_or_else(|e| panic!("sole parser rejected {src:?}: {e:?}"));
     }
 }
 

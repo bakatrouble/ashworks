@@ -4,7 +4,8 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    BP, Ctx, choice_bp, gt_close, ident_text, ident_tok, kind_is, peek_if, tok_at,
+    BP, Ctx, SpikeExtra, choice_bp, cursor_index, emit_now, gt_close, ident_text, ident_tok,
+    kind_is, peek_if, peek_map, skip_to_match, state_ctx, take_next, tok_at,
 };
 use crate::ast::TypeExpression;
 use crate::lexer::{Span, Token, TokenKind};
@@ -33,21 +34,32 @@ struct QualifiedTail {
 
 fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segment> {
     // Type-argument depth: cast-mode Access outcomes are
-    // suppressed inside `.<…>` (`as Vector.<CONFIG::N>` accepts).
-    let enter_args = empty::<_, super::tokens::SpikeExtra>().try_map_with(|(), extra| {
-        extra.state().type_arg_depth += 1;
-        Ok(())
-    });
-    let exit_args = empty::<_, super::tokens::SpikeExtra>().try_map_with(|(), extra| {
-        extra.state().type_arg_depth = extra.state().type_arg_depth.saturating_sub(1);
-        Ok(())
-    });
-    let dot_lt = kind_is(&TokenKind::Dot)
-        .then_ignore(kind_is(&TokenKind::Lt))
-        .ignore_then(enter_args)
-        .ignore_then(type_args_with(ctx, args_ty.clone()))
-        .then_ignore(exit_args)
-        .map(Segment::Apply);
+    // suppressed inside `.<…>` (`as Vector.<CONFIG::N>` accepts);
+    // the committed dot_lt custom below maintains it.
+    // Committed `.<`: production checks Dot+Lt lookahead, then parses
+    // the argument list unconditionally (`parse_type_args`), so a bad
+    // argument type reports its own diagnostic instead of unwinding
+    // the whole templatized suffix.
+    let args_p = type_args_with(ctx, args_ty.clone());
+    let dot_lt = custom::<_, &[Token], Segment, SpikeExtra>(move |inp| {
+        let idx = cursor_index(inp);
+        if inp.state().pending.last().is_some() {
+            return Err(SpikeError::expecting(SimpleSpan::from(idx..idx), "dot"));
+        }
+        let ctxs = state_ctx(inp.state()).clone();
+        if !matches!(tok_at(&ctxs, idx).kind, TokenKind::Dot)
+            || !matches!(tok_at(&ctxs, idx + 1).kind, TokenKind::Lt)
+        {
+            return Err(SpikeError::expecting(SimpleSpan::from(idx..idx), "dot"));
+        }
+        take_next(inp);
+        take_next(inp);
+        inp.state().type_arg_depth += 1;
+        let args = inp.parse(args_p.clone())?;
+        inp.state().type_arg_depth = inp.state().type_arg_depth.saturating_sub(1);
+        Ok(Segment::Apply(args))
+    })
+    .boxed();
     let dot_ident = kind_is(&TokenKind::Dot)
         .ignore_then(ident_tok())
         .map(|tok| Segment::Name(ident_text(&tok)));
@@ -179,21 +191,43 @@ fn fold_segments(
 }
 
 /// Type arguments after `.<` was consumed, over an existing type
-/// parser handle: one or more types, then the `>` close
-/// (insert-recovered).
+/// parser handle: one or more types, then the `>` close. A missing
+/// argument type takes the `expect_ident` recovery (diagnostic at
+/// the current token, skip to an identifier adopting its text), and
+/// the close takes `missing_gt_close` skip recovery — mirroring
+/// `parse_type_args` + `expect_gt_close` in recovery mode.
 fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeExpression>) -> BP<'a, Vec<TypeExpression>> {
-    let rest = kind_is(&TokenKind::Comma)
-        .ignore_then(ty.clone())
-        .repeated()
-        .collect::<Vec<_>>();
-    ty.then(rest)
-        .then_ignore(gt_close(ctx))
-        .map(|(head, tail)| {
-            let mut all = vec![head];
-            all.extend(tail);
-            all
-        })
-        .boxed()
+    let gt = gt_close(ctx);
+    custom::<_, &[Token], Vec<TypeExpression>, SpikeExtra>(move |inp| {
+        let mut args = Vec::new();
+        loop {
+            let start_idx = cursor_index(inp);
+            let arg = match inp.parse(ty.clone()) {
+                Ok(a) => a,
+                Err(e) => {
+                    emit_now(inp, e);
+                    let adopted = skip_to_match(inp, &TokenKind::Ident(String::new()));
+                    let base = adopted.map_or_else(String::new, |tok| ident_text(&tok));
+                    let span = tok_at(state_ctx(inp.state()), start_idx).span;
+                    TypeExpression {
+                        base,
+                        args: Vec::new(),
+                        nullable: false,
+                        span,
+                    }
+                }
+            };
+            args.push(arg);
+            if peek_map(inp, |t| matches!(t.kind, TokenKind::Comma)).unwrap_or(false) {
+                take_next(inp);
+                continue;
+            }
+            break;
+        }
+        inp.parse(gt.clone())?;
+        Ok(args)
+    })
+    .boxed()
 }
 
 /// Type arguments after `.<` was consumed in expression position

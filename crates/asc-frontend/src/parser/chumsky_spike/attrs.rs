@@ -119,7 +119,10 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, 
                 _ => break,
             }
         }
-        inp.state().has_attrs = !attrs.is_empty() || !metadata_out.is_empty();
+        // Only attribute *keywords* commit to the definition arms
+        // (mirrors `parse_stmt_or_decl_with_attrs`: metadata alone
+        // still routes through the general statement dispatch).
+        inp.state().has_attrs = !attrs.is_empty();
         Ok((attrs, metadata_out))
     })
     .boxed()

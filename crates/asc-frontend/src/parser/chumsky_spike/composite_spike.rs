@@ -9,22 +9,12 @@ use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
 pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
-    let key = super::tokens::any_tok().try_map(|tok, span| match &tok.kind {
-        TokenKind::Ident(s) => Ok(ObjectKey::Ident(s.clone())),
-        TokenKind::Str(s) => Ok(ObjectKey::Str(s.clone())),
-        TokenKind::Number(s) => Ok(ObjectKey::Num(s.clone())),
-        other => Err(SpikeError::at(
-            SimpleSpan::from(span.end..span.end),
-            format!("expected object key, found {other}"),
-        )),
-    });
     // Field loop with config-attribute prefixes (`{ns::flag y: v}`
     // drops the field past index 0 when falsy — mirrors the hand
-    // `parse_object_literal`). Commit after `{`: a bad first key
-    // fails with the key diagnostic (furthest-start merge then
-    // prefers it over the leaf dispatch at `{`).
-    let key_b = key.clone();
-    let colon = expect_insert(ctx, TokenKind::Colon);
+    // `parse_object_literal`). Keys take `expect_ident` recovery
+    // (identifier diagnostic + skip-to-identifier adopt), the colon
+    // takes `expect` skip recovery, and a missing value takes
+    // missing-operand recovery (`Parser.java:1834-1884`).
     let fields =
         custom::<_, &[Token], Vec<(ObjectKey, Expr)>, super::tokens::SpikeExtra>(move |inp| {
             let mut fields: Vec<(ObjectKey, Expr)> = Vec::new();
@@ -43,9 +33,47 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
                         TokenKind::Ident(_) | TokenKind::Str(_) | TokenKind::Number(_)
                     )
                 });
-                let key = inp.parse(key_b.clone())?;
-                inp.parse(colon.clone())?;
-                let value = inp.parse(self_expr.clone())?;
+                let key = match super::tokens::peek_map(inp, |t| t.kind.clone()) {
+                    Some(TokenKind::Str(s)) => {
+                        super::tokens::take_next(inp);
+                        ObjectKey::Str(s)
+                    }
+                    Some(TokenKind::Number(s)) => {
+                        super::tokens::take_next(inp);
+                        ObjectKey::Num(s)
+                    }
+                    Some(TokenKind::Ident(s)) => {
+                        super::tokens::take_next(inp);
+                        ObjectKey::Ident(s)
+                    }
+                    _ => {
+                        let idx = super::tokens::cursor_index(inp);
+                        super::tokens::emit_now(
+                            inp,
+                            SpikeError::expecting(SimpleSpan::from(idx..idx), "identifier"),
+                        );
+                        let adopted =
+                            super::tokens::skip_to_match(inp, &TokenKind::Ident(String::new()));
+                        ObjectKey::Ident(
+                            adopted.map_or_else(String::new, |tok| super::tokens::ident_text(&tok)),
+                        )
+                    }
+                };
+                super::tokens::expect_skip(inp, &TokenKind::Colon);
+                let save = inp.save();
+                let value = match inp.parse(self_expr.clone()) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        // Rewind the failed attempt (the leaf dispatch
+                        // consumed the offending token), then mirror
+                        // `missing_primary_operand` from the value start.
+                        inp.rewind(save);
+                        super::tokens::emit_now(inp, e);
+                        let _ = super::tokens::skip_to_match(inp, &TokenKind::Ident(String::new()));
+                        let span = super::tokens::peek_span(inp);
+                        Expr::new(ExprKind::Ident(String::new()), span)
+                    }
+                };
                 index += 1;
                 if include {
                     fields.push((key, value));
