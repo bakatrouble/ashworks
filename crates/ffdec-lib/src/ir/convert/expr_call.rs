@@ -29,6 +29,7 @@ use crate::ir::{Expr, ExprRef};
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Family dispatch: calls/constructs/super.
+#[allow(clippy::too_many_lines, reason = "converter dispatch chain")]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<CallAvm2Item>() {
@@ -117,7 +118,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     v.object.as_ref(),
                     v.property_name.as_ref(),
                     false,
-                    v.type_item.as_ref(),
+                    v.type_item.as_deref(),
                     None,
                 )
             }),
@@ -127,7 +128,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 v.object.as_ref(),
                 v.property_name.as_ref(),
                 false,
-                v.type_item.as_ref(),
+                v.type_item.as_deref(),
                 None,
             ),
         };
@@ -201,7 +202,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value: converted_value,
                     compound,
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 item,
             ),

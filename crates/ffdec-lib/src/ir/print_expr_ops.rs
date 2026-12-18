@@ -241,11 +241,8 @@ pub(super) fn print_set_value(
             ExprKind::Convert {
                 value: inner,
                 ty: ty2,
-            },
-            Some(target),
-        )
-        | (
-            ExprKind::Coerce {
+            }
+            | ExprKind::Coerce {
                 value: inner,
                 ty: ty2,
                 ..
@@ -264,9 +261,7 @@ pub(super) fn print_set_value(
             let inner_is_number = query::return_type_is_type_item(inner)
                 && query::canonical_type_key("Number")
                     .is_some_and(|k| query::return_type_key(inner).as_ref() == Some(&k));
-            if type_equals && inner_unbounded {
-                Some(inner)
-            } else if int_or_uint && inner_is_number {
+            if (type_equals && inner_unbounded) || (int_or_uint && inner_is_number) {
                 Some(inner)
             } else {
                 None

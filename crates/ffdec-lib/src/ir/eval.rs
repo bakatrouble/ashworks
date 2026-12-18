@@ -6,10 +6,8 @@
 //! (`CallAVM2Item.java:175-195,:64-150`), bitwise ops via
 //! `as i64` truncation, `Convert` String arm never null.
 //!
-//! `is_compile_time` is a distinct predicate from
-//! `eval_const().is_some()` (Call: name-gated bundled
-//! callees only; If-shaped nodes: condition only — here
-//! Member: simple base or empty array/object literal).
+//! `is_compile_time` is distinct from `eval_const().is_some()`
+//! (Call is name-gated; Member needs a simple/empty base).
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -70,6 +68,14 @@ pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     result
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "Java (long)/(int) cast semantics; eval match kept whole"
+)]
 fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     match &expr.kind {
         ExprKind::Lit(lit) => match lit {
@@ -82,10 +88,10 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             // Decimal128 payload is not carried in S1
             // (rendered text only): eval declines where
             // Java returns the Decimal object.
-            Lit::Decimal(_) | Lit::DecimalNaN => None,
+            // Decimal payloads are rendered-text only in
+            // S1; Nan/DNan have no getResult upstream.
+            Lit::Decimal(_) | Lit::DecimalNaN | Lit::NaN => None,
             Lit::Str(s) => Some(EcmaValue::Str(s.to_string())),
-            // NanAvm2Item/DNanAvm2Item have no getResult.
-            Lit::NaN => None,
             Lit::Float4(values) => Some(EcmaValue::Float4(
                 crate::flash::abc::types::float4::Float4 { values: *values },
             )),
@@ -113,10 +119,10 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
         } => {
             let object_result = base.as_ref().and_then(|b| eval_const(b, ctx));
             let ecma_type = ecma_type_of(object_result.as_ref());
-            if ecma_type != crate::flash::ecma::EcmaType::Object {
-                if let Some(name) = eval_name {
-                    return ecma_type.get_property(object_result.as_ref(), name);
-                }
+            if ecma_type != crate::flash::ecma::EcmaType::Object
+                && let Some(name) = eval_name
+            {
+                return ecma_type.get_property(object_result.as_ref(), name);
             }
             match base.as_ref().map(|b| &b.kind) {
                 Some(ExprKind::ArrayLit(values)) if values.is_empty() => Some(EcmaValue::Undefined),
@@ -267,11 +273,14 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
 
 #[allow(
     clippy::cast_precision_loss,
-    reason = "i64 shift results via Java (long) cast"
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
+    clippy::too_many_lines,
+    reason = "Java (long)/(int)/(uint) cast semantics ported verbatim (bitwise/shift ops)"
 )]
 fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
-    // And/Or/In/As/Is/InstanceOf/NullCoalesce have no
-    // getResult override upstream (trait default null).
+    // And/Or/In/As/Is/InstanceOf/NullCoalesce: no getResult upstream.
     match op {
         BinOp::And
         | BinOp::Or

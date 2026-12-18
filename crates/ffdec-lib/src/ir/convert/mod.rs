@@ -115,6 +115,7 @@ impl<'a> ConvertCtx<'a> {
 }
 
 /// Converts a top-level item list into a body.
+#[must_use]
 pub fn convert_body(
     items: &[Box<dyn GraphTargetItem>],
     ld: &LocalData,
@@ -127,6 +128,7 @@ pub fn convert_body(
 
 /// Converts with an explicit context (tests enable eval
 /// cross-checks).
+#[must_use]
 pub fn convert_body_ctx(
     ctx: &mut ConvertCtx<'_>,
     items: &[Box<dyn GraphTargetItem>],
@@ -197,11 +199,16 @@ pub fn convert_ty(item: &dyn GraphTargetItem) -> Option<TypeExpr> {
 }
 
 /// Converts an optional boxed type item.
-pub fn convert_ty_opt(item: Option<&Box<dyn GraphTargetItem>>) -> Option<TypeExpr> {
-    item.and_then(|boxed| convert_ty(boxed.as_ref()))
+#[must_use]
+pub fn convert_ty_opt(item: Option<&dyn GraphTargetItem>) -> Option<TypeExpr> {
+    item.and_then(convert_ty)
 }
 
 /// Records one old-vs-new eval cross-check.
+#[allow(
+    clippy::float_cmp,
+    reason = "NaN-aware Ecma equality (Java == semantics)"
+)]
 pub fn check_eval(
     ctx: &mut ConvertCtx<'_>,
     item: &dyn GraphTargetItem,

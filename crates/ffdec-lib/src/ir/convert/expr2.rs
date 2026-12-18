@@ -98,6 +98,11 @@ fn op_from_text(text: &str) -> Option<BinOp> {
 }
 
 /// Family dispatch: operations + temps.
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "converter dispatch chain"
+)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     binop!(ctx, item, any, AddAvm2Item, BinOp::Add, "AddAvm2Item");

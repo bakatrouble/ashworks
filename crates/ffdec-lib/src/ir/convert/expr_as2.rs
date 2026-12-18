@@ -6,6 +6,12 @@ use std::rc::Rc;
 
 use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
 use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
+use crate::flash::action::model::operations::{
+    AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
+    DivideActionItem, EqActionItem, GeActionItem, GtActionItem, InActionItem, InstanceOfActionItem,
+    LeActionItem, LtActionItem, ModuloActionItem, MultiplyActionItem, NeqActionItem, OrActionItem,
+    StrictEqActionItem, StrictNeqActionItem, StringAddActionItem, SubtractActionItem,
+};
 use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -45,17 +51,10 @@ macro_rules! binop_as2 {
 }
 
 /// Family dispatch: AS2 operations/variables.
+#[allow(clippy::too_many_lines, reason = "converter dispatch chain")]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     let line = item.get_line();
-    // AS2 binary operations (operations/mod.rs re-exports).
-    use crate::flash::action::model::operations::{
-        AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
-        DivideActionItem, EqActionItem, GeActionItem, GtActionItem, InActionItem,
-        InstanceOfActionItem, LeActionItem, LtActionItem, ModuloActionItem, MultiplyActionItem,
-        NeqActionItem, OrActionItem, StrictEqActionItem, StrictNeqActionItem, StringAddActionItem,
-        SubtractActionItem,
-    };
     binop_as2!(ctx, item, any, AddActionItem, BinOp::Add, "AddActionItem");
     binop_as2!(
         ctx,

@@ -57,19 +57,20 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
         off += 2;
         let code = header >> 6;
         let mut len = usize::from(header & 0x3f);
+        if len == 0x3f && off + 4 > body.len() {
+            break;
+        }
         if len == 0x3f {
-            if off + 4 > body.len() {
-                break;
-            }
             len = u32::from_le_bytes([body[off], body[off + 1], body[off + 2], body[off + 3]])
                 as usize;
             off += 4;
         }
-        if code == 82 && len > 5 {
-            if let Some(end) = body[off + 4..off + len].iter().position(|b| *b == 0) {
-                let abc_start = off + 4 + end + 1;
-                blocks.push(body[abc_start..off + len].to_vec());
-            }
+        if code == 82
+            && len > 5
+            && let Some(end) = body[off + 4..off + len].iter().position(|b| *b == 0)
+        {
+            let abc_start = off + 4 + end + 1;
+            blocks.push(body[abc_start..off + len].to_vec());
         }
         off += len;
         if code == 0 {
@@ -91,6 +92,12 @@ fn normalize(text: &str) -> String {
 /// SDT dual-render + eval cross-check (thresholds below
 /// are tightened as families land; see FLEX-275 report).
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    clippy::cast_precision_loss,
+    reason = "SDT dual-render harness kept whole (single probe loop over all bodies)"
+)]
 fn ir_dual_render_sdt_bodies() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()

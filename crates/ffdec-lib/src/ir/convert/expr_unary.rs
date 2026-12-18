@@ -73,7 +73,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Unary {
                     op: UnOp::PreInc,
                     operand,
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 item.get_line(),
             ),
@@ -89,7 +89,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Unary {
                     op: UnOp::PreDec,
                     operand,
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 item.get_line(),
             ),

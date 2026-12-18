@@ -21,7 +21,6 @@ use super::print_expr_ops::{
     print_object, print_set_value, print_temp, print_ternar, print_unary,
 };
 
-use super::query;
 use super::shape::{self, Prec, WrapSide};
 use super::{ExprKind, ExprRef, Lit};
 
@@ -125,6 +124,11 @@ fn print_comma_items(ctx: &PrintCtx, writer: &mut GraphTextWriter, expr: &ExprRe
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "single printer match over ExprKind"
+)]
 fn print_expr_inner(ctx: &PrintCtx, writer: &mut GraphTextWriter, expr: &ExprRef) {
     match &expr.kind {
         ExprKind::Lit(lit) => print_lit(writer, lit),
@@ -137,17 +141,14 @@ fn print_expr_inner(ctx: &PrintCtx, writer: &mut GraphTextWriter, expr: &ExprRef
             }
             writer.append(&ctx.reg_name(*reg));
         }
-        ExprKind::This { display, .. } => {
+        ExprKind::This { display, .. }
+        | ExprKind::GetLex { display, .. }
+        | ExprKind::Slot { display, .. }
+        | ExprKind::FunctionRef { display } => {
             writer.append(display);
         }
         ExprKind::Global => {
             writer.append("global");
-        }
-        ExprKind::GetLex { display, .. } => {
-            writer.append(display);
-        }
-        ExprKind::Slot { display, .. } => {
-            writer.append(display);
         }
         ExprKind::Member {
             base,
@@ -216,7 +217,7 @@ fn print_expr_inner(ctx: &PrintCtx, writer: &mut GraphTextWriter, expr: &ExprRef
             }
         }
         ExprKind::Conditional { cond, then_, else_ } => {
-            print_ternar(ctx, writer, cond, then_, else_)
+            print_ternar(ctx, writer, cond, then_, else_);
         }
         ExprKind::Comma(_) => print_comma_items(ctx, writer, expr, true),
         ExprKind::Coerce {
@@ -251,9 +252,6 @@ fn print_expr_inner(ctx: &PrintCtx, writer: &mut GraphTextWriter, expr: &ExprRef
             writer.append("]");
         }
         ExprKind::ObjectLit(pairs) => print_object(ctx, writer, pairs),
-        ExprKind::FunctionRef { display } => {
-            writer.append(display);
-        }
         ExprKind::Temp {
             index,
             value,

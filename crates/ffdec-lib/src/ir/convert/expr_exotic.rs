@@ -5,13 +5,20 @@
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
+use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
 use crate::flash::abc::avm2::model::filtered_check_avm2_item::FilteredCheckAvm2Item;
 use crate::flash::abc::avm2::model::get_descendants_avm2_item::GetDescendantsAvm2Item;
 use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
+use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
 use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
 use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
 use crate::flash::abc::avm2::model::operations::delete_property_avm2_item::DeletePropertyAvm2Item;
+use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::type_item::TypeItem;
+use crate::ir::expr::ObjectPair;
 
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr};
@@ -23,17 +30,17 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 fn next_expr(
     ctx: &mut ConvertCtx<'_>,
     value: bool,
-    index: &Box<dyn GraphTargetItem>,
-    obj: &Box<dyn GraphTargetItem>,
-    local_reg: &Option<Box<dyn GraphTargetItem>>,
+    index: &dyn GraphTargetItem,
+    obj: &dyn GraphTargetItem,
+    local_reg: Option<&dyn GraphTargetItem>,
     line: i32,
 ) -> ExprRef {
     Expr::at(
         ExprKind::Next {
             value,
-            index: convert_expr(ctx, index.as_ref()),
-            obj: convert_expr(ctx, obj.as_ref()),
-            local_reg: local_reg.as_ref().map(|l| convert_expr(ctx, l.as_ref())),
+            index: convert_expr(ctx, index),
+            obj: convert_expr(ctx, obj),
+            local_reg: local_reg.map(|l| convert_expr(ctx, l)),
         },
         line,
     )
@@ -91,13 +98,27 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<NextNameAvm2Item>() {
         return Some((
             "NextNameAvm2Item",
-            next_expr(ctx, false, &v.index, &v.obj, &v.local_reg, line),
+            next_expr(
+                ctx,
+                false,
+                v.index.as_ref(),
+                v.obj.as_ref(),
+                v.local_reg.as_deref(),
+                line,
+            ),
         ));
     }
     if let Some(v) = any.downcast_ref::<NextValueAvm2Item>() {
         return Some((
             "NextValueAvm2Item",
-            next_expr(ctx, true, &v.index, &v.obj, &v.local_reg, line),
+            next_expr(
+                ctx,
+                true,
+                v.index.as_ref(),
+                v.obj.as_ref(),
+                v.local_reg.as_deref(),
+                line,
+            ),
         ));
     }
     if let Some(v) = any.downcast_ref::<HasNextAvm2Item>() {
@@ -116,4 +137,36 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     None
+}
+
+pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> ObjectPair {
+    let not_coerced = pair.name.get_not_coerced();
+    let any = not_coerced.as_any();
+    let name_paren = any.downcast_ref::<StringAvm2Item>().is_none()
+        && any.downcast_ref::<IntegerValueAvm2Item>().is_none()
+        && any.downcast_ref::<DoubleValueAvm2Item>().is_none();
+    let unwrapped = pair
+        .name
+        .as_any()
+        .downcast_ref::<ConvertAvm2Item>()
+        .filter(|convert| {
+            convert
+                .type_item
+                .as_any()
+                .downcast_ref::<TypeItem>()
+                .is_some_and(|t| t.type_eq(&TypeItem::string()))
+        })
+        .and_then(|convert| convert.get_value());
+    let name = match unwrapped {
+        Some(inner) => convert_expr(ctx, inner),
+        None => convert_expr(ctx, pair.name.as_ref()),
+    };
+    let value = pair
+        .get_value()
+        .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+    ObjectPair {
+        name,
+        name_paren,
+        value,
+    }
 }

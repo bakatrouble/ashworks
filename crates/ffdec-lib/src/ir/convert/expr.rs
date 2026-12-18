@@ -44,6 +44,10 @@ pub(super) fn lit(kind: ExprKind, item: &dyn GraphTargetItem) -> ExprRef {
 }
 
 /// Family dispatch: literals/locals/member/call/super.
+#[allow(
+    clippy::too_many_lines,
+    reason = "converter dispatch chain (one arm per Java item family)"
+)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<IntegerValueAvm2Item>() {
@@ -148,7 +152,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Local {
                     reg: v.reg_index,
                     computed,
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 item,
             ),
@@ -185,8 +189,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::GetLex {
                     display: Rc::from(display.as_str()),
                     raw: Rc::from(v.get_raw_property_name().as_str()),
-                    ty: convert_ty_opt(v.type_item.as_ref()),
-                    call_type: convert_ty_opt(v.call_type.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
+                    call_type: convert_ty_opt(v.call_type.as_deref()),
                 },
                 item,
             ),
@@ -202,7 +206,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Slot {
                     display: Rc::from(display.as_str()),
                     scope: Some(scope),
-                    ty: convert_ty_opt(v.slot_type.as_ref()),
+                    ty: convert_ty_opt(v.slot_type.as_deref()),
                 },
                 item,
             ),
@@ -215,8 +219,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             v.object.as_ref(),
             v.property_name.as_ref(),
             v.null_condition,
-            v.type_item.as_ref(),
-            v.call_type.as_ref(),
+            v.type_item.as_deref(),
+            v.call_type.as_deref(),
         );
         return Some(("GetPropertyAvm2Item", converted));
     }

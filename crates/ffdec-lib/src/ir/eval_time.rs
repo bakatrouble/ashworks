@@ -25,7 +25,6 @@ pub fn is_compile_time(expr: &Expr) -> bool {
             | Lit::Decimal(_)
             | Lit::Float4(_),
         ) => true,
-        ExprKind::Global => false,
         ExprKind::Local { computed, .. } => computed
             .as_ref()
             .is_some_and(|c| matches!(c.kind, ExprKind::Lit(Lit::Undefined))),

@@ -11,6 +11,12 @@ use super::{Expr, ExprKind, ExprRef};
 
 /// Immediate child expressions in print order.
 #[must_use]
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    clippy::match_same_arms,
+    reason = "exhaustive child table (symmetric optional-child arms)"
+)]
 pub fn children(expr: &Expr) -> Vec<ExprRef> {
     let mut out: Vec<ExprRef> = Vec::new();
     let mut push = |slot: &ExprRef| out.push(slot.clone());
@@ -21,6 +27,8 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
         | ExprKind::Opaque { .. }
         | ExprKind::Empty
         | ExprKind::Swap
+        | ExprKind::This { .. }
+        | ExprKind::GetLex { .. }
         | ExprKind::FunctionRef { .. } => {}
         ExprKind::Paren(inner) => push(inner),
         ExprKind::Pop(resolved) => {
@@ -34,7 +42,6 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
                 push(c);
             }
         }
-        ExprKind::This { .. } | ExprKind::GetLex { .. } => {}
         ExprKind::Slot { scope, .. } => {
             if let Some(s) = scope {
                 push(s);
@@ -49,14 +56,14 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
             push(base);
             push(index);
         }
-        ExprKind::Call { callee, args } | ExprKind::New { callee, args } => {
+        ExprKind::Call { callee, args }
+        | ExprKind::New { callee, args }
+        | ExprKind::CallMethod {
+            receiver: callee,
+            args,
+            ..
+        } => {
             push(callee);
-            for arg in args {
-                push(arg);
-            }
-        }
-        ExprKind::CallMethod { receiver, args, .. } => {
-            push(receiver);
             for arg in args {
                 push(arg);
             }

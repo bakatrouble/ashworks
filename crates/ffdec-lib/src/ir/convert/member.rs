@@ -15,7 +15,7 @@ use crate::ir::expr::{ExprKind, TypeExpr};
 use crate::ir::{Expr, ExprRef};
 
 /// Unwraps duplicate wrappers through the base value slot.
-pub(super) fn unwrap_dup_ref<'a>(mut item: &'a dyn GraphTargetItem) -> &'a dyn GraphTargetItem {
+pub(super) fn unwrap_dup_ref(mut item: &dyn GraphTargetItem) -> &dyn GraphTargetItem {
     while let Some(value) = item.base().value.as_deref() {
         // Only duplicate-family wrappers chain this way in
         // practice; base-value unwrapping matches
@@ -58,14 +58,15 @@ fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
 }
 
 /// Converts `object.property` access (GetProperty shape).
+#[allow(clippy::too_many_lines, reason = "formatProperty algorithm kept whole")]
 pub(super) fn convert_member_like(
     ctx: &mut ConvertCtx<'_>,
     whole: &dyn GraphTargetItem,
     object: &dyn GraphTargetItem,
     property: &dyn GraphTargetItem,
     null_cond: bool,
-    type_item: Option<&Box<dyn GraphTargetItem>>,
-    call_type: Option<&Box<dyn GraphTargetItem>>,
+    type_item: Option<&dyn GraphTargetItem>,
+    call_type: Option<&dyn GraphTargetItem>,
 ) -> ExprRef {
     if base_is_empty_chain(object) {
         let display = {

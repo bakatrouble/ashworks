@@ -12,20 +12,22 @@ use super::{Expr, ExprKind, Lit};
 /// Rendered return-type name; `None` = unbounded (Java
 /// `TypeItem.UNBOUNDED` prints as no name).
 #[must_use]
+#[allow(clippy::too_many_lines, reason = "return-type table kept whole")]
 pub fn return_type_name(expr: &Expr) -> Option<String> {
     match &expr.kind {
-        ExprKind::Lit(lit) => Some(match lit {
-            Lit::Null => "null",
-            Lit::Undefined => "undefined",
-            Lit::Bool(_) => "Boolean",
-            Lit::Int(..) => "int",
-            Lit::Number(_) | Lit::NaN => "Number",
-            Lit::Float(_) => "float",
-            Lit::Decimal(_) | Lit::DecimalNaN => "decimal",
-            Lit::Str(_) => "String",
-            Lit::Float4(_) => "Number",
-        })
-        .map(str::to_string),
+        ExprKind::Lit(lit) => Some(
+            match lit {
+                Lit::Null => "null",
+                Lit::Undefined => "undefined",
+                Lit::Bool(_) => "Boolean",
+                Lit::Int(..) => "int",
+                Lit::Number(_) | Lit::NaN | Lit::Float4(_) => "Number",
+                Lit::Float(_) => "float",
+                Lit::Decimal(_) | Lit::DecimalNaN => "decimal",
+                Lit::Str(_) => "String",
+            }
+            .to_string(),
+        ),
         ExprKind::Local { ty, .. }
         | ExprKind::This { ty, .. }
         | ExprKind::GetLex { ty, .. }
@@ -194,16 +196,17 @@ pub fn return_type_is_type_item(expr: &Expr) -> bool {
             }
         },
         ExprKind::AssignLocal { ty, .. } => ty.as_ref().is_some_and(|t| t.is_type_item),
-        ExprKind::Conditional { .. } => true,
         ExprKind::Comma(items) => items.last().is_some_and(|e| return_type_is_type_item(e)),
         ExprKind::Coerce { ty, .. } | ExprKind::Convert { ty, .. } => ty.is_type_item,
-        ExprKind::Delete { .. } | ExprKind::HasNext { .. } => true,
+        ExprKind::Conditional { .. }
+        | ExprKind::Delete { .. }
+        | ExprKind::HasNext { .. }
+        | ExprKind::IncAmt { .. } => true,
         ExprKind::Temp { value, .. } => value.as_ref().is_some_and(|v| return_type_is_type_item(v)),
         ExprKind::Pop(resolved) => resolved
             .as_ref()
             .is_some_and(|v| return_type_is_type_item(v)),
         ExprKind::Paren(inner) => return_type_is_type_item(inner),
-        ExprKind::IncAmt { .. } => true,
         _ => false,
     }
 }

@@ -9,6 +9,11 @@ use super::shape::{self, Prec, WrapSide};
 use super::{ExprKind, ExprRef};
 
 /// Prints call/construct/super/member-name families.
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "call-family printer kept whole"
+)]
 pub fn print_call_family(ctx: &PrintCtx, writer: &mut GraphTextWriter, expr: &ExprRef) {
     match &expr.kind {
         ExprKind::Call { callee, args } => {

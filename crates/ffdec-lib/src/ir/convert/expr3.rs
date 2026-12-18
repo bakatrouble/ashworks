@@ -7,12 +7,9 @@ use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
-use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
 use crate::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
 use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
 use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
@@ -20,7 +17,6 @@ use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2I
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::default_item::DefaultItem;
 use crate::graph::model::empty_command::EmptyCommand;
@@ -32,12 +28,17 @@ use crate::graph::type_item::TypeItem;
 
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr, convert_ty, convert_ty_opt};
-use crate::ir::expr::{ExprKind, ObjectPair};
+use crate::ir::expr::ExprKind;
 use crate::ir::ops::UnOp;
 use crate::ir::{Expr, ExprRef};
 
 type ConvResult = Option<(&'static str, ExprRef)>;
 
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "converter dispatch chain"
+)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     let line = item.get_line();
@@ -58,7 +59,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     value,
                     compound_op: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
                     compound_value,
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                     hide_value: v.hide_value,
                 },
                 line,
@@ -72,8 +73,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             v.object.as_ref(),
             v.property_name.as_ref(),
             false,
-            v.type_item.as_ref(),
-            v.call_type.as_ref(),
+            v.type_item.as_deref(),
+            v.call_type.as_deref(),
         );
         let value = if v.compound_operator.is_some() {
             v.compound_value
@@ -89,7 +90,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value,
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 line,
             ),
@@ -102,7 +103,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             v.object.as_ref(),
             v.property_name.as_ref(),
             false,
-            v.type_item.as_ref(),
+            v.type_item.as_deref(),
             None,
         );
         let value = if v.compound_operator.is_some() {
@@ -119,7 +120,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value,
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 line,
             ),
@@ -147,24 +148,22 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value,
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 line,
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<CallPropertyAvm2Item>() {
-        // CallPropertyAvm2Item.returnType is its type_item
-        // (call_property_avm2_item.rs), which Call return
-        // queries read as the callee's call_type.
+        // CallProperty returnType is its type_item.
         let callee = convert_member_like(
             ctx,
             item,
             v.receiver.as_ref(),
             v.property_name.as_ref(),
             false,
-            v.type_item.as_ref(),
-            v.type_item.as_ref(),
+            v.type_item.as_deref(),
+            v.type_item.as_deref(),
         );
         let args = v
             .arguments
@@ -185,7 +184,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     operand: Expr::new(ExprKind::Local {
                         reg: v.reg_index,
                         computed: None,
-                        ty: convert_ty_opt(v.type_item.as_ref()),
+                        ty: convert_ty_opt(v.type_item.as_deref()),
                     }),
                     ty: None,
                 },
@@ -202,7 +201,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     operand: Expr::new(ExprKind::Local {
                         reg: v.reg_index,
                         computed: None,
-                        ty: convert_ty_opt(v.type_item.as_ref()),
+                        ty: convert_ty_opt(v.type_item.as_deref()),
                     }),
                     ty: None,
                 },
@@ -217,7 +216,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Unary {
                     op: UnOp::PostInc,
                     operand: convert_expr(ctx, v.object.as_ref()),
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 line,
             ),
@@ -230,7 +229,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Unary {
                     op: UnOp::PostDec,
                     operand: convert_expr(ctx, v.object.as_ref()),
-                    ty: convert_ty_opt(v.type_item.as_ref()),
+                    ty: convert_ty_opt(v.type_item.as_deref()),
                 },
                 line,
             ),
@@ -284,7 +283,11 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<NewObjectAvm2Item>() {
-        let pairs = v.pairs.iter().map(|pair| object_pair(ctx, pair)).collect();
+        let pairs = v
+            .pairs
+            .iter()
+            .map(|pair| super::expr_exotic::object_pair(ctx, pair))
+            .collect();
         return Some((
             "NewObjectAvm2Item",
             Expr::at(ExprKind::ObjectLit(pairs), line),
@@ -365,36 +368,4 @@ fn inc_amt(
         },
         line,
     )
-}
-
-fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> ObjectPair {
-    let not_coerced = pair.name.get_not_coerced();
-    let any = not_coerced.as_any();
-    let name_paren = any.downcast_ref::<StringAvm2Item>().is_none()
-        && any.downcast_ref::<IntegerValueAvm2Item>().is_none()
-        && any.downcast_ref::<DoubleValueAvm2Item>().is_none();
-    let unwrapped = pair
-        .name
-        .as_any()
-        .downcast_ref::<ConvertAvm2Item>()
-        .filter(|convert| {
-            convert
-                .type_item
-                .as_any()
-                .downcast_ref::<TypeItem>()
-                .is_some_and(|t| t.type_eq(&TypeItem::string()))
-        })
-        .and_then(|convert| convert.get_value());
-    let name = match unwrapped {
-        Some(inner) => convert_expr(ctx, inner),
-        None => convert_expr(ctx, pair.name.as_ref()),
-    };
-    let value = pair
-        .get_value()
-        .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
-    ObjectPair {
-        name,
-        name_paren,
-        value,
-    }
 }

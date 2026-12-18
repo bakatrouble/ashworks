@@ -13,6 +13,10 @@ use crate::ir::Stmt;
 /// Java `IfItem.appendTo` branch selection applied once
 /// at conversion (if_item.rs): empty-then swaps and
 /// inverts the condition; empty-both unwraps `NotItem`.
+#[allow(
+    clippy::type_complexity,
+    reason = "branch-selection tuple mirrors Java expr/ifBranch/elseBranch locals"
+)]
 pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     // Java IfItem.appendTo branch selection (if_item.rs):
     // empty-then swaps + inverts; empty-both unwraps Not.

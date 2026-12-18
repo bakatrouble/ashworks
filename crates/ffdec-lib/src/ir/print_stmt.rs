@@ -84,7 +84,9 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::Break { .. }
         | Stmt::Continue { .. }
         | Stmt::Push { .. }
-        | Stmt::Pop(_) => true,
+        | Stmt::Pop(_)
+        | Stmt::DoWhile { .. }
+        | Stmt::Block(_) => true,
         // Old overrides returning false: If/While/For/Switch/
         // Try/With/Label/CommentItem.
         Stmt::If { .. }
@@ -97,15 +99,17 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::Label(_)
         | Stmt::Comment(_)
         | Stmt::Empty => false,
-        // DoWhile/Block have no override in the port
-        // (trait default true).
-        Stmt::DoWhile { .. } | Stmt::Block(_) => true,
         Stmt::Text(_, semi) => *semi,
         Stmt::Goto { body, .. } => body.is_none(),
     }
 }
 
 /// Prints one statement without a trailing semicolon.
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "single printer match over Stmt"
+)]
 pub fn print_stmt(ctx: &PrintCtx, writer: &mut GraphTextWriter, stmt: &Stmt) {
     match stmt {
         Stmt::Expr(expr) => print_expr(ctx, writer, expr),

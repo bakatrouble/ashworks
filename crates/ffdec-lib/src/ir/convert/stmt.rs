@@ -50,17 +50,12 @@ fn exprs(ctx: &mut ConvertCtx<'_>, items: &[Box<dyn GraphTargetItem>]) -> Vec<Ex
         .collect()
 }
 
-fn opt_exprs(
-    ctx: &mut ConvertCtx<'_>,
-    items: &Option<Vec<Box<dyn GraphTargetItem>>>,
-) -> Vec<ExprRef> {
-    items.as_ref().map_or_else(Vec::new, |v| exprs(ctx, v))
+fn opt_exprs(ctx: &mut ConvertCtx<'_>, items: Option<&[Box<dyn GraphTargetItem>]>) -> Vec<ExprRef> {
+    items.map_or_else(Vec::new, |v| exprs(ctx, v))
 }
 
-fn list(ctx: &mut ConvertCtx<'_>, items: &Option<Vec<Box<dyn GraphTargetItem>>>) -> Vec<Stmt> {
-    items
-        .as_ref()
-        .map_or_else(Vec::new, |v| convert_list(ctx, v))
+fn list(ctx: &mut ConvertCtx<'_>, items: Option<&[Box<dyn GraphTargetItem>]>) -> Vec<Stmt> {
+    items.map_or_else(Vec::new, |v| convert_list(ctx, v))
 }
 
 /// Counted captured-text statement fallback.
@@ -140,12 +135,17 @@ fn push_comment(ctx: &mut ConvertCtx<'_>, out: &mut Vec<Stmt>, item: &dyn GraphT
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "statement dispatch chain"
+)]
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stmt> {
     let any = item.as_any();
     if let Some(while_item) = any.downcast_ref::<WhileItem>() {
         return vec![Stmt::While {
-            cond: opt_exprs(ctx, &while_item.expression),
-            body: list(ctx, &while_item.commands),
+            cond: opt_exprs(ctx, while_item.expression.as_deref()),
+            body: list(ctx, while_item.commands.as_deref()),
             label: while_item
                 .label_used()
                 .then_some(while_item.loop_base().loop_id()),
@@ -165,17 +165,17 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     }
     if let Some(v) = any.downcast_ref::<DoWhileItem>() {
         return vec![Stmt::DoWhile {
-            body: list(ctx, &v.commands),
-            cond: opt_exprs(ctx, &v.expression),
+            body: list(ctx, v.commands.as_deref()),
+            cond: opt_exprs(ctx, v.expression.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
         }];
     }
     if let Some(v) = any.downcast_ref::<ForItem>() {
         return vec![Stmt::For {
-            init: opt_exprs(ctx, &v.first_commands),
+            init: opt_exprs(ctx, v.first_commands.as_deref()),
             cond: convert_expr(ctx, v.expression.as_ref()),
-            step: opt_exprs(ctx, &v.final_commands),
-            body: list(ctx, &v.commands),
+            step: opt_exprs(ctx, v.final_commands.as_deref()),
+            body: list(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
         }];
     }
@@ -183,7 +183,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         return vec![Stmt::ForIn {
             each: false,
             expr: convert_expr(ctx, v.expression.as_ref()),
-            body: list(ctx, &v.commands),
+            body: list(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
         }];
     }
@@ -191,7 +191,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         return vec![Stmt::ForIn {
             each: true,
             expr: convert_expr(ctx, v.expression.as_ref()),
-            body: list(ctx, &v.commands),
+            body: list(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
         }];
     }
@@ -237,7 +237,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             })
             .collect();
         return vec![Stmt::Try {
-            body: list(ctx, &v.try_commands),
+            body: list(ctx, v.try_commands.as_deref()),
             catches,
             finally: v.finally_commands.as_ref().map(|f| convert_list(ctx, f)),
         }];
