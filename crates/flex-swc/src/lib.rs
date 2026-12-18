@@ -95,10 +95,6 @@ pub use write::{
 /// default; pool-build failure panics immediately — no
 /// retry, no inline fallback, FLEX-253).
 /// (`cache` module's read seam; lives here for the layout cap.)
-#[allow(
-    clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
-)]
 pub(crate) fn read_misses(
     paths: &[std::path::PathBuf],
     miss: &[usize],
@@ -110,13 +106,40 @@ pub(crate) fn read_misses(
     } else {
         jobs.min(miss.len().max(1))
     };
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .build()
-        .expect("FLEX-253: thread pool build failed; refusing inline fallback");
-    pool.install(|| {
+    cached_pool(threads).install(|| {
         miss.par_iter()
             .map(|&i| cache::read_catalog_at(&paths[i]))
             .collect()
     })
+}
+
+/// Process-wide rayon pool cache (mirrors the compiler-core
+/// slice-13 cache): one pool per thread count, reused across
+/// cache loads instead of a fresh build per `load_recursive`
+/// call (FLEX-266). Build failure panics immediately — no
+/// retry, no fallback, no inline (FLEX-253).
+#[allow(
+    clippy::expect_used,
+    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+)]
+fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
+    use std::collections::HashMap;
+    use std::sync::{Arc, LazyLock, Mutex};
+    static POOLS: LazyLock<Mutex<HashMap<usize, Arc<rayon::ThreadPool>>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+    if let Ok(map) = POOLS.lock()
+        && let Some(pool) = map.get(&threads)
+    {
+        return Arc::clone(pool);
+    }
+    let pool = Arc::new(
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .expect("FLEX-253: thread pool build failed; refusing inline fallback"),
+    );
+    if let Ok(mut map) = POOLS.lock() {
+        map.insert(threads, Arc::clone(&pool));
+    }
+    pool
 }
