@@ -208,8 +208,10 @@ pub(crate) fn build_frames<'a>(
     } = assets;
     let has_loader = bootstrap.loader_class.is_some();
     let app_slot = usize::from(has_loader);
-    // XFL `defs()` tags join the app frame before its ABCs (Java
-    // `MovieEncoder` references phase). Non-XFL paths pass an empty
+    // XFL `defs()` tags join the app frame (Java `MovieEncoder`
+    // references phase for character definitions; the linker
+    // emit defers any control tags staged here to the control
+    // position after SymbolClass). Non-XFL paths pass an empty
     // vector, so frame bytes are unchanged.
     while blocks.len() <= app_slot + extra_frames.len() {
         blocks.push(FrameAssetBlock::default());

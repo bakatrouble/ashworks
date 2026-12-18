@@ -94,8 +94,24 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
             is_anchor: frame.label_is_anchor,
         }));
     }
+    // Character definitions emit in the references phase
+    // (before ABCs, `MovieEncoder.java:132-140`); control
+    // tags staged in defines (XFL document timelines place
+    // objects and advance frames from the same vec) defer to
+    // the control position after SymbolClass, as Java emits
+    // `frame.controlTags` there (`MovieEncoder.java:204-208`)
+    // — otherwise the timeline's first ShowFrame would end
+    // frame 1 before its ABC/SymbolClass execute.
+    let mut deferred_control: Vec<swf::Tag<'_>> = Vec::new();
     for tag in frame.defines {
-        tags.push(tag);
+        if matches!(
+            tag,
+            swf::Tag::PlaceObject(_) | swf::Tag::RemoveObject(_) | swf::Tag::ShowFrame
+        ) {
+            deferred_control.push(tag);
+        } else {
+            tags.push(tag);
+        }
     }
     for tag in frame.fonts {
         tags.push(tag);
@@ -156,6 +172,7 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
         }
         tags.push(swf::Tag::SymbolClass(links));
     }
+    tags.extend(deferred_control);
     for tag in frame.control_tags {
         tags.push(tag);
     }

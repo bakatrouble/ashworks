@@ -205,9 +205,9 @@ pub(crate) fn compile_xfl_target(
     };
     // OmitTraceActions from the publish profile: authored
     // true enables the proven-global trace strip in timeline
-    // generation (malformed authored text gates loudly here
-    // as in tag lowering); absent/false leave today's
-    // emission untouched.
+    // generation, authored false keeps trace calls (below);
+    // malformed authored text gates loudly here as in tag
+    // lowering. Absent leaves today's emission untouched.
     let Some(omit_trace_override) = publish_omit_trace_override(&package, target, stderr) else {
         return ExitCode::from(1);
     };
@@ -227,9 +227,20 @@ pub(crate) fn compile_xfl_target(
     if let Some(strict) = strict_override {
         opts.strict = strict;
     }
-    if omit_trace_override == Some(true) {
-        opts.omit_trace_statements = true;
-        opts.omit_trace_authored = true;
+    // Authored OmitTraceActions wins both ways (Animate
+    // strips trace only when set): true takes the proven-
+    // global authored strip, false keeps trace calls the
+    // Flex emitter default would drop by name. Absent keeps
+    // today's emitter default.
+    match omit_trace_override {
+        Some(true) => {
+            opts.omit_trace_statements = true;
+            opts.omit_trace_authored = true;
+        }
+        Some(false) => {
+            opts.omit_trace_statements = false;
+        }
+        None => {}
     }
     let Some((mut tags, classes)) = xfl::lower_document(&document, &symbols, &package, &opts, None)
     else {

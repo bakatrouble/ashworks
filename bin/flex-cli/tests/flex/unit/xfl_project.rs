@@ -43,6 +43,11 @@ fn tiny_package(dir: &Path) -> PathBuf {
 </DOMDocument>"##;
     std::fs::write(package.join("DOMDocument.xml"), doc).expect("DOMDocument.xml");
     std::fs::write(package.join("LIBRARY/Widget.xml"), WIDGET).expect("Widget.xml");
+    // Publish profile as Animate/FFDec write it: trace kept
+    // (OmitTraceActions 0), strict checked (AS3Strict 2).
+    let publish = r#"<?xml version="1.0" encoding="UTF-8"?>
+<flash_profiles><flash_profile name="Default" current="true"><PublishFlashProperties><OmitTraceActions>0</OmitTraceActions><Version>11</Version><CompressMovie>1</CompressMovie><CompressionType>0</CompressionType><AS3Strict>2</AS3Strict></PublishFlashProperties></flash_profile></flash_profiles>"#;
+    std::fs::write(package.join("PublishSettings.xml"), publish).expect("PublishSettings.xml");
     package
 }
 
@@ -81,6 +86,18 @@ fn xfl_positional_build_and_check() {
     assert!(
         movie.tags.iter().any(|t| matches!(t, swf::Tag::ShowFrame)),
         "frame emitted"
+    );
+    // OmitTraceActions=0 keeps authored trace calls in the
+    // timeline ABCs (constant-pool strings survive).
+    let bytes = std::fs::read(&output).expect("output SWF");
+    let buf = swf::decompress_swf(&bytes[..]).expect("decompress");
+    assert!(
+        buf.data.windows(2).any(|w| w == b"hi"),
+        "document frame trace kept"
+    );
+    assert!(
+        buf.data.windows(6).any(|w| w == b"widget"),
+        "symbol frame trace kept"
     );
 
     let mut args = flex_base(&dir, "check");
