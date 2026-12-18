@@ -821,15 +821,20 @@ dependencies = [
  "flex-compiler-core",
  "flex-media",
  "flex-xfl",
+ "font-types",
  "image",
  "indexmap",
  "lzma-rust2",
  "num-bigint",
  "rayon",
+ "read-fonts",
  "roxmltree",
  "sha2",
+ "skrifa",
  "swf",
  "thiserror",
+ "ttf-parser",
+ "write-fonts",
 ]
 
 [[package]]
@@ -2933,6 +2938,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "write-fonts"
+version = "0.56.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "944049531d52f9002812ea9de23ec8aa4e9577a7bee6869a1d0f297c679817ea"
+dependencies = [
+ "font-types",
+ "indexmap",
+ "kurbo",
+ "log",
+ "read-fonts",
 ]
 
 [[package]]

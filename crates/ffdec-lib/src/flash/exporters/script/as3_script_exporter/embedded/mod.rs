@@ -11,11 +11,11 @@
 //! The port delegates binary data, images and
 //! sounds to the landed exporters and returns
 //! their files under the assets directory prefix
-//! (caller owns IO). Documented deferrals:
-//! - Font/Font4 exporters are gated upstream of
-//!   this port (sfntly/fontastic writers; census
-//!   `flash/exporters/{FontExporter,Font4Exporter}`),
-//!   so font tags collected here produce no files.
+//! (caller owns IO). Documented substitutions:
+//! - Font/Font4 exporters use the landed
+//!   `font_exporter`/`font4_exporter` ports
+//!   (write-fonts writer substituted for
+//!   sfntly/fontastic, FLEX-260 decision).
 //! - Sprite/non-MP3 sound tags ride in the
 //!   synthesized `assets.swf` (:682-761, see
 //!   `assets_swf` submodule).
@@ -37,6 +37,8 @@ use crate::flash::exporters::binary_data_exporter::export_binary_data;
 use crate::flash::exporters::exported_file::{
     ExportedFile, character_export_file_name, make_file_name,
 };
+use crate::flash::exporters::font_exporter::{FontTagRef, export_font_ttf, font_export_file_name};
+use crate::flash::exporters::font4_exporter::{export_font4_cff, font4_export_file_name};
 use crate::flash::exporters::image_exporter::{ImageTagRef, export_image};
 use crate::flash::exporters::modes::image_export_mode::ImageExportMode;
 use crate::flash::exporters::modes::sound_export_mode::SoundExportMode;
@@ -105,8 +107,7 @@ fn is_bitmap_data_subclass(indexing: &AbcIndexing, pack: &ScriptPack, class_inde
 /// Export embedded assets (Java
 /// `exportEmbeddedAssets`, AS3ScriptExporter.java:608-681
 /// collection + exporter delegation, :682-761
-/// assets.swf synthesis; see module doc for the
-/// deferred font tail).
+/// assets.swf synthesis).
 #[must_use]
 pub fn export_embedded_assets(
     swf: &Swf,
@@ -121,6 +122,8 @@ pub fn export_embedded_assets(
     let mut image_tags: Vec<ImageTagRef<'_>> = Vec::new();
     let mut sound_tags = Vec::new();
     let mut asset_tags: Vec<&ResolvedTag> = Vec::new();
+    let mut ttf_fonts: Vec<FontTagRef<'_>> = Vec::new();
+    let mut cff_fonts = Vec::new();
 
     for item in packs {
         if !item.is_simple && IGNORE_CLIKE_PACKAGES {
@@ -155,9 +158,17 @@ pub fn export_embedded_assets(
             {
                 sound_tags.push(tag);
             }
+            // Java :650-652: classic fonts export
+            // as TTF files (non-FLA mode only).
+            if let Some(font) = font_tag_ref(character) {
+                ttf_fonts.push(font);
+            }
         }
-        // DefineFont/DefineFont4 tags: font
-        // exporters gated (module doc).
+        // Java :654-656: Font4 collects in all
+        // modes.
+        if let ResolvedTag::DefineFont4(tag) = character {
+            cff_fonts.push(tag);
+        }
     }
 
     for file in export_binary_data(&binary_tags, false) {
@@ -176,13 +187,20 @@ pub fn export_embedded_assets(
                 tag.export_name.as_deref(),
                 &tag.class_names,
             );
+            // Java SoundExporter.java:121: the
+            // dot is added at the call site
+            // (`"." + getExportExtension(...)`).
             let ext = export_extension(tag.sound_format, SoundExportMode::Mp3Wav);
             ret.push(ExportedFile {
-                file_name: format!("{prefix}{}", make_file_name(&format!("{stem}{ext}"))),
+                file_name: format!("{prefix}{}", make_file_name(&format!("{stem}.{ext}"))),
                 data,
             });
         }
     }
+
+    // Java :668-675: FontExporter (TTF) then
+    // Font4Exporter (CFF) delegation.
+    ret.extend(export_font_files(swf, &prefix, &ttf_fonts, &cff_fonts));
 
     if !asset_tags.is_empty()
         && let Some(bytes) = assets_swf::synthesize_assets_swf(swf, &asset_tags)
@@ -193,6 +211,48 @@ pub fn export_embedded_assets(
         });
     }
 
+    ret
+}
+
+/// Classic font reference for a pack character
+/// (Java `FontTag` implementors).
+fn font_tag_ref(tag: &ResolvedTag) -> Option<FontTagRef<'_>> {
+    match tag {
+        ResolvedTag::DefineFont(t) => Some(FontTagRef::DefineFont(t)),
+        ResolvedTag::DefineFont2(t) => Some(FontTagRef::DefineFont2(t)),
+        ResolvedTag::DefineFont3(t) => Some(FontTagRef::DefineFont3(t)),
+        _ => None,
+    }
+}
+
+/// Font files for the collected font tags
+/// (Java `FontExporter`/`Font4Exporter`
+/// delegation, :668-675): tags whose export
+/// yields no bytes (no glyphs / no CFF data)
+/// produce no file.
+fn export_font_files(
+    swf: &Swf,
+    prefix: &str,
+    ttf_fonts: &[FontTagRef<'_>],
+    cff_fonts: &[&crate::flash::tags::define_font4_tag::DefineFont4Tag],
+) -> Vec<ExportedFile> {
+    let mut ret: Vec<ExportedFile> = Vec::new();
+    for font in ttf_fonts {
+        if let Some(data) = export_font_ttf(swf, font) {
+            ret.push(ExportedFile {
+                file_name: format!("{prefix}{}", font_export_file_name(swf, font)),
+                data,
+            });
+        }
+    }
+    for tag in cff_fonts {
+        if let Some(data) = export_font4_cff(tag) {
+            ret.push(ExportedFile {
+                file_name: format!("{prefix}{}", font4_export_file_name(tag)),
+                data,
+            });
+        }
+    }
     ret
 }
 

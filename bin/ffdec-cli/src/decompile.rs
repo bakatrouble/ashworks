@@ -138,11 +138,16 @@ pub fn run_decompile(
 }
 
 /// Runs `ffdec export-as3`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors run_decompile's flag set plus export_embed"
+)]
 pub fn run_export_as3(
     swf_path: &Path,
     output: &Path,
     threads: usize,
     heuristic_local_names: bool,
+    export_embed: bool,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -155,6 +160,7 @@ pub fn run_export_as3(
     let script_settings = ScriptExportSettings {
         threads,
         heuristic_local_names,
+        export_embed,
         ..Default::default()
     };
     let files = match catch_unwind(AssertUnwindSafe(|| {

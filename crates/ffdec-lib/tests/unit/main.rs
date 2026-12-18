@@ -89,6 +89,8 @@ mod ecma_number_to_string_test;
 mod ecma_script_test;
 mod ecma_types_test;
 mod embedded_assets_test;
+mod embedded_font_file_test;
+mod embedded_fonts_test;
 mod embedded_images_test;
 mod execute_test;
 mod exporters_core_test;

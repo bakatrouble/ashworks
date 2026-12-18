@@ -7,6 +7,8 @@ pub mod amf;
 pub mod binary_data_exporter;
 pub mod commonshape;
 pub mod exported_file;
+pub mod font4_exporter;
+pub mod font_exporter;
 pub mod image_exporter;
 pub mod image_formats;
 pub mod image_pixel_data;

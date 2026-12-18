@@ -19,7 +19,7 @@ use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_bytes};
 
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
-fn rect_bytes(x_max: i32, y_max: i32) -> Vec<u8> {
+pub(super) fn rect_bytes(x_max: i32, y_max: i32) -> Vec<u8> {
     // Nbits=15, Xmin=0, Ymin=0, MSB-first packing.
     let mut bits: Vec<u8> = Vec::new();
     let push_bits = |value: u32, count: usize, bits: &mut Vec<u8>| {
@@ -266,4 +266,47 @@ fn export_embedded_assets_writes_assets_swf_for_sprite_and_sound() {
     let (_out, symbols) = symbols(&assets.data);
     assert_eq!(symbols.get("symbol4"), Some(&4));
     assert_eq!(symbols.get("symbol5"), Some(&5));
+}
+
+#[test]
+#[allow(clippy::expect_used, reason = "test fixture lookup")]
+fn mp3_sound_file_name_has_dot_extension() {
+    // Regression: files were written as
+    // `5_pack.SndClmp3` while the [Embed] line
+    // referenced `5_pack.SndCls.mp3`.
+    let swf = swf_with_tags(&[
+        file_attributes_as3(),
+        symbol_class_tag(&[(5, "pack.SndCls")]),
+        define_sound(5, 2),
+    ]);
+    let abc = Rc::new(super::as3_script_exporter_test::fixture_abc(vec![]));
+    let packs = vec![ScriptPack {
+        package_name: "pack".to_string(),
+        script_name: "SndCls".to_string(),
+        namespace_suffix: String::new(),
+        abc: abc.clone(),
+        script_index: 0,
+        trait_indices: Vec::new(),
+        is_simple: true,
+    }];
+    let files = export_embedded_assets(
+        &swf,
+        &packs,
+        &ScriptExportSettings::default(),
+        &swf.abc_index(),
+    );
+    assert!(
+        files
+            .iter()
+            .any(|f| f.file_name == "_assets/5_pack.SndCls.mp3"),
+        "mp3 file missing: {:?}",
+        files
+            .iter()
+            .map(|f| f.file_name.as_str())
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        !files.iter().any(|f| f.file_name.ends_with("SndClmp3")),
+        "dotless legacy name present"
+    );
 }

@@ -11,8 +11,10 @@ use crate::flash::tags::resolved_tag::ResolvedTag;
 
 /// Font (DefineFont/2/3) embed lines (Java
 /// InstanceInfo.java:237-281); the `_fontName`
-/// stem suffix is appended here (Java
-/// FontTag.java:789).
+/// stem suffix is appended unconditionally
+/// (Java `FontTag.getCharacterExportFileName`,
+/// FontTag.java:789), matching the file the
+/// font exporter writes.
 #[allow(clippy::too_many_arguments, reason = "Java line fields mirror the tag")]
 pub(super) fn font_embed_lines(
     swf: &Swf,
@@ -24,11 +26,9 @@ pub(super) fn font_embed_lines(
     italic: bool,
     codes: &[i32],
 ) -> Vec<String> {
-    let stem = if intag_name.is_empty() {
-        stem.to_string()
-    } else {
-        format!("{stem}_{intag_name}")
-    };
+    // Java getFontNameIntag truncates at NUL.
+    let intag_name = intag_name.split('\0').next().unwrap_or(intag_name);
+    let stem = format!("{stem}_{intag_name}");
     let file_name = make_file_name(&format!("{stem}.ttf"));
     // Java FontTag.getFontName (FontTag.java:302-309):
     // DefineFontName companion wins over the in-tag name.
@@ -62,12 +62,11 @@ pub(super) fn font_embed_lines(
 }
 
 /// Font4 embed lines (Java InstanceInfo.java:284-293).
+/// `DefineFont4Tag` does not override
+/// `getCharacterExportFileName`, so no
+/// font-name suffix is appended (matching the
+/// Font4 exporter file name).
 pub(super) fn font4_embed_lines(assets_dir: &str, stem: &str, tag: &DefineFont4Tag) -> Vec<String> {
-    let stem = if tag.font_name.is_empty() {
-        stem.to_string()
-    } else {
-        format!("{stem}_{}", tag.font_name)
-    };
     let file_name = make_file_name(&format!("{stem}.cff"));
     vec![
         format!("[Embed(source=\"{assets_dir}{file_name}\","),

@@ -31,7 +31,22 @@ lzma-rust2 = "0.25"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
 # ZLib inflate for CWS decompression (SWF container).
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
+# TrueType assembly for the font exporter (FLEX-260
+# decision: pure-Rust fontations writer instead of a
+# sfntly/fontastic port). 0.56 is the train pairing
+# read-fonts 0.47 / font-types 0.12 already in the lock.
+write-fonts = "0.56"
+# Same fontations train (write-fonts' table types):
+# CurvePoint/LongMetric/flags come from here.
+read-fonts = "0.47"
+font-types = "0.12"
 [dev-dependencies]
+# Font-reader oracle for exporter tests; version
+# matches the lock's skrifa/read-fonts train.
+skrifa = "0.50"
+# Outline-level oracle for the font exporter
+# tests (same version as flex-media's dep).
+ttf-parser = "0.25"
 # Round-trip co-bar test: recompiles XFL projects through the
 # repo compiler entry (flex-compiler-core XFL adapter).
 flex-compiler-core = { workspace = true }

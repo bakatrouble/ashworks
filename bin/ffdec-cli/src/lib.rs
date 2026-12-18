@@ -143,6 +143,12 @@ pub enum Command {
         /// keeps the synthetic register names).
         #[arg(long)]
         heuristic_local_names: bool,
+        /// Also write the embedded assets the
+        /// `[Embed(source=...)]` headers reference
+        /// (`ScriptExportSettings.export_embed`;
+        /// opt-in, matching the Java default).
+        #[arg(long)]
+        export_embed: bool,
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
@@ -218,12 +224,14 @@ fn run_inner(
             output,
             threads,
             heuristic_local_names,
+            export_embed,
             verbose,
         } => decompile::run_export_as3(
             &swf,
             &output,
             resolve_threads(threads),
             heuristic_local_names,
+            export_embed,
             verbose,
             stdout,
             stderr,
