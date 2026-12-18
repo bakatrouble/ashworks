@@ -37,8 +37,8 @@ pub mod swap_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let o1 = ctx.pop_required();
-            let o2 = ctx.pop_required();
+            let (o1, o1_ir) = ctx.pop_entry_required();
+            let (o2, o2_ir) = ctx.pop_entry_required();
             let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
             let line_start = ctx
                 .line_start_instruction
@@ -66,8 +66,8 @@ pub mod swap_ins {
                         0,
                     ),
                 );
-                ctx.stack.push(o1);
-                ctx.stack.push(o2);
+                ctx.stack.push_ir(o1, o1_ir.clone());
+                ctx.stack.push_ir(o2, o2_ir.clone());
                 return;
             }
             if o2
@@ -83,8 +83,8 @@ pub mod swap_ins {
                         .downcast_ref::<crate::graph::model::duplicate_source_item::DuplicateSourceItem>()
                         .is_some()
                 {
-                    ctx.stack.push(o1);
-                    ctx.stack.push(o2);
+                    ctx.stack.push_ir(o1, o1_ir);
+                    ctx.stack.push_ir(o2, o2_ir);
                     return;
                 }
             *ctx.max_temp_index += 1;
@@ -99,14 +99,26 @@ pub mod swap_ins {
                     "swap",
                     1,
                 )));
-            ctx.stack.push(o1);
-            ctx.stack.push(Box::new(crate::graph::model::temporary_item::TemporaryItem::new(
+            let swap_line = o2.get_line();
+            ctx.stack.push_ir(o1, o1_ir);
+            ctx.stack.push_ir(
+                Box::new(crate::graph::model::temporary_item::TemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(ins_rc),
                     line_start,
                     o2,
                     temp,
-                )));
+                )),
+                crate::ir::Expr::at(
+                    crate::ir::ExprKind::Temp {
+                        index: temp,
+                        value: Some(o2_ir),
+                        dup_src: false,
+                        dup: false,
+                    },
+                    swap_line,
+                ),
+            );
             ctx.stack.finish_block(ctx.output);
         }
 
