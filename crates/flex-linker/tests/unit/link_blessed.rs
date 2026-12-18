@@ -25,20 +25,20 @@ fn assets_swf() -> Option<Vec<u8>> {
 /// the blessed-oracle compare masks those digit segments (§5.4)
 /// instead of requiring byte-exact digits.
 fn blessed_assets_resolved_source() -> String {
-    let roots = [
-        "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),
-        format!(
-            "{}/../../apache-flex-sdk-4.16.1-src",
-            crate::manifest_dir().display()
-        ),
-    ];
+    let mut roots = Vec::new();
+    if let Some(home) = golden_harness::reference_sdk::reference_sdk_home() {
+        roots.push(home);
+    }
+    roots.push(golden_harness::corpus::sdk_src_dir());
     let root = roots
         .iter()
-        .find(|root| {
-            std::path::Path::new(&format!("{root}/frameworks/libs/framework.swc")).exists()
-        })
+        .find(|root| root.join("frameworks/libs/framework.swc").exists())
         .unwrap_or(&roots[0]);
-    format!("{root}/frameworks/libs/framework.swc$Assets.swf").replace('\\', "/")
+    format!(
+        "{}/frameworks/libs/framework.swc$Assets.swf",
+        root.display()
+    )
+    .replace('\\', "/")
 }
 
 fn shader_assets(with_mask: bool) -> Option<Vec<flex_linker::link::EmbedAsset>> {

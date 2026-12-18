@@ -7,9 +7,9 @@
 //! `.../apache-flex-sdk-4.16.1-bin/frameworks/**/*.swc` (~430 files).
 //!
 //! Run: `cargo test -p flex-swc --test real_set -- --nocapture`.
-//! Root defaults to the well-known install path, overridable with
-//! `FLEX_SDK_BIN`. Skips gracefully when the tree is absent so plain
-//! `cargo test` stays hermetic.
+//! Root defaults to the shared locator's install path, overridable
+//! with `FLEX_SDK_BIN`. Skips (visibly) when the tree is absent so
+//! plain `cargo test` stays hermetic.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -17,8 +17,9 @@ use std::path::{Path, PathBuf};
 use flex_swc::{SwcArchive, SwcCache, SwcCatalog, SwcGroup};
 
 fn sdk_root() -> PathBuf {
+    // `FLEX_SDK_BIN` override, else the shared locator (FLEX-268).
     std::env::var("FLEX_SDK_BIN").map_or_else(
-        |_| PathBuf::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks"),
+        |_| golden_harness::reference_sdk::reference_sdk_home_lossy().join("frameworks"),
         PathBuf::from,
     )
 }
@@ -272,7 +273,7 @@ fn print_tree_report(stats: &TreeStats, total: usize, group: &SwcGroup) {
 fn real_frameworks_tree_parses_end_to_end() {
     let root = sdk_root();
     if !root.exists() {
-        eprintln!("SKIP: real SDK tree not found at {}", root.display());
+        golden_harness::reference_sdk::log_reference_skip("flex-swc real_set");
         return;
     }
 

@@ -16,7 +16,9 @@ fn name_hash_is_fnv1a() {
 
 /// Resolved `Assets.swf` source at the bless flexlib: the
 /// `VirtualZipFile` name `<framework.swc path>$Assets.swf`, after
-/// `'\'` -> `'/'`. Its FNV-1a segment is `2556646802`.
+/// `'\'` -> `'/'`. Its FNV-1a segment is `2556646802`. This is a
+/// hash test vector (the expected digest is computed over this
+/// exact string), not a filesystem lookup -- kept verbatim.
 const BLESSED_RESOLVED_SOURCE: &str =
     "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/framework.swc$Assets.swf";
 

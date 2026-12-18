@@ -27,8 +27,9 @@ impl abc::emitter::ClassChainSource for AncestorSource {
 /// fabricated corpus target), merged with first-entry-wins precedence.
 pub(super) fn load_chains() -> AncestorSource {
     let mut supers: HashMap<String, String> = HashMap::new();
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| String::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin"));
+    let flex_home = golden_harness::reference_sdk::reference_sdk_home_lossy()
+        .to_string_lossy()
+        .into_owned();
     let player_home = std::env::var("PLAYERGLOBAL_HOME")
         .unwrap_or_else(|_| format!("{flex_home}/frameworks/libs/player"));
     let mut swcs: Vec<PathBuf> = Vec::new();
@@ -329,8 +330,9 @@ pub(super) fn emit_reference(
     work: &Path,
     unoptimized: bool,
 ) -> Result<Vec<(String, Vec<u8>)>, String> {
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| String::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin"));
+    let flex_home = golden_harness::reference_sdk::reference_sdk_home_lossy()
+        .to_string_lossy()
+        .into_owned();
     let java = std::env::var("JAVA_COV")
         .unwrap_or_else(|_| String::from("/usr/lib/jvm/java-8-openjdk/jre/bin/java"));
     let jar = format!("{flex_home}/lib/mxmlc.jar");

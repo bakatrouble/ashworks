@@ -51,7 +51,7 @@ fn compile_inputs_over_real_binaries() {
         scan_corpus("sdk-frameworks", &sdk, &mut stats, &mut cache);
         stats.swcs - before
     } else {
-        eprintln!("SKIP: SDK frameworks not found at {}", sdk.display());
+        golden_harness::reference_sdk::log_reference_skip("flex-swc compile_inputs");
         0
     };
     if stats.swcs == 0 {

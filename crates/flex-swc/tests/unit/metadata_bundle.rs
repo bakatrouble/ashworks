@@ -14,20 +14,16 @@ use flex_swc::{
 };
 
 fn sdk_libs_dir() -> Option<PathBuf> {
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Ok(home) = std::env::var("FLEX_HOME") {
-        candidates.push(PathBuf::from(home).join("frameworks/libs"));
-    }
-    candidates.push(PathBuf::from(
-        "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs",
-    ));
-    candidates.into_iter().find(|p| p.is_dir())
+    golden_harness::reference_sdk::reference_sdk_home()
+        .map(|home| home.join("frameworks/libs"))
+        .filter(|p| p.is_dir())
 }
 
 #[test]
 fn bundled_metadata_matches_individual_readers_over_reference_libs() {
-    let Some(libs) = sdk_libs_dir() else {
-        eprintln!("SKIP bundled_metadata_matches_individual_readers_over_reference_libs: no SDK");
+    let Some(libs) =
+        golden_harness::reference_sdk::or_skip(sdk_libs_dir(), "flex-swc metadata_bundle")
+    else {
         return;
     };
     let mut swcs: Vec<PathBuf> = std::fs::read_dir(&libs)

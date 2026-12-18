@@ -3,25 +3,22 @@ use flex_media::fxg::*;
 
 fn asset_fxg(name: &str) -> Option<Vec<u8>> {
     let rel = format!("frameworks/projects/framework/assets/{name}");
-    let candidates = [
-        format!("/home/user/Applications/apache-flex-sdk-4.16.1-bin/{rel}"),
-        format!(
-            "{}/../../apache-flex-sdk-4.16.1-src/{rel}",
-            crate::manifest_dir().display()
-        ),
-    ];
+    let mut candidates = Vec::new();
+    if let Some(home) = golden_harness::reference_sdk::reference_sdk_home() {
+        candidates.push(home.join(&rel));
+    }
+    candidates.push(golden_harness::corpus::sdk_src_dir().join(&rel));
     candidates.iter().find_map(|p| std::fs::read(p).ok())
 }
 
 fn all_asset_fxgs() -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
-    for base in [
-        "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/projects/framework/assets",
-        &format!(
-            "{}/../../apache-flex-sdk-4.16.1-src/frameworks/projects/framework/assets",
-            crate::manifest_dir().display()
-        ),
-    ] {
+    let mut bases = Vec::new();
+    if let Some(home) = golden_harness::reference_sdk::reference_sdk_home() {
+        bases.push(home.join("frameworks/projects/framework/assets"));
+    }
+    bases.push(golden_harness::corpus::sdk_src_dir().join("frameworks/projects/framework/assets"));
+    for base in &bases {
         let Ok(entries) = std::fs::read_dir(base) else {
             continue;
         };

@@ -4,14 +4,7 @@ use flex_linker::link::{
 };
 use std::collections::HashSet;
 pub(crate) fn sdk_asset(rel: &str) -> Vec<u8> {
-    let path: std::path::PathBuf = {
-        let mut path = crate::manifest_dir();
-        path.push("..");
-        path.push("..");
-        path.push("apache-flex-sdk-4.16.1-src");
-        path.push(rel);
-        path
-    };
+    let path = golden_harness::corpus::sdk_src_dir().join(rel);
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 pub(crate) fn link_one_asset(
@@ -39,16 +32,14 @@ pub(crate) fn link_one_asset(
     (bytes, mem)
 }
 pub(crate) fn fixture_bytes(rel: &str) -> Option<Vec<u8>> {
-    let roots = [
-        "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),
-        format!(
-            "{}/../../apache-flex-sdk-4.16.1-src",
-            crate::manifest_dir().display()
-        ),
-    ];
+    let mut roots = Vec::new();
+    if let Some(home) = golden_harness::reference_sdk::reference_sdk_home() {
+        roots.push(home);
+    }
+    roots.push(golden_harness::corpus::sdk_src_dir());
     roots
         .iter()
-        .find_map(|base| std::fs::read(format!("{base}/{rel}")).ok())
+        .find_map(|base| std::fs::read(base.join(rel)).ok())
 }
 
 pub(crate) fn blessed_swf(case: &str) -> Option<Vec<u8>> {

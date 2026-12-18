@@ -5,7 +5,7 @@
 //! message body of the reference binary-SDK run
 //! (`docs/workflow/spike-l10n.md` §CLI parity):
 //! ```sh
-//! export FLEX_HOME=/home/user/Applications/apache-flex-sdk-4.16.1-bin
+//! export FLEX_HOME="$HOME/Applications/apache-flex-sdk-4.16.1-bin"
 //! java -Duser.language=de -Duser.country=DE -Xmx384m \
 //!   -cp "$FLEX_HOME/lib/mxmlc.jar:$FLEX_HOME/lib/mxmlc_de.jar" \
 //!   flex2.tools.Mxmlc +flexlib="$FLEX_HOME/frameworks" -bad-flag-xyz

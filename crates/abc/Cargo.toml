@@ -16,6 +16,7 @@ swf = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+golden-harness = { workspace = true }
 flex-swc = { workspace = true }
 zip = { workspace = true }
 

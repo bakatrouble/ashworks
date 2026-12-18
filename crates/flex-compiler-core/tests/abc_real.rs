@@ -22,8 +22,15 @@ use flex_compiler_core::{
     NullBenchmark, SubCompiler, SwcAdapter, SymbolTable,
 };
 
-const SDK_SRC: &str = "/home/user/dev/flex-sdk-rs/apache-flex-sdk-4.16.1-src";
-const BLESSED: &str = "/home/user/dev/flex-sdk-rs/tests/blessed/cases";
+// Runtime lookup via the shared harness helpers (FLEX-268): the
+// in-tree source checkout and blessed cases at any worktree depth.
+fn sdk_src() -> PathBuf {
+    golden_harness::corpus::sdk_src_dir()
+}
+
+fn blessed_cases() -> PathBuf {
+    golden_harness::corpus::blessed_dir().join("cases")
+}
 const SAMPLES: &str = "/home/user/tmp/flex-samples/as3";
 const REPORT: &str = "/tmp/opencode/abc_diff.tsv";
 
@@ -69,7 +76,7 @@ fn compile_one(target: &Path, mime: &str) -> LinkInput {
 }
 
 fn stage_sdk_case(rel: &str) -> PathBuf {
-    let from = Path::new(SDK_SRC).join(rel);
+    let from = sdk_src().join(rel);
     // nextest runs each test in its own process; the PID component keeps two
     // tests staging the same SDK basename from truncating each other's file.
     let dir = Path::new("/tmp/opencode/abc_real")
@@ -254,7 +261,7 @@ fn blessed_cases_emit_ruffle_clean_abc_with_diff_report() {
         let input = compile_one(&staged, mime);
         let bytes = input.units[0].bytes.as_ref().expect("ABC bytes");
         let (methods, classes, traits) = assert_real_abc(bytes);
-        let swf_path = Path::new(BLESSED).join(case).join("output.swf");
+        let swf_path = blessed_cases().join(case).join("output.swf");
         let (tags, b_methods, b_classes, b_traits) = blessed_counts(&swf_path);
         assert!(tags >= 1, "{case}: blessed SWF must carry ABC");
         rows.push(format!(
@@ -282,7 +289,7 @@ fn basic_loader_pool_strings_subset_of_blessed() {
         .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
         .collect();
     our_strings.sort();
-    let swf_path = Path::new(BLESSED).join("basic-loader").join("output.swf");
+    let swf_path = blessed_cases().join("basic-loader").join("output.swf");
     let data = std::fs::read(&swf_path).expect("blessed swf");
     let movie = swf::decompress_swf(data.as_slice()).expect("decompress");
     let parsed = swf::parse_swf(&movie).expect("parse");

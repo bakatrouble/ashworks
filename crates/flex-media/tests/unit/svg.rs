@@ -282,7 +282,9 @@ fn swf_emission_roundtrips_through_sprite() {
 fn svg_text_resolves_with_embedded_font() {
     // Roboto supplies the glyphs; the FontdbResolver path must turn
     // the <text> node into outline shapes instead of a gate.
-    let roboto = std::fs::read(format!("{}{}", crate::manifest_dir().display(), "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf"))
+    let roboto = std::fs::read(golden_harness::corpus::sdk_src_dir().join(
+        "frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf",
+    ))
     .expect("Roboto fixture");
     let classified = transcode_svg(TEXT.as_bytes()).expect("parse");
     assert!(classified.gates.iter().any(|g| g.element == "text"));

@@ -9,6 +9,9 @@ license.workspace = true
 name = "bench_suite"
 path = "src/lib.rs"
 
+[dependencies]
+golden-harness = { workspace = true }
+
 ## Pipeline crates measured through their public APIs. Dev-only: the
 # lib is fixture data + path resolution (std only); benches and unit
 # tests drive the real stages.

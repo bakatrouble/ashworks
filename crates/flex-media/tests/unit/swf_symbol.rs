@@ -1,21 +1,19 @@
 //! Unit tests for `flex_media::swf_symbol` (public API only).
 use flex_media::swf_symbol::*;
 fn assets_swf() -> Option<Vec<u8>> {
-    let candidates = [
-        "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/projects/framework/assets/Assets.swf"
-            .to_string(),
-        format!(
-            "{}/../../apache-flex-sdk-4.16.1-src/frameworks/projects/framework/assets/Assets.swf",
-            crate::manifest_dir().display()
-        ),
-    ];
+    let rel = "frameworks/projects/framework/assets/Assets.swf";
+    let mut candidates = Vec::new();
+    if let Some(home) = golden_harness::reference_sdk::reference_sdk_home() {
+        candidates.push(home.join(rel));
+    }
+    candidates.push(golden_harness::corpus::sdk_src_dir().join(rel));
     candidates.iter().find_map(|p| std::fs::read(p).ok())
 }
 
 #[test]
 fn busy_cursor_closure_matches_blessed_shape() {
     let Some(bytes) = assets_swf() else {
-        eprintln!("skip: Assets.swf absent");
+        golden_harness::reference_sdk::log_reference_skip("flex-media swf_symbol: Assets.swf");
         return;
     };
     let source = SymbolSource::load(&bytes).expect("load");
@@ -46,7 +44,7 @@ fn busy_cursor_closure_matches_blessed_shape() {
 #[test]
 fn broken_image_closure_carries_bits() {
     let Some(bytes) = assets_swf() else {
-        eprintln!("skip: Assets.swf absent");
+        golden_harness::reference_sdk::log_reference_skip("flex-media swf_symbol: Assets.swf");
         return;
     };
     let source = SymbolSource::load(&bytes).expect("load");
@@ -61,7 +59,7 @@ fn broken_image_closure_carries_bits() {
 #[test]
 fn missing_symbol_is_an_error() {
     let Some(bytes) = assets_swf() else {
-        eprintln!("skip: Assets.swf absent");
+        golden_harness::reference_sdk::log_reference_skip("flex-media swf_symbol: Assets.swf");
         return;
     };
     let source = SymbolSource::load(&bytes).expect("load");

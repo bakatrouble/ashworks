@@ -88,6 +88,24 @@ pub fn reference_sdk_home_or_skip(context: &str) -> Option<PathBuf> {
     Some(home)
 }
 
+/// Standard install path under `$HOME` (even when absent), for
+/// total functions that must return a path either way (examples,
+/// bench fixtures): they log/skip at their own check site.
+#[must_use]
+pub fn standard_home_path() -> PathBuf {
+    let home = std::env::var_os("HOME").filter(|v| !v.is_empty());
+    candidates_from(None, home.as_deref())
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| PathBuf::from(REFERENCE_SDK_DIRNAME))
+}
+
+/// [`reference_sdk_home`], falling back to [`standard_home_path`].
+#[must_use]
+pub fn reference_sdk_home_lossy() -> PathBuf {
+    reference_sdk_home().unwrap_or_else(standard_home_path)
+}
+
 /// [`reference_sdk_path`] with a visible skip when absent.
 #[must_use]
 pub fn reference_sdk_path_or_skip(context: &str, rel: &str) -> Option<PathBuf> {

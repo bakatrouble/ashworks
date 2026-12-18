@@ -3,7 +3,6 @@
 //! real SDK SWC when present.
 
 use std::io::{Cursor, Write as _};
-use std::path::PathBuf;
 
 use swf_inspect::swc::{
     LibraryDiff, LibraryDiffKind, diff_swc_bytes, parse_swc_bytes, parse_swc_file,
@@ -232,11 +231,17 @@ fn malformed_archives_error_not_panic() {
 
 #[test]
 fn real_sdk_swc_if_present() {
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_owned());
-    let path = PathBuf::from(flex_home).join("frameworks/libs/framework.swc");
+    let Some(flex_home) =
+        golden_harness::reference_sdk::reference_sdk_home_or_skip("swf-inspect swc_tests")
+    else {
+        return;
+    };
+    let path = flex_home.join("frameworks/libs/framework.swc");
     if !path.is_file() {
-        return; // SDK corpus not provisioned
+        golden_harness::reference_sdk::log_reference_skip(
+            "swf-inspect swc_tests: framework.swc missing",
+        );
+        return;
     }
     let parsed = parse_swc_file(&path).unwrap();
     assert!(parsed.entry("catalog.xml").is_some());

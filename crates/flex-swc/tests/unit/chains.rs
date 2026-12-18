@@ -6,6 +6,15 @@ use flex_swc::{
     merge_superclass_maps, superclass_map_from_swc,
 };
 use std::collections::HashMap;
+use std::path::PathBuf;
+
+/// Located reference SWC (shared locator, FLEX-268) or a canonical
+/// visible skip.
+fn sdk_swc(rel: &str, context: &str) -> Option<PathBuf> {
+    let home = golden_harness::reference_sdk::reference_sdk_home_or_skip(context)?;
+    let swc = home.join(rel);
+    golden_harness::reference_sdk::or_skip(swc.is_file().then_some(swc), context)
+}
 
 #[test]
 fn synthetic_chain_orders_ancestors_first() {
@@ -100,12 +109,9 @@ fn mx_swc_effect_and_style_metadata_match_framework_sources() {
     // ModalTransparencyStyles.as (modalTransparency* on the class);
     // Button.as declares textSelectedColor inheriting. ProgressBar.as
     // carries completeEffect.
-    let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
-    let swc = std::path::PathBuf::from(&flex_home).join("frameworks/libs/mx.swc");
-    if flex_home.is_empty() || !swc.is_file() {
-        eprintln!("SKIP mx_swc_effect_and_style_metadata_match_framework_sources: mx.swc missing");
+    let Some(swc) = sdk_swc("frameworks/libs/mx.swc", "flex-swc chains: mx.swc") else {
         return;
-    }
+    };
     let triggers = class_effect_triggers_from_swc(&swc).expect("mx.swc must decode");
     for expected in [
         ("mx.containers.Panel", "resizeEndEffect", "resizeEnd"),
@@ -179,12 +185,12 @@ fn framework_mixin_classes_match_source_census() {
     // ActiveWindowManager}, and the five mx.managers.marshalClasses
     // marshal mixins. Bare `[Mixin]` metadata has no items, so only
     // the presence reader can see it.
-    let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
-    let swc = std::path::PathBuf::from(&flex_home).join("frameworks/libs/framework.swc");
-    if flex_home.is_empty() || !swc.is_file() {
-        eprintln!("SKIP framework_mixin_classes_match_source_census: framework.swc missing");
+    let Some(swc) = sdk_swc(
+        "frameworks/libs/framework.swc",
+        "flex-swc chains: framework.swc",
+    ) else {
         return;
-    }
+    };
     let classes = flex_swc::mixin_classes_from_swc(&swc).expect("framework.swc must decode");
     let expected: std::collections::HashSet<&str> = [
         "mx.utils.LegacyMobileThemeOverride",
@@ -211,13 +217,12 @@ fn framework_dynamic_classes_are_unsealed_only() {
     // `mx.utils.ObjectProxy` is declared `dynamic` (no sealed flag);
     // sealed framework classes like `mx.core.UIComponent` never
     // appear in the dynamic harvest.
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
-    let swc = std::path::PathBuf::from(flex_home).join("frameworks/libs/framework.swc");
-    if !swc.is_file() {
-        eprintln!("SKIP framework_dynamic_classes_are_unsealed_only: framework.swc missing");
+    let Some(swc) = sdk_swc(
+        "frameworks/libs/framework.swc",
+        "flex-swc chains: framework.swc",
+    ) else {
         return;
-    }
+    };
     let dynamic = dynamic_classes_from_swc(&swc).expect("framework.swc must decode");
     assert!(
         dynamic.contains("mx.utils.ObjectProxy"),
@@ -231,13 +236,12 @@ fn framework_dynamic_classes_are_unsealed_only() {
 
 #[test]
 fn playerglobal_sprite_chain_matches_reference() {
-    let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
-    let swc =
-        std::path::PathBuf::from(&flex_home).join("frameworks/libs/player/10.2/playerglobal.swc");
-    if flex_home.is_empty() || !swc.is_file() {
-        eprintln!("SKIP playerglobal_sprite_chain_matches_reference: playerglobal.swc missing");
+    let Some(swc) = sdk_swc(
+        "frameworks/libs/player/10.2/playerglobal.swc",
+        "flex-swc chains: playerglobal.swc",
+    ) else {
         return;
-    }
+    };
     let map = superclass_map_from_swc(&swc).expect("playerglobal.swc must decode");
     assert!(
         map.len() > 300,

@@ -249,19 +249,16 @@ fn flex_movie_missing_frame_class_is_not_silent() {
 fn swc_binary_asset_map_joins_symbols_to_payloads() {
     // Real framework.swc (same fixture roots as the asset-block tests):
     // the 9 shader binaries keyed by their `_ShaderClass` names.
-    let roots = [
-        "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),
-        format!(
-            "{}/../../apache-flex-sdk-4.16.1-src",
-            crate::manifest_dir().display()
-        ),
-    ];
+    let mut roots = Vec::new();
+    if let Some(home) = golden_harness::reference_sdk::reference_sdk_home() {
+        roots.push(home);
+    }
+    roots.push(golden_harness::corpus::sdk_src_dir());
     let path = roots.iter().find_map(|base| {
-        let p = std::path::PathBuf::from(format!("{base}/frameworks/libs/framework.swc"));
+        let p = base.join("frameworks/libs/framework.swc");
         p.is_file().then_some(p)
     });
-    let Some(path) = path else {
-        eprintln!("skip: framework.swc absent");
+    let Some(path) = golden_harness::reference_sdk::or_skip(path, "flex-linker link_movie") else {
         return;
     };
     let map = swc_binary_asset_map(&path).expect("parse framework.swc");

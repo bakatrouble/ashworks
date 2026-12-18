@@ -21,7 +21,7 @@ pub(crate) fn samples_root() -> PathBuf {
 }
 
 pub(crate) fn sdk_frameworks_root() -> PathBuf {
-    PathBuf::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks")
+    golden_harness::reference_sdk::reference_sdk_home_lossy().join("frameworks")
 }
 
 /// Collect `.swc` files under `root` in sorted-entry DFS order.

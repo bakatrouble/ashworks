@@ -98,6 +98,7 @@ flex-xfl = { path = "crates/flex-xfl" }
 ffdec-lib = { path = "crates/ffdec-lib" }
 swf-inspect = { path = "bin/swf-inspect" }
 flex-sdk-cli = { path = "bin/flex-sdk-cli" }
+golden-harness = { path = "test/golden-harness" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
 # Copied from the bakasync repo; same rules, same thresholds (clippy.toml).

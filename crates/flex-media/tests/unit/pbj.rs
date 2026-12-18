@@ -2,20 +2,14 @@
 use flex_media::pbj::*;
 #[test]
 fn real_pbj_files_pass_through_verbatim() {
-    let Some(dir) = ["frameworks/projects/framework/src/mx/graphics/shaderClasses"]
-        .iter()
-        .find_map(|d| {
-            let a = format!("/home/user/Applications/apache-flex-sdk-4.16.1-bin/{d}");
-            let b = format!(
-                "{}/../../apache-flex-sdk-4.16.1-src/{d}",
-                crate::manifest_dir().display()
-            );
-            [a, b]
-                .into_iter()
-                .find(|p| std::path::Path::new(p).is_dir())
-        })
-    else {
-        eprintln!("skip: no SDK shader dir found");
+    let rel = "frameworks/projects/framework/src/mx/graphics/shaderClasses";
+    let mut candidates = Vec::new();
+    if let Some(home) = golden_harness::reference_sdk::reference_sdk_home() {
+        candidates.push(home.join(rel));
+    }
+    candidates.push(golden_harness::corpus::sdk_src_dir().join(rel));
+    let Some(dir) = candidates.into_iter().find(|p| p.is_dir()) else {
+        golden_harness::reference_sdk::log_reference_skip("flex-media pbj: shader dir");
         return;
     };
     let mut count = 0;

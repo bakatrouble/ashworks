@@ -34,6 +34,7 @@ flex-xfl = { workspace = true }
 swf = { workspace = true }
 
 [dev-dependencies]
+golden-harness = { workspace = true }
 abc = { workspace = true }
 zip = { workspace = true }
 

@@ -4,20 +4,10 @@ use flex_media::image::*;
 use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use image::ImageEncoder;
 use std::io::Read as _;
-use std::path::PathBuf;
 use swf::{BitmapFormat, Compression, DefineBitsLossless, Tag};
 
-/// SDK root relative to this crate: `crates/flex-media` → workspace root
-/// → `apache-flex-sdk-4.16.1-src`.
 fn sdk_asset(rel: &str) -> Vec<u8> {
-    let path: PathBuf = {
-        let mut path = crate::manifest_dir();
-        path.push("..");
-        path.push("..");
-        path.push("apache-flex-sdk-4.16.1-src");
-        path.push(rel);
-        path
-    };
+    let path = golden_harness::corpus::sdk_src_dir().join(rel);
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 

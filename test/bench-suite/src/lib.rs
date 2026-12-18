@@ -199,13 +199,11 @@ pub const CATALOG_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </files>
 </swc>"#;
 
-/// Binary SDK root: `$FLEX_HOME`, else the well-known local install.
+/// Binary SDK root: shared locator (FLEX-268), standard-path
+/// fallback when absent (benches fall back to synthetic inputs).
 #[must_use]
 pub fn flex_home() -> PathBuf {
-    std::env::var_os("FLEX_HOME").map_or_else(
-        || PathBuf::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin"),
-        PathBuf::from,
-    )
+    golden_harness::reference_sdk::reference_sdk_home_lossy()
 }
 
 /// One library under `$FLEX_HOME/frameworks/libs/<name>`.

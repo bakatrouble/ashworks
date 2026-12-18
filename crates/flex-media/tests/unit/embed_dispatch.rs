@@ -10,10 +10,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 fn sdk_roboto() -> Vec<u8> {
-    let p = format!(
-        "{}{}",
-        crate::manifest_dir().display(),
-        "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf"
+    let p = golden_harness::corpus::sdk_src_dir().join(
+        "frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf",
     );
     std::fs::read(p).expect("SDK Roboto-Regular.ttf fixture")
 }

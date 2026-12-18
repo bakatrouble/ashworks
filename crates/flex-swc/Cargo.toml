@@ -25,6 +25,7 @@ thiserror = { workspace = true }
 genco-xml = { workspace = true }
 
 [dev-dependencies]
+golden-harness = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }
 crc32fast = { workspace = true }
 swf = { workspace = true }

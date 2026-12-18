@@ -4,9 +4,9 @@
 //! `flex_swc::SwcArchive::verify_library_swf`).
 //!
 //! Run: `cargo test -p flex-swf --test real_library_swfs -- --nocapture`.
-//! Root defaults to the well-known install path, overridable with
-//! `FLEX_SDK_BIN`. Skips gracefully when the tree is absent so plain
-//! `cargo test` stays hermetic.
+//! Root defaults to the shared locator's install path, overridable
+//! with `FLEX_SDK_BIN`. Skips (visibly) when the tree is absent so
+//! plain `cargo test` stays hermetic.
 
 #![allow(
     clippy::unwrap_used,
@@ -38,11 +38,11 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
 #[test]
 fn deep_parse_real_library_swfs() {
     let root: PathBuf = std::env::var("FLEX_SDK_BIN").map_or_else(
-        |_| PathBuf::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks"),
+        |_| golden_harness::reference_sdk::reference_sdk_home_lossy().join("frameworks"),
         PathBuf::from,
     );
     if !root.exists() {
-        eprintln!("SKIP");
+        golden_harness::reference_sdk::log_reference_skip("flex-swf real_library_swfs");
         return;
     }
     let mut files = Vec::new();

@@ -24,6 +24,7 @@ version = "0.1.0"
 dependencies = [
  "asc-frontend",
  "flex-swc",
+ "golden-harness",
  "rayon",
  "swf",
  "thiserror",
@@ -206,6 +207,7 @@ dependencies = [
  "flex-linker",
  "flex-mxml",
  "flex-swc",
+ "golden-harness",
  "zip",
 ]
 
@@ -910,6 +912,7 @@ dependencies = [
  "genco",
  "genco-as3",
  "genco-xml",
+ "golden-harness",
  "notify",
  "rayon",
  "signal-hook",
@@ -961,6 +964,7 @@ dependencies = [
  "flex-media",
  "flex-swc",
  "flex-swf",
+ "golden-harness",
  "quick-xml",
  "rayon",
  "swf",
@@ -998,6 +1002,7 @@ dependencies = [
  "flex-xfl",
  "genco",
  "genco-as3",
+ "golden-harness",
  "image",
  "nanomp3",
  "quick-xml",
@@ -1062,6 +1067,7 @@ dependencies = [
  "flate2",
  "flex-swf",
  "genco-xml",
+ "golden-harness",
  "indexmap",
  "quick-xml",
  "rayon",
@@ -1076,6 +1082,7 @@ name = "flex-swf"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "golden-harness",
  "swf",
  "thiserror",
  "zip",
@@ -2479,6 +2486,7 @@ dependencies = [
  "flex-linker",
  "flex-swc",
  "flex-swf",
+ "golden-harness",
  "swf",
  "thiserror",
  "zip",

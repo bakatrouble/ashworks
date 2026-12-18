@@ -104,13 +104,9 @@ fn tocolon_matches_reference_fold() {
 #[test]
 fn flexlib_resolution_order() {
     assert_eq!(resolve_flexlib(Some("/cli"), Some("/env")), "/cli");
-    assert_eq!(
-        resolve_flexlib(
-            None,
-            Some("/home/user/Applications/apache-flex-sdk-4.16.1-bin")
-        ),
-        "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks"
-    );
+    // Generic example home: this pins the pure resolution rule,
+    // not a machine path (real-SDK location is the shared helper).
+    assert_eq!(resolve_flexlib(None, Some("/sdk")), "/sdk/frameworks");
     assert_eq!(resolve_flexlib(None, None), ".");
     assert_eq!(
         default_config_path("/sdk/frameworks", "flex"),

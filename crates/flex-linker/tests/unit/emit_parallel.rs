@@ -7,22 +7,13 @@
 //! distinct fonts. (The serial-vs-parallel equality
 //! asserts were cut by FLEX-261.)
 
-use std::path::PathBuf;
-
 use flex_linker::{
     AssetKind, EmbedAsset, PreparedAsset, emit_asset_tags, emit_asset_tags_with_jobs,
     prepare_assets_with_jobs,
 };
 
 fn sdk_font(rel: &str) -> Vec<u8> {
-    let path: PathBuf = {
-        let mut path = crate::manifest_dir();
-        path.push("..");
-        path.push("..");
-        path.push("apache-flex-sdk-4.16.1-src");
-        path.push(rel);
-        path
-    };
+    let path = golden_harness::corpus::sdk_src_dir().join(rel);
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 

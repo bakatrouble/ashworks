@@ -8,9 +8,9 @@
 //! Parse/write only — no player. Run with:
 //! `cargo run -p flex-swf --example corpus [--recompress=zlib|none|lzma] [<root>...]`
 //!
-//! With no roots, the real binary SDK at
-//! `/home/user/Applications/apache-flex-sdk-4.16.1-bin` is used when present,
-//! falling back to the in-repo source trees.
+//! With no roots, the real binary SDK (shared locator: `$FLEX_HOME`,
+//! else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`) is used when
+//! present, falling back to the in-repo source trees.
 
 use flex_swf::roundtrip::{RoundTripOptions, compression_name, roundtrip_bytes, tag_name};
 use std::collections::HashMap;
@@ -84,8 +84,7 @@ fn read_swc_payloads(swc: &Path) -> Result<Vec<Payload>, String> {
 }
 
 fn default_roots() -> Vec<PathBuf> {
-    let bin = PathBuf::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin");
-    if bin.is_dir() {
+    if let Some(bin) = golden_harness::reference_sdk::reference_sdk_home() {
         return vec![bin];
     }
     // Fallback: the in-repo source trees (expected to hold zero SWFs).

@@ -21,6 +21,7 @@ zip = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+golden-harness = { workspace = true }
 asc-frontend = { workspace = true }
 
 [[test]]

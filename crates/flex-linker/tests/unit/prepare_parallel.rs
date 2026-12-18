@@ -5,8 +5,6 @@
 //! pinned absolutely. (Serial-equality asserts cut by
 //! FLEX-261.)
 
-use std::path::PathBuf;
-
 use flex_linker::{AssetKind, EmbedAsset, emit_asset_tags, prepare_assets_with_jobs};
 
 pub(super) const PIXEL_PNG: &[u8] = &[
@@ -26,14 +24,9 @@ const SVG_CIRCLE: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\"
 height=\"50\"><circle cx=\"25\" cy=\"25\" r=\"10\" fill=\"#0000FF\"/></svg>";
 
 pub(super) fn sdk_font() -> Vec<u8> {
-    let path: PathBuf = {
-        let mut path = crate::manifest_dir();
-        path.push("..");
-        path.push("..");
-        path.push("apache-flex-sdk-4.16.1-src");
-        path.push("frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf");
-        path
-    };
+    let path = golden_harness::corpus::sdk_src_dir().join(
+        "frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf",
+    );
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 

@@ -3,6 +3,12 @@
 
 use flex_swc::{member_data_from_swc, member_tables_from_swc};
 
+fn sdk_swc(rel: &str, context: &str) -> Option<std::path::PathBuf> {
+    let home = golden_harness::reference_sdk::reference_sdk_home_or_skip(context)?;
+    let swc = home.join(rel);
+    golden_harness::reference_sdk::or_skip(swc.is_file().then_some(swc), context)
+}
+
 #[test]
 fn uicomponent_getter_returns_use_direct_method_index() {
     // `mx.core.UIComponent` declares adjacent getter traits:
@@ -10,13 +16,12 @@ fn uicomponent_getter_returns_use_direct_method_index() {
     // followed by `styleManager` (method 99, IStyleManager2). The old
     // `(method_idx - 1)` lookup read resourceManager's method_info for
     // the styleManager trait, reporting IResourceManager for both.
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
-    let swc = std::path::PathBuf::from(flex_home).join("frameworks/libs/framework.swc");
-    if !swc.is_file() {
-        eprintln!("SKIP uicomponent_getter_returns_use_direct_method_index: framework.swc missing");
+    let Some(swc) = sdk_swc(
+        "frameworks/libs/framework.swc",
+        "flex-swc member_data: framework.swc",
+    ) else {
         return;
-    }
+    };
     let (returns, _implements) = member_data_from_swc(&swc).expect("framework.swc must decode");
     let ui = returns
         .get("mx.core.UIComponent")
@@ -37,16 +42,12 @@ fn uicomponent_getter_returns_use_direct_method_index() {
 fn playerglobal_split_tables_separate_instance_and_statics() {
     // Split harvest: sealed `String` keeps instance/static
     // traits apart; unsealed `Array` lands in the dynamic set.
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
-    let swc =
-        std::path::PathBuf::from(flex_home).join("frameworks/libs/player/27.0/playerglobal.swc");
-    if !swc.is_file() {
-        eprintln!(
-            "SKIP playerglobal_split_tables_separate_instance_and_statics: playerglobal.swc missing"
-        );
+    let Some(swc) = sdk_swc(
+        "frameworks/libs/player/27.0/playerglobal.swc",
+        "flex-swc member_data: playerglobal.swc",
+    ) else {
         return;
-    }
+    };
     let tables = member_tables_from_swc(&swc).expect("playerglobal must decode");
     assert!(!tables.dynamic.contains("String"));
     assert!(tables.dynamic.contains("Array"));

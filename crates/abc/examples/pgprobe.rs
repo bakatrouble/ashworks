@@ -3,9 +3,12 @@
 use std::path::PathBuf;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let swc = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/player/10.2/playerglobal.swc".to_string());
+    let swc = std::env::args().nth(1).unwrap_or_else(|| {
+        golden_harness::reference_sdk::reference_sdk_home_lossy()
+            .join("frameworks/libs/player/10.2/playerglobal.swc")
+            .to_string_lossy()
+            .into_owned()
+    });
     let f = std::fs::File::open(&swc)?;
     let mut zip = zip::ZipArchive::new(f)?;
     let mut lib: Option<Vec<u8>> = None;

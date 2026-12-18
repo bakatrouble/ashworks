@@ -5,8 +5,8 @@
 //! Parse/write only — no AVM execution. Run with:
 //! `cargo run -p abc --example abc_corpus [<root>...]`
 //!
-//! With no roots, the real binary SDK at
-//! `/home/user/Applications/apache-flex-sdk-4.16.1-bin` is used when
+//! With no roots, the real binary SDK (shared locator: `$FLEX_HOME`,
+//! else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`) is used when
 //! present, falling back to the in-repo source trees.
 
 use std::path::{Path, PathBuf};
@@ -100,8 +100,7 @@ fn read_swc_payloads(swc: &Path) -> Result<Vec<Payload>, String> {
 }
 
 fn default_roots() -> Vec<PathBuf> {
-    let bin = PathBuf::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin");
-    if bin.is_dir() {
+    if let Some(bin) = golden_harness::reference_sdk::reference_sdk_home() {
         return vec![bin];
     }
     let manifest = manifest_dir();

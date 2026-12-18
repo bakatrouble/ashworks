@@ -24,6 +24,7 @@ flate2 = "1"
 zip = { workspace = true }
 
 [dev-dependencies]
+golden-harness = { workspace = true }
 swf = { workspace = true }
 flex-swf = { workspace = true }
 
