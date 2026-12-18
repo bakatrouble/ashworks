@@ -260,7 +260,12 @@ impl<'a> Lowerer<'a> {
                 Some(())
             }
             ElementKind::Text => {
-                let character = self.text_char(element)?;
+                // `TextChar::Drop`: unembeddable library-face
+                // static text drops the record, not the button.
+                let character = match self.text_char(element)? {
+                    crate::xfl_static_text::TextChar::Char(id) => id,
+                    crate::xfl_static_text::TextChar::Drop => return Some(()),
+                };
                 let own = element.matrix.unwrap_or_default();
                 out.push((
                     character,

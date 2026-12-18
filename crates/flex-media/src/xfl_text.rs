@@ -18,10 +18,54 @@
 //! as absolute `<b>`/`<i>`/`<u>` wraps — serializers
 //! in `xfl_text_html`).
 
+use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
 use crate::xfl_sprite::Lowerer;
 use crate::xfl_text_html::{effective_style, initial_text, multi_run_html};
+use flex_xfl::Matrix2d;
+use std::collections::HashMap;
 
 impl<'a> Lowerer<'a> {
+    /// Placement for one text element in a sprite timeline
+    /// (extracted from `place_element`): resolved char +
+    /// composed matrix/cxform/name/filters/blend/cache; no
+    /// clip. `TextChar::Drop` (unembeddable library-face
+    /// static text) skips the placement, not the document.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "placement helper carries slot accumulators like place_element"
+    )]
+    pub(crate) fn place_text_element(
+        &mut self,
+        element: &'a flex_xfl::TimelineElement,
+        parent: &Matrix2d,
+        depth: u16,
+        active: &mut HashMap<u16, Placement<'a>>,
+        filters: Option<Vec<swf::Filter>>,
+        blend_mode: Option<swf::BlendMode>,
+        is_bitmap_cached: Option<bool>,
+    ) -> Option<()> {
+        let character = match self.text_char(element)? {
+            crate::xfl_static_text::TextChar::Char(id) => id,
+            crate::xfl_static_text::TextChar::Drop => return Some(()),
+        };
+        let own = element.matrix.unwrap_or_default();
+        let color_transform = element.color.as_ref().and_then(cxform);
+        active.insert(
+            depth,
+            Placement {
+                character,
+                matrix: swf_matrix(&compose(parent, &own)),
+                color_transform,
+                name: element.name.as_deref(),
+                filters,
+                clip_depth: None,
+                blend_mode,
+                is_bitmap_cached,
+            },
+        );
+        Some(())
+    }
+
     /// Empty device-font character for a generic or named
     /// face: Flash publishes these with no glyphs (player
     /// substitution by name + style flags), deduped by
@@ -58,13 +102,21 @@ impl<'a> Lowerer<'a> {
     /// first run supplying field format/font — see
     /// `multi_run_text_char`; generic/named device face,
     /// library face embedded — see `xfl_font_embed`).
-    pub(crate) fn text_char(&mut self, element: &'a flex_xfl::TimelineElement) -> Option<u16> {
+    /// `None` gates the document; `Some(Drop)` drops the
+    /// element (unembeddable library-face static text — see
+    /// `static_text_char`); `Some(Char(id))` is the char.
+    pub(crate) fn text_char(
+        &mut self,
+        element: &'a flex_xfl::TimelineElement,
+    ) -> Option<crate::xfl_static_text::TextChar> {
         let data = element.text.as_ref()?;
         if !data.dynamic {
             return self.static_text_char(data);
         }
         if data.runs.len() > 1 {
-            return self.multi_run_text_char(data);
+            return self
+                .multi_run_text_char(data)
+                .map(crate::xfl_static_text::TextChar::Char);
         }
         if data.runs.is_empty() {
             return None;
@@ -75,6 +127,7 @@ impl<'a> Lowerer<'a> {
         let (font_id, display_face) = self.resolve_field_font(run)?;
         let initial = initial_text(align, &textformat, run, display_face);
         self.emit_edit_text(data, run, font_id, initial)
+            .map(crate::xfl_static_text::TextChar::Char)
     }
 
     /// Field font for one run: library faces (exact name,

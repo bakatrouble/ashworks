@@ -375,25 +375,15 @@ impl<'a> Lowerer<'a> {
                 blend_mode,
                 is_bitmap_cached,
             ),
-            ElementKind::Text => {
-                let character = self.text_char(element)?;
-                let own = element.matrix.unwrap_or_default();
-                let color_transform = element.color.as_ref().and_then(cxform);
-                active.insert(
-                    depth,
-                    Placement {
-                        character,
-                        matrix: swf_matrix(&compose(parent, &own)),
-                        color_transform,
-                        name: element.name.as_deref(),
-                        filters,
-                        clip_depth: None,
-                        blend_mode,
-                        is_bitmap_cached,
-                    },
-                );
-                Some(())
-            }
+            ElementKind::Text => self.place_text_element(
+                element,
+                parent,
+                depth,
+                active,
+                filters,
+                blend_mode,
+                is_bitmap_cached,
+            ),
             _ => None,
         }
     }

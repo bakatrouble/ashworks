@@ -9,7 +9,9 @@
 //! newlines lay out lines in `xfl_static_layout`).
 //! Fonts resolve from system fonts (Flash generics via fontdb,
 //! named faces case-insensitively); unresolved faces, unknown
-//! alignments, and missing glyphs gate before emission.
+//! alignments, and missing glyphs gate before emission —
+//! except library-font faces, whose unembeddable elements
+//! drop instead (see `static_text_char`).
 //! Record advance = font-tag advance scaled by `height / 1024`.
 
 use crate::xfl_sprite::Lowerer;
@@ -235,27 +237,63 @@ fn remap_keys(
     Some(())
 }
 
-/// Resolve + transcode every uncached font; any unresolved face
-/// or missing glyph gates the whole element.
+/// Outcome of resolving one static element's font keys:
+/// ready to embed, drop the element, or gate the document.
+enum FreshFonts {
+    /// Every uncached key resolved and transcoded.
+    Ready(HashMap<StaticFontKey, crate::FontGlyphSet>),
+    /// A document library face could not be embedded (see
+    /// `static_text_char`): the element drops, the document
+    /// lowers.
+    Drop,
+    /// A non-library face is unresolved, a glyph is missing
+    /// from a non-library face, or transcoding failed.
+    Gate,
+}
+
+/// Whether `face` names a document library font (FFDec `*`
+/// import marker stripped, as in dynamic resolution).
+fn is_library_face(face: &str, library_fonts: &HashMap<String, &flex_xfl::FontItem>) -> bool {
+    library_fonts.contains_key(face.strip_suffix('*').unwrap_or(face))
+}
+
+/// Resolve + transcode every uncached font. An unresolved
+/// face or missing glyph in a *library* face drops the whole
+/// element (`FreshFonts::Drop`); the same failure in any
+/// other face gates (`FreshFonts::Gate`).
 fn transcode_fresh(
     keys: &[StaticFontKey],
     cache: &HashMap<StaticFontKey, EmbeddedFont>,
-) -> Option<HashMap<StaticFontKey, crate::FontGlyphSet>> {
+    library_fonts: &HashMap<String, &flex_xfl::FontItem>,
+) -> FreshFonts {
     let mut fresh = HashMap::new();
     for key in keys {
         if cache.contains_key(key) {
             continue;
         }
-        let bytes = resolve_font_bytes(&key.0, key.1, key.2)?;
-        let transcode =
+        let library = is_library_face(&key.0, library_fonts);
+        let Some(bytes) = resolve_font_bytes(&key.0, key.1, key.2) else {
+            return if library {
+                FreshFonts::Drop
+            } else {
+                FreshFonts::Gate
+            };
+        };
+        let Ok(transcode) =
             crate::font::transcode_font(&bytes, &crate::font::FontOptions::default(), &key.3)
-                .ok()?;
+        else {
+            return FreshFonts::Gate;
+        };
         if !transcode.set.missing.is_empty() {
-            return None;
+            return if library {
+                FreshFonts::Drop
+            } else {
+                FreshFonts::Gate
+            };
         }
         fresh.insert(key.clone(), transcode.set);
     }
-    Some(fresh)
+    FreshFonts::Ready(fresh)
 }
 
 /// Layout data for one key (cached clone or fresh build).
@@ -295,15 +333,43 @@ pub(crate) fn scaled_metrics(data: &FontData, height: i32) -> (i32, i32) {
     (scale(data.ascent), scale(data.descent))
 }
 
+/// Text-element outcome: a lowered character, or a dropped
+/// element (unembeddable library-face static text). The
+/// outer `Option` at call sites is the document gate.
+pub(crate) enum TextChar {
+    /// Character id emitted.
+    Char(u16),
+    /// Element dropped; its placement/record is skipped.
+    Drop,
+}
+
 impl<'a> Lowerer<'a> {
     /// Lower static text to `DefineText2` over embedded
     /// `DefineFont2` glyphs (see module doc). Fonts embed before
     /// the text tag; every gate fires before any tag is emitted.
-    pub(crate) fn static_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<u16> {
+    /// Returns `None` to gate the document, `Some(Drop)` to
+    /// drop the element, `Some(Char(id))` with the text char.
+    ///
+    /// Drop rule: a run face naming a document library font
+    /// (`DOMFontItem`: font name + embed ranges/characters
+    /// only, no glyph outlines — `XFLConverter.java:3389-3405`)
+    /// whose system face cannot be resolved, or lacks a run
+    /// glyph, drops the element instead of gating the whole
+    /// document. Animate embeds such faces from the authoring
+    /// machine's font cache; the XFL package alone carries no
+    /// outlines to embed from, and library faces are commonly
+    /// commercial fonts no compile host may install (the SDT
+    /// round-trip faces). Resolvable library faces embed as
+    /// usual; non-library failures still gate.
+    pub(crate) fn static_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<TextChar> {
         let mut lines = crate::xfl_static_layout::plan_lines(data)?;
         let keys = merged_keys(&lines);
         remap_keys(&mut lines, &keys)?;
-        let fresh = transcode_fresh(&keys, &self.static_fonts)?;
+        let fresh = match transcode_fresh(&keys, &self.static_fonts, &self.library_fonts) {
+            FreshFonts::Ready(fresh) => fresh,
+            FreshFonts::Drop => return Some(TextChar::Drop),
+            FreshFonts::Gate => return None,
+        };
         let mut fonts: HashMap<StaticFontKey, FontEntry> = keys
             .iter()
             .map(|key| {
@@ -369,6 +435,6 @@ impl<'a> Lowerer<'a> {
             matrix: swf::Matrix::default(),
             records,
         })));
-        Some(text_id)
+        Some(TextChar::Char(text_id))
     }
 }

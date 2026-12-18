@@ -11,6 +11,7 @@
 //! Font-dependent cases skip-green on font-less boxes, following
 //! the `font.rs` system-font precedent.
 
+use super::xfl::{frame_with, layer_with, timeline_with};
 use super::xfl_text::{symbol_with_text, text_element};
 
 pub(super) fn sans_font_available() -> bool {
@@ -185,6 +186,57 @@ fn static_unresolved_and_unknown_alignment_gate() {
             .any(|t| matches!(t, swf::Tag::DefineText2(_) | swf::Tag::DefineEditText(_))),
         "gated static text emits no text tags"
     );
+}
+
+#[test]
+fn static_unresolvable_library_face_drops_element_not_document() {
+    // XFL DOMFontItem carries a font name + embed ranges only,
+    // no glyph outlines: when the named system face is absent,
+    // the static element drops instead of gating the document
+    // (the SDT round-trip boundary). The same face without a
+    // library font item still gates.
+    let face = "No Such Library Face XYZ";
+    let document = |with_font: bool| flex_xfl::DomDocument {
+        stage: flex_xfl::Stage::default(),
+        raw_attrs: std::collections::BTreeMap::new(),
+        folders: vec![],
+        media: vec![],
+        fonts: if with_font {
+            vec![flex_xfl::FontItem {
+                name: Some(face.to_string()),
+                raw_attrs: [("font".to_string(), face.to_string())].into(),
+            }]
+        } else {
+            vec![]
+        },
+        symbol_includes: vec![],
+        timelines: vec![timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(
+                vec![text_element(false, "hi", face, 10.0, 10.0)],
+                0,
+                None,
+            )],
+        )])],
+    };
+    let dropped = {
+        let doc = document(true);
+        let mut lowerer = flex_media::Lowerer::new(&[]);
+        let tags = lowerer
+            .document_tags(&doc)
+            .expect("library-face static drop keeps the document");
+        !tags
+            .iter()
+            .any(|t| matches!(t, swf::Tag::DefineText2(_) | swf::Tag::DefineFont2(_)))
+    };
+    assert!(dropped, "dropped element emits no text or font tags");
+    let gates = {
+        let plain = document(false);
+        let mut gated = flex_media::Lowerer::new(&[]);
+        gated.document_tags(&plain).is_none()
+    };
+    assert!(gates, "non-library unresolved face still gates");
 }
 
 #[test]
