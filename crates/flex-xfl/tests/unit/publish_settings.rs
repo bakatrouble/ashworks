@@ -99,6 +99,35 @@ fn assert_default_flash(flash: &flex_xfl::PublishFlashProps) {
 }
 
 #[test]
+fn publish_settings_as3_strict_flag_values() {
+    // Genuine Animate profiles carry 0 (strict unchecked) or
+    // 2 (strict checked, the new-document default); FFDec's
+    // writer emits 2 unconditionally (XFLConverter.java:6582).
+    // Bit 1 is strict mode, bit 0 warnings mode; out-of-range
+    // or non-numeric text stays unparsed so owners gate it.
+    let strict_of = |text: &str| {
+        let xml = SETTINGS_XML.replace(
+            "<AS3Strict>0</AS3Strict>",
+            &format!("<AS3Strict>{text}</AS3Strict>"),
+        );
+        let package = package_with("publish-settings-strict", Some(&xml));
+        let settings = package
+            .parse_publish_settings()
+            .unwrap()
+            .expect("settings present");
+        settings.profiles[0].flash.as_ref().unwrap().as3_strict
+    };
+    assert_eq!(strict_of("0"), Some(false));
+    assert_eq!(strict_of("2"), Some(true));
+    assert_eq!(strict_of("3"), Some(true));
+    assert_eq!(strict_of("1"), Some(false));
+    assert_eq!(strict_of("true"), Some(true));
+    assert_eq!(strict_of("false"), Some(false));
+    assert_eq!(strict_of("4"), None);
+    assert_eq!(strict_of("banana"), None);
+}
+
+#[test]
 fn publish_settings_absent_is_none_and_malformed_errors() {
     let absent = package_with("publish-settings-absent", None);
     assert!(absent.parse_publish_settings().unwrap().is_none());

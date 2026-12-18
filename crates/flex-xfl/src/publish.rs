@@ -83,7 +83,8 @@ pub struct PublishFlashProps {
     pub debugging_permitted: Option<bool>,
     /// `<DocumentClass>` (adapter-owned downstream).
     pub document_class: Option<String>,
-    /// `<AS3Strict>` (adapter-owned downstream).
+    /// `<AS3Strict>` strict-mode bit (adapter-owned
+    /// downstream; see `strict_value` for the flag reading).
     pub as3_strict: Option<bool>,
     /// `<AS3Optimize>` (adapter-owned downstream).
     pub as3_optimize: Option<bool>,
@@ -120,6 +121,32 @@ fn bool_value(raw: &BTreeMap<String, String>, name: &str) -> Option<bool> {
     }
 }
 
+/// `<AS3Strict>` value: Animate/FFDec write a small integer
+/// flag set, not a plain boolean — genuine Animate profiles
+/// carry `0` (strict unchecked) or `2` (strict checked, the
+/// new-document default), and FFDec's XFL writer emits `2`
+/// unconditionally (`XFLConverter.java:6582`). Read as flags:
+/// bit 1 (2) is strict mode, bit 0 (1) is warnings mode (no
+/// timeline-generation owner here; the raw text survives in
+/// the section map). `true`/`false` spellings keep the plain
+/// boolean reading. Anything else stays `None` so downstream
+/// owners gate present-but-unparseable authored values.
+fn strict_value(raw: &BTreeMap<String, String>) -> Option<bool> {
+    match raw
+        .get("AS3Strict")
+        .map(|v| v.trim().to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("true") => Some(true),
+        Some("false") => Some(false),
+        Some(text) => {
+            let value: i64 = text.parse().ok()?;
+            (0..=3).contains(&value).then_some(value & 2 != 0)
+        }
+        None => None,
+    }
+}
+
 fn quality_value(raw: &BTreeMap<String, String>) -> Option<u8> {
     let value: i64 = raw.get("Quality")?.trim().parse().ok()?;
     u8::try_from(value).ok().filter(|v| *v <= 100)
@@ -139,7 +166,7 @@ fn parse_flash(section: Node) -> PublishFlashProps {
             .get("DocumentClass")
             .map(|v| v.trim().to_string())
             .filter(|v| !v.is_empty()),
-        as3_strict: bool_value(&raw, "AS3Strict"),
+        as3_strict: strict_value(&raw),
         as3_optimize: bool_value(&raw, "AS3Optimize"),
         package_paths: raw
             .get("PackagePaths")
