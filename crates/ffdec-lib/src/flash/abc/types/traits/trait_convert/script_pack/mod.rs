@@ -35,6 +35,7 @@ use crate::graph::dotted_chain::DottedChain;
 
 pub mod batch;
 pub mod batch_settings;
+pub mod batch_settings_seq;
 pub mod dispatch;
 pub mod phases;
 pub mod source;
@@ -44,6 +45,8 @@ pub use batch::{
 };
 pub use batch_settings::{
     BatchPackSettings, to_source_packs_parallel_indexed, to_source_packs_parallel_with_settings,
+};
+pub use batch_settings_seq::{
     to_source_packs_sequential_indexed, to_source_packs_sequential_with_settings,
 };
 

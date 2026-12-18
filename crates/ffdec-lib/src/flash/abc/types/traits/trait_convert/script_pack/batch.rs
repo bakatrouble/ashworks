@@ -58,7 +58,7 @@ use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::method_body::batch::DECOMPILE_WORKER_STACK_SIZE;
+use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::panic_message;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
@@ -173,24 +173,36 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
     }
 }
 
-/// Sequential reference: packs in list order.
+/// Sequential reference: packs in list order on
+/// a pool-of-1 worker (never inline on the caller
+/// thread) so seq/par are environment-identical
+/// by construction — same
+/// `DECOMPILE_WORKER_STACK_SIZE` stack and
+/// fresh thread-local lifecycle (user direction
+/// 2026-12-18; inline-sequential asymmetry
+/// caused intermittent seq≠par divergence,
+/// FLEX-250 gate).
 #[must_use]
 pub fn to_source_packs_sequential(packs: &[ScriptPack], swf_version: i32) -> Vec<BatchPackOutcome> {
     crate::flash::abc::types::method_body::install_panic_message_hook();
     let snaps: Vec<PackSnapshot> = packs.iter().map(snapshot).collect();
-    snaps
-        .iter()
-        .enumerate()
-        .map(|(index, snap)| render_one(snap, index, swf_version))
-        .collect()
+    let pool = build_decompile_pool(1);
+    pool.install(|| {
+        snaps
+            .iter()
+            .enumerate()
+            .map(|(index, snap)| render_one(snap, index, swf_version))
+            .collect::<Vec<BatchPackOutcome>>()
+    })
 }
 
 /// Parallel batch: independent packs on a rayon
-/// pool of `threads` workers (0 = pool default),
-/// collected in request order. `threads <= 1`,
-/// fewer than 2 packs, or a pool that fails to
-/// build falls back to the sequential reference;
-/// outputs are identical either way.
+/// pool of `threads` workers (0 = pool default
+/// sizing; 1 = pool of one worker), collected in
+/// request order. Always pool-executed — no
+/// sequential fallback for any size (user
+/// direction 2026-12-18); outputs identical to
+/// the sequential (pool-of-1) reference.
 #[must_use]
 pub fn to_source_packs_parallel(
     packs: &[ScriptPack],
@@ -198,16 +210,7 @@ pub fn to_source_packs_parallel(
     threads: usize,
 ) -> Vec<BatchPackOutcome> {
     crate::flash::abc::types::method_body::install_panic_message_hook();
-    if threads <= 1 || packs.len() < 2 {
-        return to_source_packs_sequential(packs, swf_version);
-    }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
-        .build()
-    else {
-        return to_source_packs_sequential(packs, swf_version);
-    };
+    let pool = build_decompile_pool(threads);
     let snaps: Vec<PackSnapshot> = packs.iter().map(snapshot).collect();
     pool.install(|| {
         snaps

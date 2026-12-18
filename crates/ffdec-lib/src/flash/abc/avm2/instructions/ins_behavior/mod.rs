@@ -87,7 +87,7 @@ pub struct InsTranslateCtx<'a> {
     /// Setlocal-to-getlocal usage positions (Java
     /// `setLocalPosToGetLocalPos`).
     pub set_local_pos_to_get_local_pos: Rc<RefCell<HashMap<i32, HashSet<i32>>>>,
-    /// Bottom-stack setlocals by data-pointer key
+    /// Bottom-stack setlocals by source-address key
     /// (Java `bottomSetLocals` identity set).
     pub bottom_set_locals: Rc<RefCell<Vec<usize>>>,
     /// This-has-default-to-primitive (Java

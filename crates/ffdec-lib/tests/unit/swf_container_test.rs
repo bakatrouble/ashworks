@@ -135,9 +135,9 @@ fn container_lossless2_character_collected() {
 /// FLEX-233: parallel tag resolution must be
 /// indistinguishable from sequential resolution.
 /// The synthetic SWF carries 15 top-level tags
-/// (above `MIN_PARALLEL_TAGS`) with per-index
-/// distinct payloads, so any reordering or
-/// payload mix-up changes the saved bytes.
+/// with per-index distinct payloads, so any
+/// reordering or payload mix-up changes the
+/// saved bytes.
 #[allow(clippy::unwrap_used, reason = "test helper sizes are tiny")]
 fn multi_tag_swf() -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();

@@ -216,6 +216,10 @@ pub(super) fn is_set_tab_call(item: &dyn crate::graph::graph_target_item::GraphT
 /// frame method body (dropping
 /// `__setTab_`/`__setAcc_` calls) and render it.
 #[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "Java getFrameScriptsFromPack kept sequential (XFLConverter.java:4077-4202)"
+)]
 pub fn frame_scripts_from_pack(
     indexing: &AbcIndexing,
     version: i32,
@@ -288,37 +292,24 @@ pub fn frame_scripts_from_pack(
             });
         }
     }
-    if threads > 1 && jobs.len() > 1 {
-        let index_abcs: Vec<Rc<abc::structured::Abc>> = indexing.abcs().to_vec();
-        let rendered = super::script_as3_par::render_frame_bodies_parallel(
-            &jobs,
-            &index_abcs,
-            abc.as_ref(),
-            version,
-            pack.script_index,
-            class_index,
-            threads,
-        );
-        for (job, text) in jobs.iter().zip(rendered) {
-            if let Some(text) = text {
-                ret.insert(job.frame, text);
-            }
+    // Always pool-executed (`threads` workers,
+    // 0 = pool default sizing, 1 = pool of one;
+    // user direction 2026-12-18) — no sequential
+    // path for any size.
+    let index_abcs: Vec<Rc<abc::structured::Abc>> = indexing.abcs().to_vec();
+    let rendered = super::script_as3_par::render_frame_bodies_parallel(
+        &jobs,
+        &index_abcs,
+        abc.as_ref(),
+        version,
+        pack.script_index,
+        class_index,
+        threads,
+    );
+    for (job, text) in jobs.iter().zip(rendered) {
+        if let Some(text) = text {
+            ret.insert(job.frame, text);
         }
-        return ret;
-    }
-    for job in &jobs {
-        let Some(body) = find_body_rc(abc, job.method_index) else {
-            continue;
-        };
-        let text = super::script_as3_par::render_frame_body(
-            abc,
-            indexing,
-            &body,
-            version,
-            pack.script_index,
-            class_index,
-        );
-        ret.insert(job.frame, text);
     }
     ret
 }

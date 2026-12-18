@@ -13,20 +13,18 @@
 //! character index, export/class assignment —
 //! see `container::build`). The SHA-256 of the
 //! uncompressed data (`SWF.java:708`) does not
-//! depend on resolution, so on the parallel path
-//! it is computed on a scoped side thread that
-//! overlaps the pool.
+//! depend on resolution, so it is computed on a
+//! scoped side thread that overlaps the pool.
 //!
-//! Fallbacks (outputs are identical either way):
-//! an effective thread count of 1, fewer than
-//! `MIN_PARALLEL_TAGS` stubs (pool-build cost
-//! would dominate tiny tag lists), a caller
-//! already inside a rayon pool (nested SWF loads
-//! such as a `DefineBinaryData` inner SWF: the
-//! outer pool already runs that tag in parallel
-//! with its siblings, so nesting pools would
-//! only oversubscribe), or a pool that fails to
-//! build.
+//! Always pool-executed (user direction
+//! 2026-12-18): every input size, including a
+//! single stub and a caller already inside a
+//! rayon pool (nested SWF loads such as a
+//! `DefineBinaryData` inner SWF), resolves on a
+//! fresh pool of exactly the effective thread
+//! count (1 = pool of one worker). A pool-build
+//! failure panics immediately — no retry, no
+//! fallback.
 //!
 //! Panic semantics: sequential resolution lets a
 //! panicking tag constructor abort the parse.
@@ -56,11 +54,6 @@ use crate::flash::tags::tag_stub::TagStub;
 
 use super::save::sha256_hex;
 
-/// Minimum stub count for the parallel path:
-/// below this the rayon pool build dominates
-/// the (microsecond-scale) per-tag resolve work.
-pub const MIN_PARALLEL_TAGS: usize = 8;
-
 /// Default worker count: available parallelism
 /// capped at 16 (same rule as
 /// `ffdec-cli::resolve_threads`).
@@ -70,8 +63,8 @@ pub fn default_threads() -> usize {
 }
 
 /// Resolves a requested thread count: `0` is the
-/// capped default, `1` is sequential, any other
-/// value passes through.
+/// capped default, `1` is a pool of one worker,
+/// any other value passes through.
 #[must_use]
 pub fn effective_threads(requested: usize) -> usize {
     if requested == 0 {
@@ -91,31 +84,29 @@ fn resolve_one(stub: &TagStub, gfx: bool, version: i32) -> ResolvedTag {
     }
 }
 
-/// Sequential reference: stubs in list order on
-/// the calling thread.
-fn resolve_sequential(stubs: &[TagStub], gfx: bool, version: i32) -> Vec<ResolvedTag> {
-    stubs
-        .iter()
-        .map(|stub| resolve_one(stub, gfx, version))
-        .collect()
+/// Builds a tag-resolve pool of exactly
+/// `threads` workers (default stack sizing, as
+/// before). Build failure panics immediately —
+/// no retry, no fallback (user direction
+/// 2026-12-18).
+fn build_tag_pool(threads: usize) -> rayon::ThreadPool {
+    match rayon::ThreadPoolBuilder::new().num_threads(threads).build() {
+        Ok(pool) => pool,
+        Err(err) => panic!("tag pool build failed ({err})"),
+    }
 }
 
-/// Parallel resolve on a fresh pool of `threads`
-/// workers, collected in stub order. Returns
-/// `None` when the pool fails to build (caller
-/// falls back to sequential). A per-tag panic is
-/// caught and the lowest-index payload resumed
-/// after the collect (see module doc).
+/// Pool resolve on a fresh pool of `threads`
+/// workers, collected in stub order. A per-tag
+/// panic is caught and the lowest-index payload
+/// resumed after the collect (see module doc).
 fn resolve_parallel(
     stubs: &[TagStub],
     gfx: bool,
     version: i32,
     threads: usize,
-) -> Option<Vec<ResolvedTag>> {
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .build()
-        .ok()?;
+) -> Vec<ResolvedTag> {
+    let pool = build_tag_pool(threads);
     let outcomes: Vec<Result<ResolvedTag, Box<dyn std::any::Any + Send>>> = pool.install(|| {
         stubs
             .par_iter()
@@ -129,16 +120,15 @@ fn resolve_parallel(
             Err(payload) => std::panic::resume_unwind(payload),
         }
     }
-    Some(tags)
+    tags
 }
 
 /// Resolves every top-level stub and hashes the
 /// uncompressed data, returning both. `threads`
-/// follows [`effective_threads`]; the parallel
-/// path additionally requires at least
-/// [`MIN_PARALLEL_TAGS`] stubs and a caller that
-/// is not already inside a rayon pool (see
-/// module doc for the fallback rules).
+/// follows [`effective_threads`]; resolution
+/// always runs on a fresh pool of that many
+/// workers (see module doc), with the hash
+/// overlapping on a scoped side thread.
 #[must_use]
 pub fn resolve_tags_and_hash(
     stubs: &[TagStub],
@@ -148,25 +138,13 @@ pub fn resolve_tags_and_hash(
     data: &Arc<[u8]>,
 ) -> (Vec<ResolvedTag>, String) {
     let effective = effective_threads(threads);
-    let parallel = effective > 1
-        && stubs.len() >= MIN_PARALLEL_TAGS
-        && rayon::current_thread_index().is_none();
-    if parallel {
-        // Hash overlaps the pool on a side thread;
-        // a pool-build failure falls back to the
-        // sequential resolve inside the same scope.
-        std::thread::scope(|scope| {
-            let hash_handle = scope.spawn(|| sha256_hex(data));
-            let tags = resolve_parallel(stubs, gfx, version, effective)
-                .unwrap_or_else(|| resolve_sequential(stubs, gfx, version));
-            let hash = match hash_handle.join() {
-                Ok(hash) => hash,
-                Err(payload) => std::panic::resume_unwind(payload),
-            };
-            (tags, hash)
-        })
-    } else {
-        let tags = resolve_sequential(stubs, gfx, version);
-        (tags, sha256_hex(data))
-    }
+    std::thread::scope(|scope| {
+        let hash_handle = scope.spawn(|| sha256_hex(data));
+        let tags = resolve_parallel(stubs, gfx, version, effective);
+        let hash = match hash_handle.join() {
+            Ok(hash) => hash,
+            Err(payload) => std::panic::resume_unwind(payload),
+        };
+        (tags, hash)
+    })
 }

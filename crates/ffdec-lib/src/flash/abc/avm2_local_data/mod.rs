@@ -117,7 +117,7 @@ pub struct Avm2LocalData {
     pub in_get_loops: bool,
     /// Seen methods (Java `seenMethods`).
     pub seen_methods: HashSet<i32>,
-    /// Bottom-stack setlocals by data-pointer key
+    /// Bottom-stack setlocals by source-address key
     /// (Java `bottomSetLocals` identity set).
     pub bottom_set_locals: Rc<RefCell<Vec<usize>>>,
     /// Typed line-start instruction (Java

@@ -22,7 +22,7 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::ScriptPack;
-use crate::flash::abc::types::method_body::batch::DECOMPILE_WORKER_STACK_SIZE;
+use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::panic_message;
 
 use super::batch::{BatchPackError, BatchPackOutcome};
@@ -64,7 +64,7 @@ pub struct BatchPackSettings {
 /// snapshot set (deduped by `Rc` identity), so the
 /// worker index is built once per SWF snapshot set
 /// instead of narrowing to the pack's single ABC.
-struct SettingsSnapshot {
+pub(super) struct SettingsSnapshot {
     package_name: String,
     script_name: String,
     namespace_suffix: String,
@@ -74,7 +74,7 @@ struct SettingsSnapshot {
     is_simple: bool,
 }
 
-fn snapshot_settings(packs: &[ScriptPack]) -> (Vec<SettingsSnapshot>, Vec<Abc>) {
+pub(super) fn snapshot_settings(packs: &[ScriptPack]) -> (Vec<SettingsSnapshot>, Vec<Abc>) {
     let mut shared: Vec<Abc> = Vec::new();
     let mut seen: Vec<usize> = Vec::new();
     let mut snaps = Vec::with_capacity(packs.len());
@@ -133,7 +133,7 @@ fn cached_indexing(batch_id: usize, shared: &[Abc]) -> Rc<AbcIndexing> {
 /// `ConvertData`, shared-index `convert_pack` +
 /// `to_source_pack`, then the include-all-classes
 /// and generated-namespaces tails.
-fn render_one_with(
+pub(super) fn render_one_with(
     snap: &SettingsSnapshot,
     shared: &[Abc],
     indexing: &AbcIndexing,
@@ -212,30 +212,11 @@ fn render_one_with(
     }
 }
 
-/// Sequential reference for the settings-carrying
-/// entry: shared index built once, packs in order.
-#[must_use]
-pub fn to_source_packs_sequential_with_settings(
-    packs: &[ScriptPack],
-    swf_version: i32,
-    settings: &BatchPackSettings,
-) -> Vec<BatchPackOutcome> {
-    let (snaps, shared) = snapshot_settings(packs);
-    let rcs: Vec<Rc<Abc>> = shared.iter().map(|abc| Rc::new(abc.clone())).collect();
-    let indexing = AbcIndexing::with_abcs(None, &rcs);
-    snaps
-        .iter()
-        .enumerate()
-        .map(|(index, snap)| {
-            render_one_with(snap, &shared, &indexing, index, swf_version, settings)
-        })
-        .collect()
-}
-
 /// Parallel settings-carrying batch: index-ordered
-/// outcomes identical to the sequential reference
-/// (`threads <= 1`, fewer than 2 packs, or a pool
-/// that fails to build falls back to it).
+/// outcomes identical to the sequential reference.
+/// Always pool-executed (`threads` workers,
+/// 0 = pool default, 1 = pool of one; user
+/// direction 2026-12-18) — no sequential fallback.
 #[must_use]
 pub fn to_source_packs_parallel_with_settings(
     packs: &[ScriptPack],
@@ -243,16 +224,7 @@ pub fn to_source_packs_parallel_with_settings(
     threads: usize,
     settings: &BatchPackSettings,
 ) -> Vec<BatchPackOutcome> {
-    if threads <= 1 || packs.len() < 2 {
-        return to_source_packs_sequential_with_settings(packs, swf_version, settings);
-    }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
-        .build()
-    else {
-        return to_source_packs_sequential_with_settings(packs, swf_version, settings);
-    };
+    let pool = build_decompile_pool(threads);
     let (snaps, shared) = snapshot_settings(packs);
     let batch_id = BATCH_CALL_SEQ.fetch_add(1, Ordering::Relaxed);
     pool.install(|| {
@@ -273,7 +245,7 @@ pub fn to_source_packs_parallel_with_settings(
 /// resolve by `Rc` pointer first, then by
 /// content equality (distinct `abc_list()`
 /// calls mint distinct `Rc`s), else append.
-fn snapshot_settings_indexed(
+pub(super) fn snapshot_settings_indexed(
     packs: &[ScriptPack],
     index_abcs: &[Rc<Abc>],
 ) -> (Vec<SettingsSnapshot>, Vec<Abc>) {
@@ -310,29 +282,6 @@ fn snapshot_settings_indexed(
     (snaps, shared)
 }
 
-/// Sequential reference for the indexed entry:
-/// SWF-wide shared index built once, packs in
-/// order. Outcomes identical to the parallel
-/// indexed entry below.
-#[must_use]
-pub fn to_source_packs_sequential_indexed(
-    packs: &[ScriptPack],
-    swf_version: i32,
-    settings: &BatchPackSettings,
-    index_abcs: &[Rc<Abc>],
-) -> Vec<BatchPackOutcome> {
-    let (snaps, shared) = snapshot_settings_indexed(packs, index_abcs);
-    let rcs: Vec<Rc<Abc>> = shared.iter().map(|abc| Rc::new(abc.clone())).collect();
-    let indexing = AbcIndexing::with_abcs(None, &rcs);
-    snaps
-        .iter()
-        .enumerate()
-        .map(|(index, snap)| {
-            render_one_with(snap, &shared, &indexing, index, swf_version, settings)
-        })
-        .collect()
-}
-
 /// Parallel indexed batch (exporter shape):
 /// renders against the SWF-wide index set
 /// (`index_abcs`, position-aligned with
@@ -340,9 +289,10 @@ pub fn to_source_packs_sequential_indexed(
 /// the packs' own ABCs — cross-ABC lookups
 /// resolve exactly as the sequential exporter
 /// renders. Index-ordered outcomes identical
-/// to the sequential indexed reference
-/// (`threads <= 1`, fewer than 2 packs, or a
-/// pool that fails to build falls back to it).
+/// to the sequential indexed reference. Always
+/// pool-executed (`threads` workers, 0 = pool
+/// default, 1 = pool of one; user direction
+/// 2026-12-18) — no sequential fallback.
 #[must_use]
 pub fn to_source_packs_parallel_indexed(
     packs: &[ScriptPack],
@@ -351,16 +301,7 @@ pub fn to_source_packs_parallel_indexed(
     settings: &BatchPackSettings,
     index_abcs: &[Rc<Abc>],
 ) -> Vec<BatchPackOutcome> {
-    if threads <= 1 || packs.len() < 2 {
-        return to_source_packs_sequential_indexed(packs, swf_version, settings, index_abcs);
-    }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
-        .build()
-    else {
-        return to_source_packs_sequential_indexed(packs, swf_version, settings, index_abcs);
-    };
+    let pool = build_decompile_pool(threads);
     let (snaps, shared) = snapshot_settings_indexed(packs, index_abcs);
     let batch_id = BATCH_CALL_SEQ.fetch_add(1, Ordering::Relaxed);
     pool.install(|| {

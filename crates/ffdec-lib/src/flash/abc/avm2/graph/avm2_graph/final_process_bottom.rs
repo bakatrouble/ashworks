@@ -4,9 +4,9 @@
 //! registers sit at the stack bottom are hoisted
 //! before their containing item with the value
 //! hidden. Java identity (bottom-set membership,
-//! chained-assignment check) ports over allocation
-//! addresses / structural equality (documented
-//! deviations: parent-stack entries are clones in
+//! chained-assignment check) ports over source
+//! instruction addresses / structural equality
+//! (documented deviations: parent-stack entries are clones in
 //! the ported visitor helper, and the inserted
 //! clone carries `hideValue` while the nested
 //! original stays visible). The While-expression
@@ -30,9 +30,15 @@ use crate::graph::model::or_item::OrItem;
 use super::Avm2Graph;
 use super::check_enumeration_helpers::set_type_value;
 
-/// Allocation-address key (Java identity).
-fn item_addr(item: &dyn GraphTargetItem) -> usize {
-    std::ptr::from_ref(item).cast::<()>() as usize
+/// Source-instruction-address key (Java identity
+/// ported by stable instruction address; allocation
+/// addresses are unsound under port cloning/dropping
+/// between recording and matching — FLEX-250 gate).
+fn item_addr(item: &dyn GraphTargetItem) -> Option<usize> {
+    item.base()
+        .src
+        .as_ref()
+        .and_then(|src| usize::try_from(src.get_address()).ok())
 }
 
 /// Collects bottom setlocals under a short-circuit
@@ -45,9 +51,10 @@ struct RightSideCollector<'a> {
 impl GraphTargetRecursiveVisitorInterface for RightSideCollector<'_> {
     fn visit(&mut self, item: &dyn GraphTargetItem, _parent_stack: &[Box<dyn GraphTargetItem>]) {
         if item.as_any().downcast_ref::<SetLocalAvm2Item>().is_some()
-            && self.bottom.contains(&item_addr(item))
+            && let Some(addr) = item_addr(item)
+            && self.bottom.contains(&addr)
         {
-            self.ignored.push(item_addr(item));
+            self.ignored.push(addr);
         }
     }
 }
@@ -65,7 +72,9 @@ impl GraphTargetRecursiveVisitorInterface for HoistCollector {
         if item.as_any().downcast_ref::<SetLocalAvm2Item>().is_none() {
             return;
         }
-        let addr = item_addr(item);
+        let Some(addr) = item_addr(item) else {
+            return;
+        };
         if !self.bottom.contains(&addr) {
             return;
         }

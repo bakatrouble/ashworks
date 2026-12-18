@@ -98,7 +98,7 @@ pub struct ToSourceParams<'a> {
     /// Local register assignment ips (Java
     /// `localRegAssignmentIps`).
     pub local_reg_assignment_ips: &'a mut HashMap<i32, i32>,
-    /// Bottom-stack setlocals by data-pointer key
+    /// Bottom-stack setlocals by source-address key
     /// (Java `bottomStackSetLocals` identity set;
     /// shared with the translate ctx as upstream).
     pub bottom_stack_set_locals: Rc<RefCell<Vec<usize>>>,
@@ -250,10 +250,25 @@ impl Avm2Code {
                     .peek()
                     .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>())
             {
-                let key = std::ptr::from_ref(set_local) as usize;
-                let mut bottom = params.bottom_stack_set_locals.borrow_mut();
-                if !bottom.contains(&key) {
-                    bottom.push(key);
+                // Java's identity set ported by source
+                // instruction address (FLEX-250 gate):
+                // allocation addresses are unsound here —
+                // graph processing clones and drops items
+                // between recording and matching, so raw
+                // pointers miss their clones or false-hit
+                // after allocator reuse (nondeterministic
+                // hoisting). The setlocal's src address is
+                // stable across clones.
+                if let Some(key) = set_local
+                    .base()
+                    .src
+                    .as_ref()
+                    .and_then(|src| usize::try_from(src.get_address()).ok())
+                {
+                    let mut bottom = params.bottom_stack_set_locals.borrow_mut();
+                    if !bottom.contains(&key) {
+                        bottom.push(key);
+                    }
                 }
             }
 

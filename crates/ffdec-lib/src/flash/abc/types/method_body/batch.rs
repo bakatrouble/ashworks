@@ -73,6 +73,24 @@ const BATCH_PATH: &str = "batch-decompile";
 /// depth runnable on both paths below.
 pub(crate) const DECOMPILE_WORKER_STACK_SIZE: usize = 256 * 1024 * 1024;
 
+/// Builds a decompile pool of exactly `threads`
+/// workers (`0` = rayon default sizing) with
+/// [`DECOMPILE_WORKER_STACK_SIZE`]. Build failure
+/// panics immediately — no retry, no fallback,
+/// no inline execution (user direction
+/// 2026-12-18: seq/par environment-identical by
+/// construction, pool-of-1 minimum).
+pub(crate) fn build_decompile_pool(threads: usize) -> rayon::ThreadPool {
+    match rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
+        .build()
+    {
+        Ok(pool) => pool,
+        Err(err) => panic!("decompile pool build failed ({err})"),
+    }
+}
+
 /// One body failure (FLEX-240: typed batch seam).
 ///
 /// `Panicked` is the last-resort net for true invariants
@@ -279,48 +297,33 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     (count, text)
 }
 
-/// Sequential reference: bodies in list order
-/// (one `Rc<Abc>` wrap), run on a spawned
-/// worker with [`DECOMPILE_WORKER_STACK_SIZE`]
-/// so deep-but-finite `printGraph` recursion
-/// cannot abort the calling thread (FLEX-247);
-/// results are identical to running inline.
-/// Falls back to the calling thread if the
-/// worker cannot be spawned.
+/// Sequential reference: bodies in list order on
+/// a pool-of-1 worker (never inline on the
+/// caller thread) so seq/par are
+/// environment-identical by construction — same
+/// [`DECOMPILE_WORKER_STACK_SIZE`] stack and
+/// fresh thread-local lifecycle as the parallel
+/// pool (user direction 2026-12-18).
 #[must_use]
 pub fn decompile_bodies_sequential(abc: &Abc, body_indices: &[usize]) -> Vec<BatchBodyOutcome> {
     install_panic_message_hook();
-    let owned = abc.clone();
-    let indices: Vec<usize> = body_indices.to_vec();
-    let worker = std::thread::Builder::new()
-        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
-        .spawn(move || {
-            let abc_rc = Rc::new(owned);
-            indices
-                .iter()
-                .map(|&index| decompile_one(&abc_rc, index))
-                .collect::<Vec<BatchBodyOutcome>>()
-        });
-    if let Ok(handle) = worker {
-        match handle.join() {
-            Ok(outcomes) => outcomes,
-            Err(payload) => std::panic::resume_unwind(payload),
-        }
-    } else {
+    let pool = build_decompile_pool(1);
+    pool.install(|| {
         let abc_rc = Rc::new(abc.clone());
         body_indices
             .iter()
             .map(|&index| decompile_one(&abc_rc, index))
-            .collect()
-    }
+            .collect::<Vec<BatchBodyOutcome>>()
+    })
 }
 
 /// Parallel batch: independent bodies on a rayon
-/// pool of `threads` workers (0 = pool default),
-/// collected in request order. `threads <= 1` or
-/// fewer than 2 bodies (or a pool that fails to
-/// build) falls back to the sequential reference;
-/// outputs are identical either way.
+/// pool of `threads` workers (0 = pool default
+/// sizing; 1 = pool of one worker), collected in
+/// request order. Always pool-executed — no
+/// sequential fallback for any size (user
+/// direction 2026-12-18); outputs identical to
+/// the sequential (pool-of-1) reference.
 #[must_use]
 pub fn decompile_bodies_parallel(
     abc: &Abc,
@@ -328,20 +331,11 @@ pub fn decompile_bodies_parallel(
     threads: usize,
 ) -> Vec<BatchBodyOutcome> {
     install_panic_message_hook();
-    if threads <= 1 || body_indices.len() < 2 {
-        return decompile_bodies_sequential(abc, body_indices);
-    }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
-        .build()
-    else {
-        return decompile_bodies_sequential(abc, body_indices);
-    };
+    let pool = build_decompile_pool(threads);
     // Chunk so each task pays one Abc clone (its
     // own Rc) and reuses it for several bodies;
     // rayon `par_chunks` collect is index-ordered.
-    let chunk_words = threads.saturating_mul(4).max(1);
+    let chunk_words = pool.current_num_threads().saturating_mul(4).max(1);
     let chunk_size = body_indices.len().div_ceil(chunk_words).max(1);
     pool.install(|| {
         body_indices
@@ -364,7 +358,8 @@ pub fn all_body_indices(abc: &Abc) -> Vec<usize> {
 }
 
 /// Bytes entry (sequential): decode once on the
-/// caller thread, decompile every body in order.
+/// caller thread, decompile every body on the
+/// pool-of-1 sequential reference.
 pub fn decompile_abc_bodies_sequential(
     abc_bytes: &[u8],
 ) -> Result<Vec<BatchBodyOutcome>, BatchDecompileError> {

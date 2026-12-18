@@ -24,7 +24,7 @@ use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::method_body::batch::DECOMPILE_WORKER_STACK_SIZE;
+use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
@@ -157,23 +157,12 @@ pub(super) fn render_frame_bodies_parallel(
         shared.len() - 1
     };
     let batch_id = FRAME_BATCH_SEQ.fetch_add(1, Ordering::Relaxed);
-    let Ok(pool) = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
-        .build()
-    else {
-        // Sequential fallback on the caller thread
-        // against a freshly built indexing.
-        let rcs: Vec<Rc<Abc>> = shared.iter().map(|abc| Rc::new(abc.clone())).collect();
-        let indexing = AbcIndexing::with_abcs(None, &rcs);
-        let pack_rc = &rcs[pack_pos];
-        return jobs
-            .iter()
-            .map(|job| {
-                render_frame_body_opt(pack_rc, &indexing, *job, version, script_index, class_index)
-            })
-            .collect();
-    };
+    // Always pool-executed (`threads` workers,
+    // 0 = pool default sizing, 1 = pool of one;
+    // user direction 2026-12-18) — pool-build
+    // failure panics immediately (see
+    // `build_decompile_pool`).
+    let pool = build_decompile_pool(threads);
     pool.install(|| {
         jobs.par_iter()
             .map(|job| {
