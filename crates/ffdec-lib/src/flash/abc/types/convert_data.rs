@@ -118,9 +118,9 @@ pub struct ConvertData {
     /// Converted method-body cache (Java `MethodBody.convertedItems`
     /// reuse between the pre-pass and the print pass).
     pub method_cache: HashMap<MethodCacheKey, CachedMethodRef>,
-    /// Pre-rendered method-body text produced on pool workers
+    /// Pre-rendered method-body tokens produced on pool workers
     /// during the pre-pass (keyed like `method_cache`).
-    pub rendered_methods: HashMap<MethodCacheKey, Rc<str>>,
+    pub rendered_methods: HashMap<MethodCacheKey, Rc<genco_as3::Tokens>>,
     /// Parallel render seed (set only by the parallel batch).
     pub parallel_seed: Option<Arc<MethodRenderSeed>>,
     /// Position of this pack's ABC in the seed snapshot.
@@ -171,9 +171,9 @@ impl ConvertData {
         }
     }
 
-    /// Pre-rendered method-body text, if already rendered.
+    /// Pre-rendered method-body tokens, if already rendered.
     #[must_use]
-    pub fn rendered_method(&self, key: &MethodCacheKey) -> Option<Rc<str>> {
+    pub fn rendered_method(&self, key: &MethodCacheKey) -> Option<Rc<genco_as3::Tokens>> {
         self.rendered_methods.get(key).cloned()
     }
 

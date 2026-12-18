@@ -159,7 +159,7 @@ fn write_method_body(
     };
     if let Some(rendered) = convert_data.rendered_method(&key) {
         if !convert_data.prepass {
-            writer.append(&rendered);
+            crate::ir::tokens::write_tokens(writer, &rendered);
         }
         return true;
     }

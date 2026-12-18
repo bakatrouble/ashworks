@@ -16,10 +16,9 @@ use rayon::prelude::*;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::flash::abc::types::method_body::{
-    convert_method_body_items_with_names, write_method_body_items_full_with_names,
+    convert_method_body_items_with_names, method_body_tokens_full_with_names,
 };
 use crate::flash::abc::types::method_cache::{MethodCacheKey, MethodRenderSeed};
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::batch_settings::cached_indexing;
@@ -60,7 +59,6 @@ struct RenderTask {
     key: MethodCacheKey,
     body_index: usize,
     is_static: bool,
-    indent: usize,
 }
 
 struct Params {
@@ -75,7 +73,11 @@ struct Params {
 }
 
 impl Params {
-    fn run(&self, task: &RenderTask, ctx: &RenderCtx) -> Option<(MethodCacheKey, String)> {
+    fn run(
+        &self,
+        task: &RenderTask,
+        ctx: &RenderCtx,
+    ) -> Option<(MethodCacheKey, genco_as3::Tokens)> {
         let abc_rc = ctx.abc_rc.as_ref()?;
         let body = abc_rc.bodies.get(task.body_index)?.clone();
         let body_rc = Rc::new(body.clone());
@@ -98,12 +100,7 @@ impl Params {
             &mut seen,
             &self.used,
         );
-        let mut writer = GraphTextWriter::new();
-        for _ in 0..task.indent {
-            writer.indent();
-        }
-        write_method_body_items_full_with_names(
-            &mut writer,
+        let tokens = method_body_tokens_full_with_names(
             abc_rc,
             &body,
             &items,
@@ -118,7 +115,7 @@ impl Params {
             cd.deobfuscation_mode,
             names,
         );
-        Some((task.key, writer.as_str().to_string()))
+        Some((task.key, tokens))
     }
 }
 
@@ -142,7 +139,6 @@ pub(crate) fn prefetch_method_bodies(
     swf_version: i32,
     fully_qualified_names: &[DottedChain],
     traits: &[(Trait, bool)],
-    body_indent: usize,
 ) {
     if !convert_data.prepass || convert_data.restored_statement_filter.is_some() {
         return;
@@ -178,14 +174,13 @@ pub(crate) fn prefetch_method_bodies(
                 },
                 body_index,
                 is_static: *is_static,
-                indent: body_indent,
             })
         })
         .collect();
     if tasks.is_empty() {
         return;
     }
-    let results: Vec<(MethodCacheKey, String)> = tasks
+    let results: Vec<(MethodCacheKey, genco_as3::Tokens)> = tasks
         .par_iter()
         .map_init(
             || {
@@ -197,9 +192,7 @@ pub(crate) fn prefetch_method_bodies(
         )
         .flatten()
         .collect();
-    for (key, text) in results {
-        convert_data
-            .rendered_methods
-            .insert(key, Rc::from(text.as_str()));
+    for (key, tokens) in results {
+        convert_data.rendered_methods.insert(key, Rc::new(tokens));
     }
 }

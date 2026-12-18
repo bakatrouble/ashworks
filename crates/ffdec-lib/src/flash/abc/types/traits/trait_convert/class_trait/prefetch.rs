@@ -25,7 +25,6 @@ pub(super) fn prefetch_class_methods(
     class_index: i32,
     swf_version: i32,
     fully_qualified_names: &[DottedChain],
-    body_indent: usize,
 ) {
     if !convert_data.prepass || is_interface {
         return;
@@ -49,6 +48,5 @@ pub(super) fn prefetch_class_methods(
         swf_version,
         fully_qualified_names,
         &method_traits,
-        body_indent,
     );
 }

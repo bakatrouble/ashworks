@@ -98,7 +98,6 @@ pub fn class_trait_to_string(
         class_index,
         swf_version,
         fully_qualified_names,
-        writer.get_indent() + 1,
     );
 
     // Pre-convert initializers (assigned-value
