@@ -7,12 +7,16 @@
 //! `flash::exporters::script::as3_script_exporter`,
 //! files written under the output directory).
 //!
-//! The converter/exporter phases run sequentially
-//! in this port (no batch seam exists behind them
-//! yet), but the shared `--threads` flag also
-//! governs SWF load: tag resolution at parse time
-//! runs on the parallel seam (`Swf::from_bytes_with_threads`).
-//! Exit codes: `0` success, `1` converter /
+//! Both the SWF load (tag resolution via
+//! `Swf::from_bytes_with_threads`) and the
+//! converter/exporter phases honor the shared
+//! `--threads` flag through the settings seams
+//! (`ScriptExportSettings.threads` /
+//! `XflExportSettings.threads`: 0 = available parallelism
+//! capped at 16, 1 = sequential): exporter pack renders
+//! and converter AS3 pack/frame-script renders run on
+//! the parallel batch seams with sequential-identical
+//! outputs. Exit codes: `0` success, `1` converter /
 //! parse / panic failure, `2` I/O failure.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};

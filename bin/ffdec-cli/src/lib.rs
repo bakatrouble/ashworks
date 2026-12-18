@@ -18,15 +18,16 @@
 //! panics), `2` usage or I/O failure.
 //!
 //! Threads: `--threads N` selects the worker count for
-//! batch decompile seams and for SWF-load tag
-//! resolution (`Swf::from_bytes_with_threads`).
-//! `0` or omitted means the default (available
-//! parallelism capped at 16); `1` means sequential.
-//! Batch seams fall back to sequential on pool-build
-//! failure with identical results. The XFL converter
-//! and the AS3 exporter have no batch seam in this
-//! port and run sequentially after load, so there
-//! the flag governs the load alone.
+//! Threads: `--threads N` selects the worker count for
+//! batch decompile seams, for SWF-load tag resolution
+//! (`Swf::from_bytes_with_threads`), and for the XFL
+//! converter (AS3 pack + frame-script renders) and AS3
+//! exporter (pack renders) via their settings seams,
+//! with sequential-identical outputs. `0` or omitted
+//! means the default (available parallelism capped at
+//! 16); `1` means sequential. Batch seams fall back to
+//! sequential on pool-build failure with identical
+//! results.
 
 pub mod check;
 pub mod decompile;
@@ -88,10 +89,11 @@ pub enum Command {
         /// Output XFL project directory (created if needed).
         #[arg(long, value_name = "DIR")]
         output: PathBuf,
-        /// Worker threads for batch decompile seams and SWF-load
-        /// tag resolution (0 or omitted: available parallelism
-        /// capped at 16; 1: sequential). The XFL converter runs
-        /// sequentially after load in this port.
+        /// Worker threads for batch decompile seams, SWF-load
+        /// tag resolution, and the converter's AS3
+        /// pack/frame-script batch renders (0 or omitted:
+        /// available parallelism capped at 16; 1: sequential)
+        /// via `XflExportSettings.threads`.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
         /// Print every sloppy-ABC warning one per line to stderr.
@@ -123,10 +125,10 @@ pub enum Command {
         /// Output directory for `.as` files (created if needed).
         #[arg(long, value_name = "DIR")]
         output: PathBuf,
-        /// Worker threads for batch decompile seams and SWF-load
-        /// tag resolution (0 or omitted: available parallelism
-        /// capped at 16; 1: sequential). The AS3 exporter runs
-        /// sequentially after load in this port.
+        /// Worker threads for batch decompile seams, SWF-load
+        /// tag resolution, and the exporter pack batch (0 or
+        /// omitted: available parallelism capped at 16; 1:
+        /// sequential) via `ScriptExportSettings.threads`.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
         /// Print every sloppy-ABC warning one per line to stderr.
