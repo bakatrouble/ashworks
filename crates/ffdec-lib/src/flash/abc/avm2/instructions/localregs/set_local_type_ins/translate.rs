@@ -39,13 +39,14 @@ enum Fold {
 pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
         ctx.ins_rc();
-    let (value, _value_ir) = ctx.pop_entry_required();
+    let (mut value, value_ir) = ctx.pop_entry_required();
 
     if let Some(comma) = value.as_any().downcast_ref::<CommaExpressionItem>() {
         if let Some(last) = comma.commands.last() {
             ctx.local_regs.insert(reg_id, last.clone_box());
         }
     } else if value.as_any().downcast_ref::<PopItem>().is_none() {
+        value.base_mut().recorded_ir = Some(value_ir.clone());
         ctx.local_regs.insert(reg_id, value.clone_box());
     }
     *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;

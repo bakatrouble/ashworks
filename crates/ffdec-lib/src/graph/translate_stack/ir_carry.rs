@@ -20,7 +20,8 @@ impl TranslateStack {
 
     /// Pushes an item with its already-built IR expression
     /// (flipped producers; FLEX-275 S3).
-    pub fn push_ir(&mut self, item: Box<dyn GraphTargetItem>, ir: ExprRef) {
+    pub fn push_ir(&mut self, mut item: Box<dyn GraphTargetItem>, ir: ExprRef) {
+        item.base_mut().recorded_ir = Some(ir.clone());
         self.push_impl(item);
         if let Some(last) = self.ir_items.last_mut() {
             *last = Some(ir);

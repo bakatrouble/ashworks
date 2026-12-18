@@ -13,9 +13,11 @@ use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
 use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+use ffdec_lib::graph::graph::cmd_list::{cmd_list_from, cmd_snapshot};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_expr};
 use ffdec_lib::ir::eval::{EvalCtx, eval_const};
 use ffdec_lib::ir::names::PrintCtx;
@@ -58,6 +60,43 @@ fn normalize(text: &str) -> String {
         .replace(" ,", ",")
         .replace(" )", ")")
         .replace("( ", "(")
+}
+
+#[test]
+fn recorded_ir_survives_graph_item_clone() {
+    let mut stack = TranslateStack::new(None);
+    let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
+    stack.push_ir(int_item(7), ir.clone());
+
+    let cloned = stack.peek_ref().expect("pushed item").clone_box();
+    let recorded = cloned.base().recorded_ir.as_ref().expect("recorded IR");
+    assert!(Rc::ptr_eq(recorded, &ir));
+}
+
+#[test]
+fn recorded_ir_survives_cmd_list_snapshot() {
+    let ir = Expr::new(ExprKind::Lit(Lit::Int(9, Rc::from("9"), false)));
+    let mut item = int_item(9);
+    item.base_mut().recorded_ir = Some(ir.clone());
+    let snapshot = cmd_snapshot(&cmd_list_from(vec![item]));
+    let stored = snapshot[0]
+        .base()
+        .recorded_ir
+        .as_ref()
+        .expect("CmdList preserves IR");
+    assert!(Rc::ptr_eq(stored, &ir));
+}
+
+#[test]
+fn local_reg_clone_preserves_explicit_computed_ir() {
+    let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
+    let mut local = LocalRegAvm2Item::new(None, None, 2, Some(int_item(7)), None);
+    local.set_computed_ir(Some(ir.clone()));
+    let cloned = local.clone();
+    assert!(Rc::ptr_eq(
+        cloned.computed_ir.as_ref().expect("computed IR"),
+        &ir
+    ));
 }
 
 #[test]

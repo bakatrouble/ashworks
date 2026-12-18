@@ -12,6 +12,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
+use crate::ir::ExprRef;
 
 /// Shared state every target item carries (Java base-class fields).
 pub struct TargetBase {
@@ -31,6 +32,9 @@ pub struct TargetBase {
     /// deep-cloning the subtree per level. Mutations go through
     /// [`Self::value_mut`] (copy-on-write).
     pub value: Option<Rc<dyn GraphTargetItem>>,
+    /// Recorded IR counterpart (FLEX-275 S3). Item clones
+    /// share this immutable expression through its `Rc`.
+    pub recorded_ir: Option<ExprRef>,
     /// Additional source positions (Java `moreSrc`, lazily created
     /// by `getMoreSrc()`; empty here until added to).
     pub more_src: Vec<GraphSourceItemPos>,
@@ -101,6 +105,7 @@ impl Clone for TargetBase {
             line_start_item: self.line_start_item.clone(),
             precedence: self.precedence,
             value: self.value.clone(),
+            recorded_ir: self.recorded_ir.clone(),
             more_src: self
                 .more_src
                 .iter()
@@ -130,6 +135,7 @@ impl TargetBase {
             line_start_item: self.line_start_item.clone(),
             precedence: self.precedence,
             value: None,
+            recorded_ir: None,
             more_src: self
                 .more_src
                 .iter()
@@ -167,6 +173,7 @@ impl TargetBase {
             line_start_item,
             precedence,
             value,
+            recorded_ir: None,
             more_src: Vec::new(),
             first_part: None,
             pos: 0,

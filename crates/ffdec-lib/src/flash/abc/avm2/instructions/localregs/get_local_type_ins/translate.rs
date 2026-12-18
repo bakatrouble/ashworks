@@ -105,6 +105,10 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         crate::ir::counters::add_cloned(1);
         item.clone_box()
     });
+    let computed_ir = ctx
+        .local_regs
+        .get(&reg_id)
+        .and_then(|item| item.base().recorded_ir.clone());
     let type_item: Box<dyn GraphTargetItem> =
         if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
             registered.clone_box()
@@ -113,13 +117,14 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         } else {
             TypeItem::unbounded_boxed()
         };
-    let result = LocalRegAvm2Item::new(
+    let mut result = LocalRegAvm2Item::new(
         Some(ins_rc.clone()),
         ctx.line_start_instruction.clone(),
         reg_id,
         computed_value,
         Some(type_item),
     );
+    result.set_computed_ir(computed_ir);
 
     ctx.stack.finish_block(ctx.output);
 

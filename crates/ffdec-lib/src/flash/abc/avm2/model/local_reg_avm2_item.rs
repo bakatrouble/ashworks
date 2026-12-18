@@ -37,6 +37,7 @@ use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, Targe
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::ir::ExprRef;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, local_reg_name};
 use super::clauses::filter_avm2_item::FilterAvm2Item;
@@ -53,6 +54,9 @@ pub struct LocalRegAvm2Item {
     /// Computed value (Java `computedValue`), held by
     /// reference as in Java (see the module aliasing note).
     pub computed_value: Option<Rc<dyn GraphTargetItem>>,
+    /// Recorded IR for the assigned operand, when it came
+    /// from a SetLocal-translated value.
+    pub computed_ir: Option<ExprRef>,
     /// Declared type (Java `type`).
     pub type_item: Option<Box<dyn GraphTargetItem>>,
 }
@@ -64,6 +68,7 @@ impl Clone for LocalRegAvm2Item {
             reg_index: self.reg_index,
             // Java shallow clone shares `computedValue`.
             computed_value: self.computed_value.clone(),
+            computed_ir: self.computed_ir.clone(),
             type_item: self.type_item.as_ref().map(|value| value.clone_box()),
         }
     }
@@ -85,8 +90,14 @@ impl LocalRegAvm2Item {
             // Java assigns the reference; wrap once so later
             // clones share instead of deep-copying.
             computed_value: computed_value.map(Rc::from),
+            computed_ir: None,
             type_item,
         }
+    }
+
+    /// Stores the SetLocal-recorded operand expression.
+    pub fn set_computed_ir(&mut self, ir: Option<ExprRef>) {
+        self.computed_ir = ir;
     }
 
     /// Java `hashCode()` (67-based over the register index).
