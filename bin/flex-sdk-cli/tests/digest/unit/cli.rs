@@ -6,7 +6,7 @@ fn run(args: &[&str]) -> (i32, String, String) {
     let args: Vec<String> = args.iter().map(|a| (*a).to_string()).collect();
     let mut out = String::new();
     let mut err = String::new();
-    let code = digest_cli::run(&args, &mut out, &mut err);
+    let code = flex_sdk_cli::digest::run(&args, &mut out, &mut err);
     (code, out, err)
 }
 

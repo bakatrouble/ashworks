@@ -1,8 +1,11 @@
-//! `digest` binary: collect argv and forward real stdio to
-//! [`digest_cli::run`] (mirrors the `asdoc-cli` thin-bin shape).
+//! `digest` binary: forwards real stdio to
+//! [`flex_sdk_cli::dispatch::run_named`] (thin main; the
+//! pipeline lives in `flex_sdk_cli::digest`).
 
 use std::process::ExitCode;
 
+/// Adapter letting the library write to real stdio while
+/// staying testable (same shape as the old `digest-cli` main).
 struct StringWriter<T>(T);
 
 impl std::fmt::Write for StringWriter<std::io::Stdout> {
@@ -24,10 +27,10 @@ fn main() -> ExitCode {
         .skip(1)
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
-    let code = digest_cli::run(
+    flex_sdk_cli::dispatch::run_named(
+        "digest",
         &args,
         &mut StringWriter(std::io::stdout()),
         &mut StringWriter(std::io::stderr()),
-    );
-    ExitCode::from(u8::try_from(code).unwrap_or(1))
+    )
 }

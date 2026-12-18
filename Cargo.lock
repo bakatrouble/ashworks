@@ -778,14 +778,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "digest-cli"
-version = "0.1.0"
-dependencies = [
- "flex-swc",
- "zip",
-]
-
-[[package]]
 name = "dtoa"
 version = "1.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1101,6 +1093,39 @@ dependencies = [
  "quick-xml",
  "roxmltree",
  "thiserror",
+]
+
+[[package]]
+name = "flex-sdk-cli"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "asc-frontend",
+ "clap",
+ "clap_complete",
+ "flate2",
+ "flex-as3",
+ "flex-compiler-core",
+ "flex-config",
+ "flex-config-derive",
+ "flex-linker",
+ "flex-media",
+ "flex-mxml",
+ "flex-swc",
+ "flex-swf",
+ "genco-as3",
+ "genco-xml",
+ "golden-harness",
+ "quick-xml",
+ "rayon",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "sha2",
+ "swf",
+ "thiserror",
+ "toml",
+ "zip",
 ]
 
 [[package]]

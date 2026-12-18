@@ -24,13 +24,13 @@ pub mod help;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
-use config::{Buffer, ConfigError, DigestConfig};
+use crate::digest::config::{Buffer, ConfigError, DigestConfig};
 use flex_swc::write::export::{ExportArchive, ExportError};
 use flex_swc::{
     Digest, SwcArchive, compute_sha256_hex, is_newer_lib_version, parse_catalog_ordered,
     persist_export, render_export_catalog, set_library_digest,
 };
-use help::{DIGEST_START_MESSAGE, HELP_START_MESSAGE, HELP_SUFFIX, VERSION_LINE};
+use crate::digest::help::{DIGEST_START_MESSAGE, HELP_START_MESSAGE, HELP_SUFFIX, VERSION_LINE};
 
 const PROGRAM: &str = "digest";
 

@@ -10,7 +10,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::config::{DEFAULT_VAR, HELP, SIGNED, VARS, VarInfo, leaf_alias, unalias};
+use crate::digest::config::{DEFAULT_VAR, HELP, SIGNED, VARS, VarInfo, leaf_alias, unalias};
 
 pub const VERSION_LINE: &str = "Version 4.16.1 build 20171115\n";
 

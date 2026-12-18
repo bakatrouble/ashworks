@@ -34,7 +34,7 @@ members = [
     "bin/mxmlc-cli",
     "bin/swcdepends-cli",
     "bin/swf-inspect",
-    "bin/digest-cli",
+    "bin/flex-sdk-cli",
     "bin/fdb-cli",
     "bin/fontswf-cli",
     "test/bench-suite",
@@ -110,6 +110,7 @@ flex-xfl = { path = "crates/flex-xfl" }
 ffdec-lib = { path = "crates/ffdec-lib" }
 mxmlc-cli = { path = "bin/mxmlc-cli" }
 swf-inspect = { path = "bin/swf-inspect" }
+flex-sdk-cli = { path = "bin/flex-sdk-cli" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
 # Copied from the bakasync repo; same rules, same thresholds (clippy.toml).
