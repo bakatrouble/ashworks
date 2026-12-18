@@ -7,7 +7,9 @@
 
 use std::path::Path;
 
-use crate::swcdepends::config::{Buffer, Committed, ConfigError, Value, peek_simple, resolve_virtual_file};
+use crate::swcdepends::config::{
+    Buffer, Committed, ConfigError, Value, peek_simple, resolve_virtual_file,
+};
 use crate::swcdepends::dump;
 
 pub(crate) fn load_config_arg(

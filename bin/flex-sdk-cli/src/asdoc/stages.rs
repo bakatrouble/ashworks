@@ -62,8 +62,12 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
         .iter()
         .filter_map(|result| result.part.as_ref())
         .collect();
-    let mut universe =
-        crate::asdoc::universe::Universe::build(&documents, swc_classes, &args.source_path, swc_tables);
+    let mut universe = crate::asdoc::universe::Universe::build(
+        &documents,
+        swc_classes,
+        &args.source_path,
+        swc_tables,
+    );
     // Inherited-conflict resolution (errors, not warnings:
     // runs regardless of `-warnings=false`) against a snapshot
     // of the parsed documents plus loaded SWC tables.
@@ -119,7 +123,11 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
             .iter_mut()
             .filter_map(|result| result.surface.as_mut())
             .collect();
-        crate::asdoc::negresolve::resolve_neg_uint(&mut surfaces, &snapshot, universe.library_tables);
+        crate::asdoc::negresolve::resolve_neg_uint(
+            &mut surfaces,
+            &snapshot,
+            universe.library_tables,
+        );
     }
     let warnings = if args.warnings_enabled() {
         lint_blocks(results, &error_units)

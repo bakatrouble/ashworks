@@ -12,8 +12,11 @@ use std::collections::{HashMap, HashSet};
 
 use asc_frontend::ast::{Expr, FunctionDef, Stmt, VarDef};
 
+use crate::asdoc::controlwalk;
+use crate::asdoc::lint;
+use crate::asdoc::nested;
 use crate::asdoc::news::{ExprScope, collect_news};
-use crate::asdoc::precollect::WalkState;
+use crate::asdoc::precollect::{WalkState, break_ref};
 use crate::asdoc::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, type_refs};
 
 /// Walk one function body (method, package function, nested
@@ -167,15 +170,7 @@ pub(crate) fn walk_stmt(
             );
         }
         Stmt::Function(fun) => {
-            crate::asdoc::nested::walk_nested_function(
-                src,
-                pkg,
-                imports,
-                fun,
-                state,
-                suppress_values,
-                surface,
-            );
+            nested::walk_nested_function(src, pkg, imports, fun, state, suppress_values, surface);
         }
         Stmt::Expr(expr) => collect_news(src, pkg, imports, expr, NewCtx::Body, &scope, surface),
         Stmt::If { .. }
@@ -184,28 +179,20 @@ pub(crate) fn walk_stmt(
         | Stmt::For { .. }
         | Stmt::ForIn { .. }
         | Stmt::Switch { .. } => {
-            crate::asdoc::controlwalk::walk_control(
-                src,
-                pkg,
-                imports,
-                stmt,
-                state,
-                suppress_values,
-                surface,
-            );
+            controlwalk::walk_control(src, pkg, imports, stmt, state, suppress_values, surface);
         }
         Stmt::Try { .. } => {
-            crate::asdoc::nested::walk_try_stmt(src, pkg, imports, stmt, state, suppress_values, surface);
+            nested::walk_try_stmt(src, pkg, imports, stmt, state, suppress_values, surface);
         }
         Stmt::Return {
             expr: Some(expr), ..
         } => {
-            crate::asdoc::lint::return_neg_uint_warning(surface, expr, state.return_ty.as_deref());
+            lint::return_neg_uint_warning(surface, expr, state.return_ty.as_deref());
             walk_expr(src, pkg, imports, expr, &scope, surface);
         }
         Stmt::Throw(expr) => walk_expr(src, pkg, imports, expr, &scope, surface),
         Stmt::Break { label, span } => {
-            crate::asdoc::precollect::break_ref(
+            break_ref(
                 src,
                 "break",
                 label.as_deref(),
@@ -215,7 +202,7 @@ pub(crate) fn walk_stmt(
             );
         }
         Stmt::Continue { label, span } => {
-            crate::asdoc::precollect::break_ref(
+            break_ref(
                 src,
                 "continue",
                 label.as_deref(),
@@ -296,13 +283,15 @@ fn walk_super_call(
         if let Some(offset) = crate::asdoc::lint::negative_literal(arg)
             && let Some(class) = state.class
         {
-            surface.neg_uint.push(crate::asdoc::surface::NegUintCandidate {
-                offset,
-                kind: crate::asdoc::surface::NegUintKind::Arg(
-                    crate::asdoc::surface::NegUintCallee::Super(class.owner.clone()),
-                    index,
-                ),
-            });
+            surface
+                .neg_uint
+                .push(crate::asdoc::surface::NegUintCandidate {
+                    offset,
+                    kind: crate::asdoc::surface::NegUintKind::Arg(
+                        crate::asdoc::surface::NegUintCallee::Super(class.owner.clone()),
+                        index,
+                    ),
+                });
         }
         walk_expr(src, pkg, imports, arg, scope, surface);
     }

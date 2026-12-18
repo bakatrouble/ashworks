@@ -85,7 +85,6 @@ genco-xml = { path = "crates/genco-xml" }
 asc-frontend = { path = "crates/asc-frontend" }
 flex-as3 = { path = "crates/flex-as3" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
-flex-compiler = { path = "crates/flex-compiler" }
 flex-config = { path = "crates/flex-config" }
 flex-css = { path = "crates/flex-css" }
 flex-linker = { path = "crates/flex-linker" }

@@ -23,7 +23,10 @@ fn type_named<'a>(doc: &'a Document, name: &str) -> &'a flex_sdk_cli::asdoc::mod
         .unwrap()
 }
 
-fn member<'a>(ty: &'a flex_sdk_cli::asdoc::model::TypeDef, name: &str) -> &'a flex_sdk_cli::asdoc::model::Member {
+fn member<'a>(
+    ty: &'a flex_sdk_cli::asdoc::model::TypeDef,
+    name: &str,
+) -> &'a flex_sdk_cli::asdoc::model::Member {
     ty.members.iter().find(|m| m.name == name).unwrap()
 }
 

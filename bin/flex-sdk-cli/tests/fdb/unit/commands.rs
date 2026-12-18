@@ -62,6 +62,9 @@ fn canonical_aliases() {
     assert_eq!(flex_sdk_cli::fdb::commands::canonical("nexti"), "next");
     assert_eq!(flex_sdk_cli::fdb::commands::canonical("stepi"), "step");
     assert_eq!(flex_sdk_cli::fdb::commands::canonical("bt"), "info stack");
-    assert_eq!(flex_sdk_cli::fdb::commands::canonical("where"), "info stack");
+    assert_eq!(
+        flex_sdk_cli::fdb::commands::canonical("where"),
+        "info stack"
+    );
     assert_eq!(flex_sdk_cli::fdb::commands::canonical("break"), "break");
 }

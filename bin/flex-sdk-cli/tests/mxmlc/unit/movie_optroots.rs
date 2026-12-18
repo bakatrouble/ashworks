@@ -5,7 +5,9 @@
 
 use flex_linker::RegistrationOutputs;
 use flex_linker::movie::{FlexExport, FlexSymbol};
-use flex_sdk_cli::mxmlc::movie::optroots::{ClosedWorldShape, SwfReachabilityRoots, closed_world_roots};
+use flex_sdk_cli::mxmlc::movie::optroots::{
+    ClosedWorldShape, SwfReachabilityRoots, closed_world_roots,
+};
 use flex_sdk_cli::mxmlc::staging::FrameEntry;
 
 fn symbol(id: u16, class_name: &str) -> FlexSymbol {

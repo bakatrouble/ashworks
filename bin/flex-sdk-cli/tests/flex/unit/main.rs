@@ -44,8 +44,7 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
 /// The hermetic minimal config, shared with the `mxmlc-cli` suite
 /// (single fixture, no second copy to drift).
 pub(crate) fn fixture_config() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/mxmlc/fixtures/minimal-flex-config.xml")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/mxmlc/fixtures/minimal-flex-config.xml")
 }
 
 /// Base argv (hermetic frameworks dir + minimal config) for one

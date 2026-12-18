@@ -303,7 +303,11 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
         }
         Stmt::Var(var) => {
             for binding in &var.bindings {
-                crate::asdoc::conflict::top_var_binding(surface, &binding.name, binding.span.offset);
+                crate::asdoc::conflict::top_var_binding(
+                    surface,
+                    &binding.name,
+                    binding.span.offset,
+                );
                 push_definition(surface, pkg, &binding.name, &var.attrs);
                 crate::asdoc::fielddefault::visit_binding(
                     src,

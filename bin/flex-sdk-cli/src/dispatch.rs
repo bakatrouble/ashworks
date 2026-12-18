@@ -10,8 +10,20 @@ use std::process::ExitCode;
 /// All binary names served by this crate (the historical
 /// `bin/<tool>-cli` outputs, preserved verbatim).
 pub const TOOL_NAMES: &[&str] = &[
-    "acompc-cli", "amxmlc-cli", "asc", "asdoc", "asformat", "aslint", "compc-cli",
-    "copylocale", "digest", "fdb", "flex", "fontswf", "mxmlc-cli", "swcdepends",
+    "acompc-cli",
+    "amxmlc-cli",
+    "asc",
+    "asdoc",
+    "asformat",
+    "aslint",
+    "compc-cli",
+    "copylocale",
+    "digest",
+    "fdb",
+    "flex",
+    "fontswf",
+    "mxmlc-cli",
+    "swcdepends",
 ];
 
 /// Adapter letting an `std::io::Write`-taking tool (the

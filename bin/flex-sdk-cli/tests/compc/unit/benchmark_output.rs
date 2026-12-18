@@ -191,8 +191,9 @@ fn run_with_config(extra: &[String], config_xml: &str, tag: &str) -> String {
     let tokens = flex_sdk_cli::compc::config::token_context(&args_bench);
     let mut sink = String::new();
     let mut err_sink = String::new();
-    let config = flex_sdk_cli::compc::config::resolve(&args_bench, &tokens, &mut sink, &mut err_sink)
-        .expect("resolve");
+    let config =
+        flex_sdk_cli::compc::config::resolve(&args_bench, &tokens, &mut sink, &mut err_sink)
+            .expect("resolve");
     let roots = Roots {
         sources: vec![RootSource {
             path: helper,

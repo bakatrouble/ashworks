@@ -10,7 +10,9 @@ use std::collections::{HashMap, HashSet};
 use flex_swc::LibraryMemberTables;
 
 use crate::asdoc::model::{Document, Member, MemberKind, TypeDef};
-use crate::asdoc::surface::{NegUintCallee, NegUintCandidate, NegUintKind, NegUintReceiver, Surface};
+use crate::asdoc::surface::{
+    NegUintCallee, NegUintCandidate, NegUintKind, NegUintReceiver, Surface,
+};
 
 /// Parsed-document index for deferred `NegativeUintLiteral`
 /// resolution: dotted type name and dotted package-member
@@ -146,12 +148,19 @@ fn ctor_of(def: &TypeDef) -> Option<&Member> {
 
 fn param_is_uint(member: &Member, index: usize) -> bool {
     member.params.get(index).is_some_and(|param| {
-        !param.rest && param.ty.as_deref().is_some_and(crate::asdoc::lint::is_uint_token)
+        !param.rest
+            && param
+                .ty
+                .as_deref()
+                .is_some_and(crate::asdoc::lint::is_uint_token)
     })
 }
 
 fn member_ty_is_uint(member: &Member) -> bool {
-    member.ty.as_deref().is_some_and(crate::asdoc::lint::is_uint_token)
+    member
+        .ty
+        .as_deref()
+        .is_some_and(crate::asdoc::lint::is_uint_token)
 }
 
 /// SWC fallback for direct field assignments: loaded ABC
@@ -282,7 +291,10 @@ pub(crate) fn resolve_neg_uint(
         let mut matched = Vec::new();
         for candidate in &surface.neg_uint {
             if candidate_warns(&index, tables, candidate) {
-                matched.push((candidate.offset, crate::asdoc::lint::NEG_UINT_MSG.to_string()));
+                matched.push((
+                    candidate.offset,
+                    crate::asdoc::lint::NEG_UINT_MSG.to_string(),
+                ));
             }
         }
         surface.warnings.extend(matched);

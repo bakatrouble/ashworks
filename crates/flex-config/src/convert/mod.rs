@@ -10,7 +10,7 @@
 //!
 //! The conversion is value-level and metadata-driven: the caller
 //! passes the definitions' [`FieldMeta`](crate::group::FieldMeta)
-//! slice (e.g. `mxmlc_cli::cli::config_args::all_metadata()`), and
+//! slice (e.g. `flex_sdk_cli::mxmlc::cli::config_args::all_metadata()`), and
 //! alias spellings, list-ness, and preferred flat keys are read
 //! from it; only the project destinations/shapes live in
 //! [`schema`]. No variable is keyed to a fixture or case.

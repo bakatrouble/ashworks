@@ -68,7 +68,8 @@ fn runtime_homes_precedence_file_over_env() {
     // stays the verbatim `{airHome}` token, player home falls back to
     // the flexlib `libs/player` tree (port hermetic deviation).
     let none = |_: &str| None;
-    let homes = flex_sdk_cli::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &none);
+    let homes =
+        flex_sdk_cli::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &none);
     assert_eq!(homes.air, "{airHome}");
     assert_eq!(homes.playerglobal, "/sdk/frameworks/libs/player");
     let env = |key: &str| match key {
@@ -76,7 +77,8 @@ fn runtime_homes_precedence_file_over_env() {
         "PLAYERGLOBAL_HOME" => Some("/env/player".to_string()),
         _ => None,
     };
-    let homes = flex_sdk_cli::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &env);
+    let homes =
+        flex_sdk_cli::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &env);
     assert_eq!(homes.air, "/env/air");
     assert_eq!(homes.playerglobal, "/env/player");
     let props = vec![
@@ -86,7 +88,8 @@ fn runtime_homes_precedence_file_over_env() {
             "/file/player".to_string(),
         ),
     ];
-    let homes = flex_sdk_cli::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &props, &env);
+    let homes =
+        flex_sdk_cli::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &props, &env);
     assert_eq!(homes.air, "/file/air");
     assert_eq!(homes.playerglobal, "/file/player");
     // airconfig expansion composes: unresolved air stays verbatim.
@@ -117,7 +120,8 @@ fn config_external_path_expands_playerglobal_tokens() {
         "/sdk/frameworks",
         "11.1",
     );
-    let player_home = flex_sdk_cli::mxmlc::staging::env::runtime_homes("/sdk/frameworks").playerglobal;
+    let player_home =
+        flex_sdk_cli::mxmlc::staging::env::runtime_homes("/sdk/frameworks").playerglobal;
     assert_eq!(
         entries,
         vec![format!("{player_home}/11.1/playerglobal.swc")]

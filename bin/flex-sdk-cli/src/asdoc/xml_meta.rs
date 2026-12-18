@@ -54,7 +54,11 @@ pub(crate) fn emit_tags(out: &mut String, doc: &DocComment) {
     }
 }
 
-pub(crate) fn emit_metadata(out: &mut String, metadata: &[crate::asdoc::model::Metadata], owner: &str) {
+pub(crate) fn emit_metadata(
+    out: &mut String,
+    metadata: &[crate::asdoc::model::Metadata],
+    owner: &str,
+) {
     for meta in metadata {
         out.push_str("\n<metadata>\n\t");
         let mut attrs: Vec<(&str, String)> = vec![("owner", owner.to_string())];
@@ -69,7 +73,9 @@ pub(crate) fn emit_metadata(out: &mut String, metadata: &[crate::asdoc::model::M
             }
         }
         fallback.push('>');
-        out.push_str(&crate::asdoc::xml_genco::open_or(&meta.name, &attrs, fallback));
+        out.push_str(&crate::asdoc::xml_genco::open_or(
+            &meta.name, &attrs, fallback,
+        ));
         out.push_str(&format!("\n\t</{}>\n</metadata>", meta.name));
     }
 }

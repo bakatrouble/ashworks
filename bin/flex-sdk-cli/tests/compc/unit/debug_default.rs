@@ -35,7 +35,8 @@ fn resolve_debug(tag: &str, xml: &str, extra: &[&str]) -> bool {
     let tokens = token_context(&args);
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let config = flex_sdk_cli::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
+    let config =
+        flex_sdk_cli::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     config.debug
 }
@@ -88,7 +89,8 @@ fn resolve_omit(tag: &str, xml: &str, extra: &[&str]) -> bool {
     let tokens = token_context(&args);
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let config = flex_sdk_cli::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
+    let config =
+        flex_sdk_cli::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     config.omit_trace_statements
 }

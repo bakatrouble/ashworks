@@ -141,7 +141,9 @@ pub(crate) fn walk_expr(
             walk_expr(src, pkg, imports, else_branch, ctx, scope, surface);
         }
         ExprKind::Assign { op, target, value } => {
-            crate::asdoc::negarg::neg_uint_assign(pkg, imports, target, value, *op, ctx, scope, surface);
+            crate::asdoc::negarg::neg_uint_assign(
+                pkg, imports, target, value, *op, ctx, scope, surface,
+            );
             walk_expr(src, pkg, imports, target, ctx, scope, surface);
             walk_expr(src, pkg, imports, value, ctx, scope, surface);
         }
@@ -204,7 +206,9 @@ fn classify_new_callee(
             .trim();
         let anchor = base.span.offset + leaf_of(base_text).1;
         for arg in args {
-            crate::asdoc::member::vector_arg_refs_at(src, pkg, imports, arg, ctx, anchor, false, surface);
+            crate::asdoc::member::vector_arg_refs_at(
+                src, pkg, imports, arg, ctx, anchor, false, surface,
+            );
         }
         if let NewCtx::ParamDefault { stage, .. } = ctx {
             surface.refs.push(param_init_ref(stage, anchor));
@@ -357,7 +361,9 @@ fn walk_call(
             );
         }
         ExprKind::Member { .. } => {
-            crate::asdoc::member::member_chain(src, pkg, imports, callee, true, ctx, scope, surface);
+            crate::asdoc::member::member_chain(
+                src, pkg, imports, callee, true, ctx, scope, surface,
+            );
         }
         _ => walk_expr(src, pkg, imports, callee, ctx, scope, surface),
     }

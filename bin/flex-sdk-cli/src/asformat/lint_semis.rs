@@ -333,7 +333,9 @@ pub(crate) fn semicolon_sites(
 ) -> (Vec<usize>, Vec<usize>) {
     let comments = crate::asformat::lint_comments::comments_in(src, toks);
     let suppressions = crate::asformat::lint_suppress::Suppressions::from_source(src, toks);
-    let opts = crate::asformat::lint::LintOptions::only(&[crate::asformat::lint::RuleId::MissingSemicolon]);
+    let opts = crate::asformat::lint::LintOptions::only(&[
+        crate::asformat::lint::RuleId::MissingSemicolon,
+    ]);
     let mut missing = Vec::new();
     let mut explicit = Vec::new();
     let mut scratch = Vec::new();

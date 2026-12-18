@@ -246,7 +246,8 @@ fn package_var_imported_type_qualifies() {
 #[test]
 fn split_always_carries_the_as3_namespace() {
     let program = asc_frontend::parser::parse(BAR).expect("parse");
-    let split = flex_sdk_cli::compc::deps::split(&flex_sdk_cli::compc::deps::unit_dependencies(&program));
+    let split =
+        flex_sdk_cli::compc::deps::split(&flex_sdk_cli::compc::deps::unit_dependencies(&program));
     let [inheritance, types, namespaces, expressions] = split;
     assert_eq!(inheritance, ["Object"]);
     assert_eq!(types, ["com.acme:Foo"]);

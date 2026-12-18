@@ -162,7 +162,9 @@ pub(crate) fn chain_root(
             push_typed(surface, ctx, chain, vec!["Function".to_string()]);
         }
         ExprKind::New { callee, args } => {
-            crate::asdoc::callroot::new_root(src, pkg, imports, callee, args, chain, ctx, scope, surface);
+            crate::asdoc::callroot::new_root(
+                src, pkg, imports, callee, args, chain, ctx, scope, surface,
+            );
         }
         ExprKind::As { value, ty } => {
             walk_expr(src, pkg, imports, value, ctx, scope, surface);

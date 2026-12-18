@@ -4,7 +4,9 @@
 //! per-block parse-error diagnostics at mapped positions.
 
 use flex_sdk_cli::asformat::lint_cli::run_with_stdin_in_dir;
-use flex_sdk_cli::asformat::{Diagnostic, LintOptions, RuleId, lint_mxml_source, lint_mxml_source_named};
+use flex_sdk_cli::asformat::{
+    Diagnostic, LintOptions, RuleId, lint_mxml_source, lint_mxml_source_named,
+};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

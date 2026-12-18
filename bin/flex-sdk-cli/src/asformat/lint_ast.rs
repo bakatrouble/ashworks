@@ -3,9 +3,8 @@
 //! `lint_naming`, `lint_scope`, `lint_bodies`, `lint_vars`,
 //! `lint_docs`.
 //!
-//! Each mirrors its Royale visitor incl. directness; no
-//! name resolution anywhere. Closures are not `FunctionID`
-//! nodes, so function checks gate on definitions.
+//! Each mirrors its Royale visitor incl. directness; no name
+//! resolution anywhere. Closures are not `FunctionID` nodes, so function checks gate on definitions.
 //!
 //! Positions the AST cannot supply (object keys, keyword
 //! tokens, braces, doc comments) come from tokens/trivia.
@@ -15,6 +14,7 @@ use crate::asformat::lint_bodies;
 use crate::asformat::lint_naming;
 use crate::asformat::lint_scope::{self, NsKind};
 use crate::asformat::lint_suppress::Suppressions;
+use crate::asformat::lint_vars;
 use asc_frontend::ast::{
     ClassDef, FunctionDef, InterfaceDef, InterfaceMember, Param, Program, Stmt, VarDef,
 };
@@ -289,7 +289,7 @@ impl AstLinter<'_> {
             self.check_asdoc(&def.attrs, def.span);
         }
         if let Some(body) = &def.body {
-            crate::asformat::lint_vars::check_vars_on_top(self.opts, self.out, self.suppressions, body);
+            lint_vars::check_vars_on_top(self.opts, self.out, self.suppressions, body);
         }
         lint_bodies::check_max_params(self.opts, self.out, self.suppressions, self.toks, def);
         lint_bodies::check_max_block_depth(self.opts, self.out, self.suppressions, self.toks, def);

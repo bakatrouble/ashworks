@@ -121,9 +121,10 @@ pub(crate) fn neg_uint_assign(
         ExprKind::Ident(name) => {
             if let Some(ty) = scope.local_types.get(name) {
                 if crate::asdoc::lint::is_uint_token(ty) {
-                    surface
-                        .warnings
-                        .push((target.span.offset, crate::asdoc::lint::NEG_UINT_MSG.to_string()));
+                    surface.warnings.push((
+                        target.span.offset,
+                        crate::asdoc::lint::NEG_UINT_MSG.to_string(),
+                    ));
                 }
                 return;
             }

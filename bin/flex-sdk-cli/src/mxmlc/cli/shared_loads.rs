@@ -179,7 +179,9 @@ impl SharedLoads {
                         diagnostics,
                     }))
                 }
-                Err(code) if code == ExitCode::from(crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS) => {
+                Err(code)
+                    if code == ExitCode::from(crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS) =>
+                {
                     SwcSideTemplate::PartialExterns { diagnostics }
                 }
                 Err(code) => SwcSideTemplate::LoadFailed { diagnostics, code },
@@ -266,7 +268,9 @@ pub(crate) fn swc_side_for(
             symbols,
             stderr,
         ) {
-            Err(code) if code == ExitCode::from(crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS) => {
+            Err(code)
+                if code == ExitCode::from(crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS) =>
+            {
                 let _ = std::fs::write(super::compile::derived_output(request), []);
                 Err(ExitCode::from(1))
             }

@@ -85,8 +85,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_config::TokenContext;
 use crate::asdoc::html::HtmlOptions;
+use flex_config::TokenContext;
 
 /// Run one `asdoc` invocation writing to the given streams.
 pub fn run(

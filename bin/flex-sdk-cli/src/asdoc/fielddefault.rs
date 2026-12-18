@@ -45,7 +45,15 @@ pub(crate) fn visit_binding(
             rest_collided: None,
         };
         let before = surface.refs.len();
-        crate::asdoc::news::collect_news(src, pkg, imports, init, NewCtx::FieldInit, &scope, surface);
+        crate::asdoc::news::collect_news(
+            src,
+            pkg,
+            imports,
+            init,
+            NewCtx::FieldInit,
+            &scope,
+            surface,
+        );
         // AS field initializers evaluate twice in the
         // reference (ConstantEvaluator preprocess, then
         // FlowAnalyzer): walk diagnostics and operand coercions
@@ -55,7 +63,8 @@ pub(crate) fn visit_binding(
         // coercion on the second (probed). `<fx:Script>` fields
         // evaluate once (`two_pass` false; the script surface
         // also resets repeats to 1).
-        let mut range: Vec<crate::asdoc::surface::SurfaceRef> = surface.refs.drain(before..).collect();
+        let mut range: Vec<crate::asdoc::surface::SurfaceRef> =
+            surface.refs.drain(before..).collect();
         if two_pass {
             for reference in &mut range {
                 reference.repeat = 1;

@@ -3,7 +3,9 @@ use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
 use flex_sdk_cli::fdb::protocol::ids;
-use flex_sdk_cli::fdb::protocol::{Message, PayloadReader, PayloadWriter, read_message, write_message};
+use flex_sdk_cli::fdb::protocol::{
+    Message, PayloadReader, PayloadWriter, read_message, write_message,
+};
 use flex_sdk_cli::fdb::session::{BindError, Session, SessionEvent, StepKind, Timeouts};
 
 fn short_timeouts() -> Timeouts {

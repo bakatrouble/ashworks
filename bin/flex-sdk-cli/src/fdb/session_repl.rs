@@ -20,7 +20,9 @@
 
 use crate::fdb::commands;
 use crate::fdb::repl::{Confirm, Repl};
-use crate::fdb::session::{BindError, FrameInfo, ScriptInfo, Session, SessionEvent, StepKind, Timeouts};
+use crate::fdb::session::{
+    BindError, FrameInfo, ScriptInfo, Session, SessionEvent, StepKind, Timeouts,
+};
 use crate::fdb::state::DEBUG_CONNECT_PORT;
 use std::time::Duration;
 

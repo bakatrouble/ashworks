@@ -335,7 +335,13 @@ fn visit_var_stmt(
         let leaf = owner.rsplit('.').next().unwrap_or(&owner);
         let ns = format!("{leaf}:");
         for binding in &var.bindings {
-            crate::asdoc::lint::namespace_warning(surface, "var", &binding.name, binding.span.offset, &ns);
+            crate::asdoc::lint::namespace_warning(
+                surface,
+                "var",
+                &binding.name,
+                binding.span.offset,
+                &ns,
+            );
         }
     }
     for binding in &var.bindings {

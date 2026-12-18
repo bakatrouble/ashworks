@@ -866,22 +866,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "flex-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "clap_complete",
- "flex-compiler",
- "flex-config",
- "flex-config-derive",
- "flex-sdk-cli",
- "serde",
- "swf",
- "toml",
- "zip",
-]
-
-[[package]]
 name = "flex-compiler"
 version = "0.1.0"
 dependencies = [
@@ -1042,7 +1026,6 @@ dependencies = [
  "rayon",
  "roxmltree",
  "serde",
- "serde_json",
  "sha2",
  "swf",
  "thiserror",

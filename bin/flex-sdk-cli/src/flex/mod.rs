@@ -142,7 +142,9 @@ pub(crate) fn run_facade(
         PipelineKind::Application => {
             crate::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr)
         }
-        PipelineKind::Library => crate::compc::run(argv, &mut captured_stdout, &mut captured_stderr),
+        PipelineKind::Library => {
+            crate::compc::run(argv, &mut captured_stdout, &mut captured_stderr)
+        }
     };
     let _ = write!(stdout, "{captured_stdout}");
     let _ = write!(stderr, "{captured_stderr}");

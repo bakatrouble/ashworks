@@ -20,7 +20,9 @@ use std::collections::{HashMap, HashSet};
 use flex_swc::{LibraryMemberKind, LibraryMemberTables};
 
 use crate::asdoc::builtins::BuiltinType;
-use crate::asdoc::inheritmatrix::{Found, FoundAccess, FoundKind, Lookup, check_decl, sort_conflict_refs};
+use crate::asdoc::inheritmatrix::{
+    Found, FoundAccess, FoundKind, Lookup, check_decl, sort_conflict_refs,
+};
 use crate::asdoc::memberdecl::{DeclKind, MemberDecl};
 use crate::asdoc::model::{Access, Document, MemberKind as ModelKind, TypeDef};
 use crate::asdoc::resolve::candidates_for;

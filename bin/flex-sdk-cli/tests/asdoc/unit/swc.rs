@@ -85,7 +85,8 @@ fn swc_inputs_public_api_exposes_class_names_without_docs() {
     let dir = crate::scratch("swc-api");
     let swc = dir.join("lib.swc");
     write_ui_component_swc(&swc);
-    let inputs = flex_sdk_cli::asdoc::swcinput::load(&[swc.to_string_lossy().into_owned()]).unwrap();
+    let inputs =
+        flex_sdk_cli::asdoc::swcinput::load(&[swc.to_string_lossy().into_owned()]).unwrap();
     assert_eq!(inputs.loaded.len(), 1);
     assert!(inputs.class_names.contains("mx.core.UIComponent"));
     let _ = std::fs::remove_dir_all(&dir);

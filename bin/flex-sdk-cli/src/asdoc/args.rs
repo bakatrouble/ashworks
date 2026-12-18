@@ -113,8 +113,8 @@ impl AsdocArgs {
     pub fn parse(raw: &[String]) -> Result<Self, ParseError> {
         use clap::Parser as _;
 
-        let argv =
-            std::iter::once("asdoc".to_string()).chain(crate::asdoc::clap_args::normalize_java_flags(raw));
+        let argv = std::iter::once("asdoc".to_string())
+            .chain(crate::asdoc::clap_args::normalize_java_flags(raw));
         crate::asdoc::clap_args::ClapArgs::try_parse_from(argv)
             .map(crate::asdoc::clap_args::ClapArgs::into_asdoc)
             .map_err(|error| parse_error(&error))

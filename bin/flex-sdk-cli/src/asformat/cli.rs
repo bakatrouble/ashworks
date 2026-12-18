@@ -78,7 +78,10 @@ fn build_format_options(
     config_dir: &Path,
     stderr: &mut dyn Write,
 ) -> Result<(FormatOptions, bool, bool), ExitCode> {
-    fn config_problem(err: &crate::asformat::format_config::FormatConfigError, stderr: &mut dyn Write) {
+    fn config_problem(
+        err: &crate::asformat::format_config::FormatConfigError,
+        stderr: &mut dyn Write,
+    ) {
         let _ = writeln!(stderr, "asformat: {err}");
     }
     let mut opts = FormatOptions::default();

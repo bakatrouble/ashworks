@@ -2,7 +2,9 @@ use std::net::TcpListener;
 use std::time::Duration;
 
 use flex_sdk_cli::fdb::protocol::ids;
-use flex_sdk_cli::fdb::protocol::{Message, PayloadWriter, encode_location, read_message, write_message};
+use flex_sdk_cli::fdb::protocol::{
+    Message, PayloadWriter, encode_location, read_message, write_message,
+};
 use flex_sdk_cli::fdb::state::CliState;
 
 /// What the mock player recorded: command ids and the exit payload.

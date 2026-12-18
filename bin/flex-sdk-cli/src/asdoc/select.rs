@@ -94,7 +94,8 @@ pub fn collect<S: std::hash::BuildHasher>(
                 "Error: unknown namespace '{ns}'"
             )));
         };
-        let classes = crate::asdoc::manifest::manifest_classes(manifest).map_err(SelectFailure::Config)?;
+        let classes =
+            crate::asdoc::manifest::manifest_classes(manifest).map_err(SelectFailure::Config)?;
         for class in classes {
             match discover::resolve_class_source(&class, &args.source_path, &explicit_files) {
                 Some(path) => push_file(&mut selected, &mut seen, &path),

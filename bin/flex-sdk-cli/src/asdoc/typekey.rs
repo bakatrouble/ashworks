@@ -175,7 +175,8 @@ impl<S: std::hash::BuildHasher> Universe<'_, S> {
                 (false, &self.library_tables.instance),
                 (true, &self.library_tables.statics),
             ] {
-                for (name, member) in crate::asdoc::builtins::public_members(source, key, is_static) {
+                for (name, member) in crate::asdoc::builtins::public_members(source, key, is_static)
+                {
                     if let Some(bind) = bind_of(&member) {
                         own.entry(name).or_insert(bind);
                     }

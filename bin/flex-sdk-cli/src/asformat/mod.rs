@@ -45,5 +45,7 @@ pub mod trivia;
 pub use crate::asformat::error::FormatError;
 pub use crate::asformat::format::{FormatOptions, Semicolons, format_source, is_formatted};
 pub use crate::asformat::format_mxml::format_mxml;
-pub use crate::asformat::lint::{Diagnostic, LineCommentPosition, LintOptions, ParseFailure, RuleId, lint_source};
+pub use crate::asformat::lint::{
+    Diagnostic, LineCommentPosition, LintOptions, ParseFailure, RuleId, lint_source,
+};
 pub use crate::asformat::lint_mxml::{lint_mxml_source, lint_mxml_source_named};

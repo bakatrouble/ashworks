@@ -145,7 +145,6 @@ quick-xml = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
 sha2 = { workspace = true }
 swf = { workspace = true }
 thiserror = { workspace = true }
@@ -161,7 +160,6 @@ flate2 = "1"
 golden-harness = { path = "../../test/golden-harness" }
 quick-xml = { workspace = true }
 roxmltree = { workspace = true }
-serde_json = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }
 

@@ -125,7 +125,8 @@ fn parse_convert_argv(
                     "command line: Error: configuration variable '{var}' must only be set once"
                 );
             } else {
-                let var = crate::mxmlc::cli::extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
+                let var =
+                    crate::mxmlc::cli::extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
                 let _ = writeln!(
                     stderr,
                     "command line: Error: unknown configuration variable '{var}'"

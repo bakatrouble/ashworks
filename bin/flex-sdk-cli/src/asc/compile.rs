@@ -13,6 +13,7 @@ use asc_frontend::parser::ParseError;
 use crate::asc::flags::Flags;
 use crate::asc::outputs;
 use crate::asc::report::{DiagRow, asc_code_number, message_code, render, render_coach};
+use crate::asc::resolve::resolve_all;
 
 /// Outcome of one filespec: keep scanning argv, or stop the run
 /// with this exit code (help and uncaught-crash paths).
@@ -339,8 +340,7 @@ pub fn compile_file(
         return Flow::Continue;
     };
 
-    let outcome =
-        crate::asc::resolve::resolve_all(display, &text, flags, &imported, &included, &main_program);
+    let outcome = resolve_all(display, &text, flags, &imported, &included, &main_program);
     if !outcome.error_rows.is_empty() {
         for row in &outcome.error_rows {
             render(row, flags.sanity_mode, err);

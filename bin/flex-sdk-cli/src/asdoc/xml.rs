@@ -87,7 +87,11 @@ fn emit_package(out: &mut String, pkg: &PackageDef) {
         esc_attr(&fullname)
     );
     out.push('\n');
-    out.push_str(&crate::asdoc::xml_genco::open_or("packageRec", &attrs, fallback));
+    out.push_str(&crate::asdoc::xml_genco::open_or(
+        "packageRec",
+        &attrs,
+        fallback,
+    ));
     emit_description(out, &pkg.doc);
     emit_tags(out, &pkg.doc);
     out.push_str("\n</packageRec>");
@@ -316,7 +320,9 @@ fn emit_method(
     attrs.push(("result_type", result.clone()));
     fallback.push_str(&format!(" result_type='{}'>", esc_attr(&result)));
     out.push('\n');
-    out.push_str(&crate::asdoc::xml_genco::open_or("method", &attrs, fallback));
+    out.push_str(&crate::asdoc::xml_genco::open_or(
+        "method", &attrs, fallback,
+    ));
     emit_description(out, &member.doc);
     emit_tags(out, &member.doc);
     emit_metadata(out, &member.metadata, fullname);

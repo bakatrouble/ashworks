@@ -39,7 +39,9 @@ pub(crate) fn new_root(
             .trim();
         let anchor = base.span.offset + leaf_of(base_text).1;
         for ty in type_args {
-            crate::asdoc::member::vector_arg_refs_at(src, pkg, imports, ty, ctx, anchor, false, surface);
+            crate::asdoc::member::vector_arg_refs_at(
+                src, pkg, imports, ty, ctx, anchor, false, surface,
+            );
         }
         // The constructed value's type is the ABC
         // `Vector$<elem>` class (dynamic), unlike a
