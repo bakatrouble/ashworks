@@ -23,7 +23,6 @@ members = [
     "crates/flex-swc",
     "crates/flex-swf",
     "crates/flex-xfl",
-    "bin/asdoc-cli",
     "crates/flex-config-derive",
     "bin/compc-cli",
     "bin/flex-cli",

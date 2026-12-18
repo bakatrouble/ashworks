@@ -10,7 +10,7 @@ use std::process::ExitCode;
 /// All binary names served by this crate (the historical
 /// `bin/<tool>-cli` outputs, preserved verbatim).
 pub const TOOL_NAMES: &[&str] = &[
-    "asc", "asformat", "aslint", "copylocale", "digest", "fontswf", "swcdepends",
+    "asc", "asdoc", "asformat", "aslint", "copylocale", "digest", "fontswf", "swcdepends",
 ];
 
 /// Adapter letting an `std::io::Write`-taking tool (the
@@ -65,6 +65,7 @@ pub fn run_named(
 ) -> ExitCode {
     match name {
         "asc" => code_of(crate::asc::run(args, out, err)),
+        "asdoc" => crate::asdoc::run(args, out, err),
         "asformat" => crate::asformat::cli::run(
             args,
             &mut FmtWriter {
