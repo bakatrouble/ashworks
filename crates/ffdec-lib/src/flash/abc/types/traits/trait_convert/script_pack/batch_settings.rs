@@ -121,7 +121,7 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
-fn cached_indexing(batch_id: usize, shared: &[Abc]) -> Rc<AbcIndexing> {
+pub(crate) fn cached_indexing(batch_id: usize, shared: &[Abc]) -> Rc<AbcIndexing> {
     INDEX_CACHE.with(|cache| {
         let mut slot = cache.borrow_mut();
         if let Some((id, indexing)) = slot.as_ref()
@@ -141,6 +141,10 @@ fn cached_indexing(batch_id: usize, shared: &[Abc]) -> Rc<AbcIndexing> {
 /// `ConvertData`, shared-index `convert_pack` +
 /// `to_source_pack`, then the include-all-classes
 /// and generated-namespaces tails.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "batch render carries snapshot, shared ABCs, indexing, settings and optional render seed"
+)]
 pub(super) fn render_one_with(
     snap: &SettingsSnapshot,
     shared: &[Abc],
@@ -148,6 +152,7 @@ pub(super) fn render_one_with(
     pack_index: usize,
     swf_version: i32,
     settings: &BatchPackSettings,
+    render_seed: Option<std::sync::Arc<crate::flash::abc::types::method_cache::MethodRenderSeed>>,
 ) -> BatchPackOutcome {
     let result = catch_unwind(AssertUnwindSafe(|| {
         let abc_rc = Rc::new(shared[snap.abc_index].clone());
@@ -161,6 +166,8 @@ pub(super) fn render_one_with(
             is_simple: snap.is_simple,
         };
         let mut convert_data = ConvertData::new();
+        convert_data.parallel_seed = render_seed;
+        convert_data.abc_pos = snap.abc_index;
         convert_data.ignore_frame_scripts = settings.ignore_frame_scripts;
         convert_data.ignore_accessibility = settings.ignore_accessibility;
         convert_data.export_embed = settings.export_embed;
@@ -237,15 +244,28 @@ pub fn to_source_packs_parallel_with_settings(
     settings: &BatchPackSettings,
 ) -> Vec<BatchPackOutcome> {
     let pool = build_decompile_pool(threads);
-    let (snaps, shared) = snapshot_settings(packs);
+    let (snaps, shared_vec) = snapshot_settings(packs);
+    let shared = std::sync::Arc::new(shared_vec);
     let batch_id = BATCH_CALL_SEQ.fetch_add(1, Ordering::Relaxed);
+    let seed = std::sync::Arc::new(crate::flash::abc::types::method_cache::MethodRenderSeed {
+        batch_id,
+        abcs: std::sync::Arc::clone(&shared),
+    });
     pool.install(|| {
         snaps
             .par_iter()
             .enumerate()
             .map(|(index, snap)| {
                 let indexing = cached_indexing(batch_id, &shared);
-                render_one_with(snap, &shared, &indexing, index, swf_version, settings)
+                render_one_with(
+                    snap,
+                    &shared,
+                    &indexing,
+                    index,
+                    swf_version,
+                    settings,
+                    Some(std::sync::Arc::clone(&seed)),
+                )
             })
             .collect::<Vec<BatchPackOutcome>>()
     })
@@ -314,15 +334,28 @@ pub fn to_source_packs_parallel_indexed(
     index_abcs: &[Rc<Abc>],
 ) -> Vec<BatchPackOutcome> {
     let pool = build_decompile_pool(threads);
-    let (snaps, shared) = snapshot_settings_indexed(packs, index_abcs);
+    let (snaps, shared_vec) = snapshot_settings_indexed(packs, index_abcs);
+    let shared = std::sync::Arc::new(shared_vec);
     let batch_id = BATCH_CALL_SEQ.fetch_add(1, Ordering::Relaxed);
+    let seed = std::sync::Arc::new(crate::flash::abc::types::method_cache::MethodRenderSeed {
+        batch_id,
+        abcs: std::sync::Arc::clone(&shared),
+    });
     pool.install(|| {
         snaps
             .par_iter()
             .enumerate()
             .map(|(index, snap)| {
                 let indexing = cached_indexing(batch_id, &shared);
-                render_one_with(snap, &shared, &indexing, index, swf_version, settings)
+                render_one_with(
+                    snap,
+                    &shared,
+                    &indexing,
+                    index,
+                    swf_version,
+                    settings,
+                    Some(std::sync::Arc::clone(&seed)),
+                )
             })
             .collect::<Vec<BatchPackOutcome>>()
     })

@@ -37,6 +37,7 @@ pub mod batch;
 pub mod batch_settings;
 pub mod batch_settings_seq;
 pub mod dispatch;
+pub mod method_prefetch;
 pub mod phases;
 pub mod sinit;
 pub mod source;

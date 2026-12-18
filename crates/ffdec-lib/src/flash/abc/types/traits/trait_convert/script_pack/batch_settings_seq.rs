@@ -34,7 +34,9 @@ fn render_sequential_settings(
     snaps
         .iter()
         .enumerate()
-        .map(|(index, snap)| render_one_with(snap, shared, &indexing, index, swf_version, settings))
+        .map(|(index, snap)| {
+            render_one_with(snap, shared, &indexing, index, swf_version, settings, None)
+        })
         .collect()
 }
 

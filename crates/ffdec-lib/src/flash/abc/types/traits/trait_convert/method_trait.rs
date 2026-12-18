@@ -150,15 +150,21 @@ fn write_method_body(
     script_index: i32,
     fully_qualified_names: &[DottedChain],
 ) -> bool {
-    let Some((_pos, body_rc)) = find_body(abc, trait_.method_info()) else {
-        return false;
-    };
     let key = crate::flash::abc::types::method_cache::MethodCacheKey {
         method: trait_.method_info(),
         class_index,
         script_index,
         is_static,
         initializer: 0,
+    };
+    if let Some(rendered) = convert_data.rendered_method(&key) {
+        if !convert_data.prepass {
+            writer.append(&rendered);
+        }
+        return true;
+    }
+    let Some((_pos, body_rc)) = find_body(abc, trait_.method_info()) else {
+        return false;
     };
     let cached = if let Some(cached) = convert_data.cached_method(&key) {
         cached

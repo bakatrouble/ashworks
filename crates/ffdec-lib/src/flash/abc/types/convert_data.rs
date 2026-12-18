@@ -12,13 +12,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use abc::structured::{Abc, Trait};
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::assigned_value::AssignedValue;
-use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey};
+use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey, MethodRenderSeed};
 
 /// Structural identity of a trait for
 /// `assigned_values` keys (Java object identity).
@@ -117,6 +118,13 @@ pub struct ConvertData {
     /// Converted method-body cache (Java `MethodBody.convertedItems`
     /// reuse between the pre-pass and the print pass).
     pub method_cache: HashMap<MethodCacheKey, CachedMethodRef>,
+    /// Pre-rendered method-body text produced on pool workers
+    /// during the pre-pass (keyed like `method_cache`).
+    pub rendered_methods: HashMap<MethodCacheKey, Rc<str>>,
+    /// Parallel render seed (set only by the parallel batch).
+    pub parallel_seed: Option<Arc<MethodRenderSeed>>,
+    /// Position of this pack's ABC in the seed snapshot.
+    pub abc_pos: usize,
     /// True during the `ScriptPack.convert` pre-pass: method-body
     /// conversions run for side effects only and skip printing.
     pub prepass: bool,
@@ -155,9 +163,18 @@ impl ConvertData {
             embed_lines: HashMap::new(),
             heuristic_local_names: false,
             method_cache: HashMap::new(),
+            rendered_methods: HashMap::new(),
+            parallel_seed: None,
+            abc_pos: 0,
             prepass: false,
             swf_metadata_lines: HashMap::new(),
         }
+    }
+
+    /// Pre-rendered method-body text, if already rendered.
+    #[must_use]
+    pub fn rendered_method(&self, key: &MethodCacheKey) -> Option<Rc<str>> {
+        self.rendered_methods.get(key).cloned()
     }
 
     /// Cached converted method body, if already converted.

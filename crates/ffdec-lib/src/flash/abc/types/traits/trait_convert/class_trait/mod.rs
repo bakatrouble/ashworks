@@ -260,6 +260,7 @@ fn find_body_rc(
 pub mod class_body;
 pub mod constructor;
 pub mod embed;
+pub mod prefetch;
 
 pub use class_body::class_trait_to_string;
 pub use embed::{embed_lines_by_class, swf_metadata_line_by_class};

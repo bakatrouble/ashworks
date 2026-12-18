@@ -10,6 +10,9 @@
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
+
+use abc::structured::Abc;
 
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -60,4 +63,13 @@ pub fn cached_or_convert(
     }
     let cached = convert(convert_data);
     convert_data.store_method(key, cached)
+}
+
+/// Send+Sync seed carried in `ConvertData` during parallel batch
+/// renders so method bodies can be rendered on pool workers.
+pub struct MethodRenderSeed {
+    /// Batch call id (thread-local indexing cache key).
+    pub batch_id: usize,
+    /// SWF-wide ABC snapshot (position-aligned with the batch).
+    pub abcs: Arc<Vec<Abc>>,
 }

@@ -17,6 +17,7 @@ use crate::flash::helpers::graph_text_writer::{
 use crate::graph::dotted_chain::DottedChain;
 
 use super::constructor::write_constructor;
+use super::prefetch::prefetch_class_methods;
 use super::{TraitKindFilter, find_body_rc, plain_name, traits_to_string, write_class_header};
 
 /// Class trait AS conversion (Java
@@ -83,6 +84,22 @@ pub fn class_trait_to_string(
         &embed_lines,
     );
     writer.start_block();
+
+    // Parallel method-body pre-render on the batch pool
+    // (parallel batch only; sequential renders have no
+    // seed and keep the serial path).
+    prefetch_class_methods(
+        abc,
+        convert_data,
+        &class,
+        &instance,
+        is_interface,
+        script_index,
+        class_index,
+        swf_version,
+        fully_qualified_names,
+        writer.get_indent() + 1,
+    );
 
     // Pre-convert initializers (assigned-value
     // collection; see module doc). Cached per
