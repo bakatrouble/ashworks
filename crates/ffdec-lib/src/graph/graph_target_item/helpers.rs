@@ -237,16 +237,22 @@ struct NoBlockRec<'a> {
     visitor: &'a mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
     visited: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
     stack: Vec<Box<dyn GraphTargetItem>>,
+    uses_parent_stack: bool,
 }
 
 impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for NoBlockRec<'_> {
     fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
         let key = item_data_key(item);
         if self.visited.insert(key) {
-            self.visitor.visit(item, &self.stack);
-            self.stack.push(item.clone_box());
-            item.visit_children_no_block(self);
-            self.stack.pop();
+            if self.uses_parent_stack {
+                self.visitor.visit(item, &self.stack);
+                self.stack.push(item.clone_box());
+                item.visit_children_no_block(self);
+                self.stack.pop();
+            } else {
+                self.visitor.visit(item, &[]);
+                item.visit_children_no_block(self);
+            }
         }
         true
     }
@@ -259,10 +265,16 @@ pub fn visit_recursively_no_block(
     item: &dyn GraphTargetItem,
     visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
 ) {
+    let uses_parent_stack = visitor.uses_parent_stack();
     let mut rec = NoBlockRec {
         visitor,
         visited: crate::graph::fast_hasher::fast_hash_set(),
-        stack: vec![item.clone_box()],
+        stack: if uses_parent_stack {
+            vec![item.clone_box()]
+        } else {
+            Vec::new()
+        },
+        uses_parent_stack,
     };
     item.visit_children_no_block(&mut rec);
 }

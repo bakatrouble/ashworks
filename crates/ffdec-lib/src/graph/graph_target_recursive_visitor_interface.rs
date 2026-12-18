@@ -15,6 +15,13 @@ pub trait GraphTargetRecursiveVisitorInterface {
     /// Visits an item with its parent stack (Java `visit`).
     fn visit(&mut self, item: &dyn GraphTargetItem, parent_stack: &[Box<dyn GraphTargetItem>]);
 
+    /// Whether [`Self::visit`] reads the parent stack. When false the
+    /// traversal adapter does not clone ancestor items onto a stack
+    /// nobody reads.
+    fn uses_parent_stack(&self) -> bool {
+        false
+    }
+
     /// Visits all items (Java
     /// `AbstractGraphTargetRecursiveVisitor.visitAll`, final
     /// there).

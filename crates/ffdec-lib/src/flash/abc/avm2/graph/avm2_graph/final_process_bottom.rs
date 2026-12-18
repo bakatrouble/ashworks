@@ -68,6 +68,10 @@ struct HoistCollector {
 }
 
 impl GraphTargetRecursiveVisitorInterface for HoistCollector {
+    fn uses_parent_stack(&self) -> bool {
+        true
+    }
+
     fn visit(&mut self, item: &dyn GraphTargetItem, parent_stack: &[Box<dyn GraphTargetItem>]) {
         if item.as_any().downcast_ref::<SetLocalAvm2Item>().is_none() {
             return;
