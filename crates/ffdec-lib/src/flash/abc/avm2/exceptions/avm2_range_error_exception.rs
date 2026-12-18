@@ -4,13 +4,12 @@
 //! (extends `AVM2ExecutionException`; the port keeps
 //! the message and converts at throw sites).
 
-use std::fmt;
-
 use super::avm2_execution_exception::Avm2ExecutionException;
 
 /// Range error exception (Java
 /// `AVM2RangeErrorException`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{}", .message)]
 pub struct Avm2RangeErrorException {
     /// Detail message (Java exception message).
     pub message: String,
@@ -57,11 +56,3 @@ pub fn code_to_message(code: i32, debug: bool, _params: &[String]) -> String {
     }
     result
 }
-
-impl fmt::Display for Avm2RangeErrorException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.message)
-    }
-}
-
-impl std::error::Error for Avm2RangeErrorException {}

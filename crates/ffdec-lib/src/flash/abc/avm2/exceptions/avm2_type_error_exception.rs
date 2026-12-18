@@ -8,7 +8,8 @@ use super::avm2_execution_exception::Avm2ExecutionException;
 
 /// AVM2 type error (Java `AVM2TypeErrorException`,
 /// extends `AVM2ExecutionException`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{}", .base.message)]
 pub struct Avm2TypeErrorException {
     /// Base execution exception (Java superclass).
     pub base: Avm2ExecutionException,
@@ -36,11 +37,3 @@ impl Avm2TypeErrorException {
         Self::new(code, debug)
     }
 }
-
-impl std::fmt::Display for Avm2TypeErrorException {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.base.message)
-    }
-}
-
-impl std::error::Error for Avm2TypeErrorException {}

@@ -7,11 +7,10 @@
 //! message keeps the upstream format
 //! `"Value is too large for <type>: <value>"`.
 
-use std::fmt;
-
 /// Value too large exception (Java
 /// `ValueTooLargeException`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{}", .message)]
 pub struct ValueTooLargeException {
     /// Type name (Java `type`).
     pub type_name: String,
@@ -44,11 +43,3 @@ impl ValueTooLargeException {
         &self.value
     }
 }
-
-impl fmt::Display for ValueTooLargeException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.message)
-    }
-}
-
-impl std::error::Error for ValueTooLargeException {}

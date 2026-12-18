@@ -9,6 +9,8 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::second_pass_data::SecondPassData;
 
 /// Second pass exception (Java `SecondPassException`).
+#[derive(thiserror::Error)]
+#[error("SecondPassException")]
 pub struct SecondPassException {
     data: SecondPassData,
     first_pass_result: Option<Vec<Box<dyn GraphTargetItem>>>,
@@ -53,13 +55,6 @@ impl SecondPassException {
         (self.data, self.first_pass_result)
     }
 }
-
-impl fmt::Display for SecondPassException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "SecondPassException")
-    }
-}
-
 impl fmt::Debug for SecondPassException {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SecondPassException")
@@ -71,5 +66,3 @@ impl fmt::Debug for SecondPassException {
             .finish()
     }
 }
-
-impl std::error::Error for SecondPassException {}

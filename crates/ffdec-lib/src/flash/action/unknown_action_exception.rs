@@ -4,7 +4,8 @@
 //! with `opCode`).
 
 /// Unknown action opcode (Java `UnknownActionException`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("Unknown opCode: 0x{:x}", .op_code)]
 pub struct UnknownActionException {
     /// Opcode (Java `opCode`).
     pub op_code: i32,
@@ -17,11 +18,3 @@ impl UnknownActionException {
         Self { op_code }
     }
 }
-
-impl std::fmt::Display for UnknownActionException {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Unknown opCode: 0x{:x}", self.op_code)
-    }
-}
-
-impl std::error::Error for UnknownActionException {}

@@ -7,10 +7,9 @@
 //! checked/wrapped form, otherwise it panics-free records it via
 //! `Result` at the same call sites (documented per file).
 
-use std::fmt;
-
 /// Translate exception (Java `TranslateException`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{}", .message)]
 pub struct TranslateException {
     message: String,
 }
@@ -27,11 +26,5 @@ impl TranslateException {
     #[must_use]
     pub fn message(&self) -> &str {
         &self.message
-    }
-}
-
-impl fmt::Display for TranslateException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
     }
 }

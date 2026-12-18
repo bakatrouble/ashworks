@@ -17,7 +17,8 @@ pub const CPOOL_INDEX_OUT_OF_RANGE: i32 = 1032;
 
 /// AVM2 verify error (Java `AVM2VerifyErrorException`,
 /// extends `AVM2ExecutionException`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{}", .base.message)]
 pub struct Avm2VerifyErrorException {
     /// Base execution exception (Java superclass).
     pub base: Avm2ExecutionException,
@@ -43,14 +44,6 @@ impl Avm2VerifyErrorException {
         }
     }
 }
-
-impl std::fmt::Display for Avm2VerifyErrorException {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.base.message)
-    }
-}
-
-impl std::error::Error for Avm2VerifyErrorException {}
 
 /// Java `codeToMessage`.
 fn code_to_message(code: i32, debug: bool, params: &[String]) -> String {

@@ -4,10 +4,9 @@
 //! Java: checked exception carrying `line` and `text`, message
 //! `"Compilation error on line <line>: <message>"`.
 
-use std::fmt;
-
 /// Compilation exception (Java `CompilationException`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("Compilation error on line {}: {}", .line, .text)]
 pub struct CompilationException {
     /// Line number (Java `line`).
     pub line: i32,
@@ -22,11 +21,5 @@ impl CompilationException {
             line,
             text: message.into(),
         }
-    }
-}
-
-impl fmt::Display for CompilationException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Compilation error on line {}: {}", self.line, self.text)
     }
 }

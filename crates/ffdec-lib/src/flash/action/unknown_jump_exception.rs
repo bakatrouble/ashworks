@@ -10,7 +10,8 @@
 use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Unknown jump (Java `UnknownJumpException`).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("Unknown jump to {}", .addr)]
 pub struct UnknownJumpException {
     /// Stack snapshot at failure (Java `stack`).
     pub stack: Vec<Box<dyn GraphTargetItem>>,
@@ -36,11 +37,3 @@ impl UnknownJumpException {
         }
     }
 }
-
-impl std::fmt::Display for UnknownJumpException {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Unknown jump to {}", self.addr)
-    }
-}
-
-impl std::error::Error for UnknownJumpException {}

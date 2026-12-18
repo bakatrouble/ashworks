@@ -9,6 +9,8 @@ use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Exception when part of the graph is changed (Java
 /// `GraphPartChangeException`).
+#[derive(thiserror::Error)]
+#[error("Graph part changed at ip {}", .ip)]
 pub struct GraphPartChangeException {
     ip: i32,
     output: Vec<Box<dyn GraphTargetItem>>,
@@ -40,13 +42,6 @@ impl GraphPartChangeException {
         self.output
     }
 }
-
-impl fmt::Display for GraphPartChangeException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Graph part changed at ip {}", self.ip)
-    }
-}
-
 impl fmt::Debug for GraphPartChangeException {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("GraphPartChangeException")
@@ -55,5 +50,3 @@ impl fmt::Debug for GraphPartChangeException {
             .finish()
     }
 }
-
-impl std::error::Error for GraphPartChangeException {}

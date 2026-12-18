@@ -3,11 +3,10 @@
 //! `com.jpexs.decompiler.flash.EndOfStreamException`
 //! (Java `IOException` subclass).
 
-use std::fmt;
-
 /// End of stream exception (Java
 /// `EndOfStreamException`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{}", .message)]
 pub struct EndOfStreamException {
     /// Message (Java exception message).
     pub message: String,
@@ -28,11 +27,3 @@ impl Default for EndOfStreamException {
         Self::new()
     }
 }
-
-impl fmt::Display for EndOfStreamException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.message)
-    }
-}
-
-impl std::error::Error for EndOfStreamException {}

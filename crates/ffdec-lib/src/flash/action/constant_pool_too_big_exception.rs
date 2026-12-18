@@ -6,7 +6,8 @@
 
 /// Constant pool too big (Java
 /// `ConstantPoolTooBigException`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("Constant pool too big. index={}, size={}", .index, .size)]
 pub struct ConstantPoolTooBigException {
     /// Index of the new item (Java `index`).
     pub index: i32,
@@ -21,15 +22,3 @@ impl ConstantPoolTooBigException {
         Self { index, size }
     }
 }
-
-impl std::fmt::Display for ConstantPoolTooBigException {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Constant pool too big. index={}, size={}",
-            self.index, self.size
-        )
-    }
-}
-
-impl std::error::Error for ConstantPoolTooBigException {}

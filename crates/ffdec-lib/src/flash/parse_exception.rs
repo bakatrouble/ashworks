@@ -3,10 +3,9 @@
 //! `com.jpexs.decompiler.flash.ParseException`
 //! (abstract base; only the fields the AMF importer uses).
 
-use std::fmt;
-
 /// Parse exception base (Java `ParseException`).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+#[error("{} on line {}", .text, .line)]
 pub struct ParseException {
     /// Line number where the exception occurred (Java `line`).
     pub line: i64,
@@ -38,11 +37,3 @@ impl ParseException {
         }
     }
 }
-
-impl fmt::Display for ParseException {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} on line {}", self.text, self.line)
-    }
-}
-
-impl std::error::Error for ParseException {}
