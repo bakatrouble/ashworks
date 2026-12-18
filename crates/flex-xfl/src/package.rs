@@ -336,6 +336,9 @@ impl XflPackage {
         jobs: usize,
     ) -> Result<Vec<crate::model::SymbolItem>, XflError> {
         let hrefs = &document.symbol_includes;
+        if hrefs.is_empty() {
+            return Ok(Vec::new());
+        }
         let results: Vec<Result<crate::model::SymbolItem, XflError>> =
             match crate::par_pool::pool_for(jobs, hrefs.len()) {
                 Some(pool) => {
@@ -347,7 +350,10 @@ impl XflPackage {
                             .collect()
                     })
                 }
-                None => hrefs.iter().map(|href| resolve_one(self, href)).collect(),
+                // FLEX-253: sequential resolve on one spawned worker.
+                None => crate::par_pool::run_on_worker(|| {
+                    hrefs.iter().map(|href| resolve_one(self, href)).collect()
+                }),
             };
         // Index-ordered replay: the first error in include
         // order wins, exactly as the serial collect did

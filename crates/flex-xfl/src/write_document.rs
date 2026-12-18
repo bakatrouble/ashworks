@@ -298,10 +298,13 @@ pub fn write_package_dir_with_files_and_jobs(
                         .collect()
                 })
             }
-            None => chunk
-                .iter()
-                .map(|(_, symbol)| symbol_to_xml(symbol))
-                .collect(),
+            // FLEX-253: sequential render on one spawned worker.
+            None => crate::par_pool::run_on_worker(|| {
+                chunk
+                    .iter()
+                    .map(|(_, symbol)| symbol_to_xml(symbol))
+                    .collect()
+            }),
         };
         for ((href, _), xml) in chunk.iter().zip(&rendered) {
             let rel = format!("LIBRARY/{href}.xml");
