@@ -1,5 +1,7 @@
 # Run with prek (https://github.com/j178/prek): `prek install` once per clone.
-# A commit fails when any hook fails, so clippy warnings block the commit.
+# Install once per clone (hooks are shared by all worktrees):
+#   prek install --hook-type pre-commit --hook-type pre-push
+# pre-commit: fmt + layout (fast). pre-push: workspace clippy (slow).
 repos:
   - repo: local
     hooks:
@@ -15,6 +17,7 @@ repos:
         entry: cargo clippy --workspace --all-targets -- -D warnings
         pass_filenames: false
         files: \.rs$|Cargo\.(toml|lock)$
+        stages: [pre-push, manual]
       - id: layout
         name: layout check
         language: system
