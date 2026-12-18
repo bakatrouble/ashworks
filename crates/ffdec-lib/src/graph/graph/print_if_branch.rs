@@ -191,12 +191,29 @@ impl Graph {
             kinds2.push(StopPartKind::BlockClose);
         }
 
-        // Java passes prepareBranchLocalData(localData); the
-        // base hook is identity, so the same cell is used.
+        // Java passes prepareBranchLocalData(localData) for
+        // each branch (Graph.java:5528,5533). The base hook is
+        // identity; the AVM2 override copies the local scope
+        // stack, so a popscope in one branch cannot drain the
+        // scope the sibling branch (or the join) still reads.
         let mut on_true = cmd_list_new();
         if !branches_empty && has_on_true {
+            let branch_data = self.prepare_branch_local_data(cx.local_data);
+            let mut branch_cx = PrintCx {
+                has_empty_stack_pops: cx.has_empty_stack_pops,
+                found_gotos: &mut *cx.found_gotos,
+                part_codes: &mut *cx.part_codes,
+                part_code_pos: &mut *cx.part_code_pos,
+                visited: &mut *cx.visited,
+                local_data: &branch_data,
+                all_parts: cx.all_parts,
+                loops: &mut *cx.loops,
+                throw_states: &mut *cx.throw_states,
+                static_operation: cx.static_operation,
+                path: cx.path,
+            };
             on_true = self.print_graph(
-                cx,
+                &mut branch_cx,
                 &mut true_stack,
                 Some(part.clone()),
                 Some(nps[1].clone()),
@@ -208,8 +225,22 @@ impl Graph {
         }
         let mut on_false = cmd_list_new();
         if !branches_empty && has_on_false {
+            let branch_data = self.prepare_branch_local_data(cx.local_data);
+            let mut branch_cx = PrintCx {
+                has_empty_stack_pops: cx.has_empty_stack_pops,
+                found_gotos: &mut *cx.found_gotos,
+                part_codes: &mut *cx.part_codes,
+                part_code_pos: &mut *cx.part_code_pos,
+                visited: &mut *cx.visited,
+                local_data: &branch_data,
+                all_parts: cx.all_parts,
+                loops: &mut *cx.loops,
+                throw_states: &mut *cx.throw_states,
+                static_operation: cx.static_operation,
+                path: cx.path,
+            };
             on_false = self.print_graph(
-                cx,
+                &mut branch_cx,
                 &mut false_stack,
                 Some(part.clone()),
                 Some(nps[0].clone()),

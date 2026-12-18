@@ -65,6 +65,23 @@ fn process_ifs_hoists_shared_continue() {
     assert!(list[2].as_any().downcast_ref::<ContinueItem>().is_some());
 }
 
+/// FLEX-239: Java `processIfs` guards the break-after-if
+/// phase with `!onTrue.isEmpty()` (Graph.java:3550-3551:
+/// after `list.get(i + 1) instanceof BreakItem` and
+/// `onFalse.isEmpty()`). An empty onTrue (e.g. after an
+/// earlier phase popped its only continue) must be skipped,
+/// not indexed at `len - 1`.
+#[test]
+fn process_ifs_empty_on_true_before_break_does_not_panic() {
+    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let mut list = vec![if_item(vec![], vec![]), brk(7)];
+    graph.process_ifs(&mut list);
+    assert_eq!(list.len(), 2, "if and break stay in place");
+    let ifi = as_if(list[0].as_ref());
+    assert!(ifi.on_true.is_empty() && ifi.on_false.is_empty());
+    assert!(list[1].as_any().downcast_ref::<BreakItem>().is_some());
+}
+
 #[test]
 fn check_continue_at_the_end_removes_trailing_match() {
     let graph = Graph::new(None, None, Vec::new(), 0);

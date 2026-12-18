@@ -362,7 +362,14 @@ impl Graph {
             Self::write_back_commands(&data.ret, commands);
         }
 
-        if let Some(loop_break) = current_loop.borrow().loop_break.clone() {
+        // Hoist the borrow into its own statement: a Ref kept
+        // alive by an `if let` scrutinee spans the whole block
+        // in Rust, so the nested printGraph walk below (which
+        // restores loop phases via borrow_mut, print_graph_tail)
+        // would panic "already borrowed". Java reads the field
+        // directly with no such restriction.
+        let loop_break = current_loop.borrow().loop_break.clone();
+        if let Some(loop_break) = loop_break {
             self.print_graph(
                 cx,
                 &mut s_pre_loop,

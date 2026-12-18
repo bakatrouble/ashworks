@@ -185,9 +185,15 @@ impl Graph {
         }
 
         // Java TreeSet with the leadsTo comparator: level
-        // descending, ties ordered by leadsTo reachability.
+        // descending, ties ordered by leadsTo reachability
+        // (Graph.java:864-885). That comparator is not a total
+        // order (mutually reachable same-level parts compare
+        // Less both ways), which Rust's sort_by rejects with a
+        // panic; emulate TreeSet.add instead: binary-search
+        // the kept candidates and skip comparator-equal
+        // duplicates, which also cannot panic on inconsistency.
         let gr: &mut Graph = self;
-        common_set.sort_by(|a, b| {
+        let mut compare = |a: &PartCommon, b: &PartCommon| {
             let level_compare = b.level.cmp(&a.level);
             if level_compare != std::cmp::Ordering::Equal {
                 return level_compare;
@@ -217,7 +223,15 @@ impl Graph {
                 return std::cmp::Ordering::Greater;
             }
             std::cmp::Ordering::Equal
-        });
+        };
+        let mut sorted: Vec<PartCommon> = Vec::new();
+        for candidate in common_set {
+            match sorted.binary_search_by(|kept| compare(kept, &candidate)) {
+                Ok(_) => {}
+                Err(pos) => sorted.insert(pos, candidate),
+            }
+        }
+        let common_set = sorted;
         // TreeSet dedup: drop candidates comparing equal to an
         // already-kept one under the same comparator.
         let mut deduped: Vec<PartCommon> = Vec::new();

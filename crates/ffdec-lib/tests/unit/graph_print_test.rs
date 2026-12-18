@@ -10,11 +10,12 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph::Graph;
-use ffdec_lib::graph::graph::cmd_list::{CmdList, cmd_snapshot};
+use ffdec_lib::graph::graph::cmd_list::{CmdList, cmd_list_new, cmd_push, cmd_snapshot};
+use ffdec_lib::graph::graph::loop_local_data::LoopLocalData;
 use ffdec_lib::graph::graph::print_state::PrintCx;
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::loop_::LoopRef;
+use ffdec_lib::graph::loop_::{Loop, LoopRef};
 use ffdec_lib::graph::model::continue_item::ContinueItem;
 use ffdec_lib::graph::model::default_item::DefaultItem;
 use ffdec_lib::graph::model::goto_item::GotoItem;
@@ -187,6 +188,79 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
             .any(|item| item.as_any().downcast_ref::<ContinueItem>().is_some()),
         "trailing ContinueItem stripped by checkContinueAtTheEnd"
     );
+}
+
+/// FLEX-239: `handleLoop` walks the loop-break part at the
+/// end (Graph.java handleLoop tail). When that walk enters
+/// a nested loop whose precontinue walk is discarded (a
+/// Block item in the precontinue commands), the phase
+/// restore `borrow_mut`s every loop in `cx.loops` — the
+/// outer loop included. The outer loop's Ref must not be
+/// held across that walk: an `if let` scrutinee borrow in
+/// Rust spans the whole block, so the break part must be
+/// hoisted into its own statement first (Java reads the
+/// field directly).
+#[test]
+fn handle_loop_break_walk_nested_precontinue_restore() {
+    let insns: Vec<StubInsn> = (0..9).map(|_| StubInsn::nop()).collect();
+    let code = StubCode::rc_pushing(insns);
+    let mut graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let b_part = GraphPart::new(0, 0);
+    let inner_head = GraphPart::new(1, 1);
+    let inner_body = GraphPart::new(2, 2);
+    let pre_part = GraphPart::new(3, 3);
+    let branch_t = GraphPart::new(4, 4);
+    let branch_f = GraphPart::new(5, 5);
+    let join = GraphPart::new(6, 6);
+    let outer_head = GraphPart::new(7, 7);
+    let inner_exit = GraphPart::new(8, 8);
+    link(&b_part, std::slice::from_ref(&inner_head));
+    link(&inner_head, std::slice::from_ref(&inner_body));
+    link(&inner_body, std::slice::from_ref(&inner_head));
+    link(&pre_part, &[branch_t.clone(), branch_f.clone()]);
+    link(&branch_t, std::slice::from_ref(&join));
+    link(&branch_f, std::slice::from_ref(&join));
+    link(&join, std::slice::from_ref(&inner_head));
+    let all_parts = vec![
+        b_part.clone(),
+        inner_head.clone(),
+        inner_body.clone(),
+        pre_part.clone(),
+        branch_t,
+        branch_f,
+        join.clone(),
+        outer_head.clone(),
+        inner_exit.clone(),
+    ];
+    let outer = Loop::new(1, Some(outer_head), Some(b_part.clone()));
+    let inner = Loop::new(2, Some(inner_head.clone()), Some(inner_exit));
+    inner.borrow_mut().loop_pre_continue = Some(pre_part);
+    let ret = cmd_list_new();
+    let universal = UniversalLoopItem::new(None, None, None, outer.clone(), Some(Vec::new()));
+    cmd_push(&ret, universal.clone_box());
+    let data = LoopLocalData::new(
+        Some(b_part),
+        true,
+        Some(universal.clone_box()),
+        cmd_list_new(),
+        None,
+        Some(outer.clone()),
+        false,
+        false,
+        cmd_list_new(),
+        Vec::new(),
+        Vec::new(),
+        ret,
+        None,
+    );
+    let local_data = local_data_cell();
+    let mut storage = CxStorage::new();
+    storage.loops = vec![outer.clone(), inner.clone()];
+    {
+        let mut cx = storage.cx(&local_data, &all_parts);
+        graph.handle_loop(&mut cx, data, 0);
+    }
+    assert_eq!(outer.borrow().phase, 2, "outer loop finalized");
 }
 
 #[test]

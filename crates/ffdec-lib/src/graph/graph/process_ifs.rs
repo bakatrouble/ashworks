@@ -153,9 +153,13 @@ impl Graph {
         }
 
         // Next item is break, onFalse empty, onTrue ends continue.
+        // Java guards `!onTrue.isEmpty()` before indexing its
+        // last item (Graph.java:3550-3551); an earlier phase may
+        // have popped onTrue's only continue.
         if i < list.len()
             && list[i].as_any().downcast_ref::<BreakItem>().is_some()
             && ifi.on_false.is_empty()
+            && !ifi.on_true.is_empty()
             && continue_loop_id(ifi.on_true[ifi.on_true.len() - 1].as_ref()).is_some()
         {
             ifi.expression = ifi.expression.invert(None);

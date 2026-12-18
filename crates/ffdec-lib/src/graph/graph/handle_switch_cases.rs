@@ -137,9 +137,25 @@ impl Graph {
             }
             let mut sub_stack = stack.clone();
             // Java uses the convenience printGraph overload here
-            // (recursion level resets to 0).
+            // (recursion level resets to 0) and passes
+            // prepareBranchLocalData(localData) (Graph.java:6742),
+            // so each case gets its own local scope stack copy.
+            let branch_data = self.prepare_branch_local_data(cx.local_data);
+            let mut branch_cx = PrintCx {
+                has_empty_stack_pops: cx.has_empty_stack_pops,
+                found_gotos: &mut *cx.found_gotos,
+                part_codes: &mut *cx.part_codes,
+                part_code_pos: &mut *cx.part_code_pos,
+                visited: &mut *cx.visited,
+                local_data: &branch_data,
+                all_parts: cx.all_parts,
+                loops: &mut *cx.loops,
+                throw_states: &mut *cx.throw_states,
+                static_operation: cx.static_operation,
+                path: cx.path,
+            };
             let commands_cell = self.print_graph(
-                cx,
+                &mut branch_cx,
                 &mut sub_stack,
                 None,
                 Some(case_bodies[i].clone()),
