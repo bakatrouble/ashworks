@@ -1,19 +1,21 @@
 //! Root AS2 language items.
 
-pub(crate) mod declaration_item;
-pub use declaration_item::Declaration;
+pub(crate) mod part_a;
 
-pub(crate) mod variable_item;
-pub use variable_item::VariableItem;
+pub(crate) use part_a::declaration_item;
+pub use part_a::declaration_item::Declaration;
 
-pub(crate) mod comment_item;
-pub use comment_item::CommentItem;
+pub(crate) use part_a::variable_item;
+pub use part_a::variable_item::VariableItem;
 
-pub(crate) mod block_item;
-pub use block_item::BlockItem;
+pub(crate) use part_a::comment_item;
+pub use part_a::comment_item::CommentItem;
 
-pub(crate) mod initclip_item;
-pub use initclip_item::InitClipItem;
+pub(crate) use part_a::block_item;
+pub use part_a::block_item::BlockItem;
 
-pub(crate) mod strict_item;
-pub use strict_item::StrictItem;
+pub(crate) use part_a::initclip_item;
+pub use part_a::initclip_item::InitClipItem;
+
+pub(crate) use part_a::strict_item;
+pub use part_a::strict_item::StrictItem;

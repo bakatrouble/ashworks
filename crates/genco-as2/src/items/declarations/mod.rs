@@ -1,34 +1,41 @@
 //! Declarations AS2 language items.
 
-pub(crate) mod class_item;
-pub use class_item::ClassItem;
+pub(crate) mod part_a;
+pub(crate) mod part_b;
+pub(crate) mod part_c;
+pub(crate) mod part_d;
 
-pub(crate) mod interface_item;
-pub use interface_item::InterfaceItem;
+pub(crate) use part_a::class_item;
+pub use part_a::class_item::ClassItem;
 
-pub(crate) mod function_item;
-pub use function_item::{FunctionItem, OwnedParameter, Parameter};
+pub(crate) use part_a::interface_item;
+pub use part_a::interface_item::InterfaceItem;
 
-pub(crate) mod signature_item;
-pub use signature_item::SignatureItem;
+pub(crate) use part_a::function_item;
+pub use part_a::function_item::{FunctionItem, OwnedParameter, Parameter};
 
-pub(crate) mod bindings_item;
-pub use bindings_item::{Binding, BindingsItem, OwnedBinding};
+pub(crate) use part_b::signature_item;
+pub use part_b::signature_item::SignatureItem;
 
-pub(crate) mod variables_item;
-pub use variables_item::VariablesItem;
+pub(crate) use part_b::bindings_item;
+pub use part_b::bindings_item::{Binding, BindingsItem, OwnedBinding};
 
-pub(crate) mod intrinsic_class_item;
-pub use intrinsic_class_item::IntrinsicClassItem;
+pub(crate) use part_b::variables_item;
+pub use part_b::variables_item::VariablesItem;
 
-pub(crate) mod function_assignment_item;
-pub use function_assignment_item::FunctionAssignmentItem;
+pub(crate) use part_b::intrinsic_class_item;
+pub use part_b::intrinsic_class_item::IntrinsicClassItem;
 
-pub(crate) mod prototype_method_item;
-pub use prototype_method_item::{OwnedPrototypeMethod, PrototypeMethod, PrototypeMethodItem};
+pub(crate) use part_c::function_assignment_item;
+pub use part_c::function_assignment_item::FunctionAssignmentItem;
 
-pub(crate) mod prototype_class_item;
-pub use prototype_class_item::PrototypeClassItem;
+pub(crate) use part_c::prototype_method_item;
+pub use part_c::prototype_method_item::{
+    OwnedPrototypeMethod, PrototypeMethod, PrototypeMethodItem,
+};
 
-pub(crate) mod include_item;
-pub use include_item::IncludeItem;
+pub(crate) use part_c::prototype_class_item;
+pub use part_c::prototype_class_item::PrototypeClassItem;
+
+pub(crate) use part_d::include_item;
+pub use part_d::include_item::IncludeItem;

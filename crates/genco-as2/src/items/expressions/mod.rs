@@ -1,58 +1,62 @@
 //! Expressions AS2 language items.
 
-pub(crate) mod expression_item;
-pub use expression_item::Expression;
+pub(crate) mod part_a;
+pub(crate) mod part_b;
+pub(crate) mod part_c;
 
-pub(crate) mod binary_item;
-pub use binary_item::BinaryItem;
+pub(crate) use part_a::expression_item;
+pub use part_a::expression_item::Expression;
 
-pub(crate) mod call_item;
-pub use call_item::CallItem;
+pub(crate) use part_a::binary_item;
+pub use part_a::binary_item::BinaryItem;
 
-pub(crate) mod array_item;
-pub use array_item::ArrayItem;
+pub(crate) use part_a::call_item;
+pub use part_a::call_item::CallItem;
 
-pub(crate) mod group_item;
-pub use group_item::GroupItem;
+pub(crate) use part_a::array_item;
+pub use part_a::array_item::ArrayItem;
 
-pub(crate) mod prefix_item;
-pub use prefix_item::PrefixItem;
+pub(crate) use part_a::group_item;
+pub use part_a::group_item::GroupItem;
 
-pub(crate) mod postfix_item;
-pub use postfix_item::PostfixItem;
+pub(crate) use part_a::prefix_item;
+pub use part_a::prefix_item::PrefixItem;
 
-pub(crate) mod new_item;
-pub use new_item::NewItem;
+pub(crate) use part_a::postfix_item;
+pub use part_a::postfix_item::PostfixItem;
 
-pub(crate) mod new_expression_item;
-pub use new_expression_item::NewExpressionItem;
+pub(crate) use part_b::new_item;
+pub use part_b::new_item::NewItem;
 
-pub(crate) mod member_item;
-pub use member_item::MemberItem;
+pub(crate) use part_b::new_expression_item;
+pub use part_b::new_expression_item::NewExpressionItem;
 
-pub(crate) mod index_item;
-pub use index_item::IndexItem;
+pub(crate) use part_b::member_item;
+pub use part_b::member_item::MemberItem;
 
-pub(crate) mod conditional_item;
-pub use conditional_item::ConditionalItem;
+pub(crate) use part_b::index_item;
+pub use part_b::index_item::IndexItem;
 
-pub(crate) mod object_item;
-pub use object_item::ObjectItem;
+pub(crate) use part_b::conditional_item;
+pub use part_b::conditional_item::ConditionalItem;
 
-pub(crate) mod type_operator_item;
-pub use type_operator_item::TypeOperatorItem;
+pub(crate) use part_b::object_item;
+pub use part_b::object_item::ObjectItem;
 
-pub(crate) mod comma_item;
-pub use comma_item::CommaItem;
+pub(crate) use part_c::type_operator_item;
+pub use part_c::type_operator_item::TypeOperatorItem;
 
-pub(crate) mod assignment_item;
-pub use assignment_item::AssignmentItem;
+pub(crate) use part_c::comma_item;
+pub use part_c::comma_item::CommaItem;
 
-pub(crate) mod delete_item;
-pub use delete_item::{DeleteItem, DeleteSelector};
+pub(crate) use part_c::assignment_item;
+pub use part_c::assignment_item::AssignmentItem;
 
-pub(crate) mod undefined_item;
-pub use undefined_item::UndefinedItem;
+pub(crate) use part_c::delete_item;
+pub use part_c::delete_item::{DeleteItem, DeleteSelector};
 
-pub(crate) mod null_item;
-pub use null_item::NullItem;
+pub(crate) use part_c::undefined_item;
+pub use part_c::undefined_item::UndefinedItem;
+
+pub(crate) use part_c::null_item;
+pub use part_c::null_item::NullItem;
