@@ -1,24 +1,27 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of
-//! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack`
-//! (see the file map).
-
-pub mod dup_ins;
-pub mod pop_ins;
-pub mod pop_scope_ins;
-pub mod push_byte_ins;
-pub mod push_double_ins;
-pub mod push_false_ins;
-pub mod push_int_ins;
+pub(crate) mod bodies_a;
+pub(crate) mod bodies_b;
+pub(crate) mod bodies_c;
+pub(crate) mod bodies_d;
 pub mod push_integer_type_ins;
-pub mod push_namespace_ins;
-pub mod push_nan_ins;
-pub mod push_null_ins;
-pub mod push_scope_ins;
-pub mod push_short_ins;
-pub mod push_string_ins;
-pub mod push_true_ins;
-pub mod push_uint_ins;
-pub mod push_undefined_ins;
-pub mod push_with_ins;
-pub mod swap_ins;
+pub use bodies_a::dup_ins;
+pub use bodies_a::pop_ins;
+pub use bodies_a::pop_scope_ins;
+pub use bodies_a::push_byte_ins;
+pub use bodies_b::push_double_ins;
+pub use bodies_b::push_false_ins;
+pub use bodies_b::push_int_ins;
+pub use bodies_b::push_namespace_ins;
+pub use bodies_b::push_nan_ins;
+pub use bodies_b::push_null_ins;
+pub use bodies_c::push_scope_ins;
+pub use bodies_c::push_short_ins;
+pub use bodies_c::push_string_ins;
+pub use bodies_c::push_true_ins;
+pub use bodies_c::push_uint_ins;
+pub use bodies_d::push_undefined_ins;
+pub use bodies_d::push_with_ins;
+pub use bodies_d::swap_ins;
+
+mod behavior;
+pub use behavior::StackBehavior;

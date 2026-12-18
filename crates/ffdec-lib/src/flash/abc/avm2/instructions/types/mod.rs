@@ -1,23 +1,26 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of
-//! `com.jpexs.decompiler.flash.abc.avm2.instructions.types`
-//! (see the file map).
-
-pub mod apply_type_ins;
-pub mod as_type_ins;
-pub mod as_type_late_ins;
-pub mod coerce_a_ins;
-pub mod coerce_ins;
-pub mod coerce_o_ins;
+pub(crate) mod bodies_a;
+pub(crate) mod bodies_b;
+pub(crate) mod bodies_c;
+pub(crate) mod bodies_d;
 pub mod coerce_or_convert_type_ins;
-pub mod coerce_s_ins;
-pub mod convert_b_ins;
-pub mod convert_d_ins;
-pub mod convert_i_ins;
-pub mod convert_o_ins;
-pub mod convert_s_ins;
-pub mod convert_u_ins;
-pub mod instance_of_ins;
-pub mod is_type_ins;
-pub mod is_type_late_ins;
-pub mod type_of_ins;
+pub use bodies_a::apply_type_ins;
+pub use bodies_a::as_type_ins;
+pub use bodies_a::as_type_late_ins;
+pub use bodies_a::coerce_a_ins;
+pub use bodies_b::coerce_ins;
+pub use bodies_b::coerce_o_ins;
+pub use bodies_b::coerce_s_ins;
+pub use bodies_b::convert_b_ins;
+pub use bodies_c::convert_d_ins;
+pub use bodies_c::convert_i_ins;
+pub use bodies_c::convert_o_ins;
+pub use bodies_c::convert_s_ins;
+pub use bodies_d::convert_u_ins;
+pub use bodies_d::instance_of_ins;
+pub use bodies_d::is_type_ins;
+pub use bodies_d::is_type_late_ins;
+pub use bodies_d::type_of_ins;
+
+mod behavior;
+pub use behavior::TypesBehavior;
