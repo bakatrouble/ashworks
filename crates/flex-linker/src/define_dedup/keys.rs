@@ -145,10 +145,16 @@ pub(crate) enum CanonKey {
         flags: u8,
         styles: (Vec<FillKey>, Vec<LineKey>),
         records: Vec<RecKey>,
+        /// `DefineScalingGrid` splitter rect (`DefineShape.scalingGrid`
+        /// participates in Java `equals`, `MovieEncoder.java:251`).
+        grid: Option<[i32; 4]>,
     },
     Sprite {
         frames: u16,
         places: Vec<PlaceKey>,
+        /// `DefineScalingGrid` splitter rect (`DefineSprite.equals`
+        /// compares `scalingGrid`, `DefineSprite.java:107`).
+        grid: Option<[i32; 4]>,
     },
     BitsJpeg {
         data: Vec<u8>,

@@ -57,6 +57,38 @@ fn broken_image_closure_carries_bits() {
 }
 
 #[test]
+fn source_scaling_grids_carry_through_extraction() {
+    // `tests/assets/flex_skins.swf` symbols carry
+    // `DefineScalingGrid`s (Java `TagDecoder` attaches each grid to
+    // its target tag); extraction must renumber and return them
+    // beside the closure tags instead of dropping 9-slice data.
+    let path = golden_harness::corpus::workspace_root().join("tests/assets/flex_skins.swf");
+    let bytes = std::fs::read(&path).expect("in-tree flex_skins.swf");
+    let source = SymbolSource::load(&bytes).expect("load");
+    let got = extract_symbol_tags(&source, "ScrollTrack_Skin", 1).expect("extract");
+    assert!(
+        !got.grids.is_empty(),
+        "ScrollTrack_Skin closure carries a source scaling grid"
+    );
+    let tag_ids: Vec<u16> = got
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::DefineShape(s) => Some(s.id),
+            swf::Tag::DefineSprite(s) => Some(s.id),
+            _ => None,
+        })
+        .collect();
+    for (grid_id, rect) in &got.grids {
+        assert!(
+            tag_ids.contains(grid_id),
+            "grid target {grid_id} is a closure tag"
+        );
+        assert!(rect.x_max > rect.x_min && rect.y_max > rect.y_min);
+    }
+}
+
+#[test]
 fn missing_symbol_is_an_error() {
     let Some(bytes) = assets_swf() else {
         golden_harness::reference_sdk::log_reference_skip("flex-media swf_symbol: Assets.swf");

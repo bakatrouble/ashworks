@@ -91,6 +91,18 @@ pub(super) fn emit_swf_symbol_tags<'a>(
     let count = extracted.tags.len();
     let top = extracted.top_id;
     let name = extracted.export_name.clone();
+    // Source `DefineScalingGrid`s ride the extracted tags'
+    // `visitAfter` slot (Java `TagDecoder.java:1162-1188` attach +
+    // `MovieEncoder.java:243-251`): feed every closure grid, except
+    // the top sprite's when an explicit `scale9Grid` arg replaces
+    // it (`MovieTranscoder.defineScalingGrid`,
+    // `MovieTranscoder.java:337-385`).
+    for (grid_id, rect) in extracted.grids {
+        if scale9.is_some() && grid_id == top {
+            continue;
+        }
+        sinks.grids.push((grid_id, rect));
+    }
     for tag in extracted.tags {
         sinks.tags.push(tag);
     }

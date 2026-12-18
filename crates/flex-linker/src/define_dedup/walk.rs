@@ -7,15 +7,16 @@ pub(super) fn key_subtree(
     id: u16,
     lookup: &HashMap<u16, &swf::Tag<'_>>,
     memo: &mut HashMap<u16, CanonKey>,
+    grids: &HashMap<u16, [i32; 4]>,
 ) -> Result<(), String> {
     if memo.contains_key(&id) {
         return Ok(());
     }
     let tag = lookup.get(&id).ok_or_else(|| format!("unknown tag {id}"))?;
     for child in child_ids(tag) {
-        key_subtree(child, lookup, memo)?;
+        key_subtree(child, lookup, memo, grids)?;
     }
-    let key = key_of(id, lookup, memo)?;
+    let key = key_of(id, lookup, memo, grids)?;
     memo.insert(id, key);
     Ok(())
 }

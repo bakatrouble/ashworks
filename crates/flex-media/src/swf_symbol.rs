@@ -34,6 +34,13 @@ pub struct ExtractedSymbol<'a> {
     pub export_name: String,
     /// Source character id of the exported top tag (for diagnostics).
     pub source_id: u16,
+    /// Source `DefineScalingGrid` splitter rects for closure ids,
+    /// keyed by NEW character id (source-id ascending): Java attaches
+    /// a decoded grid to its target tag (`TagDecoder.java:1162-1188`)
+    /// and the encoder emits it right after that tag (`visitAfter`,
+    /// `MovieEncoder.java:243-251`), so embedded symbols keep their
+    /// 9-slice behavior. The linker feeds these beside the tags.
+    pub grids: Vec<(u16, swf::Rectangle<swf::Twips>)>,
 }
 
 /// Owned, decompressed source SWF for symbol extraction.
@@ -90,6 +97,9 @@ struct DefineIndex<'x, 'a> {
     sprites: HashMap<u16, &'x swf::Sprite<'a>>,
     jpeg: HashMap<u16, &'a [u8]>,
     lossless: HashMap<u16, &'x swf::DefineBitsLossless<&'a [u8]>>,
+    /// `DefineScalingGrid` splitter rects by target character id
+    /// (last grid wins, like `TagDecoder` overwriting `scalingGrid`).
+    grids: HashMap<u16, swf::Rectangle<swf::Twips>>,
 }
 
 impl<'x, 'a> DefineIndex<'x, 'a> {
@@ -98,6 +108,7 @@ impl<'x, 'a> DefineIndex<'x, 'a> {
         let mut sprites: HashMap<u16, &'x swf::Sprite<'a>> = HashMap::new();
         let mut jpeg: HashMap<u16, &'a [u8]> = HashMap::new();
         let mut lossless: HashMap<u16, &'x swf::DefineBitsLossless<&'a [u8]>> = HashMap::new();
+        let mut grids: HashMap<u16, swf::Rectangle<swf::Twips>> = HashMap::new();
         for tag in tags {
             match tag {
                 swf::Tag::DefineShape(shape) => {
@@ -112,6 +123,9 @@ impl<'x, 'a> DefineIndex<'x, 'a> {
                 swf::Tag::DefineBitsLossless(bits) => {
                     lossless.insert(bits.id, bits);
                 }
+                swf::Tag::DefineScalingGrid { id, splitter_rect } => {
+                    grids.insert(*id, *splitter_rect);
+                }
                 _ => {}
             }
         }
@@ -120,6 +134,7 @@ impl<'x, 'a> DefineIndex<'x, 'a> {
             sprites,
             jpeg,
             lossless,
+            grids,
         }
     }
 }
@@ -212,11 +227,19 @@ fn emit_closure<'a>(
     }
 
     let top_id = remap[&source_id];
+    // Carry source scaling grids for closure ids (renumbered):
+    // Java `TagDecoder` attaches each grid to its target tag and
+    // `MovieEncoder.visitAfter` emits it after that tag.
+    let grids: Vec<(u16, swf::Rectangle<swf::Twips>)> = needed
+        .iter()
+        .filter_map(|old| index.grids.get(old).map(|rect| (remap[old], *rect)))
+        .collect();
     Ok(ExtractedSymbol {
         tags,
         top_id,
         export_name: symbol.to_string(),
         source_id,
+        grids,
     })
 }
 

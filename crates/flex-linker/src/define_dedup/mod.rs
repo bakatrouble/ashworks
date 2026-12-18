@@ -50,8 +50,22 @@ pub fn dedup_defines<'a>(
     tops: &[u16],
     exempt_tops: &[u16],
 ) -> Result<(Vec<swf::Tag<'a>>, HashMap<u16, u16>), String> {
+    dedup_defines_with_grids(temp_tags, tops, exempt_tops, &HashMap::new())
+}
+
+/// [`dedup_defines`] with scaling grids: `grids` maps temp tag id to
+/// its `DefineScalingGrid` splitter rect ([x_min, x_max, y_min,
+/// y_max] twips). Java shape/sprite equality includes the attached
+/// grid (`DefineSprite.equals` compares `scalingGrid`), so identical
+/// payloads carrying different grids stay distinct defines.
+pub fn dedup_defines_with_grids<'a>(
+    temp_tags: &[swf::Tag<'a>],
+    tops: &[u16],
+    exempt_tops: &[u16],
+    grids: &HashMap<u16, [i32; 4]>,
+) -> Result<(Vec<swf::Tag<'a>>, HashMap<u16, u16>), String> {
     let (mut frames, temp2final) =
-        dedup_defines_by_frame(temp_tags, &[tops.to_vec()], exempt_tops)?;
+        dedup_defines_by_frame(temp_tags, &[tops.to_vec()], exempt_tops, grids)?;
     Ok((frames.pop().unwrap_or_default(), temp2final))
 }
 
@@ -69,6 +83,7 @@ pub fn dedup_defines_by_frame<'a>(
     temp_tags: &[swf::Tag<'a>],
     frame_tops: &[Vec<u16>],
     exempt_tops: &[u16],
+    grids: &HashMap<u16, [i32; 4]>,
 ) -> Result<(Vec<Vec<swf::Tag<'a>>>, HashMap<u16, u16>), String> {
     let lookup: HashMap<u16, &swf::Tag<'a>> = temp_tags
         .iter()
@@ -79,7 +94,7 @@ pub fn dedup_defines_by_frame<'a>(
     let mut key_memo: HashMap<u16, CanonKey> = HashMap::new();
     for tops in frame_tops {
         for &top in tops {
-            key_subtree(top, &lookup, &mut key_memo)?;
+            key_subtree(top, &lookup, &mut key_memo, grids)?;
         }
     }
     // Assign final ids in Java define order: refs first (post-order),

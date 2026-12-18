@@ -1,5 +1,7 @@
 //! Content-dedup walk tests.
-use flex_linker::{dedup_defines, dedup_defines_by_frame};
+use std::collections::HashMap;
+
+use flex_linker::{dedup_defines, dedup_defines_by_frame, dedup_defines_with_grids};
 
 fn red_shape(id: u16) -> swf::Tag<'static> {
     swf::Tag::DefineShape(Box::new(swf::Shape {
@@ -125,6 +127,7 @@ fn partitioned_dedup_defines_shared_content_on_first_frame() {
         &[red_shape(1), red_shape(2), other],
         &[vec![1], vec![2, 3]],
         &[],
+        &HashMap::new(),
     )
     .expect("partitioned dedup");
     assert_eq!(frames.len(), 2);
@@ -137,6 +140,29 @@ fn partitioned_dedup_defines_shared_content_on_first_frame() {
     assert_eq!(map[&1u16], 1);
     assert_eq!(map[&2u16], 1, "frame-2 copy binds the frame-1 id");
     assert_eq!(map[&3u16], 2);
+}
+
+#[test]
+fn different_grids_keep_identical_sprites_distinct() {
+    // Java `DefineSprite.equals` compares `scalingGrid`
+    // (`DefineSprite.java:107`): payload-identical sprites whose
+    // source `DefineScalingGrid` rects differ (SWF-embed scrollbar
+    // pieces) must not merge onto one final id.
+    let grids: HashMap<u16, [i32; 4]> =
+        HashMap::from([(2u16, [0, 20, 0, 20]), (4u16, [0, 40, 0, 40])]);
+    let (tags, map) = dedup_defines_with_grids(
+        &[red_shape(1), wrap(2, 1), red_shape(3), wrap(4, 3)],
+        &[2, 4],
+        &[],
+        &grids,
+    )
+    .expect("dedup");
+    assert_eq!(map[&1u16], map[&3u16], "inner shapes still share");
+    assert_ne!(
+        map[&2u16], map[&4u16],
+        "grids differ: sprites stay distinct"
+    );
+    assert_eq!(tags.len(), 3);
 }
 
 #[test]

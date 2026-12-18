@@ -123,12 +123,17 @@ fn rec_key(rec: &swf::ShapeRecord, child: ChildKeyFn<'_>) -> Result<RecKey, Stri
 /// is an internal error, never silently fabricated.
 /// Canonical key for one `DefineShape` (bounds + records + edge bounds +
 /// flags, mirroring the Java `equals` field list).
-fn shape_key(shape: &swf::Shape, child: ChildKeyFn<'_>) -> Result<CanonKey, String> {
+fn shape_key(
+    shape: &swf::Shape,
+    child: ChildKeyFn<'_>,
+    grid: Option<[i32; 4]>,
+) -> Result<CanonKey, String> {
     Ok(CanonKey::Shape {
         version: shape.version,
         bounds: rect_key(&shape.shape_bounds),
         edge: rect_key(&shape.edge_bounds),
         flags: shape.flags.bits(),
+        grid,
         styles: (
             shape
                 .styles
@@ -153,9 +158,14 @@ fn shape_key(shape: &swf::Shape, child: ChildKeyFn<'_>) -> Result<CanonKey, Stri
 
 /// Canonical key for one `DefineSprite` (frame count + `PlaceObject` list;
 /// structural `ShowFrame`/`End` tags are implied by the frame count).
-fn sprite_key(sprite: &swf::Sprite, child: ChildKeyFn<'_>) -> Result<CanonKey, String> {
+fn sprite_key(
+    sprite: &swf::Sprite,
+    child: ChildKeyFn<'_>,
+    grid: Option<[i32; 4]>,
+) -> Result<CanonKey, String> {
     Ok(CanonKey::Sprite {
         frames: sprite.num_frames,
+        grid,
         places: sprite
             .tags
             .iter()
@@ -238,6 +248,7 @@ pub(super) fn key_of(
     id: u16,
     lookup: &HashMap<u16, &swf::Tag<'_>>,
     memo: &HashMap<u16, CanonKey>,
+    grids: &HashMap<u16, [i32; 4]>,
 ) -> Result<CanonKey, String> {
     let tag = lookup
         .get(&id)
@@ -248,8 +259,8 @@ pub(super) fn key_of(
             .ok_or_else(|| format!("unkeyed child tag {cid} of {id}"))
     };
     match tag {
-        swf::Tag::DefineShape(shape) => shape_key(shape, &child),
-        swf::Tag::DefineSprite(sprite) => sprite_key(sprite, &child),
+        swf::Tag::DefineShape(shape) => shape_key(shape, &child, grids.get(&id).copied()),
+        swf::Tag::DefineSprite(sprite) => sprite_key(sprite, &child, grids.get(&id).copied()),
         swf::Tag::DefineBitsJpeg2 { jpeg_data, .. } => Ok(CanonKey::BitsJpeg {
             data: jpeg_data.to_vec(),
         }),

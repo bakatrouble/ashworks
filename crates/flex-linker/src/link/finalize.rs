@@ -230,9 +230,27 @@ pub fn finalize_asset_tags_partitioned<'a>(
             .min(num_frames.saturating_sub(1));
         frame_tops[slot].push(*id);
     }
-    let (final_frames, temp2final) =
-        crate::define_dedup::dedup_defines_by_frame(temp_tags, &frame_tops, exempt_tops)
-            .map_err(frame_err)?;
+    // Grid-aware keys: Java shape/sprite equality includes the
+    // attached `DefineScalingGrid` (`DefineSprite.equals`,
+    // `MovieEncoder` visitAfter), so payload-identical sprites
+    // with different grids must not dedup-merge. First grid per
+    // temp id wins (emit-side replacement already applied).
+    let mut grid_keys: HashMap<u16, [i32; 4]> = HashMap::new();
+    for (sprite_temp, rect) in &grids {
+        grid_keys.entry(*sprite_temp).or_insert([
+            rect.x_min.get(),
+            rect.x_max.get(),
+            rect.y_min.get(),
+            rect.y_max.get(),
+        ]);
+    }
+    let (final_frames, temp2final) = crate::define_dedup::dedup_defines_by_frame(
+        temp_tags,
+        &frame_tops,
+        exempt_tops,
+        &grid_keys,
+    )
+    .map_err(frame_err)?;
     for (id, _) in bindings.iter_mut() {
         *id = *temp2final
             .get(id)

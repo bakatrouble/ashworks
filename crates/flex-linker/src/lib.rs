@@ -17,7 +17,7 @@ pub mod resource_bundles;
 pub mod swf_parity;
 
 pub use abc::default_keep_metadata;
-pub use define_dedup::{dedup_defines, dedup_defines_by_frame};
+pub use define_dedup::{dedup_defines, dedup_defines_by_frame, dedup_defines_with_grids};
 pub use flex_media::{DocumentRegistration, RegistrationRecord, SymbolRegistration};
 pub use framework::movie_keep_metadata;
 pub use framework::{
