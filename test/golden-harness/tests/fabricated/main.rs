@@ -220,9 +220,9 @@ fn fabricated_parity() {
             PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
                 .join("Applications")
                 .join(golden_harness::reference_sdk::REFERENCE_SDK_DIRNAME)
-                .to_string_lossy()
-                .into_owned()
-        });
+        })
+        .to_string_lossy()
+        .into_owned();
     let ctx = Ctx {
         binary,
         compc_binary,
