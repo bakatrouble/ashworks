@@ -32,26 +32,27 @@ fn mask_ms(text: &str) -> String {
     String::from_utf8(out).unwrap_or_default()
 }
 
-/// Digit runs immediately followed by `ms` on one output line.
-fn ms_values(line: &str) -> Vec<u64> {
-    let bytes = line.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i].is_ascii_digit() {
-            let mut j = i;
-            while j < bytes.len() && bytes[j].is_ascii_digit() {
-                j += 1;
+/// Every non-path whitespace token containing `ms` must be a
+/// `<digits>ms` timing token. Path tokens (containing `/` or `\`)
+/// are skipped: run-time-resolved fixture paths may contain the
+/// substring `ms` (e.g. a `wt-javaisms` worktree) without being
+/// timings (FLEX-268).
+fn assert_ms_token_shapes(lines: &[&str]) {
+    for line in lines {
+        for token in line.split_whitespace() {
+            if token.contains('/') || token.contains('\\') {
+                continue;
             }
-            if line[j..].starts_with("ms") {
-                out.push(line[i..j].parse().expect("digit run parses"));
+            if token.contains("ms") {
+                assert!(
+                    token
+                        .strip_suffix("ms")
+                        .is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())),
+                    "ms shape broken: {line:?}"
+                );
             }
-            i = j;
-        } else {
-            i += 1;
         }
     }
-    out
 }
 
 fn assert_subsequence(lines: &[&str], prefixes: &[&str], stdout: &str) {
@@ -128,11 +129,7 @@ fn benchmark_details_output_structure() {
         ],
         &coarse,
     );
-    for line in &lines {
-        if line.contains("ms") {
-            assert!(!ms_values(line).is_empty(), "ms shape broken: {line:?}");
-        }
-    }
+    assert_ms_token_shapes(&lines);
     let totals: Vec<u64> = lines
         .iter()
         .filter_map(|l| l.split("Running Total: ").nth(1))

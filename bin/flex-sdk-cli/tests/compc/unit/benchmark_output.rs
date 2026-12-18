@@ -85,32 +85,46 @@ fn assert_subsequence(lines: &[&str], prefixes: &[&str], stdout: &str) {
     }
 }
 
-/// True when some digit run on the line is immediately followed by `ms`.
-fn has_digit_ms(line: &str) -> bool {
-    let bytes = line.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i].is_ascii_digit() {
-            let mut j = i;
-            while j < bytes.len() && bytes[j].is_ascii_digit() {
-                j += 1;
+/// True when some non-path whitespace token is a `<digits>ms`
+/// timing token. Path tokens (containing `/` or `\`) never count:
+/// run-time-resolved fixture paths may contain the substring `ms`
+/// (e.g. a `wt-javaisms` worktree) without being timings
+/// (FLEX-268).
+fn has_timing_token(text: &str) -> bool {
+    text.split_whitespace().any(|token| {
+        !token.contains('/')
+            && !token.contains('\\')
+            && token
+                .strip_suffix("ms")
+                .is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
+    })
+}
+
+/// Every non-path whitespace token containing `ms` must be a
+/// `<digits>ms` timing token (see [`has_timing_token`]).
+fn assert_ms_token_shapes(lines: &[&str]) {
+    for line in lines {
+        for token in line.split_whitespace() {
+            if token.contains('/') || token.contains('\\') {
+                continue;
             }
-            if line[j..].starts_with("ms") {
-                return true;
+            if token.contains("ms") {
+                assert!(
+                    token
+                        .strip_suffix("ms")
+                        .is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())),
+                    "ms shape broken: {line:?}"
+                );
             }
-            i = j;
-        } else {
-            i += 1;
         }
     }
-    false
 }
 
 #[test]
 fn compc_benchmark_details_output_structure() {
     // Details 5: stage lines, coarse + per-source phase lines, the
     // Exporting line, and the postcompile/total/memory tail.
-    let (stdout, stderr) = run(&[
+    let (stdout, _stderr) = run(&[
         "-benchmark=true".to_string(),
         "-benchmark-compiler-details=5".to_string(),
     ]);
@@ -130,14 +144,7 @@ fn compc_benchmark_details_output_structure() {
         ],
         &stdout,
     );
-    for line in &lines {
-        if line.contains("ms") && !line.starts_with("Peak memory") {
-            assert!(
-                has_digit_ms(line),
-                "ms shape broken: {line:?}\nstderr: {stderr}"
-            );
-        }
-    }
+    assert_ms_token_shapes(&lines);
     let totals: Vec<u64> = lines
         .iter()
         .filter_map(|l| l.split("Running Total: ").nth(1))
@@ -155,7 +162,7 @@ fn compc_benchmark_details_output_structure() {
     // Benchmark off: no timing lines at all.
     let (off, _err) = run(&[]);
     assert!(
-        !off.contains("ms") && !off.contains("Compiling phase"),
+        !has_timing_token(&off) && !off.contains("Compiling phase"),
         "benchmark off must stay silent:\n{off}"
     );
 }
