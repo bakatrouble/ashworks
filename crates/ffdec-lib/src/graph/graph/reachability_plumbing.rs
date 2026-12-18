@@ -19,7 +19,7 @@ use crate::graph::throw_state::ThrowState;
 impl Graph {
     // ---- reachability cache plumbing (Java methods) ----
 
-    fn prepare_reachability_cache(
+    pub(crate) fn prepare_reachability_cache(
         &mut self,
         local_data_addr: usize,
         loops: &[LoopRef],
@@ -50,6 +50,7 @@ impl Graph {
                 ReachabilityContext::new(local_data_addr, loops, throw_states),
                 ReachabilityCache::default(),
             ));
+            self.slot_effective.push(None);
             self.reachability_cache_index = Some(self.reachability_caches.len() - 1);
         }
     }
@@ -189,5 +190,15 @@ impl Graph {
         self.reachability_part_indices.clear();
         self.reachability_part_index_by_ptr.clear();
         self.reachability_cache_words = 0;
+        self.closure_words = 0;
+        self.effective_contexts.clear();
+        self.effective_by_hash.clear();
+        self.slot_effective.clear();
+        self.effective_misses.clear();
+        self.closures.clear();
+        self.closure_tried.clear();
+        self.closure_eff_current = None;
+        self.graphreach_memo.clear();
+        self.graphreach_memo_refs = 0;
     }
 }

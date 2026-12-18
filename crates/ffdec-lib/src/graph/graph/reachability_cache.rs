@@ -74,6 +74,17 @@ impl PartBitSet {
         }
     }
 
+    /// Union in place (Java `BitSet.or`); used by the
+    /// transitive-closure DP (FLEX-257).
+    pub fn or_with(&mut self, other: &Self) {
+        if self.words.len() < other.words.len() {
+            self.words.resize(other.words.len(), 0);
+        }
+        for (index, word) in self.words.iter_mut().enumerate() {
+            *word |= other.words.get(index).copied().unwrap_or(0);
+        }
+    }
+
     /// Whether a bit is set (Java `BitSet.get`).
     #[must_use]
     pub fn get(&self, index: usize) -> bool {
@@ -124,6 +135,39 @@ impl ReachabilitySourceKey {
         )
     }
 }
+
+/// Transitive closure for one context (FLEX-257): reachable
+/// bit sets by effective-node pointer, computed once per
+/// context instead of one full `hasPathTo` walk per primed
+/// source (Java `GraphPart.leadsTo` primes per source,
+/// `GraphPart.java:208-211` + `Graph.java:191-204` caching;
+/// the closure answers the same membership queries).
+#[derive(Debug, Clone)]
+pub struct ClosureData {
+    /// Reachable sets by effective node pointer.
+    pub by_node: HashMap<usize, PartBitSet, FastBuildHasher>,
+    /// Blocked continue/precontinue pointers (phase-1 loops).
+    pub blocked: Vec<usize>,
+    /// Total backing words (cache budget accounting).
+    pub words: usize,
+    /// Last-use tick (LRU eviction across contexts).
+    pub last_used: u64,
+}
+
+/// Retained closures by effective-context id (FLEX-257).
+pub type ClosureStore = HashMap<usize, ClosureData, FastBuildHasher>;
+
+/// Max effective nodes in one transitive-closure build
+/// (FLEX-257); larger regions keep the per-source walks.
+pub const MAX_CLOSURE_NODES: usize = 1 << 13;
+/// Max backing words of one context closure (~4 MiB, FLEX-257).
+pub const MAX_CLOSURE_WORDS_PER_CONTEXT: usize = 1 << 19;
+/// Max total retained closure words across contexts
+/// (~64 MiB, FLEX-257; LRU-evicted beyond this).
+pub const MAX_CLOSURE_WORDS_TOTAL: usize = 1 << 23;
+/// Max part refs retained by the graph-reach memo
+/// (FLEX-257; cleared wholesale beyond this).
+pub const MAX_GRAPHR_MEMO_REFS: usize = 1 << 20;
 
 /// Reachability cache for one context (Java
 /// `ReachabilityCache`, whose fields are Java `HashMap`/`HashSet`;
@@ -194,7 +238,7 @@ fn opt_part_ptr_eq(a: Option<&GraphPartRef>, b: Option<&GraphPartRef>) -> bool {
     }
 }
 
-fn part_sets_equal(a: &[GraphPartRef], b: &[GraphPartRef]) -> bool {
+pub(crate) fn part_sets_equal(a: &[GraphPartRef], b: &[GraphPartRef]) -> bool {
     // Java Set.equals over `GraphPart` (start,end) equality
     // (GraphPart.java:375-390); key sets keep this O(n) instead
     // of the O(n^2) all/any scan per context match (FLEX-252).

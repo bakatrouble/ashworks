@@ -244,20 +244,27 @@ impl LoopDetector {
                     .collect()
             })
             .collect();
+        // Candidates in ascending body size (index order
+        // for ties): the first strict superset found is
+        // the smallest containing loop, which is exactly
+        // the best parent the full scan below selects
+        // (FLEX-257: on loop-chain bodies the full scan
+        // rechecked every ancestor superset per loop).
+        let mut by_size: Vec<usize> = (0..n).collect();
+        by_size.sort_by_key(|&j| (body_keys[j].len(), j));
         for i in 0..n {
             let mut best_parent_index: Option<usize> = None;
-            let mut best_parent_size = usize::MAX;
-            for j in 0..n {
+            for &j in &by_size {
                 if i == j {
                     continue;
                 }
                 let candidate = &body_keys[j];
-                if candidate.len() > body_keys[i].len()
-                    && body_keys[i].iter().all(|key| candidate.contains(key))
-                    && candidate.len() < best_parent_size
-                {
-                    best_parent_size = candidate.len();
+                if candidate.len() <= body_keys[i].len() {
+                    continue;
+                }
+                if body_keys[i].iter().all(|key| candidate.contains(key)) {
                     best_parent_index = Some(j);
+                    break;
                 }
             }
             if let Some(best) = best_parent_index {

@@ -152,15 +152,29 @@ impl Graph {
                     continue;
                 }
                 if part_reachable.is_none() {
-                    part_reachable = Some(get_reachable_parts(
-                        &*cx.local_data.borrow(),
-                        self,
-                        code.as_ref(),
-                        part,
-                        cx.loops.as_slice(),
-                        &*cx.throw_states,
-                        true,
-                    ));
+                    // Transitive closure when available
+                    // (FLEX-257); identical bit set to the
+                    // `getReachableParts` walk below.
+                    part_reachable = Some(
+                        self.closure_reachable_bits(
+                            &*cx.local_data.borrow(),
+                            part,
+                            cx.loops.as_slice(),
+                            &*cx.throw_states,
+                            true,
+                        )
+                        .unwrap_or_else(|| {
+                            get_reachable_parts(
+                                &*cx.local_data.borrow(),
+                                self,
+                                code.as_ref(),
+                                part,
+                                cx.loops.as_slice(),
+                                &*cx.throw_states,
+                                true,
+                            )
+                        }),
+                    );
                 }
                 let reachable_index = self.get_reachability_part_index(r);
                 if !part_reachable

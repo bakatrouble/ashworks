@@ -7,9 +7,11 @@
 //! see the file map.
 
 pub mod change_breaks;
+pub mod closure_plumbing;
 pub mod cmd_list;
 pub mod common_part;
 pub mod conditional_tails;
+pub mod effective_context;
 pub mod eliminate_breaks;
 pub mod final_process;
 pub mod finalize;
@@ -18,8 +20,10 @@ pub mod get_loops;
 pub mod goto_processing;
 pub mod goto_processing_ifs;
 pub mod graph_to_string;
+pub mod graphreach_memo;
 pub mod handle_loop;
 pub mod handle_loop_tail;
+pub mod handle_loop_transform;
 pub mod handle_switch;
 pub mod handle_switch_cases;
 pub mod hooks;
@@ -49,6 +53,8 @@ pub mod propagate_breaks;
 pub mod propagate_loops;
 pub mod reachability;
 pub mod reachability_cache;
+pub mod reachability_closure;
+pub mod reachability_closure_dp;
 pub mod reachability_plumbing;
 pub mod restructure_while;
 pub mod search_helpers;
@@ -117,6 +123,32 @@ pub struct Graph {
     reachability_part_index_by_ptr:
         std::collections::HashMap<usize, usize, crate::graph::fast_hasher::FastBuildHasher>,
     reachability_cache_words: usize,
+    /// Monotone tick for closure LRU eviction (FLEX-257).
+    closure_tick: u64,
+    /// Total backing words of retained closures (FLEX-257).
+    closure_words: usize,
+    /// Effective contexts for closures, by id (FLEX-257).
+    effective_contexts: Vec<effective_context::EffectiveContext>,
+    /// Effective-context ids by snapshot hash (FLEX-257).
+    effective_by_hash:
+        std::collections::HashMap<u64, Vec<usize>, crate::graph::fast_hasher::FastBuildHasher>,
+    /// Effective-context id per reachability cache slot,
+    /// resolved lazily (FLEX-257).
+    slot_effective: Vec<Option<usize>>,
+    /// `leadsTo` misses per effective context (FLEX-257).
+    effective_misses: Vec<u32>,
+    /// Transitive closures by effective-context id (FLEX-257).
+    closures: reachability_cache::ClosureStore,
+    /// Effective contexts whose closure build aborted
+    /// (FLEX-257).
+    closure_tried: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
+    /// Effective-context id of the current `leadsTo` call
+    /// (FLEX-257).
+    closure_eff_current: Option<usize>,
+    /// Memoized `Graph.getReachableParts` results (FLEX-257).
+    graphreach_memo: graphreach_memo::GraphReachMemo,
+    /// Part refs retained in the graph-reach memo (FLEX-257).
+    graphreach_memo_refs: usize,
 }
 
 impl Graph {
@@ -143,6 +175,17 @@ impl Graph {
             reachability_part_indices: Vec::new(),
             reachability_part_index_by_ptr: crate::graph::fast_hasher::fast_hash_map(),
             reachability_cache_words: 0,
+            closure_tick: 0,
+            closure_words: 0,
+            effective_contexts: Vec::new(),
+            effective_by_hash: crate::graph::fast_hasher::fast_hash_map(),
+            slot_effective: Vec::new(),
+            effective_misses: Vec::new(),
+            closures: crate::graph::fast_hasher::fast_hash_map(),
+            closure_tried: std::collections::HashSet::default(),
+            closure_eff_current: None,
+            graphreach_memo: crate::graph::fast_hasher::fast_hash_map(),
+            graphreach_memo_refs: 0,
         }
     }
 

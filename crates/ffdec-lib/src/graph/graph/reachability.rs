@@ -53,6 +53,17 @@ impl Graph {
         throw_states: &[ThrowState],
         stop_parts: &[GraphPartRef],
     ) {
+        // Memoized repeat calls (FLEX-257): only for the
+        // empty-`ret` caller shape, where the stored
+        // result is the whole append delta in visit order.
+        let memoize = ret.is_empty();
+        if memoize
+            && let Some(cached) =
+                self.graphreach_memo_get(local_data, part, loops, throw_states, stop_parts)
+        {
+            ret.extend(cached);
+            return;
+        }
         let code_size = self.code.as_ref().map_or(0, |code| code.size());
         let start_part = part.clone();
         // Java `ret`/`stopParts`/`throwingParts` are hash
@@ -217,6 +228,9 @@ impl Graph {
             if !new_parts.is_empty() || new_parts.current_loop.is_some() {
                 stack.push(new_parts);
             }
+        }
+        if memoize {
+            self.graphreach_memo_insert(local_data, part, loops, throw_states, stop_parts, ret);
         }
     }
 

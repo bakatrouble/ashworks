@@ -23,6 +23,64 @@ use crate::graph::graph_target_item::target_base::add_path_steps;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
+/// Per-walk precomputed context for `hasPathTo` and the
+/// transitive closure (FLEX-257): phase-1 blocked
+/// continue/precontinue identities (sorted, for binary
+/// search) and part-key -> throw targets in state order.
+/// Semantics/order exactly as the former inline precompute
+/// in `hasPathTo` (FLEX-248/FLEX-252).
+pub(crate) struct WalkContext {
+    /// Blocked continue/precontinue pointers, sorted.
+    pub blocked: Vec<usize>,
+    /// Throw targets by throwing-part key.
+    pub throw_targets: std::collections::HashMap<
+        (i32, i32),
+        Vec<GraphPartRef>,
+        crate::graph::fast_hasher::FastBuildHasher,
+    >,
+}
+
+/// Builds the [`WalkContext`] for one walk/closure.
+#[must_use]
+pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> WalkContext {
+    let mut blocked: Vec<usize> = Vec::new();
+    for loop_ref in loops {
+        let borrowed = loop_ref.borrow();
+        if borrowed.phase == 1 {
+            for part in [&borrowed.loop_continue, &borrowed.loop_pre_continue]
+                .iter()
+                .filter_map(|slot| slot.as_ref())
+            {
+                blocked.push(Rc::as_ptr(part).cast::<u8>() as usize);
+            }
+        }
+    }
+    blocked.sort_unstable();
+    let mut throw_targets: std::collections::HashMap<
+        (i32, i32),
+        Vec<GraphPartRef>,
+        crate::graph::fast_hasher::FastBuildHasher,
+    > = crate::graph::fast_hasher::fast_hash_map();
+    for ts in throw_states {
+        if ts.state == 1 {
+            continue;
+        }
+        let Some(target) = &ts.target_part else {
+            continue;
+        };
+        for throwing in &ts.throwing_parts {
+            throw_targets
+                .entry(crate::graph::graph_part::part_key(throwing))
+                .or_default()
+                .push(target.clone());
+        }
+    }
+    WalkContext {
+        blocked,
+        throw_targets,
+    }
+}
+
 /// Whether a path exists from `from` to `part` (or reachable-set
 /// collection when `part` is `None` and `reachable_parts` is
 /// `Some`) — Java `hasPathTo`.
@@ -57,38 +115,9 @@ pub fn has_path_to(
     // (FLEX-248). Semantics/order preserved exactly. Blocked
     // identities are a sorted Vec (binary search) and throw
     // targets a fast-hash map (FLEX-252 profiling).
-    let mut blocked_identities: Vec<usize> = Vec::new();
-    for loop_ref in loops {
-        let borrowed = loop_ref.borrow();
-        if borrowed.phase == 1 {
-            for part in [&borrowed.loop_continue, &borrowed.loop_pre_continue]
-                .iter()
-                .filter_map(|slot| slot.as_ref())
-            {
-                blocked_identities.push(Rc::as_ptr(part).cast::<u8>() as usize);
-            }
-        }
-    }
-    blocked_identities.sort_unstable();
-    let mut throw_targets: std::collections::HashMap<
-        (i32, i32),
-        Vec<GraphPartRef>,
-        crate::graph::fast_hasher::FastBuildHasher,
-    > = crate::graph::fast_hasher::fast_hash_map();
-    for ts in throw_states {
-        if ts.state == 1 {
-            continue;
-        }
-        let Some(target) = &ts.target_part else {
-            continue;
-        };
-        for throwing in &ts.throwing_parts {
-            throw_targets
-                .entry(crate::graph::graph_part::part_key(throwing))
-                .or_default()
-                .push(target.clone());
-        }
-    }
+    let walk_ctx = walk_context(loops, throw_states);
+    let blocked_identities = &walk_ctx.blocked;
+    let throw_targets = &walk_ctx.throw_targets;
 
     'looptodo: while let Some(this_part) = todo.pop() {
         add_path_steps(1);
@@ -201,6 +230,20 @@ pub fn leads_to(
         }
     }
     let part_index = gr.get_reachability_part_index(part);
+    // Transitive closure for this context, when built
+    // (FLEX-257): answers every source in the built region;
+    // a miss for an unbuilt source falls through to the
+    // per-source cache / walk / closure-extension below.
+    if let Some(cached) = gr.closure_contains(
+        local_data,
+        from,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+        part_index,
+    ) {
+        return cached;
+    }
     if let Some(cached) = gr.cached_reachability_contains(
         local_data,
         from,
@@ -210,6 +253,26 @@ pub fn leads_to(
         part_index,
     ) {
         return cached;
+    }
+    // First miss in this effective context: build (or
+    // extend) the transitive closure once instead of
+    // paying a full walk per source (FLEX-257; Java primes
+    // per source on its second query,
+    // `GraphPart.java:208-211` — the closure primes the
+    // whole context at once, so the first miss is the
+    // right trigger: first-miss walks in a fresh context
+    // are themselves full-region walks).
+    if gr.note_effective_miss() >= 1
+        && let Some(answer) = gr.closure_build_or_extend(
+            local_data,
+            from,
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+            part_index,
+        )
+    {
+        return answer;
     }
     if gr.should_cache_reachability(
         local_data,
