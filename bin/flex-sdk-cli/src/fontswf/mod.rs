@@ -20,7 +20,7 @@ pub mod help;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use args::{Args, parse};
+use crate::fontswf::args::{Args, parse};
 
 /// Run the tool over `args` (without argv[0]); returns the exit
 /// code (0 success/help, 1 any error).

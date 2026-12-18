@@ -13,7 +13,7 @@ use flex_media::font::{
     FontOptions, parse_unicode_ranges, to_swf_font, transcode_font, ttc_face_count,
 };
 
-use crate::args::{Args, FontMode};
+use crate::fontswf::args::{Args, FontMode};
 
 /// Character id the single embedded font always takes.
 const FONT_ID: u16 = 1;

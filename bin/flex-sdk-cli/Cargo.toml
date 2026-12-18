@@ -13,9 +13,17 @@ path = "src/lib.rs"
 name = "digest"
 path = "src/bin/digest.rs"
 
+[[bin]]
+name = "fontswf"
+path = "src/bin/fontswf.rs"
+
 [[test]]
 name = "unit-digest"
 path = "tests/digest/unit/main.rs"
+
+[[test]]
+name = "unit-fontswf"
+path = "tests/fontswf/unit/main.rs"
 
 [dependencies]
 abc = { workspace = true }

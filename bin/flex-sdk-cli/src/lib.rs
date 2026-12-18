@@ -21,3 +21,4 @@
 
 pub mod digest;
 pub mod dispatch;
+pub mod fontswf;

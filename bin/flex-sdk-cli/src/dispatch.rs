@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 /// All binary names served by this crate (the historical
 /// `bin/<tool>-cli` outputs, preserved verbatim).
-pub const TOOL_NAMES: &[&str] = &["digest"];
+pub const TOOL_NAMES: &[&str] = &["digest", "fontswf"];
 
 /// Adapter letting an `std::io::Write`-taking tool (the
 /// formatter/linter CLIs) write through a `fmt::Write` stream.
@@ -45,6 +45,7 @@ pub fn run_named(
 ) -> ExitCode {
     match name {
         "digest" => code_of(crate::digest::run(args, out, err)),
+        "fontswf" => code_of(crate::fontswf::run(args, out, err)),
         _ => {
             let _ = writeln!(err, "unknown flex-sdk tool '{name}'");
             let _ = writeln!(err, "available tools: {}", TOOL_NAMES.join(", "));

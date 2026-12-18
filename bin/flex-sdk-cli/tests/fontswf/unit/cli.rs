@@ -1,4 +1,4 @@
-//! End-to-end `fontswf_cli::run` tests over the SDK-source font
+//! End-to-end `flex_sdk_cli::fontswf::run` tests over the SDK-source font
 //! fixtures (Roboto TTF/glyf, Lato OTF/CFF). Oracle for the
 //! parse assertions: the `swf` reader plus the consumer lookup
 //! rule of `MovieTranscoder.extractDefineFont` (tag name =
@@ -31,7 +31,7 @@ pub(crate) fn temp_swf(name: &str) -> PathBuf {
 pub(crate) fn run(args: &[String]) -> (i32, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = fontswf_cli::run(args, &mut out, &mut err);
+    let code = flex_sdk_cli::fontswf::run(args, &mut out, &mut err);
     (code, out, err)
 }
 
@@ -225,7 +225,7 @@ fn default_output_path_derives_swf_extension() {
 
 #[test]
 fn args_parser_surface() {
-    use fontswf_cli::args::{FontMode, parse};
+    use flex_sdk_cli::fontswf::args::{FontMode, parse};
     let parsed = parse(&[
         "-4".into(),
         "-aaa".into(),

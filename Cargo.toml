@@ -36,7 +36,6 @@ members = [
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
     "bin/fdb-cli",
-    "bin/fontswf-cli",
     "test/bench-suite",
 ]
 
