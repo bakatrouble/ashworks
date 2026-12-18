@@ -232,8 +232,11 @@ pub fn is_simple(expr: &Expr) -> bool {
 }
 
 /// Boolean negation of an expression (Java `invert`:
-/// `Not` unwraps, `&&`/`||` swap with inverted operands,
-/// everything else wraps in `!`).
+/// `Not` unwraps, comparisons invert their operator, and
+/// `&&`/`||` swap with inverted operands. Other items wrap
+/// in `!` (`EqAVM2Item.java:69`, `NeqAVM2Item.java:69`,
+/// `StrictEqAVM2Item.java:72`, `StrictNeqAVM2Item.java:64`,
+/// and `Lt`/`Le`/`Gt`/`GeAVM2Item.java:64`).
 #[must_use]
 pub fn invert(expr: &ExprRef) -> ExprRef {
     match &expr.kind {
@@ -242,6 +245,39 @@ pub fn invert(expr: &ExprRef) -> ExprRef {
             operand,
             ..
         } => operand.clone(),
+        ExprKind::Binary {
+            op, left, right, ..
+        } if matches!(
+            op,
+            BinOp::Eq
+                | BinOp::Neq
+                | BinOp::StrictEq
+                | BinOp::StrictNeq
+                | BinOp::Lt
+                | BinOp::Le
+                | BinOp::Gt
+                | BinOp::Ge
+        ) =>
+        {
+            let inverted = match op {
+                BinOp::Eq => BinOp::Neq,
+                BinOp::Neq => BinOp::Eq,
+                BinOp::StrictEq => BinOp::StrictNeq,
+                BinOp::StrictNeq => BinOp::StrictEq,
+                BinOp::Lt => BinOp::Ge,
+                BinOp::Le => BinOp::Gt,
+                BinOp::Gt => BinOp::Le,
+                BinOp::Ge => BinOp::Lt,
+                _ => unreachable!(),
+            };
+            Expr::new(ExprKind::Binary {
+                op: inverted,
+                left: left.clone(),
+                right: right.clone(),
+                coerce_left: None,
+                coerce_right: None,
+            })
+        }
         ExprKind::Binary {
             op: BinOp::And,
             left,

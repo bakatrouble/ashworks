@@ -100,6 +100,54 @@ fn local_reg_clone_preserves_explicit_computed_ir() {
 }
 
 #[test]
+fn local_conversion_shares_recorded_computed_value() {
+    let ld = LocalData::new();
+    let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
+    let mut local = LocalRegAvm2Item::new(None, None, 2, Some(int_item(7)), None);
+    local.set_computed_ir(Some(ir.clone()));
+    let converted = convert_expr(&mut ConvertCtx::new(&ld, Dialect::As3), &local);
+    let ExprKind::Local {
+        computed: Some(value),
+        ..
+    } = &converted.kind
+    else {
+        panic!("expected computed local");
+    };
+    assert!(Rc::ptr_eq(value, &ir));
+}
+
+#[test]
+fn invert_comparisons_preserves_unknown_evaluation() {
+    let unknown = Expr::new(ExprKind::Local {
+        reg: 1,
+        computed: None,
+        ty: None,
+    });
+    let value = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
+    for (op, expected) in [
+        (BinOp::Eq, BinOp::Neq),
+        (BinOp::Neq, BinOp::Eq),
+        (BinOp::StrictEq, BinOp::StrictNeq),
+        (BinOp::StrictNeq, BinOp::StrictEq),
+        (BinOp::Lt, BinOp::Ge),
+        (BinOp::Le, BinOp::Gt),
+        (BinOp::Gt, BinOp::Le),
+        (BinOp::Ge, BinOp::Lt),
+    ] {
+        let expr = Expr::new(ExprKind::Binary {
+            op,
+            left: unknown.clone(),
+            right: value.clone(),
+            coerce_left: None,
+            coerce_right: None,
+        });
+        let inverted = ffdec_lib::ir::query::invert(&expr);
+        assert!(matches!(inverted.kind, ExprKind::Binary { op, .. } if op == expected));
+        assert_eq!(eval_const(&inverted, &mut EvalCtx::new()), None);
+    }
+}
+
+#[test]
 fn ir_divide_by_zero_quirk_matches_old() {
     // DivideAvm2Item.getResult: left<0 -> -inf, >0 -> +inf,
     // else NaN (Java quirk preserved in eval.rs).

@@ -157,20 +157,17 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     }
 
     ctx.stack.move_to_stack(ctx.output);
-    // FLEX-275 S3: record IR at push without converting
-    // the computed snapshot (converter unfolding of the
-    // computed DAG per getlocal was the idx372 O(n^2)
-    // blowup). `computed` stays `None` transitionally:
-    // the authoritative value IR is the SetLocal-recorded
-    // operand, which lands with the output flip.
+    // Share the SetLocal operand rather than unfolding the
+    // computed-value DAG again for each register read.
     let line = result.get_line();
     let ty = crate::ir::convert::convert_ty_opt(result.type_item.as_deref());
+    let computed_ir = result.computed_ir.clone();
     ctx.stack.push_ir(
         Box::new(result),
         crate::ir::Expr::at(
             crate::ir::ExprKind::Local {
                 reg: reg_id,
-                computed: None,
+                computed: computed_ir,
                 ty,
             },
             line,
