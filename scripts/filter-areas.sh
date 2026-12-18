@@ -13,7 +13,7 @@ set -u
 cd "$1" || exit 1
 BASE="$(git merge-base HEAD master 2>/dev/null)" || { echo FULL; exit 0; }
 if [ "$BASE" = "$(git rev-parse HEAD)" ]; then echo FULL; exit 0; fi
-CHANGED="$(git diff --name-only "$BASE"..HEAD -- crates/ cli/ | sed -n -e 's#^crates/\([^/]*\)/.*#\1#p' -e 's#^cli/\([^/]*\)/.*#\1#p' | sort -u)"
+CHANGED="$(git diff --name-only "$BASE"..HEAD -- crates/ bin/ test/ | sed -n -e 's#^crates/\([^/]*\)/.*#\1#p' -e 's#^bin/\([^/]*\)/.*#\1#p' -e 's#^test/\([^/]*\)/.*#\1#p' | sort -u)"
 if [ -z "$CHANGED" ]; then echo FULL; exit 0; fi
 
 AREAS=""

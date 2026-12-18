@@ -1,7 +1,7 @@
 //! `flex.toml` serde types for the modern (`flex`) CLI layer.
 //!
 //! The schema is the pipeline project's schema
-//! (`cli/mxmlc-cli/src/cli/project/types.rs`,
+//! (`bin/mxmlc-cli/src/cli/project/types.rs`,
 //! `docs/workflow/toml-project.md`) extended with the keys only the
 //! modern surface exposes — `include-resource-bundles`, `rsl-domain`,
 //! `include-inheritance-dependencies-only`, `benchmark`,

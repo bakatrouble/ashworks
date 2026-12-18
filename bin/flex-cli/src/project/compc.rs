@@ -3,7 +3,7 @@
 //! (the shared subset only), compiles through the pipeline's
 //! own `compc_argv`, with CLI-overridden scalars stripped and
 //! the compc-filtered CLI segment appended (mirrors
-//! `cli/mxmlc-cli/src/cli/project/compc.rs`).
+//! `bin/mxmlc-cli/src/cli/project/compc.rs`).
 
 use std::collections::HashSet;
 
@@ -83,7 +83,7 @@ fn pipeline_target(target: &ResolvedTarget) -> mxmlc_cli::cli::project::TargetCo
 }
 
 /// Flag names `compc` accepts (mirrors the pipeline project's
-/// compc filter list, `cli/mxmlc-cli/src/cli/project/compc.rs`).
+/// compc filter list, `bin/mxmlc-cli/src/cli/project/compc.rs`).
 const COMPC_FLAGS: &str = "load-config target-player debug compiler.debug strict \
     source-path compiler.source-path library-path compiler.library-path \
     external-library-path compiler.external-library-path locale compiler.locale \

@@ -2,9 +2,9 @@
 resolver = "3"
 members = [
     "crates/abc",
-    "cli/abc-transplant",
-    "crates/abc-verify",
-    "cli/asc-cli",
+    "bin/abc-transplant",
+    "bin/abc-verify",
+    "bin/asc-cli",
     "crates/asc-frontend",
     "crates/flex-as3",
     "crates/flex-compiler",
@@ -15,29 +15,28 @@ members = [
     "crates/flex-config",
     "crates/flex-css",
     "crates/ffdec-lib",
-    "cli/ffdec-cli",
-    "crates/flex-decompiler",
+    "bin/ffdec-cli",
     "crates/flex-linker",
     "crates/flex-localization",
-    "crates/flex-lsp",
+    "bin/flex-lsp",
     "crates/flex-media",
     "crates/flex-mxml",
     "crates/flex-swc",
     "crates/flex-swf",
     "crates/flex-xfl",
-    "cli/asdoc-cli",
-    "cli/asformat-cli",
+    "bin/asdoc-cli",
+    "bin/asformat-cli",
     "crates/flex-config-derive",
-    "cli/compc-cli",
-    "cli/copylocale-cli",
-    "cli/flex-cli",
+    "bin/compc-cli",
+    "bin/copylocale-cli",
+    "bin/flex-cli",
     "test/golden-harness",
-    "cli/mxmlc-cli",
-    "cli/swcdepends-cli",
-    "cli/swf-inspect",
-    "cli/digest-cli",
-    "cli/fdb-cli",
-    "cli/fontswf-cli",
+    "bin/mxmlc-cli",
+    "bin/swcdepends-cli",
+    "bin/swf-inspect",
+    "bin/digest-cli",
+    "bin/fdb-cli",
+    "bin/fontswf-cli",
     "test/bench-suite",
 ]
 
@@ -89,7 +88,7 @@ abc = { path = "crates/abc" }
 genco-as3 = { path = "crates/genco-as3" }
 genco-xml = { path = "crates/genco-xml" }
 asc-frontend = { path = "crates/asc-frontend" }
-asformat-cli = { path = "cli/asformat-cli" }
+asformat-cli = { path = "bin/asformat-cli" }
 flex-as3 = { path = "crates/flex-as3" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
 flex-compiler = { path = "crates/flex-compiler" }
@@ -98,14 +97,14 @@ flex-css = { path = "crates/flex-css" }
 flex-linker = { path = "crates/flex-linker" }
 flex-media = { path = "crates/flex-media" }
 flex-mxml = { path = "crates/flex-mxml" }
-compc-cli = { path = "cli/compc-cli" }
+compc-cli = { path = "bin/compc-cli" }
 flex-swc = { path = "crates/flex-swc" }
 flex-swf = { path = "crates/flex-swf" }
 flex-config-derive = { path = "crates/flex-config-derive" }
 flex-xfl = { path = "crates/flex-xfl" }
 ffdec-lib = { path = "crates/ffdec-lib" }
-mxmlc-cli = { path = "cli/mxmlc-cli" }
-swf-inspect = { path = "cli/swf-inspect" }
+mxmlc-cli = { path = "bin/mxmlc-cli" }
+swf-inspect = { path = "bin/swf-inspect" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
 # Copied from the bakasync repo; same rules, same thresholds (clippy.toml).
