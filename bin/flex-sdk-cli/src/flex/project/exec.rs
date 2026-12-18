@@ -301,9 +301,9 @@ fn run_filespec(
     let mut argv = options_argv(&effective, scalars);
     argv.extend(cli_segment.iter().cloned());
     shield(&mut argv, positionals);
-    crate::run_facade(
+    crate::flex::run_facade(
         &argv,
-        flex_compiler::TargetKind::Application,
+        crate::flex::PipelineKind::Application,
         stdout,
         stderr,
     )
@@ -354,15 +354,15 @@ fn run_targets(
         let code = match target.kind {
             TargetKind::Library => {
                 let argv = compc_argv_for(target, cli_segment, scalars);
-                crate::run_facade(&argv, flex_compiler::TargetKind::Library, stdout, stderr)
+                crate::flex::run_facade(&argv, crate::flex::PipelineKind::Library, stdout, stderr)
             }
             TargetKind::Application => {
                 let mut argv = options_argv(target, scalars);
                 argv.extend(cli_segment.iter().cloned());
                 argv.push(target.main.clone());
-                crate::run_facade(
+                crate::flex::run_facade(
                     &argv,
-                    flex_compiler::TargetKind::Application,
+                    crate::flex::PipelineKind::Application,
                     stdout,
                     stderr,
                 )

@@ -272,7 +272,7 @@ pub struct ConvertConfigArgs {
 }
 
 /// `flex completions` arguments. The script is generated from the
-/// live clap `Command` (see `crate::run`); nothing here reaches the
+/// live clap `Command` (see `crate::flex::run`); nothing here reaches the
 /// compile pipeline.
 #[derive(Debug, ClapArgs)]
 pub struct CompletionsArgs {

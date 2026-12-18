@@ -45,7 +45,7 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
 /// (single fixture, no second copy to drift).
 pub(crate) fn fixture_config() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../mxmlc-cli/tests/fixtures/minimal-flex-config.xml")
+        .join("tests/mxmlc/fixtures/minimal-flex-config.xml")
 }
 
 /// Base argv (hermetic frameworks dir + minimal config) for one
@@ -73,7 +73,7 @@ pub(crate) fn mxmlc_base(dir: &Path) -> Vec<String> {
 pub(crate) fn run_flex(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_cli::run(args, &mut out, &mut err);
+    let code = flex_sdk_cli::flex::run(args, &mut out, &mut err);
     (code, out, err)
 }
 

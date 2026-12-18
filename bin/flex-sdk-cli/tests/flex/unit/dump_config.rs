@@ -43,7 +43,7 @@ fn translate_dump_config_full_flag_table() {
         "a=A.swf",
         "Main.as",
     ]);
-    let argv = flex_cli::translate(&owned).expect("translate flex argv");
+    let argv = flex_sdk_cli::flex::translate(&owned).expect("translate flex argv");
     assert_eq!(
         argv,
         [

@@ -50,6 +50,10 @@ name = "fdb"
 path = "src/bin/fdb.rs"
 
 [[bin]]
+name = "flex"
+path = "src/bin/flex.rs"
+
+[[bin]]
 name = "fontswf"
 path = "src/bin/fontswf.rs"
 
@@ -104,6 +108,10 @@ path = "tests/digest/unit/main.rs"
 [[test]]
 name = "unit-fdb"
 path = "tests/fdb/unit/main.rs"
+
+[[test]]
+name = "unit-flex"
+path = "tests/flex/unit/main.rs"
 
 [[test]]
 name = "unit-fontswf"

@@ -1,5 +1,5 @@
 //! Translation from the modern `flex` surface to the exact argv the
-//! `mxmlc` pipeline (`flex_sdk_cli::mxmlc::cli::run`) consumes.
+//! `mxmlc` pipeline (`crate::mxmlc::cli::run`) consumes.
 //!
 //! General rules only, no per-flag behaviour beyond the mapping in
 //! `docs/workflow/modern-cli.md`:
@@ -16,14 +16,14 @@
 //!   slot (its `-o` names the dump file, not a SWF) and otherwise
 //!   forwards like `build`, so the dump-then-proceed pipeline
 //!   behaviour is inherited unchanged;
-//! - `completions` has no pipeline argv: [`crate::run`] generates
+//! - `completions` has no pipeline argv: [`crate::flex::run`] generates
 //!   the script from the live clap `Command` and this module never
 //!   delegates it;
 //! - `convert-config` delegates to the pipeline's port-only
 //!   `--convert-config` mode (its argv trigger), emitting only
 //!   the flags that mode accepts;
 //! - `--no-project` is a `flex`-layer flag and is never emitted
-//!   (project handling lives in [`crate::project`], which uses
+//!   (project handling lives in [`crate::flex::project`], which uses
 //!   [`segment_argv`] for its CLI segment);
 //! - a positional target starting with `-` is shielded behind `--`.
 
@@ -32,7 +32,7 @@ use super::compiler_flags::CompilerFlags;
 use super::config_args::{MovieDefaults, OutputScalars, SwcLists, SwcRslRemainder};
 
 /// Translate a parsed `flex` command into the `mxmlc` argv (without
-/// the program name) that [`crate::run`] forwards to the pipeline.
+/// the program name) that [`crate::flex::run`] forwards to the pipeline.
 #[must_use]
 pub fn command_argv(command: &Command) -> Vec<String> {
     match command {
@@ -48,8 +48,8 @@ pub fn command_argv(command: &Command) -> Vec<String> {
             argv_for(&args.common, None, Some(&args.output), false, &args.targets)
         }
         // `completions` is generated from the live `Command` by
-        // `crate::run`; it never reaches the pipeline, so it has
-        // no argv here (`crate::translate` rejects it instead).
+        // `crate::flex::run`; it never reaches the pipeline, so it has
+        // no argv here (`crate::flex::translate` rejects it instead).
         Command::Completions(_) => Vec::new(),
         Command::Library(args) => super::library_translate::library_argv(args),
         Command::ConvertConfig(cfg) => {
@@ -76,7 +76,7 @@ pub fn command_argv(command: &Command) -> Vec<String> {
 
 /// The CLI segment of a pipeline subcommand: every flag token
 /// except `--project`, `--target` specs and positional targets
-/// (the project layer in [`crate::project`] consumes those
+/// (the project layer in [`crate::flex::project`] consumes those
 /// itself and appends this segment per target). Order matches
 /// [`command_argv`]'s flag prefix exactly, output/dump slot and
 /// `--check` included.

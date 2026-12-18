@@ -27,6 +27,7 @@ pub mod copylocale;
 pub mod digest;
 pub mod dispatch;
 pub mod fdb;
+pub mod flex;
 pub mod fontswf;
 pub mod mxmlc;
 pub mod swcdepends;

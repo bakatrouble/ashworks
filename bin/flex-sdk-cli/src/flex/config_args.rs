@@ -37,7 +37,7 @@ pub struct Invocation {
     pub load_config: Vec<String>,
 
     /// Project file (`flex.toml`); consumed by the `flex` project
-    /// layer (`crate::project`): CLI flags beat it, it beats the
+    /// layer (`crate::flex::project`): CLI flags beat it, it beats the
     /// `flex-config.xml` layers
     #[flex(compat = "project", value_name = "filename")]
     pub project: Option<String>,

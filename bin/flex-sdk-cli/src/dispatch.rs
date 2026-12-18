@@ -11,7 +11,7 @@ use std::process::ExitCode;
 /// `bin/<tool>-cli` outputs, preserved verbatim).
 pub const TOOL_NAMES: &[&str] = &[
     "acompc-cli", "amxmlc-cli", "asc", "asdoc", "asformat", "aslint", "compc-cli",
-    "copylocale", "digest", "fdb", "fontswf", "mxmlc-cli", "swcdepends",
+    "copylocale", "digest", "fdb", "flex", "fontswf", "mxmlc-cli", "swcdepends",
 ];
 
 /// Adapter letting an `std::io::Write`-taking tool (the
@@ -100,6 +100,7 @@ pub fn run_named(
             let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
             crate::fdb::run(args, &mut lines, out, err)
         }
+        "flex" => crate::flex::run(args, out, err),
         "fontswf" => code_of(crate::fontswf::run(args, out, err)),
         "mxmlc-cli" => crate::mxmlc::cli::run(args, out, err),
         "swcdepends" => code_of(crate::swcdepends::run(args, out, err)),

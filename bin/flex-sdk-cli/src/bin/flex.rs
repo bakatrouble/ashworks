@@ -1,10 +1,11 @@
-//! `flex`: modern CLI binary — collect argv and forward real stdio
-//! to [`flex_cli::run`] (mirrors the `mxmlc-cli` thin-bin shape).
+//! `flex` binary: forwards real stdio to
+//! [`flex_sdk_cli::dispatch::run_named`] (thin main; the
+//! pipeline lives in `flex_sdk_cli::flex`).
 
 use std::process::ExitCode;
 
-/// Adapter letting [`flex_cli::run`] write to real stdio while
-/// staying testable (same shape as `mxmlc-cli`).
+/// Adapter letting the library write to real stdio while
+/// staying testable (same shape as the old `flex-cli` main).
 struct StringWriter<T>(T);
 
 impl std::fmt::Write for StringWriter<std::io::Stdout> {
@@ -23,7 +24,8 @@ impl std::fmt::Write for StringWriter<std::io::Stderr> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    flex_cli::run(
+    flex_sdk_cli::dispatch::run_named(
+        "flex",
         &args,
         &mut StringWriter(std::io::stdout()),
         &mut StringWriter(std::io::stderr()),

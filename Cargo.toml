@@ -24,7 +24,6 @@ members = [
     "crates/flex-swf",
     "crates/flex-xfl",
     "crates/flex-config-derive",
-    "bin/flex-cli",
     "test/golden-harness",
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
