@@ -4,9 +4,11 @@
 //! insertion-ordered `LinkedHashMap<String,String>`
 //! shared by the deobfuscation passes).
 //!
-//! The port stores ordered pairs behind a `RefCell`
+//! The port stores ordered pairs behind an `RwLock`
 //! (the map is mutated through shared `&Swf`
-//! references during printing, as in Java).
+//! references during printing, as in Java; the lock
+//! keeps `Swf: Sync` for the parallel conversion
+//! pools, FLEX-261 slice A).
 
 use super::Swf;
 
@@ -16,7 +18,8 @@ impl Swf {
     #[must_use]
     pub fn obfuscated_identifier(&self, name: &str) -> Option<String> {
         self.obfuscated_identifiers
-            .borrow()
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .iter()
             .find(|(key, _)| key == name)
             .map(|(_, value)| value.clone())
@@ -25,7 +28,10 @@ impl Swf {
     /// Records a replacement, replacing any earlier
     /// value in place (Java `LinkedHashMap.put`).
     pub fn put_obfuscated_identifier(&self, name: String, replacement: String) {
-        let mut entries = self.obfuscated_identifiers.borrow_mut();
+        let mut entries = self
+            .obfuscated_identifiers
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(existing) = entries.iter_mut().find(|(key, _)| *key == name) {
             existing.1 = replacement;
         } else {
@@ -37,7 +43,10 @@ impl Swf {
     /// order (Java entry-set iteration).
     #[must_use]
     pub fn obfuscated_identifiers(&self) -> Vec<(String, String)> {
-        self.obfuscated_identifiers.borrow().clone()
+        self.obfuscated_identifiers
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// Whether some obfuscated name maps to
@@ -45,7 +54,8 @@ impl Swf {
     #[must_use]
     pub fn obfuscated_identifiers_contains_value(&self, value: &str) -> bool {
         self.obfuscated_identifiers
-            .borrow()
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .iter()
             .any(|(_, entry_value)| entry_value == value)
     }
@@ -54,7 +64,10 @@ impl Swf {
     /// `map.size()`).
     #[must_use]
     pub fn obfuscated_identifiers_len(&self) -> usize {
-        self.obfuscated_identifiers.borrow().len()
+        self.obfuscated_identifiers
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len()
     }
 
     /// Whether the SWF has any AS3 string-pool

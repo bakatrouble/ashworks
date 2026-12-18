@@ -58,7 +58,7 @@ pub type InitializerKey = (i32, usize, usize);
 /// `initializers`).
 #[derive(Debug, Clone, Default)]
 pub struct As2RegistrationAnalysis {
-    components: HashMap<i32, Rc<ComponentDefinition>>,
+    components: HashMap<i32, std::sync::Arc<ComponentDefinition>>,
     legacy_assets: HashSet<i32>,
     bundled: HashSet<i32>,
     initializers: HashMap<InitializerKey, Vec<(String, String)>>,
@@ -70,7 +70,7 @@ impl As2RegistrationAnalysis {
     /// tail; selection itself is the consumer seam).
     #[must_use]
     pub fn new(
-        components: HashMap<i32, Rc<ComponentDefinition>>,
+        components: HashMap<i32, std::sync::Arc<ComponentDefinition>>,
         legacy_assets: HashSet<i32>,
         bundled: HashSet<i32>,
     ) -> Self {

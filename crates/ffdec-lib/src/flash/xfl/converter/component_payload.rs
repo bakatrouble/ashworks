@@ -131,11 +131,20 @@ pub(super) fn mark_component_instance(
         converter.as2_components.definition(character_id).cloned()
     };
     if let Some(definition) = &component_definition {
-        converter.component_instance_counter =
-            converter.component_instance_counter.saturating_add(1);
-        let unique_id = converter.component_instance_counter;
+        // Worker-sentinel mode (parallel symbol conversion):
+        // emit a per-symbol sentinel uniqueID; the merge
+        // assigns real numbers in character order.
+        let unique_id = if let Some(seq) = &mut converter.uid_sentinel {
+            let n = *seq;
+            *seq += 1;
+            format!("uidWS{n}")
+        } else {
+            converter.component_instance_counter =
+                converter.component_instance_counter.saturating_add(1);
+            converter.component_instance_counter.to_string()
+        };
         raw_attrs.insert("componentInstance".to_string(), "true".to_string());
-        raw_attrs.insert("uniqueID".to_string(), unique_id.to_string());
+        raw_attrs.insert("uniqueID".to_string(), unique_id);
         raw_attrs.insert(
             "parametersAsXML".to_string(),
             crate::flash::xfl::component_converter::parameter_xml(

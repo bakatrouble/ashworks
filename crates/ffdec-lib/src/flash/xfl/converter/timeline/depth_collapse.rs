@@ -36,6 +36,61 @@ fn is_instance_start(timeline: &Timeline, frame_index: usize, depth: i32) -> boo
     }
 }
 
+/// Memo key for `depth_elements` reuse across consecutive
+/// frames at one depth: exactly the `DepthState` fields
+/// `depth_elements` reads (resolved character, matrix,
+/// ratio, instance name/class, color transform, cache flag,
+/// blend mode, filters, visibility, clip actions). Frames
+/// whose state repeats verbatim (the common static-instance
+/// case over long spans) skip reconversion and the deep
+/// element compare — converted elements are a pure function
+/// of this key plus converter lookup state.
+#[derive(PartialEq)]
+struct FrameKey {
+    character_id: i32,
+    matrix: Option<crate::flash::types::matrix::Matrix>,
+    ratio: i32,
+    instance_name: Option<String>,
+    class_name: Option<String>,
+    color_trans_form: Option<crate::flash::types::color_transform::ColorTransform>,
+    cache_as_bitmap_flag: bool,
+    blend_mode: i32,
+    filters_debug: String,
+    is_visible: bool,
+    clip_actions: Option<crate::flash::types::clip_actions::ClipActions>,
+}
+
+fn frame_key(
+    converter: &Converter<'_>,
+    state: &crate::flash::timeline::depth_state::DepthState,
+) -> FrameKey {
+    let character_id = if state.character_id == -1 {
+        match &state.class_name {
+            Some(class) => converter
+                .swf
+                .get_character_by_class(class)
+                .and_then(crate::flash::xfl::converter::character::character_id)
+                .unwrap_or(-1),
+            None => -1,
+        }
+    } else {
+        state.character_id
+    };
+    FrameKey {
+        character_id,
+        matrix: state.matrix.clone(),
+        ratio: state.ratio,
+        instance_name: state.instance_name.clone(),
+        class_name: state.class_name.clone(),
+        color_trans_form: state.color_trans_form.clone(),
+        cache_as_bitmap_flag: state.cache_as_bitmap_flag,
+        blend_mode: state.blend_mode,
+        filters_debug: format!("{:?}", state.filters),
+        is_visible: state.is_visible,
+        clip_actions: state.clip_actions.clone(),
+    }
+}
+
 /// Collapse per-frame elements into keyframes (Java `convertFrames` duration logic).
 #[allow(
     clippy::too_many_lines,
@@ -57,6 +112,9 @@ pub(super) fn collapse_depth_frames(
     > = std::collections::BTreeMap::new();
     let mut last_tween_instance: Option<i64> = None;
     let mut last_elements: Vec<TimelineElement> = Vec::new();
+    let mut last_key: Option<FrameKey> = None;
+    let mut bounds_cache: std::collections::HashMap<i32, Option<(i32, i32, i32, i32)>> =
+        std::collections::HashMap::new();
     let mut last_index: Option<usize> = None;
     let mut duration = 0_u32;
     let push_frame = |frames: &mut Vec<XflFrame>,
@@ -79,11 +137,19 @@ pub(super) fn collapse_depth_frames(
         });
     };
     for offset in frame_range.clone() {
-        let elements = timeline
+        let state_opt = timeline
             .frames
             .get(offset)
-            .and_then(|frame| frame.layer(depth))
-            .map_or_else(Vec::new, |state| depth_elements(converter, state));
+            .and_then(|frame| frame.layer(depth));
+        let key = state_opt.map(|state| frame_key(converter, state));
+        // Memoized conversion: an unchanged placement state
+        // reuses the previous frame's elements verbatim
+        // (conversion is a pure function of the key).
+        let elements = if key.is_some() && key == last_key {
+            last_elements.clone()
+        } else {
+            state_opt.map_or_else(Vec::new, |state| depth_elements(converter, state))
+        };
         // Morph pose sample for shape-tween detection (Java
         // `MorphShapeTween.sample` in convertFrames); wrapped
         // morphs convert as library symbols instead.
@@ -131,10 +197,11 @@ pub(super) fn collapse_depth_frames(
             {
                 let char_id = state.character_id;
                 let name = converter.symbol_name(char_id, "Symbol");
-                let mut visited = std::collections::HashSet::new();
-                if let Some((x_min, y_min, x_max, y_max)) =
+                let bounds = *bounds_cache.entry(char_id).or_insert_with(|| {
+                    let mut visited = std::collections::HashSet::new();
                     character_bounds(converter, char_id, &mut visited)
-                {
+                });
+                if let Some((x_min, y_min, x_max, y_max)) = bounds {
                     let width = x_max - x_min;
                     let height = y_max - y_min;
                     let point = (
@@ -154,7 +221,7 @@ pub(super) fn collapse_depth_frames(
             }
         }
         if let Some(prev_index) = last_index {
-            if elements != last_elements || start {
+            if start || key != last_key || elements != last_elements {
                 push_frame(
                     &mut frames,
                     prev_index,
@@ -171,6 +238,7 @@ pub(super) fn collapse_depth_frames(
             duration = 1;
         }
         last_elements = elements;
+        last_key = key;
     }
     if let Some(prev_index) = last_index {
         push_frame(&mut frames, prev_index, duration, last_elements);

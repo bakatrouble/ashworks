@@ -80,9 +80,9 @@ pub struct Initializer {
     /// `instanceName`).
     pub instance_name: Option<String>,
     /// Initializer method body (Java `body`).
-    pub body: Rc<MethodBody>,
+    pub body: std::sync::Arc<MethodBody>,
     /// Component definition (Java `definition`).
-    pub definition: Rc<ComponentDefinition>,
+    pub definition: std::sync::Arc<ComponentDefinition>,
     /// Parameter values in source order (Java
     /// `values` LinkedHashMap).
     pub values: Vec<(String, String)>,
@@ -103,13 +103,13 @@ pub struct InitializerAnalysis {
     pub initializers: HashMap<String, HashMap<String, BTreeMap<i32, Initializer>>>,
     /// Initializer method definitions (Java
     /// `methodDefinitions`).
-    pub method_definitions: HashMap<MethodBodyKey, Rc<ComponentDefinition>>,
+    pub method_definitions: HashMap<MethodBodyKey, std::sync::Arc<ComponentDefinition>>,
     /// Methods consumed as initializers (Java
     /// `ignoredMethods`).
     pub ignored_methods: HashSet<MethodBodyKey>,
     /// Preselected component characters by id
     /// (Java `components`).
-    pub components: HashMap<i32, Rc<ComponentDefinition>>,
+    pub components: HashMap<i32, std::sync::Arc<ComponentDefinition>>,
 }
 
 /// Body identity key for a pack body (Java
@@ -265,7 +265,7 @@ impl InitializerAnalysis {
         deobfuscation_mode: i32,
     ) -> InitializerAnalysis {
         let mut result = Self::default();
-        let mut definitions: HashMap<String, Rc<ComponentDefinition>> = HashMap::new();
+        let mut definitions: HashMap<String, std::sync::Arc<ComponentDefinition>> = HashMap::new();
         for definition in ComponentDefinition::load_default(swf) {
             let Some(character) = swf.get_character_by_class(&definition.class_name) else {
                 continue;
@@ -282,7 +282,7 @@ impl InitializerAnalysis {
             let Some(character_id) = character_id_of(character) else {
                 continue;
             };
-            let definition = Rc::new(definition);
+            let definition = std::sync::Arc::new(definition);
             definitions.insert(definition.class_name.clone(), definition.clone());
             result.components.insert(character_id, definition);
         }
