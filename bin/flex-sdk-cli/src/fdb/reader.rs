@@ -1,4 +1,4 @@
-//! Reader-thread pump for [`crate::session::Session`]: decodes
+//! Reader-thread pump for [`crate::fdb::session::Session`]: decodes
 //! framed player messages into [`SessionEvent`]s, acks
 //! `InProcessTag` inline, and tracks halted/option/param state
 //! (port of the `DProtocol` RX loop + `PlayerSession`/
@@ -9,9 +9,9 @@ use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::protocol::ids;
-use crate::protocol::{Message, PayloadReader, decode_file, decode_line};
-use crate::session::{FrameInfo, ScriptInfo, SessionEvent};
+use crate::fdb::protocol::ids;
+use crate::fdb::protocol::{Message, PayloadReader, decode_file, decode_line};
+use crate::fdb::session::{FrameInfo, ScriptInfo, SessionEvent};
 
 #[allow(
     clippy::too_many_arguments,
@@ -99,7 +99,7 @@ pub(crate) fn spawn_reader(
                 ids::IN_PROCESS_TAG => {
                     let ack = Message::new(ids::OUT_PROCESSED_TAG);
                     if let Ok(mut locked) = writer.lock() {
-                        let _ = crate::protocol::write_message(&mut *locked, &ack);
+                        let _ = crate::fdb::protocol::write_message(&mut *locked, &ack);
                     }
                 }
                 ids::IN_CONTINUE => {
@@ -119,7 +119,7 @@ pub(crate) fn spawn_reader(
             dispatch(message, &tx);
         }
         loop {
-            if let Ok(message) = crate::protocol::read_message(&mut reader) {
+            if let Ok(message) = crate::fdb::protocol::read_message(&mut reader) {
                 dispatch(&message, &tx);
             } else {
                 let _ = tx.send(SessionEvent::Disconnected);

@@ -1,12 +1,12 @@
 //! Outbound DJAPI request builders for
-//! [`crate::session::Session`]: breakpoint set/remove,
+//! [`crate::fdb::session::Session`]: breakpoint set/remove,
 //! variable get/set, frame fetch. Payload shapes mirror
 //! `PlayerSession` (SDK 4.16.1); responses are awaited by the
 //! REPL pump (`Other` events), not here.
 
-use crate::protocol::ids;
-use crate::protocol::{Message, PayloadWriter};
-use crate::session::Session;
+use crate::fdb::protocol::ids;
+use crate::fdb::protocol::{Message, PayloadWriter};
+use crate::fdb::session::Session;
 use std::io;
 
 impl Session {
@@ -17,7 +17,7 @@ impl Session {
         let mut payload = PayloadWriter::new(self.ptr_size());
         payload.dword(u32::try_from(locations.len()).unwrap_or(u32::MAX));
         for &(file, line) in locations {
-            payload.dword(crate::protocol::encode_location(file, line));
+            payload.dword(crate::fdb::protocol::encode_location(file, line));
         }
         self.send_message(&Message {
             command: ids::OUT_SET_BREAKPOINTS,
@@ -31,7 +31,7 @@ impl Session {
         let mut payload = PayloadWriter::new(self.ptr_size());
         payload.dword(u32::try_from(locations.len()).unwrap_or(u32::MAX));
         for &(file, line) in locations {
-            payload.dword(crate::protocol::encode_location(file, line));
+            payload.dword(crate::fdb::protocol::encode_location(file, line));
         }
         self.send_message(&Message {
             command: ids::OUT_REMOVE_BREAKPOINTS,

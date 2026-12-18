@@ -10,7 +10,8 @@ use std::process::ExitCode;
 /// All binary names served by this crate (the historical
 /// `bin/<tool>-cli` outputs, preserved verbatim).
 pub const TOOL_NAMES: &[&str] = &[
-    "asc", "asdoc", "asformat", "aslint", "copylocale", "digest", "fontswf", "swcdepends",
+    "asc", "asdoc", "asformat", "aslint", "copylocale", "digest", "fdb", "fontswf",
+    "swcdepends",
 ];
 
 /// Adapter letting an `std::io::Write`-taking tool (the
@@ -90,6 +91,12 @@ pub fn run_named(
         ),
         "copylocale" => code_of(crate::copylocale::run(args, out, err)),
         "digest" => code_of(crate::digest::run(args, out, err)),
+        "fdb" => {
+            let stdin = std::io::stdin();
+            let locked = stdin.lock();
+            let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
+            crate::fdb::run(args, &mut lines, out, err)
+        }
         "fontswf" => code_of(crate::fontswf::run(args, out, err)),
         "swcdepends" => code_of(crate::swcdepends::run(args, out, err)),
         _ => {

@@ -1,10 +1,10 @@
-use fdb_cli::state::CliState;
+use flex_sdk_cli::fdb::state::CliState;
 
 /// Drive the REPL directly over scripted lines.
 fn drive(lines: &[&str]) -> (String, CliState) {
     let mut out = String::new();
     let state = CliState::new("/tmp".to_string());
-    let mut repl = fdb_cli::repl::Repl::new(state, &mut out);
+    let mut repl = flex_sdk_cli::fdb::repl::Repl::new(state, &mut out);
     let mut keyboard = lines
         .iter()
         .map(|line| (*line).to_string())

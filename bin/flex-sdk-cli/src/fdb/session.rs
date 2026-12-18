@@ -20,9 +20,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::protocol::ids;
-use crate::protocol::{Message, PayloadWriter};
-use crate::reader::spawn_reader;
+use crate::fdb::protocol::ids;
+use crate::fdb::protocol::{Message, PayloadWriter};
+use crate::fdb::reader::spawn_reader;
 
 /// Handshake/response timeouts (`PlayerSessionManager` defaults).
 #[derive(Debug, Clone, Copy)]
@@ -271,7 +271,7 @@ impl Session {
             .writer
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        crate::protocol::write_message(&mut *writer, message)?;
+        crate::fdb::protocol::write_message(&mut *writer, message)?;
         self.messages_sent.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
@@ -314,7 +314,7 @@ impl StepKind {
 }
 
 fn write_and_count(writer: &mut TcpStream, message: &Message) -> Result<(), BindError> {
-    crate::protocol::write_message(writer, message).map_err(BindError::Io)
+    crate::fdb::protocol::write_message(writer, message).map_err(BindError::Io)
 }
 
 /// Read until a message of `want` arrives (or the deadline passes);
@@ -335,7 +335,7 @@ fn wait_for(
             return None;
         }
         let _ = reader.set_read_timeout(Some(remaining));
-        match crate::protocol::read_message(reader) {
+        match crate::fdb::protocol::read_message(reader) {
             Ok(message) if message.command == want => return Some(message),
             Ok(message) => pending.push(message),
             Err(_) => return None,

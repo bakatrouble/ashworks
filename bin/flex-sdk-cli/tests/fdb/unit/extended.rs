@@ -1,12 +1,12 @@
 use std::net::TcpListener;
 use std::time::Duration;
 
-use fdb_cli::protocol::ids;
-use fdb_cli::protocol::{
+use flex_sdk_cli::fdb::protocol::ids;
+use flex_sdk_cli::fdb::protocol::{
     Message, PayloadReader, PayloadWriter, encode_location, read_message, write_message,
 };
-use fdb_cli::state::CliState;
-use fdb_cli::variables::{K_NUMBER, K_STRING};
+use flex_sdk_cli::fdb::state::CliState;
+use flex_sdk_cli::fdb::variables::{K_NUMBER, K_STRING};
 
 const SOURCE: &str = "package {\n\
   public class MyApp {\n\
@@ -146,7 +146,7 @@ fn drive(lines: &[&str]) -> (String, Vec<u32>) {
         .collect();
     let mut out = String::new();
     let state = CliState::new("/tmp".to_string());
-    let mut repl = fdb_cli::repl::Repl::new(state, &mut out);
+    let mut repl = flex_sdk_cli::fdb::repl::Repl::new(state, &mut out);
     let mut keyboard = full.into_iter();
     repl.run_lines(std::iter::empty::<String>(), &mut keyboard);
     drop(repl);
@@ -159,7 +159,7 @@ const CONNECT: &str = "connect {PORT}";
 fn drive_offline(lines: &[&str]) -> String {
     let mut out = String::new();
     let state = CliState::new("/tmp".to_string());
-    let mut repl = fdb_cli::repl::Repl::new(state, &mut out);
+    let mut repl = flex_sdk_cli::fdb::repl::Repl::new(state, &mut out);
     let mut keyboard = lines
         .iter()
         .map(|line| (*line).to_string())

@@ -1,5 +1,5 @@
-use fdb_cli::protocol::ids;
-use fdb_cli::protocol::{
+use flex_sdk_cli::fdb::protocol::ids;
+use flex_sdk_cli::fdb::protocol::{
     Message, PayloadReader, PayloadWriter, decode_file, decode_line, encode_location, in_type_name,
     out_type_name, read_message, write_message,
 };

@@ -25,5 +25,6 @@ pub mod asformat;
 pub mod copylocale;
 pub mod digest;
 pub mod dispatch;
+pub mod fdb;
 pub mod fontswf;
 pub mod swcdepends;

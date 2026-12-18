@@ -30,7 +30,6 @@ members = [
     "bin/mxmlc-cli",
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
-    "bin/fdb-cli",
     "test/bench-suite",
 ]
 

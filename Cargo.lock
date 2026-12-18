@@ -183,21 +183,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "asdoc-cli"
-version = "0.1.0"
-dependencies = [
- "asc-frontend",
- "clap",
- "flex-config",
- "flex-mxml",
- "flex-swc",
- "genco-xml",
- "quick-xml",
- "rayon",
- "zip",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -824,10 +809,6 @@ name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
-
-[[package]]
-name = "fdb-cli"
-version = "0.1.0"
 
 [[package]]
 name = "fdeflate"

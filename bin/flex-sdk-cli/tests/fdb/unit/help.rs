@@ -1,4 +1,4 @@
-use fdb_cli::help::{BANNER, topic};
+use flex_sdk_cli::fdb::help::{BANNER, topic};
 
 #[test]
 fn banner_matches_reference_about_and_copyright() {

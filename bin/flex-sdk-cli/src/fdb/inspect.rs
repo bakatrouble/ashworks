@@ -1,13 +1,13 @@
-//! Inspection commands for [`crate::repl::Repl`]: breakpoints
+//! Inspection commands for [`crate::fdb::repl::Repl`]: breakpoints
 //! (`break`/`clear` wire sends), `print`, scalar `set`, and
 //! `info locals/arguments` frame decoding. See `halted.rs` for
 //! the shared request/response pump and location parsing.
 
-use crate::halted::{GATE_EXPRESSION, format_frame_line};
-use crate::protocol::PayloadReader;
-use crate::protocol::ids;
-use crate::repl::Repl;
-use crate::variables;
+use crate::fdb::halted::{GATE_EXPRESSION, format_frame_line};
+use crate::fdb::protocol::PayloadReader;
+use crate::fdb::protocol::ids;
+use crate::fdb::repl::Repl;
+use crate::fdb::variables;
 
 impl Repl<'_> {
     /// `break [loc]`.
@@ -30,7 +30,7 @@ impl Repl<'_> {
         };
         let number = self.state.next_breakpoint_number();
         let location_text = format!("{}:{}", self.module_label(module), line);
-        self.state.breakpoints.push(crate::state::Breakpoint {
+        self.state.breakpoints.push(crate::fdb::state::Breakpoint {
             number,
             location: location_text.clone(),
             condition: None,
@@ -332,7 +332,7 @@ impl Repl<'_> {
         let ptr_size = self
             .session
             .as_ref()
-            .map_or(4, crate::session::Session::ptr_size);
+            .map_or(4, crate::fdb::session::Session::ptr_size);
         let mut reader = PayloadReader::new(&message.payload, ptr_size);
         let _parent = reader.ptr();
         match variables::decode_variable(&mut reader) {
@@ -380,7 +380,7 @@ impl Repl<'_> {
             let ptr_size = self
                 .session
                 .as_ref()
-                .map_or(4, crate::session::Session::ptr_size);
+                .map_or(4, crate::fdb::session::Session::ptr_size);
             let mut reader = PayloadReader::new(&message.payload, ptr_size);
             let _parent = reader.ptr();
             if let Ok(variable) = variables::decode_variable(&mut reader) {

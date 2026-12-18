@@ -22,9 +22,9 @@
 //!   over `OutCallFunction`; plain variable names and `$n` history
 //!   are implemented, richer expressions print the gate line.
 
-use crate::protocol::Message;
-use crate::repl::Repl;
-use crate::session::{ScriptInfo, SessionEvent};
+use crate::fdb::protocol::Message;
+use crate::fdb::repl::Repl;
+use crate::fdb::session::{ScriptInfo, SessionEvent};
 use std::time::Duration;
 
 pub(crate) const GATE_EXPRESSION: &str = "Command not supported in this context.";
@@ -63,7 +63,7 @@ impl Repl<'_> {
     fn halted_check(&self) -> bool {
         self.session
             .as_ref()
-            .is_some_and(crate::session::Session::is_halted)
+            .is_some_and(crate::fdb::session::Session::is_halted)
     }
 
     /// Current frame's (file, line), if halted with frames.
@@ -332,7 +332,7 @@ impl Repl<'_> {
         // Reference `waitTilHalted`: halted-only commands suspend a
         // running player (`OutStopDebug` loop) instead of erroring.
         if let Some(session) = &self.session {
-            let _ = session.send_simple(crate::protocol::ids::OUT_STOP_DEBUG);
+            let _ = session.send_simple(crate::fdb::protocol::ids::OUT_STOP_DEBUG);
         }
         self.wait_for_halt();
         if self.halted_check() {
@@ -359,7 +359,7 @@ fn looks_like_file(token: &str) -> bool {
 pub(crate) fn format_frame_line(
     repl: &Repl<'_>,
     index: usize,
-    frame: &crate::session::FrameInfo,
+    frame: &crate::fdb::session::FrameInfo,
 ) -> String {
     let func = extract_function_name(&frame.stack);
     let file = repl.module_label(frame.file);

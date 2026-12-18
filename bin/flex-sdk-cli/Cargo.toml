@@ -34,6 +34,10 @@ name = "digest"
 path = "src/bin/digest.rs"
 
 [[bin]]
+name = "fdb"
+path = "src/bin/fdb.rs"
+
+[[bin]]
 name = "fontswf"
 path = "src/bin/fontswf.rs"
 
@@ -60,6 +64,10 @@ path = "tests/copylocale/unit/main.rs"
 [[test]]
 name = "unit-digest"
 path = "tests/digest/unit/main.rs"
+
+[[test]]
+name = "unit-fdb"
+path = "tests/fdb/unit/main.rs"
 
 [[test]]
 name = "unit-fontswf"

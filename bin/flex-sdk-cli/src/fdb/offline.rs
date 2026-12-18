@@ -1,10 +1,10 @@
-//! Offline command implementations for [`crate::repl::Repl`]:
+//! Offline command implementations for [`crate::fdb::repl::Repl`]:
 //! help topics, directory management, `show` basics, `set`
 //! convenience variables, `source`, and the `info display` table.
 //! Session-dependent variants live in `halted.rs`/`inspect.rs`.
 
-use crate::commands::{self, Match};
-use crate::repl::{Repl, sub_name};
+use crate::fdb::commands::{self, Match};
+use crate::fdb::repl::{Repl, sub_name};
 
 impl Repl<'_> {
     pub(crate) fn do_help(&mut self, args: &[&str]) {
@@ -27,7 +27,7 @@ impl Repl<'_> {
                 _ => topic = "?".to_string(),
             }
         }
-        self.println(&crate::help::topic(&topic));
+        self.println(&crate::fdb::help::topic(&topic));
     }
 
     pub(crate) fn do_directory(&mut self, args: &[&str], line: &str) {
@@ -59,7 +59,7 @@ impl Repl<'_> {
 
     pub(crate) fn do_show(&mut self, args: &[&str]) {
         let Some(first) = args.first() else {
-            self.println(&crate::help::topic("show"));
+            self.println(&crate::fdb::help::topic("show"));
             return;
         };
         match commands::determine(commands::SHOW_COMMANDS, first) {
@@ -85,7 +85,7 @@ impl Repl<'_> {
                 other => self.do_show_halted(other, &args[1..]),
             },
             Match::Unknown | Match::Ambiguous(_) => {
-                self.println(&crate::help::topic("show"));
+                self.println(&crate::fdb::help::topic("show"));
             }
         }
     }
@@ -130,7 +130,7 @@ impl Repl<'_> {
 
     pub(crate) fn do_info(&mut self, args: &[&str]) {
         let Some(first) = args.first() else {
-            self.println(&crate::help::topic("info"));
+            self.println(&crate::fdb::help::topic("info"));
             return;
         };
         match commands::determine(commands::INFO_COMMANDS, first) {
@@ -148,7 +148,7 @@ impl Repl<'_> {
                 self.do_info_halted(sub, &args[1..]);
             }
             Match::Unknown | Match::Ambiguous(_) => {
-                self.println(&crate::help::topic("info"));
+                self.println(&crate::fdb::help::topic("info"));
             }
         }
     }

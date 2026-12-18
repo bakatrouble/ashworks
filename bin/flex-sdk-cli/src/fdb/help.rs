@@ -8,7 +8,7 @@
 //! topics fall back to the `[?]` section.
 
 /// Reference help text (`fdbhelp_en.txt`), bundled verbatim.
-const HELP_TEXT: &str = include_str!("../assets/fdbhelp_en.txt");
+const HELP_TEXT: &str = include_str!("assets/fdbhelp_en.txt");
 
 /// Startup banner lines from `fdb_en.properties` (`about` /
 /// `copyright`), with the default build name `development`.

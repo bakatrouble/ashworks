@@ -2,9 +2,9 @@ use std::io::Read as _;
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
-use fdb_cli::protocol::ids;
-use fdb_cli::protocol::{Message, PayloadReader, PayloadWriter, read_message, write_message};
-use fdb_cli::session::{BindError, Session, SessionEvent, StepKind, Timeouts};
+use flex_sdk_cli::fdb::protocol::ids;
+use flex_sdk_cli::fdb::protocol::{Message, PayloadReader, PayloadWriter, read_message, write_message};
+use flex_sdk_cli::fdb::session::{BindError, Session, SessionEvent, StepKind, Timeouts};
 
 fn short_timeouts() -> Timeouts {
     Timeouts {
@@ -68,9 +68,9 @@ fn spawn_player(answer_squelch: bool) -> (u16, std::thread::JoinHandle<Vec<u32>>
                         )
                         .expect("trace");
                         let mut brk = PayloadWriter::new(4);
-                        brk.dword(fdb_cli::protocol::encode_location(3, 29));
+                        brk.dword(flex_sdk_cli::fdb::protocol::encode_location(3, 29));
                         brk.dword(1);
-                        brk.dword(fdb_cli::protocol::encode_location(3, 29));
+                        brk.dword(flex_sdk_cli::fdb::protocol::encode_location(3, 29));
                         brk.ptr(0x1234);
                         brk.string("main()");
                         write_message(
