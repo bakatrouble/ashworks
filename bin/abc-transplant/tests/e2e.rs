@@ -24,7 +24,7 @@ use std::process::Command;
 const MAIN_V1: &str = "package {\n  import flash.display.Sprite;\n  public class Main extends Sprite {\n    public function Main() { this.name = Greeter.message(); }\n  }\n}\nclass Greeter {\n  public static function message():String { return \"hello v1\"; }\n}\n";
 
 fn workspace_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    manifest_dir().join("../..")
 }
 
 fn locate_mxmlc_cli() -> Option<PathBuf> {
@@ -216,4 +216,25 @@ fn transplant_compiled_app_roundtrip() {
     );
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
+/// test/nextest for the test binary; never bake it at compile time,
+/// so reflink-copied target dirs reuse binaries without stale
+/// checkout paths). Fallback for direct binary execution: nearest
+/// cwd ancestor holding a `Cargo.toml`.
+fn manifest_dir() -> std::path::PathBuf {
+    if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        return std::path::PathBuf::from(dir);
+    }
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    loop {
+        if dir.join("Cargo.toml").is_file() {
+            return dir;
+        }
+        assert!(
+            dir.pop(),
+            "CARGO_MANIFEST_DIR unset and no Cargo.toml above cwd; run via cargo test/nextest"
+        );
+    }
 }

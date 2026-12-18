@@ -16,8 +16,8 @@ use crate::fixture::{Variant, rich_swf, temp_path};
 
 #[test]
 fn blessed_frame2_golden_slice() {
-    let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/blessed/cases/spark-hello-world/output.swf");
+    let path: PathBuf =
+        crate::manifest_dir().join("../../tests/blessed/cases/spark-hello-world/output.swf");
     if !path.exists() {
         return; // corpus not checked out next to the crate
     }

@@ -184,8 +184,9 @@ fn transplant_bin() -> PathBuf {
     if let Ok(p) = std::env::var("CARGO_BIN_EXE_abc-transplant") {
         return PathBuf::from(p);
     }
-    PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
+    PathBuf::from(format!(
+        "{}{}",
+        manifest_dir().display(),
         "/../../target/debug/abc-transplant"
     ))
 }
@@ -289,4 +290,25 @@ fn non_qname_class_name_valves() {
         name: idx_string(2),
     };
     assert_valve("non-qname-class", &two_class_app(), &fresh);
+}
+
+/// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
+/// test/nextest for the test binary; never bake it at compile time,
+/// so reflink-copied target dirs reuse binaries without stale
+/// checkout paths). Fallback for direct binary execution: nearest
+/// cwd ancestor holding a `Cargo.toml`.
+fn manifest_dir() -> std::path::PathBuf {
+    if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        return std::path::PathBuf::from(dir);
+    }
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    loop {
+        if dir.join("Cargo.toml").is_file() {
+            return dir;
+        }
+        assert!(
+            dir.pop(),
+            "CARGO_MANIFEST_DIR unset and no Cargo.toml above cwd; run via cargo test/nextest"
+        );
+    }
 }

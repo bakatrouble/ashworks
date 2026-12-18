@@ -90,18 +90,55 @@ pub fn corpus() -> Vec<Case> {
     out
 }
 
-/// Workspace root: walk up from this crate's manifest dir until the
-/// `tests/corpus.tsv` marker appears (works from any crate in the workspace).
+/// Package dir of the running test binary, looked up at run time.
+///
+/// Cargo test/nextest set `CARGO_MANIFEST_DIR` in the test-binary
+/// environment, so reflink-copied target dirs reuse binaries without
+/// stale compile-time-baked checkout paths (FLEX-262). Never bake
+/// the manifest dir with the compile-time env macro in test code.
+/// Fallback for direct binary execution: nearest cwd ancestor
+/// holding a `Cargo.toml` (run from inside the package).
+#[must_use]
+pub fn manifest_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        return PathBuf::from(dir);
+    }
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    loop {
+        if dir.join("Cargo.toml").is_file() {
+            return dir;
+        }
+        assert!(
+            dir.pop(),
+            "CARGO_MANIFEST_DIR unset and no Cargo.toml above cwd; run via cargo test/nextest"
+        );
+    }
+}
+
+/// Built-binary path from a `CARGO_BIN_EXE_<name>` variable
+/// (cargo test/nextest set it at run time; same rule as
+/// [`manifest_dir`]: never bake it at compile time).
+#[must_use]
+pub fn bin_exe(var_name: &str) -> PathBuf {
+    match std::env::var(var_name) {
+        Ok(path) => PathBuf::from(path),
+        Err(error) => panic!("{var_name} not set ({error}); run via cargo test/nextest"),
+    }
+}
+
+/// Workspace root: walk up from the running package's manifest dir
+/// until the `tests/corpus.tsv` marker appears (works from any
+/// crate in the workspace).
 #[must_use]
 pub fn workspace_root() -> PathBuf {
-    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let mut dir = manifest_dir();
     loop {
         if dir.join("tests").join("corpus.tsv").is_file() {
             return dir;
         }
         assert!(
             dir.pop(),
-            "workspace root not found (no tests/corpus.tsv above CARGO_MANIFEST_DIR)"
+            "workspace root not found (no tests/corpus.tsv above the package dir)"
         );
     }
 }

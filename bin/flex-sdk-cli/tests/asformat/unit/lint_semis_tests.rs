@@ -11,7 +11,6 @@
 //! grammar-true findings, dispositioned in the FU8 doc).
 
 use flex_sdk_cli::asformat::{Diagnostic, LintOptions, RuleId, lint_source};
-use std::path::Path;
 
 fn lint_semis(src: &str) -> Vec<Diagnostic> {
     lint_source(src, &LintOptions::only(&[RuleId::MissingSemicolon])).unwrap()
@@ -177,7 +176,7 @@ fn defaults_and_suppression() {
 
 #[test]
 fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let root = golden_harness::corpus::manifest_dir()
         .join("../..")
         .canonicalize()
         .unwrap();

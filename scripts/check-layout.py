@@ -8,6 +8,17 @@
 3. No `foo.rs` beside a `foo/` folder: a folder with submodules is `foo/mod.rs`.
 4. Soft cap of 400 lines per non-generated .rs file (generated files are
    named `*.generated.rs` or live under a `generated/` folder).
+5. No compile-time-baked checkout paths (FLEX-262): no
+   `env!("CARGO_MANIFEST_DIR")` and no `env!`/`option_env!` of
+   `CARGO_BIN_EXE_<name>` in any .rs file. Cargo test/nextest set
+   both variables at run time for test binaries; use the runtime
+   lookup (`std::env::var`, see `golden_harness::corpus::manifest_dir`
+   / `bin_exe` or the per-binary `manifest_dir()` test helper) so
+   reflink-copied target dirs reuse binaries in new worktree paths.
+6. No self-calling `manifest_dir`/`bin_exe` helper: the body of a
+   helper with either name must not call itself (a mechanical
+   env!-to-call replacement once turned pre-existing helpers into
+   infinite recursion; test binaries then spin forever).
 
 Paths in .layout-ignore are omitted from all checks. Entries are repo-relative
 files or directories, one per line; blank lines and # comments are ignored.
@@ -16,6 +27,7 @@ Run from anywhere: paths are repo-relative.
 """
 
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -99,6 +111,50 @@ def file_beside_folder() -> list[str]:
     return sorted(found)
 
 
+BAKED_PATH_PATTERNS = (
+    'env!("CARGO_MANIFEST_DIR")',
+    'env!("CARGO_BIN_EXE_',
+    'option_env!("CARGO_BIN_EXE_',
+)
+
+
+def baked_paths() -> list[str]:
+    hits = []
+    for path in rust_files():
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if any(pattern in line for pattern in BAKED_PATH_PATTERNS):
+                hits.append(f"{path.relative_to(ROOT)}:{number}")
+    return hits
+
+
+HELPERS = ("manifest_dir", "bin_exe")
+
+
+def self_calling_helpers() -> list[str]:
+    hits = []
+    for path in rust_files():
+        text = path.read_text()
+        for match in re.finditer(r"fn (manifest_dir|bin_exe)\s*\(", text):
+            name = match.group(1)
+            start = text.find("{", match.end())
+            if start < 0:
+                continue
+            depth = 0
+            end = start
+            while end < len(text):
+                if text[end] == "{":
+                    depth += 1
+                elif text[end] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                end += 1
+            if re.search(rf"\b{name}\s*\(", text[start : end + 1]):
+                line = text[: match.start()].count("\n") + 1
+                hits.append(f"{path.relative_to(ROOT)}:{line}")
+    return hits
+
+
 def over_cap() -> list[str]:
     found = []
     for path in rust_files():
@@ -116,6 +172,15 @@ def main() -> int:
         ("folder holding only mod.rs", mod_only_folders()),
         ("foo.rs beside foo/ (use foo/mod.rs)", file_beside_folder()),
         (f"non-generated .rs over {LINE_CAP} lines", over_cap()),
+        (
+            "compile-time-baked CARGO_MANIFEST_DIR/CARGO_BIN_EXE paths "
+            "(use the runtime lookup, FLEX-262)",
+            baked_paths(),
+        ),
+        (
+            "self-calling manifest_dir/bin_exe helper (infinite recursion)",
+            self_calling_helpers(),
+        ),
     ]
     failed = False
     for title, hits in checks:

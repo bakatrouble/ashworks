@@ -25,7 +25,7 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 fn fixture() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    golden_harness::corpus::manifest_dir()
         .join("tests/mxmlc")
         .join("fixtures")
         .join("minimal-flex-config.xml")
@@ -41,15 +41,14 @@ const SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" \
 height=\"50\"><rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"#00FF00\"/></svg>";
 
 fn sdk_font() -> Vec<u8> {
-    let path: PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "apache-flex-sdk-4.16.1-src",
-        "frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf",
-    ]
-    .iter()
-    .collect();
+    let path: PathBuf = {
+        let mut path = golden_harness::corpus::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("apache-flex-sdk-4.16.1-src");
+        path.push("frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf");
+        path
+    };
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 

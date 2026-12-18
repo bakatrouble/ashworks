@@ -4,15 +4,14 @@ use flex_linker::link::{
 };
 use std::collections::HashSet;
 pub(crate) fn sdk_asset(rel: &str) -> Vec<u8> {
-    let path: std::path::PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "apache-flex-sdk-4.16.1-src",
-        rel,
-    ]
-    .iter()
-    .collect();
+    let path: std::path::PathBuf = {
+        let mut path = crate::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("apache-flex-sdk-4.16.1-src");
+        path.push(rel);
+        path
+    };
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 pub(crate) fn link_one_asset(
@@ -44,7 +43,7 @@ pub(crate) fn fixture_bytes(rel: &str) -> Option<Vec<u8>> {
         "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),
         format!(
             "{}/../../apache-flex-sdk-4.16.1-src",
-            env!("CARGO_MANIFEST_DIR")
+            crate::manifest_dir().display()
         ),
     ];
     roots
@@ -53,18 +52,17 @@ pub(crate) fn fixture_bytes(rel: &str) -> Option<Vec<u8>> {
 }
 
 pub(crate) fn blessed_swf(case: &str) -> Option<Vec<u8>> {
-    let path: std::path::PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "tests",
-        "blessed",
-        "cases",
-        case,
-        "output.swf",
-    ]
-    .iter()
-    .collect();
+    let path: std::path::PathBuf = {
+        let mut path = crate::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("tests");
+        path.push("blessed");
+        path.push("cases");
+        path.push(case);
+        path.push("output.swf");
+        path
+    };
     std::fs::read(path).ok()
 }
 

@@ -8,10 +8,10 @@ pub fn ascii_charset() -> Vec<char> {
 }
 
 fn sdk_roboto() -> Vec<u8> {
-    let p = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme",
-        "/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf"
+    let p = format!(
+        "{}{}",
+        crate::manifest_dir().display(),
+        "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf"
     );
     std::fs::read(p).expect("SDK Roboto-Regular.ttf fixture")
 }
@@ -283,16 +283,15 @@ fn no_blessed_swf_carries_font_align_zones() {
     // emits `DefineFontAlignZones` (tag 73). None of the 28 compiling
     // blessed cases carries one either — so there is nothing to port;
     // this test pins that absence instead of fabricating zones.
-    let cases: std::path::PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "tests",
-        "blessed",
-        "cases",
-    ]
-    .iter()
-    .collect();
+    let cases: std::path::PathBuf = {
+        let mut path = crate::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("tests");
+        path.push("blessed");
+        path.push("cases");
+        path
+    };
     let mut total = 0;
     for entry in std::fs::read_dir(&cases).expect("blessed cases dir") {
         let swf_path = entry.expect("entry").path().join("output.swf");

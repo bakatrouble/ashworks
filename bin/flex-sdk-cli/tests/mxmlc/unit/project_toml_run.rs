@@ -18,7 +18,7 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
 }
 
 pub(crate) fn fixture_config() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    golden_harness::corpus::manifest_dir()
         .join("tests/mxmlc")
         .join("fixtures")
         .join("minimal-flex-config.xml")

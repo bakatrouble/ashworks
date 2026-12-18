@@ -6,7 +6,7 @@ fn assets_swf() -> Option<Vec<u8>> {
             .to_string(),
         format!(
             "{}/../../apache-flex-sdk-4.16.1-src/frameworks/projects/framework/assets/Assets.swf",
-            env!("CARGO_MANIFEST_DIR")
+            crate::manifest_dir().display()
         ),
     ];
     candidates.iter().find_map(|p| std::fs::read(p).ok())

@@ -275,16 +275,15 @@ fn echo_spec<'a>(
 /// divergences; the counts go into `docs/workflow/spike-linker.md`.
 #[test]
 fn blessed_tag_sequences_match() {
-    let cases_dir: std::path::PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "tests",
-        "blessed",
-        "cases",
-    ]
-    .iter()
-    .collect();
+    let cases_dir: std::path::PathBuf = {
+        let mut path = crate::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("tests");
+        path.push("blessed");
+        path.push("cases");
+        path
+    };
     let mut case_dirs: Vec<std::path::PathBuf> = std::fs::read_dir(&cases_dir)
         .expect("blessed cases dir")
         .filter_map(|e| e.ok().map(|e| e.path()))

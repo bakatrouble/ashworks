@@ -41,7 +41,7 @@ fn xfl_target_emits_timeline_registration_and_defs() {
     std::fs::write(package.join("DOMDocument.xml"), doc).expect("DOMDocument.xml");
     std::fs::write(package.join("LIBRARY/Widget.xml"), WIDGET).expect("Widget.xml");
     let output = dir.join("output.swf");
-    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    let fixture = golden_harness::corpus::manifest_dir()
         .join("tests/mxmlc")
         .join("fixtures")
         .join("minimal-flex-config.xml");

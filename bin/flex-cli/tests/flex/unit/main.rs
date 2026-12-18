@@ -47,8 +47,7 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
 /// in the sibling `flex-sdk-cli` crate (single fixture, no second
 /// copy to drift).
 pub(crate) fn fixture_config() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../flex-sdk-cli/tests/mxmlc/fixtures/minimal-flex-config.xml")
+    manifest_dir().join("../flex-sdk-cli/tests/mxmlc/fixtures/minimal-flex-config.xml")
 }
 
 /// Base argv (hermetic frameworks dir + minimal config) for one
@@ -174,4 +173,25 @@ pub(crate) fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
             debug
         })
         .collect()
+}
+
+/// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
+/// test/nextest for the test binary; never bake it at compile time,
+/// so reflink-copied target dirs reuse binaries without stale
+/// checkout paths). Fallback for direct binary execution: nearest
+/// cwd ancestor holding a `Cargo.toml`.
+pub(crate) fn manifest_dir() -> std::path::PathBuf {
+    if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        return std::path::PathBuf::from(dir);
+    }
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    loop {
+        if dir.join("Cargo.toml").is_file() {
+            return dir;
+        }
+        assert!(
+            dir.pop(),
+            "CARGO_MANIFEST_DIR unset and no Cargo.toml above cwd; run via cargo test/nextest"
+        );
+    }
 }

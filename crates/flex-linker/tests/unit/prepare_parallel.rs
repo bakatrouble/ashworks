@@ -30,15 +30,14 @@ const SVG_CIRCLE: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\"
 height=\"50\"><circle cx=\"25\" cy=\"25\" r=\"10\" fill=\"#0000FF\"/></svg>";
 
 pub(super) fn sdk_font() -> Vec<u8> {
-    let path: PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "apache-flex-sdk-4.16.1-src",
-        "frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf",
-    ]
-    .iter()
-    .collect();
+    let path: PathBuf = {
+        let mut path = crate::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("apache-flex-sdk-4.16.1-src");
+        path.push("frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf");
+        path
+    };
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 

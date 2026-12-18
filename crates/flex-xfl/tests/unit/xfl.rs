@@ -8,16 +8,15 @@ use std::io::Write as _;
 use std::path::PathBuf;
 
 pub(super) fn scratch(name: &str) -> PathBuf {
-    let dir: PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "target",
-        "tmp",
-        "xfl",
-    ]
-    .iter()
-    .collect::<PathBuf>()
+    let dir: PathBuf = {
+        let mut path = crate::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("target");
+        path.push("tmp");
+        path.push("xfl");
+        path
+    }
     .join(name);
     std::fs::create_dir_all(&dir).unwrap();
     dir

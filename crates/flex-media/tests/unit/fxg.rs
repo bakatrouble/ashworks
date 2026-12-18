@@ -7,7 +7,7 @@ fn asset_fxg(name: &str) -> Option<Vec<u8>> {
         format!("/home/user/Applications/apache-flex-sdk-4.16.1-bin/{rel}"),
         format!(
             "{}/../../apache-flex-sdk-4.16.1-src/{rel}",
-            env!("CARGO_MANIFEST_DIR")
+            crate::manifest_dir().display()
         ),
     ];
     candidates.iter().find_map(|p| std::fs::read(p).ok())
@@ -19,7 +19,7 @@ fn all_asset_fxgs() -> Vec<(String, Vec<u8>)> {
         "/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/projects/framework/assets",
         &format!(
             "{}/../../apache-flex-sdk-4.16.1-src/frameworks/projects/framework/assets",
-            env!("CARGO_MANIFEST_DIR")
+            crate::manifest_dir().display()
         ),
     ] {
         let Ok(entries) = std::fs::read_dir(base) else {

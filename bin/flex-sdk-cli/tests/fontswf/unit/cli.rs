@@ -7,20 +7,12 @@
 use std::path::PathBuf;
 
 pub(crate) fn roboto_ttf() -> String {
-    concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme",
-        "/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf"
-    )
+    format!("{}{}", golden_harness::corpus::manifest_dir().display(), "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf")
     .to_string()
 }
 
 pub(crate) fn lato_otf() -> String {
-    concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/flatspark",
-        "/src/flatspark/assets/fonts/lato/Lato_Regular.otf"
-    )
+    format!("{}{}", golden_harness::corpus::manifest_dir().display(), "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/flatspark/src/flatspark/assets/fonts/lato/Lato_Regular.otf")
     .to_string()
 }
 

@@ -6,7 +6,8 @@
 //! exact pinned error string in `REFUSED` (recorded from the
 //! pre-retirement run: 1,243 files, 2,330 ok runs, 150 refused
 //! runs over 75 files, 3 unreadable, 0 non-idempotent).
-//! Paths derive from `CARGO_MANIFEST_DIR` (repo root two levels
+//! Paths derive from the runtime manifest-dir lookup
+//! (`golden_harness::corpus::manifest_dir`, repo root two levels
 //! up); the SDK source symlink and build targets are excluded.
 //! New corpus files that refuse must be added to `REFUSED`;
 //! a pinned entry whose file starts formatting (or vanishes)
@@ -173,7 +174,7 @@ fn corpus_option_sets() -> [(&'static str, FormatOptions); 2] {
 
 #[test]
 fn genco_corpus_matches_recorded_expectations() {
-    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let manifest = golden_harness::corpus::manifest_dir();
     let root = manifest.join("../..").canonicalize().expect("repo root");
     let files = corpus_files(&root);
     // Enumeration sanity: the committed corpus held ~1.2k .as

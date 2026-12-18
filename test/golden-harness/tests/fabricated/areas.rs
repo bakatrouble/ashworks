@@ -221,7 +221,7 @@ pub struct CaseInput {
 /// `tests/fabricated` dir check would stop at this crate's own test dir).
 #[must_use]
 pub fn workspace_root() -> PathBuf {
-    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let mut dir = golden_harness::corpus::manifest_dir();
     loop {
         if dir.join("tests").join("corpus.tsv").is_file() {
             return dir;

@@ -22,8 +22,24 @@ use std::path::PathBuf;
 use flex_mxml::r#gen::PackageClassCheck;
 use flex_mxml::{GenOptions, generate_interface, parse};
 
+/// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
+/// test/nextest; never bake it at compile time — FLEX-262).
+/// Fallback for direct binary execution: nearest cwd ancestor
+/// holding a `Cargo.toml`.
 fn manifest_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        return PathBuf::from(dir);
+    }
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    loop {
+        if dir.join("Cargo.toml").is_file() {
+            return dir;
+        }
+        assert!(
+            dir.pop(),
+            "CARGO_MANIFEST_DIR unset and no Cargo.toml above cwd; run via cargo test/nextest"
+        );
+    }
 }
 
 fn workspace_root() -> PathBuf {

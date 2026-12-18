@@ -2,3 +2,9 @@
 # failure so one run reports every broken test (mirrors --no-fail-fast).
 [profile.default]
 fail-fast = false
+# Hard cap per test so a hung/spinning test can never stall a gate or
+# lane run for tens of minutes (FLEX-262: a self-recursive helper spun
+# 42 min before being killed by hand). 12 x 30s = 360s leaves room for
+# the current 231s SDT round-trip test; FLEX-261 slice A tiers that
+# test out of the default profile, after which this tightens to 4.
+slow-timeout = { period = "30s", terminate-after = 12 }

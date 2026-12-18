@@ -117,14 +117,9 @@ finish() {
     fi
     echo DONE >> "$L/rc.txt"
 }
-# Reflink-copied targets keep test binaries built at the old checkout path
-# (env!("CARGO_MANIFEST_DIR") is baked in); touch test sources to rebuild
-# them — once per (target, worktree) pair, not on every gate run.
-MARKER="$2/.gate-touch-marker"
-if [ "$(cat "$MARKER" 2>/dev/null)" != "$WT" ]; then
-    find crates -path '*/tests/*' -name '*.rs' -exec touch {} +
-    printf '%s' "$WT" > "$MARKER"
-fi
+# No touch step for reflink-copied targets: test code looks paths up
+# at run time (FLEX-262), so copied binaries stay valid in a new
+# worktree path and are reused without recompiling.
 stage fmt cargo fmt --all -- --check || { finish; exit 1; }
 stage layout python3 -I scripts/check-layout.py || { finish; exit 1; }
 

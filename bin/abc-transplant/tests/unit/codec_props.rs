@@ -269,8 +269,9 @@ proptest! {
 /// and `flex-swf`'s round-trip harness (file parses/re-encodes).
 #[test]
 fn blessed_frame2_method_bodies_roundtrip_preserving_ops() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
+    let path = format!(
+        "{}{}",
+        crate::manifest_dir().display(),
         "/../../tests/blessed/cases/spark-hello-world/output.swf"
     );
     let data = std::fs::read(path).unwrap();

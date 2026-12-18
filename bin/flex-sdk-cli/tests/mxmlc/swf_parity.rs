@@ -80,11 +80,11 @@ const DIVERGENT_PIN: &[&str] = &[
 ];
 
 fn exe() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_mxmlc-cli"))
+    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_mxmlc-cli")
 }
 
 fn workspace_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    golden_harness::corpus::manifest_dir()
         .parent()
         .unwrap()
         .parent()

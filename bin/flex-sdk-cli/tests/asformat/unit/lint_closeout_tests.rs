@@ -5,7 +5,6 @@
 //! appendix table bound to `RuleId::ALL` by name+order.
 
 use flex_sdk_cli::asformat::{LintOptions, RuleId};
-use std::path::Path;
 
 #[test]
 fn default_enabled_set_matches_royale_configuration() {
@@ -39,7 +38,8 @@ fn default_enabled_set_matches_royale_configuration() {
 
 #[test]
 fn appendix_table_matches_rule_id_all() {
-    let doc = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/workflow/formatter-linter.md");
+    let doc =
+        golden_harness::corpus::manifest_dir().join("../../docs/workflow/formatter-linter.md");
     let text = std::fs::read_to_string(&doc).unwrap();
     let appendix = text
         .split("## Appendix: Royale linter rules (docs page defaults)")

@@ -51,7 +51,7 @@ fn script_slices(src: &str) -> Vec<String> {
 
 #[test]
 fn mxml_corpus_formats_idempotently_with_scripts_formatted_stably() {
-    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let manifest = golden_harness::corpus::manifest_dir();
     let root = manifest.join("../..").canonicalize().expect("repo root");
     let files = corpus_files(&root);
     assert!(
