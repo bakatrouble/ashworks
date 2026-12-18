@@ -103,6 +103,10 @@ flex-sdk-cli = { path = "bin/flex-sdk-cli" }
 # Copied from the bakasync repo; same rules, same thresholds (clippy.toml).
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# Self-recursive fns (a body that only calls itself, e.g. a botched
+# mechanical replacement) are compile errors, not runtime hangs
+# (FLEX-261 slice E; the FLEX-262 manifest_dir() incident).
+unconditional_recursion = "deny"
 
 # `swf` is stock crates.io 0.5.0: the former local fork
 # (/home/user/dev/ruffle-swf-fork) only changed Java byte encodings

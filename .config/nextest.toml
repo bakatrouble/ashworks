@@ -3,8 +3,21 @@
 [profile.default]
 fail-fast = false
 # Hard cap per test so a hung/spinning test can never stall a gate or
-# lane run for tens of minutes (FLEX-262: a self-recursive helper spun
-# 42 min before being killed by hand). 12 x 30s = 360s leaves room for
-# the current 231s SDT round-trip test; FLEX-261 slice A tiers that
-# test out of the default profile, after which this tightens to 4.
-slow-timeout = { period = "30s", terminate-after = 12 }
+# lane run indefinitely (FLEX-261 slice E; the FLEX-262 self-recursive
+# helper spun 42 min before being killed by hand). 4 x 30s = 120s.
+slow-timeout = { period = "30s", terminate-after = 4 }
+
+# Known long tests get a looser cap instead of the default 120s.
+[[profile.default.overrides]]
+filter = "test(sdt_xfl_round_trip)"
+slow-timeout = { period = "60s", terminate-after = 10 }
+
+# Looser profile for on-demand full proofs (e.g. the SDT round trip):
+# run with `cargo nextest run -P full ...`.
+[profile.full]
+fail-fast = false
+slow-timeout = { period = "60s", terminate-after = 10 }
+
+[[profile.full.overrides]]
+filter = "test(sdt_xfl_round_trip)"
+slow-timeout = { period = "60s", terminate-after = 10 }
