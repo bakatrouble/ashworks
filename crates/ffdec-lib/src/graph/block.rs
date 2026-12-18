@@ -8,6 +8,7 @@
 //! the read-only collectors in `Graph`.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::graph_target_item::target_base::ItemClass;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 
@@ -60,7 +61,38 @@ pub fn collect_breaks(commands: &[Box<dyn GraphTargetItem>]) -> Vec<BreakItem> {
 /// Whether `item` is a block item (Java `instanceof Block`).
 /// Concrete block types enumerated here register as they land
 /// (same list as the `*_via_dyn` dispatchers below).
+/// Output-scan classification of an item, cached on its base
+/// (computed once per item; see `TargetBase::item_class`).
+#[must_use]
+pub fn item_class(item: &dyn GraphTargetItem) -> ItemClass {
+    let cell = &item.base().item_class;
+    let cached = cell.get();
+    if cached != ItemClass::Unknown {
+        return cached;
+    }
+    let class = if is_block_type(item) {
+        ItemClass::Block
+    } else if item
+        .as_any()
+        .downcast_ref::<crate::graph::model::push_item::PushItem>()
+        .is_some()
+    {
+        ItemClass::Push
+    } else {
+        ItemClass::Plain
+    };
+    cell.set(class);
+    class
+}
+
+/// Whether `item` is a block item (Java `instanceof Block`),
+/// via the cached [`item_class`].
 pub fn is_block_item(item: &dyn GraphTargetItem) -> bool {
+    item_class(item) == ItemClass::Block
+}
+
+/// Uncached block-type check behind [`item_class`].
+fn is_block_type(item: &dyn GraphTargetItem) -> bool {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;

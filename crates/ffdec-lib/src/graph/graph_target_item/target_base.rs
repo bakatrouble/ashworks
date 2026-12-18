@@ -14,6 +14,21 @@ use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
 use crate::ir::ExprRef;
 
+/// Classification of an item for output-queue scans (Java
+/// `instanceof Block` / `instanceof PushItem`), cached per item.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ItemClass {
+    /// Not classified yet.
+    #[default]
+    Unknown,
+    /// Neither a block nor a push.
+    Plain,
+    /// `PushItem`.
+    Push,
+    /// Java `Block` item.
+    Block,
+}
+
 /// Shared state every target item carries (Java base-class fields).
 pub struct TargetBase {
     /// Dialect (Java `dialect`).
@@ -35,6 +50,10 @@ pub struct TargetBase {
     /// Recorded IR counterpart (FLEX-275 S3). Item clones
     /// share this immutable expression through its `Rc`.
     pub recorded_ir: Option<ExprRef>,
+    /// Output-scan classification, computed once per item
+    /// (see `block::item_class`); the concrete item type is
+    /// fixed, so clones may share the cached value.
+    pub item_class: std::cell::Cell<ItemClass>,
     /// Additional source positions (Java `moreSrc`, lazily created
     /// by `getMoreSrc()`; empty here until added to).
     pub more_src: Vec<GraphSourceItemPos>,
@@ -106,6 +125,7 @@ impl Clone for TargetBase {
             precedence: self.precedence,
             value: self.value.clone(),
             recorded_ir: self.recorded_ir.clone(),
+            item_class: self.item_class.clone(),
             more_src: self
                 .more_src
                 .iter()
@@ -136,6 +156,7 @@ impl TargetBase {
             precedence: self.precedence,
             value: None,
             recorded_ir: None,
+            item_class: std::cell::Cell::new(ItemClass::Unknown),
             more_src: self
                 .more_src
                 .iter()
@@ -174,6 +195,7 @@ impl TargetBase {
             precedence,
             value,
             recorded_ir: None,
+            item_class: std::cell::Cell::new(ItemClass::Unknown),
             more_src: Vec::new(),
             first_part: None,
             pos: 0,

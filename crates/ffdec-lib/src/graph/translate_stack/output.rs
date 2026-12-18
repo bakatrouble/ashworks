@@ -5,8 +5,8 @@
 
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
-use crate::graph::block::is_block_item;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::block::item_class;
+use crate::graph::graph_target_item::{GraphTargetItem, target_base::ItemClass};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
@@ -95,7 +95,7 @@ impl TranslateStack {
         while i > start {
             i -= 1;
             let item = &output[i];
-            if is_block_item(item.as_ref()) {
+            if item_class(item.as_ref()) == ItemClass::Block {
                 return None;
             }
             let Some(push) = item.as_any().downcast_ref::<PushItem>() else {
