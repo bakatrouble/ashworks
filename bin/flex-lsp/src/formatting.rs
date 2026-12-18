@@ -35,7 +35,7 @@
 //!
 //! Missing `options` entirely yields formatter defaults.
 
-use asformat_cli::{FormatOptions, format_source};
+use flex_sdk_cli::asformat::{FormatOptions, format_source};
 use serde_json::{Value, json};
 
 use crate::documents::{DocumentKind, DocumentStore, parse_position, text_document_uri};

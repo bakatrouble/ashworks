@@ -9,23 +9,43 @@ use std::process::ExitCode;
 
 /// All binary names served by this crate (the historical
 /// `bin/<tool>-cli` outputs, preserved verbatim).
-pub const TOOL_NAMES: &[&str] = &["asc", "copylocale", "digest", "fontswf", "swcdepends"];
+pub const TOOL_NAMES: &[&str] = &[
+    "asc", "asformat", "aslint", "copylocale", "digest", "fontswf", "swcdepends",
+];
 
 /// Adapter letting an `std::io::Write`-taking tool (the
 /// formatter/linter CLIs) write through a `fmt::Write` stream.
-struct FmtWriter<'a>(&'a mut dyn std::fmt::Write);
+/// Bytes buffer until `flush` (UTF-8 sequences are never split
+/// across writes) and any remainder flushes on drop.
+struct FmtWriter<'a> {
+    inner: &'a mut dyn std::fmt::Write,
+    buf: Vec<u8>,
+}
+
+impl FmtWriter<'_> {
+    fn emit(&mut self) -> std::io::Result<()> {
+        let text = String::from_utf8_lossy(&self.buf).into_owned();
+        self.buf.clear();
+        self.inner
+            .write_str(&text)
+            .map_err(|_| std::io::Error::other("fmt::Write failed"))
+    }
+}
 
 impl std::io::Write for FmtWriter<'_> {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        let text = String::from_utf8_lossy(buf);
-        self.0
-            .write_str(&text)
-            .map_err(|_| std::io::Error::other("fmt::Write failed"))?;
+        self.buf.extend_from_slice(buf);
         Ok(buf.len())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
+        self.emit()
+    }
+}
+
+impl Drop for FmtWriter<'_> {
+    fn drop(&mut self) {
+        let _ = self.emit();
     }
 }
 
@@ -45,6 +65,28 @@ pub fn run_named(
 ) -> ExitCode {
     match name {
         "asc" => code_of(crate::asc::run(args, out, err)),
+        "asformat" => crate::asformat::cli::run(
+            args,
+            &mut FmtWriter {
+                inner: &mut *out,
+                buf: Vec::new(),
+            },
+            &mut FmtWriter {
+                inner: &mut *err,
+                buf: Vec::new(),
+            },
+        ),
+        "aslint" => crate::asformat::lint_cli::run(
+            args,
+            &mut FmtWriter {
+                inner: &mut *out,
+                buf: Vec::new(),
+            },
+            &mut FmtWriter {
+                inner: &mut *err,
+                buf: Vec::new(),
+            },
+        ),
         "copylocale" => code_of(crate::copylocale::run(args, out, err)),
         "digest" => code_of(crate::digest::run(args, out, err)),
         "fontswf" => code_of(crate::fontswf::run(args, out, err)),

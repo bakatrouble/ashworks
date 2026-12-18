@@ -20,6 +20,7 @@
 //! `abc-verify` and `flex-lsp` — all remain separate crates.
 
 pub mod asc;
+pub mod asformat;
 pub mod copylocale;
 pub mod digest;
 pub mod dispatch;

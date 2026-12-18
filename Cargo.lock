@@ -174,20 +174,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
-name = "asc-cli"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flate2",
- "flex-compiler-core",
- "flex-swf",
- "genco-xml",
- "quick-xml",
- "zip",
-]
-
-[[package]]
 name = "asc-frontend"
 version = "0.1.0"
 dependencies = [
@@ -209,20 +195,6 @@ dependencies = [
  "quick-xml",
  "rayon",
  "zip",
-]
-
-[[package]]
-name = "asformat-cli"
-version = "0.1.0"
-dependencies = [
- "asc-frontend",
- "clap",
- "genco-as3",
- "genco-xml",
- "quick-xml",
- "rayon",
- "roxmltree",
- "thiserror",
 ]
 
 [[package]]
@@ -1042,9 +1014,9 @@ name = "flex-lsp"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
- "asformat-cli",
  "flex-compiler-core",
  "flex-mxml",
+ "flex-sdk-cli",
  "flex-swc",
  "serde_json",
  "thiserror",

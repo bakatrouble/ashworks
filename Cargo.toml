@@ -24,7 +24,6 @@ members = [
     "crates/flex-swf",
     "crates/flex-xfl",
     "bin/asdoc-cli",
-    "bin/asformat-cli",
     "crates/flex-config-derive",
     "bin/compc-cli",
     "bin/flex-cli",
@@ -89,7 +88,6 @@ abc = { path = "crates/abc" }
 genco-as3 = { path = "crates/genco-as3" }
 genco-xml = { path = "crates/genco-xml" }
 asc-frontend = { path = "crates/asc-frontend" }
-asformat-cli = { path = "bin/asformat-cli" }
 flex-as3 = { path = "crates/flex-as3" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
 flex-compiler = { path = "crates/flex-compiler" }
