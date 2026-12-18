@@ -6,7 +6,7 @@
 //! ignored by `CopyLocale`), so the result code is
 //! dropped and the next project proceeds.
 
-use crate::paths::{java_join, substring_from_utf16, utf16_len};
+use crate::copylocale::paths::{java_join, substring_from_utf16, utf16_len};
 
 pub fn compile_swc(
     sdk_dir: &str,

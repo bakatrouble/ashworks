@@ -1,6 +1,6 @@
 //! Argument handling and reference NPE traces (`CopyLocale.java`).
 
-use copylocale_cli::paths::{file_name, java_join, normalize, substring_from_utf16, utf16_len};
+use flex_sdk_cli::copylocale::paths::{file_name, java_join, normalize, substring_from_utf16, utf16_len};
 
 use crate::common::{TempDir, run_port, run_port_env};
 

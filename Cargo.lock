@@ -1103,6 +1103,7 @@ dependencies = [
  "asc-frontend",
  "clap",
  "clap_complete",
+ "compc-cli",
  "flate2",
  "flex-as3",
  "flex-compiler-core",
@@ -2548,16 +2549,6 @@ checksum = "9f12b12995e3638c70618c1facb1ce65302f6a6f706b675f07c58a5d7391120e"
 dependencies = [
  "kurbo",
  "siphasher",
-]
-
-[[package]]
-name = "swcdepends-cli"
-version = "0.1.0"
-dependencies = [
- "flex-config",
- "flex-swc",
- "quick-xml",
- "zip",
 ]
 
 [[package]]

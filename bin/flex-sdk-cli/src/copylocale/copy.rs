@@ -3,7 +3,7 @@
 
 use std::io::{Read as _, Write as _};
 
-use crate::paths::{
+use crate::copylocale::paths::{
     file_name, is_directory, java_join, list_names, substring_from_utf16, utf16_len,
 };
 

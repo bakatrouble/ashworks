@@ -16,8 +16,8 @@ pub mod compile;
 pub mod copy;
 pub mod paths;
 
-use copy::CopyFail;
-use paths::{exists, java_join, list_names, normalize};
+use crate::copylocale::copy::CopyFail;
+use crate::copylocale::paths::{exists, java_join, list_names, normalize};
 
 /// Run the tool over `args` (without argv[0]); returns the
 /// exit code (0 except on the reference's NPE paths).

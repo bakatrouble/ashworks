@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 /// All binary names served by this crate (the historical
 /// `bin/<tool>-cli` outputs, preserved verbatim).
-pub const TOOL_NAMES: &[&str] = &["digest", "fontswf", "swcdepends"];
+pub const TOOL_NAMES: &[&str] = &["copylocale", "digest", "fontswf", "swcdepends"];
 
 /// Adapter letting an `std::io::Write`-taking tool (the
 /// formatter/linter CLIs) write through a `fmt::Write` stream.
@@ -44,6 +44,7 @@ pub fn run_named(
     err: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     match name {
+        "copylocale" => code_of(crate::copylocale::run(args, out, err)),
         "digest" => code_of(crate::digest::run(args, out, err)),
         "fontswf" => code_of(crate::fontswf::run(args, out, err)),
         "swcdepends" => code_of(crate::swcdepends::run(args, out, err)),

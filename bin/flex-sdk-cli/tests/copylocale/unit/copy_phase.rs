@@ -1,7 +1,7 @@
 //! Copy phase (`CopyLocale.copyPropertiesFiles` / `copyDirectory`) and
 //! the checkArguments paths that stop before compilation.
 
-use copylocale_cli::copy::{CopyFail, copy_properties_files};
+use flex_sdk_cli::copylocale::copy::{CopyFail, copy_properties_files};
 
 use crate::common::{TempDir, run_port};
 

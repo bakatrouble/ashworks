@@ -19,6 +19,7 @@
 //! a library by `golden-harness`/`abc-*`), `abc-transplant`,
 //! `abc-verify` and `flex-lsp` — all remain separate crates.
 
+pub mod copylocale;
 pub mod digest;
 pub mod dispatch;
 pub mod fontswf;

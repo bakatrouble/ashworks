@@ -28,7 +28,6 @@ members = [
     "bin/asformat-cli",
     "crates/flex-config-derive",
     "bin/compc-cli",
-    "bin/copylocale-cli",
     "bin/flex-cli",
     "test/golden-harness",
     "bin/mxmlc-cli",

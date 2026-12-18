@@ -10,6 +10,10 @@ name = "flex_sdk_cli"
 path = "src/lib.rs"
 
 [[bin]]
+name = "copylocale"
+path = "src/bin/copylocale.rs"
+
+[[bin]]
 name = "digest"
 path = "src/bin/digest.rs"
 
@@ -20,6 +24,10 @@ path = "src/bin/fontswf.rs"
 [[bin]]
 name = "swcdepends"
 path = "src/bin/swcdepends.rs"
+
+[[test]]
+name = "unit-copylocale"
+path = "tests/copylocale/unit/main.rs"
 
 [[test]]
 name = "unit-digest"
@@ -35,6 +43,10 @@ path = "tests/swcdepends/unit/main.rs"
 
 [dependencies]
 abc = { workspace = true }
+# Temporary (FLEX-238): copylocale compiles bundles through the
+# not-yet-merged compc-cli crate; replaced by crate::compc when
+# the compc slice lands, then this dep is removed.
+compc-cli = { workspace = true }
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
