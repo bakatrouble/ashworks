@@ -70,7 +70,7 @@ fn apply_append<T: GraphTargetItem + ?Sized>(
 /// exemptions), then the optional simplify pass
 /// (`Configuration.simplifyExpressions`, shipped default
 /// false), then plain `appendTo`.
-pub(super) fn append_try_with<T: GraphTargetItem + ?Sized>(
+pub(crate) fn append_try_with<T: GraphTargetItem + ?Sized>(
     target: &T,
     writer: &mut GraphTextWriter,
     local_data: &LocalData,

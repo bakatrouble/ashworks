@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.LocalRegAVM2Item`
-//! (`appendTo` filter branch deferred with the clauses
-//! slice; `toSource` deferred with `AVM2SourceGenerator`;
-//! src-data localName side effect not ported).
+//! (`appendTo` filter delegation + src-data localName
+//! side effect ported (FLEX-223); `toSource` deferred
+//! with `AVM2SourceGenerator`).
 
 use std::any::Any;
 use std::hash::{Hash, Hasher};
@@ -17,6 +17,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, local_reg_name};
+use super::clauses::filter_avm2_item::FilterAvm2Item;
 use super::this_avm2_item::ThisAvm2Item;
 use super::undefined_avm2_item::UndefinedAvm2Item;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -91,10 +92,17 @@ impl GraphTargetItem for LocalRegAvm2Item {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        // Java first delegates to a FilterAVM2Item computed
-        // value (clauses slice); otherwise prints the local
-        // name and records it in src-data (Java :95;
-        // landed 6e-103).
+        // Java: FilterAVM2Item computed values delegate to
+        // their funnel print; otherwise record the local
+        // name into src-data before appending it
+        // (LocalRegAVM2Item.java:89-97; src-data landed
+        // 6e-103, filter delegation FLEX-223).
+        if let Some(computed) = &self.computed_value
+            && computed.as_any().downcast_ref::<FilterAvm2Item>().is_some()
+        {
+            computed.to_string_with(writer, local_data, "", false);
+            return;
+        }
         let name = local_reg_name(
             &local_data.local_reg_names,
             self.reg_index,

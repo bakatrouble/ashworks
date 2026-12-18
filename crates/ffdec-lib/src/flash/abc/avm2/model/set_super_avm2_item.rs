@@ -218,7 +218,7 @@ impl GraphTargetItem for SetSuperAvm2Item {
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_none()
         {
-            self.object.append_to(writer, local_data);
+            self.object.to_string_with(writer, local_data, "", false);
             writer.append(".");
         }
         writer.append("super.");
@@ -228,13 +228,14 @@ impl GraphTargetItem for SetSuperAvm2Item {
             writer.append(compound_operator);
             writer.append("= ");
             if let Some(compound_value) = &self.compound_value {
-                compound_value.append_to(writer, local_data);
+                compound_value.to_string_with(writer, local_data, "", false);
             }
             return;
         }
         writer.append(" = ");
         if let Some(value) = self.get_value() {
-            // Java: SetTypeIns.handleSetCoerce(value, type) unwrap.
+            // Java SetTypeIns.handleSetCoerce(value, type).toString
+            // (2-arg funnel, FLEX-223).
             handle_set_coerce(
                 value.clone_box(),
                 self.type_item.as_ref().map(|t| t.clone_box()),

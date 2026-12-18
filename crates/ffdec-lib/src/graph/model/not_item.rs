@@ -3,7 +3,9 @@
 //!
 //! Java `toString(..., implicitCoerce, noParenthesis)` override
 //! (Boolean coerce + nested NotItem elision) landed with the
-//! `append_try_coerce` trait hook in 6e-106; the plain
+//! `append_try_coerce` trait hook in 6e-106 and fires under
+//! both entry names (`append_try_coerce` + the FLEX-223
+//! span-funnel `append_try_with`); the plain
 //! `appendTo` (operator + value) is ported via
 //! `UnaryOpItemBase`. `getResultAsBoolean` in Java uses
 //! `value.getResultAsBoolean()` (EcmaScript.toBoolean of the raw
@@ -67,6 +69,14 @@ impl NotItem {
     #[must_use]
     pub fn get_original(&self) -> Option<&dyn GraphTargetItem> {
         self.unary.value()
+    }
+
+    /// Inner value when elision applies (Java NotItem.toString:
+    /// Boolean context + nested NotItem -> its value).
+    fn elided_value(&self) -> Option<&dyn GraphTargetItem> {
+        let inner = self.get_original()?;
+        let not_inner = inner.as_any().downcast_ref::<NotItem>()?;
+        not_inner.get_original()
     }
 
     /// Java static `NotItem.getResult(Object)`: negated ECMAScript
@@ -152,6 +162,31 @@ impl GraphTargetItem for NotItem {
             .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
     }
 
+    /// FLEX-223 funnel entry (same Java `toString` override
+    /// as `append_try_coerce` below): Boolean-coerce nested
+    /// NOT elision, else the defaults span funnel.
+    fn append_try_with(
+        &self,
+        writer: &mut GraphTextWriter,
+        local_data: &LocalData,
+        implicit_coerce: &str,
+        no_parenthesis: bool,
+    ) {
+        if implicit_coerce == "Boolean"
+            && let Some(value) = self.elided_value()
+        {
+            value.to_string_boolean(writer, local_data);
+            return;
+        }
+        crate::graph::graph_target_item::defaults::append_try_with(
+            self,
+            writer,
+            local_data,
+            implicit_coerce,
+            no_parenthesis,
+        );
+    }
+
     #[allow(
         clippy::only_used_in_recursion,
         reason = "Java toString forwards noParenthesis to super; elision path ignores it"
@@ -167,9 +202,7 @@ impl GraphTargetItem for NotItem {
         // NotItem elides (the explicit boolean conversion is
         // implicit) — print the inner value as Boolean.
         if implicit_coerce == "Boolean"
-            && let Some(inner) = self.get_original()
-            && let Some(not_inner) = inner.as_any().downcast_ref::<NotItem>()
-            && let Some(value) = not_inner.get_original()
+            && let Some(value) = self.elided_value()
         {
             value.to_string_boolean(writer, local_data);
             return;

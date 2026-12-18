@@ -5,7 +5,10 @@
 //! `HighlightData` source-info assignments landed
 //! in 6e-103 over `TargetBase.src_data`; the
 //! `SetTypeIns.handleSetCoerce` value wrapping
-//! landed in 6e-106.)
+//! landed in 6e-106. Branch declaredType timing
+//! mirrors Java DeclarationAVM2Item.java:104-212
+//! and value/fallback prints go through the span
+//! funnel (FLEX-223).)
 
 use std::any::Any;
 
@@ -163,25 +166,18 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.local_name = Some(local_name.clone());
                 src_data.declaration = true;
                 src_data.reg_index = local_reg.reg_index;
-                src_data.declared_type = Some(
-                    if self
-                        .type_item
-                        .as_ref()
-                        .is_some_and(|item| type_is_bounded(item.as_ref()))
-                    {
-                        declared_type_of(self.type_item.as_deref())
-                    } else {
-                        DottedChain::all()
-                    },
-                );
             }
             writer.append("var ");
             writer.append(&local_name);
             if let Some(type_item) = &self.type_item
                 && type_is_bounded(type_item.as_ref())
             {
+                self.base().src_data_mut().declared_type =
+                    Some(declared_type_of(Some(type_item.as_ref())));
                 writer.append(":");
                 type_item.append_try(writer, local_data);
+            } else {
+                self.base().src_data_mut().declared_type = Some(DottedChain::all());
             }
             return;
         }
@@ -191,25 +187,18 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 let mut src_data = self.base().src_data_mut();
                 src_data.local_name = Some(get_slot.get_name_as_str(local_data));
                 src_data.declaration = true;
-                src_data.declared_type = Some(
-                    if self
-                        .type_item
-                        .as_ref()
-                        .is_some_and(|item| type_is_bounded(item.as_ref()))
-                    {
-                        declared_type_of(self.type_item.as_deref())
-                    } else {
-                        DottedChain::all()
-                    },
-                );
             }
             writer.append("var ");
             get_slot.get_name(writer, local_data);
             if let Some(type_item) = &self.type_item
                 && type_is_bounded(type_item.as_ref())
             {
+                self.base().src_data_mut().declared_type =
+                    Some(declared_type_of(Some(type_item.as_ref())));
                 writer.append(":");
                 type_item.append_try(writer, local_data);
+            } else {
+                self.base().src_data_mut().declared_type = Some(DottedChain::all());
             }
             return;
         }
@@ -242,7 +231,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                     value.clone_box(),
                     self.type_item.as_ref().map(|item| item.clone_box()),
                 )
-                .append_to(writer, local_data);
+                .to_string_with(writer, local_data, "", false);
             }
             return;
         }
@@ -269,7 +258,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                     value.clone_box(),
                     self.type_item.as_ref().map(|item| item.clone_box()),
                 )
-                .append_to(writer, local_data);
+                .to_string_with(writer, local_data, "", false);
             }
             return;
         }
@@ -312,12 +301,13 @@ impl GraphTargetItem for DeclarationAvm2Item {
                     value.clone_box(),
                     self.type_item.as_ref().map(|item| item.clone_box()),
                 )
-                .append_to(writer, local_data);
+                .to_string_with(writer, local_data, "", false);
             }
             return;
         }
         writer.append("var ");
-        self.assignment.append_to(writer, local_data);
+        self.assignment
+            .to_string_with(writer, local_data, "", false);
         writer.append(":");
         if let Some(type_item) = &self.type_item {
             type_item.append_try(writer, local_data);

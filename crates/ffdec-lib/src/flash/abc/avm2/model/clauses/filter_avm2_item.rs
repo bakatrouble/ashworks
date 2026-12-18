@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.FilterAVM2Item`
-//! (`toSource` has no Java counterpart here; the
-//! `Boolean` coerce expression print landed in 6e-106
-//! via `append_try_coerce`.)
+//! (`toSource` has no Java counterpart here; prints go
+//! through the span funnel per Java `appendTo`,
+//! FilterAVM2Item.java:65-70 (FLEX-223; Boolean coerce
+//! insertion itself landed in 6e-106).
 
 use std::any::Any;
 use std::rc::Rc;
@@ -83,11 +84,12 @@ impl GraphTargetItem for FilterAvm2Item {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.collection.append_to(writer, local_data);
+        self.collection
+            .to_string_with(writer, local_data, "", false);
         writer.append(".(");
         // Java FilterAVM2Item: expression.toString(.., "Boolean", true).
         self.expression
-            .append_try_coerce(writer, local_data, "Boolean", true);
+            .to_string_with(writer, local_data, "Boolean", true);
         writer.append(")");
     }
 
