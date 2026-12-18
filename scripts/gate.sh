@@ -174,6 +174,8 @@ if [ "$MODE" = "confirm" ]; then
 fi
 
 stage clippy cargo clippy --workspace --all-targets --keep-going -- -D warnings
+# Default nextest profile from .config/nextest.toml applies (120s
+# slow-timeout cap, per-test overrides for known long tests; FLEX-261 E).
 stage nextest cargo nextest run --workspace --no-fail-fast -E 'not test(=fabricated_parity)'
 stage doc cargo test --workspace --doc
 if [ "$MODE" != "skip-fab" ] && [ -z "$SKIP_FAB" ]; then
