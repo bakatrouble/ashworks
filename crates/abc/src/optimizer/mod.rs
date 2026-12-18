@@ -157,9 +157,9 @@ pub struct OptimizeConfig {
     /// pool-cleanup per-body internals (slice 19) and
     /// tree-shaking reachability (slice 20); structured
     /// decode, hazard/bounds prelude, pool-cleanup analysis
-    /// and whole-file verify stay serial. `1` (default)
-    /// keeps the exact serial order/code path, mirroring
-    /// `MergeOptions::jobs`.
+    /// and whole-file verify stay serial. `1` (default) =
+    /// pool of one worker, exact serial order/code path,
+    /// mirroring `MergeOptions::jobs`.
     pub jobs: usize,
 }
 

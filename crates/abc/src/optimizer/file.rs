@@ -68,45 +68,27 @@ pub fn decode_abc_ir(bytes: &[u8]) -> Result<(Abc, Vec<IrMethod>), IrError> {
 /// [`decode_abc_ir`] with a worker cap (slice 18): the structured
 /// decode stays serial (same first error), then each body's IR
 /// decode — a pure function of the decoded pool/model and the
-/// body's method-table floor — precomputes concurrently on the
-/// merge pool cache at `jobs > 1`. Results collect in body
-/// order and the first error in body order surfaces, exactly
-/// as serial; `jobs <= 1`, singletons and pool-build failures
-/// take the exact serial loop above.
+/// body's method-table floor — precomputes on the resolved
+/// merge pool at every `jobs` (`1` = pool of one worker).
+/// Results collect in body order and the first error in body
+/// order surfaces, exactly as serial (FLEX-253: always pool).
 pub(super) fn decode_abc_ir_with_jobs(
     bytes: &[u8],
     jobs: usize,
 ) -> Result<(Abc, Vec<IrMethod>), IrError> {
     let abc = decode_abc(bytes).map_err(|e| IrError::File(e.to_string()))?;
-    if jobs > 1
-        && abc.bodies.len() > 1
-        && let Some(pool) = crate::merge::cached_pool(jobs.min(abc.bodies.len()))
-    {
-        let results: Vec<Result<IrMethod, IrError>> = pool.install(|| {
-            use rayon::prelude::*;
-            abc.bodies
-                .par_iter()
-                .map(|b| {
-                    let floor = local_floor(&abc, b.method)?;
-                    decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
-                })
-                .collect()
-        });
-        let mut out = Vec::with_capacity(results.len());
-        for result in results {
-            out.push(result?);
-        }
-        return Ok((abc, out));
-    }
-    let mut out = Vec::with_capacity(abc.bodies.len());
-    for b in &abc.bodies {
+    let decode_one = |b: &crate::structured::MethodBody| {
         let floor = local_floor(&abc, b.method)?;
-        out.push(decode_method_body(
-            &abc.pool,
-            abc.minor,
-            floor,
-            &to_verify_body(b),
-        )?);
+        decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
+    };
+    let pool = crate::merge::resolve_pool(jobs, abc.bodies.len());
+    let results: Vec<Result<IrMethod, IrError>> = {
+        use rayon::prelude::*;
+        pool.install(|| abc.bodies.par_iter().map(&decode_one).collect())
+    };
+    let mut out = Vec::with_capacity(results.len());
+    for result in results {
+        out.push(result?);
     }
     Ok((abc, out))
 }
@@ -274,9 +256,9 @@ pub fn optimize_abc_with_root_set(
 
 /// [`optimize_abc_with_root_set`] with a worker cap for the
 /// per-body decode (slice 18), pipeline (slice 17) and
-/// pool-cleanup per-body internals (slice 19): `jobs <= 1` is
-/// the exact serial path; `jobs > 1` precomputes bodies
-/// concurrently and collects/errors in body order. The
+/// pool-cleanup per-body internals (slice 19): every
+/// `jobs` precomputes bodies on the resolved pool (`1` =
+/// pool of one worker) and collects/errors in body order. The
 /// structured decode, tree-shaking reachability, pool-cleanup
 /// analysis and whole-file verify stay serial.
 pub fn optimize_abc_with_root_set_jobs(

@@ -130,13 +130,15 @@ pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDe
     analyze_with_jobs(abc, irs, roots, 1)
 }
 
-/// [`analyze`] with a worker cap (slice 20): at `jobs > 1` the
+/// [`analyze`] with a worker cap (slice 20): the
 /// per-candidate phase, roots seeding, body-table build and
-/// keep fixpoint run as parallel delta iterations (see
-/// `super::reach_par` — monotone transfers, unique least
+/// keep fixpoint run as parallel delta iterations on the
+/// resolved pool at every `jobs` (`1` = pool of one worker;
+/// see `super::reach_par` — monotone transfers, unique least
 /// fixpoint, identical plan/report). The hazard/bounds
-/// prelude stays serial in both paths; `jobs <= 1` (and
-/// pool-build failure) take the exact serial loop below.
+/// prelude stays serial in both paths; the `nclass <= 1`
+/// remainder below runs on the resolved pool (FLEX-253:
+/// always pool, never inline).
 #[allow(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
@@ -168,165 +170,109 @@ pub fn analyze_with_jobs(
         .iter()
         .map(|i| class_name(&abc.pool, i.name))
         .collect();
-    if jobs > 1
-        && let Some(decision) = super::reach_par::analyze_parallel(abc, irs, &names, roots, jobs)
-    {
+    if let Some(decision) = super::reach_par::analyze_parallel(abc, irs, &names, roots, jobs) {
         return decision;
     }
-    // Per-candidate blocks, decided before closure so a blocked
-    // class roots its whole reference subtree.
-    let mut keep_class = vec![false; nclass];
-    let mut sites: Vec<Option<DefinitionSite>> = vec![None; nclass];
-    let mut blocked: Vec<(u32, &'static str)> = Vec::new();
-    {
-        let mut block = |c: usize, reason: &'static str| {
-            keep_class[c] = true;
-            blocked.push((u32::try_from(c).unwrap_or(u32::MAX), reason));
-        };
-        for c in 0..nclass {
-            let idx = u32::try_from(c).unwrap_or(u32::MAX);
-            let Some(name) = &names[c] else {
-                block(c, BLOCK_NAME);
-                continue;
-            };
-            if !trivial_cinit(abc, irs, c) {
-                block(c, BLOCK_CINIT);
-                continue;
-            }
-            if name_referenced_by_string(&abc.pool, name) {
-                block(c, BLOCK_NAME_STRING);
-                continue;
-            }
-            match definition_site(abc, irs, idx) {
-                Ok(site) => sites[c] = Some(site),
-                Err(reason) => block(c, reason),
-            }
-        }
-    }
-    for (c, name) in names.iter().enumerate() {
-        if name
-            .as_ref()
-            .is_some_and(|n| roots.iter().any(|r| root_matches(r, n)))
+    // FLEX-253: the serial keep fixpoint below runs on the
+    // resolved pool (never inline).
+    let pool = crate::merge::resolve_pool(jobs, nclass);
+    pool.install(move || {
+        // Per-candidate blocks, decided before closure so a blocked
+        // class roots its whole reference subtree.
+        let mut keep_class = vec![false; nclass];
+        let mut sites: Vec<Option<DefinitionSite>> = vec![None; nclass];
+        let mut blocked: Vec<(u32, &'static str)> = Vec::new();
         {
-            keep_class[c] = true;
+            let mut block = |c: usize, reason: &'static str| {
+                keep_class[c] = true;
+                blocked.push((u32::try_from(c).unwrap_or(u32::MAX), reason));
+            };
+            for c in 0..nclass {
+                let idx = u32::try_from(c).unwrap_or(u32::MAX);
+                let Some(name) = &names[c] else {
+                    block(c, BLOCK_NAME);
+                    continue;
+                };
+                if !trivial_cinit(abc, irs, c) {
+                    block(c, BLOCK_CINIT);
+                    continue;
+                }
+                if name_referenced_by_string(&abc.pool, name) {
+                    block(c, BLOCK_NAME_STRING);
+                    continue;
+                }
+                match definition_site(abc, irs, idx) {
+                    Ok(site) => sites[c] = Some(site),
+                    Err(reason) => block(c, reason),
+                }
+            }
         }
-    }
-    let mut keep_method = vec![false; abc.methods.len()];
-    let body_of: Vec<Option<usize>> = (0..abc.methods.len())
-        .map(|m| {
-            abc.bodies
-                .iter()
-                .position(|b| b.method == u32::try_from(m).unwrap_or(u32::MAX))
-        })
-        .collect();
+        for (c, name) in names.iter().enumerate() {
+            if name
+                .as_ref()
+                .is_some_and(|n| roots.iter().any(|r| root_matches(r, n)))
+            {
+                keep_class[c] = true;
+            }
+        }
+        let mut keep_method = vec![false; abc.methods.len()];
+        let body_of: Vec<Option<usize>> = (0..abc.methods.len())
+            .map(|m| {
+                abc.bodies
+                    .iter()
+                    .position(|b| b.method == u32::try_from(m).unwrap_or(u32::MAX))
+            })
+            .collect();
 
-    // `excisable[c]`: class `c` has a proven script definition site.
-    // A script's own class trait (and its script-init's `newclass`)
-    // must not root such a class — that definition is exactly what
-    // removal excises. Every other reference still keeps it.
-    let excisable: Vec<bool> = sites.iter().map(Option::is_some).collect();
+        // `excisable[c]`: class `c` has a proven script definition site.
+        // A script's own class trait (and its script-init's `newclass`)
+        // must not root such a class — that definition is exactly what
+        // removal excises. Every other reference still keeps it.
+        let excisable: Vec<bool> = sites.iter().map(Option::is_some).collect();
 
-    for s in &abc.scripts {
-        keep_method[s.init_method as usize] = true;
-    }
-    loop {
-        let mut changed = false;
         for s in &abc.scripts {
-            for t in &s.traits {
-                changed |= trait_keeps(
-                    &abc.pool,
-                    &names,
-                    &excisable,
-                    true,
-                    &mut keep_class,
-                    &mut keep_method,
-                    t,
-                );
-            }
+            keep_method[s.init_method as usize] = true;
         }
-        for (c, inst) in abc.instances.iter().enumerate() {
-            if !keep_class[c] {
-                continue;
-            }
-            for m in [inst.init_method, abc.classes[c].init_method] {
-                if !keep_method[m as usize] {
-                    keep_method[m as usize] = true;
-                    changed = true;
+        loop {
+            let mut changed = false;
+            for s in &abc.scripts {
+                for t in &s.traits {
+                    changed |= trait_keeps(
+                        &abc.pool,
+                        &names,
+                        &excisable,
+                        true,
+                        &mut keep_class,
+                        &mut keep_method,
+                        t,
+                    );
                 }
             }
-            for t in inst.traits.iter().chain(&abc.classes[c].traits) {
-                changed |= trait_keeps(
-                    &abc.pool,
-                    &names,
-                    &excisable,
-                    false,
-                    &mut keep_class,
-                    &mut keep_method,
-                    t,
-                );
-            }
-            for r in std::iter::once(inst.super_name).chain(inst.interfaces.iter().copied()) {
-                for (k, name) in names.iter().enumerate() {
-                    if !keep_class[k] && name.as_ref().is_some_and(|n| ref_matches(&abc.pool, r, n))
-                    {
-                        keep_class[k] = true;
+            for (c, inst) in abc.instances.iter().enumerate() {
+                if !keep_class[c] {
+                    continue;
+                }
+                for m in [inst.init_method, abc.classes[c].init_method] {
+                    if !keep_method[m as usize] {
+                        keep_method[m as usize] = true;
                         changed = true;
                     }
                 }
-            }
-        }
-        for (m, meth) in abc.methods.iter().enumerate() {
-            if !keep_method[m] {
-                continue;
-            }
-            for r in std::iter::once(meth.return_type).chain(meth.params.iter().copied()) {
-                for (k, name) in names.iter().enumerate() {
-                    if !keep_class[k] && name.as_ref().is_some_and(|n| ref_matches(&abc.pool, r, n))
-                    {
-                        keep_class[k] = true;
-                        changed = true;
-                    }
+                for t in inst.traits.iter().chain(&abc.classes[c].traits) {
+                    changed |= trait_keeps(
+                        &abc.pool,
+                        &names,
+                        &excisable,
+                        false,
+                        &mut keep_class,
+                        &mut keep_method,
+                        t,
+                    );
                 }
-            }
-            let Some(bi) = body_of[m] else { continue };
-            let ir = &irs[bi];
-            for (ii, ins) in ir.instrs.iter().enumerate() {
-                match ins.op {
-                    OP_NEWCLASS => {
-                        let c = ins.a() as usize;
-                        // The defining script-init's own `newclass`
-                        // (inside the proven window) does not root an
-                        // excisable candidate; any other `newclass` does.
-                        let own_definition = sites.get(c).copied().flatten().is_some_and(|site| {
-                            site.body == bi && ii >= site.start && ii <= site.end
-                        });
-                        if c < nclass && !own_definition && !keep_class[c] {
-                            keep_class[c] = true;
-                            changed = true;
-                        }
-                    }
-                    OP_NEWFUNCTION | OP_CALLSTATIC => {
-                        let t = ins.a() as usize;
-                        if t < keep_method.len() && !keep_method[t] {
-                            keep_method[t] = true;
-                            changed = true;
-                        }
-                    }
-                    _ => {}
-                }
-                if spec(ins.op).is_some_and(|sp| sp.pool == Some(PoolKind::Multiname)) {
+                for r in std::iter::once(inst.super_name).chain(inst.interfaces.iter().copied()) {
                     for (k, name) in names.iter().enumerate() {
-                        // Multinames inside a class's own definition
-                        // window (its dance `initproperty`, base
-                        // resolutions) do not root that class.
-                        let in_window = sites.get(k).copied().flatten().is_some_and(|site| {
-                            site.body == bi && ii >= site.start && ii <= site.end
-                        });
-                        if !in_window
-                            && !keep_class[k]
-                            && name
-                                .as_ref()
-                                .is_some_and(|n| ref_matches(&abc.pool, ins.a(), n))
+                        if !keep_class[k]
+                            && name.as_ref().is_some_and(|n| ref_matches(&abc.pool, r, n))
                         {
                             keep_class[k] = true;
                             changed = true;
@@ -334,34 +280,96 @@ pub fn analyze_with_jobs(
                     }
                 }
             }
-            for e in &abc.bodies[bi].exceptions {
-                for (k, name) in names.iter().enumerate() {
-                    if !keep_class[k]
-                        && name
-                            .as_ref()
-                            .is_some_and(|n| ref_matches(&abc.pool, e.type_name, n))
-                    {
-                        keep_class[k] = true;
-                        changed = true;
+            for (m, meth) in abc.methods.iter().enumerate() {
+                if !keep_method[m] {
+                    continue;
+                }
+                for r in std::iter::once(meth.return_type).chain(meth.params.iter().copied()) {
+                    for (k, name) in names.iter().enumerate() {
+                        if !keep_class[k]
+                            && name.as_ref().is_some_and(|n| ref_matches(&abc.pool, r, n))
+                        {
+                            keep_class[k] = true;
+                            changed = true;
+                        }
                     }
                 }
+                let Some(bi) = body_of[m] else { continue };
+                let ir = &irs[bi];
+                for (ii, ins) in ir.instrs.iter().enumerate() {
+                    match ins.op {
+                        OP_NEWCLASS => {
+                            let c = ins.a() as usize;
+                            // The defining script-init's own `newclass`
+                            // (inside the proven window) does not root an
+                            // excisable candidate; any other `newclass` does.
+                            let own_definition =
+                                sites.get(c).copied().flatten().is_some_and(|site| {
+                                    site.body == bi && ii >= site.start && ii <= site.end
+                                });
+                            if c < nclass && !own_definition && !keep_class[c] {
+                                keep_class[c] = true;
+                                changed = true;
+                            }
+                        }
+                        OP_NEWFUNCTION | OP_CALLSTATIC => {
+                            let t = ins.a() as usize;
+                            if t < keep_method.len() && !keep_method[t] {
+                                keep_method[t] = true;
+                                changed = true;
+                            }
+                        }
+                        _ => {}
+                    }
+                    if spec(ins.op).is_some_and(|sp| sp.pool == Some(PoolKind::Multiname)) {
+                        for (k, name) in names.iter().enumerate() {
+                            // Multinames inside a class's own definition
+                            // window (its dance `initproperty`, base
+                            // resolutions) do not root that class.
+                            let in_window = sites.get(k).copied().flatten().is_some_and(|site| {
+                                site.body == bi && ii >= site.start && ii <= site.end
+                            });
+                            if !in_window
+                                && !keep_class[k]
+                                && name
+                                    .as_ref()
+                                    .is_some_and(|n| ref_matches(&abc.pool, ins.a(), n))
+                            {
+                                keep_class[k] = true;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+                for e in &abc.bodies[bi].exceptions {
+                    for (k, name) in names.iter().enumerate() {
+                        if !keep_class[k]
+                            && name
+                                .as_ref()
+                                .is_some_and(|n| ref_matches(&abc.pool, e.type_name, n))
+                        {
+                            keep_class[k] = true;
+                            changed = true;
+                        }
+                    }
+                }
+                for t in &abc.bodies[bi].traits {
+                    changed |= trait_keeps(
+                        &abc.pool,
+                        &names,
+                        &excisable,
+                        false,
+                        &mut keep_class,
+                        &mut keep_method,
+                        t,
+                    );
+                }
             }
-            for t in &abc.bodies[bi].traits {
-                changed |= trait_keeps(
-                    &abc.pool,
-                    &names,
-                    &excisable,
-                    false,
-                    &mut keep_class,
-                    &mut keep_method,
-                    t,
-                );
+            if !changed {
+                break;
             }
         }
-        if !changed {
-            break;
-        }
-    }
 
-    finish_plan(&sites, &keep_class, &keep_method, blocked)
+        finish_plan(&sites, &keep_class, &keep_method, blocked)
+    })
 }

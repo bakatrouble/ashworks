@@ -278,8 +278,8 @@ pub fn cleanup_output(bytes: &[u8]) -> PoolCleanupOutcome {
 
 /// [`cleanup_output`] with a worker cap (slice 19) for its
 /// per-body internals: IR decode (slice-18 mechanism), IR
-/// remap, and identity re-emit precompute concurrently at
-/// `jobs > 1` and collect in body order. Liveness analysis,
+/// remap, and identity re-emit precompute on the resolved
+/// pool at every `jobs` and collect in body order. Liveness analysis,
 /// structured remap/pool rebuild, encode and whole-file
 /// verify stay serial; every failure collapses to the same
 /// bounded skip as serial.
@@ -320,39 +320,27 @@ pub fn cleanup_output_with_jobs(bytes: &[u8], jobs: usize) -> PoolCleanupOutcome
 }
 
 /// Emit+verify every body against the cleaned pool (slice 19;
-/// moved from `super::pipeline` for the layout cap): concurrent
-/// at `jobs > 1`, collect in body order, first error in body
-/// order — the caller collapses any error to the same bounded
-/// skip — else the exact serial loop.
+/// moved from `super::pipeline` for the layout cap): on the
+/// resolved pool at every `jobs`, collect in body order, first
+/// error in body order — the caller collapses any error to
+/// the same bounded skip (FLEX-253: always pool).
 pub(super) fn emit_bodies(
     new_abc: &Abc,
     irs: &[IrMethod],
     jobs: usize,
 ) -> Result<Vec<MethodBody>, IrError> {
-    if jobs > 1
-        && irs.len() > 1
-        && let Some(pool) = crate::merge::cached_pool(jobs.min(irs.len()))
-    {
-        let results: Vec<Result<MethodBody, IrError>> = pool.install(|| {
-            use rayon::prelude::*;
-            let pool_ref = &new_abc.pool;
-            irs.par_iter()
-                .enumerate()
-                .map(|(i, ir)| emit_verified(pool_ref, new_abc, ir, i))
-                .collect()
-        });
-        let mut out = Vec::with_capacity(results.len());
-        for result in results {
-            out.push(result?);
-        }
-        return Ok(out);
-    }
-    let mut out = Vec::with_capacity(irs.len());
-    {
-        let pool = &new_abc.pool;
-        for (i, ir) in irs.iter().enumerate() {
-            out.push(emit_verified(pool, new_abc, ir, i)?);
-        }
+    let pool = crate::merge::resolve_pool(jobs, irs.len());
+    let results: Vec<Result<MethodBody, IrError>> = pool.install(|| {
+        use rayon::prelude::*;
+        let pool_ref = &new_abc.pool;
+        irs.par_iter()
+            .enumerate()
+            .map(|(i, ir)| emit_verified(pool_ref, new_abc, ir, i))
+            .collect()
+    });
+    let mut out = Vec::with_capacity(results.len());
+    for result in results {
+        out.push(result?);
     }
     Ok(out)
 }

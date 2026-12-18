@@ -128,8 +128,8 @@ fn fixpoint_parallel(
 }
 
 /// Parallel phases after the serial prelude (names already
-/// built). `None` = pool-build failure (caller falls back to
-/// the exact serial remainder; nothing observable happened).
+/// built). `None` = `nclass <= 1` (caller runs the exact
+/// serial remainder on the resolved pool).
 pub(super) fn analyze_parallel(
     abc: &Abc,
     irs: &[IrMethod],
@@ -141,7 +141,7 @@ pub(super) fn analyze_parallel(
     if nclass <= 1 {
         return None;
     }
-    let pool = crate::merge::cached_pool(jobs.min(nclass))?;
+    let pool = crate::merge::cached_pool(jobs.min(nclass));
     let phase1: Vec<(Option<&'static str>, Option<DefinitionSite>)> = pool.install(|| {
         use rayon::prelude::*;
         (0..nclass)

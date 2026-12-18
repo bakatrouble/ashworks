@@ -122,7 +122,7 @@ pub struct MergeOptions {
     /// with `optimize`). `false` emits every body as decoded.
     pub peephole: bool,
     /// Worker cap for parallel method-body remapping (slice 15);
-    /// `1` (default) keeps the serial order/code path.
+    /// `1` (default) = pool of one worker, same order/code path.
     pub jobs: usize,
 }
 
@@ -222,45 +222,41 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     // precompute concurrently and emit consumes them in the
     // original order — byte-identical output, first error in
     // body order surfaces during emit exactly as serial.
-    let mut precomputed: Option<Vec<Vec<Option<RemappedBody>>>> = None;
-    if options.jobs > 1 {
-        let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
-        if total_bodies > 1
-            && let Some(pool) = cached_pool(options.jobs.min(total_bodies))
-        {
-            let flat: Vec<(usize, usize)> = merger
-                .files
-                .iter()
-                .enumerate()
-                .flat_map(|(file, f)| (0..f.bodies.len()).map(move |body| (file, body)))
-                .collect();
-            let results: Vec<RemappedBody> = pool.install(|| {
-                use rayon::prelude::*;
-                flat.par_iter()
-                    .map(|&(file, body)| {
-                        let record = &merger.files[file].bodies[body];
-                        remap::remap_code(
-                            &merger,
-                            file,
-                            &record.code,
-                            merger.method_base[file],
-                            merger.class_base[file],
-                            &record.exceptions,
-                        )
-                    })
-                    .collect()
-            });
-            let mut remapped: Vec<Vec<Option<RemappedBody>>> = merger
-                .files
-                .iter()
-                .map(|f| (0..f.bodies.len()).map(|_| None).collect())
-                .collect();
-            for ((file, body), result) in flat.into_iter().zip(results) {
-                remapped[file][body] = Some(result);
-            }
-            precomputed = Some(remapped);
-        }
+    // FLEX-253 (superseding): bodies always precompute on
+    // the resolved pool (`jobs == 1` = pool of one worker;
+    // zero bodies = trivial empty install) — never inline.
+    let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
+    let flat: Vec<(usize, usize)> = merger
+        .files
+        .iter()
+        .enumerate()
+        .flat_map(|(file, f)| (0..f.bodies.len()).map(move |body| (file, body)))
+        .collect();
+    let remap_one = |&(file, body): &(usize, usize)| {
+        let record = &merger.files[file].bodies[body];
+        remap::remap_code(
+            &merger,
+            file,
+            &record.code,
+            merger.method_base[file],
+            merger.class_base[file],
+            &record.exceptions,
+        )
+    };
+    let pool = resolve_pool(options.jobs, total_bodies);
+    let results: Vec<RemappedBody> = {
+        use rayon::prelude::*;
+        pool.install(|| flat.par_iter().map(&remap_one).collect())
+    };
+    let mut remapped: Vec<Vec<Option<RemappedBody>>> = merger
+        .files
+        .iter()
+        .map(|f| (0..f.bodies.len()).map(|_| None).collect())
+        .collect();
+    for ((file, body), result) in flat.into_iter().zip(results) {
+        remapped[file][body] = Some(result);
     }
+    let precomputed = Some(remapped);
 
     let mut w = Writer::new();
     w.write_u16(minor);
@@ -269,28 +265,50 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     Ok(w.into_inner())
 }
 
+/// Resolve the pool for a seam (`jobs == 0` = rayon
+/// default via `num_threads(0)`; otherwise `jobs` capped
+/// at the item count, minimum 1). Every seam in this crate
+/// executes on this pool at every `jobs`/`threads` value —
+/// there is no sequential fallback path (FLEX-253,
+/// superseding directive: pool of exactly the resolved
+/// count, `1` = pool of one worker, tiny/empty inputs
+/// included; cached pools amortize the install).
+pub(crate) fn resolve_pool(jobs: usize, len: usize) -> std::sync::Arc<rayon::ThreadPool> {
+    let threads = if jobs == 0 { 0 } else { jobs.min(len.max(1)) };
+    cached_pool(threads)
+}
+
 /// Process-wide rayon pool cache (slice 15, mirrors the
 /// compiler-core slice-13 cache): merge calls previously
 /// had no pool at all; caching by thread count avoids a
-/// fresh build per merge. Build failures stay uncached
-/// (caller falls back to the serial emit path).
-pub(crate) fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+/// fresh build per merge. Build failure panics
+/// immediately with a clear message — no retry, no
+/// fallback, no inline (FLEX-253 superseding directive:
+/// pool executor or panic; ffdec-lib's Builder+inline
+/// pattern differs for its explicit 256MiB-stack workers).
+pub(crate) fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
     use std::sync::{Arc, LazyLock, Mutex};
     static POOLS: LazyLock<Mutex<std::collections::HashMap<usize, Arc<rayon::ThreadPool>>>> =
         LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
     if let Ok(map) = POOLS.lock()
         && let Some(pool) = map.get(&threads)
     {
-        return Some(Arc::clone(pool));
+        return Arc::clone(pool);
     }
-    let pool = Arc::new(
-        rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?,
-    );
+    let pool = Arc::new(build_pool(threads));
     if let Ok(mut map) = POOLS.lock() {
         map.insert(threads, Arc::clone(&pool));
     }
-    Some(pool)
+    pool
+}
+
+#[allow(
+    clippy::expect_used,
+    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+)]
+fn build_pool(threads: usize) -> rayon::ThreadPool {
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build()
+        .expect("FLEX-253: thread pool build failed; refusing inline fallback")
 }
