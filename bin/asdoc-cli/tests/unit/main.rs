@@ -32,9 +32,11 @@ mod lint3;
 mod litdefault;
 mod par235;
 mod paramdefault;
+mod parpool;
 mod pipeline;
 mod shapes;
 mod swc;
+mod swcinput;
 
 /// Absolute path of a `tests/fixtures/…` file.
 pub(crate) fn fixture(rel: &str) -> std::path::PathBuf {

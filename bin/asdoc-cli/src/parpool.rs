@@ -23,25 +23,27 @@ use std::sync::OnceLock;
 use rayon::prelude::*;
 
 /// Minimum batch size worth fanning out to the pool.
-pub(crate) const PAR_MIN_BATCH: usize = 8;
+pub const PAR_MIN_BATCH: usize = 8;
 
 /// Lazily built rayon pool for one top-level phase (`collect`
 /// or `load`): built on the first batch that qualifies, reused
 /// across every later batch in the same phase.
-pub(crate) struct ParPool {
+pub struct ParPool {
     threads: usize,
     pool: OnceLock<Option<rayon::ThreadPool>>,
 }
 
 impl ParPool {
     /// Pool sized from `ASDOC_THREADS` (see module docs).
-    pub(crate) fn new() -> Self {
+    #[must_use]
+    pub fn new() -> Self {
         Self::with_threads(parse_threads(std::env::var("ASDOC_THREADS").ok()))
     }
 
     /// Pool with an explicit thread count (`0` = rayon default,
     /// `1` = always serial).
-    pub(crate) fn with_threads(threads: usize) -> Self {
+    #[must_use]
+    pub fn with_threads(threads: usize) -> Self {
         Self {
             threads,
             pool: OnceLock::new(),
@@ -51,7 +53,7 @@ impl ParPool {
     /// Map `items` through `f`, preserving input order exactly.
     /// Serial when the batch is tiny, when serial was requested
     /// (`threads == 1`), or when the pool cannot be built.
-    pub(crate) fn map<T, R, F>(&self, items: &[T], f: F) -> Vec<R>
+    pub fn map<T, R, F>(&self, items: &[T], f: F) -> Vec<R>
     where
         T: Sync,
         R: Send,
@@ -78,53 +80,17 @@ impl ParPool {
     }
 }
 
+impl Default for ParPool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// `ASDOC_THREADS` value → thread count (`0` = rayon default).
-fn parse_threads(value: Option<String>) -> usize {
+#[doc(hidden)]
+#[must_use]
+pub fn parse_threads(value: Option<String>) -> usize {
     value
         .and_then(|raw| raw.trim().parse::<usize>().ok())
         .unwrap_or(0)
-}
-
-#[cfg(test)]
-mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        reason = "unit tests: fail loudly on bugs"
-    )]
-
-    use super::*;
-
-    fn squares(n: usize) -> Vec<usize> {
-        (0..n).map(|i| i * i).collect()
-    }
-
-    #[test]
-    fn map_preserves_input_order_at_any_thread_count() {
-        let items: Vec<usize> = (0..64).collect();
-        for threads in [1_usize, 2, 4, 0] {
-            let pool = ParPool::with_threads(threads);
-            let got: Vec<usize> = pool.map(&items, |i| i * i);
-            assert_eq!(got, squares(64), "threads={threads}");
-        }
-    }
-
-    #[test]
-    fn tiny_batches_stay_correct_on_wide_pool() {
-        let pool = ParPool::with_threads(4);
-        for n in 0..PAR_MIN_BATCH {
-            let items: Vec<usize> = (0..n).collect();
-            assert_eq!(pool.map(&items, |i| i * i), squares(n), "n={n}");
-        }
-    }
-
-    #[test]
-    fn env_value_parsing() {
-        assert_eq!(parse_threads(None), 0);
-        assert_eq!(parse_threads(Some("1".into())), 1);
-        assert_eq!(parse_threads(Some(" 8 ".into())), 8);
-        assert_eq!(parse_threads(Some("0".into())), 0);
-        assert_eq!(parse_threads(Some("many".into())), 0);
-        assert_eq!(parse_threads(Some("-2".into())), 0);
-    }
 }

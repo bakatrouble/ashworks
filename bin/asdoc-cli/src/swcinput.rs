@@ -53,10 +53,14 @@ pub struct SwcLoadError {
 /// class names (dot/colon indexing happens at merge time, as in
 /// the serial loop), split member tables, and its location.
 #[derive(Debug)]
-struct LoadedSwc {
-    class_names: Vec<String>,
-    tables: flex_swc::LibraryMemberTables,
-    location: String,
+#[doc(hidden)]
+pub struct LoadedSwc {
+    /// Raw catalog class names (dot/colon indexing at merge time).
+    pub class_names: Vec<String>,
+    /// Split member tables harvested from `library.swf`.
+    pub tables: flex_swc::LibraryMemberTables,
+    /// Canonical-ish SWC location, appended to `loaded` at merge.
+    pub location: String,
 }
 
 /// Load every SWC referenced by `entries` (files, exploded-SWC
@@ -85,7 +89,8 @@ fn load_with_pool(
 /// first-wins per class/member, locations append in entry
 /// order, and the first (lowest-index) error aborts — the
 /// serial loop's exact observable behaviour.
-fn merge_loaded(
+#[doc(hidden)]
+pub fn merge_loaded(
     harvested: Vec<Result<LoadedSwc, SwcLoadError>>,
 ) -> Result<SwcInputs, SwcLoadError> {
     let mut inputs = SwcInputs::default();
@@ -196,64 +201,4 @@ fn load_one_pure(path: &Path) -> Result<LoadedSwc, SwcLoadError> {
         tables,
         location,
     })
-}
-
-#[cfg(test)]
-mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        reason = "unit tests: fail loudly on bugs"
-    )]
-
-    use super::*;
-
-    fn loaded(name: &str, sup: Option<&str>) -> LoadedSwc {
-        let mut tables = flex_swc::LibraryMemberTables::default();
-        if let Some(sup) = sup {
-            tables.supers.insert("p.C".to_string(), sup.to_string());
-        }
-        LoadedSwc {
-            class_names: vec![name.to_string()],
-            tables,
-            location: name.to_string(),
-        }
-    }
-
-    fn failed(name: &str) -> Result<LoadedSwc, SwcLoadError> {
-        Err(SwcLoadError {
-            message: format!("unable to load SWC {name}: boom"),
-        })
-    }
-
-    #[test]
-    fn merge_replays_entry_order_first_super_wins() {
-        let inputs = merge_loaded(vec![
-            Ok(loaded("p.A", Some("p.First"))),
-            Ok(loaded("p.B", Some("p.Second"))),
-            Ok(loaded("p.C", Some("p.Third"))),
-        ])
-        .unwrap();
-        // Class-name union indexes both dotted and colon forms.
-        assert!(inputs.class_names.contains("p.A"));
-        assert!(inputs.class_names.contains("p:A"));
-        // Locations stay in entry order.
-        assert_eq!(inputs.loaded, ["p.A", "p.B", "p.C"]);
-        // Member tables merge first-wins per class (`p.C`).
-        assert_eq!(
-            inputs.member_tables.supers.get("p.C").map(String::as_str),
-            Some("p.First")
-        );
-    }
-
-    #[test]
-    fn merge_replays_lowest_index_error() {
-        let err = merge_loaded(vec![
-            Ok(loaded("p.A", None)),
-            failed("bad1.swc"),
-            failed("bad2.swc"),
-        ])
-        .unwrap_err();
-        assert_eq!(err.message, "unable to load SWC bad1.swc: boom");
-    }
 }

@@ -64,7 +64,7 @@ pub(crate) mod negresolve;
 pub(crate) mod nested;
 pub mod news;
 pub(crate) mod paramdefault;
-pub(crate) mod parpool;
+pub mod parpool;
 pub mod precollect;
 pub mod resolve;
 pub(crate) mod rootref;
