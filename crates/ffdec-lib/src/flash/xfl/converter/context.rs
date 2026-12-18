@@ -145,6 +145,10 @@ pub struct Converter<'a> {
     /// (FLEX-261 slice A step 2), built lazily from
     /// `settings.threads` on first scene conversion.
     pub scene_pool: Option<std::sync::Arc<rayon::ThreadPool>>,
+    /// Progress sink (FLEX-270); `None` = silent.
+    /// Cloned into pool workers by `worker_clone`
+    /// (the sink itself is the shared atomic state).
+    pub progress: Option<std::sync::Arc<dyn crate::flash::xfl::progress::XflProgressSink>>,
 }
 
 /// java.util.Random multiplier (0x5DEECE66D).
@@ -209,6 +213,7 @@ impl<'a> Converter<'a> {
             imported_events: Vec::new(),
             names_inserted: Vec::new(),
             scene_pool: None,
+            progress: None,
         };
         converter.collect_characters();
         Ok(converter)
@@ -333,6 +338,13 @@ impl<'a> Converter<'a> {
             if (r + g + b) / 3 >= 128 {
                 return format!("#{r:02X}{g:02X}{b:02X}");
             }
+        }
+    }
+
+    /// Report entering a phase (no-op without a sink).
+    pub fn progress_phase(&self, phase: crate::flash::xfl::progress::XflPhase) {
+        if let Some(sink) = &self.progress {
+            sink.phase(phase);
         }
     }
 

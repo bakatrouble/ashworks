@@ -6,8 +6,10 @@
 //! not a target).
 //!
 //! Documented deviations from the Java
-//! driver: no progress/abort hooks or export
-//! log; file-modification timestamp is 0
+//! driver: no abort hooks or export log
+//! (progress hooks landed FLEX-270 via
+//! `super::progress`); file-modification
+//! timestamp is 0
 //! (the port `Swf` carries no mtime);
 //! `TlfTextConverter.unwrap` and morph-shape
 //! ending restoration are deferred residuals;
@@ -111,7 +113,33 @@ pub fn convert_swf(
     fla_version: FlaVersion,
     base_name: &str,
 ) -> Result<XflExport, ConvertError> {
+    convert_swf_with_progress(swf, settings, fla_version, base_name, None)
+}
+
+/// Convert a SWF to a loose XFL export with a
+/// progress sink (FLEX-270; `None` = silent, the
+/// [`convert_swf`] behavior).
+///
+/// # Errors
+/// [`ConvertError`] for invalid settings or
+/// the FLA-version AS1/2 guard.
+#[allow(
+    clippy::too_many_lines,
+    reason = "Java convertSWF loose path kept as one orchestration body"
+)]
+pub fn convert_swf_with_progress(
+    swf: &Swf,
+    settings: XflExportSettings,
+    fla_version: FlaVersion,
+    base_name: &str,
+    progress: Option<std::sync::Arc<dyn crate::flash::xfl::progress::XflProgressSink>>,
+) -> Result<XflExport, ConvertError> {
+    use crate::flash::xfl::progress::XflPhase;
+    if let Some(sink) = &progress {
+        sink.phase(XflPhase::Fonts);
+    }
     let mut converter = Converter::new(swf, settings, fla_version)?;
+    converter.progress = progress;
     component_payload::apply_component_names(&mut converter, swf);
     // Library grouping (Java convertSWF:
     // supportsLibraryFolders + config flag;
@@ -137,9 +165,11 @@ pub fn convert_swf(
     }
     let timestamp: i64 = 0;
     let fonts = font::convert_fonts(&mut converter);
+    converter.progress_phase(XflPhase::Media);
     let media_items = library::convert_media_all(&mut converter, timestamp);
     let mut symbols = library::convert_symbols(&mut converter, timestamp);
 
+    converter.progress_phase(XflPhase::Timelines);
     // Java convertTimelines restores morph
     // endings over the timeline tags first
     // (XFLConverter.java:4866).
@@ -209,6 +239,7 @@ pub fn convert_swf(
         }
         _ => None,
     });
+    converter.progress_phase(XflPhase::Scripts);
     let extra_files = collect_extra_files(&converter, swf);
     Ok(XflExport {
         document,

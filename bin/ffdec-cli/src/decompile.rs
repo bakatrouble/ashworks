@@ -28,7 +28,8 @@ use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_scri
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::converter::ConvertError;
-use ffdec_lib::flash::xfl::export::{ExportError, export_package_with};
+use ffdec_lib::flash::xfl::export::{ExportError, export_package_with_progress};
+use ffdec_lib::flash::xfl::progress::{XflPhase, XflProgressSink};
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
 
 use crate::panic_message;
@@ -83,9 +84,60 @@ pub fn run_decompile(
     heuristic_local_names: bool,
     deobfuscate: Option<DeobfuscationLevel>,
     verbose: bool,
+    progress: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
+    let profile = crate::progress::profile_requested();
+    let mode = crate::progress::resolve_mode(progress, profile);
+    let state = std::sync::Arc::new(crate::progress::ProgressState::new());
+    let sink: Option<std::sync::Arc<dyn XflProgressSink>> = if mode == crate::progress::Mode::Off {
+        None
+    } else {
+        Some(state.clone())
+    };
+    let code = crate::progress::run_tracked(&state, mode, || {
+        run_decompile_tracked(
+            swf_path,
+            output,
+            threads,
+            heuristic_local_names,
+            deobfuscate,
+            verbose,
+            &state,
+            sink.clone(),
+            stdout,
+            stderr,
+        )
+    });
+    if profile {
+        for line in crate::progress::timing_lines(&state) {
+            let _ = writeln!(stderr, "{line}");
+        }
+    }
+    code
+}
+
+/// `run_decompile` body under the progress ticker
+/// (FLEX-270): load phase, conversion with the
+/// sink, package writing inside the export entry.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the CLI flag set plus the progress sink"
+)]
+fn run_decompile_tracked(
+    swf_path: &Path,
+    output: &Path,
+    threads: usize,
+    heuristic_local_names: bool,
+    deobfuscate: Option<DeobfuscationLevel>,
+    verbose: bool,
+    state: &std::sync::Arc<crate::progress::ProgressState>,
+    sink: Option<std::sync::Arc<dyn XflProgressSink>>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    state.phase(XflPhase::Load);
     let swf = match load_swf(swf_path, threads, stderr) {
         Ok(swf) => swf,
         Err(code) => return code,
@@ -103,15 +155,29 @@ pub fn run_decompile(
         .filter(|stem| !stem.is_empty())
         .unwrap_or("Untitled")
         .to_string();
+    let progress_arc = sink;
     let result = catch_unwind(AssertUnwindSafe(|| {
-        export_package_with(&swf, output, xfl_settings, FlaVersion::Cs6, &base_name).or_else(
-            |error| match error {
-                ExportError::Convert(ConvertError::FlaVersionNoAs12 { .. }) => {
-                    export_package_with(&swf, output, xfl_settings, FlaVersion::Mx2004, &base_name)
-                }
-                other => Err(other),
-            },
+        export_package_with_progress(
+            &swf,
+            output,
+            xfl_settings,
+            FlaVersion::Cs6,
+            &base_name,
+            progress_arc.as_ref(),
         )
+        .or_else(|error| match error {
+            ExportError::Convert(ConvertError::FlaVersionNoAs12 { .. }) => {
+                export_package_with_progress(
+                    &swf,
+                    output,
+                    xfl_settings,
+                    FlaVersion::Mx2004,
+                    &base_name,
+                    progress_arc.as_ref(),
+                )
+            }
+            other => Err(other),
+        })
     }));
     match result {
         Err(payload) => {

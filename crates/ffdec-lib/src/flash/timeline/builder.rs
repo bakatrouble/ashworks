@@ -164,10 +164,11 @@ impl Timeline {
 /// marks visited by generation stamp; callers
 /// on hot paths use [`Swf::cyclic_characters_cached`]
 /// so the whole-SWF scan runs once per `Swf`.
-#[must_use]
-pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
-    // Sprite ids in character order, then the
-    // placed-sprite adjacency per sprite.
+/// Placed-sprite adjacency: sprite ids in
+/// character order, their slot index map, and
+/// per-sprite placed sprite ids (tag order,
+/// duplicates kept, as the original scan did).
+fn placed_sprite_adjacency(swf: &Swf) -> (Vec<i32>, HashMap<i32, usize>, Vec<Vec<i32>>) {
     let mut sprite_ids: Vec<i32> = Vec::new();
     let mut adjacency: Vec<Vec<i32>> = Vec::new();
     for id in swf.character_ids() {
@@ -198,6 +199,16 @@ pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
             }
         }
     }
+    (sprite_ids, index_of, adjacency)
+}
+
+#[must_use]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "generation-stamped DFS mirrors the original per-start walk"
+)]
+pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
+    let (sprite_ids, index_of, adjacency) = placed_sprite_adjacency(swf);
     let mut cyclic: HashSet<i32> = HashSet::new();
     let mut visited_gen: Vec<u32> = vec![0; sprite_ids.len()];
     let mut generation: u32 = 0;
@@ -205,7 +216,7 @@ pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
     for (start_slot, start_id) in sprite_ids.iter().enumerate() {
         generation = generation.wrapping_add(1).max(1);
         if generation == u32::MAX {
-            visited_gen.iter_mut().for_each(|stamp| *stamp = 0);
+            visited_gen.fill(0);
             generation = 1;
         }
         stack.clear();
@@ -331,7 +342,7 @@ pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {
             | ResolvedTag::PlaceObject2(_)
             | ResolvedTag::PlaceObject3(_)
             | ResolvedTag::PlaceObject4(_) => {
-                place_object(&mut frame, tag, swf, &cyclic, &mut full_depths);
+                place_object(&mut frame, tag, swf, cyclic, &mut full_depths);
             }
             ResolvedTag::RemoveObject(remove) => {
                 remove_object(&mut frame, remove.get_depth(), &mut full_depths);

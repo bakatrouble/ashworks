@@ -39,6 +39,10 @@ pub fn convert_symbols_parallel(
 ) -> Vec<(String, SymbolItem)> {
     crate::flash::abc::types::method_body::install_panic_message_hook();
     let ids = converter.character_ids();
+    if let Some(sink) = &converter.progress {
+        sink.phase(crate::flash::xfl::progress::XflPhase::Symbols);
+        sink.symbols_total(ids.len());
+    }
     let template = converter.worker_clone();
     let threads = converter.settings.threads;
     let resolved = if threads == 0 {
@@ -83,6 +87,9 @@ pub fn convert_symbols_parallel(
                     *slots_ref[idx]
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(work);
+                    if let Some(sink) = &conv.progress {
+                        sink.symbol_completed();
+                    }
                 }
             });
         }

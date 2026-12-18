@@ -13,7 +13,7 @@ use crate::flash::swf::Swf;
 use crate::flash::xfl::export_settings::XflExportSettings;
 use crate::flash::xfl::fla_version::FlaVersion;
 
-pub use super::converter::{ConvertError, XflExport, convert_swf};
+pub use super::converter::{ConvertError, XflExport, convert_swf, convert_swf_with_progress};
 
 /// Export failure (conversion settings or
 /// package I/O).
@@ -108,7 +108,31 @@ pub fn export_package_with(
     fla_version: FlaVersion,
     base_name: &str,
 ) -> Result<XflExport, ExportError> {
-    let export = convert_swf(swf, settings, fla_version, base_name)?;
+    export_package_with_progress(swf, dir, settings, fla_version, base_name, None)
+}
+
+/// Exports a SWF to a loose XFL package folder
+/// with a progress sink (FLEX-270; `None` =
+/// silent, the [`export_package_with`]
+/// behavior). The sink sees the `Writing`
+/// phase for the package write.
+///
+/// # Errors
+/// [`ExportError`] on converter rejection or
+/// I/O failure.
+pub fn export_package_with_progress(
+    swf: &Swf,
+    dir: &Path,
+    settings: XflExportSettings,
+    fla_version: FlaVersion,
+    base_name: &str,
+    progress: Option<&std::sync::Arc<dyn crate::flash::xfl::progress::XflProgressSink>>,
+) -> Result<XflExport, ExportError> {
+    let export =
+        convert_swf_with_progress(swf, settings, fla_version, base_name, progress.cloned())?;
+    if let Some(sink) = progress {
+        sink.phase(crate::flash::xfl::progress::XflPhase::Writing);
+    }
     write_package_dir_with_files(dir, &export.document, &export.symbols, &export.extra_files)?;
     std::fs::write(
         dir.join("PublishSettings.xml"),

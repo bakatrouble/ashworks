@@ -48,6 +48,10 @@ crc32fast = "1"
 cssparser = "0.38"
 genco = "0.20.2"
 indexmap = "2"
+# Progress display for ffdec-cli only (FLEX-270): the ffdec-lib
+# converter reports through the UI-free `XflProgressSink`
+# callback/atomic interface; indicatif renders it in the CLI.
+indicatif = "0.18"
 proptest = "1.12"
 quick-xml = "0.42"
 rayon = "1.12"

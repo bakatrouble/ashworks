@@ -18,19 +18,26 @@
 //! panics), `2` usage or I/O failure.
 //!
 //! Threads: `--threads N` selects the worker count for
-//! Threads: `--threads N` selects the worker count for
 //! batch decompile seams, for SWF-load tag resolution
 //! (`Swf::from_bytes_with_threads`), and for the XFL
 //! converter (AS3 pack + frame-script renders) and AS3
-//! exporter (pack renders) via their settings seams,
-//! with sequential-identical outputs. `0` or omitted
-//! means the default (available parallelism capped at
-//! 16); `1` means sequential. Batch seams fall back to
-//! sequential on pool-build failure with identical
-//! results.
+//! exporter (pack renders) via their settings seams.
+//! Every seam always runs on a pool (`1` = pool of
+//! one worker); `0` or omitted means the default
+//! (available parallelism capped at 16). Pool-build
+//! failure panics immediately — no sequential
+//! fallback paths.
+//!
+//! Progress (`decompile` only, FLEX-270): indicatif
+//! bars on a TTY, throttled plain stderr lines with
+//! `--progress` when piped, silent otherwise. The
+//! final stdout line is unchanged. `FFDEC_PROFILE`
+//! additionally prints a per-phase wall/CPU timing
+//! table to stderr.
 
 pub mod check;
 pub mod decompile;
+pub mod progress;
 pub mod warnings;
 
 use std::path::PathBuf;
@@ -102,8 +109,8 @@ pub enum Command {
         /// Worker threads for batch decompile seams, SWF-load
         /// tag resolution, and the converter's AS3
         /// pack/frame-script batch renders (0 or omitted:
-        /// available parallelism capped at 16; 1: sequential)
-        /// via `XflExportSettings.threads`.
+        /// available parallelism capped at 16; 1: pool of
+        /// one worker) via `XflExportSettings.threads`.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
         /// Use heuristic names (loop counters, type-based
@@ -132,6 +139,13 @@ pub enum Command {
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
+        /// Show progress on stderr (indicatif bars on a
+        /// TTY; throttled plain phase/symbol lines when
+        /// piped). Without this flag progress shows only
+        /// on a TTY and stays silent when piped. The
+        /// final stdout line is unchanged.
+        #[arg(long)]
+        progress: bool,
     },
     /// Validate a SWF by decompiling every ABC method body.
     Check {
@@ -242,6 +256,7 @@ fn run_inner(
             heuristic_local_names,
             deobfuscate,
             verbose,
+            progress,
         } => decompile::run_decompile(
             &swf,
             &output,
@@ -249,6 +264,7 @@ fn run_inner(
             heuristic_local_names,
             deobfuscate,
             verbose,
+            progress,
             stdout,
             stderr,
         ),

@@ -24,6 +24,7 @@ path = "tests/unit/main.rs"
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
 ffdec-lib = { workspace = true }
+indicatif = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 

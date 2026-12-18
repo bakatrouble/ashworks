@@ -65,6 +65,7 @@ impl<'a> Converter<'a> {
             imported_events: Vec::new(),
             names_inserted: Vec::new(),
             scene_pool: self.scene_pool.clone(),
+            progress: self.progress.clone(),
         }
     }
 
