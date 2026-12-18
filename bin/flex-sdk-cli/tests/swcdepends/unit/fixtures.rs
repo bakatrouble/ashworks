@@ -109,20 +109,11 @@ pub fn catalog_with(scripts_xml: &str) -> String {
 }
 
 /// The reference `bin/swcdepends` launcher, when present
-/// (`$FLEX_HOME/bin/swcdepends`, else the standard sibling
-/// install). Golden tests skip when absent.
+/// (shared locator, FLEX-268: `$FLEX_HOME`, else
+/// `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 #[must_use]
 pub fn reference_tool() -> Option<PathBuf> {
-    if let Ok(home) = std::env::var("FLEX_HOME") {
-        let candidate = Path::new(&home).join("bin/swcdepends");
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-    let manifest = golden_harness::corpus::manifest_dir();
-    let candidate =
-        manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin/bin/swcdepends");
-    candidate.exists().then_some(candidate)
+    golden_harness::reference_sdk::reference_sdk_path("bin/swcdepends")
 }
 
 /// SDK home for the port's flexlib resolution (matching the
@@ -176,11 +167,23 @@ pub fn port_tool() -> PathBuf {
 /// Run both tools with identical args in the same fixture dir
 /// (neither tool mutates its inputs for these fixtures);
 /// compare exit/stdout/stderr byte-exactly. Returns true when
-/// the reference is absent (golden tests skip) or all match.
+/// the reference is absent (golden tests skip, logged via the
+/// canonical marker) or all match. [`compare_ran`] exposes the
+/// skip so callers can gate side-effect asserts on a real run.
 #[must_use]
 pub fn compare(args: &[&str], cwd: &Path) -> bool {
+    compare_ran(args, cwd).unwrap_or(true)
+}
+
+/// Like [`compare`], but `None` when the reference was absent
+/// (skipped): dependent side-effect asserts must not run then
+/// (FLEX-268: `golden_project_config_and_dirs` asserted the
+/// generated dir after a skipped compare).
+#[must_use]
+pub fn compare_ran(args: &[&str], cwd: &Path) -> Option<bool> {
     let Some(reference) = reference_tool() else {
-        return true;
+        golden_harness::reference_sdk::log_reference_skip("swcdepends compare");
+        return None;
     };
     let owned: Vec<String> = args.iter().map(|s| (*s).to_string()).collect();
     let expected = run_tool(&reference, &owned, cwd);
@@ -198,7 +201,7 @@ pub fn compare(args: &[&str], cwd: &Path) -> bool {
             expected.stderr,
             actual.stderr
         );
-        return false;
+        return Some(false);
     }
-    true
+    Some(true)
 }

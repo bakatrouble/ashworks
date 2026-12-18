@@ -81,25 +81,33 @@ pub fn reference_sdk_path(rel: &str) -> Option<PathBuf> {
 /// fall through to side-effect asserts).
 #[must_use]
 pub fn reference_sdk_home_or_skip(context: &str) -> Option<PathBuf> {
-    match reference_sdk_home() {
-        Some(home) => Some(home),
-        None => {
-            log_reference_skip(context);
-            None
-        }
-    }
+    let Some(home) = reference_sdk_home() else {
+        log_reference_skip(context);
+        return None;
+    };
+    Some(home)
 }
 
 /// [`reference_sdk_path`] with a visible skip when absent.
 #[must_use]
 pub fn reference_sdk_path_or_skip(context: &str, rel: &str) -> Option<PathBuf> {
-    match reference_sdk_path(rel) {
-        Some(path) => Some(path),
-        None => {
-            log_reference_skip(context);
-            None
-        }
-    }
+    let Some(path) = reference_sdk_path(rel) else {
+        log_reference_skip(context);
+        return None;
+    };
+    Some(path)
+}
+
+/// Log the canonical skip when `value` is `None` (for callers
+/// whose locate step carries an extra existence check, e.g. a
+/// specific tool binary under the SDK home).
+#[must_use]
+pub fn or_skip<T>(value: Option<T>, context: &str) -> Option<T> {
+    let Some(value) = value else {
+        log_reference_skip(context);
+        return None;
+    };
+    Some(value)
 }
 
 /// Record one reference-absent skip: bump the process counter,
@@ -109,14 +117,13 @@ pub fn log_reference_skip(context: &str) {
     SKIP_COUNT.fetch_add(1, Ordering::SeqCst);
     let line = format!("{SKIP_MARKER}: {context}");
     eprintln!("{line}");
-    if let Some(log) = std::env::var_os(SKIP_LOG_ENV).filter(|v| !v.is_empty()) {
-        if let Ok(mut file) = std::fs::OpenOptions::new()
+    if let Some(log) = std::env::var_os(SKIP_LOG_ENV).filter(|v| !v.is_empty())
+        && let Ok(mut file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(log)
-        {
-            let _ = writeln!(file, "{line}");
-        }
+    {
+        let _ = writeln!(file, "{line}");
     }
 }
 

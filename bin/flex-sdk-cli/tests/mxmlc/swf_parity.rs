@@ -84,19 +84,11 @@ fn exe() -> PathBuf {
 }
 
 fn workspace_root() -> PathBuf {
-    golden_harness::corpus::manifest_dir()
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .to_path_buf()
+    golden_harness::corpus::workspace_root()
 }
 
 fn sdk_src_dir() -> PathBuf {
-    match std::env::var("FLEX_SDK_SRC") {
-        Ok(p) => PathBuf::from(p),
-        Err(_) => workspace_root().join("apache-flex-sdk-4.16.1-src"),
-    }
+    golden_harness::corpus::sdk_src_dir()
 }
 
 fn spec_src(case_dir: &Path) -> Option<String> {
@@ -292,11 +284,20 @@ fn run_cases(
 
 #[test]
 fn swf_parity_matrix() {
-    let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
-    if flex_home.is_empty() || !Path::new(&flex_home).join("bin").join("mxmlc").exists() {
-        eprintln!("SKIP swf_parity_matrix: FLEX_HOME SDK not present");
+    // Locate-only via the shared rule (FLEX-268): the located home
+    // is passed into the port subprocess env explicitly by
+    // check_case; the test process env is never mutated.
+    let Some(flex_home) =
+        golden_harness::reference_sdk::reference_sdk_path_or_skip("swf_parity_matrix", "bin/mxmlc")
+    else {
         return;
-    }
+    };
+    let flex_home = flex_home
+        .parent()
+        .and_then(Path::parent)
+        .expect("bin/mxmlc parent chain")
+        .to_string_lossy()
+        .into_owned();
     let sdk_src = sdk_src_dir();
     if !sdk_src.is_dir() {
         eprintln!("SKIP swf_parity_matrix: SDK sources not present");

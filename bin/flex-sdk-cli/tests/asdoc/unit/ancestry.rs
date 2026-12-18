@@ -150,16 +150,19 @@ fn builtin_error_base_and_dynamic_class_bare_refs() {
 
 #[test]
 fn mxml_script_ancestry_via_framework_swcs() {
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
-    let libs = std::path::PathBuf::from(&flex_home).join("frameworks/libs");
+    let Some(flex_home) =
+        golden_harness::reference_sdk::reference_sdk_home_or_skip("asdoc ancestry")
+    else {
+        return;
+    };
+    let libs = flex_home.join("frameworks/libs");
     let swcs = [
         libs.join("framework.swc"),
         libs.join("spark.swc"),
         libs.join("player/27.0/playerglobal.swc"),
     ];
     if !swcs.iter().all(|p| p.is_file()) {
-        eprintln!("SKIP mxml_script_ancestry_via_framework_swcs: SDK SWCs missing");
+        golden_harness::reference_sdk::log_reference_skip("asdoc ancestry: SDK SWCs missing");
         return;
     }
     let lib_path = swcs

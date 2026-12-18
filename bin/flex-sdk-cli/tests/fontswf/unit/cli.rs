@@ -7,13 +7,17 @@
 use std::path::PathBuf;
 
 pub(crate) fn roboto_ttf() -> String {
-    format!("{}{}", golden_harness::corpus::manifest_dir().display(), "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf")
-    .to_string()
+    golden_harness::corpus::sdk_src_dir()
+        .join("frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf")
+        .to_string_lossy()
+        .into_owned()
 }
 
 pub(crate) fn lato_otf() -> String {
-    format!("{}{}", golden_harness::corpus::manifest_dir().display(), "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/flatspark/src/flatspark/assets/fonts/lato/Lato_Regular.otf")
-    .to_string()
+    golden_harness::corpus::sdk_src_dir()
+        .join("frameworks/projects/flatspark/src/flatspark/assets/fonts/lato/Lato_Regular.otf")
+        .to_string_lossy()
+        .into_owned()
 }
 
 pub(crate) fn temp_swf(name: &str) -> PathBuf {

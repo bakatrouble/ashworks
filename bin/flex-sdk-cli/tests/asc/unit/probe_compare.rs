@@ -9,8 +9,8 @@
 use std::path::Path;
 
 use crate::common::{
-    TempDir, abc_summary, normalize_output, reference_sdk, run_port, run_reference, swf_summary,
-    tree_files,
+    TempDir, abc_summary, normalize_output, reference_sdk_or_skip, run_port, run_reference,
+    swf_summary, tree_files,
 };
 
 fn java_available(sdk: &Path) -> bool {
@@ -82,8 +82,7 @@ fn compare_case(sdk: &Path, tag: &str, setup: impl Fn(&TempDir), args: &[&str]) 
 
 #[test]
 fn probe_compare_core_cases() {
-    let Some(sdk) = reference_sdk() else {
-        eprintln!("SKIP probe-compare: no reference SDK");
+    let Some(sdk) = reference_sdk_or_skip() else {
         return;
     };
     compare_case(

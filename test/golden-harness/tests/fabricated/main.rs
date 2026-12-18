@@ -213,23 +213,16 @@ fn fabricated_parity() {
     let root = workspace_root();
     let binary = find_binary(&root);
     let compc_binary = find_compc_binary(&root);
-    // Locate-only via the shared rule (FLEX-268): `$FLEX_HOME`, else
-    // `$HOME/Applications/...`. The located home is passed into port
-    // subprocess env explicitly by the runner (`exec.rs`); the test
-    // process env is never mutated. Absent SDK keeps the standard
-    // path as the normalize root but logs the canonical skip.
-    let flex_home = match golden_harness::reference_sdk::reference_sdk_home() {
-        Some(home) => home.to_string_lossy().into_owned(),
-        None => {
-            golden_harness::reference_sdk::log_reference_skip("fabricated_parity");
-            let home = std::env::var_os("HOME").unwrap_or_default();
-            PathBuf::from(home)
+    // Locate-only via the shared rule (FLEX-268); absent SDK keeps
+    // the standard path as normalize root but logs the canonical skip.
+    let flex_home = golden_harness::reference_sdk::reference_sdk_home_or_skip("fabricated_parity")
+        .unwrap_or_else(|| {
+            PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
                 .join("Applications")
                 .join(golden_harness::reference_sdk::REFERENCE_SDK_DIRNAME)
                 .to_string_lossy()
                 .into_owned()
-        }
-    };
+        });
     let ctx = Ctx {
         binary,
         compc_binary,

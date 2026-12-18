@@ -115,19 +115,11 @@ pub fn write_rsl(dir: &Path) -> PathBuf {
 }
 
 /// The release SDK `digest` launcher, when present in this
-/// environment (`$FLEX_HOME/bin/digest`, else the standard
-/// sibling install). Golden tests skip when absent.
+/// environment (shared locator, FLEX-268: `$FLEX_HOME`, else
+/// `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 #[must_use]
 pub fn reference_tool() -> Option<PathBuf> {
-    if let Ok(home) = std::env::var("FLEX_HOME") {
-        let candidate = Path::new(&home).join("bin/digest");
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-    let manifest = golden_harness::corpus::manifest_dir();
-    let candidate = manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin/bin/digest");
-    candidate.exists().then_some(candidate)
+    golden_harness::reference_sdk::reference_sdk_path("bin/digest")
 }
 
 /// One zip entry as `(name, dos time, bytes)`.
@@ -238,7 +230,7 @@ pub fn ours() -> PathBuf {
 /// (or exploded dir) whose post-state is compared.
 pub fn compare(tag: &str, setup: &dyn Fn(&Path), args: &[&str], swc_rel: Option<&str>) -> bool {
     let Some(reference) = reference_tool() else {
-        eprintln!("reference digest not found; skipping {tag}");
+        golden_harness::reference_sdk::log_reference_skip("digest compare");
         return true;
     };
     let dir = scratch(tag);

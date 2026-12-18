@@ -46,21 +46,16 @@ pub fn chmod_tree(path: &Path) {
     }
 }
 
-/// Real binary SDK checkout (`$FLEX_HOME` or the standard sibling
-/// install, as in the other small-tool tests).
+/// Real binary SDK checkout (shared locator, FLEX-268:
+/// `$FLEX_HOME`, else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 pub fn reference_sdk() -> Option<PathBuf> {
-    if let Ok(home) = std::env::var("FLEX_HOME") {
-        let candidate = PathBuf::from(&home);
-        if candidate.join("frameworks/flex-config.xml").is_file() {
-            return Some(candidate);
-        }
-    }
-    let manifest = golden_harness::corpus::manifest_dir();
-    let candidate = manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin");
-    candidate
-        .join("frameworks/flex-config.xml")
-        .is_file()
-        .then_some(candidate)
+    golden_harness::reference_sdk::reference_sdk_home()
+        .filter(|home| home.join("frameworks/flex-config.xml").is_file())
+}
+
+/// [`reference_sdk`] with the canonical visible skip (FLEX-268).
+pub fn reference_sdk_or_skip() -> Option<PathBuf> {
+    golden_harness::reference_sdk::or_skip(reference_sdk(), "copylocale")
 }
 
 /// Fake SDK root: writable `frameworks/projects` + `frameworks/locale`,

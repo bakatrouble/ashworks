@@ -6,16 +6,13 @@ use std::path::Path;
 use flex_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
 
 use crate::common::{
-    add_project, build_fixture, normalize_output, reference_sdk, run_port, run_port_env,
-    standard_project,
+    add_project, build_fixture, normalize_output, run_port, run_port_env, standard_project,
 };
 
 fn sdk_or_skip() -> Option<std::path::PathBuf> {
-    let sdk = reference_sdk();
-    if sdk.is_none() {
-        eprintln!("SKIP copylocale compile test: no reference SDK found");
-    }
-    sdk
+    // Canonical visible skip (FLEX-268): common::reference_sdk_or_skip
+    // logs `SKIP reference SDK absent` when the SDK is not located.
+    crate::common::reference_sdk_or_skip()
 }
 
 fn swc_entries(path: &Path) -> Vec<(String, Vec<u8>)> {

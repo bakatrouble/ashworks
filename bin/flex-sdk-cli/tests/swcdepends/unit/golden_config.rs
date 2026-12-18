@@ -3,7 +3,7 @@
 //! errors, commit validations, `-dump-config`.
 
 use super::fixtures::{
-    cleanup, compare, port_tool, reference_tool, run_tool, scratch, write_chain,
+    cleanup, compare, compare_ran, port_tool, reference_tool, run_tool, scratch, write_chain,
 };
 
 #[test]
@@ -170,6 +170,7 @@ fn golden_config_errors() {
 #[test]
 fn golden_dump_config() {
     let Some(reference) = reference_tool() else {
+        golden_harness::reference_sdk::log_reference_skip("swcdepends golden_dump_config");
         return;
     };
     let dir = scratch("dump");
@@ -223,32 +224,48 @@ fn golden_project_config_and_dirs() {
         "<flex-config><compiler><library-path><path-element>b.swc</path-element></library-path></compiler></flex-config>\n",
     )
     .expect("foo-config");
-    assert!(compare(
+    // Side-effect asserts below depend on a real reference+port
+    // run: when the reference is absent the compare skips (None)
+    // and the whole dependent block skips too (FLEX-268).
+    let compared = compare_ran(
         &[
             "-load-config=empty.xml",
             "-file-specs=foo.as",
-            "-compiler.library-path=a.swc"
-        ],
-        &dir
-    ));
-    assert!(compare(
-        &[
-            "-load-config=empty.xml",
-            "-compiler.keep-generated-actionscript=true",
             "-compiler.library-path=a.swc",
         ],
-        &dir
-    ));
+        &dir,
+    );
+    let Some(ran) = compared else {
+        cleanup(&dir);
+        return;
+    };
+    assert!(ran, "file-specs compare");
+    assert!(
+        compare_ran(
+            &[
+                "-load-config=empty.xml",
+                "-compiler.keep-generated-actionscript=true",
+                "-compiler.library-path=a.swc",
+            ],
+            &dir,
+        )
+        .unwrap_or(false),
+        "keep-generated-actionscript compare"
+    );
     assert!(dir.join("generated").is_dir(), "generated dir created");
     let _ = std::fs::remove_dir_all(dir.join("generated"));
-    assert!(compare(
-        &[
-            "-load-config=empty.xml",
-            "-compiler.keep-generated-signatures=true",
-            "-compiler.library-path=a.swc",
-        ],
-        &dir
-    ));
+    assert!(
+        compare_ran(
+            &[
+                "-load-config=empty.xml",
+                "-compiler.keep-generated-signatures=true",
+                "-compiler.library-path=a.swc",
+            ],
+            &dir,
+        )
+        .unwrap_or(false),
+        "keep-generated-signatures compare"
+    );
     assert!(
         dir.join("generated-signatures").is_dir(),
         "signatures dir created"

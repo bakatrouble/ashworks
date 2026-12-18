@@ -6,8 +6,8 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::common::{
-    add_project, build_fixture, normalize_output, reference_sdk, run_port, standard_project,
-    swc_summary, tree_snapshot,
+    add_project, build_fixture, normalize_output, reference_sdk_or_skip, run_port,
+    standard_project, swc_summary, tree_snapshot,
 };
 
 fn java_available(sdk: &Path) -> bool {
@@ -93,8 +93,7 @@ fn compare_case(sdk: &Path, tag: &str, args: (&str, &str), setup: impl Fn(&Path)
 
 #[test]
 fn probe_compare_basic_copy_compile() {
-    let Some(sdk) = reference_sdk() else {
-        eprintln!("SKIP probe-compare: no reference SDK");
+    let Some(sdk) = reference_sdk_or_skip() else {
         return;
     };
     compare_case(&sdk, "basic", ("en_US", "fr_FR"), |root| {
@@ -104,7 +103,9 @@ fn probe_compare_basic_copy_compile() {
 
 #[test]
 fn probe_compare_same_locale_quirk() {
-    let Some(sdk) = reference_sdk() else { return };
+    let Some(sdk) = reference_sdk_or_skip() else {
+        return;
+    };
     compare_case(&sdk, "same", ("en_US", "en_US"), |root| {
         standard_project(root, "projA", "en_US");
     });
@@ -112,7 +113,9 @@ fn probe_compare_same_locale_quirk() {
 
 #[test]
 fn probe_compare_multi_project_and_empty_bundle_compile_error() {
-    let Some(sdk) = reference_sdk() else { return };
+    let Some(sdk) = reference_sdk_or_skip() else {
+        return;
+    };
     compare_case(&sdk, "twoproj", ("en_US", "fr_FR"), |root| {
         let en_a = add_project(root, "projA", "en_US");
         std::fs::write(en_a.join("notes.txt"), "plain\n").expect("notes");
@@ -123,7 +126,9 @@ fn probe_compare_multi_project_and_empty_bundle_compile_error() {
 
 #[test]
 fn probe_compare_dotted_bundle_error() {
-    let Some(sdk) = reference_sdk() else { return };
+    let Some(sdk) = reference_sdk_or_skip() else {
+        return;
+    };
     compare_case(&sdk, "dotted", ("en_US", "fr_FR"), |root| {
         let en = add_project(root, "projA", "en_US");
         std::fs::write(en.join("foo.bar.properties"), "x=X\n").expect("foo.bar");

@@ -344,8 +344,7 @@ fn fabricated_corpus_lints_without_panic() {
 
 #[test]
 fn sdk_framework_smoke_no_panic_deterministic() {
-    let root = golden_harness::corpus::manifest_dir()
-        .join("../../apache-flex-sdk-4.16.1-src/frameworks/projects/framework/src");
+    let root = golden_harness::corpus::sdk_src_dir().join("frameworks/projects/framework/src");
     let mut files = Vec::new();
     walk_as(&root, &mut files);
     if files.is_empty() {

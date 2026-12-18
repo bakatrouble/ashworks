@@ -205,16 +205,19 @@ fn unresolved_base_dangling_override_still_errors() {
 
 #[test]
 fn framework_inherited_conflicts() {
-    let flex_home = std::env::var("FLEX_HOME")
-        .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
-    let libs = std::path::PathBuf::from(&flex_home).join("frameworks/libs");
+    let Some(flex_home) =
+        golden_harness::reference_sdk::reference_sdk_home_or_skip("asdoc conflict3")
+    else {
+        return;
+    };
+    let libs = flex_home.join("frameworks/libs");
     let swcs = [
         libs.join("framework.swc"),
         libs.join("spark.swc"),
         libs.join("player/27.0/playerglobal.swc"),
     ];
     if !swcs.iter().all(|p| p.is_file()) {
-        eprintln!("SKIP framework_inherited_conflicts: SDK SWCs missing");
+        golden_harness::reference_sdk::log_reference_skip("asdoc conflict3: SDK SWCs missing");
         return;
     }
     let lib_path = swcs

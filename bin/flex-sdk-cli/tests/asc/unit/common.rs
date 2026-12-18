@@ -37,6 +37,8 @@ pub struct RunResult {
 pub fn run_port(cwd: &Path, args: &[&str]) -> RunResult {
     let output = std::process::Command::new(golden_harness::corpus::bin_exe("CARGO_BIN_EXE_asc"))
         .args(args)
+        .env_remove("FLEX_HOME")
+        .env_remove("PLAYERGLOBAL_HOME")
         .current_dir(cwd)
         .output()
         .expect("spawn asc binary");
@@ -47,19 +49,17 @@ pub fn run_port(cwd: &Path, args: &[&str]) -> RunResult {
     }
 }
 
-/// Real binary SDK checkout (`$FLEX_HOME` or the standard sibling
-/// install, as in the other small-tool tests).
+/// Real binary SDK checkout (shared locator, FLEX-268:
+/// `$FLEX_HOME`, else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 #[must_use]
 pub fn reference_sdk() -> Option<PathBuf> {
-    if let Ok(home) = std::env::var("FLEX_HOME") {
-        let candidate = PathBuf::from(&home);
-        if candidate.join("bin/asc").exists() {
-            return Some(candidate);
-        }
-    }
-    let manifest = golden_harness::corpus::manifest_dir();
-    let candidate = manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin");
-    candidate.join("bin/asc").exists().then_some(candidate)
+    golden_harness::reference_sdk::reference_sdk_home().filter(|home| home.join("bin/asc").exists())
+}
+
+/// [`reference_sdk`] with the canonical visible skip (FLEX-268).
+#[must_use]
+pub fn reference_sdk_or_skip() -> Option<PathBuf> {
+    golden_harness::reference_sdk::or_skip(reference_sdk(), "asc probe_compare")
 }
 
 /// Reference `bin/asc` run with `cwd` set to the fixture root.
