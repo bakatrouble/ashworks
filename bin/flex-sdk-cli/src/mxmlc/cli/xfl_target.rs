@@ -153,13 +153,17 @@ pub(crate) fn compile_xfl_target(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let target = request.target;
-    let (package, document, symbols) = match xfl::open_package(Path::new(target)) {
-        Ok(opened) => opened,
-        Err(error) => {
-            let _ = writeln!(stderr, "{target}: Error: {error}");
-            return ExitCode::from(1);
-        }
-    };
+    // Symbol resolution runs on the caller's worker pool count
+    // (pool-only rule: absent `--jobs` is a pool of one, never a
+    // caller-thread loop or an unbounded default pool).
+    let (package, document, symbols) =
+        match xfl::open_package_with_jobs(Path::new(target), request.args.effective_jobs()) {
+            Ok(opened) => opened,
+            Err(error) => {
+                let _ = writeln!(stderr, "{target}: Error: {error}");
+                return ExitCode::from(1);
+            }
+        };
     // AS3Strict from the publish profile overrides the
     // emitter strict default when authored (malformed
     // authored text gates loudly here as in tag lowering).
