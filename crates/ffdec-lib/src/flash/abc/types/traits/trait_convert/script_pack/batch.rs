@@ -58,6 +58,7 @@ use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::method_body::panic_message;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::ScriptPack;
@@ -101,17 +102,6 @@ fn snapshot(pack: &ScriptPack) -> PackSnapshot {
         script_index: pack.script_index,
         trait_indices: pack.trait_indices.clone(),
         is_simple: pack.is_simple,
-    }
-}
-
-/// Panic payload to message (probe mapping).
-fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
-    if let Some(s) = payload.downcast_ref::<&str>() {
-        (*s).to_string()
-    } else if let Some(s) = payload.downcast_ref::<String>() {
-        s.clone()
-    } else {
-        "unknown panic".to_string()
     }
 }
 
@@ -161,6 +151,7 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
 /// Sequential reference: packs in list order.
 #[must_use]
 pub fn to_source_packs_sequential(packs: &[ScriptPack], swf_version: i32) -> Vec<BatchPackOutcome> {
+    crate::flash::abc::types::method_body::install_panic_message_hook();
     let snaps: Vec<PackSnapshot> = packs.iter().map(snapshot).collect();
     snaps
         .iter()
@@ -181,6 +172,7 @@ pub fn to_source_packs_parallel(
     swf_version: i32,
     threads: usize,
 ) -> Vec<BatchPackOutcome> {
+    crate::flash::abc::types::method_body::install_panic_message_hook();
     if threads <= 1 || packs.len() < 2 {
         return to_source_packs_sequential(packs, swf_version);
     }

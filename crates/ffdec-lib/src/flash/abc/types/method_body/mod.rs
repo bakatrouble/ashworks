@@ -40,6 +40,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 pub use batch::{
     BatchBodyOutcome, all_body_indices, decompile_abc_bodies_parallel,
     decompile_abc_bodies_sequential, decompile_bodies_parallel, decompile_bodies_sequential,
+    install_panic_message_hook, panic_message,
 };
 pub use to_source::{convert_method_body_items, to_source_method_body, write_method_body_items};
 

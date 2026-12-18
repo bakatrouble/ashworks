@@ -79,15 +79,64 @@ impl BatchBodyOutcome {
     }
 }
 
-/// Panic payload to message (probe mapping, kept
-/// identical so failure entries match).
-fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+/// Last panic message captured by the installed hook on
+/// this thread (consumed by [`panic_message`]).
+thread_local! {
+    static LAST_PANIC_MESSAGE: std::cell::RefCell<Option<String>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+static PANIC_HOOK: std::sync::Once = std::sync::Once::new();
+
+/// Installs (once, process-wide) a panic hook that records
+/// `payload_as_str()` into thread-local storage before
+/// chaining to the previous hook.
+///
+/// Why: on current toolchains (rustc 1.100 verified) the
+/// `catch_unwind` payload is an opaque wrapper — neither
+/// `&str` nor `String` downcasts succeed, even for literal
+/// panics — so the message text exists only via
+/// `PanicHookInfo::payload_as_str()` inside a hook. Batch
+/// entry points install this lazily; the previous hook
+/// still runs, preserving default stderr reporting.
+pub fn install_panic_message_hook() {
+    PANIC_HOOK.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let captured = info.payload_as_str().map(str::to_owned);
+            LAST_PANIC_MESSAGE.with(|slot| *slot.borrow_mut() = captured);
+            previous(info);
+        }));
+    });
+}
+
+/// Panic payload to a one-line message.
+///
+/// Shared mapping for every batch seam and the CLI (`FLEX-239`):
+/// string payloads verbatim, boxed errors by display, anything
+/// else named by payload type — never a bare "unknown panic",
+/// which masked every failure in the corpus cluster that
+/// motivated this helper.
+#[must_use]
+pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(s) = payload.downcast_ref::<&str>() {
         (*s).to_string()
     } else if let Some(s) = payload.downcast_ref::<String>() {
         s.clone()
+    } else if let Some(e) = payload.downcast_ref::<Box<dyn std::error::Error + Send + Sync>>() {
+        e.to_string()
+    } else if let Some(e) = payload.downcast_ref::<std::io::Error>() {
+        e.to_string()
+    } else if let Some(captured) = LAST_PANIC_MESSAGE.with(|slot| slot.borrow_mut().take()) {
+        captured
     } else {
-        "unknown panic".to_string()
+        // No stable concrete-type name exists for a trait-object
+        // payload; the dynamic TypeId at least distinguishes
+        // payload types across failures for clustering.
+        format!(
+            "unknown panic (payload type: {:?})",
+            std::any::Any::type_id(payload)
+        )
     }
 }
 
@@ -173,6 +222,7 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
 /// the calling thread (one `Rc<Abc>` wrap).
 #[must_use]
 pub fn decompile_bodies_sequential(abc: &Abc, body_indices: &[usize]) -> Vec<BatchBodyOutcome> {
+    install_panic_message_hook();
     let abc_rc = Rc::new(abc.clone());
     body_indices
         .iter()
@@ -192,6 +242,7 @@ pub fn decompile_bodies_parallel(
     body_indices: &[usize],
     threads: usize,
 ) -> Vec<BatchBodyOutcome> {
+    install_panic_message_hook();
     if threads <= 1 || body_indices.len() < 2 {
         return decompile_bodies_sequential(abc, body_indices);
     }
@@ -226,6 +277,7 @@ pub fn all_body_indices(abc: &Abc) -> Vec<usize> {
 /// Bytes entry (sequential): decode once on the
 /// caller thread, decompile every body in order.
 pub fn decompile_abc_bodies_sequential(abc_bytes: &[u8]) -> Result<Vec<BatchBodyOutcome>, String> {
+    install_panic_message_hook();
     let abc =
         abc::structured::decode_abc(abc_bytes).map_err(|e| format!("decode_abc failed: {e}"))?;
     Ok(decompile_bodies_sequential(&abc, &all_body_indices(&abc)))
@@ -237,6 +289,7 @@ pub fn decompile_abc_bodies_parallel(
     abc_bytes: &[u8],
     threads: usize,
 ) -> Result<Vec<BatchBodyOutcome>, String> {
+    install_panic_message_hook();
     let abc =
         abc::structured::decode_abc(abc_bytes).map_err(|e| format!("decode_abc failed: {e}"))?;
     Ok(decompile_bodies_parallel(

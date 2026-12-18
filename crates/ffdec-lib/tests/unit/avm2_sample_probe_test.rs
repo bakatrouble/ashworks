@@ -149,13 +149,7 @@ fn sdt_swf_decompiles_cleanly() {
             match result {
                 Ok(count) => total_items += count,
                 Err(payload) => {
-                    let msg = if let Some(s) = payload.downcast_ref::<&str>() {
-                        (*s).to_string()
-                    } else if let Some(s) = payload.downcast_ref::<String>() {
-                        s.clone()
-                    } else {
-                        "unknown panic".to_string()
-                    };
+                    let msg = ffdec_lib::flash::abc::types::method_body::panic_message(&payload);
                     failures.push(format!("body {body_index} (method {}): {msg}", body.method));
                 }
             }

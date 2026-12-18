@@ -52,17 +52,8 @@ pub fn resolve_threads(requested: Option<usize>) -> usize {
     }
 }
 
-/// Panic payload to a one-line message (same mapping as
-/// the `ffdec-lib` batch seams).
-pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
-    if let Some(s) = payload.downcast_ref::<&str>() {
-        (*s).to_string()
-    } else if let Some(s) = payload.downcast_ref::<String>() {
-        s.clone()
-    } else {
-        "unknown panic".to_string()
-    }
-}
+/// Panic payload to a one-line message (shared ffdec-lib mapping).
+pub(crate) use ffdec_lib::flash::abc::types::method_body::panic_message;
 
 /// Collapses whitespace-control runs so a message fits
 /// the one-line human summaries.
@@ -149,6 +140,7 @@ pub fn run(
     stdout: &mut impl std::fmt::Write,
     stderr: &mut impl std::fmt::Write,
 ) -> ExitCode {
+    ffdec_lib::flash::abc::types::method_body::install_panic_message_hook();
     run_inner(args, stdout, stderr)
 }
 

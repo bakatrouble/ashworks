@@ -17,6 +17,7 @@ use abc::constant_pool::{ConstantPool, Multiname};
 use abc::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::types::method_body::{
     BatchBodyOutcome, all_body_indices, decompile_bodies_parallel, decompile_bodies_sequential,
+    panic_message,
 };
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_pack::{
     BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential,
@@ -272,4 +273,34 @@ fn sdt_packs_parallel_equals_sequential() {
     );
     assert_eq!(seq, par, "SDT parallel packs must equal sequential");
     assert!(seq.iter().all(BatchPackOutcome::is_ok), "SDT packs clean");
+}
+
+/// FLEX-239: non-string panic payloads must stay diagnostic
+/// (boxed errors by display, anything else by payload type),
+/// never a bare "unknown panic".
+#[test]
+fn panic_message_describes_non_string_payloads() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    // Formatted/literal panic messages only exist via the
+    // panic hook on current toolchains (opaque catch payloads).
+    ffdec_lib::flash::abc::types::method_body::install_panic_message_hook();
+
+    struct CustomPayload;
+
+    let payload = catch_unwind(AssertUnwindSafe(|| std::panic::panic_any(CustomPayload)))
+        .expect_err("must panic");
+    let msg = panic_message(&payload);
+    assert!(
+        msg.starts_with("unknown panic (payload type:"),
+        "got: {msg}"
+    );
+
+    let payload =
+        catch_unwind(AssertUnwindSafe(|| panic!("boom {n}", n = 7))).expect_err("must panic");
+    assert_eq!(panic_message(&payload), "boom 7");
+
+    let payload =
+        catch_unwind(AssertUnwindSafe(|| panic!("literal boom"))).expect_err("must panic");
+    assert_eq!(panic_message(&payload), "literal boom");
 }
