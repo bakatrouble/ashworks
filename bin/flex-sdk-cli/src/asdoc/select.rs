@@ -165,7 +165,7 @@ pub fn collect<S: std::hash::BuildHasher>(
 /// frontier level can run it concurrently; the caller appends
 /// the returned deps serially in frontier order.
 fn parse_rooted(path: &Path, root: bool, source_roots: &[String]) -> (FileResult, Vec<PathBuf>) {
-    let parsed = crate::parse_file(path);
+    let parsed = crate::asdoc::parse_file(path);
     let deps = if parsed.blocks.is_empty()
         && let Some(part) = &parsed.document
     {

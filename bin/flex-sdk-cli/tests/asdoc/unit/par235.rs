@@ -95,7 +95,11 @@ fn parallel_bfs_level_order_matches_serial_sequence() {
         .document
         .packages
         .iter()
-        .flat_map(|pkg| pkg.types.iter().map(flex_sdk_cli::asdoc::model::TypeDef::dotted))
+        .flat_map(|pkg| {
+            pkg.types
+                .iter()
+                .map(flex_sdk_cli::asdoc::model::TypeDef::dotted)
+        })
         .collect();
     let mut expected: Vec<String> = vec!["p.Root".to_string()];
     expected.extend((0..10).map(|i| format!("p.D{i}")));
