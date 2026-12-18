@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (get_property_ins, get_scope_object_ins) — FLEX-264 S5.
-//! Each inline module is the former `other::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Grouped InsBehavior bodies (get_property_ins) — FLEX-264 S5.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod get_property_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetPropertyIns.java`.
@@ -249,15 +249,15 @@ pub mod get_property_ins {
                     }
                 };
                 if let Some((value, src)) = dedup_local
-                    && let Some(code) = ctx.code.clone()
-                    && let Ok(ip) = code.adr2pos(src.get_address())
-                    && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
-                        .len()
-                        == 2
-                {
-                    fm.name = value;
-                    ctx.output.pop();
-                }
+                        && let Some(code) = ctx.code.clone()
+                        && let Ok(ip) = code.adr2pos(src.get_address())
+                        && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
+                            .len()
+                            == 2
+                    {
+                        fm.name = value;
+                        ctx.output.pop();
+                    }
 
                 remove_dup_rewrites(&mut fm.name, &mut multiname.name, false, ctx);
 
@@ -285,14 +285,14 @@ pub mod get_property_ins {
                         .and_then(|(value, src)| src.map(|src| (value, src)))
                 };
                 if let Some((value, src)) = ns_dedup
-                    && let Some(code) = ctx.code.clone()
-                    && let Ok(ip) = code.adr2pos(src.get_address())
-                    && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
-                        .len()
-                        == 1
-                {
-                    fm.namespace = value;
-                }
+                        && let Some(code) = ctx.code.clone()
+                        && let Ok(ip) = code.adr2pos(src.get_address())
+                        && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
+                            .len()
+                            == 1
+                    {
+                        fm.namespace = value;
+                    }
 
                 remove_dup_rewrites(&mut fm.namespace, &mut multiname.namespace, true, ctx);
                 ctx.stack.move_to_stack(ctx.output);
@@ -317,72 +317,6 @@ pub mod get_property_ins {
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             1 + multiname_stack_extra(abc, multiname_index)
-        }
-
-        fn stack_push_count(
-            &self,
-            _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
-        ) -> i32 {
-            1
-        }
-    }
-}
-
-pub mod get_scope_object_ins {
-    // SPDX-License-Identifier: LGPL-3.0-or-later
-    //! Port of
-    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetScopeObjectIns.java`.
-    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
-    use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-
-    use crate::graph::graph_target_item::GraphTargetItem;
-
-    use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
-
-    /// GetScopeObject instruction behavior (Java
-    /// `GetScopeObjectIns`).
-    pub struct GetScopeObjectIns;
-
-    impl InsBehavior for GetScopeObjectIns {
-        fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetScopeObject,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetScopeObject,
-                )
-            })
-        }
-
-        fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let index = ctx.operand(0);
-            // Java `localScopeStack.get(index)`
-            // (GetScopeObjectIns.java) throws
-            // IndexOutOfBoundsException for an out-of-range
-            // index, aborting the whole body in FFDec. The
-            // port degrades to an undefined item instead:
-            // malformed/obfuscated bytecode whose recorded
-            // scope depth disagrees with the graph walk (the
-            // FLEX-245 corpus cluster) then still renders
-            // the body, with this operand as `undefined`.
-            let item: Box<dyn GraphTargetItem> = ctx
-                .local_scope_stack
-                .items()
-                .get(usize::try_from(index).unwrap_or(usize::MAX))
-                .map_or_else(
-                    || -> Box<dyn GraphTargetItem> {
-                        Box::new(UndefinedAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                        ))
-                    },
-                    |item| item.clone_box(),
-                );
-            ctx.stack.push(item);
         }
 
         fn stack_push_count(

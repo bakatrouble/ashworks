@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (call_ins, call_method_ins, call_prop_lex_ins) — FLEX-264 S5.
-//! Each inline module is the former `executing::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod call_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.executing.CallIns`.
@@ -170,6 +170,7 @@ pub mod call_ins {
 }
 
 pub mod call_method_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.executing.CallMethodIns`.
@@ -261,6 +262,7 @@ pub mod call_method_ins {
 }
 
 pub mod call_prop_lex_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.executing.CallPropLexIns`
@@ -313,10 +315,10 @@ pub mod call_prop_lex_ins {
             let obj = ctx.pop_required();
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
-                ctx,
-                obj.as_ref(),
-                &multiname,
-            );
+                    ctx,
+                    obj.as_ref(),
+                    &multiname,
+                );
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
             ctx.stack.push(Box::new(CallPropertyAvm2Item::new(

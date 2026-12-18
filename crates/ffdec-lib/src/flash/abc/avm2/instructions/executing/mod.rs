@@ -7,7 +7,7 @@ pub use bodies_a::call_prop_lex_ins;
 pub use bodies_b::call_prop_void_ins;
 pub use bodies_b::call_property_ins;
 pub use bodies_b::call_static_ins;
-pub use bodies_b::call_super_ins;
+pub use bodies_c::call_super_ins;
 pub use bodies_c::call_super_void_ins;
 
 mod behavior;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (abs_jump_ins, add_d_ins, alloc_ins, call_interface_ins, call_super_id_ins, code_gen_op_ins, concat_ins, decode_ins) — FLEX-264 S5.
-//! Each inline module is the former `other/unknown::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Grouped InsBehavior bodies (abs_jump_ins, add_d_ins, alloc_ins, call_interface_ins, call_super_id_ins, code_gen_op_ins, concat_ins) — FLEX-264 S5.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod abs_jump_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.AbsJumpIns.java`.
@@ -64,6 +64,7 @@ pub mod abs_jump_ins {
 }
 
 pub mod add_d_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.AddDIns.java`.
@@ -119,6 +120,7 @@ pub mod add_d_ins {
 }
 
 pub mod alloc_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.AllocIns.java`.
@@ -179,6 +181,7 @@ pub mod alloc_ins {
 }
 
 pub mod call_interface_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.CallInterfaceIns.java`.
@@ -219,6 +222,7 @@ pub mod call_interface_ins {
 }
 
 pub mod call_super_id_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.CallSuperIdIns.java`.
@@ -259,6 +263,7 @@ pub mod call_super_id_ins {
 }
 
 pub mod code_gen_op_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.CodeGenOpIns.java`.
@@ -319,6 +324,7 @@ pub mod code_gen_op_ins {
 }
 
 pub mod concat_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.ConcatIns.java`.
@@ -369,66 +375,6 @@ pub mod concat_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             1
-        }
-    }
-}
-
-pub mod decode_ins {
-    // SPDX-License-Identifier: LGPL-3.0-or-later
-    //! Port of
-    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.DecodeIns.java`.
-    use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-    use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
-    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
-    use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-
-    use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
-
-    /// DecodeIns instruction behavior (Java `DecodeIns`).
-    pub struct DecodeIns;
-
-    impl InsBehavior for DecodeIns {
-        fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Decode,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Decode,
-                )
-            })
-        }
-
-        fn verify(
-            &self,
-            lda: &LocalDataArea,
-            constants: &Avm2ConstantPool,
-            ins: &Avm2Instruction,
-        ) -> Result<(), Avm2VerifyErrorException> {
-            verify_no_flash_player(&self.definition(), lda, constants, ins)
-        }
-        fn stack_pop_count(
-            &self,
-            _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
-        ) -> i32 {
-            // Java `DecodeIns.java:56` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
-            0
-        }
-
-        fn stack_push_count(
-            &self,
-            _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
-        ) -> i32 {
-            // Java `DecodeIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
-            0
         }
     }
 }

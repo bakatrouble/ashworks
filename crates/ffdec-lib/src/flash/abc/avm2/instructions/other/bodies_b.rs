@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (get_descendants_ins, get_global_scope_ins, get_global_slot_ins, get_lex_ins, get_outer_scope_ins) — FLEX-264 S5.
-//! Each inline module is the former `other::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod get_descendants_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetDescendantsIns.java`.
@@ -69,6 +69,7 @@ pub mod get_descendants_ins {
 }
 
 pub mod get_global_scope_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetGlobalScopeIns.java`.
@@ -126,6 +127,7 @@ pub mod get_global_scope_ins {
 }
 
 pub mod get_global_slot_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetGlobalSlotIns.java`.
@@ -185,6 +187,7 @@ pub mod get_global_slot_ins {
 }
 
 pub mod get_lex_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetLexIns.java`.
@@ -270,6 +273,7 @@ pub mod get_lex_ins {
 }
 
 pub mod get_outer_scope_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetOuterScopeIns.java`.

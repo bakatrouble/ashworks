@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (apply_type_ins, as_type_ins, as_type_late_ins, coerce_a_ins) — FLEX-264 S5.
-//! Each inline module is the former `types::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod apply_type_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.types.ApplyTypeIns`.
@@ -85,6 +85,7 @@ pub mod apply_type_ins {
 }
 
 pub mod as_type_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.types.AsTypeIns`.
@@ -184,6 +185,7 @@ pub mod as_type_ins {
 }
 
 pub mod as_type_late_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.types.AsTypeLateIns`.
@@ -264,6 +266,7 @@ pub mod as_type_late_ins {
 }
 
 pub mod coerce_a_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.types.CoerceAIns`.

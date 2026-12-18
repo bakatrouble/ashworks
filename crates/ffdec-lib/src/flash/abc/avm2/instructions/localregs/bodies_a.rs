@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (dec_local_i_ins, dec_local_ins, get_local0_ins, get_local1_ins, get_local2_ins, get_local3_ins) — FLEX-264 S5.
-//! Each inline module is the former `localregs::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod dec_local_i_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.DecLocalIIns`.
@@ -106,6 +106,7 @@ pub mod dec_local_i_ins {
 }
 
 pub mod dec_local_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.DecLocalIns`.
@@ -208,6 +209,7 @@ pub mod dec_local_ins {
 }
 
 pub mod get_local0_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.GetLocal0Ins`
@@ -249,6 +251,7 @@ pub mod get_local0_ins {
 }
 
 pub mod get_local1_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.GetLocal1Ins`
@@ -290,6 +293,7 @@ pub mod get_local1_ins {
 }
 
 pub mod get_local2_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.GetLocal2Ins`
@@ -331,6 +335,7 @@ pub mod get_local2_ins {
 }
 
 pub mod get_local3_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.GetLocal3Ins`

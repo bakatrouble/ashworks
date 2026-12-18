@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (dup_ins, pop_ins, pop_scope_ins, push_byte_ins) — FLEX-264 S5.
-//! Each inline module is the former `stack::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod dup_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.DupIns`.
@@ -56,57 +56,57 @@ pub mod dup_ins {
                 return;
             }
             if value.as_any().downcast_ref::<crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item>().is_some()
-                || value.as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some()
-            {
-                ctx.stack.push(value.clone_box());
-            } else if let Some(temp) = crate::graph::model::has_temp_index::temp_index_of(value.as_ref()) {
-                for command in ctx.output.iter_mut().rev() {
-                    if let Some(set_temp) = command.as_any_mut().downcast_mut::<crate::graph::model::set_temporary_item::SetTemporaryItem>()
-                        && set_temp.temp_index == temp
-                    {
-                        set_temp.ref_count += 1;
-                        break;
+                    || value.as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some()
+                {
+                    ctx.stack.push(value.clone_box());
+                } else if let Some(temp) = crate::graph::model::has_temp_index::temp_index_of(value.as_ref()) {
+                    for command in ctx.output.iter_mut().rev() {
+                        if let Some(set_temp) = command.as_any_mut().downcast_mut::<crate::graph::model::set_temporary_item::SetTemporaryItem>()
+                            && set_temp.temp_index == temp
+                        {
+                            set_temp.ref_count += 1;
+                            break;
+                        }
                     }
+                    ctx.stack.push(value.clone_box());
+                    ctx.stack.push(Box::new(crate::graph::model::duplicate_item::DuplicateItem::new(
+                        Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
+                        Some(ins_rc.clone()),
+                        line_start.clone(),
+                        value,
+                        temp,
+                    )));
+                    return;
+                } else {
+                    *ctx.max_temp_index += 1;
+                    temp_index = *ctx.max_temp_index;
+                    let temp = temp_index;
+                    ctx.stack.finish_block(ctx.output);
+                    ctx.stack.add_to_output(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
+                        Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
+                        Some(ins_rc.clone()),
+                        line_start.clone(),
+                        value.clone_box(),
+                        temp,
+                        "dup",
+                        2,
+                    )));
+                    ctx.stack.finish_block(ctx.output);
+                    ctx.stack.push(Box::new(crate::graph::model::duplicate_source_item::DuplicateSourceItem::new(
+                        Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
+                        Some(ins_rc.clone()),
+                        line_start.clone(),
+                        value.clone_box(),
+                        temp,
+                    )));
                 }
-                ctx.stack.push(value.clone_box());
-                ctx.stack.push(Box::new(crate::graph::model::duplicate_item::DuplicateItem::new(
-                    Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(ins_rc.clone()),
-                    line_start.clone(),
-                    value,
-                    temp,
-                )));
-                return;
-            } else {
-                *ctx.max_temp_index += 1;
-                temp_index = *ctx.max_temp_index;
-                let temp = temp_index;
-                ctx.stack.finish_block(ctx.output);
-                ctx.stack.add_to_output(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
-                    Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(ins_rc.clone()),
-                    line_start.clone(),
-                    value.clone_box(),
-                    temp,
-                    "dup",
-                    2,
-                )));
-                ctx.stack.finish_block(ctx.output);
-                ctx.stack.push(Box::new(crate::graph::model::duplicate_source_item::DuplicateSourceItem::new(
-                    Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(ins_rc.clone()),
-                    line_start.clone(),
-                    value.clone_box(),
-                    temp,
-                )));
-            }
             ctx.stack.push(Box::new(crate::graph::model::duplicate_item::DuplicateItem::new(
-                Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                Some(ins_rc),
-                line_start,
-                value,
-                temp_index,
-            )));
+                    Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
+                    Some(ins_rc),
+                    line_start,
+                    value,
+                    temp_index,
+                )));
         }
 
         fn execute(
@@ -140,6 +140,7 @@ pub mod dup_ins {
 }
 
 pub mod pop_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PopIns`.
@@ -174,11 +175,11 @@ pub mod pop_ins {
             let top = ctx.pop_required();
             let any = top.as_any();
             if any.downcast_ref::<crate::graph::model::any_item::AnyItem>().is_some()
-                || any.downcast_ref::<crate::graph::mark_item::MarkItem>().is_some()
-                || any.downcast_ref::<crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item>().is_some()
-            {
-                return;
-            }
+                    || any.downcast_ref::<crate::graph::mark_item::MarkItem>().is_some()
+                    || any.downcast_ref::<crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item>().is_some()
+                {
+                    return;
+                }
             ctx.stack.add_to_output(top);
         }
 
@@ -211,6 +212,7 @@ pub mod pop_ins {
 }
 
 pub mod pop_scope_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PopScopeIns`.
@@ -293,6 +295,7 @@ pub mod pop_scope_ins {
 }
 
 pub mod push_byte_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushByteIns`.

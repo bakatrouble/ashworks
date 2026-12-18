@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (push_double_ins, push_false_ins, push_int_ins, push_namespace_ins, push_nan_ins, push_null_ins) — FLEX-264 S5.
-//! Each inline module is the former `stack::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Grouped InsBehavior bodies (push_double_ins, push_false_ins, push_int_ins, push_namespace_ins, push_nan_ins) — FLEX-264 S5.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod push_double_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushDoubleIns`.
@@ -74,6 +74,7 @@ pub mod push_double_ins {
 }
 
 pub mod push_false_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushFalseIns`.
@@ -107,10 +108,10 @@ pub mod push_false_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push(Box::new(crate::graph::model::false_item::FalseItem::new(
-                Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                Some(ctx.ins_rc() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
-                ctx.line_start_instruction.clone().map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
-            )));
+                    Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
+                    Some(ctx.ins_rc() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
+                    ctx.line_start_instruction.clone().map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
+                )));
         }
 
         fn execute(
@@ -142,6 +143,7 @@ pub mod push_false_ins {
 }
 
 pub mod push_int_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushIntIns`.
@@ -217,6 +219,7 @@ pub mod push_int_ins {
 }
 
 pub mod push_namespace_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushNamespaceIns`.
@@ -271,6 +274,7 @@ pub mod push_namespace_ins {
 }
 
 pub mod push_nan_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushNanIns`.
@@ -316,73 +320,6 @@ pub mod push_nan_ins {
             _ins: &Avm2Instruction,
         ) -> Result<bool, Avm2ExecutionException> {
             lda.operand_stack.push(EcmaValue::Number(f64::NAN));
-            Ok(true)
-        }
-
-        fn stack_pop_count(
-            &self,
-            _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
-        ) -> i32 {
-            0
-        }
-
-        fn stack_push_count(
-            &self,
-            _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
-        ) -> i32 {
-            1
-        }
-    }
-}
-
-pub mod push_null_ins {
-    // SPDX-License-Identifier: LGPL-3.0-or-later
-    //! Port of
-    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushNullIns`.
-
-    use crate::flash::EcmaValue;
-    use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-    use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
-    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
-    use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-
-    use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
-
-    use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
-
-    /// Push-null instruction behavior (Java `PushNullIns`).
-    pub struct PushNullIns;
-
-    impl InsBehavior for PushNullIns {
-        fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushNull,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushNull,
-                )
-            })
-        }
-
-        fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(NullAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-            )));
-        }
-
-        fn execute(
-            &self,
-            lda: &mut LocalDataArea,
-            _constants: &Avm2ConstantPool,
-            _ins: &Avm2Instruction,
-        ) -> Result<bool, Avm2ExecutionException> {
-            lda.operand_stack.push(EcmaValue::Null);
             Ok(true)
         }
 

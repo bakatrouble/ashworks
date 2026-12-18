@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (coerce_b_ins, coerce_d_ins, coerce_i_ins, coerce_u_ins) — FLEX-264 S5.
-//! Each inline module is the former `other/deprecated::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod coerce_b_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.deprecated.CoerceBIns.java`.
@@ -74,6 +74,7 @@ pub mod coerce_b_ins {
 }
 
 pub mod coerce_d_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.deprecated.CoerceDIns.java`.
@@ -144,6 +145,7 @@ pub mod coerce_d_ins {
 }
 
 pub mod coerce_i_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.deprecated.CoerceIIns.java`.
@@ -214,6 +216,7 @@ pub mod coerce_i_ins {
 }
 
 pub mod coerce_u_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.deprecated.CoerceUIns.java`.

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (convert_f4_ins, convert_f_ins, lf32x4_ins, push_float4_ins) — FLEX-264 S5.
-//! Each inline module is the former `other/floatsupport::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod convert_f4_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.floatsupport.ConvertF4Ins.java`.
@@ -104,6 +104,7 @@ pub mod convert_f4_ins {
 }
 
 pub mod convert_f_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.floatsupport.ConvertFIns.java`.
@@ -201,6 +202,7 @@ pub mod convert_f_ins {
 }
 
 pub mod lf32x4_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.floatsupport.Lf32x4Ins.java`.
@@ -269,6 +271,7 @@ pub mod lf32x4_ins {
 }
 
 pub mod push_float4_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.floatsupport.PushFloat4Ins.java`.

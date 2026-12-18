@@ -1,21 +1,22 @@
 pub(crate) mod bodies_a;
 pub(crate) mod bodies_b;
 pub(crate) mod bodies_c;
+pub(crate) mod bodies_d;
 pub use bodies_a::add_i_ins;
 pub use bodies_a::add_ins;
 pub use bodies_a::decrement_i_ins;
 pub use bodies_a::decrement_ins;
-pub use bodies_a::divide_ins;
+pub use bodies_b::divide_ins;
 pub use bodies_b::increment_i_ins;
 pub use bodies_b::increment_ins;
 pub use bodies_b::modulo_ins;
 pub use bodies_b::multiply_i_ins;
-pub use bodies_b::multiply_ins;
-pub use bodies_b::negate_i_ins;
+pub use bodies_c::multiply_ins;
+pub use bodies_c::negate_i_ins;
 pub use bodies_c::negate_ins;
 pub use bodies_c::not_ins;
 pub use bodies_c::subtract_i_ins;
-pub use bodies_c::subtract_ins;
+pub use bodies_d::subtract_ins;
 
 mod behavior;
 pub use behavior::ArithmeticBehavior;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (get_local_ins, inc_local_i_ins, inc_local_ins, kill_ins, set_local0_ins, set_local1_ins) — FLEX-264 S5.
-//! Each inline module is the former `localregs::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod get_local_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.GetLocalIns`
@@ -45,6 +45,7 @@ pub mod get_local_ins {
 }
 
 pub mod inc_local_i_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.IncLocalIIns`.
@@ -147,6 +148,7 @@ pub mod inc_local_i_ins {
 }
 
 pub mod inc_local_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.IncLocalIns`.
@@ -250,6 +252,7 @@ pub mod inc_local_ins {
 }
 
 pub mod kill_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.KillIns`
@@ -282,6 +285,7 @@ pub mod kill_ins {
 }
 
 pub mod set_local0_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.SetLocal0Ins`
@@ -323,6 +327,7 @@ pub mod set_local0_ins {
 }
 
 pub mod set_local1_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.SetLocal1Ins`

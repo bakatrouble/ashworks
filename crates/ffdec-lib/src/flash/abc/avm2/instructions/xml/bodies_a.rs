@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (check_filter_ins, dxns_ins, dxns_late_ins, esc_x_attr_ins, esc_x_elem_ins) — FLEX-264 S5.
-//! Each inline module is the former `xml::<name>` file, bodies verbatim
-//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod check_filter_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.CheckFilterIns.java`.
@@ -75,6 +75,7 @@ pub mod check_filter_ins {
 }
 
 pub mod dxns_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.DXNSIns.java`.
@@ -145,6 +146,7 @@ pub mod dxns_ins {
 }
 
 pub mod dxns_late_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.DXNSLateIns.java`.
@@ -209,6 +211,7 @@ pub mod dxns_late_ins {
 }
 
 pub mod esc_x_attr_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.EscXAttrIns.java`.
@@ -284,6 +287,7 @@ pub mod esc_x_attr_ins {
 }
 
 pub mod esc_x_elem_ins {
+
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.EscXElemIns.java`.
