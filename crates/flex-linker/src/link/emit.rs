@@ -128,7 +128,9 @@ fn emit_font2_tags<'a>(
     sinks.bindings.push((id, Some(asset_index)));
 }
 
-/// Serial [`emit_asset_tags_inner`] (the `jobs <= 1` path).
+/// Jobs-less [`emit_asset_tags_inner`] entry: delegates to
+/// the pooled glyph precompute at the default pool
+/// (`jobs == 0` resolution; FLEX-253: always pool).
 #[allow(
     clippy::too_many_arguments,
     reason = "positional tag-emission plumbing (slices plus out-params) mirrors the MovieEncoder visitAfter call shape"
@@ -145,7 +147,7 @@ pub fn emit_asset_tags<'a>(
     extra_symbols: &mut Vec<(u16, String, usize)>,
     next_id: &mut u16,
 ) -> Result<(), LinkError> {
-    emit_asset_tags_inner(
+    super::emit_par::emit_asset_tags_with_jobs(
         prepared,
         assets,
         font_names,
@@ -156,7 +158,7 @@ pub fn emit_asset_tags<'a>(
         licenses,
         extra_symbols,
         next_id,
-        None,
+        0,
     )
 }
 
