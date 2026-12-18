@@ -35,20 +35,28 @@ impl Graph {
     /// (Java `containsPopItems`).
     #[must_use]
     pub fn contains_pop_items(list: &[Box<dyn GraphTargetItem>]) -> bool {
+        Self::contains_pop_dyn(list.iter().map(|item| &**item))
+    }
+
+    /// `contains_pop_items` over IR storage nodes (storage flip).
+    #[must_use]
+    pub fn contains_pop_items_nodes(list: &[crate::ir::node::Node]) -> bool {
+        Self::contains_pop_dyn(list.iter().map(|item| &**item))
+    }
+
+    fn contains_pop_dyn<'a>(items: impl Iterator<Item = &'a dyn GraphTargetItem>) -> bool {
         fn is_unresolved_pop(item: &dyn GraphTargetItem) -> bool {
             item.as_any()
                 .downcast_ref::<PopItem>()
                 .is_some_and(|pop| pop.resolved_value.is_none())
         }
-        for item in list {
-            if is_unresolved_pop(item.as_ref()) {
+        for item in items {
+            if is_unresolved_pop(item) {
                 return true;
             }
             let mut found = false;
-            // Ref walk (FLEX-252): the trait default clones the
-            // whole subtree first; the free helper visits refs.
             crate::graph::graph_target_item::helpers::visit_recursively(
-                item.as_ref(),
+                item,
                 &mut SearchFlag {
                     found: &mut found,
                     pred: is_unresolved_pop,

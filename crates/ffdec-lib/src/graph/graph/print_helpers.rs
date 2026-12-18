@@ -15,7 +15,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::block::is_block_item;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_take_items};
+use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain};
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -136,7 +136,7 @@ impl Graph {
     /// Whether items can be comma-ised (Java final
     /// `canBeCommaised`): no block items.
     #[must_use]
-    pub fn can_be_commaised(list: &[Box<dyn GraphTargetItem>]) -> bool {
+    pub fn can_be_commaised(list: &[crate::ir::node::Node]) -> bool {
         !list.iter().any(|item| is_block_item(item.as_ref()))
     }
 
@@ -146,7 +146,7 @@ impl Graph {
         &self,
         _local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<crate::ir::node::Node>,
     ) -> Option<Box<dyn GraphTargetItem>> {
         stack.pop()
     }
@@ -220,7 +220,7 @@ impl Graph {
     #[must_use]
     pub fn base_get_short_circuit_right_side(
         &self,
-        commands: &[Box<dyn GraphTargetItem>],
+        commands: &[crate::ir::node::Node],
     ) -> Option<Box<dyn GraphTargetItem>> {
         let last_index = commands.len().checked_sub(1)?;
         if last_index < 1
@@ -309,7 +309,11 @@ impl Graph {
         {
             self.stack_restore_connected(stack, list);
         }
-        stack.set_connected_output(prev_size, cmd_take_items(list), Some(local_data.clone()));
+        stack.set_connected_output(
+            prev_size,
+            crate::graph::graph::cmd_list::cmd_take_nodes(list),
+            Some(local_data.clone()),
+        );
         stack.connected_origin = Some((*list).clone());
     }
 

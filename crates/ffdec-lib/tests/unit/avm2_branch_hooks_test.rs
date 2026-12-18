@@ -103,7 +103,7 @@ fn get_if_expression_dup_setlocal() {
     let mut set_local = SetLocalAvm2Item::new(None, None, 2, Some(local(5)), None);
     set_local.directly_caused_by_dup = true;
     stack.set_mark("firstSetLocal", Box::new(set_local));
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::ir::node::Node> = Vec::new();
     let result = graph.get_if_expression(&BaseLocalDataBase::new(), &mut stack, &mut output);
     let result_reg = result.and_then(|item| {
         item.as_any()

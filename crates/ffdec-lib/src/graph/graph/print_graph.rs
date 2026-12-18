@@ -20,6 +20,7 @@
 //! finalization in `handle_loop.rs`, switch handling in
 //! `handle_switch.rs`.
 
+use crate::ir::node::Node;
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
@@ -311,7 +312,7 @@ impl Graph {
                     if !check_items.is_empty() {
                         let mut borrowed = current_ret.borrow_mut();
                         for item in check_items {
-                            borrowed.add(item);
+                            borrowed.add(Node::from_legacy(item));
                         }
                     }
                     parse_next = false;

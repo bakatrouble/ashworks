@@ -104,7 +104,7 @@ impl GraphHooks for Avm2Graph {
     fn get_short_circuit_right_side(
         &self,
         graph: &Graph,
-        commands: &[Box<dyn GraphTargetItem>],
+        commands: &[crate::ir::node::Node],
     ) -> Option<Box<dyn GraphTargetItem>> {
         self.get_short_circuit_right_side_impl(graph, commands)
     }
@@ -287,7 +287,7 @@ impl GraphHooks for Avm2Graph {
         _graph: &Graph,
         _local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<crate::ir::node::Node>,
     ) -> Option<Box<dyn GraphTargetItem>> {
         self.get_if_expression_impl(stack, output)
     }

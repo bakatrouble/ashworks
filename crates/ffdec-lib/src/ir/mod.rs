@@ -33,6 +33,7 @@ pub mod eval_ctx;
 pub mod eval_time;
 pub mod expr;
 pub mod names;
+pub mod node;
 pub mod ops;
 pub mod print_expr;
 pub mod print_expr_call;

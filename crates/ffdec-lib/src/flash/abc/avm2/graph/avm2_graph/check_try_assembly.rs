@@ -3,6 +3,7 @@
 //! `TryAVM2Item` construction, nested-try merge,
 //! continue merging, and the after-part print.
 
+use crate::ir::node::Node;
 use std::collections::HashMap;
 
 use abc::structured::Exception;
@@ -238,13 +239,15 @@ impl Avm2Graph {
                         block.pop();
                     }
                 }
-                current_ret.borrow_mut().add(max_item);
+                current_ret.borrow_mut().add(Node::from_legacy(max_item));
             }
         }
         drop(blocks);
         //----- Merge continues from catches/try END
 
-        current_ret.borrow_mut().add(Box::new(try_item));
+        current_ret
+            .borrow_mut()
+            .add(Node::from_legacy(Box::new(try_item)));
 
         if let Some(after) = &after_part {
             let double_push = {

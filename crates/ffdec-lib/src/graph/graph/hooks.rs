@@ -245,7 +245,7 @@ impl Graph {
         &self,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<crate::ir::node::Node>,
     ) -> Option<Box<dyn GraphTargetItem>> {
         match &self.hooks {
             Some(hooks) => hooks.get_if_expression(self, local_data, stack, output),

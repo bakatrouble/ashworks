@@ -56,12 +56,23 @@ fn run(
     output: &mut Vec<Box<dyn GraphTargetItem>>,
 ) {
     let mut data = local_data();
-    stack.set_connected_output(0, std::mem::take(output), None);
+    let taken = std::mem::take(output)
+        .into_iter()
+        .map(ffdec_lib::ir::node::Node::from_legacy)
+        .collect();
+    stack.set_connected_output(0, taken, None);
     action.action_translate(&mut data, stack, output, 0, "");
     let mut all = stack.take_connected_output().unwrap_or_default();
-    all.extend(std::mem::take(output));
+    all.extend(
+        std::mem::take(output)
+            .into_iter()
+            .map(ffdec_lib::ir::node::Node::from_legacy),
+    );
     all.append(&mut stack.output_queue);
-    *output = all;
+    *output = all
+        .into_iter()
+        .map(ffdec_lib::ir::node::Node::into_legacy)
+        .collect();
 }
 
 #[test]

@@ -19,6 +19,7 @@ use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::dowhile_item::DoWhileItem;
 use crate::graph::model::if_item::IfItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
+use crate::ir::node::Node;
 
 pub(crate) fn single_break_id(items: &[Box<dyn GraphTargetItem>]) -> Option<i64> {
     if items.len() == 1 {
@@ -117,7 +118,9 @@ impl Graph {
                         Some(expr_list),
                     ));
                     data.li = Some(do_while_box.clone_box());
-                    data.ret.borrow_mut().add_at(index, do_while_box);
+                    data.ret
+                        .borrow_mut()
+                        .add_at(index, Node::from_legacy(do_while_box));
                     loop_type_found = true;
                     commands_consumed = true;
                 }
@@ -199,7 +202,9 @@ impl Graph {
                 Some(replaced) if replaced.as_any().type_id() != li.as_any().type_id() => {
                     if let Some(index) = loop_index {
                         data.ret.borrow_mut().remove_at(index);
-                        data.ret.borrow_mut().add_at(index, replaced);
+                        data.ret
+                            .borrow_mut()
+                            .add_at(index, Node::from_legacy(replaced));
                     }
                 }
                 Some(_) => {}

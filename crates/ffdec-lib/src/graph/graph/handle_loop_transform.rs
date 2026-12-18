@@ -18,6 +18,7 @@ use crate::graph::model::for_item::ForItem;
 use crate::graph::model::if_item::IfItem;
 use crate::graph::model::not_item::NotItem;
 use crate::graph::model::while_item::WhileItem;
+use crate::ir::node::Node;
 
 impl Graph {
     /// While/for transform of `handleLoop` (split of
@@ -184,9 +185,13 @@ impl Graph {
                     ))
                 };
                 data.li = Some(li_box.clone_box());
-                data.ret.borrow_mut().add_at(index, li_box);
+                data.ret
+                    .borrow_mut()
+                    .add_at(index, Node::from_legacy(li_box));
                 if let Some(break_item) = add_break_item {
-                    data.ret.borrow_mut().add_at(index + 1, break_item);
+                    data.ret
+                        .borrow_mut()
+                        .add_at(index + 1, Node::from_legacy(break_item));
                 }
                 loop_type_found = true;
                 commands_consumed = true;
@@ -282,7 +287,9 @@ impl Graph {
                         Some(vec![expr]),
                     ));
                     data.li = Some(do_while_box.clone_box());
-                    data.ret.borrow_mut().add_at(index, do_while_box);
+                    data.ret
+                        .borrow_mut()
+                        .add_at(index, Node::from_legacy(do_while_box));
                     commands_consumed = true;
                 } else {
                     Self::put_back_loop_item(&data.ret, index, data.loop_item.as_deref());

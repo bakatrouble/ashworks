@@ -5,6 +5,7 @@
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
+use crate::ir::node::Node;
 
 impl Graph {
     pub(crate) fn put_back_loop_item(
@@ -13,7 +14,8 @@ impl Graph {
         loop_item: Option<&dyn GraphTargetItem>,
     ) {
         if let Some(item) = loop_item {
-            ret.borrow_mut().add_at(index, item.clone_box());
+            ret.borrow_mut()
+                .add_at(index, Node::from_legacy(item.clone_box()));
         }
     }
 

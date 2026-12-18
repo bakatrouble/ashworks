@@ -2,6 +2,7 @@
 //! Filtered-check path split of `AVM2Graph.checkLoop`
 //! (`for each` over XML-like collections).
 
+use crate::ir::node::Node;
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::model::clauses::filter_avm2_item::FilterAvm2Item;
@@ -298,7 +299,7 @@ impl Avm2Graph {
             }
         }
         if usages.is_empty() {
-            output.borrow_mut().add(Box::new(filter));
+            output.borrow_mut().add(Node::from_legacy(Box::new(filter)));
         } else {
             local_data
                 .local_regs

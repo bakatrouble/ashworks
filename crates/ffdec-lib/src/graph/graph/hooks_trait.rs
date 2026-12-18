@@ -42,7 +42,7 @@ pub trait GraphHooks: GraphHooksCheck {
     fn get_short_circuit_right_side(
         &self,
         graph: &Graph,
-        commands: &[Box<dyn GraphTargetItem>],
+        commands: &[crate::ir::node::Node],
     ) -> Option<Box<dyn GraphTargetItem>> {
         graph.base_get_short_circuit_right_side(commands)
     }
@@ -318,7 +318,7 @@ pub trait GraphHooks: GraphHooksCheck {
         graph: &Graph,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<crate::ir::node::Node>,
     ) -> Option<Box<dyn GraphTargetItem>> {
         graph.base_get_if_expression(local_data, stack, output)
     }

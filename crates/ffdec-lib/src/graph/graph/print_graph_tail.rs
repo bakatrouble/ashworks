@@ -2,6 +2,7 @@
 //! Loop-snapshot/label/precontinue helpers of `printGraph`
 //! (split of `Graph.java`).
 
+use crate::ir::node::Node;
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
@@ -91,12 +92,12 @@ impl Graph {
         let idx = usize::try_from(first_pos).unwrap_or(usize::MAX);
         first_code.borrow_mut().add_at(
             idx,
-            Box::new(LabelItem::new(
+            Node::from_legacy(Box::new(LabelItem::new(
                 self.dialect.clone(),
                 None,
                 line_start.cloned(),
                 label_name.clone(),
-            )),
+            ))),
         );
         Some(label_name)
     }
@@ -209,7 +210,7 @@ impl Graph {
             }
             if ok {
                 let borrowed = precontinue_commands.borrow();
-                if !Self::contains_pop_items(borrowed.items()) {
+                if !Self::contains_pop_items_nodes(borrowed.items()) {
                     state.do_while_candidate = true;
                 }
             }

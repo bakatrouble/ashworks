@@ -208,8 +208,15 @@ pub fn execute_instructions(
         }
         {
             let taken = stack.take_connected_output().unwrap_or_default();
-            let mut combined = taken;
+            let mut combined: Vec<Box<dyn GraphTargetItem>> = taken
+                .into_iter()
+                .map(crate::ir::node::Node::into_legacy)
+                .collect();
             combined.append(&mut output);
+            let combined = combined
+                .into_iter()
+                .map(crate::ir::node::Node::from_legacy)
+                .collect();
             stack.set_connected_output(0, combined, None);
         }
         {
@@ -239,7 +246,10 @@ pub fn execute_instructions(
             }
         }
         if let Some(restored) = stack.take_connected_output() {
-            let mut restored = restored;
+            let mut restored: Vec<Box<dyn GraphTargetItem>> = restored
+                .into_iter()
+                .map(crate::ir::node::Node::into_legacy)
+                .collect();
             restored.append(&mut output);
             output = restored;
         }

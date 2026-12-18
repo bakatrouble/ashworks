@@ -58,7 +58,7 @@ impl Avm2Graph {
     pub(super) fn get_if_expression_impl(
         &self,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<crate::ir::node::Node>,
     ) -> Option<Box<dyn GraphTargetItem>> {
         let _ = self;
         let result = stack.pop();
@@ -77,7 +77,7 @@ impl Avm2Graph {
                 set_local.hide_value = true;
             }
             if let Some(cloned) = cloned {
-                output.push(cloned);
+                output.push(crate::ir::node::Node::from_legacy(cloned));
             }
         }
         result

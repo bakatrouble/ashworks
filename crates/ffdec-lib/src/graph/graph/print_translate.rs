@@ -40,12 +40,7 @@ impl Graph {
             let mut out_vec: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             self.stack_set_connected(stack, output, cx.local_data, cmd_len(current_ret));
             {
-                let preceding_snapshot: Vec<Box<dyn GraphTargetItem>> = current_ret
-                    .borrow()
-                    .items()
-                    .iter()
-                    .map(|item| item.clone_box())
-                    .collect();
+                let preceding_snapshot = current_ret.borrow().items().to_vec();
                 stack.set_preceding_output(preceding_snapshot, linear_output_start);
             }
             let translate_result = code_ref.translate_part(

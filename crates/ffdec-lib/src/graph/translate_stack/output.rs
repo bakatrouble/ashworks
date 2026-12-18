@@ -5,12 +5,9 @@
 
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
-use crate::graph::block::is_block_item;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::duplicate_item::DuplicateItem;
-use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::has_temp_index::HasTempIndex;
 use crate::graph::model::pop_item::PopItem;
@@ -19,6 +16,7 @@ use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::temporary_item::TemporaryItem;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::node::Node;
 
 impl TranslateStack {
     /// Java `push(GraphTargetItem)` full semantics.
@@ -48,7 +46,7 @@ impl TranslateStack {
         &mut self,
     ) -> Option<(Box<dyn GraphTargetItem>, Option<crate::ir::ExprRef>)> {
         if !self.output_queue.is_empty() {
-            let old_queue: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.output_queue);
+            let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
             self.finish_block_connected(false);
             if let Some(connected) = &mut self.connected_output {
                 connected.extend(old_queue);
@@ -57,7 +55,7 @@ impl TranslateStack {
 
         if self.items.is_empty() && self.connected_output.is_some() {
             let mut connected = self.connected_output.take().expect("checked above");
-            self.move_to_stack(&mut connected);
+            self.move_nodes_to_stack(&mut connected);
             self.connected_output = Some(connected);
             if !self.items.is_empty() {
                 // Java: `return pop();` (recursive).
@@ -81,107 +79,6 @@ impl TranslateStack {
         let ir = self.ir_items.pop().flatten();
         let item = self.items.pop()?;
         Some((item, ir))
-    }
-
-    /// Java private `popFromOutput(List, int)` (`is_connected`
-    /// mirrors Java `output == connectedOutput`).
-    pub(crate) fn pop_from_output_inner(
-        &mut self,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
-        start: usize,
-        is_connected: bool,
-    ) -> Option<Box<dyn GraphTargetItem>> {
-        let mut i = output.len();
-        while i > start {
-            i -= 1;
-            let item = &output[i];
-            if is_block_item(item.as_ref()) {
-                return None;
-            }
-            let Some(push) = item.as_any().downcast_ref::<PushItem>() else {
-                continue;
-            };
-            let Some(value) = push.value().map(GraphTargetItem::clone_box) else {
-                continue;
-            };
-            if let Some(set_temp) = value.as_any().downcast_ref::<SetTemporaryItem>() {
-                let temp_index = set_temp.get_temp_index();
-                output[i] = value.clone_box();
-                return Some(Box::new(TemporaryItem::new(
-                    value.base().dialect.clone(),
-                    value.get_src(),
-                    value.get_line_start_item(),
-                    value,
-                    temp_index,
-                )));
-            }
-            if let Some(dup) = value.as_any().downcast_ref::<DuplicateItem>() {
-                let temp_index = dup.get_temp_index();
-                output.remove(i);
-                return Some(Box::new(TemporaryItem::new(
-                    value.base().dialect.clone(),
-                    value.get_src(),
-                    value.get_line_start_item(),
-                    value,
-                    temp_index,
-                )));
-            }
-            let simple = value.is_simple_value();
-            let passthrough = value
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .is_some()
-                || value.as_any().downcast_ref::<TemporaryItem>().is_some()
-                || simple;
-            if passthrough {
-                output.remove(i);
-                return Some(value);
-            }
-            // Java allocates a temp via localData.maxTempIndex
-            // (NPE when localData is null); Rust without local
-            // data returns the value directly (documented guard).
-            let Some(local_data) = &self.local_data else {
-                output.remove(i);
-                return Some(value);
-            };
-            // The cell may be mutably borrowed by the
-            // enclosing translatePart (Java shares the
-            // object freely); fall back to the stack-local
-            // counter (documented deviation — temp indices
-            // may diverge from the ctx counter in that path).
-            let temp = if let Ok(borrowed) = local_data.try_borrow() {
-                let temp = borrowed.max_temp_index().get_val() + 1;
-                borrowed.max_temp_index().set_val(temp);
-                self.fallback_temp_index = temp;
-                temp
-            } else {
-                self.fallback_temp_index += 1;
-                self.fallback_temp_index
-            };
-            output[i] = Box::new(SetTemporaryItem::new(
-                value.base().dialect.clone(),
-                value.get_src(),
-                value.get_line_start_item(),
-                value.clone_box(),
-                temp,
-                "push".to_string(),
-                1,
-            ));
-            return Some(Box::new(TemporaryItem::new(
-                value.base().dialect.clone(),
-                value.get_src(),
-                value.get_line_start_item(),
-                value,
-                temp,
-            )));
-        }
-        if is_connected && let Some((mut preceding, preceding_start)) = self.preceding_output.take()
-        {
-            let value = self.pop_from_output_inner(&mut preceding, preceding_start, false);
-            self.preceding_output = Some((preceding, preceding_start));
-            return value;
-        }
-        None
     }
 
     /// Java `moveToStack(List)`: pushes the trailing push
@@ -227,15 +124,15 @@ impl TranslateStack {
             });
         if self.items.is_empty() || peek_is_avm2_special {
             match &mut self.connected_output {
-                Some(connected) => connected.push(item),
+                Some(connected) => connected.push(Node::from_legacy(item)),
                 // Java NPEs without a connected output; Rust queues
                 // the item instead (documented guard).
-                None => self.output_queue.push(item),
+                None => self.output_queue.push(Node::from_legacy(item)),
             }
             return;
         }
         let is_exit = is_exit_item(item.as_ref());
-        self.output_queue.push(item);
+        self.output_queue.push(Node::from_legacy(item));
         if is_exit {
             self.finish_block_connected(false);
         }
@@ -255,7 +152,8 @@ impl TranslateStack {
         if self.connected_output.is_none() {
             return;
         }
-        self.finish_block_impl(output, make_branch);
+        let mut target = OutputSink::Boxes(output);
+        self.finish_block_impl(&mut target, make_branch);
     }
 
     /// Internal finish against the owned connected output
@@ -264,13 +162,16 @@ impl TranslateStack {
         let Some(mut connected) = self.connected_output.take() else {
             return;
         };
-        self.finish_block_impl(&mut connected, make_branch);
+        {
+            let mut target = OutputSink::Nodes(&mut connected);
+            self.finish_block_impl(&mut target, make_branch);
+        }
         self.connected_output = Some(connected);
     }
 
-    fn finish_block_impl(&mut self, output: &mut Vec<Box<dyn GraphTargetItem>>, make_branch: bool) {
+    fn finish_block_impl(&mut self, output: &mut OutputSink<'_>, make_branch: bool) {
         if self.do_no_push_items_to_output {
-            output.extend(std::mem::take(&mut self.output_queue));
+            output.take_queue(&mut self.output_queue);
             return;
         }
 
@@ -278,37 +179,22 @@ impl TranslateStack {
         let mut is_exit = false;
 
         if let Some(last) = self.output_queue.last()
-            && self.discards_stack(last.as_ref())
+            && self.discards_stack(last.legacy())
         {
             is_exit = true;
         }
-        if clen > 0
-            && output[clen - 1]
-                .as_any()
-                .downcast_ref::<ScriptEndItem>()
-                .is_some()
-        {
+        if clen > 0 && output.is_script_end(clen - 1) {
             clen -= 1;
             is_exit |= !self.preserve_stack_on_script_end;
         }
-        if clen > 0 && is_exit_item(output[clen - 1].as_ref()) {
+        if clen > 0 && output.is_exit(clen - 1) {
             is_exit = true;
             clen -= 1;
         }
-        if clen > 0
-            && output[clen - 1]
-                .as_any()
-                .downcast_ref::<BreakItem>()
-                .is_some()
-        {
+        if clen > 0 && output.is_break(clen - 1) {
             clen -= 1;
         }
-        if clen > 0
-            && output[clen - 1]
-                .as_any()
-                .downcast_ref::<ContinueItem>()
-                .is_some()
-        {
+        if clen > 0 && output.is_continue(clen - 1) {
             clen -= 1;
         }
 
@@ -331,11 +217,7 @@ impl TranslateStack {
         }
         self.items = retained;
         self.ir_items = vec![None; self.items.len()];
-        let tail = output.split_off(clen);
-        output.extend(wrapped);
-        output.extend(tail);
-
-        output.extend(std::mem::take(&mut self.output_queue));
+        output.splice(clen, wrapped, &mut self.output_queue);
     }
 
     fn discards_stack(&self, item: &dyn GraphTargetItem) -> bool {
@@ -396,4 +278,76 @@ fn is_branch_stack_resistant(item: &dyn GraphTargetItem) -> bool {
     // action slice); register concrete types here as they land.
     let _ = item;
     false
+}
+
+enum OutputSink<'a> {
+    Boxes(&'a mut Vec<Box<dyn GraphTargetItem>>),
+    Nodes(&'a mut Vec<Node>),
+}
+
+impl OutputSink<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Self::Boxes(v) => v.len(),
+            Self::Nodes(v) => v.len(),
+        }
+    }
+
+    fn get(&self, i: usize) -> &dyn GraphTargetItem {
+        match self {
+            Self::Boxes(v) => v[i].as_ref(),
+            Self::Nodes(v) => v[i].legacy(),
+        }
+    }
+
+    fn is_script_end(&self, i: usize) -> bool {
+        self.get(i)
+            .as_any()
+            .downcast_ref::<ScriptEndItem>()
+            .is_some()
+    }
+
+    fn is_exit(&self, i: usize) -> bool {
+        is_exit_item(self.get(i))
+    }
+
+    fn is_break(&self, i: usize) -> bool {
+        self.get(i).as_any().downcast_ref::<BreakItem>().is_some()
+    }
+
+    fn is_continue(&self, i: usize) -> bool {
+        self.get(i)
+            .as_any()
+            .downcast_ref::<ContinueItem>()
+            .is_some()
+    }
+
+    fn take_queue(&mut self, queue: &mut Vec<Node>) {
+        match self {
+            Self::Boxes(v) => v.extend(queue.drain(..).map(Node::into_legacy)),
+            Self::Nodes(v) => v.append(queue),
+        }
+    }
+
+    fn splice(
+        &mut self,
+        clen: usize,
+        wrapped: Vec<Box<dyn GraphTargetItem>>,
+        queue: &mut Vec<Node>,
+    ) {
+        match self {
+            Self::Boxes(v) => {
+                let tail = v.split_off(clen);
+                v.extend(wrapped);
+                v.extend(queue.drain(..).map(Node::into_legacy));
+                v.extend(tail);
+            }
+            Self::Nodes(v) => {
+                let tail = v.split_off(clen);
+                v.extend(wrapped.into_iter().map(Node::from_legacy));
+                v.append(queue);
+                v.extend(tail);
+            }
+        }
+    }
 }

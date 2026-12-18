@@ -36,7 +36,7 @@ use super::ActionGraph;
 pub(super) fn get_short_circuit_right_side_impl(
     state: &ActionGraph,
     graph: &Graph,
-    commands: &[Box<dyn GraphTargetItem>],
+    commands: &[crate::ir::node::Node],
 ) -> Option<Box<dyn GraphTargetItem>> {
     let _ = state;
     if commands.len() == 3

@@ -28,6 +28,7 @@
 
 pub mod ir_carry;
 pub mod output;
+pub(crate) mod output_pop;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -38,8 +39,8 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::pop_item::PopItem;
-use crate::ir::ExprRef;
 use crate::ir::eval::EvalCtx;
+use crate::ir::{ExprRef, node::Node};
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {
@@ -68,16 +69,16 @@ pub struct TranslateStack {
     pop: Option<Box<PopItem>>,
     /// Connected output owned by the stack (Java
     /// `connectedOutput` list reference).
-    pub connected_output: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub connected_output: Option<Vec<Node>>,
     /// Origin cell of the current connected-output checkout
     /// (port-only; see the module doc). Set by
     /// `Graph::stack_set_connected`.
     pub connected_origin: Option<CmdList>,
     /// Preceding output for `popFromOutput` recursion (Java
     /// `precedingOutput` + `precedingOutputStart`).
-    pub preceding_output: Option<(Vec<Box<dyn GraphTargetItem>>, usize)>,
+    pub preceding_output: Option<(Vec<Node>, usize)>,
     /// Output queue (Java `outputQueue`).
-    pub output_queue: Vec<Box<dyn GraphTargetItem>>,
+    pub output_queue: Vec<Node>,
     /// Shared local data (Java `localData`).
     pub local_data: Option<Rc<RefCell<dyn BaseLocalData>>>,
     /// Empty pop count (Java `emptyPopCount`).
@@ -121,23 +122,14 @@ impl Clone for TranslateStack {
             ir_memo: std::collections::HashMap::new(),
             path: self.path.clone(),
             pop: None,
-            connected_output: self
-                .connected_output
-                .as_ref()
-                .map(|output| output.iter().map(|item| item.clone_box()).collect()),
+            connected_output: self.connected_output.clone(),
             // The cloned pending items are copies; the origin
             // cell stays owned by the stack that checked them
             // out (sharing it would duplicate items into the
             // cell on every rebind of a cloned stack).
             connected_origin: None,
-            preceding_output: self.preceding_output.as_ref().map(|(output, start)| {
-                (output.iter().map(|item| item.clone_box()).collect(), *start)
-            }),
-            output_queue: self
-                .output_queue
-                .iter()
-                .map(|item| item.clone_box())
-                .collect(),
+            preceding_output: self.preceding_output.clone(),
+            output_queue: self.output_queue.clone(),
             local_data: self.local_data.clone(),
             empty_pop_count: self.empty_pop_count,
             do_no_push_items_to_output: self.do_no_push_items_to_output,
@@ -229,7 +221,7 @@ impl TranslateStack {
     pub fn set_connected_output(
         &mut self,
         prev_output_size: usize,
-        connected_output: Vec<Box<dyn GraphTargetItem>>,
+        connected_output: Vec<Node>,
         local_data: Option<Rc<RefCell<dyn BaseLocalData>>>,
     ) {
         // Rebinding while a checkout is pending: restore the
@@ -255,13 +247,13 @@ impl TranslateStack {
 
     /// Takes the connected output back (Rust ownership counterpart
     /// of Java's shared list; `Graph` drains it per part).
-    pub fn take_connected_output(&mut self) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    pub fn take_connected_output(&mut self) -> Option<Vec<Node>> {
         self.connected_output.take()
     }
 
     /// Sets the preceding output (Java package-private
     /// `setPrecedingOutput`), taking the list by value.
-    pub fn set_preceding_output(&mut self, output: Vec<Box<dyn GraphTargetItem>>, start: usize) {
+    pub fn set_preceding_output(&mut self, output: Vec<Node>, start: usize) {
         self.preceding_output = Some((output, start));
     }
 

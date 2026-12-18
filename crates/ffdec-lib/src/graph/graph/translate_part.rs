@@ -122,7 +122,10 @@ impl Graph {
         };
         let code = code.clone();
         let sub = GraphPart::sub_parts(part);
-        let owned_output = std::mem::take(output);
+        let owned_output: Vec<crate::ir::node::Node> = std::mem::take(output)
+            .into_iter()
+            .map(crate::ir::node::Node::from_legacy)
+            .collect();
         stack.set_connected_output(0, owned_output, Some(local_data.clone()));
         let mut result: Result<(), GraphPartChangeException> = Ok(());
         for p in &sub {
@@ -164,12 +167,15 @@ impl Graph {
             if !scratch.is_empty()
                 && let Some(mut connected) = stack.take_connected_output()
             {
-                connected.extend(scratch);
+                connected.extend(scratch.into_iter().map(crate::ir::node::Node::from_legacy));
                 stack.set_connected_output(0, connected, Some(local_data.clone()));
             }
         }
         if let Some(connected) = stack.take_connected_output() {
-            *output = connected;
+            *output = connected
+                .into_iter()
+                .map(crate::ir::node::Node::into_legacy)
+                .collect();
         }
         result
     }

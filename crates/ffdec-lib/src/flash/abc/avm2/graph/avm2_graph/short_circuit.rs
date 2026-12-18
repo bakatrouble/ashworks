@@ -19,7 +19,7 @@ impl Avm2Graph {
     pub(super) fn get_short_circuit_right_side_impl(
         &self,
         graph: &Graph,
-        commands: &[Box<dyn GraphTargetItem>],
+        commands: &[crate::ir::node::Node],
     ) -> Option<Box<dyn GraphTargetItem>> {
         let _ = self;
         if commands.len() == 3

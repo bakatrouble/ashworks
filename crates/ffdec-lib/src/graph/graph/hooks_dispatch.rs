@@ -181,7 +181,7 @@ impl Graph {
     #[must_use]
     pub fn get_short_circuit_right_side(
         &self,
-        commands: &[Box<dyn GraphTargetItem>],
+        commands: &[crate::ir::node::Node],
     ) -> Option<Box<dyn GraphTargetItem>> {
         match &self.hooks {
             Some(hooks) => hooks.get_short_circuit_right_side(self, commands),

@@ -91,8 +91,10 @@ fn pop_from_output_creates_temporary_for_non_simple_push() {
         // Non-push tail item: moveToStack finds no trailing push
         // segment, so Java reaches popFromOutput, which scans
         // back to the PushItem and temp-ifies its value.
-        connected.push(Box::new(PushItem::new(int(42))));
-        connected.push(int(9));
+        connected.push(ffdec_lib::ir::node::Node::from_legacy(Box::new(
+            PushItem::new(int(42)),
+        )));
+        connected.push(ffdec_lib::ir::node::Node::from_legacy(int(9)));
     }
     let popped = stack.pop().expect("temporary from output");
     // IntegerValueItem is not simple in this port (and not a

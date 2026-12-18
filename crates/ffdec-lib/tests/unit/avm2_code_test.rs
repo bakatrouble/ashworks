@@ -290,7 +290,14 @@ fn to_source_output_straight_line() {
         params
             .output
             .iter()
-            .chain(params.stack.output_queue.iter())
+            .map(|item| &**item)
+            .chain(
+                params
+                    .stack
+                    .output_queue
+                    .iter()
+                    .map(ffdec_lib::ir::node::Node::legacy)
+            )
             .any(|item| {
                 item
                 .as_any()
