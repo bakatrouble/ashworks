@@ -102,7 +102,7 @@ fn stmt_kind_name(stmt: &Stmt) -> &'static str {
     }
 }
 
-// `.xml` doc content lives in `crate::doc` (MetaDataEvaluator walk).
+// `.xml` doc content lives in `crate::asc::doc` (MetaDataEvaluator walk).
 
 /// `-o` legacy optimizer (`macromedia.abc.Optimizer`): runs the
 /// abc crate's conservative passes with whole-file fallback.

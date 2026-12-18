@@ -4,7 +4,6 @@ members = [
     "crates/abc",
     "bin/abc-transplant",
     "bin/abc-verify",
-    "bin/asc-cli",
     "crates/asc-frontend",
     "crates/flex-as3",
     "crates/flex-compiler",

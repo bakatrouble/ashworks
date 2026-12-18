@@ -11,13 +11,13 @@ use asc_frontend::ast::Program;
 use asc_frontend::diag::AscCode;
 use asc_frontend::semantics::Resolver;
 
-use crate::alone::{self, Group, SiteRef};
-use crate::classify::classify;
-use crate::compile::{Imported, Included};
-use crate::flags::Flags;
-use crate::names;
-use crate::registration::{self, DefSite};
-use crate::report::DiagRow;
+use crate::asc::alone::{self, Group, SiteRef};
+use crate::asc::classify::classify;
+use crate::asc::compile::{Imported, Included};
+use crate::asc::flags::Flags;
+use crate::asc::names;
+use crate::asc::registration::{self, DefSite};
+use crate::asc::report::DiagRow;
 
 /// Converted error rows plus lint rows for the coach report.
 pub struct ResolveOutcome {
@@ -242,7 +242,7 @@ pub fn resolve_all(
 /// Imported `.abc` names register (`AbcParser` programs): the
 /// resolver never saw those sources, so drop undefined
 /// name/call rows naming a harvested script trait.
-fn drop_abc_name_rows(classified: &mut crate::classify::Classified, imported: &[Imported]) {
+fn drop_abc_name_rows(classified: &mut crate::asc::classify::Classified, imported: &[Imported]) {
     let abc_names: HashSet<&str> = imported
         .iter()
         .flat_map(|imp| {
@@ -316,7 +316,7 @@ fn ce_segment_rows(
     // Merge resolver + synthesized undefined calls, tagged by
     // in-function provenance (from the synthesized scan).
     let synth: Vec<(DiagRow, bool)> = if flags.use_static_semantics {
-        crate::strict_calls::undefined_calls(imported, included, main_program, display, text)
+        crate::asc::strict_calls::undefined_calls(imported, included, main_program, display, text)
     } else {
         Vec::new()
     };

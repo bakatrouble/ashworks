@@ -13,9 +13,9 @@ use std::collections::BTreeSet;
 
 use asc_frontend::ast::{Expr, ForInBinding, ForInit, InterfaceMember, PackageItem, Program, Stmt};
 
-use crate::compile::{Imported, Included};
-use crate::report::DiagRow;
-use crate::strict_walk::{declare_var, walk_expr, walk_stmt, walk_stmts, walk_var_inits};
+use crate::asc::compile::{Imported, Included};
+use crate::asc::report::DiagRow;
+use crate::asc::strict_walk::{declare_var, walk_expr, walk_stmt, walk_stmts, walk_var_inits};
 
 /// Synthesize `#1180` rows for bare calls/`new` to names not
 /// defined in any enclosing scope, per program in

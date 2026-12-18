@@ -10,9 +10,9 @@ use asc_frontend::ast::Program;
 use asc_frontend::lexer::Span;
 use asc_frontend::parser::ParseError;
 
-use crate::flags::Flags;
-use crate::outputs;
-use crate::report::{DiagRow, asc_code_number, message_code, render, render_coach};
+use crate::asc::flags::Flags;
+use crate::asc::outputs;
+use crate::asc::report::{DiagRow, asc_code_number, message_code, render, render_coach};
 
 /// Outcome of one filespec: keep scanning argv, or stop the run
 /// with this exit code (help and uncaught-crash paths).
@@ -29,7 +29,7 @@ pub struct Imported {
     pub display: String,
     pub text: String,
     pub program: Option<Program>,
-    pub abc: Option<crate::abc_import::AbcHarvest>,
+    pub abc: Option<crate::asc::abc_import::AbcHarvest>,
 }
 
 /// One `-in` filespec: `(filespec, text, parsed program)`.
@@ -86,7 +86,7 @@ fn push_parse_rows(rows: &mut Vec<DiagRow>, errors: &[ParseError], file: &str, t
 /// Append parse-phase check rows (`void` types, `void` bases,
 /// package-after-statement) for one successfully parsed program.
 fn push_checks(rows: &mut Vec<DiagRow>, program: &Program, file: &str, text: &str) {
-    rows.extend(crate::parse_checks::checks(program, file, text));
+    rows.extend(crate::asc::parse_checks::checks(program, file, text));
 }
 
 fn fnf_crash(display: &str, reason: &str, err: &mut dyn std::fmt::Write) {
@@ -167,7 +167,7 @@ fn parse_imports(
                             display: spec.clone(),
                             text: String::new(),
                             program: None,
-                            abc: Some(crate::abc_import::harvest(&abc_bytes)),
+                            abc: Some(crate::asc::abc_import::harvest(&abc_bytes)),
                         });
                     }
                 }
@@ -340,7 +340,7 @@ pub fn compile_file(
     };
 
     let outcome =
-        crate::resolve::resolve_all(display, &text, flags, &imported, &included, &main_program);
+        crate::asc::resolve::resolve_all(display, &text, flags, &imported, &included, &main_program);
     if !outcome.error_rows.is_empty() {
         for row in &outcome.error_rows {
             render(row, flags.sanity_mode, err);
@@ -360,7 +360,7 @@ pub fn compile_file(
             };
             let _ = std::fs::write(
                 format!("{stem}_warnings.txt"),
-                crate::report::coach_text(&outcome.lint_rows),
+                crate::asc::report::coach_text(&outcome.lint_rows),
             );
         }
     }
@@ -379,10 +379,10 @@ pub fn compile_file(
         span: main_program.span,
     };
 
-    let doc_units = crate::doc::units_for(&included, display, &text, &main_program);
+    let doc_units = crate::asc::doc::units_for(&included, display, &text, &main_program);
 
     let out_dir = Path::new(&pathspec);
-    crate::emit::emit_outputs(
+    crate::asc::emit::emit_outputs(
         &scriptname,
         &file_name,
         out_dir,

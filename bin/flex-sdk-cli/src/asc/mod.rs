@@ -30,8 +30,8 @@ pub mod strict_calls;
 pub mod strict_walk;
 pub mod swf;
 
-use compile::Flow;
-use flags::{
+use crate::asc::compile::Flow;
+use crate::asc::flags::{
     Flags, HELP_TEXT, char_at, java_len, java_parse_int, java_trim, parse_config_var,
     substring_from,
 };

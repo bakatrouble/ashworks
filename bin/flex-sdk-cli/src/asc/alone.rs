@@ -24,11 +24,11 @@ use std::collections::{BTreeSet, HashSet};
 use asc_frontend::ast::Program;
 use asc_frontend::lexer::Span;
 
-use crate::compile::{first_line, source_line};
-use crate::flags::Flags;
-use crate::names;
-use crate::registration::{BaseRef, DefSite, RefKind, topo_order};
-use crate::report::DiagRow;
+use crate::asc::compile::{first_line, source_line};
+use crate::asc::flags::Flags;
+use crate::asc::names;
+use crate::asc::registration::{BaseRef, DefSite, RefKind, topo_order};
+use crate::asc::report::DiagRow;
 
 /// One definition site plus its origin file/text (for spliced
 /// includes the origin is the include file) and its origin

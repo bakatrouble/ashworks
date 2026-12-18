@@ -8,7 +8,7 @@
 //! DebugID) instead of Java's hard-coded `0x1975`/UUID bytes —
 //! neither carries behavioral meaning.
 
-use crate::flags::java_parse_int;
+use crate::asc::flags::java_parse_int;
 
 /// Parsed `-swf` options.
 #[derive(Debug, Clone, PartialEq, Eq)]

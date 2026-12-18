@@ -12,8 +12,8 @@ use asc_frontend::ast::{
 };
 use asc_frontend::lexer::Span;
 
-use crate::compile::source_line;
-use crate::report::DiagRow;
+use crate::asc::compile::source_line;
+use crate::asc::report::DiagRow;
 
 /// All parse-phase check rows for one parsed program, in span
 /// order.

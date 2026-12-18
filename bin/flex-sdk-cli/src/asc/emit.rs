@@ -7,11 +7,11 @@ use std::path::Path;
 
 use asc_frontend::ast::Program;
 
-use crate::compile::{Flow, flush_sink, summary};
-use crate::flags::Flags;
-use crate::outputs;
-use crate::report::{DiagRow, render};
-use crate::swf::{SwfError, encode_swf, parse_swf_options};
+use crate::asc::compile::{Flow, flush_sink, summary};
+use crate::asc::flags::Flags;
+use crate::asc::outputs;
+use crate::asc::report::{DiagRow, render};
+use crate::asc::swf::{SwfError, encode_swf, parse_swf_options};
 
 /// `-o2` optimizer-config handling (`GlobalOptimizer.optimize`
 /// validation fall-through + plugin/unknown error blocks).
@@ -258,7 +258,7 @@ pub fn emit_outputs(
     out_dir: &Path,
     flags: &Flags,
     merged: &Program,
-    doc_units: &[crate::doc::DocUnit],
+    doc_units: &[crate::asc::doc::DocUnit],
     sink: &mut String,
     log_writer: &mut Option<std::io::BufWriter<std::fs::File>>,
     err: &mut dyn std::fmt::Write,
@@ -274,7 +274,7 @@ pub fn emit_outputs(
     if flags.emit_doc_info {
         let _ = std::fs::write(
             out_dir.join(format!("{scriptname}.xml")),
-            crate::doc::doc_xml(doc_units, file_name),
+            crate::asc::doc::doc_xml(doc_units, file_name),
         );
         let _ = writeln!(
             sink,

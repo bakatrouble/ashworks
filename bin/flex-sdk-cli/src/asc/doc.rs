@@ -11,8 +11,8 @@ use asc_frontend::ast::{
     Attrs, ClassDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Program, Stmt,
 };
 
-use crate::doc_comment::{RawComment, doc_for_offset, scan_doc_comments};
-use crate::doc_elements::{
+use crate::asc::doc_comment::{RawComment, doc_for_offset, scan_doc_comments};
+use crate::asc::doc_elements::{
     accessor_suffix, class_debug_name, class_rec, element, field_element, interface_rec,
     literal_value, metadata_blocks, method_element, method_element_sig, ref_name, scope_name,
     scope_pkg,
@@ -349,7 +349,7 @@ pub(crate) fn has_attr(attrs: &Attrs, name: &str) -> bool {
 /// (includes ticketed 1.., main 0).
 #[must_use]
 pub fn units_for(
-    included: &[crate::compile::Included],
+    included: &[crate::asc::compile::Included],
     display: &str,
     text: &str,
     main_program: &Program,

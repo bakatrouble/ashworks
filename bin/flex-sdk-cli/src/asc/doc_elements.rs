@@ -8,7 +8,7 @@ use asc_frontend::ast::{
     Attrs, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, MetaData, TypeExpression,
 };
 
-use crate::doc::{DocUnit, Scope, has_attr};
+use crate::asc::doc::{DocUnit, Scope, has_attr};
 
 fn access_kind(attrs: &Attrs) -> &'static str {
     if has_attr(attrs, "protected") {
@@ -185,7 +185,7 @@ pub(crate) fn class_rec(
 
 pub(crate) fn interface_rec(
     pkg: &str,
-    unit: &crate::doc::DocUnit,
+    unit: &crate::asc::doc::DocUnit,
     def: &InterfaceDef,
     class_debug: &str,
     body: &str,

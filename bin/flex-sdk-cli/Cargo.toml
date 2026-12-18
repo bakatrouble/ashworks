@@ -10,6 +10,10 @@ name = "flex_sdk_cli"
 path = "src/lib.rs"
 
 [[bin]]
+name = "asc"
+path = "src/bin/asc.rs"
+
+[[bin]]
 name = "copylocale"
 path = "src/bin/copylocale.rs"
 
@@ -24,6 +28,10 @@ path = "src/bin/fontswf.rs"
 [[bin]]
 name = "swcdepends"
 path = "src/bin/swcdepends.rs"
+
+[[test]]
+name = "unit-asc"
+path = "tests/asc/unit/main.rs"
 
 [[test]]
 name = "unit-copylocale"
