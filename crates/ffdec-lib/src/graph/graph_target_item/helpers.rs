@@ -137,6 +137,7 @@ pub fn simplify_something(
     clippy::nonminimal_bool,
     reason = "Java condition ported as written (simplifySomething)"
 )]
+#[must_use]
 pub fn simplify_owned(
     item: Box<dyn GraphTargetItem>,
     implicit_coerce: &str,

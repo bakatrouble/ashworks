@@ -116,7 +116,7 @@ impl ObjectType {
         // (measured ~15% of idx372 flag-on time).
         thread_local! {
             static THIS_CACHE: RefCell<Vec<(String, Rc<ObjectType>)>> =
-                RefCell::new(Vec::new());
+                const { RefCell::new(Vec::new()) };
         }
         THIS_CACHE.with(|cache| {
             let mut slot = cache.borrow_mut();
