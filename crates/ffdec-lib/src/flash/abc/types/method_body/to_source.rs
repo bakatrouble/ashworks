@@ -203,7 +203,7 @@ pub fn write_method_body_items_full(
         let extra = super::heuristic_local_names(abc, body, &code, &local_reg_names);
         local_reg_names.extend(extra);
     }
-    write_method_body_with_names(
+    write_method_body_items_full_with_names(
         writer,
         abc,
         body,
@@ -228,6 +228,44 @@ pub fn write_method_body_items_full(
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
+#[must_use]
+pub fn method_body_tokens_full_with_names(
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    items: &[Box<dyn GraphTargetItem>],
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: Vec<Rc<MethodBody>>,
+    fully_qualified_names: &[DottedChain],
+    seen_methods: &HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+    heuristic_local_names: bool,
+    deobfuscation_mode: i32,
+    local_reg_names: HashMap<i32, String>,
+) -> genco_as3::Tokens {
+    method_body_tokens_with_names(
+        abc,
+        body,
+        items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        heuristic_local_names,
+        deobfuscation_mode,
+        local_reg_names,
+    )
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
 pub fn write_method_body_items_full_with_names(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
@@ -244,8 +282,7 @@ pub fn write_method_body_items_full_with_names(
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
 ) {
-    write_method_body_with_names(
-        writer,
+    let tokens = method_body_tokens_full_with_names(
         abc,
         body,
         items,
@@ -260,6 +297,7 @@ pub fn write_method_body_items_full_with_names(
         deobfuscation_mode,
         local_reg_names,
     );
+    crate::ir::tokens::write_tokens(writer, &tokens);
 }
 
 #[allow(
@@ -267,8 +305,8 @@ pub fn write_method_body_items_full_with_names(
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
-fn write_method_body_with_names(
-    writer: &mut GraphTextWriter,
+#[must_use]
+pub fn method_body_tokens_with_names(
     abc: &Rc<Abc>,
     body: &MethodBody,
     items: &[Box<dyn GraphTargetItem>],
@@ -282,7 +320,7 @@ fn write_method_body_with_names(
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
-) {
+) -> genco_as3::Tokens {
     // fullyQualifiedNames minus this body's
     // trait names (Java `toString` adjustment).
     let pool = Avm2ConstantPool::new(abc.clone());
@@ -325,5 +363,5 @@ fn write_method_body_with_names(
         stmts,
         dialect: crate::ir::Dialect::As3,
     };
-    crate::ir::tokens::write_body(writer, &print_ctx, &body_ir);
+    crate::ir::tokens::body_tokens(&print_ctx, &body_ir)
 }
