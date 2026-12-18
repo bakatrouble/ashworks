@@ -33,6 +33,13 @@ Loading configuration file …/frameworks/flex-config.xml
 `-output` is optional for `mxmlc`: when absent the output is derived
 from the target name (`<target>.swf`).
 
+The file-spec may also be an XFL project: a `.xfl`/`.fla`
+archive or a loose directory carrying `DOMDocument.xml` (the
+`ffdec decompile` output shape) compiles its timelines to SWF
+through the same pipeline; see [flex](flex.md), "XFL
+projects", for the modern-front-end forms and publish-settings
+handling.
+
 ## Help and version
 
 Unlike the clap-based tools, `mxmlc` uses the Java `-help` interface

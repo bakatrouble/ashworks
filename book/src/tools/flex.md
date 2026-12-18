@@ -88,8 +88,8 @@ Schema (from `bin/flex-cli/src/flex/project/schema.rs`): top-level
 tables `[project]`, `[compiler]`, and `[[target]]` entries.
 
 - `[project]`: `name`, `flexlib`, `configname`.
-- `[[target]]`: `name`, `kind` (`application` default, or
-  `library`), `main` (required), `output`, `compiler` (per-target
+- `[[target]]`: `name`, `kind` (`application` default, `library`,
+  or `xfl`), `main` (required), `output`, `compiler` (per-target
   overrides).
 - `[compiler]` / target `compiler` keys include `source-path`,
   `library-path`, `external-library-path`, `locale`, `theme`,
@@ -142,3 +142,61 @@ command fails with exit 2 and
 
 Full schema rationale: `docs/workflow/toml-project.md` in the
 repository.
+
+## XFL projects
+
+`flex build` and `flex check` accept an XFL project as the
+target: a `.xfl`/`.fla` archive, or a loose directory carrying
+`DOMDocument.xml` (the shape `ffdec decompile` emits). Three
+ways to name it:
+
+```sh
+flex build --output Tiny.swf path/to/Tiny.xfl   # archive or loose dir
+(cd path/to/Tiny.xfl && flex build)              # bare, inside the package dir
+```
+
+Bare `build`/`check` inside an XFL directory compile that
+directory when no `flex.toml` is in play (a discovered
+`flex.toml` wins). In a project file, declare the target
+explicitly:
+
+```toml
+[[target]]
+name = "tiny"
+kind = "xfl"
+main = "Tiny.xfl"
+output = "tiny-out.swf"
+```
+
+`kind = "xfl"` requires `main` to be an XFL package (archive
+extension, or a directory containing `DOMDocument.xml`); other
+mains fail at the project layer with that diagnostic.
+`kind = "application"` with an XFL `main` also compiles (the
+pipeline detects XFL targets), but `xfl` is the declared form.
+`flex library` has no XFL input.
+
+Publish settings from the package apply to the SWF header and
+timeline generation: stage size, frame rate, and background
+come from `DOMDocument.xml`; SWF version and compression from
+`PublishSettings.xml`; `AS3Strict` (Animate/FFDec write `0` or
+`2` — bit 1 is strict mode) and `OmitTraceActions` (authored
+`0` keeps `trace()` calls, `1` strips proven-global ones)
+override emitter defaults when authored. `--jobs` bounds
+package symbol resolution (absent = a pool of one worker).
+
+One boundary: XFL `DOMFontItem` entries carry a font name and
+embed ranges only, no glyph outlines. Static text in a library
+font that the compile host cannot resolve from system fonts
+is dropped (its placement is skipped) rather than failing the
+build; resolvable faces embed as authored. Non-library
+unresolved faces still error.
+
+Verified: a small timeline fixture (scripted symbol + shape)
+built with `flex build` runs under the vendored headless
+Ruffle (`ruffle --headless`): the frame-script `trace("hi")`
+prints and the movie goes quiescent (exit 0). The SDT sample
+round-trip (`ffdec decompile` output -> `flex build`) is
+covered by a sample-gated equivalence test in `flex-cli`
+(header vs the original SWF, character-kind counts vs the
+reachable model, ABC decode) — it runs when the sample
+decompile is present on disk.

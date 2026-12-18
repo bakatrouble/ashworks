@@ -52,8 +52,16 @@ All exit 0. `check --json` emits exactly one JSON object line.
   `ffdec decompile --deobfuscate …` exits 2 with
   `error: unexpected argument '--deobfuscate' found`. Treat
   deobfuscation support as planned until a binary accepts the flag.
-- Recompiling the emitted XFL back to SWF with this repo's compiler
-  (round-trip) is the decompiler's goal; see the
-  [Decompiler guide](../decompiler-guide.md) for scope and the
-  corpus-measured limits before relying on a round-trip for a
-  given input.
+- Recompiling the emitted XFL back to SWF works with the modern
+  `flex` bin: `flex build <project.xfl>` (see [flex](flex.md),
+  "XFL projects"). Verified on a small timeline fixture (runs
+  under headless Ruffle, frame-script trace observed) and on
+  the SDT sample decompile (equivalence test in `flex-cli`:
+  header vs the original SWF, character-kind counts vs the
+  reachable model, ABC decode). Limits remain: static text in
+  library fonts the compile host cannot resolve is dropped
+  (XFL carries no glyph outlines), and whole-SWF AS3 packs in
+  `scripts/` are emitted but not yet consumed by the linker.
+  See the [Decompiler guide](../decompiler-guide.md) for scope
+  and the corpus-measured limits before relying on a
+  round-trip for a given input.
