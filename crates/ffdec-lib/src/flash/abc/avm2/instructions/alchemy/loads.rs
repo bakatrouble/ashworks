@@ -15,14 +15,18 @@ use crate::flash::abc::avm2::model::alchemy_load_avm2_item::AlchemyLoadAvm2Item;
 /// `Li8` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Li8Ins.java`).
 /// Li8Ins instruction behavior (Java `Li8Ins`).
 pub(super) fn loads_li8_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemyLoadAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        ofs,
-        "i".to_string(),
-        8,
-    )));
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemyLoadAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            ofs,
+            "i".to_string(),
+            8,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(
@@ -81,14 +85,18 @@ pub(super) fn loads_li8_definition() -> InstructionDefinition {
 /// `Li16` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Li16Ins.java`).
 /// Li16Ins instruction behavior (Java `Li16Ins`).
 pub(super) fn loads_li16_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemyLoadAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        ofs,
-        "i".to_string(),
-        16,
-    )));
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemyLoadAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            ofs,
+            "i".to_string(),
+            16,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(
@@ -147,14 +155,18 @@ pub(super) fn loads_li16_definition() -> InstructionDefinition {
 /// `Li32` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Li32Ins.java`).
 /// Li32Ins instruction behavior (Java `Li32Ins`).
 pub(super) fn loads_li32_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemyLoadAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        ofs,
-        "i".to_string(),
-        32,
-    )));
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemyLoadAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            ofs,
+            "i".to_string(),
+            32,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(
@@ -213,14 +225,18 @@ pub(super) fn loads_li32_definition() -> InstructionDefinition {
 /// `Lf32` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Lf32Ins.java`).
 /// Lf32Ins instruction behavior (Java `Lf32Ins`).
 pub(super) fn loads_lf32_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemyLoadAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        ofs,
-        "f".to_string(),
-        32,
-    )));
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemyLoadAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            ofs,
+            "f".to_string(),
+            32,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(
@@ -279,14 +295,18 @@ pub(super) fn loads_lf32_definition() -> InstructionDefinition {
 /// `Lf64` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Lf64Ins.java`).
 /// Lf64Ins instruction behavior (Java `Lf64Ins`).
 pub(super) fn loads_lf64_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemyLoadAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        ofs,
-        "f".to_string(),
-        64,
-    )));
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemyLoadAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            ofs,
+            "f".to_string(),
+            64,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(

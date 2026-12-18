@@ -14,13 +14,17 @@ use crate::flash::abc::avm2::model::alchemy_sign_extend_avm2_item::AlchemySignEx
 /// `Sxi1` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sxi1Ins.java`).
 /// Sxi1Ins instruction behavior (Java `Sxi1Ins`).
 pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
-    let value = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemySignExtendAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        1,
-    )));
+    let (value, _value_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemySignExtendAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            1,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(
@@ -68,13 +72,17 @@ pub(super) fn sign_extend_sxi1_definition() -> InstructionDefinition {
 /// `Sxi8` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sxi8Ins.java`).
 /// Sxi8Ins instruction behavior (Java `Sxi8Ins`).
 pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
-    let value = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemySignExtendAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        8,
-    )));
+    let (value, _value_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemySignExtendAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            8,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(
@@ -127,13 +135,17 @@ pub(super) fn sign_extend_sxi8_definition() -> InstructionDefinition {
 /// `Sxi16` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sxi16Ins.java`).
 /// Sxi16Ins instruction behavior (Java `Sxi16Ins`).
 pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
-    let value = ctx.pop_required();
-    ctx.stack.push(Box::new(AlchemySignExtendAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        16,
-    )));
+    let (value, _value_ir) = ctx.pop_entry_required();
+    ctx.stack.push_auto(
+        Box::new(AlchemySignExtendAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            16,
+        )),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }
 
 #[allow(

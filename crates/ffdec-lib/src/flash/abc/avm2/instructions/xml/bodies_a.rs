@@ -48,12 +48,16 @@ pub mod check_filter_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let obj = ctx.pop_required();
-            ctx.stack.push(Box::new(FilteredCheckAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-            )));
+            let (obj, _obj_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(FilteredCheckAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -192,7 +196,7 @@ pub mod dxns_late_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let xmlns = ctx.pop_required();
+            let (xmlns, _xmlns_ir) = ctx.pop_entry_required();
             ctx.stack.add_to_output(Box::new(DefaultXmlNamespace::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
@@ -260,12 +264,16 @@ pub mod esc_x_attr_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(EscapeXAttrAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-            )));
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(EscapeXAttrAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -336,12 +344,16 @@ pub mod esc_x_elem_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(EscapeXElemAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-            )));
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(EscapeXElemAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(

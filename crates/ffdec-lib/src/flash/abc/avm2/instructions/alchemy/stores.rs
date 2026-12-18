@@ -15,8 +15,8 @@ use crate::flash::abc::avm2::model::alchemy_store_avm2_item::AlchemyStoreAvm2Ite
 /// `Si8` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Si8Ins.java`).
 /// Si8Ins instruction behavior (Java `Si8Ins`).
 pub(super) fn stores_si8_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    let value = ctx.pop_required();
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
@@ -70,8 +70,8 @@ pub(super) fn stores_si8_definition() -> InstructionDefinition {
 /// `Si16` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Si16Ins.java`).
 /// Si16Ins instruction behavior (Java `Si16Ins`).
 pub(super) fn stores_si16_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    let value = ctx.pop_required();
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
@@ -125,8 +125,8 @@ pub(super) fn stores_si16_definition() -> InstructionDefinition {
 /// `Si32` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Si32Ins.java`).
 /// Si32Ins instruction behavior (Java `Si32Ins`).
 pub(super) fn stores_si32_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    let value = ctx.pop_required();
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
@@ -180,8 +180,8 @@ pub(super) fn stores_si32_definition() -> InstructionDefinition {
 /// `Sf32` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sf32Ins.java`).
 /// Sf32Ins instruction behavior (Java `Sf32Ins`).
 pub(super) fn stores_sf32_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    let value = ctx.pop_required();
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
@@ -235,8 +235,8 @@ pub(super) fn stores_sf32_definition() -> InstructionDefinition {
 /// `Sf64` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sf64Ins.java`).
 /// Sf64Ins instruction behavior (Java `Sf64Ins`).
 pub(super) fn stores_sf64_translate(ctx: &mut InsTranslateCtx) {
-    let ofs = ctx.pop_required();
-    let value = ctx.pop_required();
+    let (ofs, _ofs_ir) = ctx.pop_entry_required();
+    let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
