@@ -7,7 +7,7 @@ use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::print_expr::print_expr;
-use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
+use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, TypeExpr, UnOp};
 
 fn normalize(text: &str) -> String {
     text.split_whitespace()
@@ -40,7 +40,7 @@ fn genco_tokens_match_printer_for_initial_subset() {
     let mul = Expr::new(ExprKind::Binary {
         op: BinOp::Mul,
         left: add.clone(),
-        right: int3,
+        right: int3.clone(),
         coerce_left: None,
         coerce_right: None,
     });
@@ -62,10 +62,48 @@ fn genco_tokens_match_printer_for_initial_subset() {
     });
     let dup = Expr::new(ExprKind::Temp {
         index: 0,
-        value: Some(local),
+        value: Some(local.clone()),
         dup_src: false,
         dup: true,
     });
+
+    let member = Expr::new(ExprKind::Member {
+        base: Some(local.clone()),
+        display: Rc::from("length"),
+        dot: true,
+        null_cond: false,
+        eval_name: None,
+        ty: None,
+        call_type: None,
+    });
+    let index = Expr::new(ExprKind::Index {
+        base: local.clone(),
+        index: int3.clone(),
+    });
+    let call = Expr::new(ExprKind::Call {
+        callee: member,
+        args: vec![int3.clone(), local.clone()],
+    });
+    let coerced = Expr::new(ExprKind::Coerce {
+        value: call,
+        ty: TypeExpr::new("int"),
+        display_downcast: false,
+    });
+    for expr in [&index, &coerced] {
+        assert!(ffdec_lib::ir::tokens::supports(expr));
+        let mut old = GraphTextWriter::new();
+        print_expr(&print_ctx, &mut old, expr);
+        let new = ffdec_lib::ir::tokens::expr_tokens(&print_ctx, expr)
+            .to_string()
+            .expect("genco format");
+        assert_eq!(
+            normalize(old.as_str()),
+            normalize(&new),
+            "expr={expr:?} old={} new={}",
+            old.as_str(),
+            new
+        );
+    }
     for expr in [&int7, &mul, &not, &typeof_, &temp, &dup] {
         assert!(ffdec_lib::ir::tokens::supports(expr));
         let mut old = GraphTextWriter::new();
