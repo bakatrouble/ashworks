@@ -80,6 +80,10 @@ pub fn run_decompile(
         Err(code) => return code,
     };
     crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
+    let xfl_settings = XflExportSettings {
+        threads,
+        ..Default::default()
+    };
     let base_name = swf_path
         .file_stem()
         .and_then(|stem| stem.to_str())
@@ -87,23 +91,14 @@ pub fn run_decompile(
         .unwrap_or("Untitled")
         .to_string();
     let result = catch_unwind(AssertUnwindSafe(|| {
-        export_package_with(
-            &swf,
-            output,
-            XflExportSettings::default(),
-            FlaVersion::Cs6,
-            &base_name,
+        export_package_with(&swf, output, xfl_settings, FlaVersion::Cs6, &base_name).or_else(
+            |error| match error {
+                ExportError::Convert(ConvertError::FlaVersionNoAs12 { .. }) => {
+                    export_package_with(&swf, output, xfl_settings, FlaVersion::Mx2004, &base_name)
+                }
+                other => Err(other),
+            },
         )
-        .or_else(|error| match error {
-            ExportError::Convert(ConvertError::FlaVersionNoAs12 { .. }) => export_package_with(
-                &swf,
-                output,
-                XflExportSettings::default(),
-                FlaVersion::Mx2004,
-                &base_name,
-            ),
-            other => Err(other),
-        })
     }));
     match result {
         Err(payload) => {
@@ -150,8 +145,12 @@ pub fn run_export_as3(
         Err(code) => return code,
     };
     crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
+    let script_settings = ScriptExportSettings {
+        threads,
+        ..Default::default()
+    };
     let files = match catch_unwind(AssertUnwindSafe(|| {
-        export_action_script(&swf, None, &ScriptExportSettings::default())
+        export_action_script(&swf, None, &script_settings)
     })) {
         Ok(files) => files,
         Err(payload) => {

@@ -369,6 +369,8 @@ fn sdt_packs_parallel_equals_sequential() {
 /// never a bare "unknown panic".
 #[test]
 fn panic_message_describes_non_string_payloads() {
+    struct CustomPayload;
+
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
     struct CustomPayload;
