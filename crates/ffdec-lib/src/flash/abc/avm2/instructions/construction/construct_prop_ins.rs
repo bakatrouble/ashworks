@@ -8,7 +8,7 @@ use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDe
 use super::super::ins_behavior::{InsBehavior, InsTranslateCtx};
 
 use crate::flash::abc::avm2::instructions::ins_behavior::{
-    multiname_required_stack_size, resolve_multiname_translate,
+    multiname_required_stack_size_abc, resolve_multiname_translate,
 };
 use crate::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
 use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
@@ -49,7 +49,7 @@ impl InsBehavior for ConstructPropIns {
         let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
         let obj = ctx.pop_required();
 
-        if let Some(abc) = ctx.local_data.abc.as_deref()
+        if let Some(abc) = ctx.local_data.abc.as_ref()
             && multiname.is_xml(
                 abc,
                 &ctx.local_data.local_reg_names,
@@ -68,7 +68,7 @@ impl InsBehavior for ConstructPropIns {
                 return;
             }
         }
-        let is_reg_exp = ctx.local_data.abc.as_deref().is_some_and(|abc| {
+        let is_reg_exp = ctx.local_data.abc.as_ref().is_some_and(|abc| {
             multiname.is_top_level(
                 "RegExp",
                 abc,
@@ -141,12 +141,7 @@ impl InsBehavior for ConstructPropIns {
 
 fn multiname_extra(abc: Option<&abc::structured::Abc>, multiname_index: i32) -> i32 {
     match abc {
-        Some(abc) => {
-            let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
-                std::rc::Rc::new(abc.clone()),
-            );
-            multiname_required_stack_size(&constants, multiname_index)
-        }
+        Some(abc) => multiname_required_stack_size_abc(abc, multiname_index),
         None => 0,
     }
 }

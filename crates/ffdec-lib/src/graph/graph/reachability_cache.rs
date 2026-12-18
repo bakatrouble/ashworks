@@ -9,17 +9,18 @@
 //! snapshotted field values, exactly as Java `equals`/`matches`
 //! do. Java `System.identityHashCode` is approximated by the
 //! object address (only consistency with `equals` matters
-//! internally; the caches are `Vec`s scanned linearly, so hash
-//! values are not consulted — see `Graph`).
+//! internally — see `Graph`).
 
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::graph::graph_part::{GraphPartRef, part_eq};
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
 /// Minimal `java.util.BitSet` stand-in (set/get by index).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PartBitSet {
     words: Vec<u64>,
 }
@@ -38,6 +39,39 @@ impl PartBitSet {
             self.words.resize(word + 1, 0);
         }
         self.words[word] |= 1u64 << (index % 64);
+    }
+
+    /// Number of backing words (cache budget accounting).
+    #[must_use]
+    pub fn word_count(&self) -> usize {
+        self.words.len()
+    }
+
+    /// Bits `0..len` set (Java `BitSet` fully-set range).
+    #[must_use]
+    pub fn all_set(len: usize) -> Self {
+        let word_count = len.div_ceil(64);
+        let mut words = vec![u64::MAX; word_count];
+        if !len.is_multiple_of(64)
+            && let Some(last) = words.last_mut()
+        {
+            *last = (1u64 << (len % 64)) - 1;
+        }
+        Self { words }
+    }
+
+    /// Intersection in place (Java `BitSet.and`); trailing
+    /// zero words are trimmed so derived equality is logical.
+    pub fn and_with(&mut self, other: &Self) {
+        if self.words.len() < other.words.len() {
+            self.words.resize(other.words.len(), 0);
+        }
+        for (index, word) in self.words.iter_mut().enumerate() {
+            *word &= other.words.get(index).copied().unwrap_or(0);
+        }
+        while self.words.last() == Some(&0) {
+            self.words.pop();
+        }
     }
 
     /// Whether a bit is set (Java `BitSet.get`).
@@ -80,53 +114,61 @@ impl ReachabilitySourceKey {
         Rc::ptr_eq(&self.from, &other.from)
             && self.first_can_be_loop_continue == other.first_can_be_loop_continue
     }
+
+    /// Hash-map key (Java `hashCode` + `equals` pair).
+    #[must_use]
+    pub fn cache_key(&self) -> (usize, bool) {
+        (
+            Rc::as_ptr(&self.from).cast::<u8>() as usize,
+            self.first_can_be_loop_continue,
+        )
+    }
 }
 
 /// Reachability cache for one context (Java
-/// `ReachabilityCache`).
+/// `ReachabilityCache`, whose fields are Java `HashMap`/`HashSet`;
+/// linear Vec scans here were O(rows) per leadsTo, FLEX-252).
 #[derive(Debug, Default)]
 pub struct ReachabilityCache {
     /// Reachable sets by source key (Java `reachableBySource`).
-    pub reachable_by_source: Vec<(ReachabilitySourceKey, PartBitSet)>,
+    pub reachable_by_source: HashMap<(usize, bool), PartBitSet, FastBuildHasher>,
     /// Sources already queried once (Java `queriedSources`).
-    pub queried_sources: Vec<ReachabilitySourceKey>,
+    pub queried_sources: HashSet<(usize, bool), FastBuildHasher>,
 }
 
 impl ReachabilityCache {
     /// Cached reachable set for a key, if present.
     #[must_use]
     pub fn get(&self, key: &ReachabilitySourceKey) -> Option<&PartBitSet> {
-        self.reachable_by_source
-            .iter()
-            .find(|(known, _)| known.matches(key))
-            .map(|(_, bits)| bits)
+        self.reachable_by_source.get(&key.cache_key())
     }
 
     /// Marks a source as queried; true when first time (Java
     /// `queriedSources.add` result inverted by the caller).
-    pub fn mark_queried(&mut self, key: ReachabilitySourceKey) -> bool {
-        if self.queried_sources.iter().any(|known| known.matches(&key)) {
-            false
-        } else {
-            self.queried_sources.push(key);
-            true
-        }
+    pub fn mark_queried(&mut self, key: &ReachabilitySourceKey) -> bool {
+        self.queried_sources.insert(key.cache_key())
     }
 
     /// Inserts a reachable set; true when the key is new (Java
     /// `reachableBySource.put` returning null).
-    pub fn insert(&mut self, key: ReachabilitySourceKey, bits: PartBitSet) -> bool {
-        if let Some(entry) = self
-            .reachable_by_source
-            .iter_mut()
-            .find(|(known, _)| known.matches(&key))
-        {
-            entry.1 = bits;
-            false
-        } else {
-            self.reachable_by_source.push((key, bits));
-            true
-        }
+    pub fn insert(&mut self, key: &ReachabilitySourceKey, bits: PartBitSet) -> bool {
+        self.reachable_by_source
+            .insert(key.cache_key(), bits)
+            .is_none()
+    }
+
+    /// Number of cached rows (per-context cap, FLEX-252).
+    #[must_use]
+    pub fn row_count(&self) -> usize {
+        self.reachable_by_source.len()
+    }
+
+    /// Backing words cached for a key, if present.
+    #[must_use]
+    pub fn words_of(&self, key: &ReachabilitySourceKey) -> Option<usize> {
+        self.reachable_by_source
+            .get(&key.cache_key())
+            .map(PartBitSet::word_count)
     }
 }
 
@@ -153,11 +195,15 @@ fn opt_part_ptr_eq(a: Option<&GraphPartRef>, b: Option<&GraphPartRef>) -> bool {
 }
 
 fn part_sets_equal(a: &[GraphPartRef], b: &[GraphPartRef]) -> bool {
-    // Java Set.equals: same size and every element of one in the
-    // other (part equality is (start,end) in this crate).
-    a.len() == b.len()
-        && a.iter()
-            .all(|part| b.iter().any(|other| part_eq(part, other)))
+    // Java Set.equals over `GraphPart` (start,end) equality
+    // (GraphPart.java:375-390); key sets keep this O(n) instead
+    // of the O(n^2) all/any scan per context match (FLEX-252).
+    if a.len() != b.len() {
+        return false;
+    }
+    let a_keys: HashSet<(i32, i32), FastBuildHasher> = a.iter().map(part_key).collect();
+    let b_keys: HashSet<(i32, i32), FastBuildHasher> = b.iter().map(part_key).collect();
+    a_keys == b_keys
 }
 
 impl ReachabilityContext {

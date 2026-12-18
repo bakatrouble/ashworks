@@ -45,10 +45,15 @@ impl Graph {
                 return true;
             }
             let mut found = false;
-            item.visit_recursively(&mut SearchFlag {
-                found: &mut found,
-                pred: is_unresolved_pop,
-            });
+            // Ref walk (FLEX-252): the trait default clones the
+            // whole subtree first; the free helper visits refs.
+            crate::graph::graph_target_item::helpers::visit_recursively(
+                item.as_ref(),
+                &mut SearchFlag {
+                    found: &mut found,
+                    pred: is_unresolved_pop,
+                },
+            );
             if found {
                 return true;
             }
@@ -72,10 +77,34 @@ impl Graph {
             return true;
         }
         let mut found = false;
-        expression.visit_recursively(&mut SearchFlag {
-            found: &mut found,
-            pred: is_stack_op,
-        });
+        crate::graph::graph_target_item::helpers::visit_recursively(
+            expression,
+            &mut SearchFlag {
+                found: &mut found,
+                pred: is_stack_op,
+            },
+        );
+        found
+    }
+
+    /// Whether `item` or any descendant is a push (Java
+    /// `getAllSubItemsRecursively` push scan, ref walk).
+    #[must_use]
+    pub fn item_tree_contains_push(item: &dyn GraphTargetItem) -> bool {
+        fn is_push(candidate: &dyn GraphTargetItem) -> bool {
+            candidate.as_any().downcast_ref::<PushItem>().is_some()
+        }
+        if is_push(item) {
+            return true;
+        }
+        let mut found = false;
+        crate::graph::graph_target_item::helpers::visit_recursively(
+            item,
+            &mut SearchFlag {
+                found: &mut found,
+                pred: is_push,
+            },
+        );
         found
     }
 

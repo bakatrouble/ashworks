@@ -17,6 +17,60 @@ use super::Avm2Graph;
 use super::finally_switch_helpers::is_opcode;
 
 impl Avm2Graph {
+    /// Java `finallyThrowParts.containsValue(part)` scan;
+    /// part range hoisted out of the per-value borrow pair
+    /// (FLEX-252).
+    pub(super) fn finally_throw_contains(local_data: &Avm2LocalData, part: &GraphPartRef) -> bool {
+        let part_range = {
+            let borrowed = part.borrow();
+            (borrowed.start, borrowed.end)
+        };
+        local_data.finally_throw_parts.values().any(|value| {
+            std::rc::Rc::ptr_eq(value, part) || {
+                let borrowed = value.borrow();
+                (borrowed.start, borrowed.end) == part_range
+            }
+        })
+    }
+
+    /// Java `checkPart` body (null-output dispatch).
+    #[allow(
+        clippy::unused_self,
+        reason = "Java instance method over the graph parts"
+    )]
+    pub(super) fn check_part_impl(
+        &self,
+        _graph: &crate::graph::graph::Graph,
+        local_data: &dyn BaseLocalData,
+        prev: Option<&GraphPartRef>,
+        part: &GraphPartRef,
+    ) -> Option<GraphPartRef> {
+        let data = local_data.as_any().downcast_ref::<Avm2LocalData>()?;
+        // Fast path (Java passes a null stack here and every
+        // stack/output use below is prev/output guarded): with
+        // no prev, only the finally-throw scan can reject.
+        if prev.is_none() {
+            return if Self::finally_throw_contains(data, part) {
+                None
+            } else {
+                Some(part.clone())
+            };
+        }
+        // Reused scratch stack (allocation per checkPart
+        // dominated reachability walks, FLEX-252). The
+        // null-output impl never pushes, and `clear` guards
+        // reuse anyway.
+        thread_local! {
+            static SCRATCH_STACK: std::cell::RefCell<TranslateStack> =
+                std::cell::RefCell::new(TranslateStack::new(None));
+        }
+        SCRATCH_STACK.with(|cell| {
+            let mut stack = cell.borrow_mut();
+            stack.clear();
+            self.check_part_with_output_impl(None, &mut stack, data, prev, part)
+        })
+    }
+
     /// Java `checkPartWithOutput` (output may be
     /// `None` from `checkPart`).
     #[allow(
@@ -32,11 +86,7 @@ impl Avm2Graph {
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
     ) -> Option<GraphPartRef> {
-        if local_data
-            .finally_throw_parts
-            .values()
-            .any(|value| part_eq(value, part))
-        {
+        if Self::finally_throw_contains(local_data, part) {
             return None;
         }
         if let Some(prev_part) = prev {

@@ -129,12 +129,11 @@ fn full_multiname_printing_and_top_level() {
     let missing = FullMultinameAvm2Item::new_no_name(true, None, None, 99, None);
     assert_eq!(render(&missing, &local_data), "§§multiname(99)");
 
-    let abc = make_abc();
     let top = FullMultinameAvm2Item::new_no_name(true, None, None, 7, None);
-    assert!(top.is_top_level("Foo", &abc, &HashMap::new(), &[], &HashSet::new()));
-    assert!(!top.is_top_level("Bar", &abc, &HashMap::new(), &[], &HashSet::new()));
+    assert!(top.is_top_level("Foo", &abc_rc, &HashMap::new(), &[], &HashSet::new()));
+    assert!(!top.is_top_level("Bar", &abc_rc, &HashMap::new(), &[], &HashSet::new()));
     let packaged = FullMultinameAvm2Item::new_no_name(true, None, None, 3, None);
-    assert!(!packaged.is_top_level("Foo", &abc, &HashMap::new(), &[], &HashSet::new()));
+    assert!(!packaged.is_top_level("Foo", &abc_rc, &HashMap::new(), &[], &HashSet::new()));
 
     assert!(plain.compare_same(&FullMultinameAvm2Item::new_no_name(
         true, None, None, 1, None

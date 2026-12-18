@@ -310,26 +310,29 @@ impl TranslateStack {
             clen -= 1;
         }
 
-        // Java iterates i = size-1 .. 0 removing each; BranchStack-
-        // Resistant items stay when make_branch (Java `continue`
-        // before remove). Process top-to-bottom, inserting at clen.
+        // Java iterates i = size-1..0 removing each, inserting at
+        // clen (branch-resistant items stay). Collect-then-splice
+        // keeps the same order with one tail move (FLEX-252).
         let stack_items: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.items);
         let mut retained: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-        for item in stack_items.into_iter().rev() {
+        let mut wrapped: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        for item in stack_items {
             if make_branch && is_branch_stack_resistant(item.as_ref()) {
                 retained.push(item);
                 continue;
             }
             if item.as_any().downcast_ref::<PopItem>().is_none() {
-                if is_exit {
-                    output.insert(clen, item);
+                wrapped.push(if is_exit {
+                    item
                 } else {
-                    output.insert(clen, Box::new(PushItem::new(item)));
-                }
+                    Box::new(PushItem::new(item))
+                });
             }
         }
-        retained.reverse();
         self.items = retained;
+        let tail = output.split_off(clen);
+        output.extend(wrapped);
+        output.extend(tail);
 
         output.extend(std::mem::take(&mut self.output_queue));
     }

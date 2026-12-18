@@ -5,7 +5,7 @@
 
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::{
-    CmdList, cmd_is_empty, cmd_len, cmd_push, cmd_snapshot, cmd_take_items,
+    CmdList, cmd_extend_plain, cmd_is_empty, cmd_len, cmd_push, cmd_snapshot, cmd_take_items,
 };
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -100,15 +100,11 @@ impl Graph {
                     let identical = |a: &dyn GraphTargetItem, b: &dyn GraphTargetItem| {
                         a.as_any().type_id() == b.as_any().type_id() && a.value_equals(b)
                     };
-                    let mut cur_vec = cmd_snapshot(current_ret);
-                    let write_back =
-                        |current_ret: &CmdList, cur_vec: &Vec<Box<dyn GraphTargetItem>>| {
-                            let mut borrowed = current_ret.borrow_mut();
-                            borrowed.clear();
-                            for item in cur_vec.iter().map(|i| i.clone_box()) {
-                                borrowed.add(item);
-                            }
-                        };
+                    // Take the cell's items out (Java mutates
+                    // the live list) instead of snapshot-clone
+                    // + clone-write-back (FLEX-252); restored
+                    // below on paths that do not consume them.
+                    let mut cur_vec = Some(cmd_take_items(current_ret));
                     let matches_left = left_side.as_any().downcast_ref::<DuplicateItem>().is_some()
                         || identical(
                             left_side.get_not_coerced().as_ref(),
@@ -131,13 +127,15 @@ impl Graph {
                                 .get_not_coerced()
                                 .value_equals(prev_through_dup.as_ref()));
                     if matches_left {
+                        let mut empty: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+                        let cur_items = cur_vec.as_mut().unwrap_or(&mut empty);
                         let prev_expr = self.get_short_circuit_left_side(
                             original_prev.clone_box(),
                             left_side.as_ref(),
-                            &mut cur_vec,
+                            cur_items,
                             stack,
                         );
-                        write_back(current_ret, &cur_vec);
+                        cmd_extend_plain(current_ret, cur_vec.take().unwrap_or_default());
                         is_if = false;
                         if hide_empty_true_false
                             && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
@@ -171,13 +169,15 @@ impl Graph {
                             crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
                                 inverted_left_side.as_ref(),
                             );
+                        let mut empty: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+                        let cur_items = cur_vec.as_mut().unwrap_or(&mut empty);
                         let prev_expr = self.get_short_circuit_left_side(
                             original_prev.clone_box(),
                             inverted_no_dup,
-                            &mut cur_vec,
+                            cur_items,
                             stack,
                         );
-                        write_back(current_ret, &cur_vec);
+                        cmd_extend_plain(current_ret, cur_vec.take().unwrap_or_default());
                         is_if = false;
                         if hide_empty_true_false
                             && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
@@ -275,6 +275,9 @@ impl Graph {
                         }
                     } else {
                         stack.push(original_prev);
+                    }
+                    if let Some(rest) = cur_vec.take() {
+                        cmd_extend_plain(current_ret, rest);
                     }
                 }
             } else {

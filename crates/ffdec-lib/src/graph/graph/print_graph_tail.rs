@@ -208,8 +208,8 @@ impl Graph {
                 ok = true;
             }
             if ok {
-                let snapshot = crate::graph::graph::cmd_list::cmd_snapshot(&precontinue_commands);
-                if !Self::contains_pop_items(&snapshot) {
+                let borrowed = precontinue_commands.borrow();
+                if !Self::contains_pop_items(borrowed.items()) {
                     state.do_while_candidate = true;
                 }
             }

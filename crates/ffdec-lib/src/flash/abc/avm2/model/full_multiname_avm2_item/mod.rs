@@ -168,12 +168,12 @@ impl FullMultinameAvm2Item {
     pub fn is_top_level(
         &self,
         tname: &str,
-        abc: &Abc,
+        abc: &Rc<Abc>,
         local_reg_names: &HashMap<i32, String>,
         fully_qualified_names: &[DottedChain],
         seen_methods: &HashSet<i32>,
     ) -> bool {
-        let abc_rc = Rc::new(abc.clone());
+        let abc_rc = abc.clone();
         let constants = Avm2ConstantPool::new(abc_rc.clone());
         let mut local_data = LocalData::new();
         local_data.local_reg_names.clone_from(local_reg_names);
@@ -219,7 +219,7 @@ impl FullMultinameAvm2Item {
     #[must_use]
     pub fn is_xml(
         &self,
-        abc: &Abc,
+        abc: &Rc<Abc>,
         local_reg_names: &HashMap<i32, String>,
         fully_qualified_names: &[DottedChain],
         seen_methods: &HashSet<i32>,

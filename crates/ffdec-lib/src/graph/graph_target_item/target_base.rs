@@ -116,6 +116,35 @@ impl Clone for TargetBase {
     }
 }
 
+impl TargetBase {
+    /// Clone with the wrapped value dropped (Java constructor
+    /// field copies share the wrapped item itself, never a
+    /// copy of its subtree; FLEX-252). Counts as one cloned
+    /// item for the FLEX-247 budget, like `Clone`.
+    #[must_use]
+    pub fn clone_without_value(&self) -> Self {
+        CLONED_ITEMS.with(|c| c.set(c.get() + 1));
+        Self {
+            dialect: self.dialect.clone(),
+            src: self.src.clone(),
+            line_start_item: self.line_start_item.clone(),
+            precedence: self.precedence,
+            value: None,
+            more_src: self
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos))
+                .collect(),
+            first_part: self.first_part.clone(),
+            pos: self.pos,
+            output_pos: self.output_pos,
+            line: self.line,
+            comment: self.comment.clone(),
+            src_data: self.src_data.clone(),
+        }
+    }
+}
+
 impl Default for TargetBase {
     fn default() -> Self {
         Self::new(None, None, None, NOPRECEDENCE, None)

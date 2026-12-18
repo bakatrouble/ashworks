@@ -144,7 +144,6 @@ impl Avm2Code {
 
         let _ = constants;
         let mut ret: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
-        let abc_rc = Rc::new(abc.clone());
         let mut prev: Option<
             &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
         > = None;
@@ -158,6 +157,7 @@ impl Avm2Code {
                 // prev.definition).getTargetType(...).
                 // The port trait hook needs a ctx; a
                 // throwaway one is built here.
+                let abc_rc = Rc::new(abc.clone());
                 let mut local_data = LocalData::new();
                 local_data.abc = Some(abc_rc.clone());
                 local_data.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(abc_rc.clone())));

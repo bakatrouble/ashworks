@@ -54,8 +54,10 @@ pub fn has_path_to(
     // quadratic in (nodes x states x throwing). Precompute
     // per-call: continue/precontinue identities (phase-1
     // loops) and part-key -> throw targets in state order
-    // (FLEX-248). Semantics/order preserved exactly.
-    let mut blocked_identities: std::collections::HashSet<usize> = std::collections::HashSet::new();
+    // (FLEX-248). Semantics/order preserved exactly. Blocked
+    // identities are a sorted Vec (binary search) and throw
+    // targets a fast-hash map (FLEX-252 profiling).
+    let mut blocked_identities: Vec<usize> = Vec::new();
     for loop_ref in loops {
         let borrowed = loop_ref.borrow();
         if borrowed.phase == 1 {
@@ -63,12 +65,16 @@ pub fn has_path_to(
                 .iter()
                 .filter_map(|slot| slot.as_ref())
             {
-                blocked_identities.insert(Rc::as_ptr(part).cast::<u8>() as usize);
+                blocked_identities.push(Rc::as_ptr(part).cast::<u8>() as usize);
             }
         }
     }
-    let mut throw_targets: std::collections::HashMap<(i32, i32), Vec<GraphPartRef>> =
-        std::collections::HashMap::new();
+    blocked_identities.sort_unstable();
+    let mut throw_targets: std::collections::HashMap<
+        (i32, i32),
+        Vec<GraphPartRef>,
+        crate::graph::fast_hasher::FastBuildHasher,
+    > = crate::graph::fast_hasher::fast_hash_map();
     for ts in throw_states {
         if ts.state == 1 {
             continue;
@@ -93,7 +99,11 @@ pub fn has_path_to(
             todo.push(tpart);
             continue;
         }
-        if !first && blocked_identities.contains(&(Rc::as_ptr(&this_part).cast::<u8>() as usize)) {
+        if !first
+            && blocked_identities
+                .binary_search(&(Rc::as_ptr(&this_part).cast::<u8>() as usize))
+                .is_ok()
+        {
             continue 'looptodo;
         }
         first = false;
@@ -101,18 +111,20 @@ pub fn has_path_to(
             continue;
         }
         visited.add(&this_part);
-        let next_parts = this_part.borrow().next_parts.clone();
-        for p in &next_parts {
+        // Index iteration (no successor Vec clone per node).
+        let next_len = this_part.borrow().next_parts.len();
+        for next_index in 0..next_len {
+            let p = this_part.borrow().next_parts[next_index].clone();
             if let Some(bits) = reachable_parts.as_deref_mut() {
-                let index = gr.get_reachability_part_index(p);
+                let index = gr.get_reachability_part_index(&p);
                 bits.set(index);
-            } else if part.is_some_and(|target| Rc::ptr_eq(p, target)) {
+            } else if part.is_some_and(|target| Rc::ptr_eq(&p, target)) {
                 return true;
             }
-            if visited.contains(p) {
+            if visited.contains(&p) {
                 continue;
             }
-            todo.push(p.clone());
+            todo.push(p);
         }
         if let Some(targets) = throw_targets.get(&crate::graph::graph_part::part_key(&this_part)) {
             for p in targets {
@@ -188,16 +200,16 @@ pub fn leads_to(
             borrowed.leads_to_mark = 0;
         }
     }
-    let cached_result = gr.get_cached_reachability(
+    let part_index = gr.get_reachability_part_index(part);
+    if let Some(cached) = gr.cached_reachability_contains(
         local_data,
         from,
         loops,
         throw_states,
         first_can_be_loop_continue,
-    );
-    let part_index = gr.get_reachability_part_index(part);
-    if let Some(cached) = cached_result {
-        return cached.get(part_index);
+        part_index,
+    ) {
+        return cached;
     }
     if gr.should_cache_reachability(
         local_data,

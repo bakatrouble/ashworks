@@ -228,16 +228,12 @@ impl GraphHooks for Avm2Graph {
     /// Java `checkPart` (null-output dispatch).
     fn check_part(
         &self,
-        _graph: &Graph,
+        graph: &Graph,
         local_data: &dyn BaseLocalData,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
     ) -> Option<GraphPartRef> {
-        let data = local_data
-            .as_any()
-            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()?;
-        let mut scratch_stack = TranslateStack::new(None);
-        self.check_part_with_output_impl(None, &mut scratch_stack, data, prev, part)
+        self.check_part_impl(graph, local_data, prev, part)
     }
 
     /// Java `checkGraph`.

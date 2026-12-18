@@ -132,6 +132,7 @@ mod precontinues_test;
 mod process_test;
 mod profiles_test;
 mod push_registers_cleaner_test;
+mod reachability_cache_test;
 mod scaling_grid_slices_test;
 mod script_pack_test;
 mod shape_fixer_test;

@@ -70,18 +70,21 @@ impl Graph {
 
         // Only reach counts are retained (Java comment: full sets
         // cost quadratic memory for switches sharing a tail).
+        // Java `LinkedHashMap<GraphPart, ...>` keyed by (start,end)
+        // equality: vec keeps insertion order, index map makes
+        // bumps O(1) instead of linear scans (FLEX-252).
         let mut reach_counts: Vec<PartCommon> = Vec::new();
+        let mut reach_index: std::collections::HashMap<
+            (i32, i32),
+            usize,
+            crate::graph::fast_hasher::FastBuildHasher,
+        > = crate::graph::fast_hasher::fast_hash_map();
         let mut independent_counts: Vec<(GraphPartRef, i32)> = Vec::new();
-        let bump = |counts: &mut Vec<PartCommon>, part: &GraphPartRef| {
-            if let Some(entry) = counts.iter_mut().find(|e| part_eq(&e.part, part)) {
-                entry.level += 1;
-            } else {
-                counts.push(PartCommon {
-                    part: part.clone(),
-                    level: 1,
-                });
-            }
-        };
+        let mut independent_index: std::collections::HashMap<
+            (i32, i32),
+            usize,
+            crate::graph::fast_hasher::FastBuildHasher,
+        > = crate::graph::fast_hasher::fast_hash_map();
         for p in &parts {
             let mut r1: Vec<GraphPartRef> = Vec::new();
             self.get_reachable_parts(local_data, p, &mut r1, loops, throw_states);
@@ -99,20 +102,19 @@ impl Graph {
                     independent.push(p.clone());
                 }
                 for reached in &independent {
-                    if let Some(entry) = independent_counts
-                        .iter_mut()
-                        .find(|(known, _)| part_eq(known, reached))
-                    {
-                        entry.1 += 1;
+                    let key = crate::graph::graph_part::part_key(reached);
+                    if let Some(&at) = independent_index.get(&key) {
+                        independent_counts[at].1 += 1;
                     } else {
+                        independent_index.insert(key, independent_counts.len());
                         independent_counts.push((reached.clone(), 1));
                     }
                 }
             }
-            bump(&mut reach_counts, p);
+            bump(&mut reach_counts, &mut reach_index, p);
             for reached in &r1 {
                 if !part_eq(reached, p) {
-                    bump(&mut reach_counts, reached);
+                    bump(&mut reach_counts, &mut reach_index, reached);
                 }
             }
         }
@@ -126,9 +128,9 @@ impl Graph {
             }
             if !case_entries.is_empty()
                 && !contains_part(case_entries, r)
-                && independent_counts
-                    .iter()
-                    .find(|(known, _)| part_eq(known, r))
+                && independent_index
+                    .get(&crate::graph::graph_part::part_key(r))
+                    .and_then(|&at| independent_counts.get(at))
                     .map_or(0, |(_, count)| *count)
                     < 2
             {
@@ -316,6 +318,27 @@ impl Graph {
             }
         }
         first_common.map(|pc| pc.part)
+    }
+}
+
+fn bump(
+    counts: &mut Vec<PartCommon>,
+    index: &mut std::collections::HashMap<
+        (i32, i32),
+        usize,
+        crate::graph::fast_hasher::FastBuildHasher,
+    >,
+    part: &GraphPartRef,
+) {
+    let key = crate::graph::graph_part::part_key(part);
+    if let Some(&at) = index.get(&key) {
+        counts[at].level += 1;
+    } else {
+        index.insert(key, counts.len());
+        counts.push(PartCommon {
+            part: part.clone(),
+            level: 1,
+        });
     }
 }
 

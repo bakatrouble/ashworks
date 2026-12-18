@@ -18,8 +18,10 @@
 pub mod dispatch_late;
 pub mod dispatch_more;
 pub mod executing_helpers;
+pub mod multiname_size;
 pub mod multiname_to_type;
 
+pub use multiname_size::{multiname_required_stack_size, multiname_required_stack_size_abc};
 pub use multiname_to_type::{default_verify, multiname_to_type};
 
 use std::cell::RefCell;
@@ -234,22 +236,6 @@ pub fn resolve_multiname_lda(
             lda.operand_stack.pop();
         }
     }
-}
-
-/// Required stack size for a multiname (Java
-/// `getMultinameRequiredStackSize`).
-#[must_use]
-pub fn multiname_required_stack_size(constants: &Avm2ConstantPool, multiname_index: i32) -> i32 {
-    let mut res = 0;
-    if multiname_index > 0 && multiname_index < constants.get_multiname_count() {
-        if constants.multiname_needs_name(multiname_index) {
-            res += 1;
-        }
-        if constants.multiname_needs_ns(multiname_index) {
-            res += 1;
-        }
-    }
-    res
 }
 
 /// Java `InstructionDefinition.resolveMultiname`

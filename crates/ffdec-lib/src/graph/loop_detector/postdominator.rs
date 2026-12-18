@@ -7,6 +7,8 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
+use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
+use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_detector::{LoopDetector, contains_edge, part_set_contains};
@@ -59,10 +61,10 @@ fn build_successor_graph(
 ) -> Successors {
     let mut successors: Successors = Vec::new();
     let mut queue: VecDeque<GraphPartRef> = start_parts.iter().cloned().collect();
-    let mut queued: HashSet<Key> = HashSet::new();
+    let mut queued: HashSet<Key, FastBuildHasher> = HashSet::default();
     // Key -> successors index (same first-seen order as the
     // vec); replaces the per-node linear scans (FLEX-248).
-    let mut successor_index: HashMap<Key, usize> = HashMap::new();
+    let mut successor_index: HashMap<Key, usize, FastBuildHasher> = fast_hash_map();
     while let Some(part) = queue.pop_front() {
         let key = part_key(&part);
         if successor_index.contains_key(&key) {
@@ -91,10 +93,12 @@ fn build_successor_graph(
 }
 
 /// Iterative postdominator fixed point with Java's candidate
-/// ordering (Java second phase).
-fn compute_post_dominators(successors: &Successors) -> (Vec<HashSet<usize>>, Vec<Vec<usize>>) {
+/// ordering (Java second phase). Java uses `BitSet[]`
+/// (LoopDetector.java:1063); SipHash sets per node were the
+/// hot spot on large successor graphs (FLEX-252).
+fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec<usize>>) {
     let parts_len = successors.len();
-    let indices: HashMap<Key, usize> = successors
+    let indices: HashMap<Key, usize, FastBuildHasher> = successors
         .iter()
         .enumerate()
         .map(|(index, (part, _))| (part_key(part), index))
@@ -110,14 +114,16 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<HashSet<usize>>, Vec
         })
         .collect();
 
-    let mut post_dominators: Vec<HashSet<usize>> = Vec::with_capacity(parts_len);
+    let mut post_dominators: Vec<PartBitSet> = Vec::with_capacity(parts_len);
     let mut post_dominator_order: Vec<Vec<usize>> = Vec::with_capacity(parts_len);
     for (i, (_, nexts)) in successors.iter().enumerate() {
         if nexts.is_empty() {
-            post_dominators.push(HashSet::from([i]));
+            let mut only = PartBitSet::new();
+            only.set(i);
+            post_dominators.push(only);
             post_dominator_order.push(vec![i]);
         } else {
-            post_dominators.push(all_indices.iter().copied().collect());
+            post_dominators.push(PartBitSet::all_set(parts_len));
             post_dominator_order.push(all_indices.clone());
         }
     }
@@ -126,19 +132,19 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<HashSet<usize>>, Vec
         let mut changed = false;
         for i in 0..parts_len {
             let next = &next_indices[i];
-            let mut updated: HashSet<usize> = HashSet::new();
+            let mut updated = PartBitSet::new();
             if let Some(first) = next.first() {
                 updated.clone_from(&post_dominators[*first]);
                 for other in &next[1..] {
-                    updated.retain(|candidate| post_dominators[*other].contains(candidate));
+                    updated.and_with(&post_dominators[*other]);
                 }
             }
-            updated.insert(i);
+            updated.set(i);
             if updated != post_dominators[i] {
                 let mut order = vec![i];
                 if let Some(first) = next.first() {
                     for candidate in post_dominator_order[*first].clone() {
-                        if candidate != i && updated.contains(&candidate) {
+                        if candidate != i && updated.get(candidate) {
                             order.push(candidate);
                         }
                     }
@@ -159,20 +165,20 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<HashSet<usize>>, Vec
 /// selection (Java third phase).
 fn select_nearest(
     successors: &Successors,
-    post_dominators: &[HashSet<usize>],
+    post_dominators: &[PartBitSet],
     post_dominator_order: &[Vec<usize>],
     start_parts: &[GraphPartRef],
     excluded_candidates: &[GraphPartRef],
     direct_out_parts: &[GraphPartRef],
 ) -> Option<GraphPartRef> {
     let parts: Vec<GraphPartRef> = successors.iter().map(|(part, _)| part.clone()).collect();
-    let indices: HashMap<Key, usize> = parts
+    let indices: HashMap<Key, usize, FastBuildHasher> = parts
         .iter()
         .enumerate()
         .map(|(index, part)| (part_key(part), index))
         .collect();
 
-    let mut common: Option<HashSet<usize>> = None;
+    let mut common: Option<PartBitSet> = None;
     let mut common_order: Vec<usize> = Vec::new();
     for start_part in start_parts {
         let index = *indices.get(&part_key(start_part))?;
@@ -182,7 +188,7 @@ fn select_nearest(
                 common_order.clone_from(&post_dominator_order[index]);
             }
             Some(common_set) => {
-                common_set.retain(|candidate| post_dominators[index].contains(candidate));
+                common_set.and_with(&post_dominators[index]);
             }
         }
     }
@@ -190,7 +196,7 @@ fn select_nearest(
 
     let common_candidates: Vec<GraphPartRef> = common_order
         .iter()
-        .filter(|index| common.contains(index))
+        .filter(|index| common.get(**index))
         .map(|index| parts[*index].clone())
         .filter(|part| !part_set_contains(excluded_candidates, part))
         .collect();
@@ -198,16 +204,16 @@ fn select_nearest(
         return None;
     }
 
-    let successor_map: HashMap<Key, Vec<GraphPartRef>> = successors
+    let successor_map: HashMap<Key, Vec<GraphPartRef>, FastBuildHasher> = successors
         .iter()
         .map(|(part, nexts)| (part_key(part), nexts.clone()))
         .collect();
-    let mut distance_sums: HashMap<Key, i64> = common_candidates
+    let mut distance_sums: HashMap<Key, i64, FastBuildHasher> = common_candidates
         .iter()
         .map(|part| (part_key(part), 0i64))
         .collect();
     for start_part in start_parts {
-        let mut distances: HashMap<Key, i64> = HashMap::new();
+        let mut distances: HashMap<Key, i64, FastBuildHasher> = fast_hash_map();
         let mut distance_queue: VecDeque<GraphPartRef> = VecDeque::new();
         distances.insert(part_key(start_part), 0);
         distance_queue.push_back(start_part.clone());

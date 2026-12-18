@@ -26,7 +26,11 @@ use crate::graph::model::push_item::PushItem;
 /// `XMLList` (Java `checkLoop` filtered-branch scan
 /// when the register was not found in the loop body).
 /// Returns the register index or -1.
-pub(super) fn search_xml_list_reg(output: &CmdList, abc: &Abc, local_data: &Avm2LocalData) -> i32 {
+pub(super) fn search_xml_list_reg(
+    output: &CmdList,
+    abc: &Rc<Abc>,
+    local_data: &Avm2LocalData,
+) -> i32 {
     let mut reg_index = -1;
     let len = output.borrow().len();
     let mut i = len.saturating_sub(2);

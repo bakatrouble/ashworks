@@ -70,10 +70,20 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::translate_stack::TranslateStack;
 use reachability_cache::{ReachabilityCache, ReachabilityContext};
 
-/// Max reachability cache rows (Java `MAX_REACHABILITY_CACHE_ROWS`).
+/// Max reachability cache rows per context (Java
+/// `MAX_REACHABILITY_CACHE_ROWS` was a global row cap; a
+/// global cap across hundreds of loop-phase contexts filled
+/// almost immediately and disabled caching for the rest of
+/// the body, FLEX-252 — the per-context cap plus the word
+/// budget below bound memory instead, results unchanged).
 pub const MAX_REACHABILITY_CACHE_ROWS: usize = 1 << 12;
-/// Max reachability contexts (Java `MAX_REACHABILITY_CONTEXTS`).
-pub const MAX_REACHABILITY_CONTEXTS: usize = 1 << 10;
+/// Max total cached reachability bitset words (~64 MiB).
+pub const MAX_REACHABILITY_CACHE_WORDS: usize = 1 << 23;
+/// Max reachability contexts (Java `MAX_REACHABILITY_CONTEXTS`
+/// was 1024; loop-phase snapshots proliferate past that on
+/// large bodies and later contexts then never cache,
+/// FLEX-252 — the word budget above bounds total memory).
+pub const MAX_REACHABILITY_CONTEXTS: usize = 1 << 14;
 
 /// Graph (Java `Graph`).
 pub struct Graph {
@@ -104,9 +114,9 @@ pub struct Graph {
     /// Pointer -> index mirror of `reachability_part_indices`
     /// (Java identity map); the vec keeps the parts alive so
     /// addresses stay unique while indexed (FLEX-248).
-    reachability_part_index_by_ptr: std::collections::HashMap<usize, usize>,
-    reachability_cache_full: bool,
-    reachability_cache_rows: usize,
+    reachability_part_index_by_ptr:
+        std::collections::HashMap<usize, usize, crate::graph::fast_hasher::FastBuildHasher>,
+    reachability_cache_words: usize,
 }
 
 impl Graph {
@@ -131,9 +141,8 @@ impl Graph {
             reachability_cache_index: None,
             reachability_context: None,
             reachability_part_indices: Vec::new(),
-            reachability_part_index_by_ptr: std::collections::HashMap::new(),
-            reachability_cache_full: false,
-            reachability_cache_rows: 0,
+            reachability_part_index_by_ptr: crate::graph::fast_hasher::fast_hash_map(),
+            reachability_cache_words: 0,
         }
     }
 

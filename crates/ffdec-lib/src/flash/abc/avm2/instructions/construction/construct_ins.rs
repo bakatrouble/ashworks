@@ -58,7 +58,7 @@ impl InsBehavior for ConstructIns {
         let mut is_xml = false;
         if let Some(gpt) = obj.as_any().downcast_ref::<GetPropertyAvm2Item>()
             && let Some(fpt) = gpt.object.as_any().downcast_ref::<FindPropertyAvm2Item>()
-            && let Some(abc) = ctx.local_data.abc.as_deref()
+            && let Some(abc) = ctx.local_data.abc.as_ref()
             && let Some(fpt_mult) = fpt
                 .property_name
                 .as_any()
@@ -110,7 +110,7 @@ impl InsBehavior for ConstructIns {
         let mut is_reg_exp = false;
         if let Some(gpt) = obj.as_any().downcast_ref::<GetPropertyAvm2Item>()
             && let Some(fpt) = gpt.object.as_any().downcast_ref::<FindPropertyAvm2Item>()
-            && let Some(abc) = ctx.local_data.abc.as_deref()
+            && let Some(abc) = ctx.local_data.abc.as_ref()
             && let Some(fpt_mult) = fpt
                 .property_name
                 .as_any()

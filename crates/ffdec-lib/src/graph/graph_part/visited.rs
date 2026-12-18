@@ -7,6 +7,7 @@
 
 use std::collections::HashSet;
 
+use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 
 const MAX_INDEXED_STARTS: i32 = 1 << 16;
@@ -18,7 +19,7 @@ const PAGE_SIZE: i32 = 1 << PAGE_SHIFT;
 pub struct VisitedGraphParts {
     indexed_starts: i32,
     end_by_start: Vec<Option<Vec<i32>>>,
-    duplicate_starts: Option<HashSet<i64>>,
+    duplicate_starts: Option<HashSet<i64, FastBuildHasher>>,
     synthetic_parts: Option<Vec<GraphPartRef>>,
 }
 
@@ -45,8 +46,20 @@ impl VisitedGraphParts {
     /// Whether the part was visited (Java `contains`).
     #[must_use]
     pub fn contains(&self, part: &GraphPartRef) -> bool {
-        if self.is_regular(part) {
-            let (start, end) = (part.borrow().start, part.borrow().end);
+        // Single borrow per probe (FLEX-252): walks call this
+        // per node/edge.
+        let (start, end, regular) = {
+            let borrowed = part.borrow();
+            (
+                borrowed.start,
+                borrowed.end,
+                borrowed.start >= 0
+                    && borrowed.start < self.indexed_starts
+                    && borrowed.end >= 0
+                    && borrowed.end < i32::MAX,
+            )
+        };
+        if regular {
             let page = &self.end_by_start[(start.cast_unsigned() >> PAGE_SHIFT) as usize];
             let Some(page) = page else {
                 return false;
@@ -72,8 +85,18 @@ impl VisitedGraphParts {
 
     /// Marks a part visited (Java `add`).
     pub fn add(&mut self, part: &GraphPartRef) {
-        if self.is_regular(part) {
-            let (start, end) = (part.borrow().start, part.borrow().end);
+        let (start, end, regular) = {
+            let borrowed = part.borrow();
+            (
+                borrowed.start,
+                borrowed.end,
+                borrowed.start >= 0
+                    && borrowed.start < self.indexed_starts
+                    && borrowed.end >= 0
+                    && borrowed.end < i32::MAX,
+            )
+        };
+        if regular {
             let page_index = (start.cast_unsigned() >> PAGE_SHIFT) as usize;
             if self.end_by_start[page_index].is_none() {
                 #[allow(
@@ -93,7 +116,7 @@ impl VisitedGraphParts {
                 page[offset] = end + 1;
             } else if page[offset] != end + 1 {
                 self.duplicate_starts
-                    .get_or_insert_with(HashSet::new)
+                    .get_or_insert_with(HashSet::default)
                     .insert(Self::key(start, end));
             }
         } else {
@@ -102,14 +125,6 @@ impl VisitedGraphParts {
                 parts.push(part.clone());
             }
         }
-    }
-
-    fn is_regular(&self, part: &GraphPartRef) -> bool {
-        let borrowed = part.borrow();
-        borrowed.start >= 0
-            && borrowed.start < self.indexed_starts
-            && borrowed.end >= 0
-            && borrowed.end < i32::MAX
     }
 
     fn key(start: i32, end: i32) -> i64 {

@@ -26,7 +26,7 @@ impl PushItem {
     /// Constructs a push item over `value` (Java constructor).
     #[must_use]
     pub fn new(value: Box<dyn GraphTargetItem>) -> Self {
-        let mut base = value.base().clone();
+        let mut base = value.base().clone_without_value();
         base.value = Some(std::rc::Rc::from(value));
         Self {
             base,
