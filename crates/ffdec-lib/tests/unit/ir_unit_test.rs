@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! FLEX-275 S1 unit tests: IR shape/eval/simplify/names
+//! passes and old->IR conversion on constructed items
+//! (dual-render against old `appendTo`/`getResult`).
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use ffdec_lib::flash::EcmaValue;
+use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
+use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::if_item::IfItem;
+use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::ir::convert::{ConvertCtx, convert_expr};
+use ffdec_lib::ir::eval::{EvalCtx, eval_const};
+use ffdec_lib::ir::names::PrintCtx;
+use ffdec_lib::ir::print_expr::print_expr;
+use ffdec_lib::ir::print_stmt::print_stmt_semicoloned;
+use ffdec_lib::ir::shape::{Prec, WrapSide, precedence, wraps};
+use ffdec_lib::ir::simplify::simplify;
+use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
+
+fn int_item(v: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(IntegerValueAvm2Item::new(None, None, v))
+}
+
+fn local_item(reg: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+}
+
+fn render_old(item: &dyn GraphTargetItem, ld: &LocalData) -> String {
+    let mut writer = GraphTextWriter::new();
+    item.append_to(&mut writer, ld);
+    writer.as_str().to_string()
+}
+
+fn render_new(
+    ctx: &mut ConvertCtx<'_>,
+    item: &dyn GraphTargetItem,
+    ld: &LocalData,
+) -> (String, ffdec_lib::ir::ExprRef) {
+    let converted = convert_expr(ctx, item);
+    let print_ctx = PrintCtx::from_local_data(ld, Dialect::As3);
+    let mut writer = GraphTextWriter::new();
+    print_expr(&print_ctx, &mut writer, &converted);
+    (writer.as_str().to_string(), converted)
+}
+
+fn normalize(text: &str) -> String {
+    let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    joined
+        .replace(" ;", ";")
+        .replace(" ,", ",")
+        .replace(" )", ")")
+        .replace("( ", "(")
+}
+
+#[test]
+fn ir_divide_by_zero_quirk_matches_old() {
+    // DivideAvm2Item.getResult: left<0 -> -inf, >0 -> +inf,
+    // else NaN (Java quirk preserved in eval.rs).
+    let ld = LocalData::new();
+    let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
+    ctx.check_eval = true;
+    for (left, expect_inf_sign) in [(8, 1.0f64), (-8, f64::NEG_INFINITY.signum()), (0, f64::NAN)] {
+        let old = DivideAvm2Item::new(None, None, int_item(left), int_item(0));
+        let old_result = old.get_result();
+        let (_text, converted) = render_new(&mut ctx, &old, &ld);
+        let mut eval_ctx = EvalCtx::new();
+        let new_result = eval_const(&converted, &mut eval_ctx);
+        let nan_eq = matches!(
+            (&old_result, &new_result),
+            (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) if a.is_nan() && b.is_nan()
+        );
+        assert!(
+            nan_eq || old_result == new_result,
+            "div {left}/0: {old_result:?} vs {new_result:?}"
+        );
+        match new_result {
+            Some(EcmaValue::Number(v)) => {
+                if expect_inf_sign.is_nan() {
+                    assert!(v.is_nan());
+                } else {
+                    assert_eq!(v, expect_inf_sign * f64::INFINITY);
+                }
+            }
+            other => panic!("expected Number, got {other:?}"),
+        }
+    }
+    assert_eq!(
+        ctx.report.eval_mismatches, 0,
+        "{:?}",
+        ctx.report.eval_mismatch_examples
+    );
+}
+
+#[test]
+fn ir_binary_precedence_parens_match_old() {
+    // (a + b) / 2 and 8 / (4 / 2): central precedence
+    // reproduces BinaryOpItemBase paren rules exactly.
+    let ld = LocalData::new();
+    let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
+    let add = AddAvm2Item::new(None, None, local_item(1), local_item(2));
+    let old = DivideAvm2Item::new(None, None, Box::new(add), int_item(2));
+    assert_eq!(normalize(&render_old(&old, &ld)), "(_loc1_ + _loc2_) / 2");
+    let (new_text, _) = render_new(&mut ctx, &old, &ld);
+    assert_eq!(normalize(&new_text), normalize(&render_old(&old, &ld)));
+
+    let inner = DivideAvm2Item::new(None, None, int_item(4), int_item(2));
+    let old2 = DivideAvm2Item::new(None, None, int_item(8), Box::new(inner));
+    let (new_text2, _) = render_new(&mut ctx, &old2, &ld);
+    assert_eq!(normalize(&new_text2), normalize(&render_old(&old2, &ld)));
+    assert_eq!(normalize(&new_text2), "8 / (4 / 2)");
+}
+
+#[test]
+fn ir_shape_precedence_single_source() {
+    let add = Expr::new(ExprKind::Binary {
+        op: BinOp::Add,
+        left: Expr::new(ExprKind::Lit(Lit::Int(1, Rc::from("1"), false))),
+        right: Expr::new(ExprKind::Lit(Lit::Int(2, Rc::from("2"), false))),
+        coerce_left: None,
+        coerce_right: None,
+    });
+    assert_eq!(precedence(&add), Prec::Additive);
+    assert!(wraps(&add, Prec::Multiplicative, WrapSide::Left));
+    assert!(!wraps(&add, Prec::Additive, WrapSide::Left));
+    let neg = Expr::new(ExprKind::Unary {
+        op: UnOp::Neg,
+        operand: add.clone(),
+        ty: None,
+    });
+    assert_eq!(precedence(&neg), Prec::Unary);
+}
+
+#[test]
+fn ir_simplify_folds_compile_time_root() {
+    let expr = Expr::new(ExprKind::Binary {
+        op: BinOp::Add,
+        left: Expr::new(ExprKind::Lit(Lit::Int(1, Rc::from("1"), false))),
+        right: Expr::new(ExprKind::Lit(Lit::Int(2, Rc::from("2"), false))),
+        coerce_left: None,
+        coerce_right: None,
+    });
+    let mut ctx = EvalCtx::new();
+    let simplified = simplify(&expr, "", &mut ctx);
+    match &simplified.kind {
+        ExprKind::Lit(Lit::Int(3, ..)) => {}
+        other => panic!("expected folded 3, got {other:?}"),
+    }
+    // Simple roots stay put under empty coerce.
+    let simple = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
+    let kept = simplify(&simple, "", &mut ctx);
+    assert!(Rc::ptr_eq(&kept, &simple));
+}
+
+#[test]
+fn ir_bundled_call_parse_int_radix_bug() {
+    // CallAVM2Item bundled parseInt reads args[0] as the
+    // radix when a second argument is present.
+    let callee = Expr::new(ExprKind::GetLex {
+        display: Rc::from("parseInt"),
+        raw: Rc::from("parseInt"),
+        ty: None,
+        call_type: None,
+    });
+    let call = Expr::new(ExprKind::Call {
+        callee,
+        args: vec![
+            Expr::new(ExprKind::Lit(Lit::Str(Rc::from("42")))),
+            Expr::new(ExprKind::Lit(Lit::Int(10, Rc::from("10"), false))),
+        ],
+    });
+    let mut ctx = EvalCtx::new();
+    let got = eval_const(&call, &mut ctx);
+    let expect = ffdec_lib::flash::ecma::ecma_script::parse_int(
+        &EcmaValue::Str("42".to_string()),
+        &EcmaValue::Str("42".to_string()),
+    );
+    // Radix bug makes both NaN (radix 42 invalid); a
+    // fixed implementation would give 42 instead.
+    assert!(
+        matches!((&got, &expect), (Some(EcmaValue::Number(a)), EcmaValue::Number(b)) if a.is_nan() && b.is_nan()),
+        "got {got:?} expect {expect:?}"
+    );
+    // Null-arg quirk: a bundled call whose argument does
+    // not evaluate returns Bool(false) upstream; here the
+    // argument (a local) is not compile-time, so the gate
+    // declines entirely.
+    let call2 = Expr::new(ExprKind::Call {
+        callee: Expr::new(ExprKind::GetLex {
+            display: Rc::from("parseInt"),
+            raw: Rc::from("parseInt"),
+            ty: None,
+            call_type: None,
+        }),
+        args: vec![Expr::new(ExprKind::Local {
+            reg: 1,
+            computed: None,
+            ty: None,
+        })],
+    });
+    assert_eq!(eval_const(&call2, &mut ctx), None);
+}
+
+#[test]
+fn ir_names_pass_resolves_registers() {
+    let mut ld = LocalData::new();
+    ld.local_reg_names.insert(2, "myVar".to_string());
+    let ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
+    assert_eq!(ctx.reg_name(2), "myVar");
+    assert_eq!(ctx.reg_name(0), "this");
+    assert_eq!(ctx.reg_name(7), "_loc7_");
+    let _ = HashMap::<i32, String>::new();
+}
+
+#[test]
+fn ir_if_inversion_matches_old_print() {
+    // Empty-then IfItem prints inverted condition with the
+    // else branch as the then branch (if_item.rs).
+    let ld = LocalData::new();
+    let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
+    ctx.check_eval = true;
+    let old_if = IfItem::new(
+        None,
+        None,
+        None,
+        local_item(1),
+        Vec::new(),
+        vec![Box::new(ReturnVoidAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>],
+    );
+    let mut old_writer = GraphTextWriter::new();
+    old_if.append_to(&mut old_writer, &ld);
+    let old_text = normalize(old_writer.as_str());
+
+    let body = ffdec_lib::ir::convert::convert_body_ctx(
+        &mut ctx,
+        &[Box::new(old_if) as Box<dyn GraphTargetItem>],
+    );
+    let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
+    let mut writer = GraphTextWriter::new();
+    for stmt in &body {
+        print_stmt_semicoloned(&print_ctx, &mut writer, stmt);
+    }
+    assert_eq!(normalize(writer.as_str()), old_text);
+}

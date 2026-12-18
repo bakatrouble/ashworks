@@ -117,6 +117,8 @@ mod heuristic_local_names_test;
 mod identifiers_deobfuscation_test;
 mod initializer_analysis_e2e_test;
 mod initializer_analysis_test;
+mod ir_dual_render_test;
+mod ir_unit_test;
 mod jpeg_fixer_test;
 mod local_reg_alias_test;
 mod loop_detector_oracle_test;

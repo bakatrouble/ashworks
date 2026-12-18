@@ -19,7 +19,10 @@ use crate::flash::ecma::{ecma_compare, ecma_equals, ecma_type_of};
 
 use super::ops::{BinOp, UnOp};
 
-pub use super::eval_time::{is_compile_time, is_converted_compile_time};
+use super::eval_time::bundled_call;
+pub use super::eval_time::{
+    is_compile_time, is_converted_compile_time, result_as_boolean, result_as_string,
+};
 use super::{Expr, ExprKind, ExprRef, Lit};
 
 /// Bundled ECMA function names (`CallAVM2Item.java`).
@@ -39,10 +42,13 @@ pub const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
 ];
 
 /// Memoising evaluation context keyed by `Rc` identity
-/// (sharing is real in the IR; Java re-evaluates).
+/// (sharing is real in the IR; Java re-evaluates). The
+/// cache holds the `Rc` itself: a bare pointer key would
+/// collide with a later allocation reusing a dropped
+/// node's address within one conversion.
 #[derive(Debug, Default)]
 pub struct EvalCtx {
-    cache: HashMap<*const Expr, Option<EcmaValue>>,
+    cache: HashMap<*const Expr, (ExprRef, Option<EcmaValue>)>,
 }
 
 impl EvalCtx {
@@ -56,11 +62,11 @@ impl EvalCtx {
 /// Static evaluation (Java `getResult`).
 pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     let key = std::ptr::from_ref(expr.as_ref());
-    if let Some(hit) = ctx.cache.get(&key) {
+    if let Some((_, hit)) = ctx.cache.get(&key) {
         return hit.clone();
     }
     let result = eval_uncached(expr, ctx);
-    ctx.cache.insert(key, result.clone());
+    ctx.cache.insert(key, (expr.clone(), result.clone()));
     result
 }
 
@@ -70,7 +76,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             Lit::Null => Some(EcmaValue::Null),
             Lit::Undefined => Some(EcmaValue::Undefined),
             Lit::Bool(b) => Some(EcmaValue::Bool(*b)),
-            Lit::Int(v, _) => Some(EcmaValue::Number(f64::from(*v))),
+            Lit::Int(v, _, _) => Some(EcmaValue::Number(f64::from(*v))),
             Lit::Number(v) => Some(EcmaValue::Number(*v)),
             Lit::Float(v) => Some(EcmaValue::Number(f64::from(*v))),
             // Decimal128 payload is not carried in S1
@@ -223,6 +229,34 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
                 _ => None,
             }
         }
+        ExprKind::Swap => Some(EcmaValue::Null),
+        ExprKind::Pop(resolved) => Some(
+            resolved
+                .as_ref()
+                .and_then(|v| eval_const(v, ctx))
+                .unwrap_or(EcmaValue::Null),
+        ),
+        ExprKind::IncAmt {
+            value,
+            increment,
+            integer,
+            ..
+        } => {
+            let base = eval_const(value, ctx)?;
+            if *integer {
+                let i = base.to_int32();
+                let adjusted = if *increment {
+                    i.wrapping_add(1)
+                } else {
+                    i.wrapping_sub(1)
+                };
+                Some(EcmaValue::Number(f64::from(adjusted)))
+            } else if *increment {
+                Some(EcmaValue::Number(base.to_number() + 1.0))
+            } else {
+                Some(EcmaValue::Number(base.to_number() - 1.0))
+            }
+        }
         ExprKind::GetVariable { computed, .. } => {
             computed.as_ref().and_then(|c| eval_const(c, ctx))
         }
@@ -353,47 +387,4 @@ fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) ->
         | BinOp::As
         | BinOp::Is => unreachable!("declined above"),
     })
-}
-
-/// Java `getResultAsBoolean` (GraphTargetItem.java:760).
-pub fn result_as_boolean(expr: &ExprRef, ctx: &mut EvalCtx) -> bool {
-    // ThisAVM2Item.getResultAsBoolean is constant true.
-    if matches!(expr.kind, ExprKind::This { .. }) {
-        return true;
-    }
-    eval_const(expr, ctx).is_some_and(|v| v.to_boolean())
-}
-
-/// Java `getResultAsString` (never null; `"null"` fallback).
-pub fn result_as_string(expr: &ExprRef, ctx: &mut EvalCtx) -> String {
-    eval_const(expr, ctx).map_or_else(|| "null".to_string(), |v| v.to_string_value())
-}
-
-/// Java `bundledFunctions` dispatch (CallAVM2Item.java
-/// :64-150); `parseInt` radix reads `args[0]` again when a
-/// second argument is present (:70-72), preserved verbatim.
-fn bundled_call(name: &str, args: &[EcmaValue]) -> Option<EcmaValue> {
-    use crate::flash::ecma::ecma_script as es;
-    use crate::flash::ecma::ecma_script_uri as uri;
-    let first = args.first()?;
-    let result = match name {
-        "parseInt" => {
-            let zero = EcmaValue::Number(0.0);
-            let radix = if args.len() > 1 { &args[0] } else { &zero };
-            es::parse_int(first, radix)
-        }
-        "parseFloat" => EcmaValue::Number(es::parse_float(first)),
-        "Number" => EcmaValue::Number(es::to_number(first)),
-        "isNaN" => EcmaValue::Bool(es::is_nan(first)),
-        "int" => EcmaValue::Number(f64::from(es::to_int32(first))),
-        "uint" => EcmaValue::Number(f64::from(es::to_uint32(first))),
-        "encodeURI" => EcmaValue::Str(uri::encode_uri(first)),
-        "decodeURI" => EcmaValue::Str(uri::decode_uri(first)),
-        "encodeURIComponent" => EcmaValue::Str(uri::encode_uri_component(first)),
-        "decodeURIComponent" => EcmaValue::Str(uri::decode_uri_component(first)),
-        "escape" => EcmaValue::Str(uri::escape(first)),
-        "unescape" => EcmaValue::Str(uri::unescape(first)),
-        _ => return None,
-    };
-    Some(result)
 }

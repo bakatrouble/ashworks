@@ -17,8 +17,8 @@ use super::names::PrintCtx;
 use super::ops::UnOp;
 use super::print_expr_call::print_call_family;
 use super::print_expr_ops::{
-    print_assign_tail, print_binary, print_lit, print_object, print_set_value, print_temp,
-    print_ternar, print_unary,
+    display_convert, needs_coerce, print_assign_tail, print_binary, print_convert_like, print_lit,
+    print_object, print_set_value, print_temp, print_ternar, print_unary,
 };
 
 use super::query;
@@ -64,6 +64,12 @@ pub fn print_expr_try(
         print_expr_bool(ctx, writer, innermost);
         return;
     }
+    if no_parenthesis && let ExprKind::Paren(inner) = &expr.kind {
+        // ParenthesisItem.appendNoParenthesis: value
+        // via 2-arg toString (plain appendTry).
+        print_expr_try(ctx, writer, inner, "", false);
+        return;
+    }
     if no_parenthesis && matches!(expr.kind, ExprKind::Comma(_)) {
         print_comma_items(ctx, writer, expr, false);
         return;
@@ -74,81 +80,6 @@ pub fn print_expr_try(
         return;
     }
     print_expr(ctx, writer, expr);
-}
-
-fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str) -> bool {
-    if implicit_coerce.is_empty() || !ctx.has_abc {
-        return false;
-    }
-    let ret = query::return_type_name(expr);
-    let ret_str = ret.as_deref().unwrap_or("");
-    !(ret.is_none()
-        || implicit_coerce == ret_str
-        || (matches!(implicit_coerce, "int" | "uint" | "Number")
-            && matches!(ret_str, "int" | "uint" | "Number"))
-        || (implicit_coerce == "Boolean" && ret_str != "Function"))
-}
-
-/// Convert/Coerce display decision (convert_avm2_item.rs
-/// appendTo; coerce default arm is the downcast flag).
-fn display_convert(ty: &str, value: &ExprRef, is_coerce: bool, downcast: bool) -> bool {
-    let ret = query::return_type_name(value);
-    let ret_is = |name: &str| ret.as_deref() == Some(name);
-    match ty {
-        "Boolean" => !ret_is("Boolean"),
-        "Number" => !ret_is("int") && !ret_is("Number") && !ret_is("uint"),
-        "float" => !ret_is("int") && !ret_is("float") && !ret_is("uint"),
-        "int" => !ret_is("int"),
-        "uint" => {
-            if ret_is("int")
-                && let ExprKind::Lit(Lit::Int(v, _)) = value.kind
-            {
-                v < 0
-            } else {
-                !ret_is("uint")
-            }
-        }
-        "String" => {
-            if is_coerce {
-                // Coerce has no String arm: default is
-                // the downcast decision.
-                downcast
-            } else {
-                !ret_is("String") && !ret_is("null")
-            }
-        }
-        _ => {
-            if is_coerce {
-                downcast
-            } else {
-                true
-            }
-        }
-    }
-}
-
-fn print_convert_like(
-    ctx: &PrintCtx,
-    writer: &mut GraphTextWriter,
-    value: &ExprRef,
-    ty: &str,
-    is_convert: bool,
-) {
-    // The appendTry wrap builds a ConvertAvm2Item, whose
-    // own display rule decides.
-    let display = if is_convert {
-        display_convert(ty, value, false, false)
-    } else {
-        display_convert(ty, value, true, false)
-    };
-    if display {
-        writer.append(ty);
-        writer.append("(");
-        print_expr(ctx, writer, value);
-        writer.append(")");
-    } else {
-        print_expr(ctx, writer, value);
-    }
 }
 
 /// Prints a parenthesized-able base (member/call rules:
@@ -330,6 +261,52 @@ fn print_expr_inner(ctx: &PrintCtx, writer: &mut GraphTextWriter, expr: &ExprRef
             dup,
         } => print_temp(ctx, writer, *index, value.as_ref(), *dup_src, *dup),
         ExprKind::GetVariable { name, .. } => print_expr(ctx, writer, name),
+        ExprKind::Pop(resolved) => {
+            if let Some(v) = resolved {
+                if shape::wraps(v, Prec::Primary, WrapSide::Operand) {
+                    writer.append("(");
+                    print_expr(ctx, writer, v);
+                    writer.append(")");
+                } else {
+                    print_expr(ctx, writer, v);
+                }
+            } else {
+                writer.append("\u{00a7}\u{00a7}pop()");
+            }
+        }
+        ExprKind::IncAmt {
+            value,
+            increment,
+            integer,
+            value_is_int,
+        } => {
+            if *integer {
+                writer.append("int(");
+            }
+            if *integer && !*value_is_int {
+                writer.append("int(");
+                print_expr(ctx, writer, value);
+                writer.append(")");
+            } else if shape::precedence(value) > Prec::Additive {
+                writer.append("(");
+                print_expr(ctx, writer, value);
+                writer.append(")");
+            } else {
+                print_expr(ctx, writer, value);
+            }
+            writer.append(if *increment { " + 1" } else { " - 1" });
+            if *integer {
+                writer.append(")");
+            }
+        }
+        ExprKind::Paren(inner) => {
+            writer.append("(");
+            print_expr(ctx, writer, inner);
+            writer.append(")");
+        }
+        ExprKind::Swap => {
+            writer.append("\u{00a7}\u{00a7}swap()");
+        }
         ExprKind::Default => {
             writer.append("default");
         }

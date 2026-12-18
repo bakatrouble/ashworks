@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Converter: assignments, coerce/convert, array/object,
-//! exotic property items, AS2 variables (FLEX-275 S2).
-
+//! Converter: assignments/coerce/objects/AS2 (FLEX-275 S2).
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
 use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
+use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
 use crate::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
+use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
@@ -25,6 +25,9 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::default_item::DefaultItem;
 use crate::graph::model::empty_command::EmptyCommand;
 use crate::graph::model::parenthesis_item::ParenthesisItem;
+use crate::graph::model::pop_item::PopItem;
+use crate::graph::model::push_item::PushItem;
+use crate::graph::model::swap_item::SwapItem;
 use crate::graph::type_item::TypeItem;
 
 use super::member::convert_member_like;
@@ -35,7 +38,6 @@ use crate::ir::{Expr, ExprRef};
 
 type ConvResult = Option<(&'static str, ExprRef)>;
 
-/// Family dispatch: assign/coerce/objects/exotic/AS2.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     let line = item.get_line();
@@ -152,6 +154,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<CallPropertyAvm2Item>() {
+        // CallPropertyAvm2Item.returnType is its type_item
+        // (call_property_avm2_item.rs), which Call return
+        // queries read as the callee's call_type.
         let callee = convert_member_like(
             ctx,
             item,
@@ -159,7 +164,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             v.property_name.as_ref(),
             false,
             v.type_item.as_ref(),
-            None,
+            v.type_item.as_ref(),
         );
         let args = v
             .arguments
@@ -285,6 +290,38 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(ExprKind::ObjectLit(pairs), line),
         ));
     }
+    if any.downcast_ref::<SwapItem>().is_some() {
+        return Some(("SwapItem", Expr::at(ExprKind::Swap, line)));
+    }
+    if let Some(v) = any.downcast_ref::<PushItem>() {
+        if v.as_comment {
+            if let Some(inner) = v.value() {
+                let converted = convert_expr(ctx, inner);
+                return Some(("PushItem", converted));
+            }
+            return Some(("PushItem", Expr::at(ExprKind::Empty, line)));
+        }
+        return None;
+    }
+    if let Some(v) = any.downcast_ref::<PopItem>() {
+        let resolved = v
+            .resolved_value
+            .as_ref()
+            .map(|x| convert_expr(ctx, x.as_ref()));
+        return Some(("PopItem", Expr::at(ExprKind::Pop(resolved), line)));
+    }
+    if let Some(v) = any.downcast_ref::<IncrementAvm2Item>() {
+        return Some((
+            "IncrementAvm2Item",
+            inc_amt(ctx, v.get_value(), true, v.is_integer(), line),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<DecrementAvm2Item>() {
+        return Some((
+            "DecrementAvm2Item",
+            inc_amt(ctx, v.get_value(), false, v.is_integer(), line),
+        ));
+    }
     if any.downcast_ref::<DefaultItem>().is_some() {
         return Some(("DefaultItem", Expr::at(ExprKind::Default, line)));
     }
@@ -297,14 +334,40 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             .value
             .as_deref()
             .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
-        return Some(("ParenthesisItem", converted));
+        return Some((
+            "ParenthesisItem",
+            Expr::at(ExprKind::Paren(converted), line),
+        ));
     }
     super::expr_exotic::convert_family(ctx, item)
 }
 
+fn inc_amt(
+    ctx: &mut ConvertCtx<'_>,
+    value: Option<&dyn GraphTargetItem>,
+    increment: bool,
+    integer: bool,
+    line: i32,
+) -> ExprRef {
+    let value_is_int = value.is_some_and(|x| {
+        let ret = x.return_type();
+        ret.as_any()
+            .downcast_ref::<TypeItem>()
+            .is_some_and(|t| t.type_eq(&TypeItem::int()))
+    });
+    let converted = value.map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+    Expr::at(
+        ExprKind::IncAmt {
+            value: converted,
+            increment,
+            integer,
+            value_is_int,
+        },
+        line,
+    )
+}
+
 fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> ObjectPair {
-    // Java NameValuePair.appendTo: Convert-String names
-    // unwrap; parens unless string/number name.
     let not_coerced = pair.name.get_not_coerced();
     let any = not_coerced.as_any();
     let name_paren = any.downcast_ref::<StringAvm2Item>().is_none()

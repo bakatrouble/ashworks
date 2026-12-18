@@ -39,9 +39,13 @@ pub fn lit_from_value(value: &EcmaValue) -> Option<ExprRef> {
                     &crate::graph::model::local_data::LocalData::new(),
                 );
                 let formatted = writer.as_str().to_string();
+                let multiplicative =
+                    crate::graph::graph_target_item::GraphTargetItem::get_precedence(&int_item)
+                        == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
                 Some(Expr::new(ExprKind::Lit(Lit::Int(
                     int,
                     Rc::from(formatted.as_str()),
+                    multiplicative,
                 ))))
             } else {
                 Some(Expr::new(ExprKind::Lit(Lit::Number(*number))))

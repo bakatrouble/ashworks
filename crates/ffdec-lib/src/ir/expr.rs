@@ -16,8 +16,9 @@ pub enum Lit {
     Undefined,
     /// Boolean literal.
     Bool(bool),
-    /// Integer literal (display is the Java formatted text).
-    Int(i32, Rc<str>),
+    /// Integer literal (Java formatted text; bool =
+    /// smart-format MULTIPLICATIVE precedence).
+    Int(i32, Rc<str>, bool),
     /// Double literal (display via `number_to_string`).
     Number(f64),
     /// Float literal (`f` suffix when finite).
@@ -34,21 +35,46 @@ pub enum Lit {
     Float4([f32; 4]),
 }
 
-/// Rendered type name (`None` at API boundaries = unbounded).
+/// Rendered type name (`None` = unbounded); `is_type_item`
+/// mirrors the Java `TypeItem` downcast (set_type_ins.rs).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct TypeExpr(pub Rc<str>);
+pub struct TypeExpr {
+    /// Rendered type name.
+    pub name: Rc<str>,
+    /// Backed by a Java `TypeItem` (vs other type items).
+    pub is_type_item: bool,
+    /// `TypeItem` identity key (`type_eq`: ns + chain);
+    /// `Some` iff `is_type_item` (rendered names alone
+    /// are not equality).
+    pub key: Option<Rc<str>>,
+}
 
 impl TypeExpr {
-    /// Wraps a rendered type name.
+    /// Wraps a rendered type name (non-`TypeItem` source).
     #[must_use]
     pub fn new(name: &str) -> Self {
-        Self(Rc::from(name))
+        Self {
+            name: Rc::from(name),
+            is_type_item: false,
+            key: None,
+        }
+    }
+
+    /// Wraps a `TypeItem`-backed type name with its
+    /// identity key.
+    #[must_use]
+    pub fn type_item(name: &str, key: Rc<str>) -> Self {
+        Self {
+            name: Rc::from(name),
+            is_type_item: true,
+            key: Some(key),
+        }
     }
 
     /// The rendered name.
     #[must_use]
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.name
     }
 }
 
@@ -90,15 +116,11 @@ pub enum ExprKind {
     },
     /// `global`.
     Global,
-    /// Scope read; `display` resolved at naming, `raw` bare.
+    /// Scope read (display resolved at naming).
     GetLex {
-        /// Rendered display text.
         display: Rc<str>,
-        /// Raw property name (bundled-call eval).
         raw: Rc<str>,
-        /// Declared type.
         ty: Option<TypeExpr>,
-        /// Call type.
         call_type: Option<TypeExpr>,
     },
     /// Slot read; display resolved at naming.
@@ -110,21 +132,14 @@ pub enum ExprKind {
         /// Slot type.
         ty: Option<TypeExpr>,
     },
-    /// Member read; `base: None` = empty base, `display` whole.
+    /// Member read (`base: None` = empty base).
     Member {
-        /// Base expression.
         base: Option<ExprRef>,
-        /// Property display without dot (whole when no base).
         display: Rc<str>,
-        /// Whether a `.`/`?.` separator prints.
         dot: bool,
-        /// Null-conditional (`?.`).
         null_cond: bool,
-        /// Resolved property name for eval.
         eval_name: Option<Rc<str>>,
-        /// Declared type.
         ty: Option<TypeExpr>,
-        /// Call type.
         call_type: Option<TypeExpr>,
     },
     /// Computed member `base[index]`.
@@ -347,11 +362,30 @@ pub enum ExprKind {
         /// Computed value feeding eval.
         computed: Option<ExprRef>,
     },
+    /// Explicit parentheses (ParenthesisItem.java;
+    /// produced by structuring, prints unconditionally).
+    Paren(ExprRef),
+    /// `§§swap()` (eval yields `null`, SwapItem.java).
+    Swap,
+    /// `§§pop()` / resolved pop value (PopItem.java).
+    Pop(Option<ExprRef>),
+    /// Increment/decrement amount (`value + 1` print form,
+    /// IncrementAvm2Item/DecrementAvm2Item.java).
+    IncAmt {
+        /// Base value.
+        value: ExprRef,
+        /// `+1` when true, `-1` when false.
+        increment: bool,
+        /// `increment_i` integer flavour.
+        integer: bool,
+        /// Value return type is already `int`.
+        value_is_int: bool,
+    },
     /// `default` switch-case marker.
     Default,
     /// Empty-render marker (finddef, empty command as expr).
     Empty,
-    /// Rendered-text escape hatch (counted by converter).
+    /// Rendered-text escape hatch (counted).
     Opaque {
         /// Java item type name.
         name: Rc<str>,

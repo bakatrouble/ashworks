@@ -8,7 +8,7 @@
 //! call/member base `> Primary`), never per node.
 
 use super::ops::{BinOp, UnOp};
-use super::{Expr, ExprKind};
+use super::{Expr, ExprKind, Lit};
 
 /// Precedence levels in binding order (Java constants).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -108,6 +108,7 @@ pub fn binop_prec(op: BinOp) -> Prec {
 pub fn precedence(expr: &Expr) -> Prec {
     match &expr.kind {
         ExprKind::Binary { op, .. } => binop_prec(*op),
+        ExprKind::IncAmt { .. } => Prec::Additive,
         ExprKind::Unary { op, .. } => match op {
             UnOp::PostInc | UnOp::PostDec => Prec::Postfix,
             _ => Prec::Unary,
@@ -125,6 +126,10 @@ pub fn precedence(expr: &Expr) -> Prec {
         ExprKind::Comma(_) => Prec::Comma,
         ExprKind::Delete { .. } => Prec::Unary,
         ExprKind::Opaque { prec, .. } => Prec::from_i32(*prec),
+        // IntegerValueAvm2Item smart formatting
+        // (detect_format): factored values carry
+        // MULTIPLICATIVE precedence (converter flag).
+        ExprKind::Lit(Lit::Int(_, _, true)) => Prec::Multiplicative,
         ExprKind::Lit(_)
         | ExprKind::Local { .. }
         | ExprKind::This { .. }
@@ -152,6 +157,9 @@ pub fn precedence(expr: &Expr) -> Prec {
         | ExprKind::CheckFilter { .. }
         | ExprKind::Temp { .. }
         | ExprKind::GetVariable { .. }
+        | ExprKind::Swap
+        | ExprKind::Paren(_)
+        | ExprKind::Pop(_)
         | ExprKind::Default
         | ExprKind::Empty => Prec::Primary,
     }

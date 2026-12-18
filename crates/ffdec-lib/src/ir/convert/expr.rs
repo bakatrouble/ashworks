@@ -51,7 +51,12 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         return Some((
             "IntegerValueAvm2Item",
             lit(
-                ExprKind::Lit(Lit::Int(v.value, Rc::from(formatted.as_str()))),
+                ExprKind::Lit(Lit::Int(
+                    v.value,
+                    Rc::from(formatted.as_str()),
+                    item.get_precedence()
+                        == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE,
+                )),
                 item,
             ),
         ));
@@ -125,6 +130,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Lit(Lit::Int(
                     v.int_value(),
                     Rc::from(v.int_value().to_string().as_str()),
+                    item.get_precedence()
+                        == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE,
                 )),
                 item,
             ),

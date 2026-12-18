@@ -38,6 +38,7 @@ pub mod print_expr_ops;
 pub mod print_stmt;
 pub mod print_stmt2;
 pub mod query;
+pub mod query_type;
 pub mod shape;
 pub mod simplify;
 pub mod stmt;

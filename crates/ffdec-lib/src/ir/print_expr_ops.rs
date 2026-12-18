@@ -25,7 +25,7 @@ pub(super) fn print_lit(writer: &mut GraphTextWriter, lit: &Lit) {
         Lit::Bool(b) => {
             writer.append(if *b { "true" } else { "false" });
         }
-        Lit::Int(_, display) => {
+        Lit::Int(_, display, _) => {
             writer.append(display);
         }
         Lit::Number(v) => {
@@ -232,6 +232,10 @@ pub(super) fn print_set_value(
     value: &ExprRef,
     ty: Option<&super::TypeExpr>,
 ) {
+    // handleSetCoerce (set_type_ins.rs:49-79): unwrap a
+    // Convert/Coerce only under TypeItem identity
+    // equality (`type_equals`) + unbounded-inside rules.
+    // Rendered-name equality is not enough (body 97).
     let inner = match (&value.kind, ty) {
         (
             ExprKind::Convert {
@@ -248,13 +252,21 @@ pub(super) fn print_set_value(
             },
             Some(target),
         ) => {
-            let inner_ret = query::return_type_name(inner);
-            let ty2s = ty2.as_str();
-            let target_s = target.as_str();
-            if ty2s == target_s && inner_ret.is_none() {
-                let _ = ty2s;
+            let type_equals = ty2.is_type_item
+                && target.is_type_item
+                && ty2.key.is_some()
+                && ty2.key == target.key;
+            let inner_unbounded = query::return_type_name(inner).is_none();
+            let int_or_uint = target.is_type_item
+                && ["int", "uint"].iter().any(|name| {
+                    query::canonical_type_key(name).is_some_and(|k| target.key.as_ref() == Some(&k))
+                });
+            let inner_is_number = query::return_type_is_type_item(inner)
+                && query::canonical_type_key("Number")
+                    .is_some_and(|k| query::return_type_key(inner).as_ref() == Some(&k));
+            if type_equals && inner_unbounded {
                 Some(inner)
-            } else if matches!(target_s, "int" | "uint") && inner_ret.as_deref() == Some("Number") {
+            } else if int_or_uint && inner_is_number {
                 Some(inner)
             } else {
                 None
@@ -290,5 +302,89 @@ pub(super) fn print_assign_tail(
         } else {
             print_expr(ctx, writer, v);
         }
+    }
+}
+
+pub(super) fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str) -> bool {
+    if implicit_coerce.is_empty() || !ctx.has_abc {
+        return false;
+    }
+    let ret = query::return_type_name(expr);
+    // defaults.rs return_type_name(): "" for non-TypeItem
+    // return types (downcast fails), name otherwise.
+    let ret_str_owned;
+    let ret_str = if ret.is_some() && query::return_type_is_type_item(expr) {
+        ret_str_owned = ret.as_deref().unwrap_or("").to_string();
+        &ret_str_owned
+    } else {
+        ""
+    };
+    !(ret.is_none()
+        || implicit_coerce == ret_str
+        || (matches!(implicit_coerce, "int" | "uint" | "Number")
+            && matches!(ret_str, "int" | "uint" | "Number"))
+        || (implicit_coerce == "Boolean" && ret_str != "Function"))
+}
+
+/// Convert/Coerce display decision (convert_avm2_item.rs
+/// appendTo; coerce default arm is the downcast flag).
+pub(super) fn display_convert(ty: &str, value: &ExprRef, is_coerce: bool, downcast: bool) -> bool {
+    let ret = query::return_type_name(value);
+    let ret_is =
+        |name: &str| ret.as_deref() == Some(name) && query::return_type_is_type_item(value);
+    match ty {
+        "Boolean" => !ret_is("Boolean"),
+        "Number" => !ret_is("int") && !ret_is("Number") && !ret_is("uint"),
+        "float" => !ret_is("int") && !ret_is("float") && !ret_is("uint"),
+        "int" => !ret_is("int"),
+        "uint" => {
+            if ret_is("int")
+                && let ExprKind::Lit(Lit::Int(v, _, _)) = value.kind
+            {
+                v < 0
+            } else {
+                !ret_is("uint")
+            }
+        }
+        "String" => {
+            if is_coerce {
+                // Coerce has no String arm: default is
+                // the downcast decision.
+                downcast
+            } else {
+                !ret_is("String") && !ret_is("null")
+            }
+        }
+        _ => {
+            if is_coerce {
+                downcast
+            } else {
+                true
+            }
+        }
+    }
+}
+
+pub(super) fn print_convert_like(
+    ctx: &PrintCtx,
+    writer: &mut GraphTextWriter,
+    value: &ExprRef,
+    ty: &str,
+    is_convert: bool,
+) {
+    // The appendTry wrap builds a ConvertAvm2Item, whose
+    // own display rule decides.
+    let display = if is_convert {
+        display_convert(ty, value, false, false)
+    } else {
+        display_convert(ty, value, true, false)
+    };
+    if display {
+        writer.append(ty);
+        writer.append("(");
+        print_expr(ctx, writer, value);
+        writer.append(")");
+    } else {
+        print_expr(ctx, writer, value);
     }
 }

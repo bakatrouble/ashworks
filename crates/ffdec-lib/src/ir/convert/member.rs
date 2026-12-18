@@ -190,8 +190,14 @@ fn nan_undefined_ty(
         return None;
     }
     match fm.resolved_multiname_name.as_deref() {
-        Some("NaN") => Some(TypeExpr::new("Number")),
-        Some("undefined") => Some(TypeExpr::new("undefined")),
+        Some("NaN") => Some(TypeExpr::type_item(
+            "Number",
+            crate::ir::query::canonical_type_key("Number").unwrap_or_default(),
+        )),
+        Some("undefined") => Some(TypeExpr::type_item(
+            "undefined",
+            crate::ir::query::canonical_type_key("undefined").unwrap_or_default(),
+        )),
         _ => None,
     }
 }

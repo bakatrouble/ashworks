@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Compile-time predicates (split of `eval.rs`).
 
-use super::eval::BUNDLED_FUNCTION_NAMES;
+use super::eval::{BUNDLED_FUNCTION_NAMES, EvalCtx};
+use crate::flash::EcmaValue;
+
+use super::eval::eval_const;
 use super::ops::UnOp;
 use super::query;
-use super::{Expr, ExprKind, Lit};
+use super::{Expr, ExprKind, ExprRef, Lit};
 
 /// Java `isCompileTime` (distinct from eval success).
 #[must_use]
@@ -88,4 +91,47 @@ pub fn is_converted_compile_time(expr: &Expr) -> bool {
         }),
         _ => is_compile_time(expr),
     }
+}
+
+/// Java `getResultAsBoolean` (GraphTargetItem.java:760).
+pub fn result_as_boolean(expr: &ExprRef, ctx: &mut EvalCtx) -> bool {
+    // ThisAVM2Item.getResultAsBoolean is constant true.
+    if matches!(expr.kind, ExprKind::This { .. }) {
+        return true;
+    }
+    eval_const(expr, ctx).is_some_and(|v| v.to_boolean())
+}
+
+/// Java `getResultAsString` (never null; `"null"` fallback).
+pub fn result_as_string(expr: &ExprRef, ctx: &mut EvalCtx) -> String {
+    eval_const(expr, ctx).map_or_else(|| "null".to_string(), |v| v.to_string_value())
+}
+
+/// Java `bundledFunctions` dispatch (CallAVM2Item.java
+/// :64-150); `parseInt` radix reads `args[0]` again when a
+/// second argument is present (:70-72), preserved verbatim.
+pub(super) fn bundled_call(name: &str, args: &[EcmaValue]) -> Option<EcmaValue> {
+    use crate::flash::ecma::ecma_script as es;
+    use crate::flash::ecma::ecma_script_uri as uri;
+    let first = args.first()?;
+    let result = match name {
+        "parseInt" => {
+            let zero = EcmaValue::Number(0.0);
+            let radix = if args.len() > 1 { &args[0] } else { &zero };
+            es::parse_int(first, radix)
+        }
+        "parseFloat" => EcmaValue::Number(es::parse_float(first)),
+        "Number" => EcmaValue::Number(es::to_number(first)),
+        "isNaN" => EcmaValue::Bool(es::is_nan(first)),
+        "int" => EcmaValue::Number(f64::from(es::to_int32(first))),
+        "uint" => EcmaValue::Number(f64::from(es::to_uint32(first))),
+        "encodeURI" => EcmaValue::Str(uri::encode_uri(first)),
+        "decodeURI" => EcmaValue::Str(uri::decode_uri(first)),
+        "encodeURIComponent" => EcmaValue::Str(uri::encode_uri_component(first)),
+        "decodeURIComponent" => EcmaValue::Str(uri::decode_uri_component(first)),
+        "escape" => EcmaValue::Str(uri::escape(first)),
+        "unescape" => EcmaValue::Str(uri::unescape(first)),
+        _ => return None,
+    };
+    Some(result)
 }

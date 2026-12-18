@@ -183,6 +183,14 @@ pub fn convert_ty(item: &dyn GraphTargetItem) -> Option<TypeExpr> {
     let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(item);
     if text.is_empty() {
         None
+    } else if let Some(type_item) = item
+        .as_any()
+        .downcast_ref::<crate::graph::type_item::TypeItem>()
+    {
+        Some(TypeExpr::type_item(
+            &text,
+            super::query::canonical_type_key_from_item(type_item),
+        ))
     } else {
         Some(TypeExpr::new(&text))
     }
@@ -256,5 +264,12 @@ pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Exp
 /// preferred; this keys the report by concrete type id).
 #[must_use]
 pub fn expr_label(item: &dyn GraphTargetItem) -> String {
-    format!("{:?}", item.as_any().type_id())
+    // Concrete type name is the first token of the
+    // derived Debug output (throwaway converter; S4
+    // deletes this with the converter).
+    let dbg = format!("{item:?}");
+    dbg.split([' ', '{', '('])
+        .next()
+        .unwrap_or("unknown")
+        .to_string()
 }

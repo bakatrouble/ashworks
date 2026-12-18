@@ -2,7 +2,12 @@
 //! Child/shape queries over the IR (FLEX-275 §2A).
 
 use super::ops::{BinOp, UnOp};
-use super::{Expr, ExprKind, ExprRef, Lit};
+
+pub use super::query_type::{
+    canonical_type_key, canonical_type_key_from_item, return_type_is_type_item, return_type_key,
+    return_type_name,
+};
+use super::{Expr, ExprKind, ExprRef};
 
 /// Immediate child expressions in print order.
 #[must_use]
@@ -15,7 +20,15 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
         | ExprKind::Default
         | ExprKind::Opaque { .. }
         | ExprKind::Empty
+        | ExprKind::Swap
         | ExprKind::FunctionRef { .. } => {}
+        ExprKind::Paren(inner) => push(inner),
+        ExprKind::Pop(resolved) => {
+            if let Some(r) = resolved {
+                push(r);
+            }
+        }
+        ExprKind::IncAmt { value, .. } => push(value),
         ExprKind::Local { computed, .. } => {
             if let Some(c) = computed {
                 push(c);
@@ -190,6 +203,8 @@ pub fn has_side_effect(expr: &Expr) -> bool {
         | ExprKind::This { .. }
         | ExprKind::Slot { .. }
         | ExprKind::FunctionRef { .. }
+        | ExprKind::Swap
+        | ExprKind::Pop(_)
         | ExprKind::FindProperty { .. }
         | ExprKind::Default
         | ExprKind::Empty
@@ -207,136 +222,6 @@ pub fn has_side_effect(expr: &Expr) -> bool {
 #[must_use]
 pub fn is_simple(expr: &Expr) -> bool {
     matches!(expr.kind, ExprKind::Lit(_) | ExprKind::FindProperty { .. })
-}
-
-/// Rendered return-type name; `None` = unbounded (Java
-/// `TypeItem.UNBOUNDED` prints as no name).
-#[must_use]
-pub fn return_type_name(expr: &Expr) -> Option<String> {
-    match &expr.kind {
-        ExprKind::Lit(lit) => Some(match lit {
-            Lit::Null => "null",
-            Lit::Undefined => "undefined",
-            Lit::Bool(_) => "Boolean",
-            Lit::Int(..) => "int",
-            Lit::Number(_) | Lit::NaN => "Number",
-            Lit::Float(_) => "float",
-            Lit::Decimal(_) | Lit::DecimalNaN => "decimal",
-            Lit::Str(_) => "String",
-            Lit::Float4(_) => "Number",
-        })
-        .map(str::to_string),
-        ExprKind::Local { ty, .. }
-        | ExprKind::This { ty, .. }
-        | ExprKind::GetLex { ty, .. }
-        | ExprKind::Slot { ty, .. }
-        | ExprKind::Member { ty, .. } => ty.as_ref().map(|t| t.as_str().to_string()),
-        ExprKind::Global => Some("global".to_string()),
-        ExprKind::Call { callee, .. } => match &callee.kind {
-            ExprKind::Member { call_type, .. } | ExprKind::GetLex { call_type, .. } => {
-                call_type.as_ref().map(|t| t.as_str().to_string())
-            }
-            _ => None,
-        },
-        ExprKind::New { callee, .. } => return_type_name(callee),
-        ExprKind::Binary {
-            op, left, right, ..
-        } => match op {
-            BinOp::Add => {
-                if return_type_name(left).as_deref() == Some("String")
-                    || return_type_name(right).as_deref() == Some("String")
-                {
-                    Some("String".to_string())
-                } else {
-                    Some("Number".to_string())
-                }
-            }
-            BinOp::StringAdd => None,
-            BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod => Some("Number".to_string()),
-            BinOp::LShift
-            | BinOp::RShift
-            | BinOp::URShift
-            | BinOp::BitAnd
-            | BinOp::BitOr
-            | BinOp::BitXor => Some("int".to_string()),
-            BinOp::Eq
-            | BinOp::StrictEq
-            | BinOp::Neq
-            | BinOp::StrictNeq
-            | BinOp::Lt
-            | BinOp::Le
-            | BinOp::Gt
-            | BinOp::Ge
-            | BinOp::And
-            | BinOp::Or
-            | BinOp::In
-            | BinOp::InstanceOf
-            | BinOp::Is => Some("Boolean".to_string()),
-            BinOp::NullCoalesce => return_type_name(left),
-            BinOp::As => return_type_name(right),
-        },
-        ExprKind::Unary { op, ty, .. } => match op {
-            UnOp::Neg | UnOp::Plus => Some("Number".to_string()),
-            UnOp::BitNot => Some("int".to_string()),
-            UnOp::Not => Some("Boolean".to_string()),
-            UnOp::TypeOf => Some("String".to_string()),
-            UnOp::PreInc | UnOp::PreDec | UnOp::PostInc | UnOp::PostDec => {
-                ty.as_ref().map(|t| t.as_str().to_string())
-            }
-        },
-        ExprKind::Assign {
-            value,
-            compound,
-            ty,
-            ..
-        } => match ty {
-            Some(t) => Some(t.as_str().to_string()),
-            None => value
-                .as_ref()
-                .filter(|_| compound.is_none())
-                .and_then(|v| return_type_name(v)),
-        },
-        ExprKind::AssignLocal { ty, .. } => ty.as_ref().map(|t| t.as_str().to_string()),
-        ExprKind::Conditional { then_, else_, .. } => {
-            let a = return_type_name(then_);
-            let b = return_type_name(else_);
-            if a == b {
-                a
-            } else if a
-                .as_deref()
-                .is_some_and(|n| matches!(n, "int" | "uint" | "Number"))
-                && b.as_deref()
-                    .is_some_and(|n| matches!(n, "int" | "uint" | "Number"))
-            {
-                Some("Number".to_string())
-            } else {
-                Some("--UNKNOWN--".to_string())
-            }
-        }
-        ExprKind::Comma(items) => items.last().and_then(|e| return_type_name(e)),
-        ExprKind::Coerce { ty, .. } | ExprKind::Convert { ty, .. } => Some(ty.as_str().to_string()),
-        ExprKind::ArrayLit(_) => Some("Array".to_string()),
-        ExprKind::ObjectLit(_) => Some("Object".to_string()),
-        ExprKind::Delete { .. } | ExprKind::HasNext { .. } => Some("Boolean".to_string()),
-        ExprKind::Temp { value, .. } => value.as_ref().and_then(|v| return_type_name(v)),
-        ExprKind::Index { .. }
-        | ExprKind::CallMethod { .. }
-        | ExprKind::GetDefByName { .. }
-        | ExprKind::SuperMember { .. }
-        | ExprKind::SuperCall { .. }
-        | ExprKind::SuperConstruct { .. }
-        | ExprKind::NameExpr { .. }
-        | ExprKind::FindProperty { .. }
-        | ExprKind::FunctionRef { .. }
-        | ExprKind::ApplyType { .. }
-        | ExprKind::Descendants { .. }
-        | ExprKind::Next { .. }
-        | ExprKind::CheckFilter { .. }
-        | ExprKind::GetVariable { .. }
-        | ExprKind::Default
-        | ExprKind::Empty
-        | ExprKind::Opaque { .. } => None,
-    }
 }
 
 /// Boolean negation of an expression (Java `invert`:
