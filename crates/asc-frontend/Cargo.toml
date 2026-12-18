@@ -9,25 +9,10 @@ license.workspace = true
 name = "asc_frontend"
 path = "src/lib.rs"
 
-[features]
-# Chumsky is a normal, non-optional dependency and is the default parser.
-# This feature is kept as a no-op alias so existing `--features chumsky-spike`
-# commands keep working; the hand parser is reachable through the
-# `*_handwritten` entry points and the `ASC_PARSER=handwritten` runtime switch.
-chumsky-spike = []
-
 [dependencies]
 chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
 logos = "0.16.1"
 thiserror = "2.0.21"
-
-[[example]]
-name = "chumsky_compare"
-required-features = ["chumsky-spike"]
-
-[[example]]
-name = "chumsky_shadow"
-required-features = ["chumsky-spike"]
 
 [lints]
 workspace = true

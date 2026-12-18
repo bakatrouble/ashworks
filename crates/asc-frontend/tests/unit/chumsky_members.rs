@@ -1,9 +1,8 @@
-//! Chumsky-spike member-declaration harness (feature
-//! `chumsky-spike` only): class/interface member forms and
-//! member-level recovery first-diagnostic parity against the
-//! production parser.
+//! Chumsky member-declaration harness: class/interface member
+//! forms and member-level recovery first-diagnostic parity
+//! against the production parser.
 
-use super::chumsky_spike_more::{prod_unit_shape, spike_unit_shape};
+use super::chumsky_grammar_more::{prod_unit_shape, spike_unit_shape};
 use asc_frontend::ast::Stmt;
 use asc_frontend::parser::parse_all;
 
@@ -65,7 +64,7 @@ fn spike_member_recovery_first_diag_matches_production() {
     ];
     for src in cases {
         let prod_errors = parse_all(src).expect_err("production must reject");
-        let spike_errors = asc_frontend::parser::chumsky_spike::parse_unit(src).1;
+        let spike_errors = asc_frontend::parser::chumsky::parse_unit(src).1;
         assert_eq!(
             (
                 spike_errors[0].line,
@@ -81,7 +80,7 @@ fn spike_member_recovery_first_diag_matches_production() {
         );
     }
     // Recovery still reaches the good member after a broken one.
-    let (prog, _) = asc_frontend::parser::chumsky_spike::parse_unit(
+    let (prog, _) = asc_frontend::parser::chumsky::parse_unit(
         "package { public class C { public var x:; public var y:int; } }",
     );
     let prog = prog.expect("recovered unit");
@@ -99,7 +98,7 @@ fn spike_member_recovery_first_diag_matches_production() {
         "good member after broken var must survive: {:?}",
         class.members
     );
-    let (prog, _) = asc_frontend::parser::chumsky_spike::parse_unit(
+    let (prog, _) = asc_frontend::parser::chumsky::parse_unit(
         "package { public interface I { function m():void; garbage; function n():void; } }",
     );
     let prog = prog.expect("recovered unit");
@@ -123,6 +122,6 @@ fn spike_member_recovery_first_diag_matches_production() {
 fn spike_bad_parameter_type_recovers_at_closing_paren() {
     let src = "package { public class C { function add(a:int, b:in[t = 2):int { return 1; } } }";
     let expected = parse_all(src).expect_err("handwritten parser rejects input");
-    let (_, errors) = asc_frontend::parser::chumsky_spike::parse_unit(src);
+    let (_, errors) = asc_frontend::parser::chumsky::parse_unit(src);
     assert_eq!(errors, expected);
 }

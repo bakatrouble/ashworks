@@ -18,7 +18,14 @@ use std::path::{Path, PathBuf};
 use asformat_cli::{FormatOptions, format_source};
 
 /// Repo-relative path -> exact refusal error string, recorded
-/// pre-retirement (identical under both option sets).
+/// pre-retirement (identical under both option sets). Four entries
+/// re-pinned under FLEX-237 (chumsky sole parser): As3ie4xbad00 and
+/// MuAsE4xUnbal now refuse with their XML snippet diagnostics
+/// instead of the var-init backtrack artifact, MuAsInjectRparen
+/// with the reference stray-closer wording, and ConfigContainers
+/// refuses (metadata no longer commits the definition-only path,
+/// matching the hand parser: `CFG::` is not a registered config
+/// namespace under the formatter's define-free parse).
 #[rustfmt::skip]
 static REFUSED: &[(&str, &str)] = &[
     ("test/fuzz/seeds/asc/unterminated-comment.as", "4:13: /* found without matching */ ."),
@@ -30,6 +37,7 @@ static REFUSED: &[(&str, &str)] = &[
     ("test/fuzz/seeds/asc_tokenize/unterminated-string.as", "1:70: Syntax error: input ended before reaching the closing quotation mark for a string literal."),
     ("tests/coverage/cases/asceval/include-directive/inc.as", "2:1: The private attribute may be used only on class property definitions."),
     ("tests/coverage/cases/asceval/include-directive/nested.as", "1:1: The private attribute may be used only on class property definitions."),
+    ("tests/coverage/cases/asceval/config-containers/ConfigContainers.as", "4:12: Syntax error: expecting semicolon before public."),
     ("tests/coverage/cases/asceval/parser-recovery/ParseErrors.as", "4:15: Syntax error: expecting identifier before class."),
     ("tests/coverage/cases/avmplus/conditional-compile/Cond.as", "5:21: Access of undefined property DEBUG."),
     ("tests/coverage/cases/bigres/scanner-tricky/Tricky.as", "10:20: Syntax error."),
@@ -58,7 +66,7 @@ static REFUSED: &[(&str, &str)] = &[
     ("tests/coverage/cases/synth1/scanner-string-eof/ScannerEof.as", "3:41: Syntax error: input ended before reaching the closing quotation mark for a string literal."),
     ("tests/coverage/cases/synth1/scanner-strings/ScannerStrings.as", "6:41: Syntax error: A string literal must be terminated before the line break."),
     ("tests/coverage/cases/synth1/scanner-xml/ScannerXml.as", "16:16: expected string or `{expression}` for XML attribute value"),
-    ("tests/fabricated/as3/cases/as3-i-e4x-bad-00/As3ie4xbad00.as", "5:11: Syntax error: expecting semicolon before assign."),
+    ("tests/fabricated/as3/cases/as3-i-e4x-bad-00/As3ie4xbad00.as", "5:13: Syntax error: XML does not have matching begin and end tags."),
     ("tests/fabricated/as3/cases/as3-i-regex-bad-00/As3iregexbad00.as", "5:17: Syntax error."),
     ("tests/fabricated/as3/cases/as3-i-syntax-brace-00/As3isyntaxbrace00.as", "8:1: Syntax error: expecting rightbrace before end of program."),
     ("tests/fabricated/as3/cases/as3-i-syntax-stray-00/As3isyntaxstray00.as", "10:2: Syntax error: expecting identifier before atsign."),
@@ -67,7 +75,7 @@ static REFUSED: &[(&str, &str)] = &[
     ("tests/fabricated/as3/cases/as3-x-config-undef-00/As3xconfigundef00.as", "5:24: Access of undefined property NOPE200."),
     ("tests/fabricated/as3/cases/as3-z-trynaked-00/As3ztrynaked00.as", "8:1: Syntax error: expecting a catch or a finally clause."),
     ("tests/fabricated/mutation/cases/mu-as-badesc-trail/MuAsBadescTrail.as", "7:24: Syntax error: A string literal must be terminated before the line break."),
-    ("tests/fabricated/mutation/cases/mu-as-e4x-unbal/MuAsE4xUnbal.as", "8:25: Syntax error: expecting semicolon before assign."),
+    ("tests/fabricated/mutation/cases/mu-as-e4x-unbal/MuAsE4xUnbal.as", "8:27: Syntax error: expecting identifier before var."),
     ("tests/fabricated/mutation/cases/mu-as-errburst/MuAsErrburst.as", "4:7: Syntax error: expecting semicolon before atsign."),
     ("tests/fabricated/mutation/cases/mu-as-include-bad/inc.as", "1:12: Syntax error: expecting semicolon before atsign."),
     ("tests/fabricated/mutation/cases/mu-as-include-missing/MuAsIncludeMissing.as", "14:1: Syntax error: extra characters found after end of program."),
@@ -76,7 +84,7 @@ static REFUSED: &[(&str, &str)] = &[
     ("tests/fabricated/mutation/cases/mu-as-inject-lparen/MuAsInjectLparen.as", "6:20: Syntax error: expecting identifier before leftparen."),
     ("tests/fabricated/mutation/cases/mu-as-inject-rbrace/MuAsInjectRbrace.as", "13:1: Syntax error: extra characters found after end of program."),
     ("tests/fabricated/mutation/cases/mu-as-inject-rbrack/MuAsInjectRbrack.as", "6:56: Syntax error: missing left brace ({) before the function body."),
-    ("tests/fabricated/mutation/cases/mu-as-inject-rparen/MuAsInjectRparen.as", "8:45: Syntax error: expecting semicolon before rightparen."),
+    ("tests/fabricated/mutation/cases/mu-as-inject-rparen/MuAsInjectRparen.as", "8:45: Syntax error: expecting identifier before rightparen."),
     ("tests/fabricated/mutation/cases/mu-as-inject-squote/MuAsInjectSquote.as", "5:14: Syntax error: A string literal must be terminated before the line break."),
     ("tests/fabricated/mutation/cases/mu-as-meta-broken/MuAsMetaBroken.as", "5:8: Syntax error: expecting rightparen before class."),
     ("tests/fabricated/mutation/cases/mu-as-regex-unterm/MuAsRegexUnterm.as", "7:29: Syntax error."),

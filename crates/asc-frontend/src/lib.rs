@@ -2,10 +2,11 @@
 //!
 //! Ports the ASC frontend entry surface at small scale:
 //! - [`lexer`] mirrors `Scanner.java` + `Tokens.java` with Logos and
-//!   context-sensitive literal scanners.
+//!   context-sensitive literal scanners. It is the token source for
+//!   the Chumsky grammar (and a public API for formatters/tools).
 //! - [`ast`] mirrors the `*Node.java` family (one Rust type per node group).
-//! - [`parser`] mirrors `Parser.parseProgram` / `parseDirectives` (recursive descent
-//!   over the smallest compilable ActionScript subset).
+//! - [`parser`] mirrors `Parser.parseProgram` / `parseDirectives` with
+//!   the Chumsky combinator grammar as the sole parser (FLEX-237).
 //!
 //! Semantic passes (`semantics::Resolver` — scopes, import resolution,
 //! class/interface/namespace symbol tables — mirroring `FlowAnalyzer`

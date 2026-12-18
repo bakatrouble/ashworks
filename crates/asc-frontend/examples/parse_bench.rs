@@ -1,11 +1,9 @@
 //! Parse-only benchmark: times `parser::parse_all` (recovery, the
 //! driver path) and `parser::parse` (fail-fast) over the given files.
-//! The Chumsky grammar is the default; toggle to the handwritten
-//! parser with `ASC_PARSER=handwritten` — same binary, no rebuild.
 //! A `-` argument benches the empty input (fixed-cost proxy; the
 //! grammar is cached per worker thread).
 //!
-//! Run: `cargo run --release -p asc-frontend --features chumsky-spike \
+//! Run: `cargo run --release -p asc-frontend \
 //!   --example parse_bench -- <files...>`
 
 #![allow(

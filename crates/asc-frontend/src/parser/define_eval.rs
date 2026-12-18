@@ -10,12 +10,12 @@
 //! This module evaluates the entry-point define pairs once, in
 //! order, into the splice table both parsers consume.
 
-use super::{ParseError, Parser};
+use super::ParseError;
 use crate::ast::{Expr, ExprKind, Qualified, UnOp};
 #[path = "define_fold.rs"]
 pub(crate) mod define_fold;
 use crate::diag::AscCode;
-pub(crate) use define_fold::{ConstVal, array_starter, field_starter, parse_number_text};
+pub(crate) use define_fold::{ConstVal, parse_number_text};
 use define_fold::{binary_result_type, compute_binary, literal_type_name};
 use std::collections::{HashMap, HashSet};
 
@@ -64,9 +64,6 @@ pub(crate) struct DefineSet {
     pub(crate) const_types: HashMap<(String, String), &'static str>,
     pub(crate) config_ns: HashSet<String>,
     pub(crate) entry_errors: Vec<ParseError>,
-    /// Value-text parsing only: config reads stay qualified
-    /// instead of erroring (the fold resolves them afterwards).
-    pub(crate) permissive: bool,
 }
 
 impl DefineSet {
@@ -168,11 +165,22 @@ pub(crate) fn eval_define_values(defines: &[(String, String)]) -> DefineSet {
 /// ignored (the generated `…=1;2;` splits into a second harmless
 /// statement). `None` for malformed text.
 fn parse_define_value(text: &str) -> Option<Expr> {
-    let tokens = crate::lexer::tokenize(text).ok()?;
-    let mut p = Parser::new(tokens);
-    p.defines.permissive = true;
-    let expr = p.parse_expr().ok()?;
-    match p.peek_kind() {
+    // Prefix expression parse with the Chumsky grammar (the snippet
+    // entry point stops mid-stream like the hand parser's
+    // `parse_expr` + peek). Config reads stay qualified instead of
+    // erroring (permissive): the fold resolves them afterwards, so
+    // Access diagnostics are filtered out rather than rejecting.
+    let (expr, parser_errors, lex_errors, ctx, consumed) =
+        crate::parser::chumsky::snippet::parse_expr_snippet(text);
+    if !lex_errors.is_empty()
+        || parser_errors
+            .iter()
+            .any(|e| !e.message.starts_with("Access of undefined property"))
+    {
+        return None;
+    }
+    let expr = expr?;
+    match ctx[consumed].kind {
         crate::lexer::TokenKind::Eof | crate::lexer::TokenKind::Semi => Some(expr),
         _ => None,
     }

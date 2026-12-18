@@ -3,7 +3,6 @@
 //! `ConfigurationEvaluator.java:441-660`).
 
 use crate::ast::{BinOp, ExprKind};
-use crate::lexer::TokenKind;
 
 /// A folded compile-time constant (`ObjectValue` with a value:
 /// number, string, or boolean — `null` never folds, its evaluator
@@ -253,59 +252,4 @@ pub(crate) fn binary_result_type(op: BinOp, l: &ConstVal, r: &ConstVal) -> &'sta
         | BinOp::GtEq => "Boolean",
         BinOp::Shl | BinOp::Shr | BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor => "int",
     }
-}
-
-/// Array-element starter after a config prefix: an expression
-/// starter that is not a continuation (`.`/`[`/`(` bind to the
-/// config value instead).
-pub(crate) fn array_starter(k: &TokenKind) -> bool {
-    starts_expr(k)
-        && !matches!(
-            k,
-            TokenKind::Comma
-                | TokenKind::RBracket
-                | TokenKind::Dot
-                | TokenKind::DotDot
-                | TokenKind::ColonColon
-                | TokenKind::LBracket
-                | TokenKind::LParen
-        )
-}
-
-/// Object-field starter after a config prefix.
-pub(crate) fn field_starter(k: &TokenKind) -> bool {
-    matches!(
-        k,
-        TokenKind::Ident(_) | TokenKind::Str(_) | TokenKind::Number(_)
-    )
-}
-
-/// Tokens that can start an assignment expression (the token
-/// after an array config-attribute prefix).
-pub(crate) fn starts_expr(k: &TokenKind) -> bool {
-    matches!(
-        k,
-        TokenKind::Ident(_)
-            | TokenKind::Number(_)
-            | TokenKind::Str(_)
-            | TokenKind::Regex { .. }
-            | TokenKind::Xml { .. }
-            | TokenKind::KwTrue
-            | TokenKind::KwFalse
-            | TokenKind::KwNull
-            | TokenKind::KwThis
-            | TokenKind::KwSuper
-            | TokenKind::KwFunction
-            | TokenKind::KwNew
-            | TokenKind::KwVoid
-            | TokenKind::KwTypeof
-            | TokenKind::KwDelete
-            | TokenKind::Minus
-            | TokenKind::Plus
-            | TokenKind::Bang
-            | TokenKind::Tilde
-            | TokenKind::PlusPlus
-            | TokenKind::MinusMinus
-            | TokenKind::LBrace
-    )
 }

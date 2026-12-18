@@ -10,7 +10,7 @@
 
 use asc_frontend::parser::{parse_all_with_defines, parse_with_defines};
 
-use super::chumsky_spike::shape;
+use super::chumsky_grammar::shape;
 
 fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
