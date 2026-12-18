@@ -11,7 +11,6 @@
 //! multinames, unreachable here).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::rc::Rc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::avm2_instructions::{CallPropVoid, CallProperty};
@@ -61,7 +60,7 @@ pub(super) fn analyze(
     abc_index: &AbcIndexing,
     pack: &ScriptPack,
     class_index: i32,
-    definitions: &HashMap<String, Rc<ComponentDefinition>>,
+    definitions: &HashMap<String, std::sync::Arc<ComponentDefinition>>,
     result: &mut InitializerAnalysis,
 ) {
     let pool = Avm2ConstantPool::new(pack.abc.clone());
@@ -71,7 +70,7 @@ pub(super) fn analyze(
     else {
         return;
     };
-    let mut component_fields: HashMap<String, Rc<ComponentDefinition>> = HashMap::new();
+    let mut component_fields: HashMap<String, std::sync::Arc<ComponentDefinition>> = HashMap::new();
     for trait_ in &instance.traits {
         if trait_.tag() == 0 || trait_.tag() == 6 {
             let type_index = trait_.type_or_target;

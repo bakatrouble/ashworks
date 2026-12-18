@@ -26,7 +26,6 @@
 //! matching are ported.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::rc::Rc;
 
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -164,13 +163,13 @@ impl As2State {
         if self.components.is_empty() {
             return;
         }
-        let components: HashMap<i32, Rc<ComponentDefinition>> = self
+        let components: HashMap<i32, std::sync::Arc<ComponentDefinition>> = self
             .components
             .iter()
             .filter_map(|(id, name)| {
                 self.definitions
                     .get(name)
-                    .map(|def| (*id, Rc::new(def.clone())))
+                    .map(|def| (*id, std::sync::Arc::new(def.clone())))
             })
             .collect();
         let mut analysis = crate::flash::xfl::as2_registration::As2RegistrationAnalysis::new(

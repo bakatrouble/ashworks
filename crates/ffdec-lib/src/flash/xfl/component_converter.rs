@@ -302,7 +302,7 @@ impl super::converter::context::Converter<'_> {
                 self.components
                     .components
                     .retain(|_, class| !analysis.blocked_classes.contains(class));
-                self.initializer_analysis = Some(analysis);
+                self.initializer_analysis = Some(std::sync::Arc::new(analysis));
             }
         } else {
             self.as2_components =

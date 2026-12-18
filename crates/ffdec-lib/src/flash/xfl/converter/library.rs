@@ -15,14 +15,13 @@
 //! visible ratio (tag-level wrapper timeline
 //! in Java; inline poses per frame here).
 
-use flex_xfl::{Layer, MediaItem, RawAttrs, SymbolItem, SymbolType};
+use flex_xfl::{MediaItem, RawAttrs, SymbolItem, SymbolType};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::timeline::build_timeline;
 
 use super::context::Converter;
 use super::media::{SoundMediaSource, define_sound_source};
-use super::timeline::KEY_MODE_SHAPE_LAYERS;
 
 /// Convert all media (Java `convertMedia`).
 pub fn convert_media_all(converter: &mut Converter<'_>, timestamp: i64) -> Vec<MediaItem> {
@@ -191,170 +190,115 @@ fn symbol_base(
 /// `convertSymbols`): graphic shapes, buttons
 /// and sprites. Returns (href, symbol) pairs
 /// in conversion order.
-pub fn convert_symbols(converter: &mut Converter<'_>, timestamp: i64) -> Vec<(String, SymbolItem)> {
-    let mut symbols = Vec::new();
-    for character_id in converter.character_ids() {
-        let Some(tag) = converter.swf.get_character(character_id).cloned() else {
-            continue;
-        };
-        if super::character::is_shape(&tag) {
-            if converter.non_library_shapes.contains(&character_id) {
-                continue;
-            }
-            let mut symbol = symbol_base(
-                converter,
-                character_id,
-                "Symbol",
-                SymbolType::Graphic,
-                timestamp,
-            );
-            symbol.timeline = Some(graphic_symbol_timeline(converter, character_id, &tag));
-            let href = symbol.name.clone().unwrap_or_default();
-            symbols.push((href, symbol));
-        } else if super::character::is_morph_shape(&tag)
-            && converter.morph_symbols.contains(character_id)
-        {
-            // Wrapped morph (Java MorphShapeSymbols):
-            // reused/colored morphs become library
-            // movie clips with one frame per ratio.
-            let mut symbol = symbol_base(
-                converter,
-                character_id,
-                "Symbol",
-                SymbolType::MovieClip,
-                timestamp,
-            );
-            symbol.timeline = Some(super::morph_wrapper::morph_wrapper_timeline(
-                converter,
-                character_id,
-            ));
-            let href = symbol.name.clone().unwrap_or_default();
-            symbols.push((href, symbol));
-        } else if super::character::is_button(&tag) {
-            let mut symbol = symbol_base(
-                converter,
-                character_id,
-                "Symbol",
-                SymbolType::Button,
-                timestamp,
-            );
-            if let ResolvedTag::DefineButton2(t) = &tag
-                && t.track_as_menu
-            {
-                symbol
-                    .raw_attrs
-                    .insert("trackAsMenu".to_string(), "true".to_string());
-            }
-            let name = symbol.name.clone().unwrap_or_default();
-            symbol.timeline =
-                super::button::convert_button_timeline(converter, character_id, &name);
-            let href = symbol.name.clone().unwrap_or_default();
-            symbols.push((href, symbol));
-        } else if super::character::is_sprite(&tag) {
-            let sprite = match &tag {
-                ResolvedTag::DefineSprite(s) => s.clone(),
-                _ => continue,
-            };
-            if sprite.sub_tags.is_empty() && !converter.placed_characters.contains(&character_id) {
-                continue;
-            }
-            let mut symbol = symbol_base(
-                converter,
-                character_id,
-                "Symbol",
-                SymbolType::MovieClip,
-                timestamp,
-            );
-            super::component_payload::attach_component_payload(
-                converter,
-                &mut symbol,
-                character_id,
-            );
-            let name = symbol.name.clone().unwrap_or_default();
-            // Java convertTimelines restore
-            // (XFLConverter.java:4866) before
-            // depth-state building.
-            let restored_tags = crate::flash::xfl::morph_shape_endings::restore(
-                converter.swf,
-                &sprite.sub_tags,
-                &converter.morph_symbols,
-            );
-            let timeline = build_timeline(converter.swf, &restored_tags, character_id);
-            let mut scenes = super::timeline::convert_timeline_scenes(
-                converter,
-                &timeline,
-                false,
-                character_id,
-                Some(&name),
-            );
-            symbol.timeline = scenes.pop();
-            let href = symbol.name.clone().unwrap_or_default();
-            symbols.push((href, symbol));
-        }
-    }
-    symbols
-}
-
-fn graphic_symbol_timeline(
+pub(super) fn convert_one_symbol(
     converter: &mut Converter<'_>,
     character_id: i32,
-    tag: &ResolvedTag,
-) -> flex_xfl::Timeline {
-    let Some((records, fills, strokes)) = super::shape::shape_parts(tag) else {
-        return flex_xfl::Timeline {
-            name: None,
-            layers: Vec::new(),
-            raw_attrs: RawAttrs::new(),
+    timestamp: i64,
+) -> Option<(String, SymbolItem)> {
+    let tag = converter.swf.get_character(character_id).cloned()?;
+    if super::character::is_shape(&tag) {
+        if converter.non_library_shapes.contains(&character_id) {
+            return None;
+        }
+        let mut symbol = symbol_base(
+            converter,
+            character_id,
+            "Symbol",
+            SymbolType::Graphic,
+            timestamp,
+        );
+        symbol.timeline = Some(super::graphic_timeline::graphic_symbol_timeline(
+            converter,
+            character_id,
+            &tag,
+        ));
+        let href = symbol.name.clone().unwrap_or_default();
+        return Some((href, symbol));
+    } else if super::character::is_morph_shape(&tag)
+        && converter.morph_symbols.contains(character_id)
+    {
+        // Wrapped morph (Java MorphShapeSymbols):
+        // reused/colored morphs become library
+        // movie clips with one frame per ratio.
+        let mut symbol = symbol_base(
+            converter,
+            character_id,
+            "Symbol",
+            SymbolType::MovieClip,
+            timestamp,
+        );
+        symbol.timeline = Some(super::morph_wrapper::morph_wrapper_timeline(
+            converter,
+            character_id,
+        ));
+        let href = symbol.name.clone().unwrap_or_default();
+        return Some((href, symbol));
+    } else if super::character::is_button(&tag) {
+        let mut symbol = symbol_base(
+            converter,
+            character_id,
+            "Symbol",
+            SymbolType::Button,
+            timestamp,
+        );
+        if let ResolvedTag::DefineButton2(t) = &tag
+            && t.track_as_menu
+        {
+            symbol
+                .raw_attrs
+                .insert("trackAsMenu".to_string(), "true".to_string());
+        }
+        let name = symbol.name.clone().unwrap_or_default();
+        symbol.timeline = super::button::convert_button_timeline(converter, character_id, &name);
+        let href = symbol.name.clone().unwrap_or_default();
+        return Some((href, symbol));
+    } else if super::character::is_sprite(&tag) {
+        let sprite = match &tag {
+            ResolvedTag::DefineSprite(s) => s.clone(),
+            _ => return None,
         };
-    };
-    let small = converter.small_shapes.contains(&character_id);
-    let mat = super::shape::identity_matrix();
-    let planes = super::shape::convert_shape_planes(
-        converter,
-        &mat,
-        super::character::shape_num(tag),
-        &records,
-        &fills,
-        &strokes,
-        false,
-        small,
-    );
-    // Layers in reverse document order (Java
-    // convertShape useLayers=true).
-    let mut layers = Vec::new();
-    for (i, plane) in planes.iter().rev().enumerate() {
-        let mut element = super::timeline::shape_element_pub(plane.interior.clone());
-        let _ = &mut element;
-        layers.push(Layer {
-            name: Some(format!("Layer {}", i + 1)),
-            layer_type: flex_xfl::LayerType::Normal,
-            parent_layer_index: None,
-            frames: vec![flex_xfl::Frame {
-                index: 0,
-                duration: 1,
-                tween_type: None,
-                label: None,
-                script: None,
-                sound_envelope: Vec::new(),
-                has_morph_hints: false,
-                morph_hints: Vec::new(),
-                stored_morph: None,
-                motion_object: None,
-                elements: vec![element],
-                raw_attrs: RawAttrs::from([
-                    ("motionTweenScale".to_string(), "false".to_string()),
-                    ("keyMode".to_string(), KEY_MODE_SHAPE_LAYERS.to_string()),
-                ]),
-            }],
-            children: Vec::new(),
-            raw_attrs: RawAttrs::new(),
-        });
+        if sprite.sub_tags.is_empty() && !converter.placed_characters.contains(&character_id) {
+            return None;
+        }
+        let mut symbol = symbol_base(
+            converter,
+            character_id,
+            "Symbol",
+            SymbolType::MovieClip,
+            timestamp,
+        );
+        super::component_payload::attach_component_payload(converter, &mut symbol, character_id);
+        let name = symbol.name.clone().unwrap_or_default();
+        // Java convertTimelines restore
+        // (XFLConverter.java:4866) before
+        // depth-state building.
+        let restored_tags = crate::flash::xfl::morph_shape_endings::restore(
+            converter.swf,
+            &sprite.sub_tags,
+            &converter.morph_symbols,
+        );
+        let timeline = build_timeline(converter.swf, &restored_tags, character_id);
+        let mut scenes = super::timeline::convert_timeline_scenes(
+            converter,
+            &timeline,
+            false,
+            character_id,
+            Some(&name),
+        );
+        symbol.timeline = scenes.pop();
+        let href = symbol.name.clone().unwrap_or_default();
+        return Some((href, symbol));
     }
-    flex_xfl::Timeline {
-        name: Some(converter.symbol_name_full(character_id, "Symbol", false)),
-        layers,
-        raw_attrs: RawAttrs::from([("currentFrame".to_string(), "0".to_string())]),
-    }
+    None
+}
+
+/// Convert library symbols (Java `convertSymbols`): graphic
+/// shapes, buttons and sprites. Returns (href, symbol) pairs
+/// in conversion order. Pool-parallel per symbol with a
+/// deterministic merge (FLEX-261 slice A); see
+/// `super::symbols_par`.
+pub fn convert_symbols(converter: &mut Converter<'_>, timestamp: i64) -> Vec<(String, SymbolItem)> {
+    super::symbols_par::convert_symbols_parallel(converter, timestamp)
 }
 
 /// Build the nested folder tree for the

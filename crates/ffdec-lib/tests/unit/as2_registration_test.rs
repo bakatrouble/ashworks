@@ -5,7 +5,6 @@
 //! PlaceObject2 construct/initialize handlers).
 
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
 
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::as2_registration::As2RegistrationAnalysis;
@@ -214,7 +213,7 @@ fn parameter_script() -> Vec<u8> {
 
 #[test]
 fn analyze_extracts_literal_parameters() {
-    let definition = Rc::new(button_definition());
+    let definition = std::sync::Arc::new(button_definition());
     // initialize-only record (15th flag bit -> [0x00, 0x02]).
     let place = place_with_clip_actions(5, &record_v5([0x00, 0x02], &parameter_script()));
     let swf = Swf::from_bytes(&swf_bytes(5, &[place])).expect("fixture swf");
@@ -270,7 +269,7 @@ fn analyze_mixed_construct_initialize_aborts() {
     let place = place_with_clip_actions(5, &records);
     let swf = Swf::from_bytes(&swf_bytes(6, &[place])).expect("fixture swf");
     let mut components = HashMap::new();
-    components.insert(5, Rc::new(button_definition()));
+    components.insert(5, std::sync::Arc::new(button_definition()));
     let mut analysis = As2RegistrationAnalysis::new(components, HashSet::new(), HashSet::new());
     assert!(!analysis.analyze(&swf));
 }

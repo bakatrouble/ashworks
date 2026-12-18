@@ -12,16 +12,12 @@ use indexmap::IndexSet;
 
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::flash::xfl::character_library_names::{
-    LibraryChar, LibraryCharKind, collect_requested_names, initialize_names,
-};
+use crate::flash::xfl::character_library_names::{LibraryChar, LibraryCharKind};
 use crate::flash::xfl::export_settings::XflExportSettings;
 use crate::flash::xfl::fla_version::FlaVersion;
 use crate::flash::xfl::morph_shape_symbols::MorphShapeSymbols;
 
 use super::character::library_kind;
-
-use super::context_usages;
 
 /// Conversion error (Java `IllegalArgumentException` for the AS-version guard).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,13 +109,10 @@ pub struct Converter<'a> {
     /// `blockedClasses` / `ignoredMethods`), computed
     /// when AS3 components preselect; consumed by the
     /// component-payload post-pass.
-    pub initializer_analysis: Option<crate::flash::xfl::initializer_analysis::InitializerAnalysis>,
+    pub initializer_analysis:
+        Option<std::sync::Arc<crate::flash::xfl::initializer_analysis::InitializerAnalysis>>,
     /// Whether the SWF is AS3 (FileAttributes flag).
     pub is_as3: bool,
-    /// Cached ABC index for AS3 frame-script
-    /// recovery (built lazily on first use).
-    pub abc_indexing:
-        Option<std::rc::Rc<crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing>>,
     /// Component-instance uniqueID counter (Java convertInstances).
     pub component_instance_counter: u32,
     /// Placed character ids (Java
@@ -129,6 +122,29 @@ pub struct Converter<'a> {
     /// Layer outline-color RNG state (Java
     /// `new Random(123)`, XFLConverter.java:284).
     pub outline_seed: u64,
+    /// Worker-sentinel mode for the parallel `convert_symbols`
+    /// pool (FLEX-261 slice A): when `Some`, `next_outline_color`
+    /// emits per-symbol sentinel colors instead of advancing the
+    /// shared RNG; the deterministic merge assigns real colors
+    /// in character order. `None` on the real converter.
+    pub color_sentinel: Option<u32>,
+    /// Worker-sentinel mode for `next_item_id` (same scheme).
+    pub item_sentinel: Option<u32>,
+    /// Worker-sentinel mode for component-instance uniqueIDs.
+    pub uid_sentinel: Option<u32>,
+    /// Worker-mode imported-name encounters `(character id,
+    /// kind)` in call order; the merge assigns the real
+    /// imported numbering in character order.
+    pub imported_events: Vec<(i32, String)>,
+    /// Worker-mode default-name insertions `(character id,
+    /// name)` in call order (the `or_insert` default branch
+    /// of `symbol_name_full`); the merge replays them into
+    /// the real names map in order.
+    pub names_inserted: Vec<(i32, String)>,
+    /// Shared pool for per-depth scene conversion
+    /// (FLEX-261 slice A step 2), built lazily from
+    /// `settings.threads` on first scene conversion.
+    pub scene_pool: Option<std::sync::Arc<rayon::ThreadPool>>,
 }
 
 /// java.util.Random multiplier (0x5DEECE66D).
@@ -184,10 +200,15 @@ impl<'a> Converter<'a> {
             as2_components: crate::flash::xfl::as2_component_converter::As2State::default(),
             initializer_analysis: None,
             is_as3: use_as3,
-            abc_indexing: None,
             component_instance_counter: 0,
             placed_characters: HashSet::new(),
             outline_seed: (0x7B ^ JAVA_RANDOM_MULTIPLIER) & ((1u64 << 48) - 1),
+            color_sentinel: None,
+            item_sentinel: None,
+            uid_sentinel: None,
+            imported_events: Vec::new(),
+            names_inserted: Vec::new(),
+            scene_pool: None,
         };
         converter.collect_characters();
         Ok(converter)
@@ -208,86 +229,6 @@ impl<'a> Converter<'a> {
         self.swf.get_character(id).is_some()
     }
 
-    fn collect_linkage(&mut self) {
-        // Classes: inverse of the SWF class map
-        // (Java getCharacterClasses: only when
-        // exactly one class name, XFLConverter.java:5511-5521).
-        let mut by_id: BTreeMap<i32, Vec<String>> = BTreeMap::new();
-        for (class, id) in &self.swf.class_to_character_id {
-            by_id.entry(*id).or_default().push(class.clone());
-        }
-        for (id, mut classes) in by_id {
-            classes.sort();
-            classes.dedup();
-            if classes.len() == 1 {
-                self.classes.insert(id, classes.remove(0));
-            }
-        }
-        // Variables + imports + first-frame
-        // exports (XFLConverter.java:6190-6260
-        // and getCharacterVariables :5524-5547).
-        let mut frame = 1;
-        for tag in &self.swf.tags {
-            context_usages::collect_from_tag(tag, self);
-            if frame == 1 {
-                match tag {
-                    ResolvedTag::ExportAssets(ea) => {
-                        for id in &ea.tags {
-                            if self.has_character(*id) {
-                                self.exported_first_frame.insert(*id);
-                            }
-                        }
-                    }
-                    ResolvedTag::SymbolClass(sc) => {
-                        for id in &sc.tags {
-                            if *id != 0 && self.has_character(*id) {
-                                self.exported_first_frame.insert(*id);
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            if matches!(tag, ResolvedTag::ShowFrame(_)) {
-                frame += 1;
-            }
-        }
-        // Class source URLs (Java
-        // getClassSourceUrl loop): the port SWF
-        // has no class source-url index; skipped
-        // (documented deviation).
-    }
-
-    fn collect_characters(&mut self) {
-        self.collect_linkage();
-        // Non-library shapes + small shapes +
-        // placed characters + morph usages.
-        self.non_library_shapes = context_usages::non_library_shapes(self.swf);
-        self.small_shapes = context_usages::small_shapes(self.swf);
-        self.placed_characters = context_usages::collect_placed_characters(&self.swf.tags);
-        self.morph_multi_usage = context_usages::multi_usage_morph_shapes(&self.swf.tags);
-        self.morph_symbols =
-            MorphShapeSymbols::collect(self.swf, &self.swf.tags, &self.morph_multi_usage);
-        self.collect_components();
-        // Names (Java CharacterLibraryNames.initialize
-        // + folders from the names).
-        let requested = collect_requested_names(&self.swf.tags);
-        let characters: Vec<(i32, LibraryCharKind)> = self
-            .character_ids()
-            .iter()
-            .map(|id| {
-                let kind = self
-                    .swf
-                    .get_character(*id)
-                    .map_or(LibraryCharKind::Other, library_kind);
-                (*id, kind)
-            })
-            .collect();
-        let mut non_library = std::mem::take(&mut self.non_library_shapes);
-        self.folders = initialize_names(&requested, &characters, &mut self.names, &mut non_library);
-        self.non_library_shapes = non_library;
-    }
-
     /// Library name for a character (Java
     /// `getSymbolName`,
     /// `XFLConverter.java:1693-1731`).
@@ -299,9 +240,21 @@ impl<'a> Converter<'a> {
     /// (Java `getSymbolName(..., fullPath)`).
     pub fn symbol_name_full(&mut self, id: i32, kind: &str, full_path: bool) -> String {
         if self.has_character(id) {
-            self.names
-                .entry(id)
-                .or_insert_with(|| format!("{kind} {id}"));
+            if !self.names.contains_key(&id) {
+                let name = format!("{kind} {id}");
+                if self.color_sentinel.is_some() {
+                    self.names_inserted.push((id, name.clone()));
+                }
+                self.names.insert(id, name);
+            }
+        } else if self.color_sentinel.is_some() {
+            // Worker mode (parallel symbol conversion): record
+            // the encounter; the merge assigns the real imported
+            // numbering in character order and rewrites the
+            // sentinel token in the produced output.
+            let seq = self.imported_events.len();
+            self.imported_events.push((id, kind.to_string()));
+            self.names.insert(id, format!("\u{1}imp{seq}\u{2}"));
         } else {
             // Imported character without a local
             // definition (Java characterId == -1).
@@ -335,6 +288,11 @@ impl<'a> Converter<'a> {
     /// `XFLConverter.java:6987-6992`: epoch-hex
     /// `-` counter-hex).
     pub fn next_item_id(&mut self) -> String {
+        if let Some(seq) = &mut self.item_sentinel {
+            let n = *seq;
+            *seq += 1;
+            return format!("itemWS{n}");
+        }
         self.item_counter += 1;
         let epoch = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -362,6 +320,11 @@ impl<'a> Converter<'a> {
                 (seed.wrapping_mul(JAVA_RANDOM_MULTIPLIER).wrapping_add(0xB)) & ((1u64 << 48) - 1);
             let next31 = *seed >> (48 - 31);
             (bound * next31) >> 31
+        }
+        if let Some(seq) = &mut self.color_sentinel {
+            let n = *seq;
+            *seq += 1;
+            return format!("#WS{n}");
         }
         loop {
             let r = next_int(&mut self.outline_seed, 256);

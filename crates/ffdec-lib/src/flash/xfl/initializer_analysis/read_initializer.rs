@@ -10,7 +10,6 @@
 //! yields `None` (Java throws).
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use abc::structured::Trait;
 
@@ -53,7 +52,7 @@ pub(super) fn read_initializer(
     pack: &ScriptPack,
     class_index: i32,
     trait_: &Trait,
-    fields: &HashMap<String, Rc<ComponentDefinition>>,
+    fields: &HashMap<String, std::sync::Arc<ComponentDefinition>>,
 ) -> Option<Initializer> {
     let pool = Avm2ConstantPool::new(pack.abc.clone());
     if !name_of_trait(&pool, trait_).starts_with("__setProp_") {
@@ -65,14 +64,14 @@ pub(super) fn read_initializer(
         return None;
     }
     let items = convert_method(swf, abc_index, pack, class_index, method_index)?;
-    let body = find_body_rc(&pack.abc, method_index)?;
+    let body = std::sync::Arc::new((*find_body_rc(&pack.abc, method_index)?).clone());
     let mut result = Initializer {
         instance_name: None,
         body,
-        definition: Rc::new(ComponentDefinition::default()),
+        definition: std::sync::Arc::new(ComponentDefinition::default()),
         values: Vec::new(),
     };
-    let mut found_definition: Option<Rc<ComponentDefinition>> = None;
+    let mut found_definition: Option<std::sync::Arc<ComponentDefinition>> = None;
     for item in &items {
         if let Some(set) = item.as_any().downcast_ref::<SetPropertyAvm2Item>() {
             let instance = instance_name(set.object.as_ref());
@@ -151,7 +150,7 @@ pub(super) fn read_initializer(
         let schema = result.definition.parameter(&parameter_name)?;
         let fields_match = fields
             .get(&instance)
-            .is_some_and(|definition| Rc::ptr_eq(definition, &result.definition));
+            .is_some_and(|definition| std::sync::Arc::ptr_eq(definition, &result.definition));
         if !fields_match
             || (result.instance_name.is_some()
                 && result.instance_name.as_deref() != Some(instance.as_str()))

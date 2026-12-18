@@ -50,6 +50,33 @@ pub fn abc_indexing(swf: &Swf) -> AbcIndexing {
     AbcIndexing::with_abcs(None, &abcs)
 }
 
+thread_local! {
+    /// Per-thread ABC index cache keyed by SWF content hash
+    /// (built once per thread per SWF; content-identical
+    /// across threads — same construction as the former
+    /// per-converter lazy field). Thread-local because
+    /// `AbcIndexing` is `Rc`-based and the converter must
+    /// stay `Send` for the parallel symbol pool.
+    static ABC_INDEX_CACHE: std::cell::RefCell<
+        Option<(String, std::rc::Rc<AbcIndexing>)>,
+    > = const { std::cell::RefCell::new(None) };
+}
+
+/// Cached ABC index for `swf` (see `ABC_INDEX_CACHE`).
+fn abc_indexing_cached(swf: &Swf) -> std::rc::Rc<AbcIndexing> {
+    ABC_INDEX_CACHE.with(|cache| {
+        let mut slot = cache.borrow_mut();
+        if let Some((hash, indexing)) = slot.as_ref()
+            && *hash == swf.hash_sha256
+        {
+            return indexing.clone();
+        }
+        let indexing = std::rc::Rc::new(abc_indexing(swf));
+        *slot = Some((swf.hash_sha256.clone(), indexing.clone()));
+        indexing
+    })
+}
+
 /// Script class name for a timeline (Java
 /// document-class / sprite-class pack lookup,
 /// XFLConverter.java:4872, :6143): the document
@@ -339,19 +366,14 @@ pub(super) fn merge_as3_frame_scripts(
     else {
         return;
     };
-    if converter.abc_indexing.is_none() {
-        converter.abc_indexing = Some(Rc::new(abc_indexing(converter.swf)));
-    }
-    let Some(indexing) = &converter.abc_indexing else {
-        return;
-    };
+    let indexing = abc_indexing_cached(converter.swf);
     let threads = if converter.settings.threads > 0 {
         converter.settings.threads
     } else {
         std::thread::available_parallelism().map_or(1, |n| n.get().min(16))
     };
     for (frame_index, script) in frame_scripts_from_pack(
-        indexing,
+        &indexing,
         version,
         &class_name,
         threads,
