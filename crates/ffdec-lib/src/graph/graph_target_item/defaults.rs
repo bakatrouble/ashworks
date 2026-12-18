@@ -24,12 +24,6 @@ use crate::graph::type_item::TypeItem;
 
 use super::GraphTargetItem;
 
-/// `Configuration.simplifyExpressions` shipped
-/// default (Configuration.java:649, false): the
-/// simplify branch in `append_try_with` is
-/// inert at defaults, kept for fidelity.
-const SIMPLIFY_EXPRESSIONS: bool = false;
-
 /// Numeric family type names (Java
 /// `numberTypes` list, GraphTargetItem.java:558).
 const NUMBER_TYPES: [&str; 3] = ["int", "uint", "Number"];
@@ -101,7 +95,7 @@ pub(crate) fn append_try_with<T: GraphTargetItem + ?Sized>(
         None
     };
     let simplified: Option<Box<dyn GraphTargetItem>> =
-        if !implicit_coerce.is_empty() && SIMPLIFY_EXPRESSIONS {
+        if !implicit_coerce.is_empty() && crate::flash::configuration::simplify_expressions() {
             Some(match &wrapped {
                 Some(wrapped_item) => wrapped_item.simplify(implicit_coerce),
                 None => target.simplify(implicit_coerce),
