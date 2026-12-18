@@ -63,7 +63,11 @@ run_case() {
     rm -f "$_dir/$_art"
     _t="$OUT/time-$_case-$_rep.tmp"
     _log="$OUT/logs/$_case-r$_rep.log"
-    (CDPATH= cd -- "$_dir" && timeout 600 /usr/bin/time -v -o "$_t" "$@" > "$_log" 2>&1)
+    if [ -x /usr/bin/time ]; then
+      (CDPATH= cd -- "$_dir" && timeout 600 /usr/bin/time -v -o "$_t" "$@" > "$_log" 2>&1)
+    else
+      (CDPATH= cd -- "$_dir" && timeout 600 python3 "$SCRIPT_DIR/timewrap.py" "$_t" -- "$@" > "$_log" 2>&1)
+    fi
     _rc=$?
     _wall=$(awk '/Elapsed \(wall clock\) time/ {print $NF}' "$_t" 2>/dev/null \
       | awk -F: '{s = (NF == 3) ? ($1 * 3600) + ($2 * 60) + $3 : ($1 * 60) + $2; printf "%.3f", s}')
