@@ -123,7 +123,7 @@ fn corpus_flags_parse() {
 
 #[test]
 fn fuzz_seeds_present() {
-    let fuzz = workspace_root().join("fuzz").join("seeds");
+    let fuzz = workspace_root().join("test/fuzz").join("seeds");
     for scanner in ["mxml", "asc"] {
         let dir = fuzz.join(scanner);
         assert!(dir.is_dir(), "missing fuzz seeds dir: {}", dir.display());
