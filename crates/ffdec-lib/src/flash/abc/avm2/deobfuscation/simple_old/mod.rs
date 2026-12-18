@@ -327,8 +327,35 @@ pub fn remove_obfuscation_ifs(
     loop {
         let mut i = 0_usize;
         while i < replacements.code_ref().code.len() {
-            let ins = replacements.code_ref().code[i].clone();
-            if required_pops(&ins, Some(abc)) > 0 {
+            // FLEX-265: borrow first (no per-start
+            // instruction clone on skipped starts).
+            let (ins_code, is_inline_setlocal, static_hit) = {
+                let ins = &replacements.code_ref().code[i];
+                if required_pops(ins, Some(abc)) > 0 {
+                    i += 1;
+                    continue;
+                }
+                let inline_hit = inline_ins.iter().any(|candidate| {
+                    candidate.definition.code == ins.definition.code
+                        && crate::graph::graph_source_item::GraphSourceItem::get_address(candidate)
+                            == crate::graph::graph_source_item::GraphSourceItem::get_address(ins)
+                });
+                let static_hit = is_get_local(ins.definition.code)
+                    && static_regs.contains_key(&register_id(ins));
+                (
+                    ins.definition.code,
+                    inline_hit && is_set_local(ins.definition.code),
+                    static_hit,
+                )
+            };
+            // No-op start filter: `execute_instructions`
+            // translates the first instruction, applies
+            // inline-setlocal / static-getlocal handling,
+            // then breaks when the instruction is not in
+            // the ok set — with no replacements recorded.
+            // Java runs those starts too; skipping them
+            // here is output-identical (FLEX-265).
+            if !branch::is_ok_code(ins_code) && !is_inline_setlocal && !static_hit {
                 i += 1;
                 continue;
             }
