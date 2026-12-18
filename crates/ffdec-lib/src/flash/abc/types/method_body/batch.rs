@@ -79,8 +79,8 @@ impl BatchBodyOutcome {
     }
 }
 
-/// Last panic message captured by the installed hook on
-/// this thread (consumed by [`panic_message`]).
+// Last panic message captured by the installed hook on
+// this thread (consumed by `panic_message`).
 thread_local! {
     static LAST_PANIC_MESSAGE: std::cell::RefCell<Option<String>> =
         const { std::cell::RefCell::new(None) };
