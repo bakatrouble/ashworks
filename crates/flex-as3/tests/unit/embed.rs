@@ -25,7 +25,9 @@ fn fixture_embed_class_var_rewrite() {
         flex_as3::ast::Member::Var(v) => v,
         m => panic!("expected var, got {m:?}"),
     };
-    assert_eq!(var.initializer.as_deref(), Some("App_icon"));
+    // Qualified: the carrier reference must carry the class package
+    // (bare short names lower to the public namespace in packaged hosts).
+    assert_eq!(var.initializer.as_deref(), Some("com.example.App_icon"));
     // Generated source follows EmbedClass.vm shape.
     let code = ext.generated[0].1.clone();
     // EmbedClass.vm renders two leading blank lines (template CRLF +

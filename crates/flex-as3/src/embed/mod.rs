@@ -234,7 +234,7 @@ impl Extension for EmbedExtension {
                         self.generated.push((qualified.clone(), code));
                         self.assets.push(asset);
                         if v.ty == "Class" {
-                            v.initializer = Some(asset_short);
+                            v.initializer = Some(qualified.clone());
                         } else if v.ty == "String" {
                             v.initializer = Some(format!("\"{asset_short}\""));
                         }
@@ -246,7 +246,8 @@ impl Extension for EmbedExtension {
                         self.generated.push((qualified.clone(), code));
                     }
                     // Sourceless embeds still set the initializer, no asset.
-                    if emit::apply_source_less_initializer(v, &embed_map, &asset_short) {
+                    if emit::apply_source_less_initializer(v, &embed_map, &asset_short, &qualified)
+                    {
                         continue;
                     }
                     diags.push(Diag::error(format!(
@@ -305,8 +306,13 @@ impl Extension for EmbedExtension {
                     font_embed,
                 });
                 // `generateClassInitializer` / `generateStringInitializer`.
+                // The class reference is qualified: Java resolves the
+                // carrier in the containing package; a bare short name
+                // lowers to the public namespace when the carrier class
+                // lives in a separate unit (packaged embed hosts then
+                // fail runtime lookup with the empty-package QName).
                 if v.ty == "Class" {
-                    v.initializer = Some(asset_short);
+                    v.initializer = Some(qualified.clone());
                 } else if v.ty == "String" {
                     v.initializer = Some(format!("\"{asset_short}\""));
                 } else {

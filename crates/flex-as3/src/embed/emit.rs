@@ -119,11 +119,15 @@ pub(crate) fn pbj_generated_sources(
 }
 
 /// Source-less `[Embed]` initializer handling (see the parse2 call site
-/// for the Java rationale).
+/// for the Java rationale). The `Class` initializer names the carrier
+/// qualified (`pkg.Carrier`): Java resolves the generated class
+/// reference in the containing class's package, and a bare short name
+/// lowers to the public namespace when the carrier is a separate unit.
 pub(crate) fn apply_source_less_initializer(
     var: &mut crate::ast::VarDef,
     embed_map: &[(String, String)],
     asset_short: &str,
+    qualified: &str,
 ) -> bool {
     let source_less = embed_map
         .iter()
@@ -132,7 +136,7 @@ pub(crate) fn apply_source_less_initializer(
         return false;
     }
     if var.ty == "Class" {
-        var.initializer = Some(asset_short.to_string());
+        var.initializer = Some(qualified.to_string());
     } else if var.ty == "String" {
         var.initializer = Some(format!("\"{asset_short}\""));
     }
