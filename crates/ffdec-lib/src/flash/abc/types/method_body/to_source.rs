@@ -169,14 +169,50 @@ pub fn convert_method_body_items_with_names(
     (items, cached_local_reg_names)
 }
 
-/// [`write_method_body_items_with_heuristic`]
-/// plus the `ConvertData.deobfuscationMode`
-/// carry (FLEX-256): the mode rides
-/// `LocalData` so nested-function renders
-/// (which re-convert their body) deobfuscate
-/// identically to the outer body. Mode 0 is
-/// byte-identical to
-/// [`write_method_body_items_with_heuristic`].
+/// [`write_method_body_items_with_heuristic`] plus the `ConvertData.deobfuscationMode` carry (FLEX-256).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+#[must_use]
+pub fn method_body_tokens_full(
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    items: &[Box<dyn GraphTargetItem>],
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: Vec<Rc<MethodBody>>,
+    fully_qualified_names: &[DottedChain],
+    seen_methods: &HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+    heuristic_local_names: bool,
+    deobfuscation_mode: i32,
+) -> genco_as3::Tokens {
+    let code = Avm2Code::from_code_bytes(&body.code, Some(body));
+    let mut local_reg_names = super::get_local_reg_names(abc, body, &code);
+    if heuristic_local_names {
+        let extra = super::heuristic_local_names(abc, body, &code, &local_reg_names);
+        local_reg_names.extend(extra);
+    }
+    method_body_tokens_with_names(
+        abc,
+        body,
+        items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        heuristic_local_names,
+        deobfuscation_mode,
+        local_reg_names,
+    )
+}
+
 #[allow(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
@@ -197,14 +233,7 @@ pub fn write_method_body_items_full(
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
 ) {
-    let code = Avm2Code::from_code_bytes(&body.code, Some(body));
-    let mut local_reg_names = super::get_local_reg_names(abc, body, &code);
-    if heuristic_local_names {
-        let extra = super::heuristic_local_names(abc, body, &code, &local_reg_names);
-        local_reg_names.extend(extra);
-    }
-    write_method_body_items_full_with_names(
-        writer,
+    let tokens = method_body_tokens_full(
         abc,
         body,
         items,
@@ -217,8 +246,8 @@ pub fn write_method_body_items_full(
         used_deobfuscations,
         heuristic_local_names,
         deobfuscation_mode,
-        local_reg_names,
     );
+    crate::ir::tokens::write_tokens(writer, &tokens);
 }
 
 /// [`write_method_body_items_full`] with local register names

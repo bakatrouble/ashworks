@@ -194,6 +194,98 @@ pub fn write_return_type_str(
     writer.hilight_special(&rname, HighlightSpecialType::Returns);
 }
 
+/// One parameter signature fragment (name/type/default).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParamSpec {
+    /// Parameter name (rest parameters carry the `... ` prefix).
+    pub name: String,
+    /// Declared type text (`None` for rest).
+    pub ty: Option<String>,
+    /// Optional default expression.
+    pub default: Option<String>,
+}
+
+/// Parameter specs for a method (Java `getParamStr` data; the
+/// old writer and the genco declaration builder share this).
+#[must_use]
+pub fn method_param_specs(
+    constants: &Avm2ConstantPool,
+    abc: &Rc<Abc>,
+    method: &Method,
+    body: Option<&MethodBody>,
+    fully_qualified_names: &[DottedChain],
+) -> Vec<ParamSpec> {
+    let debug_names: HashMap<i32, String> = body.map_or_else(HashMap::new, |method_body| {
+        let code = Avm2Code::from_code_bytes(&method_body.code, Some(method_body));
+        code.get_local_reg_names_from_debug(abc, method_body.max_locals.cast_signed())
+    });
+    let has_debug = !debug_names.is_empty();
+    let mut specs = Vec::with_capacity(method.params.len() + 1);
+    for (index, param_type) in method.params.iter().enumerate() {
+        let reg = i32::try_from(index + 1).unwrap_or(i32::MAX);
+        let param_name = if has_debug {
+            debug_names
+                .get(&reg)
+                .cloned()
+                .unwrap_or_else(|| format!("param{}", index + 1))
+        } else if method.flags & FLAG_HAS_PARAMNAMES != 0
+            && method
+                .param_names
+                .get(index)
+                .is_some_and(|name_index| *name_index != 0)
+        {
+            let name_index = i32::try_from(method.param_names[index]).unwrap_or(0);
+            constants.get_string(name_index)
+        } else {
+            format!("param{}", index + 1)
+        };
+        let ty = if *param_type == 0 {
+            String::from("*")
+        } else {
+            constants.multiname_get_name(
+                i32::try_from(*param_type).unwrap_or(0),
+                &HashSet::new(),
+                fully_qualified_names,
+                false,
+                true,
+            )
+        };
+        let default = if method.flags & FLAG_HAS_OPTIONAL != 0 && !method.optional.is_empty() {
+            let offset = method.params.len().saturating_sub(method.optional.len());
+            if index >= offset {
+                method
+                    .optional
+                    .get(index - offset)
+                    .map(|(value_index, kind)| {
+                        value_kind_as_string(constants, abc, *value_index, *kind)
+                    })
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        specs.push(ParamSpec {
+            name: param_name,
+            ty: Some(ty),
+            default,
+        });
+    }
+    if method.flags & FLAG_NEED_REST != 0 {
+        let rest_reg = i32::try_from(method.params.len() + 1).unwrap_or(i32::MAX);
+        let rest_name = debug_names
+            .get(&rest_reg)
+            .cloned()
+            .unwrap_or_else(|| String::from("rest"));
+        specs.push(ParamSpec {
+            name: format!("... {rest_name}"),
+            ty: None,
+            default: None,
+        });
+    }
+    specs
+}
+
 /// Writes the parameter list (Java
 /// `getParamStr`). Highlight declaration data
 /// is dropped (port-wide); Configuration

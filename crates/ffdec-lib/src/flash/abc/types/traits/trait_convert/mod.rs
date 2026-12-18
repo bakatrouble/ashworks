@@ -1,22 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (core) of the Trait AS conversion
-//! helpers (`Trait.getMetaDataTable`/
-//! `getMetaData`/`getModifiers`,
-//! `TraitSlotConst.toString`) over in-tree
-//! `abc::structured::Trait`.
-//!
-//! Documented deviations:
-//! - `handleSkinPartsAutomatically` metadata
-//!   synthesis, `[API(...)]` version lines
-//!   (`Multiname.getApiVersions`), and
-//!   `GraphTextWriter.getGeneratedNamespace`
-//!   are deferred (no port counterparts yet).
-//! - Identifier printing is the identity
-//!   stand-in used port-wide
-//!   (`IdentifiersDeobfuscation` pending).
-//! - Highlight start/end calls
-//!   (`startTrait`/`startMethod`) are dropped;
-//!   the emitted text is unchanged.
+//! Port (core) of Trait AS conversion helpers over in-tree
+//! `abc::structured::Trait`; deviations: SkinPart/API metadata
+//! synthesis deferred, identity identifier printing, highlight
+//! calls dropped (emitted text unchanged).
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -42,9 +28,11 @@ pub const METADATA_DEFINITION: &str = "__go_to_definition_help";
 pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
 
 pub mod class_trait;
+pub mod decl_tokens;
 pub mod dependencies;
 pub mod method_infos;
 pub mod method_trait;
+pub mod namespaces;
 pub mod script_pack;
 pub mod traps;
 pub mod value_kind;
@@ -57,10 +45,11 @@ pub use class_trait::{
 pub use dependencies::{trait_get_dependencies, trait_package, traits_get_dependencies};
 pub use method_infos::{global_trait_id, trait_get_method_infos, traits_get_method_infos};
 pub use method_trait::{function_trait_to_string, method_trait_to_string};
+pub use namespaces::GeneratedNamespaces;
 pub use script_pack::{ScriptPack, script_packs};
 pub use traps::{trait_remove_traps, traits_remove_traps};
 pub use value_kind::{is_namespace_value_kind, value_kind_as_string};
-pub use write_imports::{BUILTIN_CLASSES, write_imports};
+pub use write_imports::{BUILTIN_CLASSES, ImportBlock, write_imports};
 
 /// Metadata table (Java `getMetaDataTable`
 /// without the SkinPart synthesis).

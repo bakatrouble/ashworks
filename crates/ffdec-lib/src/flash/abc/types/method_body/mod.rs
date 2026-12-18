@@ -57,7 +57,7 @@ pub use batch::{
 };
 pub use heuristic_names::heuristic_local_names;
 pub use to_source::{
-    convert_method_body_items, convert_method_body_items_with_names,
+    convert_method_body_items, convert_method_body_items_with_names, method_body_tokens_full,
     method_body_tokens_full_with_names, write_method_body_items_full,
     write_method_body_items_full_with_names,
 };
