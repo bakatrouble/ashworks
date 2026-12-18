@@ -180,6 +180,47 @@ fn publish_omit_trace_override(
 /// registration records plus staged `DefineSprite` defs to the timeline
 /// consumer. The document ABC becomes the single app frame's primary ABC;
 /// symbol timelines stay unmerged `DoAbc2` extras.
+/// Timeline emitter options: config debug/optimize/keep-metadata
+/// plus authored publish overrides. AS3Strict authored wins
+/// over the emitter default; OmitTraceActions authored wins
+/// both ways (Animate strips trace only when set): true takes
+/// the proven-global authored strip, false keeps trace calls
+/// the Flex emitter default would drop by name. Absent keeps
+/// today's emitter defaults.
+fn timeline_emit_options(
+    request: &CompileRequest<'_>,
+    strict_override: Option<bool>,
+    omit_trace_override: Option<bool>,
+) -> EmitOptions {
+    let mut opts = EmitOptions {
+        debug: request.config.compiler.debug.value,
+        // `MetaDataEvaluator(debug, !optimize)` (`As3Compiler.java:678-679`).
+        go_to_file: !request.config.compiler.optimize.value,
+        keep_embed_metadata: request
+            .config
+            .compiler
+            .keep_as3_metadata
+            .value
+            .iter()
+            .any(|name| name == "Embed"),
+        ..EmitOptions::default()
+    };
+    if let Some(strict) = strict_override {
+        opts.strict = strict;
+    }
+    match omit_trace_override {
+        Some(true) => {
+            opts.omit_trace_statements = true;
+            opts.omit_trace_authored = true;
+        }
+        Some(false) => {
+            opts.omit_trace_statements = false;
+        }
+        None => {}
+    }
+    opts
+}
+
 pub(crate) fn compile_xfl_target(
     request: &CompileRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
@@ -211,37 +252,7 @@ pub(crate) fn compile_xfl_target(
     let Some(omit_trace_override) = publish_omit_trace_override(&package, target, stderr) else {
         return ExitCode::from(1);
     };
-    let mut opts = EmitOptions {
-        debug: request.config.compiler.debug.value,
-        // `MetaDataEvaluator(debug, !optimize)` (`As3Compiler.java:678-679`).
-        go_to_file: !request.config.compiler.optimize.value,
-        keep_embed_metadata: request
-            .config
-            .compiler
-            .keep_as3_metadata
-            .value
-            .iter()
-            .any(|name| name == "Embed"),
-        ..EmitOptions::default()
-    };
-    if let Some(strict) = strict_override {
-        opts.strict = strict;
-    }
-    // Authored OmitTraceActions wins both ways (Animate
-    // strips trace only when set): true takes the proven-
-    // global authored strip, false keeps trace calls the
-    // Flex emitter default would drop by name. Absent keeps
-    // today's emitter default.
-    match omit_trace_override {
-        Some(true) => {
-            opts.omit_trace_statements = true;
-            opts.omit_trace_authored = true;
-        }
-        Some(false) => {
-            opts.omit_trace_statements = false;
-        }
-        None => {}
-    }
+    let opts = timeline_emit_options(request, strict_override, omit_trace_override);
     let Some((mut tags, classes)) = xfl::lower_document(&document, &symbols, &package, &opts, None)
     else {
         let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");

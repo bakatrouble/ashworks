@@ -62,6 +62,7 @@ pub mod resolve;
 pub mod schema;
 pub mod types;
 pub mod validate;
+pub(crate) mod xfl;
 
 pub use resolve::ResolvedTarget;
 pub use schema::{ProjectError, parse_project_str};

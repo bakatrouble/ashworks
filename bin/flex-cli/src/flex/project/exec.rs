@@ -185,20 +185,6 @@ fn defaults_target(
     }
 }
 
-/// Whether a resolved `main` names an XFL package: `.xfl`/
-/// `.fla` archive (extension, case-insensitive) or a loose
-/// directory carrying `DOMDocument.xml` — the pipeline
-/// producer's detection rule, mirrored here so an explicit
-/// `kind = "xfl"` declaration fails at this layer with its
-/// own diagnostic instead of the pipeline's file-type error.
-fn is_xfl_main(main: &str) -> bool {
-    let path = Path::new(main);
-    match path.extension().and_then(|ext| ext.to_str()) {
-        Some(ext) if ext.eq_ignore_ascii_case("xfl") || ext.eq_ignore_ascii_case("fla") => true,
-        _ => path.is_dir() && path.join("DOMDocument.xml").is_file(),
-    }
-}
-
 fn shield(argv: &mut Vec<String>, targets: &[String]) {
     if targets.iter().any(|t| t.starts_with('-')) {
         argv.push("--".to_string());
@@ -365,7 +351,7 @@ fn run_targets(
         );
     }
     for target in &targets {
-        if target.kind == TargetKind::Xfl && !is_xfl_main(&target.main) {
+        if target.kind == TargetKind::Xfl && !super::xfl::is_xfl_main(&target.main) {
             let shown_name = target.name.as_deref().unwrap_or(&target.main);
             return fail(
                 shown,
