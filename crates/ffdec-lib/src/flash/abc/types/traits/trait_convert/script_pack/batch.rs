@@ -105,26 +105,84 @@ impl BatchPackOutcome {
 }
 
 /// Plain-`Send` pack snapshot (see module doc).
+/// The ABC is shared by `Arc` across packs from
+/// the same source ABC (FLEX-271: deep-cloning
+/// the whole ABC per pack dominated pack-heavy
+/// exports; packs of one SWF share one ABC).
 struct PackSnapshot {
     package_name: String,
     script_name: String,
     namespace_suffix: String,
-    abc: Abc,
+    abc: std::sync::Arc<Abc>,
     script_index: i32,
     trait_indices: Vec<usize>,
     is_simple: bool,
 }
 
-fn snapshot(pack: &ScriptPack) -> PackSnapshot {
+fn snapshot(
+    pack: &ScriptPack,
+    abc_cache: &mut std::collections::HashMap<usize, std::sync::Arc<Abc>>,
+) -> PackSnapshot {
+    let key = Rc::as_ptr(&pack.abc) as usize;
+    let abc = abc_cache
+        .entry(key)
+        .or_insert_with(|| std::sync::Arc::new(pack.abc.as_ref().clone()))
+        .clone();
     PackSnapshot {
         package_name: pack.package_name.clone(),
         script_name: pack.script_name.clone(),
         namespace_suffix: pack.namespace_suffix.clone(),
-        abc: pack.abc.as_ref().clone(),
+        abc,
         script_index: pack.script_index,
         trait_indices: pack.trait_indices.clone(),
         is_simple: pack.is_simple,
     }
+}
+
+/// Snapshots all packs, deep-cloning each
+/// distinct source ABC once.
+fn snapshots(packs: &[ScriptPack]) -> Vec<PackSnapshot> {
+    let mut abc_cache: std::collections::HashMap<usize, std::sync::Arc<Abc>> =
+        std::collections::HashMap::new();
+    packs
+        .iter()
+        .map(|pack| snapshot(pack, &mut abc_cache))
+        .collect()
+}
+
+/// Worker ABC cache entry: `(Arc key, ABC, indexing)`.
+type WorkerAbcEntry = (usize, Rc<Abc>, Rc<AbcIndexing>);
+
+thread_local! {
+    /// Per-thread `(Rc<Abc>, Rc<AbcIndexing>)` cache
+    /// keyed by the snapshot `Arc<Abc>` allocation
+    /// (FLEX-271): pool threads render many packs
+    /// of one ABC per batch, so the deep clone +
+    /// indexing build happen once per thread per
+    /// ABC instead of once per pack. The snapshot
+    /// Arcs outlive the batch (and the pool
+    /// threads die with it), so the key cannot be
+    /// reused by a different ABC while cached.
+    static WORKER_ABC_CACHE: std::cell::RefCell<Option<WorkerAbcEntry>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Worker-local ABC + indexing for a snapshot,
+/// cloned/built once per thread per ABC.
+fn worker_abc(snap: &PackSnapshot) -> (Rc<Abc>, Rc<AbcIndexing>) {
+    let key = std::sync::Arc::as_ptr(&snap.abc) as usize;
+    WORKER_ABC_CACHE.with(|cache| {
+        let mut slot = cache.borrow_mut();
+        if let Some((cached_key, abc_rc, indexing)) = slot.as_ref()
+            && *cached_key == key
+        {
+            return (abc_rc.clone(), indexing.clone());
+        }
+        let abc_rc = Rc::new(snap.abc.as_ref().clone());
+        let indexing = Rc::new(AbcIndexing::with_abcs(None, std::slice::from_ref(&abc_rc)));
+        *slot = Some((key, abc_rc.clone(), indexing.clone()));
+        (abc_rc, indexing)
+    })
 }
 
 /// Renders one pack on the current thread:
@@ -132,7 +190,7 @@ fn snapshot(pack: &ScriptPack) -> PackSnapshot {
 /// `convert_pack` pre-convert then `to_source_pack`.
 fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> BatchPackOutcome {
     let result = catch_unwind(AssertUnwindSafe(|| {
-        let abc_rc = Rc::new(snap.abc.clone());
+        let (abc_rc, indexing) = worker_abc(snap);
         let pack = ScriptPack {
             package_name: snap.package_name.clone(),
             script_name: snap.script_name.clone(),
@@ -142,7 +200,6 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
             trait_indices: snap.trait_indices.clone(),
             is_simple: snap.is_simple,
         };
-        let indexing = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc_rc));
         let mut convert_data = ConvertData::new();
         let empty = pack.convert_pack(&indexing, &mut convert_data, swf_version, &HashSet::new());
         let mut writer = GraphTextWriter::new();
@@ -185,7 +242,7 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
 #[must_use]
 pub fn to_source_packs_sequential(packs: &[ScriptPack], swf_version: i32) -> Vec<BatchPackOutcome> {
     crate::flash::abc::types::method_body::install_panic_message_hook();
-    let snaps: Vec<PackSnapshot> = packs.iter().map(snapshot).collect();
+    let snaps: Vec<PackSnapshot> = snapshots(packs);
     let pool = build_decompile_pool(1);
     pool.install(|| {
         snaps
@@ -211,7 +268,7 @@ pub fn to_source_packs_parallel(
 ) -> Vec<BatchPackOutcome> {
     crate::flash::abc::types::method_body::install_panic_message_hook();
     let pool = build_decompile_pool(threads);
-    let snaps: Vec<PackSnapshot> = packs.iter().map(snapshot).collect();
+    let snaps: Vec<PackSnapshot> = snapshots(packs);
     pool.install(|| {
         snaps
             .par_iter()

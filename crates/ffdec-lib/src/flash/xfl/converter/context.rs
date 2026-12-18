@@ -341,6 +341,23 @@ impl<'a> Converter<'a> {
         }
     }
 
+    /// Shared per-depth scene pool, built once
+    /// from `settings.threads` (FLEX-271: worker
+    /// clones must share this pool — rebuilding it
+    /// per symbol clone meant a fresh pool (and
+    /// thread set) per converted symbol).
+    pub fn scene_pool_shared(&mut self) -> std::sync::Arc<rayon::ThreadPool> {
+        self.scene_pool
+            .get_or_insert_with(|| {
+                std::sync::Arc::new(
+                    crate::flash::abc::types::method_body::batch::build_decompile_pool(
+                        self.settings.threads,
+                    ),
+                )
+            })
+            .clone()
+    }
+
     /// Report entering a phase (no-op without a sink).
     pub fn progress_phase(&self, phase: crate::flash::xfl::progress::XflPhase) {
         if let Some(sink) = &self.progress {

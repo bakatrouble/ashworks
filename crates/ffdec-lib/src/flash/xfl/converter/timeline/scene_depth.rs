@@ -169,16 +169,7 @@ pub(super) fn convert_depth_layers(
         );
         items.push(DepthItem::Ordinary { depth });
     }
-    let pool = converter
-        .scene_pool
-        .get_or_insert_with(|| {
-            std::sync::Arc::new(
-                crate::flash::abc::types::method_body::batch::build_decompile_pool(
-                    converter.settings.threads,
-                ),
-            )
-        })
-        .clone();
+    let pool = converter.scene_pool_shared();
     let template = converter.worker_clone();
     let base_files_len = template.files.len();
     let base_dat_len = template.dat_files.len();

@@ -39,6 +39,11 @@ pub fn convert_symbols_parallel(
 ) -> Vec<(String, SymbolItem)> {
     crate::flash::abc::types::method_body::install_panic_message_hook();
     let ids = converter.character_ids();
+    // Build the shared scene pool once here so
+    // every worker clone inherits the same pool
+    // (FLEX-271; per-symbol pool builds churned
+    // 2275 thread sets on SDT.swf).
+    let _shared_pool = converter.scene_pool_shared();
     if let Some(sink) = &converter.progress {
         sink.phase(crate::flash::xfl::progress::XflPhase::Symbols);
         sink.symbols_total(ids.len());
