@@ -42,6 +42,8 @@ SKIP_DIRS = {
     "spike-templates",
     "fuzz",
     "spike-libs-proto",
+    # git-ignored local clone of vendored ruffle (main checkout only); not our code
+    "vendor",
 }
 LINE_CAP = 400
 
