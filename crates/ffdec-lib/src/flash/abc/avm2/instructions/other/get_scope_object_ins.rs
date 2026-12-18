@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetScopeObjectIns.java`.
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 
 use super::super::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -23,18 +24,28 @@ impl InsBehavior for GetScopeObjectIns {
         })
     }
 
-    #[allow(
-        clippy::expect_used,
-        reason = "Java localScopeStack.get(index) throws on out-of-range index"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         let index = ctx.operand(0);
+        // Java `localScopeStack.get(index)`
+        // (GetScopeObjectIns.java) throws
+        // IndexOutOfBoundsException for an out-of-range
+        // index, aborting the whole body in FFDec. The
+        // port degrades to an undefined item instead:
+        // malformed/obfuscated bytecode whose recorded
+        // scope depth disagrees with the graph walk (the
+        // FLEX-245 corpus cluster) then still renders
+        // the body, with this operand as `undefined`.
         let item = ctx
             .local_scope_stack
             .items()
             .get(usize::try_from(index).unwrap_or(usize::MAX))
             .map(|item| item.clone_box())
-            .expect("scope object index in local scope stack");
+            .unwrap_or_else(|| {
+                Box::new(UndefinedAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                ))
+            });
         ctx.stack.push(item);
     }
 
