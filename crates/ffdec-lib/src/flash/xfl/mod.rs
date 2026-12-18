@@ -62,4 +62,4 @@ pub use component_definition::ComponentDefinition;
 pub use export::{ExportError, export_document, export_package, export_package_with};
 pub use export_settings::XflExportSettings;
 pub use fla_version::{CfbFlaVersion, FlaVersion};
-pub use shape_paints::ShapePaints;
+pub use shape_paints::{ShapePaints, ShapePaintsError};

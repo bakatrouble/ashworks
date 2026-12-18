@@ -158,6 +158,8 @@ impl FlasmLexer {
         };
         let text = self.text_range(start, start + len);
         let line = start_line0 + 1;
+        // FLEX-240 overflow -> checked parse error.
+        let too_large = |msg: &'static str| ActionParseException::new(msg, line);
         let value = match kind {
             WordKind::Hex => {
                 // .flex:169-173
@@ -166,11 +168,8 @@ impl FlasmLexer {
                 })?;
                 AsmSymbolValue::Integer(parsed)
             }
-            // FLEX-240: overflow -> checked parse error
-            // (same channel as the hex branch above).
             WordKind::Int => AsmSymbolValue::Integer(
-                parse_java_long(&text)
-                    .map_err(|_| ActionParseException::new("Integer is too large", line))?,
+                parse_java_long(&text).map_err(|_| too_large("Integer is too large"))?,
             ),
             WordKind::FloatF => {
                 let body = &text[..text.len() - 1];
@@ -183,11 +182,10 @@ impl FlasmLexer {
             WordKind::Undefined => AsmSymbolValue::Undefined,
             WordKind::Register => AsmSymbolValue::Register(RegisterNumber::new(
                 parse_java_int(&text[8..])
-                    .map_err(|_| ActionParseException::new("Register number is too large", line))?,
+                    .map_err(|_| too_large("Register number is too large"))?,
             )),
             WordKind::Constant => AsmSymbolValue::Constant(ConstantIndex::new(
-                parse_java_int(&text[8..])
-                    .map_err(|_| ActionParseException::new("Constant index is too large", line))?,
+                parse_java_int(&text[8..]).map_err(|_| too_large("Constant index is too large"))?,
             )),
             WordKind::Identifier => AsmSymbolValue::Str(text.clone()),
         };

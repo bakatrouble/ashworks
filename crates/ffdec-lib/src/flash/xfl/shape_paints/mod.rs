@@ -20,7 +20,10 @@
 //! [`ShapePaintsError`] (FLEX-240; Java throws
 //! `IllegalArgumentException`).
 
+pub mod error;
 pub mod morph;
+
+pub use error::ShapePaintsError;
 
 use std::collections::HashSet;
 
@@ -46,15 +49,6 @@ pub const WIND_EVEN_ODD: i32 = 0;
 /// Non-zero winding rule value (Java
 /// `ShapeTag.WIND_NON_ZERO`).
 pub const WIND_NON_ZERO: i32 = 1;
-
-/// Shape-paints failure (FLEX-240; Java
-/// `IllegalArgumentException`).
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum ShapePaintsError {
-    /// A cubic path segment reached the record builder.
-    #[error("Unexpected SWF path segment CubicTo")]
-    UnexpectedCubicSegment,
-}
 
 /// Shape paints helper (Java stateless class).
 #[derive(Debug, Clone, Copy, Default)]
