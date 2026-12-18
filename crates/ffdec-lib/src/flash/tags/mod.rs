@@ -68,6 +68,7 @@ pub mod import_assets_tag;
 pub mod jpeg_tables_tag;
 pub mod metadata_tag;
 pub mod name_character_tag;
+pub mod needed_characters;
 pub mod paths_are_post_script_tag;
 pub mod place_image_private_tag;
 pub mod place_object2_tag;

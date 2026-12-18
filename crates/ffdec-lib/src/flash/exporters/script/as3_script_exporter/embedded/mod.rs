@@ -16,10 +16,9 @@
 //!   this port (sfntly/fontastic writers; census
 //!   `flash/exporters/{FontExporter,Font4Exporter}`),
 //!   so font tags collected here produce no files.
-//! - The `assets.swf` synthesis (:682-761) needs
-//!   per-tag byte serialization, deferred
-//!   crate-wide; the collected sprite/non-MP3
-//!   sound tags produce no file here.
+//! - Sprite/non-MP3 sound tags ride in the
+//!   synthesized `assets.swf` (:682-761, see
+//!   `assets_swf` submodule).
 //! - Image file names use the character id only:
 //!   the port's image tag records carry no
 //!   export-name/class-names fields (Java
@@ -50,6 +49,10 @@ use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
 use super::{IGNORE_CLIKE_PACKAGES, is_font_tag, is_image_tag, is_sound_tag};
+
+mod assets_swf;
+
+pub use assets_swf::synthesize_assets_swf;
 
 /// Assets directory prefix for returned file
 /// names (Java `outdir + exportSettings.assetsDir`,
@@ -104,8 +107,9 @@ fn is_bitmap_data_subclass(indexing: &AbcIndexing, pack: &ScriptPack, class_inde
 
 /// Export embedded assets (Java
 /// `exportEmbeddedAssets`, AS3ScriptExporter.java:608-681
-/// collection + exporter delegation; see module
-/// doc for the deferred font/assets.swf tails).
+/// collection + exporter delegation, :682-761
+/// assets.swf synthesis; see module doc for the
+/// deferred font tail).
 #[must_use]
 pub fn export_embedded_assets(
     swf: &Swf,
@@ -119,6 +123,7 @@ pub fn export_embedded_assets(
     let mut binary_tags = Vec::new();
     let mut image_tags: Vec<ImageTagRef<'_>> = Vec::new();
     let mut sound_tags = Vec::new();
+    let mut asset_tags: Vec<&ResolvedTag> = Vec::new();
 
     for item in packs {
         if !item.is_simple && IGNORE_CLIKE_PACKAGES {
@@ -140,19 +145,20 @@ pub fn export_embedded_assets(
                 image_tags.push(image_ref);
             }
         }
-        if !settings.export_embed_fla_mode
-            && is_sound_tag(character)
-            && let ResolvedTag::DefineSound(tag) = character
-        {
-            // Java :640-647: MP3 sounds export
-            // as files; other sounds ride in
-            // assets.swf (deferred, module doc).
-            if tag.sound_format == crate::flash::exporters::sound_exporter::sound_format::MP3 {
+        if !settings.export_embed_fla_mode {
+            // Java :638-647: sprites and non-MP3
+            // sounds ride in assets.swf; MP3
+            // sounds export as files.
+            if let Some(asset) = asset_tag(character) {
+                asset_tags.push(asset);
+            }
+            if is_sound_tag(character)
+                && let ResolvedTag::DefineSound(tag) = character
+                && tag.sound_format == crate::flash::exporters::sound_exporter::sound_format::MP3
+            {
                 sound_tags.push(tag);
             }
         }
-        // DefineSprite characters and non-MP3
-        // sounds: assets.swf (deferred).
         // DefineFont/DefineFont4 tags: font
         // exporters gated (module doc).
     }
@@ -164,27 +170,7 @@ pub fn export_embedded_assets(
         });
     }
 
-    let jpeg_tables = swf.tags.iter().find_map(|tag| match tag {
-        ResolvedTag::JpegTables(tag) => Some(tag.jpeg_data.get_range_data()),
-        _ => None,
-    });
-    for image_ref in &image_tags {
-        if let Ok(files) = export_image(
-            image_ref,
-            ImageExportMode::PngGifJpeg,
-            jpeg_tables.as_deref(),
-            None,
-            &[],
-            false,
-        ) {
-            for file in files {
-                ret.push(ExportedFile {
-                    file_name: format!("{prefix}{}", file.file_name),
-                    data: file.data,
-                });
-            }
-        }
-    }
+    ret.extend(export_image_files(swf, &prefix, &image_tags));
 
     for tag in &sound_tags {
         if let Ok(data) = export_sound(tag, SoundExportMode::Mp3Wav) {
@@ -201,7 +187,65 @@ pub fn export_embedded_assets(
         }
     }
 
+    if !asset_tags.is_empty()
+        && let Some(bytes) = assets_swf::synthesize_assets_swf(swf, &asset_tags)
+    {
+        ret.push(ExportedFile {
+            file_name: format!("{prefix}assets.swf"),
+            data: bytes,
+        });
+    }
+
     ret
+}
+
+/// Image files for the collected image tags
+/// (Java `ImageExporter` delegation,
+/// :659-661): per-tag failures skip the tag
+/// (module doc).
+fn export_image_files(
+    swf: &Swf,
+    prefix: &str,
+    image_tags: &[ImageTagRef<'_>],
+) -> Vec<ExportedFile> {
+    let jpeg_tables = swf.tags.iter().find_map(|tag| match tag {
+        ResolvedTag::JpegTables(tag) => Some(tag.jpeg_data.get_range_data()),
+        _ => None,
+    });
+    let mut ret: Vec<ExportedFile> = Vec::new();
+    for image_ref in image_tags {
+        if let Ok(files) = export_image(
+            image_ref,
+            ImageExportMode::PngGifJpeg,
+            jpeg_tables.as_deref(),
+            None,
+            &[],
+            false,
+        ) {
+            for file in files {
+                ret.push(ExportedFile {
+                    file_name: format!("{prefix}{}", file.file_name),
+                    data: file.data,
+                });
+            }
+        }
+    }
+    ret
+}
+
+/// `assets.swf` rider tag for a pack character
+/// (Java :638-653): sprites and non-MP3 sounds
+/// in non-FLA mode; `None` otherwise.
+fn asset_tag(character: &ResolvedTag) -> Option<&ResolvedTag> {
+    match character {
+        ResolvedTag::DefineSprite(_) => Some(character),
+        ResolvedTag::DefineSound(tag)
+            if tag.sound_format != crate::flash::exporters::sound_exporter::sound_format::MP3 =>
+        {
+            Some(character)
+        }
+        _ => None,
+    }
 }
 
 /// Image tag reference for the exporter (Java

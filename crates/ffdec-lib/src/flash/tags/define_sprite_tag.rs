@@ -8,8 +8,8 @@
 //! the file array); nested resolution uses no SWF
 //! version context (`resolve_tag`, equivalent to
 //! the Java `swf == null` branches); timeline
-//! back-references, serialization and the
-//! sub-tag needed-characters walk are deferred.
+//! back-references and serialization are
+//! deferred.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -104,11 +104,31 @@ impl DefineSpriteTag {
         })
     }
 
-    /// Needed characters (Java `SpriteTag` walks
-    /// sub-tags; deferred — documented core
-    /// reports the sprite id only).
+    /// Needed characters (Java
+    /// `DefineSpriteTag.getNeededCharacters`,
+    /// DefineSpriteTag.java:486: placement-like
+    /// sub-tags only). `StartSound2` sub-tags are
+    /// skipped here — resolving them needs the SWF
+    /// container, which this SWF-less signature
+    /// lacks; the `needed_characters` dispatcher
+    /// (which has the container) covers them.
     pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
-        needed.insert(self.sprite_id);
+        let mut needed_classes: HashSet<String> = HashSet::new();
+        for sub in &self.sub_tags {
+            match sub {
+                ResolvedTag::PlaceObject(t) => t.get_needed_characters(needed),
+                ResolvedTag::PlaceObject2(t) => t.get_needed_characters(needed),
+                ResolvedTag::PlaceObject3(t) => {
+                    t.get_needed_characters(needed, &mut needed_classes);
+                }
+                ResolvedTag::PlaceObject4(t) => {
+                    t.get_needed_characters(needed, &mut needed_classes);
+                }
+                ResolvedTag::StartSound(t) => t.get_needed_characters(needed),
+                ResolvedTag::VideoFrame(t) => t.get_needed_characters(needed),
+                _ => {}
+            }
+        }
     }
 }
 
