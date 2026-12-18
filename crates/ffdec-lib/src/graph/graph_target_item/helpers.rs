@@ -210,10 +210,8 @@ impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
 {
     fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
         let key = item_data_key(item);
-        if self.visited.insert(key) {
-            if self.visitor.visit(item) {
-                item.visit_children(self);
-            }
+        if self.visited.insert(key) && self.visitor.visit(item) {
+            item.visit_children(self);
         }
         true
     }
