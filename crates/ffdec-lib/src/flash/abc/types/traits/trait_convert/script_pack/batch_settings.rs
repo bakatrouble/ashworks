@@ -19,7 +19,6 @@ use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::ScriptPack;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
@@ -182,16 +181,17 @@ pub(super) fn render_one_with(
         }
         let used: HashSet<String> = HashSet::new();
         let empty = pack.convert_pack(indexing, &mut convert_data, swf_version, &used);
-        let mut writer = GraphTextWriter::new();
-        pack.to_source_pack(
-            &mut writer,
+        let mut generated =
+            crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
+        let tokens = pack.to_source_pack_tokens(
             indexing,
             &mut convert_data,
             swf_version,
             empty,
             &used,
+            &mut generated,
         );
-        let mut text = writer.as_str().to_string();
+        let mut text = crate::ir::tokens::tokens_to_string(&tokens);
         // Include-all-classes tail (ScriptPack.java:486-493).
         if settings.include_all_classes
             && settings.document_class.as_deref() == Some(pack.class_path_raw().as_str())
@@ -200,8 +200,7 @@ pub(super) fn render_one_with(
             text.push_str("function __ffdec_include_classes():void { FFDecIncludeClasses; }");
         }
         // Generated-namespaces tail (ScriptPack.java:494-501).
-        let generated: Vec<(String, String)> = writer
-            .generated_namespaces()
+        let generated: Vec<(String, String)> = generated
             .iter()
             .map(|(uri, chain)| (uri.clone(), chain.get_last().to_string()))
             .collect();

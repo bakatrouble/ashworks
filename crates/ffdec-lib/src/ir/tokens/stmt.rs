@@ -69,6 +69,7 @@ pub(super) fn emit_block(ctx: &PrintCtx, stmts: &[Stmt], out: &mut Tokens) {
 
 pub(super) fn stmt_is_empty(stmt: &Stmt) -> bool {
     matches!(stmt, Stmt::Empty)
+        || matches!(stmt, Stmt::Decl(tokens) if tokens.is_empty())
         || matches!(stmt, Stmt::Text(text, _) if text.is_empty())
         || matches!(stmt, Stmt::Expr(e) if matches!(e.kind, ExprKind::Empty))
 }
@@ -119,6 +120,7 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::With { .. }
         | Stmt::Label(_)
         | Stmt::Comment(_)
+        | Stmt::Decl(_)
         | Stmt::Empty => false,
         Stmt::Text(_, semi) => *semi,
         Stmt::Goto { body, .. } => body.is_none(),
@@ -271,6 +273,7 @@ pub(super) fn emit_stmt(ctx: &PrintCtx, stmt: &Stmt, out: &mut Tokens) {
             sl(out, ":");
         }
         Stmt::Block(stmts) => emit_block(ctx, stmts, out),
+        Stmt::Decl(tokens) => out.append(tokens),
         Stmt::Empty => {}
         Stmt::Comment(text) => {
             sl(out, " //");

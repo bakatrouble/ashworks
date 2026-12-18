@@ -146,6 +146,7 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         | Stmt::Break { .. }
         | Stmt::Continue { .. }
         | Stmt::Label(_)
+        | Stmt::Decl(_)
         | Stmt::Empty
         | Stmt::Comment(_)
         | Stmt::Text(..) => true,

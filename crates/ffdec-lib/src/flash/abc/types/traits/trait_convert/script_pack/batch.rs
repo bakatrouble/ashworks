@@ -60,7 +60,6 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::panic_message;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::ScriptPack;
 
@@ -201,17 +200,19 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
             is_simple: snap.is_simple,
         };
         let mut convert_data = ConvertData::new();
-        let empty = pack.convert_pack(&indexing, &mut convert_data, swf_version, &HashSet::new());
-        let mut writer = GraphTextWriter::new();
-        pack.to_source_pack(
-            &mut writer,
+        let used: HashSet<String> = HashSet::new();
+        let empty = pack.convert_pack(&indexing, &mut convert_data, swf_version, &used);
+        let mut generated =
+            crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
+        let tokens = pack.to_source_pack_tokens(
             &indexing,
             &mut convert_data,
             swf_version,
             empty,
-            &HashSet::new(),
+            &used,
+            &mut generated,
         );
-        writer.as_str().to_string()
+        crate::ir::tokens::tokens_to_string(&tokens)
     }));
     match result {
         Ok(text) => BatchPackOutcome {

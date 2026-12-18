@@ -59,7 +59,6 @@ use crate::flash::abc::types::traits::trait_convert::{
 };
 use crate::flash::exporters::exported_file::ExportedFile;
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::graph::dotted_chain::DottedChain;
@@ -335,17 +334,16 @@ fn render_pack(
     }
     let used: HashSet<String> = HashSet::new();
     let sinit_empty = pack.convert_pack(indexing, &mut convert_data, swf.version, &used);
-    let mut writer = GraphTextWriter::new();
-    pack.to_source_pack(
-        &mut writer,
+    let mut generated = crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
+    let tokens = pack.to_source_pack_tokens(
         indexing,
         &mut convert_data,
         swf.version,
         sinit_empty,
         &used,
+        &mut generated,
     );
-
-    let mut text = writer.to_string();
+    let mut text = crate::ir::tokens::tokens_to_string(&tokens);
 
     // exportAllClasses tail (ScriptPack.java:486-493).
     if settings.include_all_classes
@@ -356,8 +354,7 @@ fn render_pack(
     }
 
     // Generated namespaces tail (ScriptPack.java:494-501).
-    let generated: Vec<(String, DottedChain)> = writer
-        .generated_namespaces()
+    let generated: Vec<(String, DottedChain)> = generated
         .iter()
         .map(|(uri, chain)| (uri.clone(), chain.clone()))
         .collect();
@@ -371,17 +368,9 @@ fn render_pack(
         text.push('\n');
     }
 
-    // Replacements comment (ScriptPack.java:502):
-    // no-op at shipped defaults (empty used set /
-    // autoDeobfuscateIdentifiers=false); kept as
-    // the faithful seam.
-    let mut replacements_writer = GraphTextWriter::new();
-    crate::flash::identifiers_deobfuscation::print::write_current_script_replacements(
-        &mut replacements_writer,
-        &used,
-        swf,
-    );
-    text.push_str(replacements_writer.as_str());
+    // Replacements comment (ScriptPack.java:502) is a no-op at
+    // shipped defaults (`used` is empty and
+    // autoDeobfuscateIdentifiers=false), so no writer is needed.
 
     text
 }

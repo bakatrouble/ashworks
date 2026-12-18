@@ -1,38 +1,34 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! `ScriptPack.convert`/`appendTo` core +
-//! `Trait.toStringPackaged` core (split of
-//! `script_pack` for the layout gate; see
-//! `super` module doc). `writeImports` is
-//! wired with its method-info branch deferred
-//! (see `super::super::write_imports`).
+//! `ScriptPack.convert`/`appendTo` core over genco-as3
+//! declaration tokens (Java ScriptPack.java; trait text
+//! writer replaced by `decl_tokens`).
 
 use std::collections::HashSet;
-
-use abc::structured::Trait;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::graph_text_writer::TRAIT_SCRIPT_INITIALIZER;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_tokens;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::pack::script_pack_tokens;
+use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
+use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
+use crate::flash::helpers::graph_text_writer::{GraphTextWriter, TRAIT_SCRIPT_INITIALIZER};
 use crate::graph::dotted_chain::DottedChain;
 
-use super::dispatch::write_trait_dispatch;
-use super::phases::{write_bare_traits, write_include_lines, write_slotconst_traits};
 use super::{ScriptPack, find_body_rc, is_package_kind, simple_kind};
 
 impl ScriptPack {
-    /// Pre-converts into a scratch writer (Java
-    /// `ScriptPack.convert`, ScriptPack.java:262-290;
-    /// the NulWriter pre-pass landed FLEX-229 slice 3b —
-    /// previously only the script initializer pre-converted
-    /// and trait bodies converted lazily at print time):
-    /// the script initializer when simple/empty, then
-    /// every pack trait (`convertPackaged` for
-    /// package-kind names, `convert` otherwise), populating
-    /// the shared `ConvertData` before `to_source_pack`
-    /// prints. Returns whether the script initializer
-    /// is empty.
+    /// Pre-converts into a scratch pass (Java
+    /// `ScriptPack.convert`, ScriptPack.java:262-290):
+    /// the script initializer when simple/empty, then every pack
+    /// trait (`convertPackaged` for package-kind names, `convert`
+    /// otherwise), populating shared `ConvertData` before
+    /// `to_source_pack_tokens` prints. Returns whether the script
+    /// initializer is empty.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "Java ScriptPack.convert arity/body mirrors the upstream method"
+    )]
     pub fn convert_pack(
         &self,
         abc_index: &AbcIndexing,
@@ -94,38 +90,56 @@ impl ScriptPack {
             };
             script_initializer_is_empty = cached.items.iter().all(|item| item.is_empty());
         }
-        // Trait convert loop (ScriptPack.java:280-290):
-        // package-kind names go through convertPackaged
-        // (Trait.toStringPackaged), the rest through
-        // convert; both with a fresh fully-qualified-name
-        // list per trait, into the scratch writer.
         let pool = Avm2ConstantPool::new(self.abc.clone());
-        let mut scratch = GraphTextWriter::new();
+        let mut generated = GeneratedNamespaces::new();
         for trait_index in &self.trait_indices {
             let Some(trait_) = script.traits.get(*trait_index).cloned() else {
                 continue;
             };
             if is_package_kind(simple_kind(&pool, &trait_)) {
+                let name_idx = i32::try_from(trait_.name).unwrap_or(0);
+                let pkg_chain = pool
+                    .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
+                    .get_without_last();
                 let mut fresh_fqn: Vec<DottedChain> = Vec::new();
-                self.write_packaged(
-                    &mut scratch,
+                let _ = build_imports(
+                    &self.abc,
                     abc_index,
-                    &trait_,
-                    convert_data,
-                    swf_version,
+                    std::slice::from_ref(&trait_),
+                    -1,
+                    self.script_index,
+                    -1,
+                    false,
+                    Some(&pkg_chain),
                     &mut fresh_fqn,
+                    &mut generated,
                 );
-            } else {
-                write_trait_dispatch(
-                    &mut scratch,
+                let _ = trait_decl_tokens(
                     &self.abc,
                     abc_index,
                     &trait_,
                     convert_data,
                     swf_version,
+                    false,
+                    -1,
                     self.script_index,
-                    &DottedChain::empty(),
+                    false,
+                    &fresh_fqn,
+                    &mut generated,
+                );
+            } else {
+                let _ = trait_decl_tokens(
+                    &self.abc,
+                    abc_index,
+                    &trait_,
+                    convert_data,
+                    swf_version,
+                    false,
+                    -1,
+                    self.script_index,
+                    false,
                     &[],
+                    &mut generated,
                 );
             }
         }
@@ -133,67 +147,35 @@ impl ScriptPack {
         script_initializer_is_empty
     }
 
-    /// Writes the packaged form of one trait
-    /// (Java `Trait.toStringPackaged` core).
+    /// Script text tokens (Java `ScriptPack.appendTo` core)
+    /// using the genco-as3 declaration builder.
     #[allow(
         clippy::too_many_arguments,
-        reason = "Java toStringPackaged arity mirrors the upstream signature"
+        reason = "Java appendTo arity mirrors the upstream signature"
     )]
-    pub(super) fn write_packaged(
+    #[must_use]
+    pub fn to_source_pack_tokens(
         &self,
-        writer: &mut GraphTextWriter,
         abc_index: &AbcIndexing,
-        trait_: &Trait,
         convert_data: &mut ConvertData,
         swf_version: i32,
-        fully_qualified_names: &mut Vec<DottedChain>,
-    ) {
-        let pool = Avm2ConstantPool::new(self.abc.clone());
-        if !is_package_kind(simple_kind(&pool, trait_)) {
-            return;
-        }
-        let name_idx = i32::try_from(trait_.name).unwrap_or(0);
-        let nsname = pool
-            .multiname_simple_namespace_name(name_idx)
-            .map_or_else(String::new, |chain| chain.to_string());
-        writer.append("package");
-        if !nsname.is_empty() {
-            writer.append(" ");
-            writer.append(&nsname);
-        }
-        writer.start_block();
-        let pkg_chain = pool
-            .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
-            .get_without_last();
-        super::super::write_imports(
-            writer,
-            &self.abc,
+        script_initializer_is_empty: bool,
+        used_deobfuscations: &HashSet<String>,
+        generated: &mut GeneratedNamespaces,
+    ) -> genco_as3::Tokens {
+        script_pack_tokens(
+            self,
             abc_index,
-            std::slice::from_ref(trait_),
-            -1,
-            self.script_index,
-            -1,
-            false,
-            Some(&pkg_chain),
-            fully_qualified_names,
-        );
-        write_trait_dispatch(
-            writer,
-            &self.abc,
-            abc_index,
-            trait_,
             convert_data,
             swf_version,
-            self.script_index,
-            &pkg_chain,
-            fully_qualified_names,
-        );
-        writer.end_block();
-        writer.new_line();
+            script_initializer_is_empty,
+            used_deobfuscations,
+            generated,
+        )
     }
 
-    /// Script text generation (Java
-    /// `ScriptPack.appendTo` core).
+    /// Compatibility GraphTextWriter wrapper for tests/old callers;
+    /// production uses [`Self::to_source_pack_tokens`].
     #[allow(
         clippy::too_many_arguments,
         reason = "Java appendTo arity mirrors the upstream signature"
@@ -207,143 +189,21 @@ impl ScriptPack {
         script_initializer_is_empty: bool,
         used_deobfuscations: &HashSet<String>,
     ) {
-        let abc = &self.abc;
-        let pool = Avm2ConstantPool::new(abc.clone());
-        let Some(script) = abc
-            .scripts
-            .get(usize::try_from(self.script_index).unwrap_or(usize::MAX))
-        else {
-            return;
-        };
-        let mut first = true;
-        if !self.is_simple && self.trait_indices.is_empty() {
-            write_include_lines(writer, &pool, &script.traits, used_deobfuscations);
+        let mut generated = GeneratedNamespaces::new();
+        if writer.generated_namespaces_enabled() {
+            generated.set_all(writer.generated_namespaces().clone());
         }
-
-        let mut remaining: Vec<Trait> = self
-            .trait_indices
-            .iter()
-            .filter_map(|index| script.traits.get(*index).cloned())
-            .collect();
-        let pkg_chain = DottedChain::parse_no_suffix(Some(&self.package_name));
-        let mut fully_qualified_names: Vec<DottedChain> = Vec::new();
-
-        self.write_packaged_traits(
-            writer,
-            abc_index,
-            &pool,
-            convert_data,
-            swf_version,
-            &mut remaining,
-            &mut first,
-            &mut fully_qualified_names,
-        );
-        if !first {
-            writer.new_line();
-        }
-        // Imports for the traits remaining outside
-        // the package block plus the script
-        // initializer (Java ScriptPack.java:383-407,
-        // after the packaged loop at :359-381; the
-        // packaged traits print their own imports
-        // inside `package{...}` via
-        // Trait.toStringPackaged, Trait.java:986-998).
-        let prints_sinit =
-            (self.is_simple || self.trait_indices.is_empty()) && !script_initializer_is_empty;
-        let needs_sinit_deps = prints_sinit
-            || remaining
-                .iter()
-                .any(|trait_| trait_.tag() == 0 || trait_.tag() == 6);
-        if !remaining.is_empty() || prints_sinit {
-            let method_index = if needs_sinit_deps {
-                i32::try_from(script.init_method).unwrap_or(-1)
-            } else {
-                -1
-            };
-            super::super::write_imports(
-                writer,
-                abc,
-                abc_index,
-                &remaining.clone(),
-                method_index,
-                self.script_index,
-                -1,
-                true,
-                None,
-                &mut fully_qualified_names,
-            );
-        }
-        first = true;
-        write_bare_traits(
-            writer,
-            abc,
-            abc_index,
-            convert_data,
-            swf_version,
-            self.script_index,
-            &pkg_chain,
-            &mut remaining,
-            &mut first,
-            &fully_qualified_names,
-        );
-        write_slotconst_traits(
-            self,
-            writer,
-            abc_index,
-            &pool,
-            convert_data,
-            swf_version,
-            &pkg_chain,
-            &remaining,
-            &mut first,
-            &mut fully_qualified_names,
-        );
-        self.write_sinit_body(
-            writer,
+        let tokens = self.to_source_pack_tokens(
             abc_index,
             convert_data,
             swf_version,
             script_initializer_is_empty,
             used_deobfuscations,
-            &mut first,
+            &mut generated,
         );
-    }
-
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java appendTo phase arity mirrors the upstream signature"
-    )]
-    fn write_packaged_traits(
-        &self,
-        writer: &mut GraphTextWriter,
-        abc_index: &AbcIndexing,
-        pool: &Avm2ConstantPool,
-        convert_data: &mut ConvertData,
-        swf_version: i32,
-        remaining: &mut Vec<Trait>,
-        first: &mut bool,
-        fully_qualified_names: &mut Vec<DottedChain>,
-    ) {
-        let mut index = 0_usize;
-        while index < remaining.len() {
-            if !is_package_kind(simple_kind(pool, &remaining[index])) {
-                index += 1;
-                continue;
-            }
-            if !*first {
-                writer.new_line();
-            }
-            let trait_ = remaining[index].clone();
-            self.write_packaged(
-                writer,
-                abc_index,
-                &trait_,
-                convert_data,
-                swf_version,
-                fully_qualified_names,
-            );
-            *first = false;
-            remaining.remove(index);
+        if generated.enabled() {
+            writer.set_generated_namespaces(generated.into_map());
         }
+        crate::ir::tokens::write_tokens(writer, &tokens);
     }
 }
