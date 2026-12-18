@@ -10,7 +10,7 @@
 //! `diagnostics-*`, `[project] configname`) are unknown keys to
 //! the pipeline parser, so forwarding the file would fail.
 //! Compilation itself still delegates per target to the shared
-//! pipeline (`mxmlc_cli::cli::run`, and `compc_cli::run` for
+//! pipeline (`flex_sdk_cli::mxmlc::cli::run`, and `flex_sdk_cli::compc::run` for
 //! `library` targets) with generated argv.
 //!
 //! ## Discovery

@@ -1,6 +1,6 @@
 //! `flex build` equivalence: exit, stdout, stderr and masked SWF
 //! output identical to the equivalent direct `mxmlc` invocation
-//! (`mxmlc_cli::cli::run`) on the same fixture, same paths.
+//! (`flex_sdk_cli::mxmlc::cli::run`) on the same fixture, same paths.
 
 use super::{
     exit_n, flex_base, masked_tag_dump, mxmlc_base, run_flex, run_mxmlc, scratch,

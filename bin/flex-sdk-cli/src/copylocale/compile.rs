@@ -55,5 +55,5 @@ pub fn compile_swc(
         "-output".to_string(),
         output_swc,
     ];
-    let _ = compc_cli::run(&args, out, err);
+    let _ = crate::compc::run(&args, out, err);
 }

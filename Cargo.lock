@@ -487,25 +487,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
-name = "compc-cli"
-version = "0.1.0"
-dependencies = [
- "asc-frontend",
- "clap",
- "flex-as3",
- "flex-compiler-core",
- "flex-config",
- "flex-config-derive",
- "flex-media",
- "flex-swc",
- "flex-swf",
- "rayon",
- "serde",
- "sha2",
- "zip",
-]
-
-[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -890,11 +871,10 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "clap_complete",
- "compc-cli",
  "flex-compiler",
  "flex-config",
  "flex-config-derive",
- "mxmlc-cli",
+ "flex-sdk-cli",
  "serde",
  "swf",
  "toml",
@@ -905,9 +885,8 @@ dependencies = [
 name = "flex-compiler"
 version = "0.1.0"
 dependencies = [
- "compc-cli",
  "flex-compiler-core",
- "mxmlc-cli",
+ "flex-sdk-cli",
 ]
 
 [[package]]
@@ -1046,7 +1025,6 @@ dependencies = [
  "asc-frontend",
  "clap",
  "clap_complete",
- "compc-cli",
  "flate2",
  "flex-as3",
  "flex-compiler-core",
@@ -1622,30 +1600,6 @@ name = "multiversion_no_op"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
-
-[[package]]
-name = "mxmlc-cli"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "clap",
- "compc-cli",
- "flex-as3",
- "flex-compiler-core",
- "flex-config",
- "flex-config-derive",
- "flex-linker",
- "flex-media",
- "flex-swc",
- "golden-harness",
- "rayon",
- "roxmltree",
- "serde",
- "swf",
- "toml",
- "zip",
-]
 
 [[package]]
 name = "nanomp3"

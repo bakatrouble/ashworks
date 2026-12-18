@@ -70,7 +70,7 @@ fn generate_completions(shell: clap_complete::Shell, buf: &mut Vec<u8>) {
     clap_complete::generate(shell, &mut command, "flex", buf);
 }
 
-/// Production entry point (mirror of `mxmlc_cli::cli::run`): parse
+/// Production entry point (mirror of `flex_sdk_cli::mxmlc::cli::run`): parse
 /// the modern surface, delegate to the shared pipeline — except
 /// `completions`, which is generated here and printed to stdout.
 pub fn run(

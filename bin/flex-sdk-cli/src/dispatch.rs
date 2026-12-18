@@ -10,8 +10,8 @@ use std::process::ExitCode;
 /// All binary names served by this crate (the historical
 /// `bin/<tool>-cli` outputs, preserved verbatim).
 pub const TOOL_NAMES: &[&str] = &[
-    "asc", "asdoc", "asformat", "aslint", "copylocale", "digest", "fdb", "fontswf",
-    "swcdepends",
+    "acompc-cli", "amxmlc-cli", "asc", "asdoc", "asformat", "aslint", "compc-cli",
+    "copylocale", "digest", "fdb", "fontswf", "mxmlc-cli", "swcdepends",
 ];
 
 /// Adapter letting an `std::io::Write`-taking tool (the
@@ -89,6 +89,9 @@ pub fn run_named(
                 buf: Vec::new(),
             },
         ),
+        "acompc-cli" => crate::compc::run_air(args, out, err),
+        "amxmlc-cli" => crate::mxmlc::cli::run_air(args, out, err),
+        "compc-cli" => crate::compc::run(args, out, err),
         "copylocale" => code_of(crate::copylocale::run(args, out, err)),
         "digest" => code_of(crate::digest::run(args, out, err)),
         "fdb" => {
@@ -98,6 +101,7 @@ pub fn run_named(
             crate::fdb::run(args, &mut lines, out, err)
         }
         "fontswf" => code_of(crate::fontswf::run(args, out, err)),
+        "mxmlc-cli" => crate::mxmlc::cli::run(args, out, err),
         "swcdepends" => code_of(crate::swcdepends::run(args, out, err)),
         _ => {
             let _ = writeln!(err, "unknown flex-sdk tool '{name}'");

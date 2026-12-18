@@ -15,8 +15,7 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 flex-compiler-core = { workspace = true }
-mxmlc-cli = { workspace = true }
-compc-cli = { workspace = true }
+flex-sdk-cli = { workspace = true }
 
 [lints]
 workspace = true

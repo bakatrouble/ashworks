@@ -24,10 +24,8 @@ members = [
     "crates/flex-swf",
     "crates/flex-xfl",
     "crates/flex-config-derive",
-    "bin/compc-cli",
     "bin/flex-cli",
     "test/golden-harness",
-    "bin/mxmlc-cli",
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
     "test/bench-suite",
@@ -94,13 +92,11 @@ flex-css = { path = "crates/flex-css" }
 flex-linker = { path = "crates/flex-linker" }
 flex-media = { path = "crates/flex-media" }
 flex-mxml = { path = "crates/flex-mxml" }
-compc-cli = { path = "bin/compc-cli" }
 flex-swc = { path = "crates/flex-swc" }
 flex-swf = { path = "crates/flex-swf" }
 flex-config-derive = { path = "crates/flex-config-derive" }
 flex-xfl = { path = "crates/flex-xfl" }
 ffdec-lib = { path = "crates/ffdec-lib" }
-mxmlc-cli = { path = "bin/mxmlc-cli" }
 swf-inspect = { path = "bin/swf-inspect" }
 flex-sdk-cli = { path = "bin/flex-sdk-cli" }
 

@@ -2,8 +2,8 @@
 //!
 //! [`compile`] takes a typed [`Project`] and returns
 //! `Result<CompileOutput, Diagnostics>` — the same real compile the
-//! `mxmlc`/`compc` CLIs run (this crate wraps `mxmlc_cli::cli::run` /
-//! `compc_cli::run`, it does not fork the pipeline), so tools,
+//! `mxmlc`/`compc` CLIs run (this crate wraps `flex_sdk_cli::mxmlc::cli::run` /
+//! `flex_sdk_cli::compc::run`, it does not fork the pipeline), so tools,
 //! `build.rs` scripts, and tests embed the compiler without shelling
 //! out. [`compile_argv`] is the argv-level seam for existing argv
 //! consumers (`flex-cli` delegates through it).

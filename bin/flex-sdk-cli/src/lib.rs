@@ -22,9 +22,11 @@
 pub mod asc;
 pub mod asdoc;
 pub mod asformat;
+pub mod compc;
 pub mod copylocale;
 pub mod digest;
 pub mod dispatch;
 pub mod fdb;
 pub mod fontswf;
+pub mod mxmlc;
 pub mod swcdepends;

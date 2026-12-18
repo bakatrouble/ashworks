@@ -26,6 +26,18 @@ name = "aslint"
 path = "src/bin/aslint.rs"
 
 [[bin]]
+name = "acompc-cli"
+path = "src/bin/acompc-cli.rs"
+
+[[bin]]
+name = "amxmlc-cli"
+path = "src/bin/amxmlc-cli.rs"
+
+[[bin]]
+name = "compc-cli"
+path = "src/bin/compc-cli.rs"
+
+[[bin]]
 name = "copylocale"
 path = "src/bin/copylocale.rs"
 
@@ -40,6 +52,10 @@ path = "src/bin/fdb.rs"
 [[bin]]
 name = "fontswf"
 path = "src/bin/fontswf.rs"
+
+[[bin]]
+name = "mxmlc-cli"
+path = "src/bin/mxmlc-cli.rs"
 
 [[bin]]
 name = "swcdepends"
@@ -58,6 +74,26 @@ name = "unit-asformat"
 path = "tests/asformat/unit/main.rs"
 
 [[test]]
+name = "e2e_pipeline"
+path = "tests/mxmlc/e2e_pipeline.rs"
+
+[[test]]
+name = "golden"
+path = "tests/mxmlc/golden.rs"
+
+[[test]]
+name = "link_report_parity"
+path = "tests/mxmlc/link_report_parity.rs"
+
+[[test]]
+name = "swf_parity"
+path = "tests/mxmlc/swf_parity.rs"
+
+[[test]]
+name = "unit-compc"
+path = "tests/compc/unit/main.rs"
+
+[[test]]
 name = "unit-copylocale"
 path = "tests/copylocale/unit/main.rs"
 
@@ -74,15 +110,15 @@ name = "unit-fontswf"
 path = "tests/fontswf/unit/main.rs"
 
 [[test]]
+name = "unit-mxmlc"
+path = "tests/mxmlc/unit/main.rs"
+
+[[test]]
 name = "unit-swcdepends"
 path = "tests/swcdepends/unit/main.rs"
 
 [dependencies]
 abc = { workspace = true }
-# Temporary (FLEX-238): copylocale compiles bundles through the
-# not-yet-merged compc-cli crate; replaced by crate::compc when
-# the compc slice lands, then this dep is removed.
-compc-cli = { workspace = true }
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
