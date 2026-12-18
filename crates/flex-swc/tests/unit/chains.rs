@@ -13,7 +13,11 @@ use std::path::PathBuf;
 fn sdk_swc(rel: &str, context: &str) -> Option<PathBuf> {
     let home = golden_harness::reference_sdk::reference_sdk_home_or_skip(context)?;
     let swc = home.join(rel);
-    golden_harness::reference_sdk::or_skip(swc.is_file().then_some(swc), context)
+    if !swc.is_file() {
+        eprintln!("SKIP {context}: SWC missing under located SDK home");
+        return None;
+    }
+    Some(swc)
 }
 
 #[test]

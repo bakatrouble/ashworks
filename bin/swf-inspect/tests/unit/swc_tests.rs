@@ -238,9 +238,7 @@ fn real_sdk_swc_if_present() {
     };
     let path = flex_home.join("frameworks/libs/framework.swc");
     if !path.is_file() {
-        golden_harness::reference_sdk::log_reference_skip(
-            "swf-inspect swc_tests: framework.swc missing",
-        );
+        eprintln!("SKIP swf-inspect swc_tests: framework.swc missing under located SDK home");
         return;
     }
     let parsed = parse_swc_file(&path).unwrap();

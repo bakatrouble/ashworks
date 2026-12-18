@@ -6,7 +6,11 @@ use flex_swc::{member_data_from_swc, member_tables_from_swc};
 fn sdk_swc(rel: &str, context: &str) -> Option<std::path::PathBuf> {
     let home = golden_harness::reference_sdk::reference_sdk_home_or_skip(context)?;
     let swc = home.join(rel);
-    golden_harness::reference_sdk::or_skip(swc.is_file().then_some(swc), context)
+    if !swc.is_file() {
+        eprintln!("SKIP {context}: SWC missing under located SDK home");
+        return None;
+    }
+    Some(swc)
 }
 
 #[test]

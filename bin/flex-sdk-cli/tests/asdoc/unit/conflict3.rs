@@ -217,7 +217,7 @@ fn framework_inherited_conflicts() {
         libs.join("player/27.0/playerglobal.swc"),
     ];
     if !swcs.iter().all(|p| p.is_file()) {
-        golden_harness::reference_sdk::log_reference_skip("asdoc conflict3: SDK SWCs missing");
+        eprintln!("SKIP asdoc conflict3: SDK SWCs missing under located SDK home");
         return;
     }
     let lib_path = swcs

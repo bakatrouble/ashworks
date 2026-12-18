@@ -162,7 +162,7 @@ fn mxml_script_ancestry_via_framework_swcs() {
         libs.join("player/27.0/playerglobal.swc"),
     ];
     if !swcs.iter().all(|p| p.is_file()) {
-        golden_harness::reference_sdk::log_reference_skip("asdoc ancestry: SDK SWCs missing");
+        eprintln!("SKIP asdoc ancestry: SDK SWCs missing under located SDK home");
         return;
     }
     let lib_path = swcs
