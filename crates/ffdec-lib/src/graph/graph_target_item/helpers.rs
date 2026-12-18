@@ -202,7 +202,7 @@ fn item_data_key(item: &dyn GraphTargetItem) -> usize {
 /// `AbstractGraphTargetVisitor` in `visitRecursively`).
 struct RecursiveRec<'a> {
     visitor: &'a mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    visited: std::collections::HashSet<usize>,
+    visited: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
 }
 
 impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
@@ -226,7 +226,7 @@ pub fn visit_recursively(
 ) {
     let mut rec = RecursiveRec {
         visitor,
-        visited: std::collections::HashSet::new(),
+        visited: crate::graph::fast_hasher::fast_hash_set(),
     };
     item.visit_children(&mut rec);
 }
@@ -235,7 +235,7 @@ pub fn visit_recursively(
 /// anonymous visitor maintaining the parent stack there).
 struct NoBlockRec<'a> {
     visitor: &'a mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
-    visited: std::collections::HashSet<usize>,
+    visited: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
     stack: Vec<Box<dyn GraphTargetItem>>,
 }
 
@@ -261,7 +261,7 @@ pub fn visit_recursively_no_block(
 ) {
     let mut rec = NoBlockRec {
         visitor,
-        visited: std::collections::HashSet::new(),
+        visited: crate::graph::fast_hasher::fast_hash_set(),
         stack: vec![item.clone_box()],
     };
     item.visit_children_no_block(&mut rec);
