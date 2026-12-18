@@ -26,6 +26,7 @@ pub(super) fn write_constructor(
     instance: &abc::structured::Instance,
     iinit: Option<&(usize, Rc<abc::structured::MethodBody>)>,
     iinit_items: Option<&Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>>,
+    iinit_names: Option<&std::collections::HashMap<i32, String>>,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -64,7 +65,7 @@ pub(super) fn write_constructor(
     writer.append(")");
     writer.start_block();
     if let (Some((_, body_rc)), Some(items)) = (iinit, iinit_items) {
-        crate::flash::abc::types::method_body::write_method_body_items_full(
+        crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
             writer,
             abc,
             body_rc,
@@ -78,6 +79,7 @@ pub(super) fn write_constructor(
             &HashSet::new(),
             heuristic_local_names,
             deobfuscation_mode,
+            iinit_names.cloned().unwrap_or_default(),
         );
     }
     writer.end_block();

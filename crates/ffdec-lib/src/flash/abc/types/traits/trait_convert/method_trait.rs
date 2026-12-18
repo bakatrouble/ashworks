@@ -19,7 +19,6 @@ use crate::flash::abc::avm2::avm2_code::method_asm::{write_param_str, write_retu
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
@@ -167,29 +166,31 @@ fn write_method_body(
         let body = (*body_rc).clone();
         let mut seen_methods: HashSet<i32> = HashSet::new();
         let used_deobfuscations: HashSet<String> = HashSet::new();
-        let items = convert_method_body_items(
-            abc,
-            abc_index,
-            &body,
-            swf_version,
-            script_index,
-            class_index,
-            convert_data,
-            vec![body_rc.clone()],
-            "",
-            fully_qualified_names,
-            is_static,
-            0,
-            Some(Vec::new()),
-            &mut seen_methods,
-            &used_deobfuscations,
-        );
+        let (items, local_reg_names) =
+            crate::flash::abc::types::method_body::convert_method_body_items_with_names(
+                abc,
+                abc_index,
+                &body,
+                swf_version,
+                script_index,
+                class_index,
+                convert_data,
+                vec![body_rc.clone()],
+                "",
+                fully_qualified_names,
+                is_static,
+                0,
+                Some(Vec::new()),
+                &mut seen_methods,
+                &used_deobfuscations,
+            );
         convert_data.store_method(
             key,
             crate::flash::abc::types::method_cache::CachedMethod {
                 items,
                 seen_methods,
                 used_deobfuscations,
+                local_reg_names,
             },
         )
     };
@@ -197,7 +198,7 @@ fn write_method_body(
         return true;
     }
     let body = (*body_rc).clone();
-    crate::flash::abc::types::method_body::write_method_body_items_full(
+    crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
         writer,
         abc,
         &body,
@@ -211,6 +212,7 @@ fn write_method_body(
         &cached.used_deobfuscations,
         convert_data.heuristic_local_names,
         convert_data.deobfuscation_mode,
+        cached.local_reg_names.clone(),
     );
     true
 }

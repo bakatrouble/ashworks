@@ -6,7 +6,6 @@ use std::collections::HashSet;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::helpers::graph_text_writer::{GraphTextWriter, TRAIT_SCRIPT_INITIALIZER};
 
 use super::{ScriptPack, find_body_rc};
@@ -52,31 +51,33 @@ impl ScriptPack {
                 key,
                 |cd| {
                     let mut seen: HashSet<i32> = HashSet::new();
-                    let items = convert_method_body_items(
-                        abc,
-                        abc_index,
-                        &body_rc,
-                        swf_version,
-                        self.script_index,
-                        -1,
-                        cd,
-                        vec![body_rc.clone()],
-                        "",
-                        &[],
-                        true,
-                        TRAIT_SCRIPT_INITIALIZER,
-                        Some(script.traits.clone()),
-                        &mut seen,
-                        used_deobfuscations,
-                    );
+                    let (items, local_reg_names) =
+                        crate::flash::abc::types::method_body::convert_method_body_items_with_names(
+                            abc,
+                            abc_index,
+                            &body_rc,
+                            swf_version,
+                            self.script_index,
+                            -1,
+                            cd,
+                            vec![body_rc.clone()],
+                            "",
+                            &[],
+                            true,
+                            TRAIT_SCRIPT_INITIALIZER,
+                            Some(script.traits.clone()),
+                            &mut seen,
+                            used_deobfuscations,
+                        );
                     crate::flash::abc::types::method_cache::CachedMethod {
                         items,
                         seen_methods: seen,
                         used_deobfuscations: used_deobfuscations.clone(),
+                        local_reg_names,
                     }
                 },
             );
-            crate::flash::abc::types::method_body::write_method_body_items_full(
+            crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
                 writer,
                 abc,
                 &body_rc,
@@ -90,6 +91,7 @@ impl ScriptPack {
                 &cached.used_deobfuscations,
                 convert_data.heuristic_local_names,
                 convert_data.deobfuscation_mode,
+                cached.local_reg_names.clone(),
             );
             *first = false;
         }

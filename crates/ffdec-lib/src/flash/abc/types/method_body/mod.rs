@@ -35,6 +35,7 @@
 pub mod batch;
 pub mod heuristic_names;
 pub mod to_source;
+pub mod write;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -56,8 +57,12 @@ pub use batch::{
 };
 pub use heuristic_names::heuristic_local_names;
 pub use to_source::{
-    convert_method_body_items, to_source_method_body, to_source_method_body_with_heuristic,
-    write_method_body_items, write_method_body_items_full, write_method_body_items_with_heuristic,
+    convert_method_body_items, convert_method_body_items_with_names, write_method_body_items_full,
+    write_method_body_items_full_with_names,
+};
+pub use write::{
+    to_source_method_body, to_source_method_body_with_heuristic, write_method_body_items,
+    write_method_body_items_with_heuristic,
 };
 
 /// Method flags (Java `MethodInfo` flag bits).

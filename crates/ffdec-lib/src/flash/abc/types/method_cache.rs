@@ -8,7 +8,7 @@
 //! the converted items and the conversion's seen-methods set
 //! per body/context so the print pass reuses them.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::flash::abc::types::convert_data::ConvertData;
@@ -39,6 +39,9 @@ pub struct CachedMethod {
     pub seen_methods: HashSet<i32>,
     /// Used-deobfuscations set from conversion.
     pub used_deobfuscations: HashSet<String>,
+    /// Local register names computed during conversion (reused
+    /// by the print pass instead of decoding the code again).
+    pub local_reg_names: HashMap<i32, String>,
 }
 
 /// Shared cache entry so callers can hold the items across

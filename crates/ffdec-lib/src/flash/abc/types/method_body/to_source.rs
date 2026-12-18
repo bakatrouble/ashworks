@@ -65,6 +65,50 @@ pub fn convert_method_body_items(
     seen_methods: &mut HashSet<i32>,
     used_deobfuscations: &HashSet<String>,
 ) -> Vec<Box<dyn GraphTargetItem>> {
+    convert_method_body_items_with_names(
+        abc,
+        abc_index,
+        body,
+        swf_version,
+        script_index,
+        class_index,
+        convert_data,
+        call_stack,
+        path,
+        fully_qualified_names,
+        is_static,
+        initializer_type,
+        init_traits,
+        seen_methods,
+        used_deobfuscations,
+    )
+    .0
+}
+
+/// [`convert_method_body_items`] returning the local register
+/// names computed during conversion for reuse when printing.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java convert arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+pub fn convert_method_body_items_with_names(
+    abc: &Rc<Abc>,
+    abc_index: &AbcIndexing,
+    body: &MethodBody,
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    convert_data: &mut ConvertData,
+    call_stack: Vec<Rc<MethodBody>>,
+    path: &str,
+    fully_qualified_names: &[DottedChain],
+    is_static: bool,
+    initializer_type: i32,
+    init_traits: Option<Vec<abc::structured::Trait>>,
+    seen_methods: &mut HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+) -> (Vec<Box<dyn GraphTargetItem>>, HashMap<i32, String>) {
     seen_methods.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
     // Java: `convertMethodBody(convertData.
     // deobfuscationMode != 0, ...)`
@@ -92,6 +136,7 @@ pub fn convert_method_body_items(
         let extra = super::heuristic_local_names(abc, &converted_body, &code, &local_reg_names);
         local_reg_names.extend(extra);
     }
+    let cached_local_reg_names = local_reg_names.clone();
     let mut items = code.to_graph_target_items(
         used_deobfuscations.clone(),
         swf_version,
@@ -122,84 +167,7 @@ pub fn convert_method_body_items(
     for warning in warnings.iter().rev() {
         items.insert(0, Box::new(CommentItem::new(warning.clone())));
     }
-    items
-}
-
-/// Prints converted items (Java
-/// `MethodBody.toString(writer)` AS branch) with
-/// the shipped `_loc{reg}_` fallback.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
-)]
-pub fn write_method_body_items(
-    writer: &mut GraphTextWriter,
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: Vec<Rc<MethodBody>>,
-    fully_qualified_names: &[DottedChain],
-    seen_methods: &HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
-) {
-    write_method_body_items_with_heuristic(
-        writer,
-        abc,
-        body,
-        items,
-        swf_version,
-        script_index,
-        class_index,
-        call_stack,
-        fully_qualified_names,
-        seen_methods,
-        used_deobfuscations,
-        false,
-    );
-}
-
-/// Prints converted items with optional
-/// FLEX-251 heuristic local naming (port
-/// extension; `false` is byte-identical to
-/// [`write_method_body_items`]).
-#[allow(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
-)]
-pub fn write_method_body_items_with_heuristic(
-    writer: &mut GraphTextWriter,
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: Vec<Rc<MethodBody>>,
-    fully_qualified_names: &[DottedChain],
-    seen_methods: &HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
-    heuristic_local_names: bool,
-) {
-    write_method_body_items_full(
-        writer,
-        abc,
-        body,
-        items,
-        swf_version,
-        script_index,
-        class_index,
-        call_stack,
-        fully_qualified_names,
-        seen_methods,
-        used_deobfuscations,
-        heuristic_local_names,
-        0,
-    );
+    (items, cached_local_reg_names)
 }
 
 /// [`write_method_body_items_with_heuristic`]
@@ -236,6 +204,86 @@ pub fn write_method_body_items_full(
         let extra = super::heuristic_local_names(abc, body, &code, &local_reg_names);
         local_reg_names.extend(extra);
     }
+    write_method_body_with_names(
+        writer,
+        abc,
+        body,
+        items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        heuristic_local_names,
+        deobfuscation_mode,
+        local_reg_names,
+    );
+}
+
+/// [`write_method_body_items_full`] with local register names
+/// already computed by conversion (no second code decode).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+pub fn write_method_body_items_full_with_names(
+    writer: &mut GraphTextWriter,
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    items: &[Box<dyn GraphTargetItem>],
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: Vec<Rc<MethodBody>>,
+    fully_qualified_names: &[DottedChain],
+    seen_methods: &HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+    heuristic_local_names: bool,
+    deobfuscation_mode: i32,
+    local_reg_names: HashMap<i32, String>,
+) {
+    write_method_body_with_names(
+        writer,
+        abc,
+        body,
+        items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        heuristic_local_names,
+        deobfuscation_mode,
+        local_reg_names,
+    );
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+fn write_method_body_with_names(
+    writer: &mut GraphTextWriter,
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    items: &[Box<dyn GraphTargetItem>],
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: Vec<Rc<MethodBody>>,
+    fully_qualified_names: &[DottedChain],
+    seen_methods: &HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+    heuristic_local_names: bool,
+    deobfuscation_mode: i32,
+    local_reg_names: HashMap<i32, String>,
+) {
     // fullyQualifiedNames minus this body's
     // trait names (Java `toString` adjustment).
     let pool = Avm2ConstantPool::new(abc.clone());
@@ -265,95 +313,4 @@ pub fn write_method_body_items_full(
     local_data.heuristic_local_names = heuristic_local_names;
     local_data.deobfuscation_mode = deobfuscation_mode;
     Graph::graph_to_string(items, writer, &local_data);
-}
-
-/// Decompiles one method body to AS3 source
-/// text (Java `MethodBody.toSource` with its
-/// `convert` + `toString` sequence; the
-/// three-level indent of the Java writer is
-/// preserved).
-#[must_use]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java toSource arity mirrors the upstream signature"
-)]
-pub fn to_source_method_body(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    body: &MethodBody,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: &[Rc<MethodBody>],
-) -> String {
-    to_source_method_body_with_heuristic(
-        abc,
-        abc_index,
-        body,
-        swf_version,
-        script_index,
-        class_index,
-        call_stack,
-        false,
-    )
-}
-
-/// [`to_source_method_body`] with optional
-/// FLEX-251 heuristic local naming (port
-/// extension; `false` is byte-identical).
-#[must_use]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java toSource arity mirrors the upstream signature"
-)]
-pub fn to_source_method_body_with_heuristic(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    body: &MethodBody,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: &[Rc<MethodBody>],
-    heuristic_local_names: bool,
-) -> String {
-    let mut convert_data = ConvertData::new();
-    convert_data.heuristic_local_names = heuristic_local_names;
-    convert_data.deobfuscation_mode = 0;
-    let mut seen_methods: HashSet<i32> = HashSet::new();
-    let used_deobfuscations: HashSet<String> = HashSet::new();
-    let items = convert_method_body_items(
-        abc,
-        abc_index,
-        body,
-        swf_version,
-        script_index,
-        class_index,
-        &mut convert_data,
-        call_stack.to_vec(),
-        "",
-        &[],
-        false,
-        0,
-        Some(Vec::new()),
-        &mut seen_methods,
-        &used_deobfuscations,
-    );
-    let mut writer = GraphTextWriter::new();
-    writer.indent().indent().indent();
-    write_method_body_items_with_heuristic(
-        &mut writer,
-        abc,
-        body,
-        &items,
-        swf_version,
-        script_index,
-        class_index,
-        call_stack.to_vec(),
-        &[],
-        &seen_methods,
-        &used_deobfuscations,
-        heuristic_local_names,
-    );
-    writer.unindent().unindent().unindent();
-    writer.to_string()
 }

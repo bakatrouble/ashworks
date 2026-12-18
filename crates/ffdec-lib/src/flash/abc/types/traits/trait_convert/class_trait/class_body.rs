@@ -11,7 +11,6 @@ use abc::structured::{Abc, Trait};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
-use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::helpers::graph_text_writer::{
     GraphTextWriter, TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
@@ -101,27 +100,29 @@ pub fn class_trait_to_string(
         crate::flash::abc::types::method_cache::cached_or_convert(convert_data, key, |cd| {
             let mut seen: HashSet<i32> = HashSet::new();
             let used = HashSet::new();
-            let items = convert_method_body_items(
-                abc,
-                abc_index,
-                body_rc,
-                swf_version,
-                script_index,
-                class_index,
-                cd,
-                vec![body_rc.clone()],
-                "",
-                fully_qualified_names,
-                true,
-                TRAIT_CLASS_INITIALIZER,
-                Some(Vec::new()),
-                &mut seen,
-                &used,
-            );
+            let (items, local_reg_names) =
+                crate::flash::abc::types::method_body::convert_method_body_items_with_names(
+                    abc,
+                    abc_index,
+                    body_rc,
+                    swf_version,
+                    script_index,
+                    class_index,
+                    cd,
+                    vec![body_rc.clone()],
+                    "",
+                    fully_qualified_names,
+                    true,
+                    TRAIT_CLASS_INITIALIZER,
+                    Some(Vec::new()),
+                    &mut seen,
+                    &used,
+                );
             crate::flash::abc::types::method_cache::CachedMethod {
                 items,
                 seen_methods: seen,
                 used_deobfuscations: used,
+                local_reg_names,
             }
         })
     });
@@ -143,27 +144,29 @@ pub fn class_trait_to_string(
             crate::flash::abc::types::method_cache::cached_or_convert(convert_data, key, |cd| {
                 let mut seen: HashSet<i32> = HashSet::new();
                 let used = HashSet::new();
-                let items = convert_method_body_items(
-                    abc,
-                    abc_index,
-                    body_rc,
-                    swf_version,
-                    script_index,
-                    class_index,
-                    cd,
-                    vec![body_rc.clone()],
-                    "",
-                    fully_qualified_names,
-                    false,
-                    TRAIT_INSTANCE_INITIALIZER,
-                    Some(Vec::new()),
-                    &mut seen,
-                    &used,
-                );
+                let (items, local_reg_names) =
+                    crate::flash::abc::types::method_body::convert_method_body_items_with_names(
+                        abc,
+                        abc_index,
+                        body_rc,
+                        swf_version,
+                        script_index,
+                        class_index,
+                        cd,
+                        vec![body_rc.clone()],
+                        "",
+                        fully_qualified_names,
+                        false,
+                        TRAIT_INSTANCE_INITIALIZER,
+                        Some(Vec::new()),
+                        &mut seen,
+                        &used,
+                    );
                 crate::flash::abc::types::method_cache::CachedMethod {
                     items,
                     seen_methods: seen,
                     used_deobfuscations: used,
+                    local_reg_names,
                 }
             })
         })
@@ -198,7 +201,7 @@ pub fn class_trait_to_string(
             writer.new_line();
         }
         first = false;
-        crate::flash::abc::types::method_body::write_method_body_items_full(
+        crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
             writer,
             abc,
             body_rc,
@@ -212,6 +215,7 @@ pub fn class_trait_to_string(
             &HashSet::new(),
             convert_data.heuristic_local_names,
             convert_data.deobfuscation_mode,
+            cached.local_reg_names.clone(),
         );
     }
 
@@ -243,6 +247,7 @@ pub fn class_trait_to_string(
             &instance,
             iinit.as_ref(),
             iinit_cached.as_ref().map(|cached| &cached.items),
+            iinit_cached.as_ref().map(|cached| &cached.local_reg_names),
             swf_version,
             script_index,
             class_index,
