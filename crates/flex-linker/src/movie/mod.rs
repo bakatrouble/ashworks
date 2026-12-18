@@ -214,21 +214,23 @@ pub struct FlexMovieSpec<'a> {
     pub frames: Vec<FlexFrame<'a>>,
 }
 
-/// Frame label for a class: the class name verbatim. SWF
-/// `FrameLabel` is a free string (length-prefixed), so no scrubbing
-/// is needed for validity; the reference scrubbed to
-/// alphanumerics/`_` (`flex2/linker/FlexMovie.java:135`,
-/// `className.replaceAll("[^A-Za-z0-9]", "_")`, in `buildFrames`)
-/// as a Java-side shape only. All producers in this codebase
-/// obtain labels through this function, and no consumer looks a
-/// frame up by the scrubbed form, so verbatim labels preserve
-/// behavior while keeping the class name readable.
+/// Frame label for a class: the scrubbed class name
+/// (`flex2/linker/FlexMovie.java:135`: `info.label =
+/// className.replaceAll("[^A-Za-z0-9]", "_")` in `buildFrames`).
+/// The label is player-observable (`currentLabel` on the root
+/// timeline), so the scrub is behavior, not byte shape: a dotted
+/// verbatim label reads differently from the reference's.
+/// All class-label producers in this codebase obtain labels
+/// through this function.
 #[must_use]
 pub fn frame_label_for_class(class_name: &str) -> String {
-    class_name.to_string()
+    class_name
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect()
 }
 
-/// Dotted-class convenience: `:` → `.`, then the verbatim label.
+/// Dotted-class convenience: `:` → `.`, then the scrubbed label.
 #[must_use]
 pub fn frame_label_for_dotted(class_name: &str) -> String {
     frame_label_for_class(&format_symbol_class_name(class_name))
