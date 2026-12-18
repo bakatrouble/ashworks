@@ -59,6 +59,12 @@ pub struct LocalData {
     /// renders, which re-derive names for their
     /// own body). Default false.
     pub heuristic_local_names: bool,
+    /// Deobfuscation mode (FLEX-256 port
+    /// extension mirroring `ConvertData.
+    /// deobfuscationMode`; carried for
+    /// nested-function renders, which
+    /// re-convert their own body). Default 0.
+    pub deobfuscation_mode: i32,
     /// AS2 class member scope (Java `as2ClassMemberScope`,
     /// default null; set by the AS2 class conversion).
     pub as2_class_member_scope:
@@ -90,6 +96,7 @@ impl LocalData {
             abc_index: None,
             constants_avm2: None,
             heuristic_local_names: false,
+            deobfuscation_mode: 0,
             call_stack: Vec::new(),
             as2_class_member_scope: None,
         }
@@ -141,6 +148,7 @@ impl LocalData {
             abc_index: None,
             constants_avm2: Some(Rc::new(Avm2ConstantPool::new(abc.clone()))),
             heuristic_local_names: false,
+            deobfuscation_mode: 0,
             call_stack,
             as2_class_member_scope: None,
         }

@@ -194,9 +194,11 @@ pub fn convert_method(
     pack: &ScriptPack,
     class_index: i32,
     method_index: u32,
+    deobfuscation_mode: i32,
 ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
     let body = find_body_rc(&pack.abc, method_index)?;
     let mut convert_data = ConvertData::new();
+    convert_data.deobfuscation_mode = deobfuscation_mode;
     let items = convert_method_body_items(
         &pack.abc,
         abc_index,
@@ -257,7 +259,11 @@ impl InitializerAnalysis {
     /// classes are all present become components;
     /// every `TraitClass` pack is analyzed.
     #[must_use]
-    pub fn analyze_as3_components(swf: &Swf, packs: &[ScriptPack]) -> InitializerAnalysis {
+    pub fn analyze_as3_components(
+        swf: &Swf,
+        packs: &[ScriptPack],
+        deobfuscation_mode: i32,
+    ) -> InitializerAnalysis {
         let mut result = Self::default();
         let mut definitions: HashMap<String, Rc<ComponentDefinition>> = HashMap::new();
         for definition in ComponentDefinition::load_default(swf) {
@@ -306,6 +312,7 @@ impl InitializerAnalysis {
                         class_index,
                         &definitions,
                         &mut result,
+                        deobfuscation_mode,
                     );
                 }
             }

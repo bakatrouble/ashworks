@@ -153,6 +153,11 @@ impl ResettableLocalRegs {
 /// Push instruction for a compile-time item
 /// (Java `makePush` + `AVM2ConstantPool.makePush`;
 /// existing pool entries only — see module doc).
+/// Pool vecs carry the dummy at index 0 (abc
+/// parser), so `position()` is already the
+/// 1-based operand (Java `indexOf` semantics,
+/// AVM2ConstantPool.java `getDoubleId` :1114);
+/// FLEX-256 fixed a stray `+ 1` here.
 #[must_use]
 pub fn make_push(abc: &Abc, item: &dyn GraphTargetItem) -> Option<Avm2Instruction> {
     if let Some(int_item) = item.as_any().downcast_ref::<IntegerValueAvm2Item>() {
@@ -175,7 +180,7 @@ pub fn make_push(abc: &Abc, item: &dyn GraphTargetItem) -> Option<Avm2Instructio
         return Some(Avm2Instruction::new_with_code(
             0,
             op::PushInt,
-            vec![i32::try_from(index + 1).unwrap_or(i32::MAX)],
+            vec![i32::try_from(index).unwrap_or(i32::MAX)],
         ));
     }
     if let Some(double_item) = item.as_any().downcast_ref::<DoubleValueAvm2Item>() {
@@ -187,7 +192,7 @@ pub fn make_push(abc: &Abc, item: &dyn GraphTargetItem) -> Option<Avm2Instructio
         return Some(Avm2Instruction::new_with_code(
             0,
             op::PushDouble,
-            vec![i32::try_from(index + 1).unwrap_or(i32::MAX)],
+            vec![i32::try_from(index).unwrap_or(i32::MAX)],
         ));
     }
     if let Some(string_item) = item.as_any().downcast_ref::<StringAvm2Item>() {
@@ -199,7 +204,7 @@ pub fn make_push(abc: &Abc, item: &dyn GraphTargetItem) -> Option<Avm2Instructio
         return Some(Avm2Instruction::new_with_code(
             0,
             op::PushString,
-            vec![i32::try_from(index + 1).unwrap_or(i32::MAX)],
+            vec![i32::try_from(index).unwrap_or(i32::MAX)],
         ));
     }
     if item.as_any().downcast_ref::<TrueItem>().is_some() {

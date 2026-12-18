@@ -41,6 +41,7 @@ pub(super) fn handle_mxml_method(
     pack: &ScriptPack,
     class_index: i32,
     trait_: &Trait,
+    deobfuscation_mode: i32,
 ) -> String {
     let mut out = String::new();
     let items = convert_for_mxml(
@@ -50,6 +51,7 @@ pub(super) fn handle_mxml_method(
         class_index,
         trait_,
         swf_version,
+        deobfuscation_mode,
     );
     let Some(first) = items.first() else {
         return out;
@@ -125,6 +127,7 @@ pub(super) fn handle_mxml_method(
                         pack,
                         class_index,
                         matched,
+                        deobfuscation_mode,
                     ));
                 }
             }
@@ -165,6 +168,7 @@ pub(super) fn handle_mxml_arr_method(
     pack: &ScriptPack,
     class_index: i32,
     trait_: &Trait,
+    deobfuscation_mode: i32,
 ) -> String {
     let mut out = String::new();
     let items = convert_for_mxml(
@@ -174,6 +178,7 @@ pub(super) fn handle_mxml_arr_method(
         class_index,
         trait_,
         swf_version,
+        deobfuscation_mode,
     );
     let Some(first) = items.first() else {
         return out;
@@ -222,6 +227,7 @@ pub(super) fn handle_mxml_arr_method(
                 pack,
                 class_index,
                 matched,
+                deobfuscation_mode,
             ));
         }
     }

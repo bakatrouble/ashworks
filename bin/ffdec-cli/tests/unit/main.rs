@@ -4,6 +4,7 @@
 //! reader, AS3 export files, missing-file exit 2, and
 //! a help-text stability check.
 
+mod deobfuscate_flag_test;
 mod fixtures;
 
 use std::process::ExitCode;

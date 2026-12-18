@@ -119,7 +119,7 @@ fn as3_add_frame_script_recovers_frame_script_text() {
 
     let abc = as3_fixture_abc();
     let indexing = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let scripts = frame_scripts_from_pack(&indexing, 10, "Doc", 1, false);
+    let scripts = frame_scripts_from_pack(&indexing, 10, "Doc", 1, false, None);
     let script = scripts
         .get(&0)
         .unwrap_or_else(|| panic!("frame 0 script recovered: {scripts:?}"));
@@ -130,12 +130,12 @@ fn as3_add_frame_script_recovers_frame_script_text() {
     );
 
     // Unknown class names recover nothing.
-    let none = frame_scripts_from_pack(&indexing, 10, "Missing", 1, false);
+    let none = frame_scripts_from_pack(&indexing, 10, "Missing", 1, false, None);
     assert!(none.is_empty(), "no pack, no scripts: {none:?}");
 
     // Parallel path (two frame bodies): identical
     // output to the sequential reference.
-    let parallel = frame_scripts_from_pack(&indexing, 10, "Doc", 4, false);
+    let parallel = frame_scripts_from_pack(&indexing, 10, "Doc", 4, false, None);
     assert_eq!(parallel, scripts, "threads=4 frame scripts must match");
     assert!(parallel.contains_key(&1), "frame 1 recovered: {parallel:?}");
 }

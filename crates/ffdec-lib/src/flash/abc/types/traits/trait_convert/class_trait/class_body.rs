@@ -164,7 +164,7 @@ pub fn class_trait_to_string(
             writer.new_line();
         }
         first = false;
-        crate::flash::abc::types::method_body::write_method_body_items_with_heuristic(
+        crate::flash::abc::types::method_body::write_method_body_items_full(
             writer,
             abc,
             body_rc,
@@ -177,6 +177,7 @@ pub fn class_trait_to_string(
             &HashSet::new(),
             &HashSet::new(),
             convert_data.heuristic_local_names,
+            convert_data.deobfuscation_mode,
         );
     }
 
@@ -214,6 +215,7 @@ pub fn class_trait_to_string(
             fully_qualified_names,
             &mut first,
             convert_data.heuristic_local_names,
+            convert_data.deobfuscation_mode,
         );
     }
 
@@ -337,6 +339,7 @@ fn write_constructor(
     fully_qualified_names: &[DottedChain],
     first: &mut bool,
     heuristic_local_names: bool,
+    deobfuscation_mode: i32,
 ) {
     if !*first {
         writer.new_line();
@@ -368,7 +371,7 @@ fn write_constructor(
     writer.append(")");
     writer.start_block();
     if let (Some((_, body_rc)), Some(items)) = (iinit, iinit_items) {
-        crate::flash::abc::types::method_body::write_method_body_items_with_heuristic(
+        crate::flash::abc::types::method_body::write_method_body_items_full(
             writer,
             abc,
             body_rc,
@@ -381,6 +384,7 @@ fn write_constructor(
             &HashSet::new(),
             &HashSet::new(),
             heuristic_local_names,
+            deobfuscation_mode,
         );
     }
     writer.end_block();

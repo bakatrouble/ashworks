@@ -14,10 +14,21 @@
 //!   `getLocalNamesFromDebugInfo = true`.
 //! - `convertMethodBody`'s deobfuscation
 //!   failure fallback (clone + redo prelude on
-//!   throwable) is not ported; panics propagate.
-//!   The `false` branch runs
-//!   `AVM2DeobfuscatorPushFalseIfFalse` (6e-54);
-//!   remaining removers are deferred there.
+//!   throwable, MethodBody.java:685-695) IS
+//!   ported for the deobfuscate branch (panic
+//!   caught, prelude redone, undeobfuscated
+//!   body returned without the
+//!   `AVM2DeobfuscatorPushFalseIfFalse` pass,
+//!   exactly as upstream). The off branch runs
+//!   `AVM2DeobfuscatorPushFalseIfFalse` (6e-54).
+//!   The level dispatch follows Java
+//!   `MethodBody.deobfuscate` (:316-324) with
+//!   the convert path's label removal for the
+//!   traps level only (:677-679); Java's
+//!   `convertMethodBody(boolean)` receives
+//!   traps-or-nothing from `autoDeobfuscate`,
+//!   so the dead-code level reaching convert
+//!   is a port extension (FLEX-256 CLI flag).
 //!   In-tree ABCs are immutable snapshots, so
 //!   `removeTraps` edits cloned bodies only.
 
@@ -46,7 +57,7 @@ pub use batch::{
 pub use heuristic_names::heuristic_local_names;
 pub use to_source::{
     convert_method_body_items, to_source_method_body, to_source_method_body_with_heuristic,
-    write_method_body_items, write_method_body_items_with_heuristic,
+    write_method_body_items, write_method_body_items_full, write_method_body_items_with_heuristic,
 };
 
 /// Method flags (Java `MethodInfo` flag bits).
@@ -270,6 +281,21 @@ pub fn method_body_deobfuscate(
 /// `AVM2DeobfuscatorPushFalseIfFalse`).
 /// Returns the converted body, its code, and
 /// warning texts.
+///
+/// `level` is the port dispatch (Java
+/// `MethodBody.deobfuscate`, :316-324):
+/// `None` (Java `autoDeobfuscate=false`,
+/// `Configuration.java:91` default) runs only
+/// `AVM2DeobfuscatorPushFalseIfFalse`;
+/// `Some(RemoveTraps)` runs the full
+/// `AVM2Code.removeTraps` chain plus label
+/// removal (:677-679); `Some(RemoveDeadCode)`
+/// runs dead-code removal only (port
+/// extension: Java feeds only traps-or-off
+/// here). A panic in the deobfuscate branch
+/// follows Java :685-695: log dropped, prelude
+/// redone on a fresh clone, undeobfuscated
+/// body returned.
 #[must_use]
 #[allow(
     clippy::too_many_arguments,
@@ -279,11 +305,49 @@ pub fn convert_method_body(
     abc: &Rc<Abc>,
     body: &MethodBody,
     path: &str,
-    deobfuscate: bool,
+    level: Option<DeobfuscationLevel>,
     script_index: i32,
     class_index: i32,
     is_static: bool,
     trait_: Option<&Trait>,
+) -> (MethodBody, Avm2Code, Vec<String>) {
+    let (mut converted, mut code, warnings) = convert_prelude(abc, body, path);
+    let Some(level) = level else {
+        push_false_if_false::avm2_code_remove_traps(&mut code, &converted);
+        return (converted, code, warnings);
+    };
+    let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        method_body_deobfuscate(
+            &mut code,
+            &mut converted,
+            abc,
+            level,
+            trait_,
+            script_index,
+            class_index,
+            is_static,
+            path,
+        );
+        if level == DeobfuscationLevel::RemoveTraps {
+            code.remove_labels_and_debug_line(Some(&mut converted));
+        }
+    }));
+    if attempt.is_err() {
+        // Java :685-695 failure fallback: redo
+        // the prelude on a fresh clone and
+        // return it undeobfuscated (no
+        // PushFalseIfFalse pass).
+        return convert_prelude(abc, body, path);
+    }
+    (converted, code, warnings)
+}
+
+/// Prelude shared by the normal and fallback
+/// paths (Java :672-676 and :689-693).
+fn convert_prelude(
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    path: &str,
 ) -> (MethodBody, Avm2Code, Vec<String>) {
     let mut converted = body.clone();
     let mut code = Avm2Code::from_code_bytes(&converted.code, Some(&converted));
@@ -292,20 +356,5 @@ pub fn convert_method_body(
     mark_invalid_multiname_operands(&mut code, &pool);
     let warnings = remove_invalid_exception_handlers(&mut code, &mut converted, path);
     code.fix_jumps(path, Some(&mut converted));
-    if deobfuscate {
-        method_body_remove_traps(
-            &mut code,
-            &mut converted,
-            abc,
-            trait_,
-            script_index,
-            class_index,
-            is_static,
-            path,
-        );
-        code.remove_labels_and_debug_line(Some(&mut converted));
-    } else {
-        push_false_if_false::avm2_code_remove_traps(&mut code, &converted);
-    }
     (converted, code, warnings)
 }

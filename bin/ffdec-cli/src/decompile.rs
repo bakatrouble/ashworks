@@ -23,6 +23,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Component, Path};
 use std::process::ExitCode;
 
+use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_script;
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_lib::flash::swf::Swf;
@@ -71,11 +72,16 @@ fn load_swf(
 }
 
 /// Runs `ffdec decompile`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/verbose)"
+)]
 pub fn run_decompile(
     swf_path: &Path,
     output: &Path,
     threads: usize,
     heuristic_local_names: bool,
+    deobfuscate: Option<DeobfuscationLevel>,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -88,6 +94,7 @@ pub fn run_decompile(
     let xfl_settings = XflExportSettings {
         threads,
         heuristic_local_names,
+        deobfuscation_level: deobfuscate,
         ..Default::default()
     };
     let base_name = swf_path
@@ -140,7 +147,7 @@ pub fn run_decompile(
 /// Runs `ffdec export-as3`.
 #[allow(
     clippy::too_many_arguments,
-    reason = "mirrors run_decompile's flag set plus export_embed"
+    reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/export_embed/verbose)"
 )]
 pub fn run_export_as3(
     swf_path: &Path,
@@ -148,6 +155,7 @@ pub fn run_export_as3(
     threads: usize,
     heuristic_local_names: bool,
     export_embed: bool,
+    deobfuscate: Option<DeobfuscationLevel>,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -161,6 +169,7 @@ pub fn run_export_as3(
         threads,
         heuristic_local_names,
         export_embed,
+        deobfuscation_level: deobfuscate,
         ..Default::default()
     };
     let files = match catch_unwind(AssertUnwindSafe(|| {

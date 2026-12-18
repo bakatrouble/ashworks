@@ -4,13 +4,23 @@
 //! from a `GraphSource` via a work queue of windows, plus
 //! `searchPart` and `flattenJumps`.
 //!
-//! Deviations (documented): Java `autoDeobfuscate` config
-//! defaults to false and no `Configuration` port exists yet, so
-//! `flattenJumps` is ported but not invoked from `make_graph`;
-//! the AS2 `Action`-container special case (function-definition
-//! split) is reached only where items expose
-//! `GraphSourceItem::container_window`, and `Action` types are
-//! out of scope for this crate (see file map). Null heads from
+//! Deviations (documented): Java gates
+//! `flattenJumps` on `Configuration.
+//! autoDeobfuscate` (Graph.java makeGraph
+//! tail); the port does NOT invoke it yet
+//! (FLEX-256: invoking it on SDT
+//! `CharacterControl.setBreastFrame_l`
+//! merges the catch-tail single-jump part,
+//! and the ported try assembly then drops
+//! the preceding if-block statement — a
+//! translate-parity gap tracked separately;
+//! Java's translate handles the flattened
+//! topology). The AS2 `Action`-container
+//! special case (function-definition split) is
+//! reached only where items expose
+//! `GraphSourceItem::container_window`, and
+//! `Action` types are out of scope for this
+//! crate (see file map). Null heads from
 //! `search_part` (possible in Java) are dropped.
 
 use std::collections::VecDeque;
@@ -47,8 +57,8 @@ impl Graph {
     }
 
     /// Flattens single-instruction jump parts (Java private
-    /// `flattenJumps`); not yet invoked from `make_graph` (see
-    /// module doc).
+    /// `flattenJumps`); NOT invoked from `make_graph`
+    /// (see module doc deviation).
     pub fn flatten_jumps(&self, heads: &[GraphPartRef], all_blocks: &mut Vec<GraphPartRef>) {
         let code_size = self.code.as_ref().map_or(0, |code| code.size());
         let mut modified = true;
@@ -306,6 +316,9 @@ impl Graph {
                 gret.push(head);
             }
         }
+        // Java makeGraph tail runs flattenJumps
+        // under Configuration.autoDeobfuscate;
+        // the port does not invoke it (module doc).
         self.check_graph(all_blocks);
         gret
     }

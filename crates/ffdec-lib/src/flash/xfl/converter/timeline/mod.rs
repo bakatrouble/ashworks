@@ -207,8 +207,12 @@ pub fn symbol_instance_element(
     // Button/clip instance scripts (Java
     // convertSymbolInstance <Actionscript>
     // children, XFLConverter.java:1847-1885).
-    let (button_actionscript, clip_actionscript) =
-        super::script::instance_actionscripts(tag, clip_actions, converter.swf.version);
+    let (button_actionscript, clip_actionscript) = super::script_instance::instance_actionscripts(
+        tag,
+        clip_actions,
+        converter.swf.version,
+        converter.settings.action_deobfuscation_mode(),
+    );
     TimelineElement {
         kind: ElementKind::SymbolInstance,
         library_item_ref: Some(converter.symbol_name(character_id, "Symbol")),

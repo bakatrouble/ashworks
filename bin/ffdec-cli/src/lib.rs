@@ -38,6 +38,16 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+
+/// Parses a `--deobfuscate` level value
+/// (`remove-dead-code` | `remove-traps`).
+fn parse_deobfuscate_level(value: &str) -> Result<DeobfuscationLevel, String> {
+    DeobfuscationLevel::from_cli_name(value).ok_or_else(|| {
+        format!("invalid deobfuscation level '{value}' (expected remove-dead-code or remove-traps)")
+    })
+}
+
 /// Default worker count: available parallelism capped
 /// at 16 (documented CLI default for `--threads`).
 #[must_use]
@@ -102,6 +112,23 @@ pub enum Command {
         /// keeps the synthetic register names).
         #[arg(long)]
         heuristic_local_names: bool,
+        /// Deobfuscate on export (opt-in; default off
+        /// is byte-identical). Bare `--deobfuscate`
+        /// means `remove-traps` (Java
+        /// `Configuration.autoDeobfuscate`); use
+        /// `--deobfuscate=remove-dead-code` or
+        /// `--deobfuscate=remove-traps` to pick the
+        /// level. Applies to AS3 trap removal and
+        /// AS1/2 action deobfuscation.
+        #[arg(
+            long,
+            num_args(0..=1),
+            require_equals(true),
+            default_missing_value = "remove-traps",
+            value_name = "LEVEL",
+            value_parser = parse_deobfuscate_level
+        )]
+        deobfuscate: Option<DeobfuscationLevel>,
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
@@ -149,6 +176,23 @@ pub enum Command {
         /// opt-in, matching the Java default).
         #[arg(long)]
         export_embed: bool,
+        /// Deobfuscate on export (opt-in; default off
+        /// is byte-identical). Bare `--deobfuscate`
+        /// means `remove-traps` (Java
+        /// `Configuration.autoDeobfuscate`); use
+        /// `--deobfuscate=remove-dead-code` or
+        /// `--deobfuscate=remove-traps` to pick the
+        /// level. Applies to AS3 trap removal and
+        /// AS1/2 action deobfuscation.
+        #[arg(
+            long,
+            num_args(0..=1),
+            require_equals(true),
+            default_missing_value = "remove-traps",
+            value_name = "LEVEL",
+            value_parser = parse_deobfuscate_level
+        )]
+        deobfuscate: Option<DeobfuscationLevel>,
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
@@ -196,12 +240,14 @@ fn run_inner(
             output,
             threads,
             heuristic_local_names,
+            deobfuscate,
             verbose,
         } => decompile::run_decompile(
             &swf,
             &output,
             resolve_threads(threads),
             heuristic_local_names,
+            deobfuscate,
             verbose,
             stdout,
             stderr,
@@ -225,6 +271,7 @@ fn run_inner(
             threads,
             heuristic_local_names,
             export_embed,
+            deobfuscate,
             verbose,
         } => decompile::run_export_as3(
             &swf,
@@ -232,6 +279,7 @@ fn run_inner(
             resolve_threads(threads),
             heuristic_local_names,
             export_embed,
+            deobfuscate,
             verbose,
             stdout,
             stderr,

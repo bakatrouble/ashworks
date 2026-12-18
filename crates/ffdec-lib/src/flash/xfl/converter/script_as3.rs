@@ -226,6 +226,7 @@ pub fn frame_scripts_from_pack(
     class_name: &str,
     threads: usize,
     heuristic_local_names: bool,
+    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
 ) -> BTreeMap<i32, String> {
     let mut ret: BTreeMap<i32, String> = BTreeMap::new();
     let Some((pack, class_index)) = find_pack(indexing, class_name) else {
@@ -244,6 +245,7 @@ pub fn frame_scripts_from_pack(
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut ctor_convert_data = ConvertData::new();
     ctor_convert_data.heuristic_local_names = heuristic_local_names;
+    ctor_convert_data.deobfuscation_mode = deobfuscation_level.map_or(0, |level| level.level());
     let ctor_items = convert_method_body_items(
         abc,
         indexing,
@@ -309,6 +311,7 @@ pub fn frame_scripts_from_pack(
         class_index,
         threads,
         heuristic_local_names,
+        deobfuscation_level,
     );
     for (job, text) in jobs.iter().zip(rendered) {
         if let Some(text) = text {
@@ -356,6 +359,7 @@ pub(super) fn merge_as3_frame_scripts(
         &class_name,
         threads,
         converter.settings.heuristic_local_names,
+        converter.settings.deobfuscation_level,
     ) {
         if let Ok(offset) = usize::try_from(frame_index)
             && (scene_range.0..=scene_range.1).contains(&offset)

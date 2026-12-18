@@ -37,13 +37,12 @@ use std::rc::Rc;
 
 use crate::flash::action::action_graph::translate::TranslateViaGraphParams;
 use crate::flash::action::cleaners::clean_actions::actions_to_tree;
-use crate::flash::action::reader::entry::read_action_list_from_bytes;
+use crate::flash::action::deobfuscation::ActionDeobfuscator;
+use crate::flash::action::reader::entry::{
+    read_action_list_from_bytes, read_action_list_from_bytes_with_mode,
+};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::swf::Swf;
 use crate::flash::tags::do_action_tag::DoActionTag;
-use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::flash::types::button_cond_action::ButtonCondAction;
-use crate::flash::types::clip_actions::ClipActions;
 use crate::graph::graph::Graph;
 use crate::graph::model::local_data::LocalData;
 
@@ -51,12 +50,27 @@ use crate::graph::model::local_data::LocalData;
 /// (Java `convertActionScript12(da)` per
 /// `DoActionTag`, concatenated in tag order by
 /// the caller-visible result here).
+/// `deobfuscation_mode` is the Java
+/// `ActionListReader` mode (1 when
+/// `Configuration.autoDeobfuscate`, SWF.java
+/// `getCachedActionList` :5037); 0 = off.
 #[must_use]
-pub fn action_script12(actions: &[DoActionTag], version: i32) -> Option<String> {
+pub fn action_script12(
+    actions: &[DoActionTag],
+    version: i32,
+    deobfuscation_mode: i32,
+) -> Option<String> {
     let mut out = String::new();
     for tag in actions {
         let bytes = tag.action_bytes.get_range_data();
-        let script = actions_to_script(&bytes, version, false, false, &tag.script_name)?;
+        let script = actions_to_script(
+            &bytes,
+            version,
+            false,
+            false,
+            &tag.script_name,
+            deobfuscation_mode,
+        )?;
         out.push_str(&script);
     }
     Some(out)
@@ -78,8 +92,16 @@ pub fn action_bytes_to_script(
     bytes: &[u8],
     version: i32,
     inside_do_init_action: bool,
+    deobfuscation_mode: i32,
 ) -> Option<String> {
-    actions_to_script(bytes, version, inside_do_init_action, false, "-")
+    actions_to_script(
+        bytes,
+        version,
+        inside_do_init_action,
+        false,
+        "-",
+        deobfuscation_mode,
+    )
 }
 
 /// Full bytes -> source conversion with the
@@ -92,6 +114,7 @@ pub fn actions_to_script(
     inside_do_init_action: bool,
     needs_detection: bool,
     path: &str,
+    deobfuscation_mode: i32,
 ) -> Option<String> {
     let mut writer = GraphTextWriter::new();
     if append_actions(
@@ -101,6 +124,7 @@ pub fn actions_to_script(
         inside_do_init_action,
         needs_detection,
         path,
+        deobfuscation_mode,
     ) {
         Some(writer.as_str().to_string())
     } else {
@@ -119,8 +143,18 @@ fn append_actions(
     inside_do_init_action: bool,
     needs_detection: bool,
     path: &str,
+    deobfuscation_mode: i32,
 ) -> bool {
-    let list = read_action_list_from_bytes(bytes, version);
+    // Java: SWF.getCachedActionList feeds
+    // `deobfuscationMode` (1 under
+    // autoDeobfuscate) into the reader, which
+    // runs the boolean-context read +
+    // ActionDeobfuscator.actionListParsed.
+    let list = if deobfuscation_mode == 1 {
+        read_action_list_from_bytes_with_mode(bytes, version, 1)
+    } else {
+        read_action_list_from_bytes(bytes, version)
+    };
     let params = TranslateViaGraphParams {
         used_deobfuscations: HashSet::new(),
         needs_uninitialized_class_fields_detection: needs_detection,
@@ -140,7 +174,7 @@ fn append_actions(
         register_usage: None,
         complete_code: None,
     };
-    let tree = match actions_to_tree(&params) {
+    let mut tree = match actions_to_tree(&params) {
         Ok(tree) => tree,
         Err(failure) => {
             // Single retry with the collected payload,
@@ -153,6 +187,15 @@ fn append_actions(
             }
         }
     };
+    // Java Action.actionsToSource:1020-1022:
+    // under autoDeobfuscate the tree hook
+    // (leading-false-push strip) runs after
+    // actionsToTree. The upstream plugin fire
+    // just before it is a no-op in the port
+    // (no listeners registered).
+    if deobfuscation_mode == 1 {
+        ActionDeobfuscator::new().action_tree_created(&mut tree);
+    }
     let mut local_data = LocalData::new();
     local_data
         .used_deobfuscations
@@ -166,177 +209,30 @@ fn append_actions(
 /// `BUTTONCONDACTION`/`CLIPACTIONRECORD`:
 /// header + `{` + newline + indent, body,
 /// unindent + `}` + newline).
-fn wrapped_actions_to_script(bytes: &[u8], version: i32, header: &str) -> Option<String> {
+pub(super) fn wrapped_actions_to_script(
+    bytes: &[u8],
+    version: i32,
+    header: &str,
+    deobfuscation_mode: i32,
+) -> Option<String> {
     let mut writer = GraphTextWriter::new();
     writer.append(header);
     writer.append("{");
     writer.new_line();
     writer.indent();
-    if !append_actions(&mut writer, bytes, version, false, false, "-") {
+    if !append_actions(
+        &mut writer,
+        bytes,
+        version,
+        false,
+        false,
+        "-",
+        deobfuscation_mode,
+    ) {
         return None;
     }
     writer.unindent();
     writer.append("}");
     writer.new_line();
     Some(writer.as_str().to_string())
-}
-
-/// DefineButton (v1) button actions (Java
-/// `XFLConverter.java:1847-1855`: the writer
-/// emits `on(press){\r\n` + converted
-/// `ButtonAction` + `}`; ButtonAction's own
-/// prefix/suffix are identity,
-/// `ButtonAction.java:152-160`).
-#[must_use]
-pub fn button1_actionscript(bytes: &[u8], version: i32) -> Option<String> {
-    let script = actions_to_script(bytes, version, false, false, "-")?;
-    Some(format!("on(press){{\r\n{script}}}"))
-}
-
-/// DefineButton2 cond actions (Java
-/// `XFLConverter.java:1856-1869`: each
-/// `BUTTONCONDACTION` converted in order,
-/// prefix from its condition header).
-#[must_use]
-pub fn button2_actionscript(actions: &[ButtonCondAction], version: i32) -> Option<String> {
-    let mut out = String::new();
-    for action in actions {
-        let bytes = action.action_bytes.get_range_data();
-        if let Some(script) = wrapped_actions_to_script(&bytes, version, &action.header()) {
-            out.push_str(&script);
-        }
-    }
-    if out.is_empty() { None } else { Some(out) }
-}
-
-/// Placement clip actions (Java
-/// `XFLConverter.java:1871-1885`: each
-/// `CLIPACTIONRECORD` converted with its
-/// event-flags header; records consumed by AS2
-/// component analysis are skipped upstream —
-/// that analysis is the documented sibling seam,
-/// so no record is consumed here).
-#[must_use]
-pub fn clip_actionscript(clip_actions: &ClipActions, version: i32) -> Option<String> {
-    let mut out = String::new();
-    for record in clip_actions.records(version) {
-        if let Some(script) = wrapped_actions_to_script(
-            &record.action_bytes.get_range_data(),
-            version,
-            &record
-                .event_flags
-                .get_header(record.key_code.unwrap_or(0), false),
-        ) {
-            out.push_str(&script);
-        }
-    }
-    if out.is_empty() { None } else { Some(out) }
-}
-
-/// Sprite `#initclip` script text (Java
-/// DoInitAction collection,
-/// `XFLConverter.java:4954-4957`, wrapped at
-/// `:4208-4212`): converted initialization
-/// scripts for one sprite id. The registerClass
-/// tree-op filtering (`:4942-4948`) belongs to
-/// the AS2-analyze seam and is not applied.
-#[must_use]
-pub fn initclip_script(swf: &Swf, sprite_id: i32) -> String {
-    let needs_detection = swf
-        .get_export_name(sprite_id)
-        .is_some_and(|name| name.starts_with("__Packages."));
-    let mut out = String::new();
-    for tag in &swf.tags {
-        if let ResolvedTag::DoInitAction(dia) = tag
-            && dia.sprite_id == sprite_id
-        {
-            let bytes = dia.action_bytes.get_range_data();
-            if let Some(script) =
-                actions_to_script(&bytes, swf.version, true, needs_detection, &dia.script_name)
-            {
-                out.push_str(&script);
-            }
-        }
-    }
-    if out.is_empty() {
-        return out;
-    }
-    format!("#initclip\r\n{out}#endinitclip\r\n")
-}
-
-/// Button + clip instance scripts for one placed
-/// character (Java convertSymbolInstance
-/// `<Actionscript>` children,
-/// `XFLConverter.java:1847-1885`): button actions
-/// from the placed button tag, clip-event actions
-/// from the placement's clip actions when present.
-#[must_use]
-pub fn instance_actionscripts(
-    tag: &ResolvedTag,
-    clip_actions: Option<&ClipActions>,
-    version: i32,
-) -> (Option<String>, Option<String>) {
-    let button = match tag {
-        ResolvedTag::DefineButton(button) => {
-            let bytes = button.action_bytes.get_range_data();
-            button1_actionscript(&bytes, version)
-        }
-        ResolvedTag::DefineButton2(button) => button2_actionscript(&button.actions, version),
-        _ => None,
-    };
-    let clip = clip_actions.and_then(|actions| clip_actionscript(actions, version));
-    (button, clip)
-}
-
-/// AS1/2 class script files for empty sprites
-/// (Java `XFLConverter.java:6325-6360`: for each
-/// `DoInitAction` whose sprite has no tags,
-/// convert and write `scripts/<path>.as` under
-/// the stripped `__Packages.` export-name path).
-/// Bundled AS2 characters are skipped upstream;
-/// the port bundled set is empty until AS2
-/// registration matching lands (documented seam).
-/// Repeated tags for one path overwrite, as the
-/// Java `writeFile` per tag does.
-#[must_use]
-pub fn as2_class_scripts<S: std::hash::BuildHasher>(
-    swf: &Swf,
-    bundled: &std::collections::HashSet<i32, S>,
-) -> Vec<(String, Vec<u8>)> {
-    let mut out: Vec<(String, Vec<u8>)> = Vec::new();
-    for tag in &swf.tags {
-        let ResolvedTag::DoInitAction(dia) = tag else {
-            continue;
-        };
-        if bundled.contains(&dia.sprite_id) {
-            continue;
-        }
-        let Some(ResolvedTag::DefineSprite(sprite)) = swf.get_character(dia.sprite_id) else {
-            continue;
-        };
-        if !sprite.sub_tags.is_empty() {
-            continue;
-        }
-        let export_name = swf
-            .get_export_name(dia.sprite_id)
-            .unwrap_or_else(|| "_unk_".to_string());
-        let needs_detection = export_name.starts_with("__Packages.");
-        let bytes = dia.action_bytes.get_range_data();
-        let Some(script) =
-            actions_to_script(&bytes, swf.version, true, needs_detection, &dia.script_name)
-        else {
-            continue;
-        };
-        let exp_path = export_name
-            .strip_prefix("__Packages.")
-            .unwrap_or(&export_name)
-            .replace('.', "/");
-        let rel = format!("scripts/{exp_path}.as");
-        if let Some(existing) = out.iter_mut().find(|(path, _)| *path == rel) {
-            existing.1 = script.into_bytes();
-        } else {
-            out.push((rel, script.into_bytes()));
-        }
-    }
-    out
 }

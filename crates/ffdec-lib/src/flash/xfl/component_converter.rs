@@ -298,6 +298,7 @@ impl super::converter::context::Converter<'_> {
                     crate::flash::xfl::initializer_analysis::InitializerAnalysis::analyze_as3_components(
                         self.swf,
                         &packs,
+                        self.settings.convert_deobfuscation_mode(),
                     );
                 self.components
                     .components

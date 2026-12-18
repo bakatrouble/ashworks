@@ -243,7 +243,7 @@ fn analyze_end_to_end_uiscrollbar() {
     let swf = Swf::from_bytes(&data).expect("fixture swf");
     let abc_rc = swf.abc_list()[0].clone();
     let packs = script_packs(&abc_rc, 0, None);
-    let analysis = InitializerAnalysis::analyze_as3_components(&swf, &packs);
+    let analysis = InitializerAnalysis::analyze_as3_components(&swf, &packs, 0);
     assert!(
         !analysis.blocked_classes.contains("fl.controls.UIScrollBar"),
         "blocked: {:?}",
@@ -269,7 +269,7 @@ fn analyze_end_to_end_uiscrollbar() {
 #[test]
 fn analyze_smoke_no_components() {
     let swf = Swf::from_bytes(&swf_bytes(&[])).expect("fixture swf");
-    let analysis = InitializerAnalysis::analyze_as3_components(&swf, &[]);
+    let analysis = InitializerAnalysis::analyze_as3_components(&swf, &[], 0);
     assert!(analysis.components.is_empty());
     assert!(analysis.initializers.is_empty());
     assert!(!analysis.is_component(3));

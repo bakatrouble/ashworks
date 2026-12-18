@@ -311,7 +311,7 @@ fn mxml_generation_for_spark_superclass() {
     let packs: Vec<ScriptPack> = script_packs(&abc, 0, None);
     assert_eq!(packs.len(), 1, "{packs:?}");
     let index = AbcIndexing::new();
-    let mxml = generate_mxml(10, &index, &packs[0]);
+    let mxml = generate_mxml(10, &index, &packs[0], 0);
     assert!(
         mxml.starts_with("<?xml version=\"1.0\" encoding=\"utf-8\"?>"),
         "{mxml:?}"

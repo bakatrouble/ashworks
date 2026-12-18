@@ -34,6 +34,7 @@ pub mod publish_settings;
 pub mod script;
 pub mod script_as3;
 pub mod script_as3_par;
+pub mod script_instance;
 pub mod shape;
 pub mod shape_styles;
 pub mod text;
@@ -227,9 +228,10 @@ fn collect_extra_files(converter: &Converter<'_>, swf: &Swf) -> Vec<(String, Vec
         extra_files.push((format!("bin/{name}"), bytes.clone()));
     }
     if converter.settings.export_script {
-        extra_files.extend(script::as2_class_scripts(
+        extra_files.extend(script_instance::as2_class_scripts(
             swf,
             &converter.as2_components.bundled,
+            converter.settings.action_deobfuscation_mode(),
         ));
     }
     if converter.is_as3 && converter.settings.export_script {
@@ -263,6 +265,7 @@ fn as3_class_scripts(swf: &Swf, settings: &XflExportSettings) -> Vec<(String, Ve
         include_all_classes: false,
         threads: settings.threads,
         heuristic_local_names: settings.heuristic_local_names,
+        deobfuscation_level: settings.deobfuscation_level,
     };
     export_action_script(swf, None, &script_settings)
         .into_iter()

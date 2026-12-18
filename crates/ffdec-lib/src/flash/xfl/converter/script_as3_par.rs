@@ -25,9 +25,7 @@ use rayon::prelude::*;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
-use crate::flash::abc::types::method_body::{
-    convert_method_body_items, write_method_body_items_with_heuristic,
-};
+use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::script_as3::is_set_tab_call;
@@ -48,6 +46,10 @@ pub(super) struct FrameBodyJob {
 /// drop `__setTab_`/`__setAcc_` calls, render
 /// triple-indented. Shared by the sequential
 /// loop and the parallel workers.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "batch render inputs mirror the sequential loop's context"
+)]
 pub(super) fn render_frame_body(
     abc: &Rc<Abc>,
     indexing: &AbcIndexing,
@@ -56,11 +58,13 @@ pub(super) fn render_frame_body(
     script_index: i32,
     class_index: i32,
     heuristic_local_names: bool,
+    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
 ) -> String {
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let used_deobfuscations: HashSet<String> = HashSet::new();
     let mut convert_data = ConvertData::new();
     convert_data.heuristic_local_names = heuristic_local_names;
+    convert_data.deobfuscation_mode = deobfuscation_level.map_or(0, |level| level.level());
     let mut items = convert_method_body_items(
         abc,
         indexing,
@@ -81,7 +85,7 @@ pub(super) fn render_frame_body(
     items.retain(|item| !is_set_tab_call(item.as_ref()));
     let mut writer = GraphTextWriter::new();
     writer.indent().indent().indent();
-    write_method_body_items_with_heuristic(
+    crate::flash::abc::types::method_body::write_method_body_items_full(
         &mut writer,
         abc,
         body,
@@ -94,6 +98,7 @@ pub(super) fn render_frame_body(
         &seen_methods,
         &used_deobfuscations,
         heuristic_local_names,
+        convert_data.deobfuscation_mode,
     );
     writer.unindent().unindent().unindent();
     writer.to_string()
@@ -159,6 +164,7 @@ pub(super) fn render_frame_bodies_parallel(
     class_index: i32,
     threads: usize,
     heuristic_local_names: bool,
+    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
 ) -> Vec<Option<String>> {
     let mut shared: Vec<Abc> = index_abcs.iter().map(|abc| abc.as_ref().clone()).collect();
     let pack_pos = if let Some(pos) = index_abcs.iter().position(|abc| abc.as_ref() == pack_abc) {
@@ -186,12 +192,17 @@ pub(super) fn render_frame_bodies_parallel(
                     script_index,
                     class_index,
                     heuristic_local_names,
+                    deobfuscation_level,
                 )
             })
             .collect::<Vec<Option<String>>>()
     })
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "batch render inputs mirror the sequential loop's context"
+)]
 fn render_frame_body_opt(
     pack_abc: &Rc<Abc>,
     indexing: &AbcIndexing,
@@ -200,6 +211,7 @@ fn render_frame_body_opt(
     script_index: i32,
     class_index: i32,
     heuristic_local_names: bool,
+    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
 ) -> Option<String> {
     let body = pack_abc
         .bodies
@@ -213,5 +225,6 @@ fn render_frame_body_opt(
         script_index,
         class_index,
         heuristic_local_names,
+        deobfuscation_level,
     ))
 }

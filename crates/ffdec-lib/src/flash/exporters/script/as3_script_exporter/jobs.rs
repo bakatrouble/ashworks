@@ -55,7 +55,14 @@ pub(crate) fn collect_export_jobs(
         if flex_class == Some(raw.as_str()) {
             // Java :471-479: flex main class exports
             // as MXML instead of the pack source.
-            let mxml = mxml::generate_mxml(swf.version, indexing, item);
+            let mxml = mxml::generate_mxml(
+                swf.version,
+                indexing,
+                item,
+                effective_settings
+                    .deobfuscation_level
+                    .map_or(0, |level| level.level()),
+            );
             let file_name = item.export_file_name(".mxml", Some(swf));
             files.insert(file_name.to_lowercase());
             jobs.push(ExportJob::Mxml(ExportedFile {

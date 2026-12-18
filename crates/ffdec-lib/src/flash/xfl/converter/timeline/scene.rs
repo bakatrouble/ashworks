@@ -319,7 +319,11 @@ fn convert_script_layer(
     // per-frame DoAction scripts (:4225).
     let mut per_frame: BTreeMap<usize, String> = BTreeMap::new();
     let version = converter.swf.version;
-    let init_clip = crate::flash::xfl::converter::script::initclip_script(converter.swf, sprite_id);
+    let init_clip = crate::flash::xfl::converter::script_instance::initclip_script(
+        converter.swf,
+        sprite_id,
+        converter.settings.action_deobfuscation_mode(),
+    );
     if !init_clip.is_empty() {
         per_frame
             .entry(scene_start)
@@ -334,8 +338,11 @@ fn convert_script_layer(
         .take(scene_end + 1 - scene_start)
     {
         if !frame.actions.is_empty()
-            && let Some(script) =
-                crate::flash::xfl::converter::script::action_script12(&frame.actions, version)
+            && let Some(script) = crate::flash::xfl::converter::script::action_script12(
+                &frame.actions,
+                version,
+                converter.settings.action_deobfuscation_mode(),
+            )
             && !script.is_empty()
         {
             per_frame.entry(offset).or_default().push_str(&script);

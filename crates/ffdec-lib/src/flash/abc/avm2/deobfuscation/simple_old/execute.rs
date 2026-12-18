@@ -2,6 +2,12 @@
 //! Port of `AVM2DeobfuscatorSimpleOld.executeInstructions`
 //! (symbolic execution folding constant
 //! branches; see `super` module doc).
+//!
+//! Documented deviation (FLEX-256): the
+//! static-register substitution carries a
+//! conservative reassignment guard (see
+//! `inline_setlocal_pos` below); Java relies
+//! on its walks breaking earlier.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -89,6 +95,53 @@ pub fn execute_instructions(
         Rc::new(std::cell::RefCell::new(HashMap::new()));
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
+
+    // FLEX-256 port guard (documented deviation):
+    // Java relies on its execution walks breaking
+    // before stale static registers are reused;
+    // the port walks reach further (static
+    // `required_pops` vs Java `getStackPopCount
+    // (localData)`), substituting a register value
+    // across an intervening reassignment (SDT
+    // `Her.updateElements_l`: `_loc8_` init 0
+    // substituted past `_loc8_ = <unknown>`).
+    // Conservative correction: a getlocal is only
+    // substituted from the inline setlocal when no
+    // other setlocal to the same register sits
+    // between them in code order. Skipping only
+    // loses an optimization; semantics preserved.
+    let inline_setlocal_pos: HashMap<i32, usize> = inline_ins
+        .iter()
+        .filter(|candidate| is_set_local(candidate.definition.code))
+        .filter_map(|candidate| {
+            replacements
+                .code_ref()
+                .code
+                .iter()
+                .position(|ins| {
+                    ins.get_address() == candidate.get_address()
+                        && ins.definition.code == candidate.definition.code
+                })
+                .map(|pos| (register_id(candidate), pos))
+        })
+        .collect();
+    let substitution_allowed = |reg: i32, at: usize, replacements: &InstructionReplacements<'_>| {
+        let Some(&ipos) = inline_setlocal_pos.get(&reg) else {
+            return true;
+        };
+        if at <= ipos {
+            return false;
+        }
+        replacements
+            .code_ref()
+            .code
+            .get(ipos + 1..at)
+            .is_some_and(|range| {
+                !range
+                    .iter()
+                    .any(|ins| is_set_local(ins.definition.code) && register_id(ins) == reg)
+            })
+    };
 
     let execution_start = i32::try_from(start).unwrap_or(i32::MAX);
     let mut idx = execution_start;
@@ -246,7 +299,8 @@ pub fn execute_instructions(
 
         if is_get_local(def_code) {
             let reg_id = register_id(&ins);
-            if let Some(static_value) = static_regs.get(&reg_id) {
+            let allowed = substitution_allowed(reg_id, idx_usize, replacements);
+            if let Some(static_value) = static_regs.get(&reg_id).filter(|_| allowed) {
                 if stack.is_empty() {
                     return (false, -1);
                 }
@@ -285,7 +339,8 @@ pub fn execute_instructions(
 
         if is_get_local(def_code) {
             let reg_id = register_id(&ins);
-            if let Some(static_value) = static_regs.get(&reg_id) {
+            let allowed = substitution_allowed(reg_id, idx_usize, replacements);
+            if let Some(static_value) = static_regs.get(&reg_id).filter(|_| allowed) {
                 if stack.is_empty() {
                     return (false, -1);
                 }

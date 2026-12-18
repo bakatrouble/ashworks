@@ -3,6 +3,7 @@
 //! Port of `ScriptExportSettings.java`
 //! (`flash/exporters/settings/ScriptExportSettings.java`).
 
+use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use crate::flash::exporters::modes::script_export_mode::ScriptExportMode;
 
 #[allow(
@@ -38,6 +39,15 @@ pub struct ScriptExportSettings {
     /// Heuristic local variable naming
     /// (FLEX-251 port extension; default false).
     pub heuristic_local_names: bool,
+    /// Deobfuscation level (FLEX-256 port
+    /// extension over Java
+    /// `Configuration.autoDeobfuscate`,
+    /// `Configuration.java:91` default false;
+    /// `None` keeps it off, flag-off output
+    /// byte-identical). Seeds
+    /// `ConvertData.deobfuscation_mode`
+    /// (AS3) and the AS1/2 `ActionList` mode.
+    pub deobfuscation_level: Option<DeobfuscationLevel>,
 }
 
 impl ScriptExportSettings {
@@ -74,6 +84,7 @@ impl ScriptExportSettings {
             include_all_classes,
             threads: 0,
             heuristic_local_names: false,
+            deobfuscation_level: None,
         }
     }
 }
@@ -109,6 +120,7 @@ impl Default for ScriptExportSettings {
             include_all_classes: true,
             threads: 0,
             heuristic_local_names: false,
+            deobfuscation_level: None,
         }
     }
 }

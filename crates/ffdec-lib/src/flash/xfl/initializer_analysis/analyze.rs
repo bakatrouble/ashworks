@@ -63,6 +63,7 @@ pub(super) fn analyze(
     class_index: i32,
     definitions: &HashMap<String, Rc<ComponentDefinition>>,
     result: &mut InitializerAnalysis,
+    deobfuscation_mode: i32,
 ) {
     let pool = Avm2ConstantPool::new(pack.abc.clone());
     let Some(instance) = usize::try_from(class_index)
@@ -104,9 +105,15 @@ pub(super) fn analyze(
         if !(1..=3).contains(&trait_.tag()) {
             continue;
         }
-        if let Some(initializer) =
-            read_initializer(swf, abc_index, pack, class_index, trait_, &component_fields)
-        {
+        if let Some(initializer) = read_initializer(
+            swf,
+            abc_index,
+            pack,
+            class_index,
+            trait_,
+            &component_fields,
+            deobfuscation_mode,
+        ) {
             result.method_definitions.insert(
                 body_key(&pack.abc, initializer.body.method),
                 initializer.definition.clone(),
@@ -124,8 +131,14 @@ pub(super) fn analyze(
     if methods.is_empty() {
         return;
     }
-    let Some(constructor) = convert_method(swf, abc_index, pack, class_index, instance.init_method)
-    else {
+    let Some(constructor) = convert_method(
+        swf,
+        abc_index,
+        pack,
+        class_index,
+        instance.init_method,
+        deobfuscation_mode,
+    ) else {
         return;
     };
     let mut callers: Callers = vec![(0, constructor)];
@@ -176,8 +189,14 @@ pub(super) fn analyze(
         }
         let method = name_of_trait(&pool, trait_);
         if let Some(frame) = frame_methods.get(&method).copied()
-            && let Some(items) =
-                convert_method(swf, abc_index, pack, class_index, trait_.method_info())
+            && let Some(items) = convert_method(
+                swf,
+                abc_index,
+                pack,
+                class_index,
+                trait_.method_info(),
+                deobfuscation_mode,
+            )
         {
             callers_entry(&mut callers, frame).extend(items);
             supported_callers.insert(trait_.method_info());

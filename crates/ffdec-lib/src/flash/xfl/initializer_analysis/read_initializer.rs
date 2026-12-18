@@ -54,6 +54,7 @@ pub(super) fn read_initializer(
     class_index: i32,
     trait_: &Trait,
     fields: &HashMap<String, Rc<ComponentDefinition>>,
+    deobfuscation_mode: i32,
 ) -> Option<Initializer> {
     let pool = Avm2ConstantPool::new(pack.abc.clone());
     if !name_of_trait(&pool, trait_).starts_with("__setProp_") {
@@ -64,7 +65,14 @@ pub(super) fn read_initializer(
     if !method.params.is_empty() {
         return None;
     }
-    let items = convert_method(swf, abc_index, pack, class_index, method_index)?;
+    let items = convert_method(
+        swf,
+        abc_index,
+        pack,
+        class_index,
+        method_index,
+        deobfuscation_mode,
+    )?;
     let body = find_body_rc(&pack.abc, method_index)?;
     let mut result = Initializer {
         instance_name: None,

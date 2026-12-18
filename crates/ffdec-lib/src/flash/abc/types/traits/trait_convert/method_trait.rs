@@ -174,7 +174,7 @@ fn write_method_body(
         &mut seen_methods,
         &used_deobfuscations,
     );
-    crate::flash::abc::types::method_body::write_method_body_items_with_heuristic(
+    crate::flash::abc::types::method_body::write_method_body_items_full(
         writer,
         abc,
         &body,
@@ -187,6 +187,7 @@ fn write_method_body(
         &seen_methods,
         &used_deobfuscations,
         convert_data.heuristic_local_names,
+        convert_data.deobfuscation_mode,
     );
     true
 }

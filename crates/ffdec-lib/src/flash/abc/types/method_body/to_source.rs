@@ -12,11 +12,12 @@
 //!   (convert's `NulWriter` pass, then the real
 //!   writer); the port prints once into the
 //!   real writer.
-//! - Deobfuscator branches of
-//!   `convertMethodBody` are deferred (see
-//!   `super` module doc); the
-//!   `Configuration.decompile` skip and timeout
-//!   paths are not ported.
+//! - The `convertMethodBody` deobfuscation
+//!   branch follows `ConvertData.
+//!   deobfuscationMode` (FLEX-256; default 0
+//!   = PushFalseIfFalse only, see `super`
+//!   module doc); the `Configuration.decompile`
+//!   skip and timeout paths are not ported.
 //! - A fresh `ScopeStack` is created per
 //!   conversion (Java threads the caller's).
 //! - Java returns `null` on interruption; the
@@ -65,14 +66,22 @@ pub fn convert_method_body_items(
     used_deobfuscations: &HashSet<String>,
 ) -> Vec<Box<dyn GraphTargetItem>> {
     seen_methods.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
-    // No Configuration port: deobfuscation is
-    // off (Java `autoDeobfuscate` shipped
-    // default), trait context unavailable.
+    // Java: `convertMethodBody(convertData.
+    // deobfuscationMode != 0, ...)`
+    // (MethodBody.java:481) with the trait
+    // threaded; the port trait context is
+    // unavailable here (`None` — the landed
+    // removers consume no trait, only the
+    // plugin fire does). Mode 0 (default)
+    // keeps the PushFalseIfFalse-only path.
+    let level = crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel::by_level(
+        convert_data.deobfuscation_mode,
+    );
     let (converted_body, mut code, warnings) = super::convert_method_body(
         abc,
         body,
         path,
-        false,
+        level,
         script_index,
         class_index,
         is_static,
@@ -176,6 +185,51 @@ pub fn write_method_body_items_with_heuristic(
     used_deobfuscations: &HashSet<String>,
     heuristic_local_names: bool,
 ) {
+    write_method_body_items_full(
+        writer,
+        abc,
+        body,
+        items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        heuristic_local_names,
+        0,
+    );
+}
+
+/// [`write_method_body_items_with_heuristic`]
+/// plus the `ConvertData.deobfuscationMode`
+/// carry (FLEX-256): the mode rides
+/// `LocalData` so nested-function renders
+/// (which re-convert their body) deobfuscate
+/// identically to the outer body. Mode 0 is
+/// byte-identical to
+/// [`write_method_body_items_with_heuristic`].
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+pub fn write_method_body_items_full(
+    writer: &mut GraphTextWriter,
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    items: &[Box<dyn GraphTargetItem>],
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: Vec<Rc<MethodBody>>,
+    fully_qualified_names: &[DottedChain],
+    seen_methods: &HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+    heuristic_local_names: bool,
+    deobfuscation_mode: i32,
+) {
     let code = Avm2Code::from_code_bytes(&body.code, Some(body));
     let mut local_reg_names = super::get_local_reg_names(abc, body, &code);
     if heuristic_local_names {
@@ -209,6 +263,7 @@ pub fn write_method_body_items_with_heuristic(
         script_index,
     );
     local_data.heuristic_local_names = heuristic_local_names;
+    local_data.deobfuscation_mode = deobfuscation_mode;
     Graph::graph_to_string(items, writer, &local_data);
 }
 

@@ -23,6 +23,18 @@ impl DeobfuscationLevel {
         }
     }
 
+    /// CLI value names (port extension for the
+    /// `ffdec --deobfuscate[=level]` flag; Java
+    /// has no name parser).
+    #[must_use]
+    pub fn from_cli_name(name: &str) -> Option<Self> {
+        match name {
+            "remove-dead-code" => Some(Self::RemoveDeadCode),
+            "remove-traps" => Some(Self::RemoveTraps),
+            _ => None,
+        }
+    }
+
     /// By level number (Java `getByLevel`;
     /// `None` = Java `null`).
     #[must_use]

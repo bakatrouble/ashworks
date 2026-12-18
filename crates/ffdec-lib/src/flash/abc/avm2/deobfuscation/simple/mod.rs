@@ -87,6 +87,10 @@ pub(crate) fn deobfuscate_pop_instruction(address: i64) -> Avm2Instruction {
 /// Push instruction for a value (Java
 /// `AVM2ConstantPool.makePush`, AVM2ConstantPool.java:1304-1334;
 /// pool-creation cases return `None` here).
+/// Pool vecs carry the dummy at index 0, so
+/// `position()` is already the 1-based operand
+/// (Java `indexOf` semantics); FLEX-256 fixed a
+/// stray `+ 1` here.
 pub(crate) fn make_push_ecma(abc: &Abc, value: &EcmaValue) -> Option<Avm2Instruction> {
     match value {
         EcmaValue::Undefined => Some(Avm2Instruction::new_with_code(
@@ -108,7 +112,7 @@ pub(crate) fn make_push_ecma(abc: &Abc, value: &EcmaValue) -> Option<Avm2Instruc
             Some(Avm2Instruction::new_with_code(
                 0,
                 op::PushString,
-                vec![i32::try_from(index + 1).unwrap_or(i32::MAX)],
+                vec![i32::try_from(index).unwrap_or(i32::MAX)],
             ))
         }
         EcmaValue::Number(number) => {
@@ -139,7 +143,7 @@ pub(crate) fn make_push_ecma(abc: &Abc, value: &EcmaValue) -> Option<Avm2Instruc
                 return Some(Avm2Instruction::new_with_code(
                     0,
                     op::PushInt,
-                    vec![i32::try_from(index + 1).unwrap_or(i32::MAX)],
+                    vec![i32::try_from(index).unwrap_or(i32::MAX)],
                 ));
             }
             let index = abc
@@ -150,7 +154,7 @@ pub(crate) fn make_push_ecma(abc: &Abc, value: &EcmaValue) -> Option<Avm2Instruc
             Some(Avm2Instruction::new_with_code(
                 0,
                 op::PushDouble,
-                vec![i32::try_from(index + 1).unwrap_or(i32::MAX)],
+                vec![i32::try_from(index).unwrap_or(i32::MAX)],
             ))
         }
         // NotCompileTime sentinel: Java makePush returns null.

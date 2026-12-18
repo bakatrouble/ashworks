@@ -62,7 +62,12 @@ pub type RestoredStatementFilter =
     reason = "Java ConvertData carries four independent boolean flags"
 )]
 pub struct ConvertData {
-    /// Deobfuscation mode (Java `deobfuscationMode`).
+    /// Deobfuscation mode (Java `deobfuscationMode`):
+    /// 0 = off (Java `autoDeobfuscate=false`
+    /// default, `ConvertData.java:72`), 1 =
+    /// `DeobfuscationLevel` remove-dead-code,
+    /// 2 = remove-traps. Consumed by
+    /// `convert_method_body_items` (FLEX-256).
     pub deobfuscation_mode: i32,
     /// Assigned trait values in insertion order (Java
     /// `assignedValues`, a `LinkedHashMap`).

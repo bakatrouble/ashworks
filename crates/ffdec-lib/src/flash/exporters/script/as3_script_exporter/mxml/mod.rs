@@ -132,10 +132,13 @@ pub(super) fn convert_for_mxml(
     class_index: i32,
     trait_: &Trait,
     swf_version: i32,
+    deobfuscation_mode: i32,
 ) -> Vec<Box<dyn GraphTargetItem>> {
     let Some(body) = find_body_rc(&pack.abc, method_index) else {
         return Vec::new();
     };
+    let mut convert_data = ConvertData::new();
+    convert_data.deobfuscation_mode = deobfuscation_mode;
     convert_method_body_items(
         &pack.abc,
         abc_index,
@@ -143,7 +146,7 @@ pub(super) fn convert_for_mxml(
         swf_version,
         pack.script_index,
         class_index,
-        &mut ConvertData::new(),
+        &mut convert_data,
         vec![body.clone()],
         "??",
         &[],
@@ -219,7 +222,12 @@ pub(super) fn get_tag_name(
     clippy::too_many_lines,
     reason = "single Java method port (generateMxml)"
 )]
-pub fn generate_mxml(swf_version: i32, abc_index: &AbcIndexing, pack: &ScriptPack) -> String {
+pub fn generate_mxml(
+    swf_version: i32,
+    abc_index: &AbcIndexing,
+    pack: &ScriptPack,
+    deobfuscation_mode: i32,
+) -> String {
     let mut out = String::new();
     let mut namespaces: Namespaces = vec![(
         "fx".to_string(),
@@ -259,6 +267,7 @@ pub fn generate_mxml(swf_version: i32, abc_index: &AbcIndexing, pack: &ScriptPac
             class_index,
             trait_,
             swf_version,
+            deobfuscation_mode,
         );
         for item in &items {
             let Some(ip) = item.as_any().downcast_ref::<InitPropertyAvm2Item>() else {
@@ -302,6 +311,7 @@ pub fn generate_mxml(swf_version: i32, abc_index: &AbcIndexing, pack: &ScriptPac
                             pack,
                             class_index,
                             matched,
+                            deobfuscation_mode,
                         ));
                     }
                     tag_content.push_str("</");
@@ -340,6 +350,7 @@ pub fn generate_mxml(swf_version: i32, abc_index: &AbcIndexing, pack: &ScriptPac
                                 pack,
                                 class_index,
                                 matched,
+                                deobfuscation_mode,
                             ));
                         }
                     }

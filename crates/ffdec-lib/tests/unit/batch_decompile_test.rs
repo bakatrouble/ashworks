@@ -162,6 +162,7 @@ fn synthetic_packs_with_settings_parallel_equals_sequential() {
         document_class: Some(document_class),
         embed_lines: std::collections::HashMap::new(),
         heuristic_local_names: false,
+        deobfuscation_level: None,
     };
     let seq = to_source_packs_sequential_with_settings(&packs, 10, &settings);
     let par = to_source_packs_parallel_with_settings(&packs, 10, 4, &settings);
@@ -207,6 +208,7 @@ fn synthetic_packs_indexed_parallel_equals_sequential() {
         document_class: None,
         embed_lines: std::collections::HashMap::new(),
         heuristic_local_names: false,
+        deobfuscation_level: None,
     };
     // Leading unrelated ABC (position shift) +
     // a content-equal clone under a fresh Rc
@@ -282,7 +284,7 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     blocks
 }
 
-fn sdt_abcs() -> Option<Vec<Abc>> {
+pub(super) fn sdt_abcs() -> Option<Vec<Abc>> {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
     });

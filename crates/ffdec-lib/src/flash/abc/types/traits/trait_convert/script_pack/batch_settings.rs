@@ -60,6 +60,11 @@ pub struct BatchPackSettings {
     /// Heuristic local variable naming
     /// (FLEX-251 port extension; default false).
     pub heuristic_local_names: bool,
+    /// Deobfuscation level (FLEX-256; `None`
+    /// = Java `autoDeobfuscate=false`).
+    /// Seeds `ConvertData.deobfuscation_mode`
+    /// (`DeobfuscationLevel.level()`).
+    pub deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
 }
 
 /// Settings-carrying pack snapshot: the pack's own
@@ -162,6 +167,9 @@ pub(super) fn render_one_with(
         convert_data.export_embed_fla_mode = settings.export_embed_fla_mode;
         convert_data.embed_lines.clone_from(&settings.embed_lines);
         convert_data.heuristic_local_names = settings.heuristic_local_names;
+        convert_data.deobfuscation_mode = settings
+            .deobfuscation_level
+            .map_or(0, |level| level.level());
         if let Some(assets_dir) = &settings.assets_dir {
             convert_data.assets_dir.clone_from(assets_dir);
         }
