@@ -101,6 +101,12 @@ impl ForEachInAvm2Item {
     pub fn loop_base(&self) -> &LoopItemBase {
         &self.loop_base
     }
+
+    /// Whether the loop label was used (Java `labelUsed` flag).
+    #[must_use]
+    pub fn label_used(&self) -> bool {
+        self.label_used.get()
+    }
 }
 
 impl LoopItem for ForEachInAvm2Item {

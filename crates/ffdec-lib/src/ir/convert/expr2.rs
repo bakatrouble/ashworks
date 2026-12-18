@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Converter: binary/unary operations, ternary/comma,
+//! temp/duplicate family, AS2 operations (FLEX-275 S2).
+
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::model::in_avm2_item::InAvm2Item as ModelInAvm2Item;
+use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
+use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+use crate::flash::abc::avm2::model::operations::as_type_avm2_item::AsTypeAvm2Item;
+use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
+use crate::flash::abc::avm2::model::operations::bit_or_avm2_item::BitOrAvm2Item;
+use crate::flash::abc::avm2::model::operations::bit_xor_avm2_item::BitXorAvm2Item;
+use crate::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
+use crate::flash::abc::avm2::model::operations::eq_avm2_item::EqAvm2Item;
+use crate::flash::abc::avm2::model::operations::ge_avm2_item::GeAvm2Item;
+use crate::flash::abc::avm2::model::operations::gt_avm2_item::GtAvm2Item;
+use crate::flash::abc::avm2::model::operations::in_avm2_item::InAvm2Item;
+use crate::flash::abc::avm2::model::operations::instance_of_avm2_item::InstanceOfAvm2Item;
+use crate::flash::abc::avm2::model::operations::is_type_avm2_item::IsTypeAvm2Item;
+use crate::flash::abc::avm2::model::operations::le_avm2_item::LeAvm2Item;
+use crate::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
+use crate::flash::abc::avm2::model::operations::lt_avm2_item::LtAvm2Item;
+use crate::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
+use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
+use crate::flash::abc::avm2::model::operations::neq_avm2_item::NeqAvm2Item;
+use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
+use crate::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm2Item;
+use crate::flash::abc::avm2::model::operations::strict_neq_avm2_item::StrictNeqAvm2Item;
+use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
+use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::binary_op_item::BinaryOpItemBase;
+
+use super::{ConvertCtx, convert_expr};
+use crate::ir::expr::ExprKind;
+use crate::ir::ops::BinOp;
+use crate::ir::{Expr, ExprRef};
+
+type ConvResult = Option<(&'static str, ExprRef)>;
+
+fn binary(
+    ctx: &mut ConvertCtx<'_>,
+    item: &dyn GraphTargetItem,
+    op: BinOp,
+    base: &BinaryOpItemBase,
+) -> ExprRef {
+    Expr::at(
+        ExprKind::Binary {
+            op,
+            left: convert_expr(ctx, base.left_side.as_ref()),
+            right: convert_expr(ctx, base.right_side.as_ref()),
+            coerce_left: base.coerce_left.clone().map(|s| Rc::from(s.as_str())),
+            coerce_right: base.coerce_right.clone().map(|s| Rc::from(s.as_str())),
+        },
+        item.get_line(),
+    )
+}
+
+macro_rules! binop {
+    ($ctx:expr, $item:expr, $any:expr, $ty:ty, $op:expr, $label:expr) => {
+        if let Some(v) = $any.downcast_ref::<$ty>() {
+            return Some(($label, binary($ctx, $item, $op, v.binary_base())));
+        }
+    };
+}
+
+fn op_from_text(text: &str) -> Option<BinOp> {
+    Some(match text {
+        "+" => BinOp::Add,
+        "-" => BinOp::Sub,
+        "*" => BinOp::Mul,
+        "/" => BinOp::Div,
+        "%" => BinOp::Mod,
+        "<<" => BinOp::LShift,
+        ">>" => BinOp::RShift,
+        ">>>" => BinOp::URShift,
+        "&" => BinOp::BitAnd,
+        "|" => BinOp::BitOr,
+        "^" => BinOp::BitXor,
+        "==" => BinOp::Eq,
+        "===" => BinOp::StrictEq,
+        "!=" => BinOp::Neq,
+        "!==" => BinOp::StrictNeq,
+        "<" => BinOp::Lt,
+        "<=" => BinOp::Le,
+        ">" => BinOp::Gt,
+        ">=" => BinOp::Ge,
+        "&&" => BinOp::And,
+        "||" => BinOp::Or,
+        "??" => BinOp::NullCoalesce,
+        "in" => BinOp::In,
+        "instanceof" => BinOp::InstanceOf,
+        "as" => BinOp::As,
+        "is" => BinOp::Is,
+        _ => return None,
+    })
+}
+
+/// Family dispatch: operations + temps.
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+    let any = item.as_any();
+    binop!(ctx, item, any, AddAvm2Item, BinOp::Add, "AddAvm2Item");
+    binop!(ctx, item, any, DivideAvm2Item, BinOp::Div, "DivideAvm2Item");
+    binop!(
+        ctx,
+        item,
+        any,
+        MultiplyAvm2Item,
+        BinOp::Mul,
+        "MultiplyAvm2Item"
+    );
+    binop!(ctx, item, any, ModuloAvm2Item, BinOp::Mod, "ModuloAvm2Item");
+    binop!(
+        ctx,
+        item,
+        any,
+        SubtractAvm2Item,
+        BinOp::Sub,
+        "SubtractAvm2Item"
+    );
+    binop!(
+        ctx,
+        item,
+        any,
+        LShiftAvm2Item,
+        BinOp::LShift,
+        "LShiftAvm2Item"
+    );
+    binop!(
+        ctx,
+        item,
+        any,
+        RShiftAvm2Item,
+        BinOp::RShift,
+        "RShiftAvm2Item"
+    );
+    binop!(
+        ctx,
+        item,
+        any,
+        URShiftAvm2Item,
+        BinOp::URShift,
+        "URShiftAvm2Item"
+    );
+    binop!(
+        ctx,
+        item,
+        any,
+        BitAndAvm2Item,
+        BinOp::BitAnd,
+        "BitAndAvm2Item"
+    );
+    binop!(ctx, item, any, BitOrAvm2Item, BinOp::BitOr, "BitOrAvm2Item");
+    binop!(
+        ctx,
+        item,
+        any,
+        BitXorAvm2Item,
+        BinOp::BitXor,
+        "BitXorAvm2Item"
+    );
+    binop!(ctx, item, any, EqAvm2Item, BinOp::Eq, "EqAvm2Item");
+    binop!(
+        ctx,
+        item,
+        any,
+        StrictEqAvm2Item,
+        BinOp::StrictEq,
+        "StrictEqAvm2Item"
+    );
+    binop!(ctx, item, any, NeqAvm2Item, BinOp::Neq, "NeqAvm2Item");
+    binop!(
+        ctx,
+        item,
+        any,
+        StrictNeqAvm2Item,
+        BinOp::StrictNeq,
+        "StrictNeqAvm2Item"
+    );
+    binop!(ctx, item, any, LtAvm2Item, BinOp::Lt, "LtAvm2Item");
+    binop!(ctx, item, any, LeAvm2Item, BinOp::Le, "LeAvm2Item");
+    binop!(ctx, item, any, GtAvm2Item, BinOp::Gt, "GtAvm2Item");
+    binop!(ctx, item, any, GeAvm2Item, BinOp::Ge, "GeAvm2Item");
+    binop!(ctx, item, any, AsTypeAvm2Item, BinOp::As, "AsTypeAvm2Item");
+    binop!(ctx, item, any, IsTypeAvm2Item, BinOp::Is, "IsTypeAvm2Item");
+    binop!(
+        ctx,
+        item,
+        any,
+        InstanceOfAvm2Item,
+        BinOp::InstanceOf,
+        "InstanceOfAvm2Item"
+    );
+    binop!(ctx, item, any, InAvm2Item, BinOp::In, "InAvm2Item");
+    binop!(
+        ctx,
+        item,
+        any,
+        NullCoalesceAvm2Item,
+        BinOp::NullCoalesce,
+        "NullCoalesceAvm2Item"
+    );
+    if let Some(v) = any.downcast_ref::<ModelInAvm2Item>() {
+        return Some((
+            "InAvm2Item(model)",
+            Expr::at(
+                ExprKind::Binary {
+                    op: BinOp::In,
+                    left: convert_expr(ctx, v.object.as_ref()),
+                    right: convert_expr(ctx, v.collection.as_ref()),
+                    coerce_left: None,
+                    coerce_right: None,
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    if let Some(r) = super::expr_core::convert_family(ctx, item) {
+        return Some(r);
+    }
+    if let Some(v) = any.downcast_ref::<BinaryOpItemBase>() {
+        if let Some(op) = op_from_text(&v.operator) {
+            return Some(("BinaryOpItemBase", binary(ctx, item, op, v)));
+        }
+        return None;
+    }
+    if let Some(r) = super::expr_unary::convert_family(ctx, item) {
+        return Some(r);
+    }
+    super::expr_as2::convert_family(ctx, item)
+}

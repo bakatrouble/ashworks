@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Converter: member-access conversion (split of
+//! `convert/expr.rs`).
+
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
+use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
+
+use super::{ConvertCtx, convert_expr, convert_ty_opt, opaque};
+use crate::ir::expr::{ExprKind, TypeExpr};
+use crate::ir::{Expr, ExprRef};
+
+/// Unwraps duplicate wrappers through the base value slot.
+pub(super) fn unwrap_dup_ref<'a>(mut item: &'a dyn GraphTargetItem) -> &'a dyn GraphTargetItem {
+    while let Some(value) = item.base().value.as_deref() {
+        // Only duplicate-family wrappers chain this way in
+        // practice; base-value unwrapping matches
+        // through_duplicate_ref for the temp wrappers.
+        if item.as_any().type_id()
+            == std::any::TypeId::of::<crate::graph::model::duplicate_item::DuplicateItem>()
+            || item.as_any().type_id()
+                == std::any::TypeId::of::<
+                    crate::graph::model::duplicate_source_item::DuplicateSourceItem,
+                >()
+        {
+            item = value;
+        } else {
+            break;
+        }
+    }
+    item
+}
+
+/// `formatProperty` empty-base detection (findproperty chain).
+fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
+    if unwrap_dup_ref(object)
+        .as_any()
+        .downcast_ref::<FindPropertyAvm2Item>()
+        .is_some()
+    {
+        return true;
+    }
+    if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
+        && let Some(computed) = &reg.computed_value
+        && let Some(through) = computed.get_through_not_compilable()
+        && through
+            .as_any()
+            .downcast_ref::<FindPropertyAvm2Item>()
+            .is_some()
+    {
+        return true;
+    }
+    false
+}
+
+/// Converts `object.property` access (GetProperty shape).
+pub(super) fn convert_member_like(
+    ctx: &mut ConvertCtx<'_>,
+    whole: &dyn GraphTargetItem,
+    object: &dyn GraphTargetItem,
+    property: &dyn GraphTargetItem,
+    null_cond: bool,
+    type_item: Option<&Box<dyn GraphTargetItem>>,
+    call_type: Option<&Box<dyn GraphTargetItem>>,
+) -> ExprRef {
+    if base_is_empty_chain(object) {
+        let display = {
+            let synthetic = GetPropertyAvm2Item::new(
+                None,
+                None,
+                object.clone_box(),
+                property.clone_box(),
+                None,
+                None,
+                false,
+            );
+            ctx.render_text(&synthetic)
+        };
+        ctx.report.name_captured += 1;
+        return Expr::at(
+            ExprKind::Member {
+                base: None,
+                display: Rc::from(display.as_str()),
+                dot: false,
+                null_cond: false,
+                eval_name: property
+                    .as_any()
+                    .downcast_ref::<FullMultinameAvm2Item>()
+                    .and_then(|f| f.resolved_multiname_name.clone())
+                    .map(|s| Rc::from(s.as_str())),
+                ty: convert_ty_opt(type_item),
+                call_type: convert_ty_opt(call_type),
+            },
+            whole.get_line(),
+        );
+    }
+    let Some(full) = property.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
+        let base = convert_expr(ctx, object);
+        let index = convert_expr(ctx, property);
+        return Expr::at(ExprKind::Index { base, index }, whole.get_line());
+    };
+    // E4X attribute QName form (format_property.rs:321)
+    // is not modelled in S2: counted opaque fallback.
+    let constants = ctx.ld.constants_avm2.as_deref();
+    let idx = full.multiname_index;
+    let is_attribute = constants.is_some_and(|c| {
+        idx >= 0 && idx < c.get_multiname_count() && c.multiname_is_attribute(idx)
+    });
+    if is_attribute && full.namespace.is_some() {
+        return opaque(ctx, whole, "GetPropertyAttrQName");
+    }
+    let base = convert_expr(ctx, object);
+    if matches!(base.kind, ExprKind::Empty) {
+        let display = {
+            let synthetic = GetPropertyAvm2Item::new(
+                None,
+                None,
+                object.clone_box(),
+                property.clone_box(),
+                None,
+                None,
+                false,
+            );
+            ctx.render_text(&synthetic)
+        };
+        ctx.report.name_captured += 1;
+        return Expr::at(
+            ExprKind::Member {
+                base: None,
+                display: Rc::from(display.as_str()),
+                dot: false,
+                null_cond: false,
+                eval_name: full
+                    .resolved_multiname_name
+                    .clone()
+                    .map(|s| Rc::from(s.as_str())),
+                ty: convert_ty_opt(type_item),
+                call_type: convert_ty_opt(call_type),
+            },
+            whole.get_line(),
+        );
+    }
+    // Display via append_to_full(after_dot=true) — the
+    // formatProperty non-empty context.
+    let parent_type = object.return_type();
+    let display = {
+        let mut writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
+        writer.set_generated_namespaces(ctx.gen_ns.clone());
+        full.append_to_full(&mut writer, ctx.ld, true, Some(parent_type.as_ref()), false);
+        ctx.gen_ns.clone_from(writer.generated_namespaces());
+        writer.as_str().to_string()
+    };
+    ctx.report.name_captured += 1;
+    let dot = !(full.name.is_some() && full.namespace.is_none() && !is_attribute);
+    // NaN/undefined return-type special (GetProperty
+    // return_type, get_property_avm2_item.rs).
+    let ty = nan_undefined_ty(object, property).or_else(|| convert_ty_opt(type_item));
+    Expr::at(
+        ExprKind::Member {
+            base: Some(base),
+            display: Rc::from(display.as_str()),
+            dot,
+            null_cond,
+            eval_name: full
+                .resolved_multiname_name
+                .clone()
+                .map(|s| Rc::from(s.as_str())),
+            ty,
+            call_type: convert_ty_opt(call_type),
+        },
+        whole.get_line(),
+    )
+}
+
+fn nan_undefined_ty(
+    object: &dyn GraphTargetItem,
+    property: &dyn GraphTargetItem,
+) -> Option<TypeExpr> {
+    let fp = object.as_any().downcast_ref::<FindPropertyAvm2Item>()?;
+    let fm = fp
+        .property_name
+        .as_ref()
+        .as_any()
+        .downcast_ref::<FullMultinameAvm2Item>()?;
+    if !crate::graph::graph_target_item::objects_value_equals(property, fm) {
+        return None;
+    }
+    match fm.resolved_multiname_name.as_deref() {
+        Some("NaN") => Some(TypeExpr::new("Number")),
+        Some("undefined") => Some(TypeExpr::new("undefined")),
+        _ => None,
+    }
+}

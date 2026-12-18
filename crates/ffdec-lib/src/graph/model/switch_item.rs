@@ -105,6 +105,12 @@ impl SwitchItem {
         &self.loop_base
     }
 
+    /// Whether the loop label was used (Java `labelUsed` flag).
+    #[must_use]
+    pub fn label_used(&self) -> bool {
+        self.label_used.get()
+    }
+
     /// Removes the value at `index` (Java `removeValue`, ported as
     /// written; indexes panic out of bounds as in Java).
     #[allow(

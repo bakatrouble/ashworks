@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Statement types of the FLEX-275 IR (see `ir/mod.rs`).
+
+use std::rc::Rc;
+
+use super::{ExprRef, TypeExpr};
+
+/// One catch clause.
+#[derive(Debug)]
+pub struct Catch {
+    /// Variable name text.
+    pub var: String,
+    /// Type name text.
+    pub ty: String,
+    /// Catch body.
+    pub body: Vec<Stmt>,
+}
+
+/// One switch case (values sharing one body).
+#[derive(Debug)]
+pub struct SwitchCase {
+    /// Case values (each prints its own label line).
+    pub values: Vec<ExprRef>,
+    /// Case body.
+    pub body: Vec<Stmt>,
+}
+
+/// Statement kinds.
+#[derive(Debug)]
+pub enum Stmt {
+    /// Expression statement (always `;`-terminated).
+    Expr(ExprRef),
+    /// Local assignment statement.
+    AssignLocal {
+        /// Register index.
+        reg: i32,
+        /// Assigned value.
+        value: Option<ExprRef>,
+        /// Compound operator text.
+        compound_op: Option<Rc<str>>,
+        /// Compound value.
+        compound_value: Option<ExprRef>,
+        /// Declared type.
+        ty: Option<TypeExpr>,
+        /// Hide-value flag.
+        hide_value: bool,
+    },
+    /// Property/slot/super assignment statement.
+    Assign {
+        /// Target expression.
+        target: ExprRef,
+        /// Assigned value.
+        value: Option<ExprRef>,
+        /// Compound operator text.
+        compound: Option<Rc<str>>,
+        /// Declared type.
+        ty: Option<TypeExpr>,
+    },
+    /// Temp declaration `var _temp_N… = value`.
+    TempDecl {
+        /// Header text (`var _temp_N:* = ` AS3).
+        header: Rc<str>,
+        /// Assigned value.
+        value: ExprRef,
+    },
+    /// Temp assignment `_temp_N = value`.
+    TempAssign {
+        /// Temp index.
+        index: i32,
+        /// Assigned value.
+        value: Option<ExprRef>,
+    },
+    /// If statement (branches shape-normalized at conversion).
+    If {
+        /// Condition.
+        cond: ExprRef,
+        /// Then branch.
+        then_: Vec<Stmt>,
+        /// Else branch.
+        els: Vec<Stmt>,
+    },
+    /// While loop; `label` pre-assigned (naming pass).
+    While {
+        /// Condition items (comma sequence).
+        cond: Vec<ExprRef>,
+        /// Loop body.
+        body: Vec<Stmt>,
+        /// Pre-assigned loop label (`loop<id>`).
+        label: Option<i64>,
+    },
+    /// Do-while loop.
+    DoWhile {
+        /// Loop body.
+        body: Vec<Stmt>,
+        /// Condition items.
+        cond: Vec<ExprRef>,
+        /// Pre-assigned loop label.
+        label: Option<i64>,
+    },
+    /// For loop.
+    For {
+        /// Init items.
+        init: Vec<ExprRef>,
+        /// Condition.
+        cond: ExprRef,
+        /// Step items.
+        step: Vec<ExprRef>,
+        /// Loop body.
+        body: Vec<Stmt>,
+        /// Pre-assigned loop label.
+        label: Option<i64>,
+    },
+    /// For-increment loop (`for (expr)`, expr is `in`).
+    ForIn {
+        /// `for each` when true.
+        each: bool,
+        /// The `in` expression.
+        expr: ExprRef,
+        /// Loop body.
+        body: Vec<Stmt>,
+        /// Pre-assigned loop label.
+        label: Option<i64>,
+    },
+    /// Switch statement.
+    Switch {
+        /// Scrutinee.
+        scrutinee: ExprRef,
+        /// Cases in print order.
+        cases: Vec<SwitchCase>,
+        /// Pre-assigned loop label.
+        label: Option<i64>,
+    },
+    /// Try/catch/finally.
+    Try {
+        /// Try body.
+        body: Vec<Stmt>,
+        /// Catch clauses.
+        catches: Vec<Catch>,
+        /// Finally body.
+        finally: Option<Vec<Stmt>>,
+    },
+    /// With statement.
+    With {
+        /// Scope expression.
+        target: ExprRef,
+        /// Blocked items.
+        body: Vec<Stmt>,
+    },
+    /// `return [value]`.
+    Return(Option<ExprRef>),
+    /// `throw value`.
+    Throw(ExprRef),
+    /// `break [loopN]` or script-end `return`.
+    Break {
+        /// Pre-assigned label (naming pass).
+        label: Option<i64>,
+        /// Script-end return form.
+        script_end_return: bool,
+    },
+    /// `continue [loopN]`.
+    Continue {
+        /// Pre-assigned label.
+        label: Option<i64>,
+    },
+    /// `name:` label line.
+    Label(Rc<str>),
+    /// Bare block.
+    Block(Vec<Stmt>),
+    /// Empty statement.
+    Empty,
+    /// Trailing `//comment` line (command comments).
+    Comment(Rc<str>),
+    /// Captured statement text; bool = old `needsSemicolon`.
+    Text(Rc<str>, bool),
+    /// `goto` with an inlined target body.
+    Goto {
+        /// Label name.
+        label: Option<Rc<str>>,
+        /// Target commands.
+        body: Option<Vec<Stmt>>,
+    },
+    /// `§§push(value)` / push-as-comment.
+    Push {
+        /// Pushed value.
+        value: Option<ExprRef>,
+        /// Comment form.
+        as_comment: bool,
+    },
+    /// Pop statement (resolved value or `§§pop()`).
+    Pop(Option<ExprRef>),
+}

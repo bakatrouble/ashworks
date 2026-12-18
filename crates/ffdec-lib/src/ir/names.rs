@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Naming pass context (FLEX-275 §2A): resolves local
+//! register names once per body from `LocalData`, owning
+//! the used-deobfuscations set here so printing never
+//! re-derives names, clones sets, or mutates the writer.
+//!
+//! Per-register resolution mirrors
+//! `AVM2Item.localRegName` exactly: the used set is cloned
+//! from the initial `LocalData.used_deobfuscations` for
+//! every register (the old code cloned per call), so the
+//! result for a register depends only on that initial set.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::model::local_data::LocalData;
+
+use super::Dialect;
+
+/// Print-time naming context (immutable during printing).
+#[derive(Debug, Clone)]
+pub struct PrintCtx {
+    /// Resolved register names by index.
+    pub reg_names: HashMap<i32, String>,
+    /// Whether an AVM2 constant pool is present
+    /// (Java `localData.constantsAvm2 != null` gate for
+    /// implicit-coerce insertion).
+    pub has_abc: bool,
+    /// Body dialect.
+    pub dialect: Dialect,
+}
+
+impl PrintCtx {
+    /// Empty context (Java `LocalData.empty` shape).
+    #[must_use]
+    pub fn empty() -> Self {
+        Self {
+            reg_names: HashMap::new(),
+            has_abc: false,
+            dialect: Dialect::As3,
+        }
+    }
+
+    /// Builds the context from `LocalData` (the naming pass).
+    #[must_use]
+    pub fn from_local_data(local_data: &LocalData, dialect: Dialect) -> Self {
+        let mut used_base: HashSet<String> = local_data.used_deobfuscations.clone();
+        let mut reg_names = HashMap::with_capacity(local_data.local_reg_names.len());
+        for (reg, name) in &local_data.local_reg_names {
+            let mut used = used_base.clone();
+            let resolved = print_identifier(None, &mut used, true, name, &[]);
+            reg_names.insert(*reg, resolved);
+        }
+        used_base.clear();
+        Self {
+            reg_names,
+            has_abc: local_data.abc.is_some(),
+            dialect,
+        }
+    }
+
+    /// Local register name (Java `localRegName` tail rules:
+    /// register 0 is `this`, others `_loc<reg>_`).
+    #[must_use]
+    pub fn reg_name(&self, reg: i32) -> String {
+        if let Some(name) = self.reg_names.get(&reg) {
+            return name.clone();
+        }
+        if reg == 0 {
+            return "this".to_string();
+        }
+        format!("_loc{reg}_")
+    }
+}

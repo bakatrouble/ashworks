@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Converter: logical/ternary/comma/temp families (split
+//! of `convert/expr2.rs`).
+
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::and_item::AndItem;
+use crate::graph::model::binary_op::BinaryOp;
+use crate::graph::model::comma_expression_item::CommaExpressionItem;
+use crate::graph::model::duplicate_item::DuplicateItem;
+use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
+use crate::graph::model::or_item::OrItem;
+use crate::graph::model::temporary_item::TemporaryItem;
+use crate::graph::model::ternar_op_item::TernarOpItem;
+
+use super::{ConvertCtx, convert_expr};
+use crate::ir::expr::ExprKind;
+use crate::ir::ops::BinOp;
+use crate::ir::{Expr, ExprRef};
+
+type ConvResult = Option<(&'static str, ExprRef)>;
+
+/// Family dispatch: logical/ternary/comma/temp.
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+    let any = item.as_any();
+    if let Some(v) = any.downcast_ref::<AndItem>() {
+        return Some((
+            "AndItem",
+            Expr::at(
+                ExprKind::Binary {
+                    op: BinOp::And,
+                    left: convert_expr(ctx, v.get_left_side()),
+                    right: convert_expr(ctx, v.get_right_side()),
+                    coerce_left: None,
+                    coerce_right: None,
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<OrItem>() {
+        return Some((
+            "OrItem",
+            Expr::at(
+                ExprKind::Binary {
+                    op: BinOp::Or,
+                    left: convert_expr(ctx, v.get_left_side()),
+                    right: convert_expr(ctx, v.get_right_side()),
+                    coerce_left: None,
+                    coerce_right: None,
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<TernarOpItem>() {
+        return Some((
+            "TernarOpItem",
+            Expr::at(
+                ExprKind::Conditional {
+                    cond: convert_expr(ctx, v.expression.as_ref()),
+                    then_: convert_expr(ctx, v.on_true.as_ref()),
+                    else_: convert_expr(ctx, v.on_false.as_ref()),
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<CommaExpressionItem>() {
+        let items = v
+            .commands
+            .iter()
+            .map(|c| convert_expr(ctx, c.as_ref()))
+            .collect();
+        return Some((
+            "CommaExpressionItem",
+            Expr::at(ExprKind::Comma(items), item.get_line()),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<DuplicateItem>() {
+        let value = v.base().value.as_deref().map(|x| convert_expr(ctx, x));
+        return Some((
+            "DuplicateItem",
+            Expr::at(
+                ExprKind::Temp {
+                    index: v.temp_index,
+                    value,
+                    dup_src: false,
+                    dup: true,
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<DuplicateSourceItem>() {
+        let value = v.base().value.as_deref().map(|x| convert_expr(ctx, x));
+        return Some((
+            "DuplicateSourceItem",
+            Expr::at(
+                ExprKind::Temp {
+                    index: v.temp_index,
+                    value,
+                    dup_src: true,
+                    dup: false,
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<TemporaryItem>() {
+        let value = v.base().value.as_deref().map(|x| convert_expr(ctx, x));
+        return Some((
+            "TemporaryItem",
+            Expr::at(
+                ExprKind::Temp {
+                    index: v.temp_index,
+                    value,
+                    dup_src: false,
+                    dup: false,
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    None
+}
