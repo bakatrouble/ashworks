@@ -35,6 +35,13 @@ impl InsBehavior for DupIns {
             .line_start_instruction
             .clone()
             .map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>);
+        // Java `temp` variable: 0 for the activation/exception
+        // branch, the newly allocated temp index otherwise; the
+        // trailing DuplicateItem carries it (DupIns.java
+        // translate). Passing 0 unconditionally made the item
+        // render `§§dup(<whole subtree>)` on every dup use
+        // (FLEX-250 exponential rendering).
+        let mut temp_index = 0;
         if value.is_simple_value() {
             ctx.stack.push(value.clone_box());
             ctx.stack.push(value);
@@ -64,7 +71,8 @@ impl InsBehavior for DupIns {
             return;
         } else {
             *ctx.max_temp_index += 1;
-            let temp = *ctx.max_temp_index;
+            temp_index = *ctx.max_temp_index;
+            let temp = temp_index;
             ctx.stack.finish_block(ctx.output);
             ctx.stack.add_to_output(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
                 Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
@@ -89,7 +97,7 @@ impl InsBehavior for DupIns {
             Some(ins_rc),
             line_start,
             value,
-            0,
+            temp_index,
         )));
     }
 

@@ -146,10 +146,10 @@ pub fn promote_trait_initializers(
                                 true,
                                 true,
                             );
-                            if let Some(new_function) =
-                                list[i].base_mut().value.as_mut().and_then(|v| {
-                                    v.as_any_mut().downcast_mut::<NewFunctionAvm2Item>()
-                                })
+                            if let Some(new_function) = list[i]
+                                .base_mut()
+                                .value_mut()
+                                .and_then(|v| v.as_any_mut().downcast_mut::<NewFunctionAvm2Item>())
                             {
                                 new_function.function_name = name;
                             }
@@ -371,8 +371,7 @@ pub fn promote_trait_initializers(
             }
             if let Some(new_function) = list[i]
                 .base_mut()
-                .value
-                .as_mut()
+                .value_mut()
                 .and_then(|v| v.as_any_mut().downcast_mut::<NewFunctionAvm2Item>())
             {
                 new_function.function_name = name;

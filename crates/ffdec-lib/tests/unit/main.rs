@@ -84,6 +84,7 @@ mod decimal128_test;
 mod deobfuscate_new_test;
 mod deobfuscate_test;
 mod dotted_chain_printable_test;
+mod dup_chain_test;
 mod ecma_number_to_string_test;
 mod ecma_script_test;
 mod ecma_types_test;

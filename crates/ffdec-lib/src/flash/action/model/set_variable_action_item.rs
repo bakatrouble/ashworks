@@ -275,7 +275,7 @@ impl SetTypeActionItem for SetVariableActionItem {
     }
 
     fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(value);
+        self.action_item.base.value = Some(std::rc::Rc::from(value));
     }
 
     fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {

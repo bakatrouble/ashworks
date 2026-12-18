@@ -37,7 +37,7 @@ impl TemporaryItem {
                 src,
                 line_start_ins,
                 crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
-                Some(value),
+                Some(Rc::from(value)),
             ),
             temp_index,
         }

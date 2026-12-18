@@ -73,7 +73,7 @@ impl ActionItemBase {
                 instruction,
                 line_start_ins,
                 precedence,
-                value,
+                value.map(Rc::from),
             ),
         }
     }

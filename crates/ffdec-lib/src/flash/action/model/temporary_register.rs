@@ -77,8 +77,8 @@ impl TemporaryRegister {
     }
 
     /// Mutable wrapped value (Java field access).
-    pub fn value_mut(&mut self) -> Option<&mut Box<dyn GraphTargetItem>> {
-        self.action_item.base.value.as_mut()
+    pub fn value_mut(&mut self) -> Option<&mut (dyn GraphTargetItem + 'static)> {
+        self.action_item.base.value_mut()
     }
 
     /// Debug form (Java `toString`).

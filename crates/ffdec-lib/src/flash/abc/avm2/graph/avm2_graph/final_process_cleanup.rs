@@ -298,7 +298,8 @@ impl Avm2Graph {
                             .is_some()
                             && value_local_reg(list[i + 1].as_ref()) == Some(reg_index);
                         if next_is_return || next_is_throw {
-                            list[i + 1].base_mut().value = Some(value.clone_box());
+                            list[i + 1].base_mut().value =
+                                Some(std::rc::Rc::from(value.clone_box()));
                             list.remove(i);
                             consumed = true;
                         }
@@ -327,7 +328,8 @@ impl Avm2Graph {
                                     && value_local_reg(target.as_ref()) == Some(reg_index);
                             if target_is_return || target_is_throw {
                                 let target_index = i + 1 + num_pushes;
-                                list[target_index].base_mut().value = Some(value.clone_box());
+                                list[target_index].base_mut().value =
+                                    Some(std::rc::Rc::from(value.clone_box()));
                                 for _ in 0..num_pushes {
                                     list.remove(i + 1);
                                 }

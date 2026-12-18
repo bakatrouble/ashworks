@@ -99,11 +99,11 @@ fn set_result_value(
     wrap_coerce: bool,
 ) {
     if !wrap_coerce {
-        result.base_mut().value = Some(new_value);
+        result.base_mut().value = Some(std::rc::Rc::from(new_value));
         return;
     }
-    if let Some(inner) = result.base_mut().value.as_deref_mut() {
-        inner.base_mut().value = Some(new_value);
+    if let Some(inner) = result.base_mut().value_mut() {
+        inner.base_mut().value = Some(std::rc::Rc::from(new_value));
     }
 }
 
@@ -229,7 +229,7 @@ pub fn handle_result(
                 if is_coerce_or_convert {
                     set_result_value(&mut *result, current.clone_box(), true);
                 } else {
-                    result.base_mut().value = Some(current.clone_box());
+                    result.base_mut().value = Some(std::rc::Rc::from(current.clone_box()));
                 }
                 if output.last().is_some_and(|item| {
                     item.as_any()

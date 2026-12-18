@@ -301,7 +301,7 @@ impl Graph {
                         .value()
                         .map(crate::graph::graph_target_item::GraphTargetItem::clone_box);
                     let mut replacement_clone = replacement_item.clone_box();
-                    replacement_clone.base_mut().value = push_value;
+                    replacement_clone.base_mut().value = push_value.map(std::rc::Rc::from);
                     sub[last_pos] = replacement_clone;
                     if has_break {
                         sub.pop();

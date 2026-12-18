@@ -216,7 +216,7 @@ pub(super) fn kill_action(
                 .and_then(|value| value.as_any().downcast_ref::<LocalRegAvm2Item>())
                 .is_some_and(|local| local.reg_index == killed_reg)
         {
-            set_prop.base_mut().value = set_loc.base().value.as_ref().map(|v| v.clone_box());
+            set_prop.base_mut().value.clone_from(&set_loc.base().value);
             params.output.remove(output_len - 2);
             params.stack.pop();
             return Ok(KillAction::HandledSkip2);

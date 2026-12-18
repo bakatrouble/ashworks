@@ -27,7 +27,7 @@ impl PushItem {
     #[must_use]
     pub fn new(value: Box<dyn GraphTargetItem>) -> Self {
         let mut base = value.base().clone();
-        base.value = Some(value);
+        base.value = Some(std::rc::Rc::from(value));
         Self {
             base,
             as_comment: false,

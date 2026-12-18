@@ -75,17 +75,14 @@ pub(super) fn make_all_commands_impl(
                     && let Some(st_box) = temp.value_mut()
                 {
                     if let Some(mut value) =
-                        super::super::model::set_type_action_item::set_type_get_value(
-                            st_box.as_ref(),
-                        )
+                        super::super::model::set_type_action_item::set_type_get_value(&*st_box)
                         && let Some(store) =
                             value.as_any_mut().downcast_mut::<StoreRegisterActionItem>()
                         && store.register.number == reg_id
                     {
                         store.temporary = false;
                         super::super::model::set_type_action_item::set_type_set_value(
-                            st_box.as_mut(),
-                            value,
+                            st_box, value,
                         );
                     }
                     replacement = Some(st_box.clone_box());

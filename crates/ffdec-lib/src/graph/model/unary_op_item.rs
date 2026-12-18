@@ -45,7 +45,13 @@ impl UnaryOpItemBase {
         coerce: Option<String>,
     ) -> Self {
         Self {
-            base: TargetBase::new(dialect, instruction, line_start_item, precedence, value),
+            base: TargetBase::new(
+                dialect,
+                instruction,
+                line_start_item,
+                precedence,
+                value.map(Rc::from),
+            ),
             operator: operator.into(),
             coerce,
         }
@@ -187,7 +193,9 @@ impl GraphTargetItem for UnaryOpItemBase {
         // Java UnaryOpItem.simplify (see BinaryOpItemBase note).
         let mut cloned = self.clone();
         if let Some(value) = &self.base.value {
-            cloned.base.value = Some(value.simplify(self.coerce.as_deref().unwrap_or("")));
+            cloned.base.value = Some(Rc::from(
+                value.simplify(self.coerce.as_deref().unwrap_or("")),
+            ));
         }
         crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce)
     }

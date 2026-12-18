@@ -207,16 +207,20 @@ impl Graph {
         while index >= 0 {
             let i = usize::try_from(index).unwrap_or(0);
             let mut removed = false;
-            if let Some(st) = list[i].as_any().downcast_ref::<SetTemporaryItem>() {
-                let value_side_effect_free = st
+            if let Some(st) = list[i].as_any().downcast_ref::<SetTemporaryItem>()
+                && !read.contains(&st.temp_index)
+                && st
                     .base()
                     .value
                     .as_ref()
-                    .is_some_and(|value| !value.has_side_effect());
-                if !read.contains(&st.temp_index) && value_side_effect_free {
-                    list.remove(i);
-                    removed = true;
-                }
+                    .is_some_and(|value| !value.has_side_effect())
+            {
+                // Java Graph.removeUnreadSetTemporaries:1744 checks
+                // the read set first and short-circuits; evaluating
+                // has_side_effect for every temp unconditionally is
+                // exponential over dup-shared subtrees (FLEX-250).
+                list.remove(i);
+                removed = true;
             }
             if !removed
                 && is_block_item(list[i].as_ref())
@@ -272,8 +276,10 @@ fn mark_unpopped_pushes(item: &mut Box<dyn GraphTargetItem>) {
         }
         return;
     }
-    if let Some(value) = item.base_mut().value.as_mut() {
-        mark_unpopped_pushes(value);
+    if let Some(rc) = item.base_mut().value.take() {
+        let mut boxed = rc.clone_box();
+        mark_unpopped_pushes(&mut boxed);
+        item.base_mut().value = Some(std::rc::Rc::from(boxed));
     }
 }
 
@@ -331,7 +337,9 @@ fn set_pop_resolved(
         set_pop_resolved(&mut bin.right_side, assignments);
         return;
     }
-    if let Some(value) = item.base_mut().value.as_mut() {
-        set_pop_resolved(value, assignments);
+    if let Some(rc) = item.base_mut().value.take() {
+        let mut boxed = rc.clone_box();
+        set_pop_resolved(&mut boxed, assignments);
+        item.base_mut().value = Some(std::rc::Rc::from(boxed));
     }
 }

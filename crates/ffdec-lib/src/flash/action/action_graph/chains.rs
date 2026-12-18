@@ -325,7 +325,7 @@ fn apply_restore_level(
     if let Some(pop) = unmatched[0]
         .as_any_mut()
         .downcast_mut::<SetTemporaryItem>()
-        .and_then(|st| st.base_mut().value.as_mut())
+        .and_then(|st| st.base_mut().value_mut())
         .and_then(|value| value.as_any_mut().downcast_mut::<PopItem>())
     {
         pop.resolved_value = Some(cached.clone_box());

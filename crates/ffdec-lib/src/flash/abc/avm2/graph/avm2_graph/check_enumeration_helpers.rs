@@ -110,8 +110,18 @@ pub(super) fn find_and_mark_next(
         return None;
     }
     if let Some(set_local) = item.as_any_mut().downcast_mut::<SetLocalAvm2Item>() {
-        if let Some(value) = set_local.base_mut().value.as_mut() {
-            return find_and_mark_next(value, hn);
+        if set_local.base_mut().value.is_some() {
+            // Crawl into the wrapped value (FLEX-250 Rc sharing:
+            // clone out, recurse, write back).
+            let mut boxed = set_local
+                .base_mut()
+                .value
+                .take()
+                .map(|rc| rc.clone_box())
+                .expect("value checked above");
+            let found = find_and_mark_next(&mut boxed, hn);
+            set_local.base_mut().value = Some(std::rc::Rc::from(boxed));
+            return found;
         }
         return None;
     }

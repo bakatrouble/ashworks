@@ -36,7 +36,7 @@ impl ParenthesisItem {
                 src,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(value),
+                Some(Rc::from(value)),
             ),
         }
     }

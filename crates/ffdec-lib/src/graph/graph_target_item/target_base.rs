@@ -24,7 +24,13 @@ pub struct TargetBase {
     /// Precedence (Java `precedence`).
     pub precedence: i32,
     /// Wrapped value (Java `value`; used e.g. by `PushItem`).
-    pub value: Option<Box<dyn GraphTargetItem>>,
+    /// `Rc`-shared like the Java reference (FLEX-250): `DupIns`
+    /// temp wrappers (`SetTemporaryItem`/`DuplicateSourceItem`/
+    /// `DuplicateItem`) all hold the *same* Java object; sharing
+    /// here keeps `dup <binop>` chains linear instead of
+    /// deep-cloning the subtree per level. Mutations go through
+    /// [`Self::value_mut`] (copy-on-write).
+    pub value: Option<Rc<dyn GraphTargetItem>>,
     /// Additional source positions (Java `moreSrc`, lazily created
     /// by `getMoreSrc()`; empty here until added to).
     pub more_src: Vec<GraphSourceItemPos>,
@@ -84,9 +90,9 @@ pub(crate) fn reset_work_counters() {
 }
 
 impl Clone for TargetBase {
-    /// Java `clone()` shares sub-objects; here the wrapped value is
-    /// deep-cloned via `clone_box`, other fields are shared/cloned
-    /// shallowly like Java references.
+    /// Java `clone()` shares sub-objects; the wrapped value is
+    /// `Rc`-shared the same way (FLEX-250), other fields are
+    /// shared/cloned shallowly like Java references.
     fn clone(&self) -> Self {
         CLONED_ITEMS.with(|c| c.set(c.get() + 1));
         Self {
@@ -94,7 +100,7 @@ impl Clone for TargetBase {
             src: self.src.clone(),
             line_start_item: self.line_start_item.clone(),
             precedence: self.precedence,
-            value: self.value.as_ref().map(|v| v.clone_box()),
+            value: self.value.clone(),
             more_src: self
                 .more_src
                 .iter()
@@ -124,7 +130,7 @@ impl TargetBase {
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         precedence: i32,
-        value: Option<Box<dyn GraphTargetItem>>,
+        value: Option<Rc<dyn GraphTargetItem>>,
     ) -> Self {
         Self {
             dialect,
@@ -140,6 +146,20 @@ impl TargetBase {
             comment: String::new(),
             src_data: Rc::new(RefCell::new(None)),
         }
+    }
+
+    /// Mutable access to the wrapped value (Java field mutation
+    /// through the shared reference). Copy-on-write: when the
+    /// value is shared (e.g. the three `DupIns` temp wrappers over
+    /// one `Rc`, mirroring Java's single shared object), this
+    /// holder first receives a private clone so other holders are
+    /// unaffected.
+    pub fn value_mut(&mut self) -> Option<&mut (dyn GraphTargetItem + 'static)> {
+        let value = self.value.as_mut()?;
+        if Rc::get_mut(value).is_none() {
+            *value = Rc::from(value.clone_box());
+        }
+        Rc::get_mut(value)
     }
 
     /// Mutable highlight data, created on first use

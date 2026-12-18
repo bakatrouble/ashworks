@@ -97,7 +97,7 @@ impl Avm2ItemBase {
                     .clone()
                     .map(|ins| ins as Rc<dyn GraphSourceItem>),
                 precedence,
-                value,
+                value.map(Rc::from),
             ),
             instruction,
             line_start_ins,

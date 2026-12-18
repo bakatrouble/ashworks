@@ -59,7 +59,7 @@ impl NameValuePair {
                     src,
                     line_start,
                     NOPRECEDENCE,
-                    value,
+                    value.map(std::rc::Rc::from),
                 ),
                 instruction: None,
                 line_start_ins: None,

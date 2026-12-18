@@ -298,14 +298,14 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         .get_value()
         .map(crate::graph::graph_target_item::GraphTargetItem::clone_box);
     if let Some(transplant) = transplant {
-        let inner = set_item_box.base_mut().value.as_deref_mut();
+        let inner = set_item_box.base_mut().value_mut();
         if let Some(inner) = inner
             && (inner.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
                 || inner.as_any().downcast_ref::<ConvertAvm2Item>().is_some())
         {
-            inner.base_mut().value = Some(transplant);
+            inner.base_mut().value = Some(std::rc::Rc::from(transplant));
         } else {
-            set_item_box.base_mut().value = Some(transplant);
+            set_item_box.base_mut().value = Some(std::rc::Rc::from(transplant));
         }
     }
     ctx.output.pop();
