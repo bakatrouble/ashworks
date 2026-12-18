@@ -223,8 +223,19 @@ pub fn fit_rotated(
         charge(budget)?;
         let mut error = 0.0_f64;
         let mut valid = true;
+        // FLEX-271 early skip (identical result and
+        // identical budget charges): once this ease
+        // is invalid, or its accumulated error can
+        // no longer beat `best_error` (error only
+        // grows), the remaining frames cannot change
+        // the outcome — skip their math but keep
+        // charging per frame exactly as before.
+        let mut alive = true;
         for f in start + 1..end {
             charge(budget)?;
+            if !alive {
+                continue;
+            }
             let sample = &samples[f];
             let t = f64::from(sample.index - first.index) / span;
             let p = t + f64::from(ease) / 100.0 * t * (1.0 - t);
@@ -259,6 +270,9 @@ pub fn fit_rotated(
                 valid &= difference.abs() <= tolerance;
                 error += difference * difference / (tolerance * tolerance);
             }
+            if !valid || error >= best_error {
+                alive = false;
+            }
         }
         if valid && error < best_error {
             best_error = error;
@@ -268,12 +282,41 @@ pub fn fit_rotated(
     Ok(best)
 }
 
+/// Quarter-degree sine table (FLEX-271): the
+/// 1441 values `sin(k * 0.25°)` for `k in 0..=1440`
+/// computed once with the same `to_radians().sin()`
+/// the Java port called per sample (entry 1440 is
+/// `sin(360°)`, matching the unwrapped upper knot).
+fn native_sin_table() -> &'static [f64; 1441] {
+    static TABLE: std::sync::OnceLock<[f64; 1441]> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        let mut table = [0.0_f64; 1441];
+        for (index, value) in table.iter_mut().enumerate() {
+            #[allow(
+                clippy::cast_precision_loss,
+                reason = "quarter-degree index is exact in f64 below 1441"
+            )]
+            let degrees = index as f64 / 4.0;
+            *value = degrees.to_radians().sin();
+        }
+        table
+    })
+}
+
 /// CS6 quarter-degree sine interpolation
 /// (Java `nativeSin`, lines 518-523).
 #[must_use]
 pub fn native_sin(degrees: f64) -> f64 {
     let degrees = (degrees % 360.0 + 360.0) % 360.0;
     let lower = (degrees * 4.0).floor() / 4.0;
-    let a = lower.to_radians().sin();
-    a + (degrees - lower) * ((lower + 0.25).to_radians().sin() - a)
+    let table = native_sin_table();
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "normalized degrees give a quarter index in 0..1440"
+    )]
+    let index = (lower * 4.0) as usize;
+    let a = table[index];
+    a + (degrees - lower) * (table[index + 1] - a)
 }
