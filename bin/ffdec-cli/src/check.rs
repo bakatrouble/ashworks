@@ -180,7 +180,7 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
                         failures.push(CheckFailure {
                             body: outcome.body_index,
                             method: outcome.method,
-                            error,
+                            error: error.to_string(),
                         });
                     }
                 }
@@ -188,7 +188,7 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
             Err(error) => failures.push(CheckFailure {
                 body: 0,
                 method: 0,
-                error,
+                error: error.to_string(),
             }),
         }
     }
