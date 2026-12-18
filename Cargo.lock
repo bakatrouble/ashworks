@@ -866,6 +866,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "clap_complete",
+ "flex-config",
+ "flex-config-derive",
+ "flex-sdk-cli",
+ "serde",
+ "swf",
+ "toml",
+ "zip",
+]
+
+[[package]]
 name = "flex-compiler"
 version = "0.1.0"
 dependencies = [
@@ -1008,7 +1023,6 @@ dependencies = [
  "abc",
  "asc-frontend",
  "clap",
- "clap_complete",
  "flate2",
  "flex-as3",
  "flex-compiler-core",

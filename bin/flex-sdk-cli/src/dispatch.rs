@@ -20,7 +20,6 @@ pub const TOOL_NAMES: &[&str] = &[
     "copylocale",
     "digest",
     "fdb",
-    "flex",
     "fontswf",
     "mxmlc-cli",
     "swcdepends",
@@ -112,7 +111,6 @@ pub fn run_named(
             let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
             crate::fdb::run(args, &mut lines, out, err)
         }
-        "flex" => crate::flex::run(args, out, err),
         "fontswf" => code_of(crate::fontswf::run(args, out, err)),
         "mxmlc-cli" => crate::mxmlc::cli::run(args, out, err),
         "swcdepends" => code_of(crate::swcdepends::run(args, out, err)),

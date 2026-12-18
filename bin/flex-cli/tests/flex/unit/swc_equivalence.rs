@@ -90,7 +90,7 @@ fn translate_swc_list_rows_match_mxmlc_canonical() {
         ),
     ];
     for (args, expected) in cases {
-        let argv = flex_sdk_cli::flex::translate(&to_owned(args)).expect("translate flex argv");
+        let argv = flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv");
         assert_eq!(argv.as_slice(), expected, "argv {args:?}");
     }
 }

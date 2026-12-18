@@ -1,6 +1,6 @@
 //! `flex` binary: forwards real stdio to
-//! [`flex_sdk_cli::dispatch::run_named`] (thin main; the
-//! pipeline lives in `flex_sdk_cli::flex`).
+//! [`flex_cli::flex::run`] (thin main; the pipeline lives in
+//! `flex_sdk_cli`).
 
 use std::process::ExitCode;
 
@@ -24,8 +24,7 @@ impl std::fmt::Write for StringWriter<std::io::Stderr> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    flex_sdk_cli::dispatch::run_named(
-        "flex",
+    flex_cli::flex::run(
         &args,
         &mut StringWriter(std::io::stdout()),
         &mut StringWriter(std::io::stderr()),

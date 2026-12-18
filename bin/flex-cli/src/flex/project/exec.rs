@@ -2,8 +2,8 @@
 //! determine the effective targets (CLI file-spec match, named
 //! `--target` selection, or every `[[target]]`), layer the
 //! project options under the explicit CLI segment, and compile
-//! each target through the shared pipeline (via the `flex-compiler`
-//! facade's `compile_argv`, FLEX-13),
+//! each target through the shared pipeline (via
+//! `crate::flex::run_facade`),
 //! sequentially, failing fast. The composition rules mirror
 //! the pipeline project's (`docs/workflow/toml-project.md`,
 //! "CLI file-spec interaction" / "Execution"), with the

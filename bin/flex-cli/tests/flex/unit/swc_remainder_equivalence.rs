@@ -19,7 +19,7 @@ fn to_owned(args: &[&str]) -> Vec<String> {
 }
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
-    flex_sdk_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
+    flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn translate_swc_remainder_rows_match_mxmlc_canonical() {
     // parser, like the other toggles).
     for flag in ["--benchmark=", "--static-link-runtime-shared-libraries="] {
         assert!(
-            flex_sdk_cli::flex::translate(&to_owned(&["build", flag])).is_err(),
+            flex_cli::flex::translate(&to_owned(&["build", flag])).is_err(),
             "{flag} empty bool must reject"
         );
     }

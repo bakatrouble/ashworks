@@ -18,7 +18,7 @@ fn to_owned(args: &[&str]) -> Vec<String> {
 }
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
-    flex_sdk_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
+    flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn translate_compiler_flag_rows_match_mxmlc_canonical() {
         (&["build", "--raw-metadata=<x/>"], &["--raw-metadata=<x/>"]),
     ];
     // Empty bool values reject at the flex layer (bool parser).
-    assert!(flex_sdk_cli::flex::translate(&to_owned(&["build", "--warnings="])).is_err());
+    assert!(flex_cli::flex::translate(&to_owned(&["build", "--warnings="])).is_err());
     for (args, expected) in cases {
         assert_eq!(translate_ok(args).as_slice(), expected, "argv {args:?}");
     }

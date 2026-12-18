@@ -66,7 +66,7 @@ fn zip_entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
 
 #[test]
 fn translate_library_full_flag_table() {
-    let argv = flex_sdk_cli::flex::translate(&to_owned(&[
+    let argv = flex_cli::flex::translate(&to_owned(&[
         "library",
         "--flexlib",
         "/fw",
@@ -331,7 +331,7 @@ fn library_help_lists_compc_surface_and_rejects_app_flags() {
     let (code, out, err) = {
         let mut o = String::new();
         let mut e = String::new();
-        let c = flex_sdk_cli::flex::run(&to_owned(&["library", "--help"]), &mut o, &mut e);
+        let c = flex_cli::flex::run(&to_owned(&["library", "--help"]), &mut o, &mut e);
         (c, o, e)
     };
     assert_eq!(exit_n(code), 0, "stderr: {err}");
@@ -368,7 +368,7 @@ fn library_help_lists_compc_surface_and_rejects_app_flags() {
     ] {
         let mut o = String::new();
         let mut e = String::new();
-        let c = flex_sdk_cli::flex::run(&to_owned(&args), &mut o, &mut e);
+        let c = flex_cli::flex::run(&to_owned(&args), &mut o, &mut e);
         assert_eq!(exit_n(c), 2, "argv {args:?} stdout: {o} stderr: {e}");
         assert!(o.is_empty(), "argv {args:?} stdout: {o}");
         assert!(

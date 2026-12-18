@@ -1,15 +1,15 @@
 //! `flex.toml` project layer (FLEX-3): schema parsing with span
 //! errors, discovery, CLI-over-project precedence, per-target
 //! output resolution, and the `convert-config` delegation.
-//! Parse/discovery rows use the public `flex_sdk_cli::flex::project` API;
-//! run rows go through `flex_sdk_cli::flex::run` on hermetic scratch
+//! Parse/discovery rows use the public `flex_cli::flex::project` API;
+//! run rows go through `flex_cli::flex::run` on hermetic scratch
 //! fixtures (same minimal config the other suites use).
 
 use std::path::Path;
 use std::sync::Mutex;
 
 use super::{exit_n, fixture_config, run_flex, run_flex_strs, scratch, write_file};
-use flex_sdk_cli::flex::project::{discover_project_from, parse_project_str};
+use flex_cli::flex::project::{discover_project_from, parse_project_str};
 
 /// Serializes the chdir tests (the process cwd is shared state
 /// under a plain test runner; nextest isolates per test anyway).
@@ -347,7 +347,7 @@ fn discovered_project_applies_with_positional_and_no_project_opts_out() {
 
 #[test]
 fn convert_config_translate_row() {
-    let argv = flex_sdk_cli::flex::translate(&to_owned(&[
+    let argv = flex_cli::flex::translate(&to_owned(&[
         "convert-config",
         "--convert-config=a.xml",
         "--convert-config",

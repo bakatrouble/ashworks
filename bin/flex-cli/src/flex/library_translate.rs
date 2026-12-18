@@ -1,6 +1,6 @@
 //! `flex library` translation: the modern compc front end's
 //! parsed args become the exact argv the `compc` pipeline
-//! (`crate::compc::run`) consumes, in canonical order. Split from
+//! (`flex_sdk_cli::compc::run`) consumes, in canonical order. Split from
 //! [`super::translate`] (the mxmlc-side translator) to keep both
 //! files inside the layout gate; the emission rules are the
 //! same general ones (every value flag `--flag=value`, one per

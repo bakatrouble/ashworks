@@ -23,7 +23,7 @@ fn to_owned(args: &[&str]) -> Vec<String> {
 }
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
-    flex_sdk_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
+    flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn translate_defaults_rows_match_mxmlc_canonical() {
     ];
     // Empty bool value: clap rejects at the flex layer (the
     // bool parser, like the other toggles).
-    assert!(flex_sdk_cli::flex::translate(&to_owned(&["build", "--use-network="])).is_err());
+    assert!(flex_cli::flex::translate(&to_owned(&["build", "--use-network="])).is_err());
     for (args, expected) in cases {
         assert_eq!(translate_ok(args).as_slice(), expected, "argv {args:?}");
     }

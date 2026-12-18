@@ -27,6 +27,7 @@ members = [
     "test/golden-harness",
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
+    "bin/flex-cli",
     "test/bench-suite",
 ]
 

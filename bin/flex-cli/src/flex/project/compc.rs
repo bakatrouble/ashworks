@@ -19,18 +19,18 @@ use super::types::TargetKind;
 /// field and drop out here — for library targets that matches
 /// the pipeline's documented compc-subset behaviour (mxmlc-only
 /// options are dropped for library compiles only).
-fn pipeline_target(target: &ResolvedTarget) -> crate::mxmlc::cli::project::TargetConfig {
+fn pipeline_target(target: &ResolvedTarget) -> flex_sdk_cli::mxmlc::cli::project::TargetConfig {
     let opts = &target.compiler;
-    crate::mxmlc::cli::project::TargetConfig {
+    flex_sdk_cli::mxmlc::cli::project::TargetConfig {
         name: target.name.clone(),
         kind: match target.kind {
-            TargetKind::Application => crate::mxmlc::cli::project::TargetKind::Application,
-            TargetKind::Library => crate::mxmlc::cli::project::TargetKind::Library,
+            TargetKind::Application => flex_sdk_cli::mxmlc::cli::project::TargetKind::Application,
+            TargetKind::Library => flex_sdk_cli::mxmlc::cli::project::TargetKind::Library,
         },
         main: target.main.clone(),
         output: target.output.clone(),
         flexlib: target.flexlib.clone(),
-        compiler: crate::mxmlc::cli::project::CompilerOptions {
+        compiler: flex_sdk_cli::mxmlc::cli::project::CompilerOptions {
             source_path: opts.source_path.clone(),
             library_path: opts.library_path.clone(),
             external_library_path: opts.external_library_path.clone(),
@@ -51,7 +51,7 @@ fn pipeline_target(target: &ResolvedTarget) -> crate::mxmlc::cli::project::Targe
             frames: opts
                 .frames
                 .iter()
-                .map(|frame| crate::mxmlc::cli::project::FrameDef {
+                .map(|frame| flex_sdk_cli::mxmlc::cli::project::FrameDef {
                     label: frame.label.clone(),
                     classes: frame.classes.clone(),
                 })
@@ -127,14 +127,15 @@ pub(crate) fn compc_argv_for(
     cli_segment: &[String],
     cli_scalars: &HashSet<&'static str>,
 ) -> Vec<String> {
-    let mut argv: Vec<String> = crate::mxmlc::cli::project::compc_argv(&pipeline_target(target))
-        .into_iter()
-        .filter(|token| {
-            !flag_name(token).is_some_and(|name| {
-                COMPC_SCALARS.contains(&name) && cli_scalars.iter().any(|k| *k == name)
+    let mut argv: Vec<String> =
+        flex_sdk_cli::mxmlc::cli::project::compc_argv(&pipeline_target(target))
+            .into_iter()
+            .filter(|token| {
+                !flag_name(token).is_some_and(|name| {
+                    COMPC_SCALARS.contains(&name) && cli_scalars.iter().any(|k| *k == name)
+                })
             })
-        })
-        .collect();
+            .collect();
     // Note: `cli_scalars` keys are the TOML scalar names, which
     // for the compc subset spell identically to the flag names
     // above (`target-player`, `debug`, `strict`, `flexlib`,
