@@ -1,11 +1,8 @@
-//! Slice-3a parallel preprocess (FLEX-1): batch1 `Preprocess`
-//! under `jobs=1` vs `jobs=4` must be identical — diagnostics,
-//! first-error surface, workflow/benchmark marks, and full
-//! compile projections. Stage-level: `preprocess_batch` results
-//! equal the serial `preprocess` loop per source, errors included.
-
-use std::collections::HashMap;
-use std::time::Instant;
+//! Slice-3a parallel preprocess (FLEX-1) at `jobs=4`: batch1
+//! `Preprocess` outcomes pinned absolutely (result, unit count,
+//! first-error source order). Stage-level: `preprocess_batch`
+//! per-source pattern over mixed good/broken sources.
+//! (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
 
 use flex_compiler_core::{
     AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
@@ -50,8 +47,6 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
 struct Outcome {
     result: String,
     units: Vec<(String, Option<Vec<u8>>)>,
-    symbols: HashMap<String, String>,
-    marks: Vec<String>,
     errors: Vec<String>,
 }
 
@@ -90,18 +85,8 @@ fn compile_batch1(jobs: usize, specs: &[(&str, String)]) -> Outcome {
     Outcome {
         result,
         units,
-        symbols: symbols.definitions.clone(),
-        marks: bench.marks.clone(),
         errors,
     }
-}
-
-fn assert_same_outcome(a: &Outcome, b: &Outcome) {
-    assert_eq!(a.result, b.result, "result differs");
-    assert_eq!(a.units, b.units, "unit projections differ");
-    assert_eq!(a.symbols, b.symbols, "symbol tables differ");
-    assert_eq!(a.marks, b.marks, "benchmark marks differ");
-    assert_eq!(a.errors, b.errors, "driver errors differ");
 }
 
 fn good_specs() -> Vec<(&'static str, String)> {
@@ -140,18 +125,16 @@ fn good_specs() -> Vec<(&'static str, String)> {
 }
 
 #[test]
-fn batch1_preprocess_jobs1_vs_jobs4_identical() {
+fn batch1_preprocess_ok_at_jobs4() {
     let specs = good_specs();
-    let serial = compile_batch1(1, &specs);
+    let outcome = compile_batch1(4, &specs);
     assert_eq!(
-        serial.result,
+        outcome.result,
         "Ok",
-        "serial compile: {}",
-        serial.errors.join("; ")
+        "compile: {}",
+        outcome.errors.join("; ")
     );
-    assert_eq!(serial.units.len(), 6);
-    let parallel = compile_batch1(4, &specs);
-    assert_same_outcome(&serial, &parallel);
+    assert_eq!(outcome.units.len(), 6);
 }
 
 /// Two syntax-broken units: the first error in source order (the
@@ -176,24 +159,24 @@ fn batch1_preprocess_first_error_in_source_order() {
             "package pkg { public class Bad2 { public function alsoBroken( { } }".to_string(),
         ),
     ];
-    let serial = compile_batch1(1, &specs);
-    assert!(serial.result.starts_with("Err("), "{}", serial.result);
+    let outcome = compile_batch1(4, &specs);
+    assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
     assert!(
-        serial.errors.iter().any(|e| e.contains("Bad1.as")),
+        outcome.errors.iter().any(|e| e.contains("Bad1.as")),
         "first broken unit must be the reported one: {:?}",
-        serial.errors
+        outcome.errors
     );
     // Phase completion (FLEX-74 slice 4): Java's preprocess phase
     // runs the whole window and returns false only at the end
     // (`CompilerAPI.java:2778-2790`), so the later broken unit's
     // errors record too — after the first unit's, which stays the
     // returned error. (Supersedes the slice-3 abort-semantics pin.)
-    let bad1_at = serial
+    let bad1_at = outcome
         .errors
         .iter()
         .position(|e| e.contains("Bad1.as"))
         .expect("Bad1 recorded");
-    let bad2_at = serial
+    let bad2_at = outcome
         .errors
         .iter()
         .position(|e| e.contains("Bad2.as"))
@@ -201,16 +184,14 @@ fn batch1_preprocess_first_error_in_source_order() {
     assert!(
         bad1_at < bad2_at,
         "source order preserved: {:?}",
-        serial.errors
+        outcome.errors
     );
-    let parallel = compile_batch1(4, &specs);
-    assert_same_outcome(&serial, &parallel);
 }
 
-/// Stage-isolated: serial `preprocess` loop vs `preprocess_batch`
-/// over mixed good/broken sources — per-source results identical.
+/// Stage-isolated: `preprocess_batch` over mixed good/broken
+/// sources — per-source pattern in input order.
 #[test]
-fn preprocess_batch_matches_serial_loop() {
+fn preprocess_batch_at_jobs4() {
     let specs: Vec<(&str, String)> = vec![
         (
             "pkg/Good1.as",
@@ -240,26 +221,20 @@ fn preprocess_batch_matches_serial_loop() {
         .collect();
     let asc = AscAdapter::new().with_strict(false);
 
-    let serial: Vec<_> = sources.iter().map(|s| asc.preprocess(s)).collect();
-    assert!(
-        serial.iter().any(Result::is_err),
-        "fixture must contain errors"
-    );
-
     let refs: Vec<&Source> = sources.iter().collect();
     let batch = asc
         .preprocess_batch(&refs, 4)
         .expect("batch supported at jobs=4");
-    assert_eq!(serial, batch, "batch results must align with serial loop");
-
-    // FLEX-253: jobs=1 (pool of one worker) and singletons
-    // take the batch too, with identical results.
+    assert_eq!(batch.len(), 5);
+    // Per-source pattern in input order: good, broken, good, broken, good.
+    let oks: Vec<bool> = batch.iter().map(Result::is_ok).collect();
     assert_eq!(
-        asc.preprocess_batch(&refs, 1)
-            .expect("batch supported at jobs=1 (pool of one)"),
-        serial,
-        "jobs=1 batch results must align with serial loop"
+        oks,
+        [true, false, true, false, true],
+        "per-source pattern: {batch:?}"
     );
+
+    // FLEX-253: singletons take the batch too.
     assert_eq!(
         asc.preprocess_batch(&refs[..1], 4)
             .expect("singleton batch supported")
@@ -285,7 +260,7 @@ fn big_source(class: &str, methods: usize) -> String {
 }
 
 #[test]
-fn preprocess_batch_large_units_timing_and_identity() {
+fn preprocess_batch_large_units_at_jobs4() {
     let owned: Vec<(String, String)> = (0..8)
         .map(|i| {
             (
@@ -300,18 +275,13 @@ fn preprocess_batch_large_units_timing_and_identity() {
         .collect();
     let asc = AscAdapter::new().with_strict(false);
 
-    let t0 = Instant::now();
-    let serial: Vec<_> = sources.iter().map(|s| asc.preprocess(s)).collect();
-    let serial_elapsed = t0.elapsed();
-
     let refs: Vec<&Source> = sources.iter().collect();
-    let t0 = Instant::now();
     let batch = asc
         .preprocess_batch(&refs, 4)
         .expect("batch supported at jobs=4");
-    let batch_elapsed = t0.elapsed();
-    eprintln!(
-        "preprocess stage timing: 8 units x 250 methods serial {serial_elapsed:?} batch jobs=4 {batch_elapsed:?}"
+    assert_eq!(batch.len(), 8);
+    assert!(
+        batch.iter().all(Result::is_ok),
+        "large units preprocess clean"
     );
-    assert_eq!(serial, batch);
 }

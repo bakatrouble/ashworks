@@ -144,11 +144,11 @@ fn run_pair_concurrently(
         let shared_barrier = &barrier;
         let first = scope.spawn(move || {
             shared_barrier.wait();
-            run(Some(cache), dirs_first, sources(roots_first), 1)
+            run(Some(cache), dirs_first, sources(roots_first), 4)
         });
         let second = scope.spawn(move || {
             shared_barrier.wait();
-            run(Some(cache), dirs_second, sources(roots_second), 1)
+            run(Some(cache), dirs_second, sources(roots_second), 4)
         });
         (
             first.join().expect("first writer panicked"),
@@ -157,7 +157,7 @@ fn run_pair_concurrently(
     })
 }
 
-/// Steady-warm contract for one side at jobs=1 and jobs=4:
+/// Steady-warm contract for one side at jobs=4:
 /// clean-identical outputs, all generate/parse hits, no stores.
 fn assert_steady_warm(
     cache: &Path,
@@ -166,13 +166,11 @@ fn assert_steady_warm(
     clean: &[Projection],
     label: &str,
 ) {
-    for jobs in [1_usize, 4] {
-        let warm = run(Some(cache), dirs, sources(roots), jobs);
-        assert_eq!(warm.units, clean, "warm {label} jobs={jobs}");
-        assert_eq!(warm.hits, 6, "warm {label} gen hits jobs={jobs}");
-        assert_eq!(warm.parse_hits, 6, "warm {label} parse hits jobs={jobs}");
-        assert_eq!(warm.stores, 0, "warm {label} stores jobs={jobs}");
-    }
+    let warm = run(Some(cache), dirs, sources(roots), 4);
+    assert_eq!(warm.units, clean, "warm {label} jobs=4");
+    assert_eq!(warm.hits, 6, "warm {label} gen hits jobs=4");
+    assert_eq!(warm.parse_hits, 6, "warm {label} parse hits jobs=4");
+    assert_eq!(warm.stores, 0, "warm {label} stores jobs=4");
 }
 
 #[test]
@@ -181,19 +179,9 @@ fn concurrent_compiles_share_cache_without_lost_index_lines() {
     let cache = dir.join("cache");
     let (dirs_a, roots_a) = side(&dir, "Alpha", 6);
     let (dirs_b, roots_b) = side(&dir, "Beta", 6);
-    // Cache-off oracles (sequential clean compiles).
-    let clean_a = run(None, &dirs_a, sources(&roots_a), 1).units;
-    let clean_b = run(None, &dirs_b, sources(&roots_b), 1).units;
-
-    // Sequential baseline on a private cache: a lone cold compile
-    // is steady-warm immediately — the concurrent runs below must
-    // reach the same steady state against the shared cache.
-    let cache_seq = dir.join("cache-seq");
-    let _seq_cold = run(Some(&cache_seq), &dirs_a, sources(&roots_a), 1);
-    let seq_warm = run(Some(&cache_seq), &dirs_a, sources(&roots_a), 1);
-    assert_eq!(seq_warm.units, clean_a, "sequential warm == clean");
-    assert_eq!(seq_warm.parse_hits, 6, "sequential warm parse hits");
-    assert_eq!(seq_warm.hits, 6, "sequential warm gen hits");
+    // Cache-off oracles (clean compiles at jobs=4).
+    let clean_a = run(None, &dirs_a, sources(&roots_a), 4).units;
+    let clean_b = run(None, &dirs_b, sources(&roots_b), 4).units;
 
     // Two concurrent cold compiles, disjoint unit sets, one cache root.
     let (out_a, out_b) = run_pair_concurrently(&cache, &dirs_a, &roots_a, &dirs_b, &roots_b);

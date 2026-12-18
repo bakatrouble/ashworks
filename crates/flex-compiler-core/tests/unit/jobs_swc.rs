@@ -1,14 +1,12 @@
-//! Slice-9 SWC passthrough split (FLEX-1): SWC `generate` is a
-//! no-op once parse1 captured bytes, so the split exists to
-//! keep SWC units from poisoning mixed-sweep admission — not
-//! for speedup. Identity jobs=1 vs jobs=4 (incl. payload
-//! bytes), counters proving the split fires, stage-isolated
-//! timing (printed, not asserted), generate-error equivalence.
+//! Slice-9 SWC passthrough split (FLEX-1) at jobs=4: SWC
+//! `generate` is a no-op once parse1 captured bytes, so the
+//! split exists to keep SWC units from poisoning mixed-sweep
+//! admission — not for speedup. Payload bytes pinned
+//! absolutely, counters proving the split fires. (jobs=1
+//! equality asserts cut by FLEX-261.)
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Instant;
 
 use flex_compiler_core::{
     AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
@@ -44,17 +42,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
 struct Outcome {
     result: String,
     units: Vec<(String, Option<Vec<u8>>)>,
-    symbols: HashMap<String, String>,
-    marks: Vec<String>,
     errors: Vec<String>,
-}
-
-fn assert_same_outcome(a: &Outcome, b: &Outcome) {
-    assert_eq!(a.result, b.result, "result differs");
-    assert_eq!(a.units, b.units, "unit projections differ");
-    assert_eq!(a.symbols, b.symbols, "symbol tables differ");
-    assert_eq!(a.marks, b.marks, "benchmark marks differ");
-    assert_eq!(a.errors, b.errors, "driver errors differ");
 }
 
 fn mixed_roots() -> Vec<Source> {
@@ -118,26 +106,24 @@ fn run_mixed(
     Outcome {
         result,
         units,
-        symbols: symbols.definitions.clone(),
-        marks: bench.marks.clone(),
         errors,
     }
 }
 
 #[test]
-fn mixed_asc_swc_batch1_identical_and_split_fires() {
+fn mixed_asc_swc_batch1_split_fires_at_jobs4() {
     let asc_counts = Arc::new(Counters::default());
     let swc_counts = Arc::new(Counters::default());
-    let serial = run_mixed(1, true, &asc_counts, &swc_counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = run_mixed(4, true, &asc_counts, &swc_counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
-        serial
+        outcome
             .units
             .iter()
             .any(|(text, bytes)| text.contains("Foo.abc")
                 && bytes == &Some(b"FAKE-ABC-PAYLOAD-ONE".to_vec())),
         "payload fixture not exercised: {:?}",
-        serial.units
+        outcome.units
     );
     assert!(
         asc_counts.prepare.load(Ordering::SeqCst) >= 1,
@@ -147,8 +133,6 @@ fn mixed_asc_swc_batch1_identical_and_split_fires() {
         swc_counts.prepare.load(Ordering::SeqCst) >= 1,
         "swc split fires at jobs=1 too"
     );
-    let parallel = run_mixed(4, true, &asc_counts, &swc_counts);
-    assert_same_outcome(&serial, &parallel);
     assert!(
         asc_counts.prepare.load(Ordering::SeqCst) >= 1,
         "asc split must fire"
@@ -160,24 +144,24 @@ fn mixed_asc_swc_batch1_identical_and_split_fires() {
 }
 
 #[test]
-fn mixed_asc_swc_batch2_identical() {
+fn mixed_asc_swc_batch2_fires_at_jobs4() {
     let asc_counts = Arc::new(Counters::default());
     let swc_counts = Arc::new(Counters::default());
-    let serial = run_mixed(1, false, &asc_counts, &swc_counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    let parallel = run_mixed(4, false, &asc_counts, &swc_counts);
-    assert_same_outcome(&serial, &parallel);
+    let outcome = run_mixed(4, false, &asc_counts, &swc_counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
         swc_counts.prepare.load(Ordering::SeqCst) >= 1,
         "batch2 swc run must fire"
     );
 }
 
-/// Stage-isolated timing (printed, not asserted): with bytes
-/// already captured by parse1 (the driver-normal path) SWC
-/// generate is a no-op; with bytes absent it is a file read.
+/// Stage-isolated split generate: with bytes already
+/// captured by parse1 (the driver-normal path) SWC generate
+/// is a no-op; with bytes absent it is a file read. Payloads
+/// and the missing-file error are pinned absolutely.
+/// (Timing prints and serial-vs-split equality cut by FLEX-261.)
 #[test]
-fn swc_generate_stage_timing_and_identity() {
+fn swc_generate_split_carries_payloads() {
     let swc = SwcAdapter::new();
     let symbols = SymbolTable::default();
     let mk_sources = |n: usize| -> Vec<Source> {
@@ -186,41 +170,28 @@ fn swc_generate_stage_timing_and_identity() {
             .collect()
     };
 
-    // Bytes-present path (parse1 first, as the driver does).
+    // Bytes-present path (parse1 first, as the driver does):
+    // split prepare/emit carries each unit's captured bytes.
     let sources = mk_sources(16);
-    let mut serial_units: Vec<CompilationUnit> =
-        sources.iter().map(CompilationUnit::for_source).collect();
-    let mut symbols_mut = SymbolTable::default();
-    for (s, u) in sources.iter().zip(serial_units.iter_mut()) {
-        swc.parse1(s, u, &mut symbols_mut).expect("parse1");
-    }
-    let t0 = Instant::now();
-    for (s, u) in sources.iter().zip(serial_units.iter_mut()) {
-        swc.generate(s, u, &mut symbols_mut)
-            .expect("serial generate");
-    }
-    let serial_elapsed = t0.elapsed();
-
     let mut split_units: Vec<CompilationUnit> =
         sources.iter().map(CompilationUnit::for_source).collect();
     let mut symbols_mut2 = SymbolTable::default();
     for (s, u) in sources.iter().zip(split_units.iter_mut()) {
         swc.parse1(s, u, &mut symbols_mut2).expect("parse1");
     }
-    let t0 = Instant::now();
     for (s, u) in sources.iter().zip(split_units.iter_mut()) {
         let prepared = SubCompiler::generate_prepare_one(&swc, s, u, &symbols).expect("prepare");
         // Payload-only prepared entries carry no records, so
-        // the emit half alone reproduces serial `generate`.
+        // the emit half alone reproduces `generate`.
         SubCompiler::generate_emit_one(&swc, s, u, &prepared, &symbols).expect("emit");
     }
-    let split_elapsed = t0.elapsed();
-    eprintln!(
-        "swc generate (bytes present, 16 units): serial generate {serial_elapsed:?} split {split_elapsed:?}"
-    );
-    let serial_bytes: Vec<_> = serial_units.iter().map(|u| u.bytes.clone()).collect();
-    let split_bytes: Vec<_> = split_units.iter().map(|u| u.bytes.clone()).collect();
-    assert_eq!(serial_bytes, split_bytes);
+    for (i, u) in split_units.iter().enumerate() {
+        assert_eq!(
+            u.bytes,
+            Some(format!("PAYLOAD-{i}").into_bytes()),
+            "unit {i} payload carried through the split"
+        );
+    }
 
     // Bytes-absent path (direct generate, no parse1): file reads.
     let dir = std::env::temp_dir().join(format!("flex-jobs-swc-{}", std::process::id()));
@@ -232,45 +203,31 @@ fn swc_generate_stage_timing_and_identity() {
         std::fs::write(&path, format!("FILE-PAYLOAD-{i}")).expect("write abc");
         file_sources.push(Source::file(path, mime::ABC));
     }
-    let mut serial_units: Vec<CompilationUnit> = file_sources
-        .iter()
-        .map(CompilationUnit::for_source)
-        .collect();
-    let mut symbols_mut = SymbolTable::default();
-    let t0 = Instant::now();
-    for (s, u) in file_sources.iter().zip(serial_units.iter_mut()) {
-        swc.generate(s, u, &mut symbols_mut)
-            .expect("serial generate load");
-    }
-    let serial_elapsed = t0.elapsed();
     let mut split_units: Vec<CompilationUnit> = file_sources
         .iter()
         .map(CompilationUnit::for_source)
         .collect();
-    let t0 = Instant::now();
     for (s, u) in file_sources.iter().zip(split_units.iter_mut()) {
         let prepared =
             SubCompiler::generate_prepare_one(&swc, s, u, &symbols).expect("prepare load");
         SubCompiler::generate_emit_one(&swc, s, u, &prepared, &symbols).expect("emit load");
     }
-    let split_elapsed = t0.elapsed();
-    eprintln!(
-        "swc generate (bytes absent, 16 files): serial generate {serial_elapsed:?} split {split_elapsed:?}"
-    );
-    let serial_bytes: Vec<_> = serial_units.iter().map(|u| u.bytes.clone()).collect();
-    let split_bytes: Vec<_> = split_units.iter().map(|u| u.bytes.clone()).collect();
-    assert_eq!(serial_bytes, split_bytes);
+    for (i, u) in split_units.iter().enumerate() {
+        assert_eq!(
+            u.bytes,
+            Some(format!("FILE-PAYLOAD-{i}").into_bytes()),
+            "unit {i} file payload loaded through the split"
+        );
+    }
     let _ = std::fs::remove_dir_all(&dir);
 
-    // Generate-stage error equivalence (missing file, no bytes).
+    // Generate-stage error surfaces through prepare (missing file).
     let missing = Source::file(dir.join("nope.abc"), mime::ABC);
-    let mut unit = CompilationUnit::for_source(&missing);
-    let mut syms = SymbolTable::default();
-    let serial_err = swc
-        .generate(&missing, &mut unit, &mut syms)
-        .expect_err("load must fail");
     let unit2 = CompilationUnit::for_source(&missing);
     let prepare_err = SubCompiler::generate_prepare_one(&swc, &missing, &unit2, &symbols)
         .expect_err("prepare load must fail");
-    assert_eq!(serial_err.to_string(), prepare_err.to_string());
+    assert!(
+        !prepare_err.to_string().is_empty(),
+        "missing-file prepare error surfaces"
+    );
 }

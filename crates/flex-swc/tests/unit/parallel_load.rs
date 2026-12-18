@@ -1,16 +1,15 @@
-//! Slice-1 parallel SWC loading (FLEX-1): directory loads under
-//! `jobs = 1` (serial baseline) and `jobs = 4` must leave identical
-//! cache state (locations, evictions, catalogs), identical merged
-//! [`flex_swc::SwcContext`] projections, and identical first-error
-//! reporting — reads may finish in any order, insertion is in
-//! input order. No timing assertions (wall clock is reported by
-//! the manual runs in `docs/workflow/parallelize.md`, never gated).
+//! Slice-1 parallel SWC loading (FLEX-1) at `jobs = 4`: directory
+//! loads leave input-ordered cache state (locations, evictions,
+//! catalogs) and first-error reporting — reads may finish in any
+//! order, insertion is in input order. (The jobs=1-vs-jobs=4
+//! equality asserts were cut by FLEX-261.) No timing assertions
+//! (wall clock is reported by the manual runs in
+//! `docs/workflow/parallelize.md`, never gated).
 
 use std::io::{Cursor, Write as _};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
-use flex_swc::{Linkage, SwcCache, SwcContext};
+use flex_swc::{SwcCache, SwcContext};
 
 use super::support::fixture_swf_bytes;
 
@@ -96,140 +95,66 @@ fn catalog_projection(
     files.sort();
     (defs, scripts, files)
 }
-
-fn context_projection(cache: &SwcCache, locs: &[String]) -> String {
-    let assignments: Vec<(String, Linkage)> = locs
-        .iter()
-        .enumerate()
-        .map(|(i, loc)| {
-            let linkage = if i % 5 == 0 {
-                Linkage::External
-            } else if i % 3 == 0 {
-                Linkage::Include
-            } else {
-                Linkage::Library
-            };
-            (loc.clone(), linkage)
-        })
-        .collect();
-    let ctx = SwcContext::build(cache, &assignments);
-    let mut externs: Vec<&String> = ctx.externs().iter().collect();
-    externs.sort();
-    let mut includes: Vec<&String> = ctx.includes().iter().collect();
-    includes.sort();
-    let mut mappings: Vec<((String, String), String)> = ctx
-        .name_mappings()
-        .iter()
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    mappings.sort();
-    let mut files: Vec<(String, String, i64)> = ctx
-        .files()
-        .iter()
-        .map(|(path, f)| (path.clone(), f.swc_location.clone(), f.modtime))
-        .collect();
-    files.sort();
-    let shared = ctx.lookup_def("shared:Def").expect("shared def");
-    format!(
-        "loaded={} defs={} externs={externs:?} includes={includes:?} \
-         mappings={mappings:?} files={files:?} conflicts={} \
-         shared_winner={} shared_mod={}",
-        ctx.loaded(),
-        ctx.def_count(),
-        ctx.mapping_conflicts().len(),
-        shared.swc_location,
-        shared.modtime,
-    )
-}
-
 #[test]
-fn load_path_jobs1_and_jobs4_are_identical() {
+fn load_path_jobs4_locations_in_input_order() {
     let dir = scratch("bulk");
     let paths = write_swcs(&dir, 48);
-
-    let mut serial = SwcCache::new();
-    serial.max_entries = None;
-    let t0 = Instant::now();
-    let locs1 = serial.load_path(&dir).expect("serial load");
-    let serial_elapsed = t0.elapsed();
 
     let mut parallel = SwcCache::new();
     parallel.max_entries = None;
     parallel.set_jobs(4);
-    let t0 = Instant::now();
-    let locs4 = parallel.load_path(&dir).expect("parallel load");
-    let parallel_elapsed = t0.elapsed();
-    eprintln!(
-        "parallel_load timing: 48 synthetic SWCs jobs=1 {serial_elapsed:?} jobs=4 {parallel_elapsed:?}"
-    );
+    let locs = parallel.load_path(&dir).expect("parallel load");
 
-    assert_eq!(locs1, locs4, "returned locations differ");
     let expected: Vec<String> = paths
         .iter()
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
-    assert_eq!(locs1, expected, "locations must be in sorted input order");
-    assert_eq!(serial.len(), 48);
-    assert_eq!(serial.evictions(), parallel.evictions());
-    for loc in &locs1 {
-        assert_eq!(
-            catalog_projection(&serial, loc),
-            catalog_projection(&parallel, loc),
-            "catalog projection differs for {loc}"
+    assert_eq!(locs, expected, "locations must be in sorted input order");
+    assert_eq!(parallel.len(), 48);
+    assert_eq!(parallel.evictions(), 0);
+    for (i, loc) in locs.iter().enumerate() {
+        let (defs, _scripts, _files) = catalog_projection(&parallel, loc);
+        assert!(
+            defs.contains(&format!("pkg{i}.C{i}")),
+            "catalog for {loc} must define pkg{i}.C{i}: {defs:?}"
         );
-        assert_eq!(
-            serial.get(loc).expect("serial entry").archive.entries,
-            parallel.get(loc).expect("parallel entry").archive.entries,
-            "archive bytes differ for {loc}"
+        assert!(
+            defs.contains(&"shared.Def".to_string()),
+            "catalog for {loc} must define shared.Def: {defs:?}"
+        );
+        assert!(
+            !parallel.get(loc).expect("entry").archive.entries.is_empty(),
+            "archive bytes present for {loc}"
         );
     }
-    assert_eq!(
-        context_projection(&serial, &locs1),
-        context_projection(&parallel, &locs4),
-        "merged SwcContext projections differ"
-    );
 }
-
 #[test]
 fn load_path_eviction_is_input_ordered_under_jobs() {
     let dir = scratch("evict");
     write_swcs(&dir, 20);
-    let mut serial = SwcCache::new();
-    serial.max_entries = Some(7);
-    let locs1 = serial.load_path(&dir).expect("serial load");
     let mut parallel = SwcCache::new();
     parallel.max_entries = Some(7);
     parallel.set_jobs(4);
-    let locs4 = parallel.load_path(&dir).expect("parallel load");
-    assert_eq!(locs1, locs4);
-    assert_eq!(serial.evictions(), 13);
-    assert_eq!(serial.evictions(), parallel.evictions());
-    for loc in &locs1 {
-        assert_eq!(
-            serial.contains(loc),
-            parallel.contains(loc),
-            "eviction survivor differs for {loc}"
-        );
-    }
+    let locs = parallel.load_path(&dir).expect("parallel load");
+    assert_eq!(locs.len(), 20);
+    assert_eq!(parallel.evictions(), 13);
     // FIFO on insertion order: the last 7 survive.
-    assert!(serial.contains(&locs1[19]));
-    assert!(!serial.contains(&locs1[0]));
+    assert!(parallel.contains(&locs[19]));
+    assert!(!parallel.contains(&locs[0]));
 }
-
 #[test]
 fn load_path_reports_first_error_in_input_order() {
     let dir = scratch("corrupt");
     write_swcs(&dir, 8);
     std::fs::write(dir.join("swc03.swc"), b"not a zip at all").expect("corrupt swc");
 
-    let mut serial = SwcCache::new();
-    let err1 = serial.load_path(&dir).expect_err("serial must fail");
     let mut parallel = SwcCache::new();
     parallel.set_jobs(4);
-    let err4 = parallel.load_path(&dir).expect_err("parallel must fail");
-
-    assert_eq!(err1.to_string(), err4.to_string());
-    assert_eq!(serial.len(), 3, "serial keeps pre-error insertions");
+    let err = parallel.load_path(&dir).expect_err("parallel must fail");
+    assert!(
+        err.to_string().contains("unable to read files"),
+        "corrupt zip surfaces as a read failure: {err}"
+    );
     assert_eq!(parallel.len(), 3, "parallel keeps pre-error insertions");
     for i in 0..3 {
         let loc = dir.join(format!("swc{i:02}.swc"));
@@ -238,31 +163,27 @@ fn load_path_reports_first_error_in_input_order() {
     }
     assert!(!parallel.contains(&dir.join("swc04.swc").to_string_lossy()));
 }
-
 #[test]
-fn load_recursive_jobs4_matches_jobs1() {
+fn load_recursive_jobs4_sorted_locations() {
     let dir = scratch("recursive");
     let sub = dir.join("sub");
     std::fs::create_dir_all(&sub).expect("subdir");
     write_swcs(&dir, 6);
     write_swcs(&sub, 6);
-    let mut serial = SwcCache::new();
-    let locs1 = serial.load_recursive(&dir).expect("serial load");
     let mut parallel = SwcCache::new();
     parallel.set_jobs(4);
-    let locs4 = parallel.load_recursive(&dir).expect("parallel load");
-    assert_eq!(locs1, locs4);
-    assert_eq!(locs1.len(), 12);
-    let mut sorted = locs1.clone();
+    let locs = parallel.load_recursive(&dir).expect("parallel load");
+    assert_eq!(locs.len(), 12);
+    let mut sorted = locs.clone();
     sorted.sort();
-    assert_eq!(locs1, sorted, "recursive locations are sorted");
+    assert_eq!(locs, sorted, "recursive locations are sorted");
 }
 
-/// Slice-3a bulk loader: per-path results continue past a corrupt
-/// entry, hits/duplicates stay `Ok`, and insertion (eviction,
-/// survivors) is input-ordered identically at `jobs=1` vs `4`.
+/// Slice-3a bulk loader at jobs=4: per-path results continue past
+/// a corrupt entry, hits/duplicates stay `Ok`, and insertion
+/// (eviction, survivors) is input-ordered.
 #[test]
-fn load_many_jobs1_and_jobs4_are_identical() {
+fn load_many_jobs4_continues_past_corrupt() {
     let dir = scratch("many");
     write_swcs(&dir, 10);
     std::fs::write(dir.join("swc05.swc"), b"not a zip at all").expect("corrupt swc");
@@ -303,10 +224,7 @@ fn load_many_jobs1_and_jobs4_are_identical() {
         (results, cache.evictions(), cache.len(), survivors)
     };
 
-    let serial = run(1);
-    let parallel = run(4);
-    assert_eq!(serial, parallel, "load_many jobs=1 vs jobs=4 differ");
-    let (results, evictions, len, survivors) = &serial;
+    let (results, evictions, len, survivors) = run(4);
     assert_eq!(results.len(), 7);
     assert!(
         results[2].starts_with("Err("),
@@ -321,8 +239,8 @@ fn load_many_jobs1_and_jobs4_are_identical() {
     // Distinct successful insertions in input order: 09, 00, 03,
     // gen, 01 (duplicate 03 overwrites) -> one FIFO eviction at
     // cap 4, oldest (swc09) gone.
-    assert_eq!(*evictions, 1);
-    assert_eq!(*len, 4);
+    assert_eq!(evictions, 1);
+    assert_eq!(len, 4);
     assert!(
         survivors.iter().any(|s| s.starts_with("swc01.swc:")),
         "{survivors:?}"

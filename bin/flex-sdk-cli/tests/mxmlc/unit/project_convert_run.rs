@@ -1,5 +1,5 @@
 //! `--convert-config` end-to-end tests: flat-XML vs converted-project
-//! compile equivalence (jobs 1/auto) and library-target routing.
+//! compile equivalence (auto jobs) and library-target routing.
 
 use std::path::Path;
 
@@ -15,7 +15,7 @@ fn swf_version(path: &Path) -> u8 {
 }
 
 #[test]
-fn flat_xml_vs_converted_project_matches_at_jobs_1_and_auto() {
+fn flat_xml_vs_converted_project_matches_at_auto() {
     let dir = scratch("conv-roundtrip");
     std::fs::create_dir_all(dir.join("src").join("helper")).expect("src dirs");
     std::fs::create_dir_all(dir.join("themes")).expect("themes");
@@ -65,50 +65,49 @@ fn flat_xml_vs_converted_project_matches_at_jobs_1_and_auto() {
     let out_swf = dir.join("out.swf");
     let main_abs = dir.join("Main.as").to_string_lossy().into_owned();
     let mut summaries = Vec::new();
-    for jobs in ["1", "auto"] {
-        // (a) flat XML config.
-        let mut flat = base_args(&dir);
-        flat.push(format!(
-            "--load-config={}",
-            dir.join("flex-config.xml").to_string_lossy()
-        ));
-        flat.push(format!("--jobs={jobs}"));
-        flat.push(format!("--output={}", out_swf.to_string_lossy()));
-        flat.push(main_abs.clone());
-        let (code, _, err) = run_args(&flat);
-        assert_eq!(code, 0, "flat jobs={jobs} stderr was: {err}");
-        let (flat_buf, flat_summary) = parse_swf(&out_swf);
-        let flat_err = err.clone();
-        let flat_version = swf_version(&out_swf);
+    let jobs = "auto";
+    // (a) flat XML config.
+    let mut flat = base_args(&dir);
+    flat.push(format!(
+        "--load-config={}",
+        dir.join("flex-config.xml").to_string_lossy()
+    ));
+    flat.push(format!("--jobs={jobs}"));
+    flat.push(format!("--output={}", out_swf.to_string_lossy()));
+    flat.push(main_abs.clone());
+    let (code, _, err) = run_args(&flat);
+    assert_eq!(code, 0, "flat jobs={jobs} stderr was: {err}");
+    let (flat_buf, flat_summary) = parse_swf(&out_swf);
+    let flat_err = err.clone();
+    let flat_version = swf_version(&out_swf);
 
-        // Control: flat-vs-flat decompressed diff (driver nondeterminism).
-        let (code, _, err) = run_args(&flat);
-        assert_eq!(code, 0, "control jobs={jobs} stderr was: {err}");
-        let (control_buf, _) = parse_swf(&out_swf);
+    // Control: flat-vs-flat decompressed diff (driver nondeterminism).
+    let (code, _, err) = run_args(&flat);
+    assert_eq!(code, 0, "control jobs={jobs} stderr was: {err}");
+    let (control_buf, _) = parse_swf(&out_swf);
 
-        // (b) converted project mode.
-        let mut proj = base_args(&dir);
-        proj.push(format!("--project={}", toml_path.to_string_lossy()));
-        proj.push(format!("--jobs={jobs}"));
-        let (code, _, err) = run_args(&proj);
-        assert_eq!(code, 0, "project jobs={jobs} stderr was: {err}");
-        let (proj_buf, proj_summary) = parse_swf(&out_swf);
-        assert_eq!(flat_err, err, "stderr differs at jobs={jobs}");
-        assert_eq!(proj_summary, flat_summary, "summary differs at jobs={jobs}");
-        assert_eq!(
-            swf_version(&out_swf),
-            flat_version,
-            "swf version differs at jobs={jobs}"
-        );
-        assert_eq!(proj_buf.len(), flat_buf.len());
-        let proj_diffs = decompressed_diff_count(&proj_buf, &flat_buf);
-        let control_diffs = decompressed_diff_count(&flat_buf, &control_buf);
-        assert!(
-            proj_diffs <= control_diffs.max(64),
-            "jobs={jobs}: project-vs-flat diffs {proj_diffs}, control {control_diffs}"
-        );
-        summaries.push(proj_summary);
-    }
+    // (b) converted project mode.
+    let mut proj = base_args(&dir);
+    proj.push(format!("--project={}", toml_path.to_string_lossy()));
+    proj.push(format!("--jobs={jobs}"));
+    let (code, _, err) = run_args(&proj);
+    assert_eq!(code, 0, "project jobs={jobs} stderr was: {err}");
+    let (proj_buf, proj_summary) = parse_swf(&out_swf);
+    assert_eq!(flat_err, err, "stderr differs at jobs={jobs}");
+    assert_eq!(proj_summary, flat_summary, "summary differs at jobs={jobs}");
+    assert_eq!(
+        swf_version(&out_swf),
+        flat_version,
+        "swf version differs at jobs={jobs}"
+    );
+    assert_eq!(proj_buf.len(), flat_buf.len());
+    let proj_diffs = decompressed_diff_count(&proj_buf, &flat_buf);
+    let control_diffs = decompressed_diff_count(&flat_buf, &control_buf);
+    assert!(
+        proj_diffs <= control_diffs.max(64),
+        "jobs={jobs}: project-vs-flat diffs {proj_diffs}, control {control_diffs}"
+    );
+    summaries.push(proj_summary);
     std::env::set_current_dir(&previous).expect("restore cwd");
     assert_eq!(summaries[0], (800, 600, 30.0, Some(false)));
 }

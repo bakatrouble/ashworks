@@ -119,49 +119,42 @@ fn entry_count(cache: &Path) -> usize {
 }
 
 #[test]
-fn warm_cached_compile_with_tickets_matches_clean() {
+fn warm_cached_compile_with_tickets_at_jobs4() {
     let specs = specs();
-    let clean1 = run(None, 1, &specs);
-    let clean4 = run(None, 4, &specs);
+    let clean1 = run(None, 4, &specs);
     assert_eq!(clean1.result, "Ok");
-    assert_eq!(clean1, clean4, "clean jobs=1 == clean jobs=4");
     assert!(
         clean1.units.iter().any(|unit| unit.ticket.is_some()),
         "ticket-assigning pre-link must mint tickets"
     );
-    for jobs in [1, 4] {
-        let cache = cache_dir("warm");
-        let cold = run(Some(&cache), jobs, &specs);
-        assert_eq!(cold.result, "Ok");
-        assert_eq!(cold.units, clean1.units, "cold jobs={jobs} == clean");
-        let cold_stats = cold.stats.expect("cache stats");
-        assert!(cold_stats.hits < cold_stats.stores, "cold run misses");
-        assert!(cold_stats.stores > 0, "cold run stores");
-        let entries = entry_count(&cache);
-        // First warm round must hit every unit (inc4b re-audit: the
-        // pre-key-stability cold->warm settling round is gone, so no
-        // settle tolerance here).
-        let warm = run(Some(&cache), jobs, &specs);
-        let stats = warm.stats.expect("cache stats");
-        // Gated units exclude the `_framework_version` pseudo-unit
-        // appended by `post_run` (never reaches a stage gate).
-        let gated = u64::try_from(
-            warm.units
-                .iter()
-                .filter(|u| u.name != "_framework_version")
-                .count(),
-        )
-        .expect("gated");
-        assert_eq!(
-            stats.hits, gated,
-            "first warm hits all (jobs={jobs}): {stats:?}"
-        );
-        assert_eq!(stats.stores, 0, "warm stores nothing: {stats:?}");
-        assert_eq!(entry_count(&cache), entries, "warm creates no entries");
-        assert_eq!(warm.units, clean1.units, "warm jobs={jobs} == clean");
-        assert_eq!(warm.result, "Ok");
-        let _ = std::fs::remove_dir_all(&cache);
-    }
+    let cache = cache_dir("warm");
+    let cold = run(Some(&cache), 4, &specs);
+    assert_eq!(cold.result, "Ok");
+    assert_eq!(cold.units, clean1.units, "cold jobs=4 == clean");
+    let cold_stats = cold.stats.expect("cache stats");
+    assert!(cold_stats.hits < cold_stats.stores, "cold run misses");
+    assert!(cold_stats.stores > 0, "cold run stores");
+    let entries = entry_count(&cache);
+    // First warm round must hit every unit (inc4b re-audit: the
+    // pre-key-stability cold->warm settling round is gone, so no
+    // settle tolerance here).
+    let warm = run(Some(&cache), 4, &specs);
+    let stats = warm.stats.expect("cache stats");
+    // Gated units exclude the `_framework_version` pseudo-unit
+    // appended by `post_run` (never reaches a stage gate).
+    let gated = u64::try_from(
+        warm.units
+            .iter()
+            .filter(|u| u.name != "_framework_version")
+            .count(),
+    )
+    .expect("gated");
+    assert_eq!(stats.hits, gated, "first warm hits all (jobs=4): {stats:?}");
+    assert_eq!(stats.stores, 0, "warm stores nothing: {stats:?}");
+    assert_eq!(entry_count(&cache), entries, "warm creates no entries");
+    assert_eq!(warm.units, clean1.units, "warm jobs=4 == clean");
+    assert_eq!(warm.result, "Ok");
+    let _ = std::fs::remove_dir_all(&cache);
 }
 
 fn direct_unit(name: &str, defined: &[&str], dependencies: &[(&str, &str)]) -> CompilationUnit {

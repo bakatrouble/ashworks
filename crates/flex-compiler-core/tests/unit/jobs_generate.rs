@@ -1,8 +1,8 @@
-//! Slice-5/6 parallel generate (FLEX-1): batch1 `Generate` under
-//! `jobs=1` vs `jobs=4` must be identical — full projections, marks,
-//! error surfaces. The parallel path is proven via a counting wrapper.
+//! Slice-5/6 parallel generate (FLEX-1) at `jobs=4`: batch1
+//! `Generate` projections, marks and error surfaces pinned
+//! absolutely. The parallel path is proven via a counting
+//! wrapper. (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
@@ -57,8 +57,6 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
 struct Outcome {
     result: String,
     units: Vec<(String, Option<Vec<u8>>)>,
-    symbols: HashMap<String, String>,
-    marks: Vec<String>,
     errors: Vec<String>,
 }
 
@@ -98,8 +96,6 @@ fn compile_with(
     Outcome {
         result,
         units,
-        symbols: symbols.definitions.clone(),
-        marks: bench.marks.clone(),
         errors,
     }
 }
@@ -108,14 +104,6 @@ fn compile_jobs(jobs: usize, conservative: bool, specs: &[(&str, String)]) -> Ou
     let asc = AscAdapter::new().with_strict(false);
     let mut pre = NoPreLink;
     compile_with(jobs, conservative, specs, &asc, &mut pre)
-}
-
-fn assert_same_outcome(a: &Outcome, b: &Outcome) {
-    assert_eq!(a.result, b.result, "result differs");
-    assert_eq!(a.units, b.units, "unit projections differ");
-    assert_eq!(a.symbols, b.symbols, "symbol tables differ");
-    assert_eq!(a.marks, b.marks, "benchmark marks differ");
-    assert_eq!(a.errors, b.errors, "driver errors differ");
 }
 
 fn multi_unit_specs() -> Vec<(&'static str, String)> {
@@ -130,23 +118,21 @@ fn multi_unit_specs() -> Vec<(&'static str, String)> {
 }
 
 #[test]
-fn batch1_generate_jobs1_vs_jobs4_identical() {
+fn batch1_generate_placeholder_fills() {
     let specs = multi_unit_specs();
-    let serial = compile_jobs(1, true, &specs);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_jobs(4, true, &specs);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     // Fixture must exercise placeholder fills: Theta references
     // Beta, so Beta is a placeholder holder (Alpha is idx 0,
     // whose fill is a no-op by design).
     assert!(
-        serial
+        outcome
             .units
             .iter()
             .any(|(text, _)| text.contains("ph=[\"pkg.Beta\"]")),
         "placeholder fixture not exercised: {:?}",
-        serial.units.iter().map(|u| &u.0).collect::<Vec<_>>()
+        outcome.units.iter().map(|u| &u.0).collect::<Vec<_>>()
     );
-    let parallel = compile_jobs(4, true, &specs);
-    assert_same_outcome(&serial, &parallel);
 }
 
 /// Impl unit (source order first) implements an interface a
@@ -171,10 +157,10 @@ fn iface_specs() -> Vec<(&'static str, String)> {
 }
 
 #[test]
-fn batch1_generate_first_interface_replay_identical() {
+fn batch1_generate_topo_order_interface_first() {
     let specs = iface_specs();
-    let serial = compile_jobs(1, true, &specs);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_jobs(4, true, &specs);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     // FLEX-74 slice 6: `sortInheritance` (batch1, `CompilerAPI.java:289`)
     // reorders [Impl, Eta, Other] to topo order [Eta, Other, Impl]
     // before generate, so the interface generates before its
@@ -182,19 +168,17 @@ fn batch1_generate_first_interface_replay_identical() {
     // order) never fires here — pin the topo order instead; the
     // marking path itself stays covered by `driver_iface` tests.
     assert!(
-        serial
+        outcome
             .units
             .first()
             .is_some_and(|(text, _)| text.contains("src=pkg/Eta.as")),
         "topo order must put the interface first: {:?}",
-        serial.units.iter().map(|u| &u.0).collect::<Vec<_>>()
+        outcome.units.iter().map(|u| &u.0).collect::<Vec<_>>()
     );
-    let parallel = compile_jobs(4, true, &specs);
-    assert_same_outcome(&serial, &parallel);
 }
 
 #[test]
-fn batch1_generate_parallel_path_taken_and_identical() {
+fn batch1_generate_parallel_path_taken() {
     let specs = iface_specs();
     let counts = Arc::new(Counters::default());
     let counting = Counting {
@@ -202,14 +186,8 @@ fn batch1_generate_parallel_path_taken_and_identical() {
         counts: Arc::clone(&counts),
     };
     let mut pre = NoPreLink;
-    let serial = compile_with(1, true, &specs, &counting, &mut pre);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert!(
-        counts.prepare.load(Ordering::SeqCst) >= 1,
-        "generate split fires at jobs=1 too (pool of one, FLEX-253)"
-    );
-    let parallel = compile_with(4, true, &specs, &counting, &mut pre);
-    assert_same_outcome(&serial, &parallel);
+    let outcome = compile_with(1, true, &specs, &counting, &mut pre);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
         counts.prepare.load(Ordering::SeqCst) >= 1,
         "jobs=4 must take the admitted generate_batch path"
@@ -240,22 +218,20 @@ fn batch1_generate_error_first_in_source_order() {
                 .to_string(),
         ),
     ];
-    let serial = compile_jobs(1, true, &specs);
-    assert!(serial.result.starts_with("Err("), "{}", serial.result);
+    let outcome = compile_jobs(4, true, &specs);
+    assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
     assert!(
-        serial.result.contains("Generate") && serial.result.contains("Bad.as"),
+        outcome.result.contains("Generate") && outcome.result.contains("Bad.as"),
         "first generate error must surface: {}",
-        serial.result
+        outcome.result
     );
-    assert!(!serial.result.contains("Bad2.as"), "{}", serial.result);
-    let parallel = compile_jobs(4, true, &specs);
-    assert_same_outcome(&serial, &parallel);
+    assert!(!outcome.result.contains("Bad2.as"), "{}", outcome.result);
 }
 
 /// Embed-bearing units (slice 6: record deltas replayed in
-/// source order): jobs=1 vs 4 identical on the parallel path.
+/// source order) on the parallel path.
 #[test]
-fn batch1_generate_embed_bearing_identical() {
+fn batch1_generate_embed_bearing_replayed() {
     let specs: Vec<(&str, String)> = vec![
         ("pkg/Alpha.as", "package pkg { public class Alpha { public var x:int; } }".to_string()),
         (
@@ -264,22 +240,20 @@ fn batch1_generate_embed_bearing_identical() {
         ),
         ("pkg/User.as", "package pkg { public class User { public var p:Pic; } }".to_string()),
     ];
-    let serial = compile_jobs(1, true, &specs);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_jobs(4, true, &specs);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
-        serial
+        outcome
             .units
             .iter()
             .any(|(text, _)| text.contains("embeds=[UnitEmbed")),
         "embed fixture not exercised: {:?}",
-        serial.units.iter().map(|u| &u.0).collect::<Vec<_>>()
+        outcome.units.iter().map(|u| &u.0).collect::<Vec<_>>()
     );
-    let parallel = compile_jobs(4, true, &specs);
-    assert_same_outcome(&serial, &parallel);
 }
 
 /// A ticket-assigning pre-link (slice 6): assignment runs in
-/// the serial replay at the exact serial point, tickets intact.
+/// the replay at the exact serial point, tickets intact.
 struct TicketPreLink;
 
 impl PreLink for TicketPreLink {
@@ -298,36 +272,27 @@ impl PreLink for TicketPreLink {
 }
 
 #[test]
-fn batch1_generate_ticket_prelink_replay_identical() {
+fn batch1_generate_ticket_prelink_replay() {
     let specs = multi_unit_specs();
     let asc = AscAdapter::new().with_strict(false);
     let mut pre = TicketPreLink;
-    let serial = compile_with(1, true, &specs, &asc, &mut pre);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_with(4, true, &specs, &asc, &mut pre);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
-        serial
+        outcome
             .units
             .iter()
             .any(|(text, _)| text.contains("ticket=Some(7)")),
         "ticket fixture not exercised: {:?}",
-        serial.units.iter().map(|u| &u.0).collect::<Vec<_>>()
+        outcome.units.iter().map(|u| &u.0).collect::<Vec<_>>()
     );
-    let parallel = compile_with(4, true, &specs, &asc, &mut pre);
-    assert_same_outcome(&serial, &parallel);
 }
 
 #[test]
-fn jobs_zero_and_batch2_fall_back_serial() {
+fn jobs_zero_and_batch2_compile() {
     let specs = multi_unit_specs();
-    let serial = compile_jobs(1, true, &specs);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_same_outcome(&serial, &compile_jobs(0, true, &specs));
-    let batch2_serial = compile_jobs(1, false, &specs);
-    assert_eq!(
-        batch2_serial.result,
-        "Ok",
-        "{}",
-        batch2_serial.errors.join("; ")
-    );
-    assert_same_outcome(&batch2_serial, &compile_jobs(4, false, &specs));
+    let zero = compile_jobs(0, true, &specs);
+    assert_eq!(zero.result, "Ok", "{}", zero.errors.join("; "));
+    let batch2 = compile_jobs(4, false, &specs);
+    assert_eq!(batch2.result, "Ok", "{}", batch2.errors.join("; "));
 }

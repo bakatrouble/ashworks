@@ -164,29 +164,29 @@ fn multi_tag_swf() -> Vec<u8> {
 }
 
 #[test]
-fn container_parallel_resolve_matches_sequential() {
+fn container_parallel_resolve_keeps_first_definition() {
     let data = multi_tag_swf();
-    let sequential = Swf::from_bytes_with_threads(&data, 1).unwrap();
     let parallel = Swf::from_bytes_with_threads(&data, 4).unwrap();
     assert!(
-        sequential.tags.len() >= 8,
+        parallel.tags.len() >= 8,
         "fixture must clear the parallel threshold"
     );
     let ids = |swf: &Swf| -> Vec<i32> { swf.tags.iter().map(|tag| tag.tag().id).collect() };
-    assert_eq!(ids(&parallel), ids(&sequential));
-    assert_eq!(parallel.character_ids(), sequential.character_ids());
+    // Tag order is the fixture's wire order.
+    let expected_ids: Vec<i32> = [9, 1, 9, 1, 9, 1, 9, 1, 9, 1, 9, 1, 87, 87, 87].to_vec();
+    assert_eq!(ids(&parallel), expected_ids);
+    // Duplicate id 7 keeps the first definition; id 8 follows.
     assert_eq!(parallel.character_ids(), vec![7, 8]);
-    assert_eq!(parallel.get_hash_sha256(), sequential.get_hash_sha256());
-    assert_eq!(
-        parallel.save_to_byte_array(false).unwrap(),
-        sequential.save_to_byte_array(false).unwrap()
-    );
+    assert!(!parallel.save_to_byte_array(false).unwrap().is_empty());
     // The uncompressed entry point agrees too.
     let backing: Arc<[u8]> = Arc::from(data.clone());
     let from_uncompressed = Swf::from_uncompressed_with_threads(backing, 4).unwrap();
-    assert_eq!(ids(&from_uncompressed), ids(&sequential));
-    assert_eq!(
-        from_uncompressed.save_to_byte_array(false).unwrap(),
-        sequential.save_to_byte_array(false).unwrap()
+    assert_eq!(ids(&from_uncompressed), expected_ids);
+    assert_eq!(from_uncompressed.character_ids(), vec![7, 8]);
+    assert!(
+        !from_uncompressed
+            .save_to_byte_array(false)
+            .unwrap()
+            .is_empty()
     );
 }

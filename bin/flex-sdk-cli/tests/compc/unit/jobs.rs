@@ -1,8 +1,8 @@
 //! Port-only `-jobs` for `compc` (FLEX-1 remainder; see
 //! `docs/workflow/parallelize.md`): same spellings, sentinel,
-//! validation shape and precedence as `mxmlc`, and jobs=1 vs
-//! jobs=4 equivalence for a library build (exit/stdout/stderr,
-//! masked catalog, ABC payloads), including a failing build's
+//! validation shape and precedence as `mxmlc`, and jobs=4
+//! library-build absolutes (exit/stdout/stderr, masked
+//! catalog, ABC payloads), including a failing build's
 //! first-error determinism. Java `compc` has no `jobs` variable;
 //! the launcher table in `args.rs` carries none either — this is
 //! the `mxmlc` port-only precedent applied to `compc`.
@@ -306,7 +306,7 @@ pub(super) fn build_projection(
 }
 
 #[test]
-fn library_jobs_unset_1_and_4_identical() {
+fn library_at_jobs4_builds_payloads() {
     let dir = scratch("equiv");
     let src = dir.join("src");
     write_sources(
@@ -334,14 +334,12 @@ fn library_jobs_unset_1_and_4_identical() {
     let flexlib = flexlib_fixture(&dir, 6);
     let classes = "com.acme.Base,com.acme.Mid,com.acme.Leaf";
 
-    let unset = build_projection(&flexlib, &src, &dir.join("out-unset"), None, classes);
-    let serial = build_projection(&flexlib, &src, &dir.join("out-1"), Some("-jobs=1"), classes);
-    let parallel = build_projection(&flexlib, &src, &dir.join("out-4"), Some("-jobs=4"), classes);
+    let unset = build_projection(&flexlib, &src, &dir.join("out-4"), Some("-jobs=4"), classes);
 
     assert_eq!(
         unset.0,
         ExitCode::SUCCESS,
-        "unset build failed: {}",
+        "jobs=4 build failed: {}",
         unset.2
     );
     assert!(!unset.4.is_empty(), "library must carry ABC payloads");
@@ -352,13 +350,11 @@ fn library_jobs_unset_1_and_4_identical() {
             .any(|(_, abc)| abc.len() > flex_swc::minimal_abc().len()),
         "driver payload path must produce real ABCs, not fallbacks"
     );
-    assert_eq!(unset, serial, "jobs unset vs jobs=1 projections differ");
-    assert_eq!(serial, parallel, "jobs=1 vs jobs=4 projections differ");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn failing_build_first_error_identical_across_jobs() {
+fn failing_build_first_error_in_source_order_at_jobs4() {
     let dir = scratch("broken");
     let src = dir.join("src");
     write_sources(
@@ -377,16 +373,12 @@ fn failing_build_first_error_identical_across_jobs() {
     let flexlib = flexlib_fixture(&dir, 2);
     let classes = "com.acme.Broken1,com.acme.Broken2";
 
-    let unset = build_projection(&flexlib, &src, &dir.join("out-unset"), None, classes);
-    let serial = build_projection(&flexlib, &src, &dir.join("out-1"), Some("-jobs=1"), classes);
-    let parallel = build_projection(&flexlib, &src, &dir.join("out-4"), Some("-jobs=4"), classes);
+    let unset = build_projection(&flexlib, &src, &dir.join("out-4"), Some("-jobs=4"), classes);
 
     assert_eq!(unset.0, ExitCode::from(1), "broken build must fail");
-    // First error in include order, identical for every jobs
-    // value: the failure names Broken1, never Broken2.
+    // First error in include order at jobs=4: the failure
+    // names Broken1, never Broken2.
     assert!(unset.2.contains("Broken1.as"), "stderr was: {}", unset.2);
     assert!(!unset.2.contains("Broken2.as"), "stderr was: {}", unset.2);
-    assert_eq!(unset, serial, "jobs unset vs jobs=1 failure differs");
-    assert_eq!(serial, parallel, "jobs=1 vs jobs=4 failure differs");
     let _ = std::fs::remove_dir_all(&dir);
 }

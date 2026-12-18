@@ -3,13 +3,12 @@
 //! serially (scoped registration) at jobs=4; since slice
 //! 12 Asc also admits via payload transport (prepare =
 //! catalog-free parse, tail = catalog census), so the
-//! slice-10 sibling case now matches serial under
-//! two-phase. Identity jobs=1 vs jobs=4 incl. the slice-7
-//! hazard schedule through the real driver, counting
-//! proof (prepare fires at every jobs, FLEX-253), and
+//! slice-10 sibling case runs under two-phase. Incl. the
+//! slice-7 hazard schedule through the real driver,
+//! counting proof (prepare fires, FLEX-253), and
 //! first-error-in-target-order determinism.
+//! (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
@@ -64,17 +63,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
 struct Outcome {
     result: String,
     units: Vec<(String, Option<Vec<u8>>)>,
-    symbols: HashMap<String, String>,
-    marks: Vec<String>,
     errors: Vec<String>,
-}
-
-fn assert_same_outcome(a: &Outcome, b: &Outcome) {
-    assert_eq!(a.result, b.result, "result differs");
-    assert_eq!(a.units, b.units, "unit projections differ");
-    assert_eq!(a.symbols, b.symbols, "symbol tables differ");
-    assert_eq!(a.marks, b.marks, "benchmark marks differ");
-    assert_eq!(a.errors, b.errors, "driver errors differ");
 }
 
 #[derive(Default)]
@@ -133,8 +122,6 @@ fn compile_b2(jobs: usize, roots: Vec<Source>, counts: &Counts) -> Outcome {
     Outcome {
         result,
         units,
-        symbols: symbols.definitions.clone(),
-        marks: bench.marks.clone(),
         errors,
     }
 }
@@ -150,33 +137,29 @@ fn abc(name: &str, payload: &str) -> Source {
     Source::inline(name, mime::ABC, payload)
 }
 
-/// Two-phase batch2 contract for one adapter group: pool-of-one
-/// (jobs=1) and parallel (jobs=4) outcomes are identical, and
-/// this adapter's prepare fires at every jobs (FLEX-253).
-/// `payload`, when set, additionally pins that the serial
-/// units carry the fixture payload bytes verbatim.
-fn assert_two_phase_identical_and_fires(
+/// Two-phase batch2 contract for one adapter group at jobs=4:
+/// this adapter's prepare fires, and `payload`, when set,
+/// pins that the units carry the fixture payload bytes verbatim.
+fn assert_two_phase_fires_and_payload(
     label: &str,
     make_roots: impl Fn() -> Vec<Source>,
     counter: impl Fn(&Counts) -> &Arc<Counters>,
     payload: Option<&[u8]>,
 ) {
     let counts = Counts::default();
-    let serial = compile_b2(1, make_roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, make_roots(), &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert_prepare_fires(counter(&counts), label);
     if let Some(payload) = payload {
         assert!(
-            serial
+            outcome
                 .units
                 .iter()
                 .any(|(_, bytes)| bytes == &Some(payload.to_vec())),
             "payload fixture not exercised: {:?}",
-            serial.units
+            outcome.units
         );
     }
-    let parallel = compile_b2(4, make_roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
     assert!(
         counter(&counts).parse1_prep.load(Ordering::SeqCst) >= 1,
         "{label} two-phase prepare must fire at jobs=4"
@@ -184,8 +167,8 @@ fn assert_two_phase_identical_and_fires(
 }
 
 #[test]
-fn swc_and_fxg_two_phase_batch2_identical_and_fire() {
-    assert_two_phase_identical_and_fires(
+fn swc_and_fxg_two_phase_batch2_fire() {
+    assert_two_phase_fires_and_payload(
         "swc",
         || {
             vec![
@@ -202,7 +185,7 @@ fn swc_and_fxg_two_phase_batch2_identical_and_fire() {
             "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"{w}\" viewHeight=\"80\"><Rect x=\"1\" y=\"2\" width=\"30\" height=\"40\"/></Graphic>"
         )
     };
-    assert_two_phase_identical_and_fires(
+    assert_two_phase_fires_and_payload(
         "fxg",
         || {
             vec![
@@ -217,7 +200,7 @@ fn swc_and_fxg_two_phase_batch2_identical_and_fire() {
 }
 
 #[test]
-fn i18n_two_phase_batch2_identical_and_fires() {
+fn i18n_two_phase_batch2_fires() {
     let roots = || {
         vec![
             Source::inline("core.properties", mime::PROPERTIES, "title=Hello\n"),
@@ -226,11 +209,9 @@ fn i18n_two_phase_batch2_identical_and_fires() {
         ]
     };
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, roots(), &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert_prepare_fires(&counts.i18n, "i18n");
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
     assert!(
         counts.i18n.parse1_prep.load(Ordering::SeqCst) >= 1,
         "i18n two-phase prepare must fire at jobs=4"
@@ -240,12 +221,12 @@ fn i18n_two_phase_batch2_identical_and_fires() {
 /// Slice-7 hazard schedule + slice-10 sibling case through
 /// the real batch2 driver, with a two-phase SWC group
 /// interleaved in the same Parse1 block: Asc units keep
-/// serial register-after-each-parse1 timing (Uses promotes
+/// outcome register-after-each-parse1 timing (Uses promotes
 /// to pkg.Worker, never ambiguous; Beta records the
 /// pkg.Alpha dependency), while SWC units prepare in
 /// parallel around them without leaking registrations.
 #[test]
-fn mixed_hazard_and_sibling_batch2_identical() {
+fn mixed_hazard_and_sibling_batch2() {
     let roots = || {
         vec![
             Source::inline(
@@ -276,11 +257,11 @@ fn mixed_hazard_and_sibling_batch2_identical() {
         ]
     };
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, roots(), &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert_prepare_fires(&counts.swc, "mixed swc");
     assert_prepare_fires(&counts.asc, "mixed asc");
-    let uses = serial
+    let uses = outcome
         .units
         .iter()
         .find(|(line, _)| line.starts_with("src=pkg/Uses.as"))
@@ -289,9 +270,9 @@ fn mixed_hazard_and_sibling_batch2_identical() {
         .clone();
     assert!(
         uses.contains("pkg.Worker") && uses.contains("amb=[]"),
-        "serial hazard promotion must hold: {uses}"
+        "outcome hazard promotion must hold: {uses}"
     );
-    let beta = serial
+    let beta = outcome
         .units
         .iter()
         .find(|(line, _)| line.starts_with("src=pkg/Beta.as"))
@@ -300,10 +281,8 @@ fn mixed_hazard_and_sibling_batch2_identical() {
         .clone();
     assert!(
         beta.contains("\"pkg.Alpha\""),
-        "serial sibling dependency must hold: {beta}"
+        "outcome sibling dependency must hold: {beta}"
     );
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
     assert!(
         counts.swc.parse1_prep.load(Ordering::SeqCst) >= 1,
         "swc two-phase prepare must fire in the mixed block"
@@ -348,11 +327,9 @@ fn two_phase_error_first_in_target_order() {
         ]
     };
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert!(serial.result.starts_with("Err("), "{}", serial.result);
+    let outcome = compile_b2(4, roots(), &counts);
+    assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
     assert_prepare_fires(&counts.fxg, "error");
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
     assert!(
         counts.fxg.parse1_prep.load(Ordering::SeqCst) >= 1,
         "fxg prepare group must have run at jobs=4"

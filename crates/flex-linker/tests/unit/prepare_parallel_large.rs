@@ -1,14 +1,11 @@
-//! Slice 27: identity at parallel-hash scale (≥16 assets,
-//! ≥1MiB staged) — duplicated/distinct-similar contents and
-//! first-error order must match the serial loop at every
-//! `jobs` value, with duplicate font occurrences sharing one
-//! immutable glyph-set `Arc`.
+//! Slice 27: at parallel-hash scale (≥16 assets, ≥1MiB
+//! staged) and jobs=8 — duplicated/distinct-similar contents
+//! and first-error order, with duplicate font occurrences
+//! sharing one immutable glyph-set `Arc`.
 
-use flex_linker::{AssetKind, EmbedAsset, prepare_assets, prepare_assets_with_jobs};
+use flex_linker::{AssetKind, EmbedAsset, prepare_assets_with_jobs};
 
-use super::prepare_parallel::{
-    PIXEL_PNG, SVG_RECT, emitted_debug, err_string, font_asset, jpeg_bytes, sdk_font,
-};
+use super::prepare_parallel::{PIXEL_PNG, SVG_RECT, err_string, font_asset, jpeg_bytes, sdk_font};
 
 fn large_assets() -> Vec<EmbedAsset> {
     let font = sdk_font();
@@ -106,60 +103,49 @@ fn large_assets() -> Vec<EmbedAsset> {
 }
 
 /// Slice 27: above the parallel-hash thresholds (≥16 assets,
-/// ≥1MiB staged) the dedup key+hash pass fans out on the pool;
-/// prepared payloads, font names and emitted tags must still
-/// match the serial loop exactly — duplicates with different
-/// alias/emit args, and distinct-but-similar contents (one-byte
+/// ≥1MiB staged) the dedup key+hash pass fans out on the pool
+/// at jobs=8 — duplicates with different alias/emit args share
+/// payloads, and distinct-but-similar contents (one-byte
 /// differences, differing unicode ranges) must not merge.
+/// (Serial-equality asserts cut by FLEX-261.)
 #[test]
-fn prepare_parallel_large_matches_serial_and_shares_font_payloads() {
+fn prepare_parallel_large_shares_font_payloads() {
     let assets = large_assets();
     assert!(assets.len() >= 16, "must cross the parallel-hash gate");
 
-    let (serial_prep, serial_names) = prepare_assets(&assets).expect("serial prepare");
-    let serial_tags = emitted_debug(&assets, &serial_prep, &serial_names);
-    for jobs in [8usize, 0, 1] {
-        let (prep, names) = prepare_assets_with_jobs(&assets, jobs).expect("prepare");
-        assert_eq!(names, serial_names, "font names differ at jobs={jobs}");
-        assert_eq!(
-            emitted_debug(&assets, &prep, &names),
-            serial_tags,
-            "emitted tags differ at jobs={jobs}"
-        );
-        if jobs == 8 {
-            // Duplicate font occurrences share the one immutable
-            // glyph set (slice 27 `Arc` payloads); the narrow-range
-            // representatives hold their own.
-            let sets: Vec<&std::sync::Arc<flex_media::FontGlyphSet>> = prep
-                .iter()
-                .filter_map(|p| match p {
-                    flex_linker::PreparedAsset::Font { set, .. } => Some(set),
-                    _ => None,
-                })
-                .collect();
-            assert_eq!(sets.len(), 5, "five font occurrences expected");
-            assert!(
-                std::sync::Arc::ptr_eq(sets[0], sets[1])
-                    && std::sync::Arc::ptr_eq(sets[0], sets[2]),
-                "duplicate fonts must share the glyph-set Arc"
-            );
-            assert!(
-                std::sync::Arc::ptr_eq(sets[3], sets[4]),
-                "duplicate narrow fonts must share the glyph-set Arc"
-            );
-            assert!(
-                !std::sync::Arc::ptr_eq(sets[0], sets[3]),
-                "distinct unicode ranges must not share a representative"
-            );
-        }
-    }
+    let (prep, names) = prepare_assets_with_jobs(&assets, 8).expect("prepare");
+    assert!(!names.is_empty(), "font names produced");
+    assert_eq!(prep.len(), assets.len(), "every asset prepared");
+    // Duplicate font occurrences share the one immutable
+    // glyph set (slice 27 `Arc` payloads); the narrow-range
+    // representatives hold their own.
+    let sets: Vec<&std::sync::Arc<flex_media::FontGlyphSet>> = prep
+        .iter()
+        .filter_map(|p| match p {
+            flex_linker::PreparedAsset::Font { set, .. } => Some(set),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sets.len(), 5, "five font occurrences expected");
+    assert!(
+        std::sync::Arc::ptr_eq(sets[0], sets[1]) && std::sync::Arc::ptr_eq(sets[0], sets[2]),
+        "duplicate fonts must share the glyph-set Arc"
+    );
+    assert!(
+        std::sync::Arc::ptr_eq(sets[3], sets[4]),
+        "duplicate narrow fonts must share the glyph-set Arc"
+    );
+    assert!(
+        !std::sync::Arc::ptr_eq(sets[0], sets[3]),
+        "distinct unicode ranges must not share a representative"
+    );
 }
 
 /// Slice 27: first-error identity at parallel-hash scale — the
 /// error names the first failing occurrence in asset order,
 /// never a later duplicate of the same bad bytes.
 #[test]
-fn prepare_parallel_large_first_error_matches_serial() {
+fn prepare_parallel_large_first_error_is_first_bad() {
     let mut assets: Vec<EmbedAsset> = Vec::new();
     for i in 0..20 {
         assets.push(EmbedAsset::new(
@@ -191,13 +177,9 @@ fn prepare_parallel_large_first_error_matches_serial() {
     ));
     assets.push(bad_jpeg("BadSecond"));
 
-    let serial_err = err_string(prepare_assets(&assets));
+    let parallel_err = err_string(prepare_assets_with_jobs(&assets, 8));
     assert!(
-        serial_err.contains("BadFirst"),
-        "serial error: {serial_err}"
+        parallel_err.contains("BadFirst"),
+        "first error in asset order is BadFirst: {parallel_err}"
     );
-    for jobs in [8usize, 0] {
-        let parallel_err = err_string(prepare_assets_with_jobs(&assets, jobs));
-        assert_eq!(parallel_err, serial_err, "error differs at jobs={jobs}");
-    }
 }

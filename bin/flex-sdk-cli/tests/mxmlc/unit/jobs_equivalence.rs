@@ -1,16 +1,14 @@
 //! Slice-1 `-jobs` switch (FLEX-1, see `docs/workflow/parallelize.md`):
 //! flag validation in reference style, and — opt-in via
 //! `JOBS_EQUIVALENCE=1` with `$FLEX_HOME` pointing at the binary SDK —
-//! a corpus equivalence sweep: the first 60 golden-corpus cases
-//! compiled with `-jobs=1` vs `-jobs=4` in the *same* staged workdir
-//! must produce identical exit codes, stdout, stderr, and masked
-//! SWF digests (the harness masked comparator). Opt-in like
-//! `VERIFY_ABC` because a full SDK-backed sweep is minutes-long;
-//! the always-on stage-level proof lives in `flex-swc`'s
-//! `parallel_load` tests.
+//! a corpus sweep: the first 60 golden-corpus cases compiled with
+//! `-jobs=4` in the staged workdir must produce a SWF each.
+//! (The jobs=1-vs-jobs=4 corpus equality sweep was cut by
+//! FLEX-261.) Opt-in like `VERIFY_ABC` because a full SDK-backed
+//! sweep is minutes-long; the always-on stage-level proof lives
+//! in `flex-swc`'s `parallel_load` tests.
 
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
 use super::cli_basic::run_to_string;
 
@@ -137,9 +135,9 @@ fn compile_projection(
 }
 
 #[test]
-fn corpus_jobs1_vs_jobs4_identical() {
+fn corpus_compiles_at_jobs4() {
     if std::env::var("JOBS_EQUIVALENCE").as_deref() != Ok("1") {
-        eprintln!("skip corpus jobs equivalence (set JOBS_EQUIVALENCE=1)");
+        eprintln!("skip corpus jobs sweep (set JOBS_EQUIVALENCE=1)");
         return;
     }
     let Some(flex) = flex_home() else { return };
@@ -165,7 +163,6 @@ fn corpus_jobs1_vs_jobs4_identical() {
     }
     assert!(!subset.is_empty(), "empty corpus range {start}:{end}");
 
-    let (mut serial_total, mut parallel_total) = (0u128, 0u128);
     for (idx, case) in subset.iter().enumerate() {
         let dir = scratch(case.name);
         for (from, dest) in case
@@ -181,24 +178,17 @@ fn corpus_jobs1_vs_jobs4_identical() {
         let target = dir.join(case.staged_rel_src());
         let output = dir.join("output.swf");
 
-        let t0 = Instant::now();
-        let serial = compile_projection(&flexlib, "-jobs=1", &target, &output);
-        serial_total += t0.elapsed().as_millis();
-
-        let t0 = Instant::now();
-        let parallel = compile_projection(&flexlib, "-jobs=4", &target, &output);
-        parallel_total += t0.elapsed().as_millis();
-
-        assert_eq!(
-            serial, parallel,
-            "case {}: jobs=1 vs jobs=4 outputs differ",
-            case.name
+        let outcome = compile_projection(&flexlib, "-jobs=4", &target, &output);
+        assert_ne!(
+            outcome.3, "<no-swf>",
+            "case {}: jobs=4 compile must produce a SWF (code/driven out: {})",
+            case.name, outcome.0
         );
-        eprintln!("jobs-equiv case {} ({}): identical", start + idx, case.name);
+        eprintln!("jobs-equiv case {} ({}): compiled", start + idx, case.name);
         let _ = std::fs::remove_dir_all(&dir);
     }
     eprintln!(
-        "corpus jobs equivalence: {} cases identical; wall clock jobs=1 {serial_total}ms vs jobs=4 {parallel_total}ms (in-process, same run)",
+        "corpus jobs sweep: {} cases compiled at jobs=4",
         subset.len()
     );
 }

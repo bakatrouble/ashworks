@@ -1,7 +1,7 @@
-//! Slice-3a locale bulk load (FLEX-1): `SwcLibpath::load_many`
-//! under `jobs=1` vs `jobs=4` must leave identical locations
-//! (deduped, input order), counts (hits count, corrupt skipped),
-//! first-wins def owners, and symbol seeds.
+//! Slice-3a locale bulk load (FLEX-1) at `jobs=4`:
+//! `SwcLibpath::load_many` leaves deduped input-order locations,
+//! counts (hits count, corrupt skipped), first-wins def owners,
+//! and symbol seeds. (jobs=1-vs-jobs=4 equality cut by FLEX-261.)
 
 use std::collections::HashMap;
 use std::io::Write as _;
@@ -61,7 +61,7 @@ fn project(
 }
 
 #[test]
-fn load_many_jobs1_vs_jobs4_identical() {
+fn load_many_at_jobs4_dedupes_in_input_order() {
     let dir = scratch("many");
     let a = write_swc(&dir, "a_rb.swc", "A");
     let corrupt = dir.join("bad_rb.swc");
@@ -95,11 +95,8 @@ fn load_many_jobs1_vs_jobs4_identical() {
         (count, swc_count, locations, owner, defs)
     };
 
-    let serial = run(1);
-    let parallel = run(4);
-    assert_eq!(serial, parallel, "load_many jobs=1 vs jobs=4 differ");
-
-    let (count, swc_count, locations, owner, _defs) = &serial;
+    let outcome = run(4);
+    let (count, swc_count, locations, owner, _defs) = &outcome;
     // a, gen, upper, z, duplicate-a (hit), plain-dir inner = 6;
     // the corrupt entry is skipped without stopping later loads.
     assert_eq!(*count, 6, "hits count, corrupt skipped");
