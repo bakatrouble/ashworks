@@ -13,65 +13,65 @@ use crate::flash::abc::avm2::instructions::other;
 #[must_use]
 pub fn behavior_for_subpackages(code: i32) -> Option<&'static dyn InsBehavior> {
     match code {
-        avm2_instructions::CoerceB => Some(&other::deprecated::coerce_b_ins::CoerceBIns),
-        avm2_instructions::CoerceI => Some(&other::deprecated::coerce_i_ins::CoerceIIns),
-        avm2_instructions::CoerceD => Some(&other::deprecated::coerce_d_ins::CoerceDIns),
-        avm2_instructions::CoerceU => Some(&other::deprecated::coerce_u_ins::CoerceUIns),
-        avm2_instructions::ConvertF => Some(&other::floatsupport::convert_f_ins::ConvertFIns),
-        avm2_instructions::ConvertF4 => Some(&other::floatsupport::convert_f4_ins::ConvertF4Ins),
-        avm2_instructions::Lf32x4 => Some(&other::floatsupport::lf32x4_ins::Lf32x4Ins),
-        avm2_instructions::PushFloat => Some(&other::floatsupport::push_float_ins::PushFloatIns),
-        avm2_instructions::PushFloat4 => Some(&other::floatsupport::push_float4_ins::PushFloat4Ins),
-        avm2_instructions::Sf32x4 => Some(&other::floatsupport::sf32x4_ins::Sf32x4Ins),
-        avm2_instructions::UnPlus => Some(&other::floatsupport::un_plus_ins::UnPlusIns),
-        avm2_instructions::AddP => Some(&other::decimalsupport::add_p_ins::AddPIns),
-        avm2_instructions::SubtractP => Some(&other::decimalsupport::subtract_p_ins::SubtractPIns),
-        avm2_instructions::MultiplyP => Some(&other::decimalsupport::multiply_p_ins::MultiplyPIns),
-        avm2_instructions::DivideP => Some(&other::decimalsupport::divide_p_ins::DividePIns),
-        avm2_instructions::ModuloP => Some(&other::decimalsupport::modulo_p_ins::ModuloPIns),
-        avm2_instructions::NegateP => Some(&other::decimalsupport::negate_p_ins::NegatePIns),
+        avm2_instructions::CoerceB => Some(&other::deprecated::DeprecatedBehavior::CoerceBIns),
+        avm2_instructions::CoerceI => Some(&other::deprecated::DeprecatedBehavior::CoerceIIns),
+        avm2_instructions::CoerceD => Some(&other::deprecated::DeprecatedBehavior::CoerceDIns),
+        avm2_instructions::CoerceU => Some(&other::deprecated::DeprecatedBehavior::CoerceUIns),
+        avm2_instructions::ConvertF => Some(&other::floatsupport::FloatsupportBehavior::ConvertFIns),
+        avm2_instructions::ConvertF4 => Some(&other::floatsupport::FloatsupportBehavior::ConvertF4Ins),
+        avm2_instructions::Lf32x4 => Some(&other::floatsupport::FloatsupportBehavior::Lf32x4Ins),
+        avm2_instructions::PushFloat => Some(&other::floatsupport::FloatsupportBehavior::PushFloatIns),
+        avm2_instructions::PushFloat4 => Some(&other::floatsupport::FloatsupportBehavior::PushFloat4Ins),
+        avm2_instructions::Sf32x4 => Some(&other::floatsupport::FloatsupportBehavior::Sf32x4Ins),
+        avm2_instructions::UnPlus => Some(&other::floatsupport::FloatsupportBehavior::UnPlusIns),
+        avm2_instructions::AddP => Some(&other::decimalsupport::DecimalsupportBehavior::AddPIns),
+        avm2_instructions::SubtractP => Some(&other::decimalsupport::DecimalsupportBehavior::SubtractPIns),
+        avm2_instructions::MultiplyP => Some(&other::decimalsupport::DecimalsupportBehavior::MultiplyPIns),
+        avm2_instructions::DivideP => Some(&other::decimalsupport::DecimalsupportBehavior::DividePIns),
+        avm2_instructions::ModuloP => Some(&other::decimalsupport::DecimalsupportBehavior::ModuloPIns),
+        avm2_instructions::NegateP => Some(&other::decimalsupport::DecimalsupportBehavior::NegatePIns),
         avm2_instructions::IncrementP => {
-            Some(&other::decimalsupport::increment_p_ins::IncrementPIns)
+            Some(&other::decimalsupport::DecimalsupportBehavior::IncrementPIns)
         }
         avm2_instructions::DecrementP => {
-            Some(&other::decimalsupport::decrement_p_ins::DecrementPIns)
+            Some(&other::decimalsupport::DecimalsupportBehavior::DecrementPIns)
         }
-        avm2_instructions::IncLocalP => Some(&other::decimalsupport::inc_local_p_ins::IncLocalPIns),
-        avm2_instructions::DecLocalP => Some(&other::decimalsupport::dec_local_p_ins::DecLocalPIns),
+        avm2_instructions::IncLocalP => Some(&other::decimalsupport::DecimalsupportBehavior::IncLocalPIns),
+        avm2_instructions::DecLocalP => Some(&other::decimalsupport::DecimalsupportBehavior::DecLocalPIns),
         avm2_instructions::PushDecimal => {
-            Some(&other::decimalsupport::push_decimal_ins::PushDecimalIns)
+            Some(&other::decimalsupport::DecimalsupportBehavior::PushDecimalIns)
         }
-        avm2_instructions::PushDNan => Some(&other::decimalsupport::push_dnan_ins::PushDNanIns),
-        avm2_instructions::AbsJump => Some(&other::unknown::abs_jump_ins::AbsJumpIns),
-        avm2_instructions::AddD => Some(&other::unknown::add_d_ins::AddDIns),
-        avm2_instructions::Alloc => Some(&other::unknown::alloc_ins::AllocIns),
+        avm2_instructions::PushDNan => Some(&other::decimalsupport::DecimalsupportBehavior::PushDNanIns),
+        avm2_instructions::AbsJump => Some(&other::unknown::UnknownBehavior::AbsJumpIns),
+        avm2_instructions::AddD => Some(&other::unknown::UnknownBehavior::AddDIns),
+        avm2_instructions::Alloc => Some(&other::unknown::UnknownBehavior::AllocIns),
         avm2_instructions::CallInterface => {
-            Some(&other::unknown::call_interface_ins::CallInterfaceIns)
+            Some(&other::unknown::UnknownBehavior::CallInterfaceIns)
         }
-        avm2_instructions::CallSuperId => Some(&other::unknown::call_super_id_ins::CallSuperIdIns),
-        avm2_instructions::CodeGenOp => Some(&other::unknown::code_gen_op_ins::CodeGenOpIns),
-        avm2_instructions::Concat => Some(&other::unknown::concat_ins::ConcatIns),
-        avm2_instructions::Decode => Some(&other::unknown::decode_ins::DecodeIns),
+        avm2_instructions::CallSuperId => Some(&other::unknown::UnknownBehavior::CallSuperIdIns),
+        avm2_instructions::CodeGenOp => Some(&other::unknown::UnknownBehavior::CodeGenOpIns),
+        avm2_instructions::Concat => Some(&other::unknown::UnknownBehavior::ConcatIns),
+        avm2_instructions::Decode => Some(&other::unknown::UnknownBehavior::DecodeIns),
         avm2_instructions::DelDescendants => {
-            Some(&other::unknown::del_descendants_ins::DelDescendantsIns)
+            Some(&other::unknown::UnknownBehavior::DelDescendantsIns)
         }
         avm2_instructions::DeletePropertyLate => {
-            Some(&other::unknown::delete_property_late_ins::DeletePropertyLateIns)
+            Some(&other::unknown::UnknownBehavior::DeletePropertyLateIns)
         }
         avm2_instructions::DoubleToAtom => {
-            Some(&other::unknown::double_to_atom_ins::DoubleToAtomIns)
+            Some(&other::unknown::UnknownBehavior::DoubleToAtomIns)
         }
-        avm2_instructions::Invalid => Some(&other::unknown::invalid_ins::InvalidIns),
-        avm2_instructions::Mark => Some(&other::unknown::mark_ins::MarkIns),
-        avm2_instructions::Prologue => Some(&other::unknown::prologue_ins::PrologueIns),
-        avm2_instructions::SendEnter => Some(&other::unknown::send_enter_ins::SendEnterIns),
+        avm2_instructions::Invalid => Some(&other::unknown::UnknownBehavior::InvalidIns),
+        avm2_instructions::Mark => Some(&other::unknown::UnknownBehavior::MarkIns),
+        avm2_instructions::Prologue => Some(&other::unknown::UnknownBehavior::PrologueIns),
+        avm2_instructions::SendEnter => Some(&other::unknown::UnknownBehavior::SendEnterIns),
         avm2_instructions::SetPropertyLate => {
-            Some(&other::unknown::set_property_late_ins::SetPropertyLateIns)
+            Some(&other::unknown::UnknownBehavior::SetPropertyLateIns)
         }
-        avm2_instructions::Sweep => Some(&other::unknown::sweep_ins::SweepIns),
-        avm2_instructions::VerifyOp => Some(&other::unknown::verify_op_ins::VerifyOpIns),
-        avm2_instructions::VerifyPass => Some(&other::unknown::verify_pass_ins::VerifyPassIns),
-        avm2_instructions::Wb => Some(&other::unknown::wb_ins::WbIns),
+        avm2_instructions::Sweep => Some(&other::unknown::UnknownBehavior::SweepIns),
+        avm2_instructions::VerifyOp => Some(&other::unknown::UnknownBehavior::VerifyOpIns),
+        avm2_instructions::VerifyPass => Some(&other::unknown::UnknownBehavior::VerifyPassIns),
+        avm2_instructions::Wb => Some(&other::unknown::UnknownBehavior::WbIns),
         _ => None,
     }
 }

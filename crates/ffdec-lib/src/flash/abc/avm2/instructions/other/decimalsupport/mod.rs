@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of `com.jpexs.decompiler.flash.abc.avm2.instructions.other.decimalsupport`
-//! (decimal *_p / pushdecimal behaviors; convert_m /
-//! convert_m_p are ported but lose their opcode slots
-//! to ConvertF/UnPlus in the preference rules).
+pub(crate) mod bodies_a;
+pub(crate) mod bodies_b;
+pub(crate) mod bodies_c;
+pub use bodies_a::add_p_ins;
+pub use bodies_a::convert_m_ins;
+pub use bodies_a::convert_mp_ins;
+pub use bodies_a::dec_local_p_ins;
+pub use bodies_a::decrement_p_ins;
+pub use bodies_b::divide_p_ins;
+pub use bodies_b::inc_local_p_ins;
+pub use bodies_b::increment_p_ins;
+pub use bodies_b::modulo_p_ins;
+pub use bodies_b::multiply_p_ins;
+pub use bodies_b::negate_p_ins;
+pub use bodies_c::push_decimal_ins;
+pub use bodies_c::push_dnan_ins;
+pub use bodies_c::subtract_p_ins;
 
-pub mod add_p_ins;
-pub mod convert_m_ins;
-pub mod convert_mp_ins;
-pub mod dec_local_p_ins;
-pub mod decrement_p_ins;
-pub mod divide_p_ins;
-pub mod inc_local_p_ins;
-pub mod increment_p_ins;
-pub mod modulo_p_ins;
-pub mod multiply_p_ins;
-pub mod negate_p_ins;
-pub mod push_decimal_ins;
-pub mod push_dnan_ins;
-pub mod subtract_p_ins;
+mod behavior;
+pub use behavior::DecimalsupportBehavior;
