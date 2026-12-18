@@ -325,8 +325,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Simplify (Java `simplify(String)`).
+    /// FLEX-265: owned core — exactly one clone
+    /// total (the pre-clone plus keep-path clone
+    /// deep-cloned every tree twice per simplify
+    /// call in deobfuscator execute walks).
     fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
-        simplify_something(&*self.clone_box(), implicit_coerce)
+        simplify_owned(self.clone_box(), implicit_coerce)
     }
 
     /// Recursive visit (Java `visitRecursively`, identity by pointer).
@@ -389,6 +393,7 @@ pub mod helpers;
 mod needed_sources;
 
 pub use helpers::{
-    append_block, append_commands, objects_value_equals, simplify_something, to_string_semicoloned,
+    append_block, append_commands, objects_value_equals, simplify_owned, simplify_something,
+    to_string_semicoloned,
 };
 pub use needed_sources::default_needed_sources;
