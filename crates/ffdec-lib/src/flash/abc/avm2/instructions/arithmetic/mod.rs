@@ -1,20 +1,21 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of
-//! `com.jpexs.decompiler.flash.abc.avm2.instructions.arithmetic`
-//! (see the file map).
+pub(crate) mod bodies_a;
+pub(crate) mod bodies_b;
+pub(crate) mod bodies_c;
+pub use bodies_a::add_i_ins;
+pub use bodies_a::add_ins;
+pub use bodies_a::decrement_i_ins;
+pub use bodies_a::decrement_ins;
+pub use bodies_a::divide_ins;
+pub use bodies_b::increment_i_ins;
+pub use bodies_b::increment_ins;
+pub use bodies_b::modulo_ins;
+pub use bodies_b::multiply_i_ins;
+pub use bodies_b::multiply_ins;
+pub use bodies_b::negate_i_ins;
+pub use bodies_c::negate_ins;
+pub use bodies_c::not_ins;
+pub use bodies_c::subtract_i_ins;
+pub use bodies_c::subtract_ins;
 
-pub mod add_i_ins;
-pub mod add_ins;
-pub mod decrement_i_ins;
-pub mod decrement_ins;
-pub mod divide_ins;
-pub mod increment_i_ins;
-pub mod increment_ins;
-pub mod modulo_ins;
-pub mod multiply_i_ins;
-pub mod multiply_ins;
-pub mod negate_i_ins;
-pub mod negate_ins;
-pub mod not_ins;
-pub mod subtract_i_ins;
-pub mod subtract_ins;
+mod behavior;
+pub use behavior::ArithmeticBehavior;
