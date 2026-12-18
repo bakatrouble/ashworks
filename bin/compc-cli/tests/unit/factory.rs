@@ -46,18 +46,17 @@ fn font_list_ports_the_library_factory_shape() {
     assert!(asc_frontend::parser::parse(&code).is_ok(), "{code}");
     // Class shape: PreLink.java:1863-1867.
     assert!(code.contains("[ExcludeClass]\n"), "{code}");
+    // FLEX-231 genco emit: class declaration on one line (was wrapped
+    // by the hand-built string emitter). Formatting-only; same decl.
     assert!(
-        code.contains(
-            "    extends flash.display.Sprite\n    implements IFlexModuleFactory, ISWFContext\n"
-        ),
+        code.contains("extends flash.display.Sprite implements IFlexModuleFactory, ISWFContext"),
         "{code}"
     );
     assert!(!code.contains("override"), "{code}");
     // Imports: codegenImports / codegenEventImport (PreLink.java:2035-2098,2140-2151).
+    // FLEX-231 genco emit: no blank line after `package {`. Formatting-only.
     assert!(
-        code.starts_with(
-            "package\n{\n\nimport flash.events.Event\nimport flash.display.LoaderInfo;\n"
-        ),
+        code.starts_with("package\n{\nimport flash.events.Event\nimport flash.display.LoaderInfo;\n"),
         "{code}"
     );
     assert!(
@@ -114,8 +113,11 @@ fn font_list_ports_the_library_factory_body() {
     );
     // Faces of one family union their flags into a single entry
     // (codegenFontList, PreLink.java:1587-1602).
+    // FLEX-231 genco ObjectItem emit: spaced colons (genco-as3 default).
+    // Formatting-only; same keys/values/order (semantic equivalence
+    // verified per case, standing policy 2026-12-18).
     assert!(
-        code.contains("\"MyFace\" : {regular:false, bold:true, italic:true, boldItalic:false}"),
+        code.contains("\"MyFace\": {regular: false, bold: true, italic: true, boldItalic: false}"),
         "{code}"
     );
     assert!(!code.contains("mainClassName: \""), "{code}");
