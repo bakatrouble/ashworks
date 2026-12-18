@@ -213,7 +213,13 @@ impl ReachabilityContext {
         Self {
             local_data_addr,
             loop_objects: loops.to_vec(),
-            loop_phases: loops.iter().map(|l| l.borrow().phase).collect(),
+            // Normalized to phase==1: has_path_to reads only
+            // phase-1 blocked identities, so 0<->2 flips must
+            // not fragment the cache into new contexts (FLEX-252).
+            loop_phases: loops
+                .iter()
+                .map(|l| i32::from(l.borrow().phase == 1))
+                .collect(),
             loop_continues: loops
                 .iter()
                 .map(|l| l.borrow().loop_continue.clone())
@@ -226,7 +232,14 @@ impl ReachabilityContext {
                 .iter()
                 .map(|ts| std::ptr::addr_of!(*ts).cast::<()>())
                 .collect(),
-            throw_state_values: throw_states.iter().map(|ts| ts.state).collect(),
+            // Normalized to state==1: has_path_to and
+            // get_reachable_parts_stop only distinguish
+            // state 1 (skipped) from anything else, so other
+            // flips must not fragment contexts (FLEX-252).
+            throw_state_values: throw_states
+                .iter()
+                .map(|ts| i32::from(ts.state == 1))
+                .collect(),
             throw_targets: throw_states
                 .iter()
                 .map(|ts| ts.target_part.clone())
@@ -255,7 +268,7 @@ impl ReachabilityContext {
         for (i, loop_ref) in loops.iter().enumerate() {
             let borrowed = loop_ref.borrow();
             if !Rc::ptr_eq(loop_ref, &self.loop_objects[i])
-                || borrowed.phase != self.loop_phases[i]
+                || i32::from(borrowed.phase == 1) != self.loop_phases[i]
                 || !opt_part_ptr_eq(
                     borrowed.loop_continue.as_ref(),
                     self.loop_continues[i].as_ref(),
@@ -270,7 +283,7 @@ impl ReachabilityContext {
         }
         for (i, ts) in throw_states.iter().enumerate() {
             if std::ptr::addr_of!(*ts).cast::<()>() != self.throw_state_objects[i]
-                || ts.state != self.throw_state_values[i]
+                || i32::from(ts.state == 1) != self.throw_state_values[i]
                 || !opt_part_ptr_eq(ts.target_part.as_ref(), self.throw_targets[i].as_ref())
                 || !part_sets_equal(&ts.throwing_parts, &self.throwing_parts[i])
             {
