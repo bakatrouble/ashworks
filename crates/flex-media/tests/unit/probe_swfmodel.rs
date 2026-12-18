@@ -1,20 +1,14 @@
 //! Java-derived `StringUtils.formatString` behavior (swfmodel
 //! util-probe slice) through the FXG RichText wrapper generator.
 //!
-//! Java reference (`StringUtils.java:437-490`): the result is a
-//! double-quoted AS string literal; `\b \t \n \f \r` and `\"`
-//! use named escapes, a backslash is doubled *except* before
-//! `u` (left single, so `\uXXXX` in the source text stays a
-//! unicode escape), and any other control character becomes
-//! `\x<decimal>X`. The flex-media port (`fxg/text.rs`
-//! `format_string`) keeps the Java rule verbatim — unlike
-//! `flex-compiler-core`'s `escape_as_string`, which deliberately
-//! doubles the backslash before `u` to preserve property values
-//! (pinned in its `i18n_escaping` tests). The quote/backslash
-//! arm is already pinned in `fxg_text.rs`; the `\u` arm and the
-//! tab arm are pinned here. (Literal control bytes other than
-//! tab cannot appear in XML text, so the `\x<N>X` arm has no
-//! XML-reachable consumer input.)
+//! Pre-migration (`format_string` port of `StringUtils.java:
+//! 437-490`) the generated literal doubled a backslash except
+//! before `u`. FLEX-232 migrated push literals to genco-as3
+//! quoted strings, which always escape the backslash — the
+//! AS3 string value then equals the source text (the old
+//! single-`\u` form would be decoded or rejected by the AS
+//! scanner). The tab arm (`\t` named escape) is unchanged
+//! and pinned here alongside the `\u` behavior change.
 
 use flex_media::fxg_text_wrappers;
 
@@ -31,15 +25,16 @@ fn rich_text_view(span_text: &str) -> String {
     )
 }
 
-/// A backslash before `u` stays single in the generated literal
-/// (`StringUtils.java:445-453`): the six source characters
-/// `\u0041` are emitted as-is inside the quotes, where the AS
-/// scanner will decode them — the Java behavior, quirk included.
+/// Post-migration (FLEX-232): a backslash before `u` doubles
+/// like any other backslash, so the generated literal's AS3
+/// value is the literal source text `\u0041` (genco-as3
+/// quoted escaping), superseding the Java single-backslash
+/// quirk the pre-migration `format_string` port kept.
 #[test]
-fn fxg_text_format_string_keeps_backslash_u_single() {
+fn fxg_text_string_escapes_backslash_u_literally() {
     let wrapper = only_wrapper(&rich_text_view(r"a\u0041b"), "xu");
     assert!(
-        wrapper.source.contains(r#"spanContent.push("a\u0041b");"#),
+        wrapper.source.contains(r#"spanContent.push("a\\u0041b");"#),
         "{}",
         wrapper.source
     );

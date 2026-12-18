@@ -39,21 +39,21 @@ fn fxg14_wrapper_matches_reference_shape() {
     // (link-report staged evidence fxg-14/19/23).
     assert_eq!(wrapper.unit_name, "fxg/views/x14_Text0.as");
     let s = &wrapper.source;
-    assert!(s.starts_with("package fxg.views\n{\n\nimport flash.events.Event;\n"));
-    assert!(s.contains("public class x14_Text0 extends SpriteVisualElement\n"));
+    assert!(s.starts_with("package fxg.views {\n    import flash.events.Event;\n"));
+    assert!(s.contains("public class x14_Text0 extends SpriteVisualElement {"));
     assert!(s.contains("        this.nestedSpriteVisualElement = true;\n"));
     assert_order(
         s,
         &[
-            "var textElement:RichText = new RichText();",
+            "var textElement: RichText = new RichText();",
             "textElement.setStyle(\"color\", \"#112233\");",
             "textElement.setStyle(\"fontSize\", \"14\");",
-            "var paragraphElement:ParagraphElement = new ParagraphElement();",
+            "var paragraphElement: ParagraphElement = new ParagraphElement();",
             "spanContent.push(\"Rich \");",
             "spanElement.mxmlChildren = spanContent;",
             "paragraphContent.push(spanElement);",
-            "var divElement1:DivElement = new DivElement();",
-            "var divContent1:Array = [];",
+            "var divElement1: DivElement = new DivElement();",
+            "var divContent1: Array = [];",
             "paragraphElement = new ParagraphElement();",
             "paragraphContent = [];",
             "spanContent.push(\"block\");",
@@ -63,7 +63,7 @@ fn fxg14_wrapper_matches_reference_shape() {
             "textElement.content = textContent;",
             "_richTextComponent = textElement;",
             "addChild(textElement);",
-            "override public function set moduleFactory(factory:IFlexModuleFactory):void",
+            "override public function set moduleFactory(factory: IFlexModuleFactory): void",
             "_richTextComponent.regenerateStyleCache(true);",
         ],
     );
@@ -88,7 +88,7 @@ fn fxg19_styles_document_order_and_inline_kinds() {
             "linkContent.push(\"link\");",
             "tcyContent.push(\"12\");",
             "paragraphContent.push(new BreakElement());",
-            "var tabElement:TabElement = new TabElement();",
+            "var tabElement: TabElement = new TabElement();",
             "paragraphContent.push(tabElement);",
             "paragraphContent.push(\"x\");",
         ],
@@ -273,8 +273,8 @@ fn link_formats_generate_tlf_properties() {
     assert_order(
         &wrapper.source,
         &[
-            "var divElement1:DivElement = new DivElement();",
-            "var tlfElement:TextLayoutFormat = new TextLayoutFormat();",
+            "var divElement1: DivElement = new DivElement();",
+            "var tlfElement: TextLayoutFormat = new TextLayoutFormat();",
             "tlfElement.color = \"#FF0000\";",
             "tlfElement.fontWeight = \"bold\";",
             "tlfElement.fontStyle = \"italic\";",
@@ -286,18 +286,18 @@ fn link_formats_generate_tlf_properties() {
             "tlfElement = new TextLayoutFormat();",
             "tlfElement.color = \"#0000FF\";",
             "divElement1.linkNormalFormat = tlfElement;",
-            "var paragraphElement:ParagraphElement = new ParagraphElement();",
+            "var paragraphElement: ParagraphElement = new ParagraphElement();",
             "tlfElement = new TextLayoutFormat();",
             "tlfElement.color = \"#111111\";",
             "paragraphElement.linkActiveFormat = tlfElement;",
             "spanContent.push(\"styled\");",
-            "var linkElement:LinkElement = new LinkElement();",
+            "var linkElement: LinkElement = new LinkElement();",
             "linkElement.href = \"http://example.com\";",
             "tlfElement.color = \"#AA0000\";",
             "linkElement.linkActiveFormat = tlfElement;",
             "linkContent.push(\"\\n            link text\");",
             "linkContent.push(\"\\n          \");",
-            "var tcyElement:TCYElement = new TCYElement();",
+            "var tcyElement: TCYElement = new TCYElement();",
             "tcyElement.linkActiveFormat = tlfElement;",
             "tcyContent.push(\"\\n            vertical\");",
             "tcyContent.push(\"\\n          \");",
@@ -316,7 +316,7 @@ fn root_link_format_assigns_textflow_after_content() {
         &wrapper.source,
         &[
             "textElement.content = textContent;",
-            "var tlfElement:TextLayoutFormat = new TextLayoutFormat();",
+            "var tlfElement: TextLayoutFormat = new TextLayoutFormat();",
             "tlfElement.color = \"#FF0000\";",
             "textElement.textFlow.linkNormalFormat = tlfElement;",
         ],

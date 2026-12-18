@@ -1076,6 +1076,8 @@ dependencies = [
  "flate2",
  "flex-swf",
  "flex-xfl",
+ "genco",
+ "genco-as3",
  "image",
  "nanomp3",
  "quick-xml",

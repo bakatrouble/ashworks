@@ -65,15 +65,15 @@ fn img_embed_generates_inline_graphic_and_embed_var() {
     assert_order(
         &wrapper.source,
         &[
-            "var imgElement:InlineGraphicElement = new InlineGraphicElement();",
+            "var imgElement: InlineGraphicElement = new InlineGraphicElement();",
             "imgElement.source = img0;",
             "imgElement.width = \"10\";",
             "imgElement.height = \"10\";",
             "spanContent.push(imgElement);",
             "addEventListener(Event.ADDED_TO_STAGE, addHandler);",
             "[Embed(source=\"a.png\")]",
-            "private static var img0:Class;",
-            "override public function set moduleFactory(factory:IFlexModuleFactory):void",
+            "private static var img0: Class;",
+            "override public function set moduleFactory(factory: IFlexModuleFactory): void",
         ],
     );
 }
@@ -114,14 +114,14 @@ fn img_two_embeds_get_distinct_vars() {
     assert_order(
         &wrapper.source,
         &[
-            "var imgElement:InlineGraphicElement = new InlineGraphicElement();",
+            "var imgElement: InlineGraphicElement = new InlineGraphicElement();",
             "imgElement.source = img0;",
             "paragraphContent.push(imgElement);",
             "imgElement = new InlineGraphicElement();",
             "imgElement.source = img1;",
             "paragraphContent.push(imgElement);",
-            "private static var img0:Class;",
-            "private static var img1:Class;",
+            "private static var img0: Class;",
+            "private static var img1: Class;",
         ],
     );
 }

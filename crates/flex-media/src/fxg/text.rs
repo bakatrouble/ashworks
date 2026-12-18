@@ -1,7 +1,3 @@
-#![allow(
-    clippy::format_push_string,
-    reason = "direct port of Java StringBuilder appends in wrapper assembly"
-)]
 //! FXG text wrapper generation (`FlexFXG2SWFTranscoder.flexText`
 //! port): one generated `SpriteVisualElement` subclass per
 //! `RichText`/`TextGraphic` element, building the ATE tree in
@@ -20,8 +16,15 @@
 //!   are Random draws).
 //! - Attribute emission is in document order, filtered by Type
 //!   property/style classification (see `super::textgen`).
-//! - Wrapper assembly strings keep the reference builder's mixed
-//!   `\n` header and `\r\n` body (generated-source shape).
+//! - Emission is genco-as3 items with crate-default formatting
+//!   (FLEX-232). Delta vs the hand-built wrapper (formatting-
+//!   only, same AS3): spaced type colon; braces on the header
+//!   line, package contents indented; member blank lines
+//!   dropped; setter doc `/** */` becomes `//` lines; shader
+//!   import groups with the other imports. String literals:
+//!   genco escaping (controls `\uXXXX` not Java's invalid-AS3
+//!   `\x<dec>X`; backslash-u doubled, value-faithful); attr
+//!   values escaped instead of raw-interpolated into quotes.
 //!
 //! Contained gates (generation returns no wrapper for the
 //! element): blend/filter/mask ("advanced graphics") on the
@@ -32,24 +35,73 @@
 //! outside this module (see `FxgTextWrapper` consumers).
 
 use super::textgen::generate_rich_text_body;
+use genco_as3::{
+    CallItem, ClassItem, CommentItem, ExpressionStatementItem, FormatOptions, FunctionItem,
+    NewItem, PackageItem, Parameter, SequenceItem, Tokens, UseNamespaceItem, VariableItem,
+};
 
-/// One generated text wrapper class: simple class name
-/// (`x14_Text1519164894`-shaped), qualified name, generated
-/// unit name, and AS3 source.
+pub(crate) fn raw(text: &str) -> Tokens {
+    let mut tokens = Tokens::new();
+    tokens.append(text.to_string());
+    tokens
+}
+
+pub(crate) fn ident(name: &str) -> Tokens {
+    raw(name)
+}
+
+pub(crate) fn quoted(value: &str) -> Tokens {
+    let mut tokens = Tokens::new();
+    tokens.append(genco::tokens::quoted(value));
+    tokens
+}
+
+pub(crate) fn member(object: &Tokens, name: &str) -> Tokens {
+    // NOTE: not genco-as3 `MemberItem`, which parenthesizes
+    // the object via `GroupItem` (`(spanElement).content`) on
+    // every access; plain member tokens keep the reference
+    // shape. Still token-stream emission, no string building.
+    let mut tokens = Tokens::new();
+    tokens.append(object.clone());
+    tokens.append(".");
+    tokens.append(name.to_string());
+    tokens
+}
+
+fn expr_stmt(expression: &Tokens) -> Tokens {
+    ExpressionStatementItem::tokens(expression)
+}
+
+pub(crate) fn assign_stmt(target: Tokens, value: Tokens) -> Tokens {
+    let mut tokens = Tokens::new();
+    tokens.append(target);
+    tokens.append(" = ");
+    tokens.append(value);
+    expr_stmt(&tokens)
+}
+
+pub(crate) fn call_stmt(callee: &Tokens, arguments: &[Tokens]) -> Tokens {
+    expr_stmt(&CallItem::tokens(callee, arguments))
+}
+
+fn push_line(tokens: &mut Tokens, item: &Tokens) {
+    if !tokens.is_empty() {
+        tokens.push();
+    }
+    tokens.append(item.clone());
+}
+
+/// One generated text wrapper class and its AS3 source.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FxgTextWrapper {
     pub class_name: String,
     pub qualified_name: String,
-    /// Generated unit (source-file) name: the qualified name
-    /// with package dots as path separators plus `.as`
-    /// (`fxg/views/x14_Text<HASH>.as`, the reference unit
-    /// naming in link reports).
+    /// Generated unit name: qualified name as path plus `.as`.
     pub unit_name: String,
     pub source: String,
 }
 
-/// Owned text-preserving FXG tree for wrapper generation (the
-/// emit tree drops text events; see `super::tree`).
+/// Owned text-preserving FXG tree (emit tree drops text events).
 #[derive(Debug, Clone)]
 pub(crate) struct TextTree {
     pub(crate) name: String,
@@ -63,12 +115,8 @@ pub(crate) enum TextChild {
     Text(String),
 }
 
-/// Generate wrappers for every `RichText`/`TextGraphic` element
-/// in the main graphic (document order; `Library`/`Definition`
-/// subtrees excluded). Class names get a deterministic counter
-/// suffix (`{class_name}_Text0`, `_Text1`, … by document order of
-/// the text roots), so repeated compiles of the same FXG produce
-/// identical names.
+/// Wrappers for every `RichText`/`TextGraphic` in the main
+/// graphic (document order), `_Text<index>` suffixes.
 #[must_use]
 pub fn fxg_text_wrappers(bytes: &[u8], package: &str, class_name: &str) -> Vec<FxgTextWrapper> {
     let Ok(root) = parse_text_tree(bytes) else {
@@ -112,10 +160,7 @@ fn collect_text_roots<'a>(node: &'a TextTree, out: &mut Vec<&'a TextTree>) {
     }
 }
 
-/// PixelBender blend shader class for a tier-2 `blendMode`
-/// value (`FlexFXG2SWFTranscoder.generateBlendMode[Import]`,
-/// `:460-509`); `None` for standard modes (assigned as a plain
-/// AS3 property by the attribute generation).
+/// PixelBender shader class for a tier-2 `blendMode` (`:460-509`).
 fn blend_shader(value: &str) -> Option<&'static str> {
     match value {
         "color" => Some("ColorShader"),
@@ -131,12 +176,8 @@ fn blend_shader(value: &str) -> Option<&'static str> {
 }
 
 /// Java `flexText` wrapper assembly. `None` gates: a `mask`
-/// child on the root (Flex advanced-mask AS3 path), or a
-/// contained generation gate in the body. `filters` and
-/// `blendMode` do not gate: filters ride the text placement;
-/// blendMode is assigned as an AS3 property, with PixelBender
-/// modes additionally generating the shader import,
-/// `cacheAsBitmap`, and `blendShader` lines (`:591-606`).
+/// child on the root, or a contained body gate. PixelBender
+/// blend modes add shader import/`cacheAsBitmap`/`blendShader`.
 fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<String> {
     let shader = node
         .attrs
@@ -150,105 +191,114 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
         return None;
     }
     let (body, class_buf) = generate_rich_text_body(node)?;
-    let mut buf = String::with_capacity(4096);
-    buf.push_str(&format!("package {package}\n"));
-    buf.push_str("{\n\n");
-    buf.push_str("import flash.events.Event;\n");
-    buf.push_str("import flashx.textLayout.elements.*;\n");
-    buf.push_str("import flashx.textLayout.formats.TextLayoutFormat;\n");
-    buf.push_str("import mx.core.IFlexModuleFactory;\n");
-    buf.push_str("import mx.core.mx_internal;\n");
-    buf.push_str("import spark.components.RichText;\n");
-    buf.push_str("import spark.core.SpriteVisualElement;\n\n");
-    buf.push_str("use namespace mx_internal;\n\n");
+    // Constructor (`FlexFXG2SWFTranscoder.java:591-606` shader arm).
+    let mut ctor_stmts: Vec<Tokens> = vec![
+        call_stmt(&ident("super"), &[]),
+        assign_stmt(
+            member(&ident("this"), "nestedSpriteVisualElement"),
+            raw("true"),
+        ),
+    ];
     if let Some(shader) = shader {
-        buf.push_str(&format!("import mx.graphics.shaderClasses.{shader};\n\n"));
+        ctor_stmts.push(assign_stmt(
+            member(&ident("this"), "cacheAsBitmap"),
+            raw("true"),
+        ));
+        ctor_stmts.push(assign_stmt(
+            member(&ident("this"), "blendShader"),
+            NewItem::tokens(shader, &[]),
+        ));
     }
-    buf.push_str(&format!(
-        "public class {class_name} extends SpriteVisualElement\n"
-    ));
-    buf.push_str("{\n");
-    buf.push_str(&format!("    public function {class_name}()\n"));
-    buf.push_str("    {\n");
-    buf.push_str("        super();\n");
-    buf.push_str("        this.nestedSpriteVisualElement = true;\n");
-    if let Some(shader) = shader {
-        buf.push_str("        this.cacheAsBitmap = true;\n");
-        buf.push_str(&format!("        this.blendShader = new {shader}();\n"));
-    }
-    buf.push_str("        createText();\n");
-    buf.push_str("    }\n");
-    buf.push('\n');
-    buf.push_str("    private var _richTextComponent:RichText;\n\n");
-    buf.push_str("    private function createText():void\n");
-    buf.push_str("    {\n");
-    buf.push_str(&body);
-    buf.push_str("    }\n");
+    ctor_stmts.push(call_stmt(&ident("createText"), &[]));
+    let ctor = FunctionItem::tokens(
+        "public",
+        class_name,
+        &[],
+        None,
+        &SequenceItem::tokens(&ctor_stmts),
+    );
+    let rich_var = VariableItem::tokens(
+        "private",
+        false,
+        "_richTextComponent",
+        Some("RichText"),
+        None,
+    );
+    let create_text = FunctionItem::tokens("private", "createText", &[], Some("void"), &body);
+    let mut members = Tokens::new();
+    push_line(&mut members, &ctor);
+    push_line(&mut members, &rich_var);
+    push_line(&mut members, &create_text);
     // Class-scope `[Embed]` vars splice here, before the
     // module-factory override (`FlexFXG2SWFTranscoder.java:636-639`).
-    buf.push_str(&class_buf);
-    buf.push_str(&module_factory_override());
-    buf.push_str("}\n");
-    buf.push_str("}\n");
-    Some(buf)
-}
-
-fn module_factory_override() -> String {
-    [
-        "\r\n    /**\r\n",
-        "     *  @private\r\n",
-        "     *  Create a module factory override so we do not try to use a RichText's\r\n",
-        "     *  styles until we have a module factory. The module factory will tell us\r\n",
-        "     *  which style manager to use.\r\n",
-        "     */\r\n",
-        "    override public function set moduleFactory(factory:IFlexModuleFactory):void\r\n",
-        "    {\r\n",
-        "        super.moduleFactory = factory;\r\n",
-        "        _richTextComponent.regenerateStyleCache(true);\r\n",
-        "        _richTextComponent.styleChanged(null);\r\n",
-        "        _richTextComponent.stylesInitialized();\r\n",
-        "        _richTextComponent.validateProperties();\r\n",
-        "        _richTextComponent.validateSize();\r\n",
-        "        _richTextComponent.setLayoutBoundsSize(NaN, NaN);\r\n",
-        "        _richTextComponent.validateDisplayList();\r\n",
-        "        invalidateSize();\r\n",
-        "    }\r\n",
-    ]
-    .concat()
-}
-
-/// Java `StringUtils.formatString`: quoted AS string literal with
-/// `\\b \\t \\n \\f \\r \\" \\\\` escapes (a backslash before `u`
-/// stays single) and the `\\x<decimal>X` quirk for other controls.
-pub(crate) fn format_string(content: &str) -> String {
-    let mut out = String::with_capacity(content.len() + 2);
-    out.push('"');
-    let bytes: Vec<char> = content.chars().collect();
-    for (i, ch) in bytes.iter().enumerate() {
-        match ch {
-            '\u{8}' => out.push_str("\\b"),
-            '\t' => out.push_str("\\t"),
-            '\n' => out.push_str("\\n"),
-            '\u{c}' => out.push_str("\\f"),
-            '\r' => out.push_str("\\r"),
-            '"' => out.push_str("\\\""),
-            '\\' => {
-                if bytes.get(i + 1) == Some(&'u') {
-                    out.push('\\');
-                } else {
-                    out.push_str("\\\\");
-                }
-            }
-            c if (*c as u32) < 0x20 => {
-                out.push_str("\\x");
-                out.push_str(&(*c as u32).to_string());
-                out.push('X');
-            }
-            c => out.push(*c),
-        }
+    if !class_buf.is_empty() {
+        push_line(&mut members, &class_buf);
     }
-    out.push('"');
-    out
+    push_line(&mut members, &module_factory_override());
+    let class = ClassItem::tokens(
+        "public",
+        class_name,
+        Some("SpriteVisualElement"),
+        &[],
+        &members,
+    );
+    let mut imports: Vec<&str> = vec![
+        "flash.events.Event",
+        "flashx.textLayout.elements.*",
+        "flashx.textLayout.formats.TextLayoutFormat",
+        "mx.core.IFlexModuleFactory",
+        "mx.core.mx_internal",
+        "spark.components.RichText",
+        "spark.core.SpriteVisualElement",
+    ];
+    let shader_import;
+    if let Some(shader) = shader {
+        shader_import = format!("mx.graphics.shaderClasses.{shader}");
+        imports.push(&shader_import);
+    }
+    let mut pkg_body = UseNamespaceItem::tokens("mx_internal");
+    pkg_body.push();
+    pkg_body.append(class);
+    let tokens = PackageItem::tokens(package, &imports, &pkg_body);
+    FormatOptions::default().format_file(&tokens).ok()
+}
+
+fn module_factory_override() -> Tokens {
+    let component = ident("_richTextComponent");
+    let call = |name: &str, args: &[Tokens]| call_stmt(&member(&component, name), args);
+    let stmts: Vec<Tokens> = vec![
+        assign_stmt(member(&ident("super"), "moduleFactory"), ident("factory")),
+        call("regenerateStyleCache", &[raw("true")]),
+        call("styleChanged", &[raw("null")]),
+        call("stylesInitialized", &[]),
+        call("validateProperties", &[]),
+        call("validateSize", &[]),
+        call("setLayoutBoundsSize", &[raw("NaN"), raw("NaN")]),
+        call("validateDisplayList", &[]),
+        call_stmt(&ident("invalidateSize"), &[]),
+    ];
+    let setter = FunctionItem::tokens(
+        "override public",
+        "set moduleFactory",
+        &[Parameter {
+            name: "factory",
+            ty: Some("IFlexModuleFactory"),
+            default: None,
+        }],
+        Some("void"),
+        &SequenceItem::tokens(&stmts),
+    );
+    let mut tokens = Tokens::new();
+    for line in [
+        "@private",
+        "Create a module factory override so we do not try to use a RichText's",
+        "styles until we have a module factory. The module factory will tell us",
+        "which style manager to use.",
+    ] {
+        push_line(&mut tokens, &CommentItem::tokens(line));
+    }
+    push_line(&mut tokens, &setter);
+    tokens
 }
 
 fn local_name(raw: &str) -> &str {
