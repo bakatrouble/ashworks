@@ -105,9 +105,11 @@ pub fn behavior_for_jumps_construction(code: i32) -> Option<&'static dyn InsBeha
         avm2_instructions::GetProperty => Some(&other::OtherBehavior::GetPropertyIns),
         avm2_instructions::GetLex => Some(&other::OtherBehavior::GetLexIns),
         avm2_instructions::SetSuper => Some(&other::OtherBehavior::SetSuperIns),
-        avm2_instructions::SetProperty => Some(&other::set_property_ins::SetPropertyIns),
+        avm2_instructions::SetProperty => {
+            Some(&other::set_property_ins::SetPropertyBehavior::SetPropertyIns)
+        }
         avm2_instructions::InitProperty => {
-            Some(&other::set_property_ins::init_property_ins::InitPropertyIns)
+            Some(&other::set_property_ins::SetPropertyBehavior::InitPropertyIns)
         }
         avm2_instructions::SetSlot => Some(&other::OtherBehavior::SetSlotIns),
         avm2_instructions::SetGlobalSlot => Some(&other::OtherBehavior::SetGlobalSlotIns),

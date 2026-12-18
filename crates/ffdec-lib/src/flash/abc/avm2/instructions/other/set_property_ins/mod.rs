@@ -15,6 +15,9 @@ pub mod incdec_local;
 pub mod init_property_ins;
 pub mod init_vector;
 
+mod behavior;
+pub use behavior::SetPropertyBehavior;
+
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
