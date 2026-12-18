@@ -18,6 +18,7 @@
 
 use std::fmt;
 use std::ops::{Deref, DerefMut};
+use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::ir::ExprRef;
@@ -81,12 +82,24 @@ impl NodeKind {
     }
 }
 
-/// Output command node: shared IR node + closed classification
-/// + transitional legacy payload.
+/// Legacy payload wrapper with `clone_box` semantics for `Rc`
+/// copy-on-write sharing.
+struct LegacyBox(Box<dyn GraphTargetItem>);
+
+impl Clone for LegacyBox {
+    fn clone(&self) -> Self {
+        Self(self.0.clone_box())
+    }
+}
+
+/// Output command node: shared IR node, closed classification,
+/// and the transitional legacy payload. Node clones share the
+/// legacy payload; mutation copies it on write, mirroring Java
+/// list aliasing while keeping port mutation isolation.
 pub struct Node {
     kind: NodeKind,
     ir: Option<ExprRef>,
-    legacy: Box<dyn GraphTargetItem>,
+    legacy: Rc<LegacyBox>,
 }
 
 impl Node {
@@ -96,7 +109,11 @@ impl Node {
     pub fn from_legacy(legacy: Box<dyn GraphTargetItem>) -> Self {
         let kind = classify_legacy(legacy.as_ref());
         let ir = legacy.base().recorded_ir.clone();
-        Self { kind, ir, legacy }
+        Self {
+            kind,
+            ir,
+            legacy: Rc::new(LegacyBox(legacy)),
+        }
     }
 
     /// Closed classification of this node.
@@ -125,19 +142,23 @@ impl Node {
     /// Borrowed legacy payload (transitional).
     #[must_use]
     pub fn legacy(&self) -> &dyn GraphTargetItem {
-        self.legacy.as_ref()
+        self.legacy.0.as_ref()
     }
 
-    /// Mutable legacy payload (transitional).
+    /// Mutable legacy payload (transitional; copy-on-write when
+    /// the payload is shared with a clone).
     #[must_use]
     pub fn legacy_mut(&mut self) -> &mut dyn GraphTargetItem {
-        self.legacy.as_mut()
+        Rc::make_mut(&mut self.legacy).0.as_mut()
     }
 
     /// Unwraps the legacy payload at the compatibility boundary.
     #[must_use]
     pub fn into_legacy(self) -> Box<dyn GraphTargetItem> {
-        self.legacy
+        match Rc::try_unwrap(self.legacy) {
+            Ok(legacy) => legacy.0,
+            Err(shared) => shared.0.clone_box(),
+        }
     }
 }
 
@@ -145,19 +166,19 @@ impl Deref for Node {
     type Target = dyn GraphTargetItem;
 
     fn deref(&self) -> &Self::Target {
-        self.legacy.as_ref()
+        self.legacy.0.as_ref()
     }
 }
 
 impl DerefMut for Node {
     fn deref_mut(&mut self) -> &mut Self::Target {
-        self.legacy.as_mut()
+        Rc::make_mut(&mut self.legacy).0.as_mut()
     }
 }
 
 impl AsRef<dyn GraphTargetItem> for Node {
     fn as_ref(&self) -> &(dyn GraphTargetItem + 'static) {
-        self.legacy.as_ref()
+        self.legacy.0.as_ref()
     }
 }
 
@@ -166,7 +187,7 @@ impl Clone for Node {
         Self {
             kind: self.kind,
             ir: self.ir.clone(),
-            legacy: self.legacy.clone_box(),
+            legacy: Rc::clone(&self.legacy),
         }
     }
 }
@@ -176,7 +197,7 @@ impl fmt::Debug for Node {
         f.debug_struct("Node")
             .field("kind", &self.kind)
             .field("has_ir", &self.ir.is_some())
-            .field("legacy", &self.legacy)
+            .field("legacy", &self.legacy.0)
             .finish()
     }
 }
