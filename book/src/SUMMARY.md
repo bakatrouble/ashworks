@@ -25,3 +25,11 @@
 - [abc-verify](tools/abc-verify.md)
 - [abc-transplant](tools/abc-transplant.md)
 - [flex-lsp](tools/flex-lsp.md)
+
+## Guides
+
+[Configuration](configuration.md)
+[Decompiler guide](decompiler-guide.md)
+[Differences from the Java tools](differences-from-java.md)
+[Troubleshooting and FAQ](troubleshooting.md)
+[Contributing](contributing.md)
