@@ -6,7 +6,7 @@
 //! Documented deviation (FLEX-256): the
 //! static-register substitution carries a
 //! conservative reassignment guard (see
-//! `inline_setlocal_pos` below); Java relies
+//! `super::substitution_guard`); Java relies
 //! on its walks breaking earlier.
 
 use std::collections::{HashMap, HashSet};
@@ -96,53 +96,19 @@ pub fn execute_instructions(
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
-    // FLEX-256 port guard (documented deviation):
-    // Java relies on its execution walks breaking
-    // before stale static registers are reused;
-    // the port walks reach further (static
-    // `required_pops` vs Java `getStackPopCount
-    // (localData)`), substituting a register value
-    // across an intervening reassignment (SDT
-    // `Her.updateElements_l`: `_loc8_` init 0
-    // substituted past `_loc8_ = <unknown>`).
-    // Conservative correction: a getlocal is only
-    // substituted from the inline setlocal when no
-    // other setlocal to the same register sits
-    // between them in code order. Skipping only
-    // loses an optimization; semantics preserved.
-    let inline_setlocal_pos: HashMap<i32, usize> = inline_ins
-        .iter()
-        .filter(|candidate| is_set_local(candidate.definition.code))
-        .filter_map(|candidate| {
-            replacements
-                .code_ref()
-                .code
-                .iter()
-                .position(|ins| {
-                    ins.get_address() == candidate.get_address()
-                        && ins.definition.code == candidate.definition.code
-                })
-                .map(|pos| (register_id(candidate), pos))
-        })
-        .collect();
-    let substitution_allowed = |reg: i32, at: usize, replacements: &InstructionReplacements<'_>| {
-        let Some(&ipos) = inline_setlocal_pos.get(&reg) else {
-            return true;
-        };
-        if at <= ipos {
-            return false;
-        }
-        replacements
-            .code_ref()
-            .code
-            .get(ipos + 1..at)
-            .is_some_and(|range| {
-                !range
-                    .iter()
-                    .any(|ins| is_set_local(ins.definition.code) && register_id(ins) == reg)
-            })
-    };
+    // FLEX-256 substitution guard (see
+    // `super::substitution_guard` module doc).
+    let guard =
+        super::substitution_guard::SubstitutionGuard::new(replacements.code_ref(), inline_ins);
 
+    // FLEX-265: hoist the per-instruction
+    // `Rc::new(body.clone())` (was cloned per
+    // translated instruction; Java clients share
+    // the live MethodBody object). Refreshed
+    // after every in-loop `flush(body)` below so
+    // ctx readers never see a staler snapshot
+    // than the previous per-instruction clone.
+    let mut body_rc = Rc::new(body.clone());
     let execution_start = i32::try_from(start).unwrap_or(i32::MAX);
     let mut idx = execution_start;
     let mut instructions_processed = 0_i32;
@@ -171,6 +137,7 @@ pub fn execute_instructions(
                 || def_code == op::LookupSwitch;
         if !replacements.batch_branches() && is_if_or_switch {
             replacements.flush(body);
+            body_rc = Rc::new(body.clone());
             ins = replacements.get(idx_usize);
         }
 
@@ -188,6 +155,7 @@ pub fn execute_instructions(
                 .is_some();
             if is_new_function {
                 replacements.flush(body);
+                body_rc = Rc::new(body.clone());
                 let fins_address = stack
                     .peek()
                     .and_then(crate::graph::graph_target_item::GraphTargetItem::get_src)
@@ -254,7 +222,7 @@ pub fn execute_instructions(
                 local_reg_types: &mut local_reg_types,
                 scope_stack: &mut scope_stack,
                 local_scope_stack: &mut local_scope_stack,
-                method_body: Some(Rc::new(body.clone())),
+                method_body: Some(body_rc.clone()),
                 is_static,
                 ip: idx,
                 max_temp_index: &mut max_temp_index,
@@ -299,7 +267,7 @@ pub fn execute_instructions(
 
         if is_get_local(def_code) {
             let reg_id = register_id(&ins);
-            let allowed = substitution_allowed(reg_id, idx_usize, replacements);
+            let allowed = guard.allowed(replacements.code_ref(), reg_id, idx_usize);
             if let Some(static_value) = static_regs.get(&reg_id).filter(|_| allowed) {
                 if stack.is_empty() {
                     return (false, -1);
@@ -339,7 +307,7 @@ pub fn execute_instructions(
 
         if is_get_local(def_code) {
             let reg_id = register_id(&ins);
-            let allowed = substitution_allowed(reg_id, idx_usize, replacements);
+            let allowed = guard.allowed(replacements.code_ref(), reg_id, idx_usize);
             if let Some(static_value) = static_regs.get(&reg_id).filter(|_| allowed) {
                 if stack.is_empty() {
                     return (false, -1);

@@ -19,6 +19,7 @@
 pub mod branch;
 pub mod execute;
 pub mod replacements;
+pub(super) mod substitution_guard;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;

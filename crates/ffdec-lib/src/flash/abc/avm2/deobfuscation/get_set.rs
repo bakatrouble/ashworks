@@ -139,6 +139,10 @@ fn execute_instructions(
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
+    // FLEX-265: hoist the per-instruction
+    // `Rc::new(body.clone())`; refreshed after
+    // the in-loop `remove_instruction` sites.
+    let mut body_rc = Rc::new(body.clone());
     let mut idx = i32::try_from(start).unwrap_or(i32::MAX);
     let mut processed = 0_i32;
     while idx >= 0 && idx <= i32::try_from(end_idx).unwrap_or(i32::MAX) {
@@ -182,6 +186,7 @@ fn execute_instructions(
             {
                 code.remove_instruction(i32::try_from(index + 1).unwrap_or(-1), Some(body));
                 code.remove_instruction(idx, Some(body));
+                body_rc = Rc::new(body.clone());
                 continue;
             }
         } else {
@@ -213,7 +218,7 @@ fn execute_instructions(
                 local_reg_types: &mut local_reg_types,
                 scope_stack: &mut scope_stack,
                 local_scope_stack: &mut local_scope_stack,
-                method_body: Some(Rc::new(body.clone())),
+                method_body: Some(body_rc.clone()),
                 is_static,
                 ip: idx,
                 max_temp_index: &mut max_temp_index,
