@@ -89,12 +89,25 @@ impl LoopDetector {
             return;
         }
 
+        // Java `reachable` sets are hash-backed; key sets
+        // built once keep branch counting O(1) per set
+        // instead of a linear scan per candidate (FLEX-248).
+        let reachable_keys: Vec<std::collections::HashSet<(i32, i32)>> = all_reachable
+            .iter()
+            .map(|reachable| {
+                reachable
+                    .iter()
+                    .map(crate::graph::graph_part::part_key)
+                    .collect()
+            })
+            .collect();
         let mut candidate_list: Vec<CandidateResult> = Vec::new();
         for part in &all_out_reachable {
+            let part_key = crate::graph::graph_part::part_key(part);
             let num_branches = i32::try_from(
-                all_reachable
+                reachable_keys
                     .iter()
-                    .filter(|reachable| contains_part(reachable, part))
+                    .filter(|keys| keys.contains(&part_key))
                     .count(),
             )
             .unwrap_or(i32::MAX);

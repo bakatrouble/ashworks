@@ -20,7 +20,7 @@ pub mod select_break;
 
 use std::collections::VecDeque;
 
-use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
+use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::{Loop, LoopRef};
 use crate::graph::prev_next_walker::PrevNextWalker;
@@ -81,20 +81,30 @@ impl LoopDetector {
         let back_edges = Self::get_back_edges(&heads[0], throw_states);
 
         let mut loop_by_header: Vec<(GraphPartRef, LoopRef)> = Vec::new();
+        // Header index by `(start, end)` key (Java groups by
+        // header equality); body key sets mirror Java's
+        // LinkedHashSet loopBody membership (FLEX-248).
+        let mut header_index: std::collections::HashMap<(i32, i32), usize> =
+            std::collections::HashMap::new();
         for edge in &back_edges {
             let header = edge.to.clone();
             let tail = edge.from.clone();
             let body = Self::build_natural_loop(&tail, &header, &pnw);
-            if let Some((_, existing)) = loop_by_header
-                .iter()
-                .find(|(known_header, _)| part_eq(known_header, &header))
+            if let Some(&existing_index) =
+                header_index.get(&crate::graph::graph_part::part_key(&header))
             {
-                let mut existing = existing.borrow_mut();
+                let existing_ref = loop_by_header[existing_index].1.clone();
+                let mut existing = existing_ref.borrow_mut();
                 if !contains_part(&existing.back_edges, &tail) {
                     existing.back_edges.push(tail);
                 }
+                let mut body_keys: std::collections::HashSet<(i32, i32)> = existing
+                    .loop_body
+                    .iter()
+                    .map(crate::graph::graph_part::part_key)
+                    .collect();
                 for part in &body {
-                    if !contains_part(&existing.loop_body, part) {
+                    if body_keys.insert(crate::graph::graph_part::part_key(part)) {
                         existing.loop_body.push(part.clone());
                     }
                 }
@@ -110,6 +120,10 @@ impl LoopDetector {
                     new_loop_borrow.loop_body.clone_from(&body);
                     new_loop_borrow.back_edges.push(tail);
                 }
+                header_index.insert(
+                    crate::graph::graph_part::part_key(&header),
+                    loop_by_header.len(),
+                );
                 loop_by_header.push((header, new_loop.clone()));
                 loops.push(new_loop);
             }
@@ -212,23 +226,35 @@ impl LoopDetector {
     /// Computes parent loops: the smallest strictly-containing
     /// loop body (Java `computeParentLoops`).
     pub fn compute_parent_loops(&self, loops: &[LoopRef]) {
+        // Java `loopBody` is a LinkedHashSet, so `containsAll`
+        // is hash membership; key sets built once here keep
+        // the same semantics without per-pair body clones and
+        // linear scans (FLEX-248).
+        let body_keys: Vec<std::collections::HashSet<(i32, i32)>> = loops
+            .iter()
+            .map(|loop_ref| {
+                loop_ref
+                    .borrow()
+                    .loop_body
+                    .iter()
+                    .map(crate::graph::graph_part::part_key)
+                    .collect()
+            })
+            .collect();
         let n = loops.len();
         for i in 0..n {
             let mut best_parent_index: Option<usize> = None;
             let mut best_parent_size = usize::MAX;
-            let child_body: Vec<GraphPartRef> = loops[i].borrow().loop_body.clone();
-            for (j, candidate_ref) in loops.iter().enumerate() {
+            for j in 0..n {
                 if i == j {
                     continue;
                 }
-                let candidate_body = candidate_ref.borrow().loop_body.clone();
-                if candidate_body.len() > child_body.len()
-                    && child_body
-                        .iter()
-                        .all(|part| contains_part(&candidate_body, part))
-                    && candidate_body.len() < best_parent_size
+                let candidate = &body_keys[j];
+                if candidate.len() > body_keys[i].len()
+                    && body_keys[i].iter().all(|key| candidate.contains(key))
+                    && candidate.len() < best_parent_size
                 {
-                    best_parent_size = candidate_body.len();
+                    best_parent_size = candidate.len();
                     best_parent_index = Some(j);
                 }
             }
@@ -242,29 +268,32 @@ impl LoopDetector {
     /// node closes when all its input edges are visited.
     pub fn calculate_closed_time(&self, heads: &[GraphPartRef], loops: &[LoopRef]) {
         let mut opened_nodes: VecDeque<GraphPartRef> = VecDeque::new();
-        let mut closed_nodes: Vec<GraphPartRef> = Vec::new();
-        // (from, to) pairs compared by identity (Java LevelMapEdge
-        // uses == on parts).
-        let mut visited_edges: Vec<(GraphPartRef, GraphPartRef)> = Vec::new();
-        let edge_visited = |visited: &[(GraphPartRef, GraphPartRef)],
-                            from: &GraphPartRef,
-                            to: &GraphPartRef|
-         -> bool {
-            visited
-                .iter()
-                .any(|(f, t)| std::rc::Rc::ptr_eq(f, from) && std::rc::Rc::ptr_eq(t, to))
+        // Java closedNodes/visitedEdges are HashSets; key sets
+        // keep the same lookups O(1) (FLEX-248). Closed-node
+        // membership is `(start, end)` equality (Java
+        // `GraphPart` equals); visited edges are identity
+        // pairs (Java LevelMapEdge uses `==` on parts).
+        let mut closed_nodes: std::collections::HashSet<(i32, i32)> =
+            std::collections::HashSet::new();
+        let mut visited_edges: std::collections::HashSet<(usize, usize)> =
+            std::collections::HashSet::new();
+        let edge_key = |from: &GraphPartRef, to: &GraphPartRef| {
+            (
+                std::rc::Rc::as_ptr(from).cast::<u8>() as usize,
+                std::rc::Rc::as_ptr(to).cast::<u8>() as usize,
+            )
         };
 
         for head in heads {
             for refer in &head.borrow().refs {
-                visited_edges.push((refer.clone(), head.clone()));
+                visited_edges.insert(edge_key(refer, head));
             }
         }
         for loop_ref in loops {
             let borrowed = loop_ref.borrow();
             if let Some(continue_part) = &borrowed.loop_continue {
                 for back_edge in &borrowed.back_edges {
-                    visited_edges.push((back_edge.clone(), continue_part.clone()));
+                    visited_edges.insert(edge_key(back_edge, continue_part));
                 }
             }
         }
@@ -273,21 +302,21 @@ impl LoopDetector {
         for head in heads {
             opened_nodes.push_back(head.clone());
             'opened: while let Some(part) = opened_nodes.pop_front() {
-                if contains_part(&closed_nodes, &part) {
+                if closed_nodes.contains(&crate::graph::graph_part::part_key(&part)) {
                     continue;
                 }
                 let refs = part.borrow().refs.clone();
                 for refer in &refs {
-                    if !edge_visited(&visited_edges, refer, &part) {
+                    if !visited_edges.contains(&edge_key(refer, &part)) {
                         continue 'opened;
                     }
                 }
                 let next_parts = part.borrow().next_parts.clone();
                 for next in &next_parts {
                     opened_nodes.push_back(next.clone());
-                    visited_edges.push((part.clone(), next.clone()));
+                    visited_edges.insert(edge_key(&part, next));
                 }
-                closed_nodes.push(part.clone());
+                closed_nodes.insert(crate::graph::graph_part::part_key(&part));
                 part.borrow_mut().closed_time = closed_time;
                 closed_time += 1;
             }

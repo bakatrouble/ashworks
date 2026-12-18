@@ -4,9 +4,7 @@
 //! continues-command search. See `print_helpers.rs` for the
 //! module-level porting notes.
 
-use std::any::TypeId;
-
-use crate::graph::block::{Block, block_subs_mut, is_block_item};
+use crate::graph::block::{block_subs_mut, block_subs_ref, is_block_item};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -93,10 +91,13 @@ impl Graph {
             {
                 count += 1;
             }
-            if is_block_item(item.as_ref()) {
-                // Recurse through cloned subs (read-only count).
-                for sub in block_subs_cloned(item.as_ref()) {
-                    count += Self::count_continues_commands(&sub, loop_id);
+            if is_block_item(item.as_ref())
+                && let Some(subs) = block_subs_ref(item.as_ref())
+            {
+                // Recurse through reference subs (read-only count;
+                // Java `Block.getSubs()` is a live view, FLEX-248).
+                for sub in subs {
+                    count += Self::count_continues_commands(sub, loop_id);
                 }
             }
         }
@@ -138,59 +139,4 @@ impl Graph {
         }
         false
     }
-}
-
-/// Cloned subs of a block item (Java `Block.getSubs()` read view).
-fn block_subs_cloned(item: &dyn GraphTargetItem) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-    use crate::graph::model::dowhile_item::DoWhileItem;
-    use crate::graph::model::for_item::ForItem;
-    use crate::graph::model::goto_item::GotoItem;
-    use crate::graph::model::if_item::IfItem;
-    use crate::graph::model::switch_item::SwitchItem;
-    use crate::graph::model::universal_loop_item::UniversalLoopItem;
-    use crate::graph::model::while_item::WhileItem;
-    let type_id = item.as_any().type_id();
-    if type_id == TypeId::of::<WhileItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<WhileItem>()
-            .map_or_else(Vec::new, Block::get_subs);
-    }
-    if type_id == TypeId::of::<DoWhileItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<DoWhileItem>()
-            .map_or_else(Vec::new, Block::get_subs);
-    }
-    if type_id == TypeId::of::<ForItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<ForItem>()
-            .map_or_else(Vec::new, Block::get_subs);
-    }
-    if type_id == TypeId::of::<IfItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<IfItem>()
-            .map_or_else(Vec::new, Block::get_subs);
-    }
-    if type_id == TypeId::of::<SwitchItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<SwitchItem>()
-            .map_or_else(Vec::new, Block::get_subs);
-    }
-    if type_id == TypeId::of::<GotoItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<GotoItem>()
-            .map_or_else(Vec::new, Block::get_subs);
-    }
-    if type_id == TypeId::of::<UniversalLoopItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<UniversalLoopItem>()
-            .map_or_else(Vec::new, Block::get_subs);
-    }
-    Vec::new()
 }

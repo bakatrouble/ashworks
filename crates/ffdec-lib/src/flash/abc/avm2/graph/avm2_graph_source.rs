@@ -58,6 +58,13 @@ pub struct Avm2GraphSource {
     pub local_reg_assignment_ips: Rc<RefCell<HashMap<i32, i32>>>,
     /// Graph start IP (Java `GraphSource.startIp`).
     start_ip: Cell<i32>,
+    /// Immutable snapshot handed to `InsTranslateCtx.code`
+    /// (Java shares the live code object). The instruction
+    /// list is not mutated during graph translation
+    /// (deobfuscation edits happen before source creation),
+    /// so one clone at construction replaces a whole-code
+    /// clone per part (FLEX-248).
+    code_snapshot: Rc<Avm2Code>,
 }
 
 impl Avm2GraphSource {
@@ -81,8 +88,10 @@ impl Avm2GraphSource {
         local_reg_assignment_ips: Rc<RefCell<HashMap<i32, i32>>>,
     ) -> Self {
         code.borrow_mut().calculate_debug_file_line(&abc);
+        let code_snapshot = Rc::new(code.borrow().clone());
         Self {
             code,
+            code_snapshot,
             is_static,
             class_index,
             script_index,
@@ -234,6 +243,7 @@ impl GraphSource for Avm2GraphSource {
             local_reg_assignment_ips: &mut assignment_ips,
             bottom_stack_set_locals: avm2_data.bottom_set_locals.clone(),
             used_deobfuscations: avm2_data.used_deobfuscations().clone(),
+            code_snapshot: self.code_snapshot.clone(),
         };
         let result = self.code.borrow_mut().to_source_output(&mut params);
         drop(local_regs);

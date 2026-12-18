@@ -14,7 +14,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
+use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::throw_state::ThrowState;
 
 use super::finally_switch_helpers::{
@@ -25,6 +25,7 @@ use super::finally_switch_helpers::{
 /// `walkLocalRegsUsage`).
 #[allow(
     clippy::too_many_arguments,
+    clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java walkLocalRegsUsage signature and its try/finally walk"
 )]
@@ -42,18 +43,52 @@ pub(super) fn walk_local_regs_usage(
     let mut queue: VecDeque<(GraphPartRef, i32)> = VecDeque::new();
     queue.push_back((part.clone(), ip));
 
+    // Java `visited` is a Set<GraphPart> and the local-data
+    // part maps are hash-backed; key mirrors keep membership
+    // O(1) per node instead of linear scans over visited and
+    // every map value (FLEX-248). The maps are immutable for
+    // the walk's duration.
+    let mut visited_keys: HashSet<(i32, i32)> = visited
+        .iter()
+        .map(crate::graph::graph_part::part_key)
+        .collect();
+    let finally_keys: HashSet<(i32, i32)> = local_data
+        .finally_throw_parts
+        .values()
+        .map(crate::graph::graph_part::part_key)
+        .collect();
+    let ignored_keys: HashSet<(i32, i32)> = local_data
+        .ignored_switches
+        .values()
+        .map(crate::graph::graph_part::part_key)
+        .collect();
+    let default_keys: HashSet<(i32, i32)> = local_data
+        .default_parts
+        .values()
+        .map(crate::graph::graph_part::part_key)
+        .collect();
+    let mut throw_targets: HashMap<(i32, i32), Vec<GraphPartRef>> = HashMap::new();
+    for throw_state in throw_states {
+        if let Some(target) = &throw_state.target_part {
+            for throwing in &throw_state.throwing_parts {
+                throw_targets
+                    .entry(crate::graph::graph_part::part_key(throwing))
+                    .or_default()
+                    .push(target.clone());
+            }
+        }
+    }
+
     'loopq: while let Some((window_part, window_ip)) = queue.pop_front() {
         let part = window_part;
         let ip = window_ip;
+        let part_key = crate::graph::graph_part::part_key(&part);
 
-        if contains_part(visited, &part) && !part_eq(&part, start_part) {
+        if visited_keys.contains(&part_key) && !part_eq(&part, start_part) {
             continue;
         }
-        if local_data
-            .finally_throw_parts
-            .values()
-            .any(|value| part_eq(value, &part))
-        {
+        if finally_keys.contains(&part_key) {
+            visited_keys.insert(part_key);
             visited.push(part.clone());
             continue;
         }
@@ -99,27 +134,20 @@ pub(super) fn walk_local_regs_usage(
             }
         }
 
-        if contains_part(visited, &part) {
+        if visited_keys.contains(&part_key) {
             continue;
         }
+        visited_keys.insert(part_key);
         visited.push(part.clone());
 
         // Java try/finally: the finally enqueue runs
         // on every path through the try block.
         let mut enqueue_next_parts = true;
-        if local_data
-            .ignored_switches
-            .values()
-            .any(|value| part_eq(value, &part))
-        {
+        if ignored_keys.contains(&part_key) {
             // stop on switch (Java `return` in try)
             enqueue_next_parts = false;
         } else if let Some(target_part) = local_data.finally_jump_target(&part) {
-            if local_data
-                .default_parts
-                .values()
-                .any(|value| part_eq(value, &target_part))
-            {
+            if default_keys.contains(&crate::graph::graph_part::part_key(&target_part)) {
                 // okay, proceed to finally block:
                 // fall through to nextParts enqueue
             } else if target_part.borrow().next_parts.len() == 1 {
@@ -136,13 +164,8 @@ pub(super) fn walk_local_regs_usage(
                 queue.push_back((next, next_start));
             }
         }
-        for throw_state in throw_states {
-            if throw_state
-                .throwing_parts
-                .iter()
-                .any(|throwing| part_eq(throwing, &part))
-                && let Some(target) = &throw_state.target_part
-            {
+        if let Some(targets) = throw_targets.get(&part_key) {
+            for target in targets {
                 let target_start = target.borrow().start;
                 queue.push_back((target.clone(), target_start));
             }

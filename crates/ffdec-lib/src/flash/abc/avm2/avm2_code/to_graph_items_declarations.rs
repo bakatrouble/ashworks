@@ -108,7 +108,7 @@ pub fn inject_to_graph_declarations(
         &mut Vec::new(),
         &mut Vec::new(),
         &mut Vec::new(),
-        abc,
+        &constants,
         body,
     );
     unite_locals_declaration_types(&declared, list);

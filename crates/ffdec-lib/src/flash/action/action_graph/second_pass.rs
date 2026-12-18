@@ -14,7 +14,7 @@
 //! would deref null).
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::block::{block_subs, is_block_item};
+use crate::graph::block::{block_subs_ref, is_block_item};
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -163,9 +163,9 @@ fn check_switches_in_list(
             );
         }
         if is_block_item(item.as_ref())
-            && let Some(subs) = block_subs(item.as_ref())
+            && let Some(subs) = block_subs_ref(item.as_ref())
         {
-            for sub in &subs {
+            for sub in subs {
                 check_switches_in_list(
                     graph,
                     local_data,

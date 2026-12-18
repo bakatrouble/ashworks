@@ -49,13 +49,16 @@ impl std::fmt::Display for CandidateResult {
 pub fn compare_candidates(
     a: &CandidateResult,
     b: &CandidateResult,
-    out_parts: &[GraphPartRef],
-    parent_breaks: &[GraphPartRef],
+    _out_parts: &[GraphPartRef],
+    _parent_breaks: &[GraphPartRef],
 ) -> std::cmp::Ordering {
-    let a_in_parent_breaks = contains_part(parent_breaks, &a.part);
-    let b_in_parent_breaks = contains_part(parent_breaks, &b.part);
-    if a_in_parent_breaks != b_in_parent_breaks {
-        return if a_in_parent_breaks {
+    // Java precomputes `inOutParts`/`inBreaks` on the
+    // candidate (its `outParts`/`parentBreaks` are Sets);
+    // the ported fields carry the same memberships, so the
+    // comparator is O(1) instead of rescanning per
+    // comparison (FLEX-248).
+    if a.in_breaks != b.in_breaks {
+        return if a.in_breaks {
             std::cmp::Ordering::Greater
         } else {
             std::cmp::Ordering::Less
@@ -65,10 +68,8 @@ pub fn compare_candidates(
     if branches != std::cmp::Ordering::Equal {
         return branches;
     }
-    let a_in_out = contains_part(out_parts, &a.part);
-    let b_in_out = contains_part(out_parts, &b.part);
-    if a_in_out != b_in_out {
-        return if a_in_out {
+    if a.in_out_parts != b.in_out_parts {
+        return if a.in_out_parts {
             std::cmp::Ordering::Less
         } else {
             std::cmp::Ordering::Greater
@@ -94,12 +95,19 @@ impl LoopDetector {
             natural.push(header.clone());
             return natural;
         }
-        part_set_insert(&mut natural, header.clone());
-        part_set_insert(&mut natural, tail.clone());
+        // Membership key set alongside the ordered vec
+        // (Java returns a Set); avoids the per-node linear
+        // scan that made natural loops quadratic (FLEX-248).
+        let mut seen: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
+        for seed in [header, tail] {
+            if seen.insert(crate::graph::graph_part::part_key(seed)) {
+                natural.push(seed.clone());
+            }
+        }
         let mut stack: Vec<GraphPartRef> = vec![tail.clone()];
         while let Some(part) = stack.pop() {
             for prev in pnw.get_prev(&part) {
-                if !contains_part(&natural, &prev) {
+                if seen.insert(crate::graph::graph_part::part_key(&prev)) {
                     natural.push(prev.clone());
                     stack.push(prev);
                 }
@@ -138,23 +146,43 @@ impl LoopDetector {
         ignored_edges: &[GraphPartEdge],
         include_back_edge_targets: bool,
     ) -> Vec<GraphPartRef> {
+        // Hash membership mirrors Java's Set-backed
+        // getReachable (visited/stop/edges); the vec keeps
+        // the same BFS order (FLEX-248).
         let mut visited: Vec<GraphPartRef> = Vec::new();
+        let mut visited_keys: std::collections::HashSet<(i32, i32)> =
+            std::collections::HashSet::new();
+        let stop_keys: std::collections::HashSet<(i32, i32)> = stop_parts
+            .iter()
+            .map(crate::graph::graph_part::part_key)
+            .collect();
+        let ignored_keys: std::collections::HashSet<((i32, i32), (i32, i32))> =
+            ignored_edges.iter().map(GraphPartEdge::key).collect();
+        let back_keys: std::collections::HashSet<((i32, i32), (i32, i32))> =
+            back_edges.iter().map(GraphPartEdge::key).collect();
         let mut queue: VecDeque<GraphPartRef> = start_parts.iter().cloned().collect();
         while let Some(part) = queue.pop_front() {
-            if contains_part(&visited, &part) {
+            let part_key = crate::graph::graph_part::part_key(&part);
+            if visited_keys.contains(&part_key) {
                 continue;
             }
+            visited_keys.insert(part_key);
             visited.push(part.clone());
-            if contains_part(stop_parts, &part) {
+            if stop_keys.contains(&part_key) {
                 continue;
             }
             for next in pnw.get_next(&part) {
-                let edge = GraphPartEdge::new(part.clone(), next.clone());
-                if contains_edge(ignored_edges, &edge) {
+                let edge_key = (
+                    crate::graph::graph_part::part_key(&part),
+                    crate::graph::graph_part::part_key(&next),
+                );
+                if ignored_keys.contains(&edge_key) {
                     continue;
                 }
-                if contains_edge(back_edges, &edge) {
-                    if include_back_edge_targets && !contains_part(&visited, &next) {
+                if back_keys.contains(&edge_key) {
+                    let next_key = edge_key.1;
+                    if include_back_edge_targets && !visited_keys.contains(&next_key) {
+                        visited_keys.insert(next_key);
                         visited.push(next.clone());
                     }
                     continue;

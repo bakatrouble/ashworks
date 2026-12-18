@@ -13,9 +13,8 @@
 //! cyclic check approximation rides along).
 
 use std::collections::HashSet;
-use std::rc::Rc;
 
-use abc::structured::{Abc, MethodBody, Trait};
+use abc::structured::{MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;
@@ -27,7 +26,7 @@ use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2I
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
-use crate::graph::block::{block_subs, block_subs_mut, is_block_item};
+use crate::graph::block::{block_subs_mut, block_subs_ref, is_block_item};
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface;
 use crate::graph::model::for_item::ForItem;
@@ -70,10 +69,12 @@ pub fn inject_declarations(
     declared_slots_dec: &mut DeclarationList,
     declared_properties: &mut Vec<String>,
     declared_props_dec: &mut DeclarationList,
-    abc: &Abc,
+    constants: &Avm2ConstantPool,
     body: &MethodBody,
 ) {
-    let constants = Avm2ConstantPool::new(Rc::new(abc.clone()));
+    // FLEX-248: the caller builds the constant pool once;
+    // cloning the whole ABC on every recursive call made
+    // declaration injection quadratic in blocks x ABC size.
     // traits map: insertion-ordered name -> TraitSlotConst
     let mut trait_entries: Vec<(String, Trait)> = Vec::new();
     for trait_ in &body.traits {
@@ -95,7 +96,7 @@ pub fn inject_declarations(
             declared_slots_dec,
             declared_properties,
             declared_props_dec,
-            &constants,
+            constants,
             &trait_entries,
             &trait_names,
         );
@@ -124,7 +125,7 @@ pub fn inject_declarations(
                 declared_slots_dec,
                 declared_properties,
                 declared_props_dec,
-                abc,
+                constants,
                 body,
             );
             let for_item = items[i]
@@ -205,7 +206,7 @@ pub fn inject_declarations(
                     &mut inserted,
                     param_names,
                     &trait_entries,
-                    &constants,
+                    constants,
                     used_deobfuscations,
                     declared_slots,
                     declared_slots_dec,
@@ -224,7 +225,7 @@ pub fn inject_declarations(
                     &mut inserted,
                     param_names,
                     &trait_entries,
-                    &constants,
+                    constants,
                     used_deobfuscations,
                     declared_slots,
                     declared_slots_dec,
@@ -237,7 +238,7 @@ pub fn inject_declarations(
         if is_block_item(items[i].as_ref()) {
             let mut sub_index = 0usize;
             loop {
-                let subs_len = block_subs(items[i].as_ref()).map_or(0, |subs| subs.len());
+                let subs_len = block_subs_ref(items[i].as_ref()).map_or(0, |subs| subs.len());
                 if sub_index >= subs_len {
                     break;
                 }
@@ -254,7 +255,7 @@ pub fn inject_declarations(
                         declared_slots_dec,
                         declared_properties,
                         declared_props_dec,
-                        abc,
+                        constants,
                         body,
                     );
                 }

@@ -98,12 +98,13 @@ impl Graph {
                 .downcast_ref::<IfItem>()
                 .is_some_and(|ifi| ifi.expression.as_any().downcast_ref::<TrueItem>().is_some());
             if is_true_if {
-                let removed = list.remove(i);
-                let Some(ifi) = removed.as_any().downcast_ref::<IfItem>() else {
+                let mut removed = list.remove(i);
+                let Some(ifi) = removed.as_any_mut().downcast_mut::<IfItem>() else {
                     unreachable!("checked above");
                 };
-                let on_true: Vec<Box<dyn GraphTargetItem>> =
-                    ifi.on_true.iter().map(|item| item.clone_box()).collect();
+                // Move (not clone) the branch items out of
+                // the owned box (FLEX-248).
+                let on_true: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut ifi.on_true);
                 let count = on_true.len();
                 for (offset, item) in on_true.into_iter().enumerate() {
                     list.insert(i + offset, item);

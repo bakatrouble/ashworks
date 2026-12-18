@@ -353,6 +353,43 @@ fn enclosing_switch_keeps_early_exit_separate() {
     ));
 }
 
+#[test]
+fn compute_parent_loops_picks_smallest_strict_container() {
+    // FLEX-248: parent selection must keep Java
+    // `computeParentLoops` semantics (smallest strictly
+    // containing `loopBody` set) after the hash-key rewrite.
+    use ffdec_lib::graph::loop_::Loop;
+
+    let (a, b, c, d) = (part(0), part(1), part(2), part(3));
+    let make_loop = |id: i64, body: &[GraphPartRef]| {
+        let loop_ref = Loop::new(id, None, None);
+        loop_ref.borrow_mut().loop_body = body.to_vec();
+        loop_ref
+    };
+    // Inner {a,b,c}, middle {a,b,c,d}, outer {a,b,c,d} dup of
+    // middle by key (equal parts, distinct Rc), plus an
+    // unrelated {a,x} that contains nobody.
+    let inner = make_loop(0, &[a.clone(), b.clone(), c.clone()]);
+    let middle = make_loop(1, &[a.clone(), b.clone(), c.clone(), d.clone()]);
+    let (a2, b2, c2, d2) = (part(0), part(1), part(2), part(3));
+    let outer = make_loop(2, &[a2, b2, c2, d2]);
+    let stray = make_loop(3, &[a.clone(), part(9)]);
+
+    let loops = vec![inner.clone(), middle.clone(), outer.clone(), stray.clone()];
+    LoopDetector::new().compute_parent_loops(&loops);
+
+    let parent_of = |loop_ref: &LoopRef| loop_ref.borrow().parent_loop.clone();
+    // Smallest strict container wins; equal-size containers
+    // are not strict parents of each other.
+    assert!(
+        parent_of(&inner).is_some_and(|p| std::rc::Rc::ptr_eq(&p, &middle)),
+        "inner parent is the middle loop"
+    );
+    assert!(parent_of(&middle).is_none(), "middle has no strict parent");
+    assert!(parent_of(&outer).is_none(), "outer has no strict parent");
+    assert!(parent_of(&stray).is_none(), "stray contains nobody");
+}
+
 pub(crate) fn second_case_from(parts: &[GraphPartRef]) -> GraphPartRef {
     parts[2].clone()
 }

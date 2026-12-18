@@ -17,7 +17,7 @@
 use std::collections::HashSet;
 
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::block::{block_subs, is_block_item};
+use crate::graph::block::{block_subs_ref, is_block_item};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::break_item::BreakItem;
@@ -155,9 +155,9 @@ fn collect_used_labels(list: &[Box<dyn GraphTargetItem>], used: &mut HashSet<Str
             used.insert(label.clone());
         }
         if is_block_item(item.as_ref())
-            && let Some(subs) = block_subs(item.as_ref())
+            && let Some(subs) = block_subs_ref(item.as_ref())
         {
-            for sub in &subs {
+            for sub in subs {
                 collect_used_labels(sub, used);
             }
         }

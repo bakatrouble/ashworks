@@ -101,6 +101,10 @@ pub struct Graph {
     reachability_cache_index: Option<usize>,
     reachability_context: Option<ReachabilityContext>,
     reachability_part_indices: Vec<GraphPartRef>,
+    /// Pointer -> index mirror of `reachability_part_indices`
+    /// (Java identity map); the vec keeps the parts alive so
+    /// addresses stay unique while indexed (FLEX-248).
+    reachability_part_index_by_ptr: std::collections::HashMap<usize, usize>,
     reachability_cache_full: bool,
     reachability_cache_rows: usize,
 }
@@ -127,6 +131,7 @@ impl Graph {
             reachability_cache_index: None,
             reachability_context: None,
             reachability_part_indices: Vec::new(),
+            reachability_part_index_by_ptr: std::collections::HashMap::new(),
             reachability_cache_full: false,
             reachability_cache_rows: 0,
         }

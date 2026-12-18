@@ -251,27 +251,39 @@ pub fn slot_type_of(
 /// so the adapter now carries a pool-only clone with the
 /// body/class/script tables empty — same results, no
 /// per-instruction unfolding of the ABC tables.
+///
+/// FLEX-248: even the pool-only clone deep-copied every
+/// constant-pool entry per call (per multiname instruction
+/// in every stack-count walk). The count depends only on
+/// the multiname kind, so read `abc.pool` directly —
+/// identical results (`multiname_needs_name` /
+/// `multiname_needs_ns` variant sets), zero copies.
 #[must_use]
 pub fn multiname_stack_extra(abc: Option<&abc::structured::Abc>, multiname_index: i32) -> i32 {
-    match abc {
-        Some(abc) => {
-            let pool_only = abc::structured::Abc {
-                minor: abc.minor,
-                major: abc.major,
-                pool: abc.pool.clone(),
-                methods: Vec::new(),
-                metadata: Vec::new(),
-                instances: Vec::new(),
-                classes: Vec::new(),
-                scripts: Vec::new(),
-                bodies: Vec::new(),
-            };
-            let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
-                std::rc::Rc::new(pool_only),
-            );
-            super::multiname_required_stack_size(&constants, multiname_index)
-        }
-        None => 0,
+    use abc::constant_pool::Multiname;
+
+    let Some(abc) = abc else {
+        return 0;
+    };
+    if multiname_index <= 0
+        || usize::try_from(multiname_index).unwrap_or(usize::MAX) >= abc.pool.multinames.len()
+    {
+        return 0;
+    }
+    match &abc.pool.multinames[usize::try_from(multiname_index).unwrap_or(0)] {
+        // Runtime name + namespace operands.
+        Multiname::RTQNameL | Multiname::RTQNameLA => 2,
+        // Runtime namespace operand only (RTQName*) or
+        // runtime name operand only (Multiname*L).
+        Multiname::RTQName { .. }
+        | Multiname::RTQNameA { .. }
+        | Multiname::MultinameL { .. }
+        | Multiname::MultinameLA { .. } => 1,
+        Multiname::QName { .. }
+        | Multiname::QNameA { .. }
+        | Multiname::Multiname { .. }
+        | Multiname::MultinameA { .. }
+        | Multiname::TypeName { .. } => 0,
     }
 }
 

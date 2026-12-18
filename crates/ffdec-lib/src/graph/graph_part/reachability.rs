@@ -16,15 +16,11 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::visited::VisitedGraphParts;
-use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
-
-fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
-    a.is_some_and(|part| Rc::ptr_eq(part, b))
-}
 
 /// Whether a path exists from `from` to `part` (or reachable-set
 /// collection when `part` is `None` and `reachable_parts` is
@@ -51,6 +47,42 @@ pub fn has_path_to(
     let mut todo: Vec<GraphPartRef> = vec![from.clone()];
     let mut first = first_can_be_loop_continue; // Java: "big HACK of how to get always-break working"
 
+    // Java keeps `throwingParts` in a HashSet and scans the
+    // (usually short) loop list per node; per-node linear
+    // scans of every throw state's part list made the walk
+    // quadratic in (nodes x states x throwing). Precompute
+    // per-call: continue/precontinue identities (phase-1
+    // loops) and part-key -> throw targets in state order
+    // (FLEX-248). Semantics/order preserved exactly.
+    let mut blocked_identities: std::collections::HashSet<usize> = std::collections::HashSet::new();
+    for loop_ref in loops {
+        let borrowed = loop_ref.borrow();
+        if borrowed.phase == 1 {
+            for part in [&borrowed.loop_continue, &borrowed.loop_pre_continue]
+                .iter()
+                .filter_map(|slot| slot.as_ref())
+            {
+                blocked_identities.insert(Rc::as_ptr(part).cast::<u8>() as usize);
+            }
+        }
+    }
+    let mut throw_targets: std::collections::HashMap<(i32, i32), Vec<GraphPartRef>> =
+        std::collections::HashMap::new();
+    for ts in throw_states {
+        if ts.state == 1 {
+            continue;
+        }
+        let Some(target) = &ts.target_part else {
+            continue;
+        };
+        for throwing in &ts.throwing_parts {
+            throw_targets
+                .entry(crate::graph::graph_part::part_key(throwing))
+                .or_default()
+                .push(target.clone());
+        }
+    }
+
     'looptodo: while let Some(this_part) = todo.pop() {
         let Some(tpart) = gr.check_part(local_data, prev, &this_part) else {
             continue;
@@ -59,17 +91,8 @@ pub fn has_path_to(
             todo.push(tpart);
             continue;
         }
-        for loop_ref in loops {
-            let borrowed = loop_ref.borrow();
-            if borrowed.phase == 1 {
-                if opt_ptr_eq(borrowed.loop_continue.as_ref(), &this_part) && !first {
-                    continue 'looptodo;
-                }
-                if opt_ptr_eq(borrowed.loop_pre_continue.as_ref(), &this_part) && !first {
-                    continue 'looptodo;
-                }
-                // loopBreak: Java comment only ("return false; //?").
-            }
+        if !first && blocked_identities.contains(&(Rc::as_ptr(&this_part).cast::<u8>() as usize)) {
+            continue 'looptodo;
         }
         first = false;
         if visited.contains(&this_part) {
@@ -89,11 +112,8 @@ pub fn has_path_to(
             }
             todo.push(p.clone());
         }
-        for ts in throw_states {
-            if ts.state != 1 && contains_part(&ts.throwing_parts, &this_part) {
-                let Some(p) = &ts.target_part else {
-                    continue;
-                };
+        if let Some(targets) = throw_targets.get(&crate::graph::graph_part::part_key(&this_part)) {
+            for p in targets {
                 if let Some(bits) = reachable_parts.as_deref_mut() {
                     let index = gr.get_reachability_part_index(p);
                     bits.set(index);

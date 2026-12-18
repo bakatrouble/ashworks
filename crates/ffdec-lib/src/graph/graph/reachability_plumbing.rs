@@ -123,14 +123,14 @@ impl Graph {
     /// on first sight (Java `getReachabilityPartIndex`,
     /// identity map).
     pub fn get_reachability_part_index(&mut self, part: &GraphPartRef) -> usize {
-        if let Some(index) = self
-            .reachability_part_indices
-            .iter()
-            .position(|known| Rc::ptr_eq(known, part))
-        {
+        // Java identity map lookup (FLEX-248: was a linear
+        // ptr_eq scan over every indexed part).
+        let addr = Rc::as_ptr(part).cast::<u8>() as usize;
+        if let Some(index) = self.reachability_part_index_by_ptr.get(&addr).copied() {
             return index;
         }
         let index = self.reachability_part_indices.len();
+        self.reachability_part_index_by_ptr.insert(addr, index);
         self.reachability_part_indices.push(part.clone());
         index
     }
@@ -142,6 +142,7 @@ impl Graph {
         self.reachability_cache_index = None;
         self.reachability_caches.clear();
         self.reachability_part_indices.clear();
+        self.reachability_part_index_by_ptr.clear();
         self.reachability_cache_full = false;
         self.reachability_cache_rows = 0;
     }

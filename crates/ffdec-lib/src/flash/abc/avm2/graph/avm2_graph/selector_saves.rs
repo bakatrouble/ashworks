@@ -5,7 +5,7 @@
 
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::block::{block_subs, block_subs_mut};
+use crate::graph::block::{block_subs_mut, block_subs_ref};
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::print_state::PrintCx;
@@ -37,7 +37,7 @@ pub(super) fn remove_finally_selector_saves(
     while i < commands.len() {
         let mut remove_current = false;
         if crate::graph::block::is_block_item(commands[i].as_ref()) {
-            let subs_len = block_subs(commands[i].as_ref()).map_or(0, |subs| subs.len());
+            let subs_len = block_subs_ref(commands[i].as_ref()).map_or(0, |subs| subs.len());
             for sub_index in 0..subs_len {
                 let mut subs = block_subs_mut(&mut commands[i]).expect("block subs");
                 remove_finally_selector_saves(

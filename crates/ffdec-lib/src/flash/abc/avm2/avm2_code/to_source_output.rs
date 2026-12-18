@@ -105,6 +105,10 @@ pub struct ToSourceParams<'a> {
     /// Used deobfuscations (Java
     /// `usedDeobfuscations`).
     pub used_deobfuscations: HashSet<String>,
+    /// Whole-code snapshot for translate contexts
+    /// (Java passes the live code object; built once per
+    /// graph source by `Avm2GraphSource`, FLEX-248).
+    pub code_snapshot: Rc<Avm2Code>,
 }
 
 impl Avm2Code {
@@ -143,7 +147,7 @@ impl Avm2Code {
             visited.resize(code_len, false);
         }
 
-        let code_rc = Rc::new(self.clone());
+        let code_rc = params.code_snapshot.clone();
         let mut local_data = LocalData::new();
         local_data.abc = Some(params.abc.clone());
         local_data.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(params.abc.clone())));

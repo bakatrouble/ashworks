@@ -116,7 +116,8 @@ pub(super) fn find_and_mark_next(
         return None;
     }
     if crate::graph::block::is_block_item(item.as_ref()) {
-        let subs_len = crate::graph::block::block_subs(item.as_ref()).map_or(0, |subs| subs.len());
+        let subs_len =
+            crate::graph::block::block_subs_ref(item.as_ref()).map_or(0, |subs| subs.len());
         for sub_index in 0..subs_len {
             let mut subs = crate::graph::block::block_subs_mut(item).expect("block subs");
             for sub_item in subs[sub_index].iter_mut() {

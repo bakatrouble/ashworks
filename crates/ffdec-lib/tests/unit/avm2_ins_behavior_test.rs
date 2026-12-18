@@ -168,6 +168,67 @@ fn unknown_opcode_stack_counts_neutral() {
 }
 
 #[test]
+fn multiname_stack_extra_matches_kinds_without_clone() {
+    // FLEX-248: `multiname_stack_extra` used to deep-clone
+    // the whole constant pool per call; it now reads the
+    // multiname kind directly. Counts must match Java
+    // `getMultinameRequiredStackSize` (name/ns runtime
+    // operands) for every kind and out-of-range index.
+    use abc::constant_pool::{ConstantPool, Multiname};
+    use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+
+    let pool = ConstantPool {
+        ints: vec![0],
+        uints: vec![0],
+        doubles: vec![0],
+        decimals: None,
+        strings: vec![Vec::new()],
+        namespaces: vec![(0, 0)],
+        ns_sets: vec![Vec::new()],
+        multinames: vec![
+            Multiname::QName { ns: 0, name: 0 },
+            Multiname::QName { ns: 1, name: 1 },
+            Multiname::RTQName { name: 1 },
+            Multiname::RTQNameA { name: 1 },
+            Multiname::RTQNameL,
+            Multiname::RTQNameLA,
+            Multiname::Multiname { name: 1, ns_set: 1 },
+            Multiname::MultinameA { name: 1, ns_set: 1 },
+            Multiname::MultinameL { ns_set: 1 },
+            Multiname::MultinameLA { ns_set: 1 },
+            Multiname::TypeName {
+                name: 1,
+                params: Vec::new(),
+            },
+        ],
+    };
+    let abc = abc::structured::Abc {
+        minor: 16,
+        major: 46,
+        pool,
+        methods: Vec::new(),
+        metadata: Vec::new(),
+        instances: Vec::new(),
+        classes: Vec::new(),
+        scripts: Vec::new(),
+        bodies: Vec::new(),
+    };
+    let expected = [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 0];
+    for (index, want) in expected.iter().enumerate() {
+        assert_eq!(
+            multiname_stack_extra(Some(&abc), i32::try_from(index).unwrap_or(-1)),
+            *want,
+            "multiname index {index}"
+        );
+    }
+    // Dummy slot 0 and out-of-range indexes need nothing.
+    assert_eq!(multiname_stack_extra(Some(&abc), 0), 0);
+    assert_eq!(multiname_stack_extra(Some(&abc), -1), 0);
+    assert_eq!(multiname_stack_extra(Some(&abc), 99), 0);
+    assert_eq!(multiname_stack_extra(None, 4), 0);
+}
+
+#[test]
 fn default_verify_pool_ranges() {
     let abc_rc = Rc::new(make_abc());
     let constants = Avm2ConstantPool::new(abc_rc);

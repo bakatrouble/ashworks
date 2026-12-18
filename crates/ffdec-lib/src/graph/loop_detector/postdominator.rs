@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq, part_key};
+use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_detector::{LoopDetector, contains_edge, part_set_contains};
 use crate::graph::prev_next_walker::PrevNextWalker;
@@ -60,10 +60,16 @@ fn build_successor_graph(
     let mut successors: Successors = Vec::new();
     let mut queue: VecDeque<GraphPartRef> = start_parts.iter().cloned().collect();
     let mut queued: HashSet<Key> = HashSet::new();
+    // Key -> successors index (same first-seen order as the
+    // vec); replaces the per-node linear scans (FLEX-248).
+    let mut successor_index: HashMap<Key, usize> = HashMap::new();
     while let Some(part) = queue.pop_front() {
-        if successors.iter().any(|(known, _)| part_eq(known, &part)) {
+        let key = part_key(&part);
+        if successor_index.contains_key(&key) {
             continue;
         }
+        let entry_index = successors.len();
+        successor_index.insert(key, entry_index);
         let mut next_parts: Vec<GraphPartRef> = Vec::new();
         successors.push((part.clone(), Vec::new()));
         if contains_part(stop_parts, &part) {
@@ -79,12 +85,7 @@ fn build_successor_graph(
                 queue.push_back(next);
             }
         }
-        if let Some(entry) = successors
-            .iter_mut()
-            .find(|(known, _)| part_eq(known, &part))
-        {
-            entry.1 = next_parts;
-        }
+        successors[entry_index].1 = next_parts;
     }
     successors
 }

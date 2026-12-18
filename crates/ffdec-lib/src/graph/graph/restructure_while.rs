@@ -207,9 +207,9 @@ impl Graph {
                 count += 1;
             }
             if is_block_item(item.as_ref())
-                && let Some(subs) = crate::graph::block::block_subs(item.as_ref())
+                && let Some(subs) = crate::graph::block::block_subs_ref(item.as_ref())
             {
-                for sub in &subs {
+                for sub in subs {
                     count += Self::count_breaks_of_loop(sub, loop_id);
                 }
             }

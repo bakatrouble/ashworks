@@ -14,7 +14,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::reachability::leads_to;
-use crate::graph::graph_part::{GraphPartRef, contains_part};
+use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::graph_part_queue::GraphPartQueue;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
@@ -55,6 +55,30 @@ impl Graph {
     ) {
         let code_size = self.code.as_ref().map_or(0, |code| code.size());
         let start_part = part.clone();
+        // Java `ret`/`stopParts`/`throwingParts` are hash
+        // sets; key mirrors keep membership O(1) instead of
+        // linear scans per node/edge (FLEX-248). `ret` keeps
+        // its visit order; mirrors preserve it exactly.
+        let mut ret_keys: std::collections::HashSet<(i32, i32)> =
+            ret.iter().map(part_key).collect();
+        let stop_keys: std::collections::HashSet<(i32, i32)> =
+            stop_parts.iter().map(part_key).collect();
+        let mut throw_targets: std::collections::HashMap<(i32, i32), Vec<GraphPartRef>> =
+            std::collections::HashMap::new();
+        for ts in throw_states {
+            if ts.state == 1 {
+                continue;
+            }
+            let Some(target) = &ts.target_part else {
+                continue;
+            };
+            for throwing in &ts.throwing_parts {
+                throw_targets
+                    .entry(part_key(throwing))
+                    .or_default()
+                    .push(target.clone());
+            }
+        }
         let mut stack: Vec<GraphPartQueue> = Vec::new();
         let mut queue = GraphPartQueue::new();
         queue.push_back(part.clone());
@@ -79,9 +103,10 @@ impl Graph {
                     queue.current_loop = None;
                     match break_part {
                         Some(break_part) => {
-                            if contains_part(ret, &break_part) {
+                            if ret_keys.contains(&part_key(&break_part)) {
                                 Head::Empty
                             } else {
+                                ret_keys.insert(part_key(&break_part));
                                 ret.push(break_part.clone());
                                 if let Ok(mut borrowed) = c_loop.try_borrow_mut() {
                                     borrowed.reachable_mark = 2;
@@ -104,7 +129,7 @@ impl Graph {
                 Head::Empty => continue 'stacknext,
             };
 
-            if !Rc::ptr_eq(&current, &start_part) && contains_part(stop_parts, &current) {
+            if !Rc::ptr_eq(&current, &start_part) && stop_keys.contains(&part_key(&current)) {
                 continue 'stacknext;
             }
             // Enclosing print frames may hold loop borrows
@@ -150,11 +175,8 @@ impl Graph {
 
             let mut new_parts = GraphPartQueue::new();
             let next_parts = self.get_next_parts(local_data, &current);
-            for ts in throw_states {
-                if ts.state != 1
-                    && contains_part(&ts.throwing_parts, &current)
-                    && let Some(target) = &ts.target_part
-                {
+            if let Some(targets) = throw_targets.get(&part_key(&current)) {
+                for target in targets {
                     new_parts.push_back(target.clone());
                 }
             }
@@ -175,13 +197,13 @@ impl Graph {
                         continue 'loopnext;
                     }
                 }
-                if !contains_part(ret, &next) {
+                if !ret_keys.contains(&part_key(&next)) {
                     new_parts.push_back(next);
                 }
             }
 
             for new_part in new_parts.parts() {
-                if !contains_part(ret, new_part) {
+                if ret_keys.insert(part_key(new_part)) {
                     ret.push(new_part.clone());
                 }
             }
@@ -229,6 +251,9 @@ impl Graph {
         // Java uses the graph code field directly; a missing code
         // (Java: non-null invariant) yields no common part here.
         let code = self.code.clone()?;
+        // Java loopContinues/loopBreaks are ArrayLists here,
+        // but the reachable sets below are LinkedHashSets;
+        // key sets mirror the Java memberships (FLEX-248).
         let mut loop_continues: Vec<GraphPartRef> = Vec::new();
         let mut loop_breaks: Vec<GraphPartRef> = Vec::new();
         for loop_ref in loops {
@@ -245,12 +270,16 @@ impl Graph {
                 }
             }
         }
+        let loop_continue_keys: std::collections::HashSet<(i32, i32)> =
+            loop_continues.iter().map(part_key).collect();
+        let loop_break_keys: std::collections::HashSet<(i32, i32)> =
+            loop_breaks.iter().map(part_key).collect();
 
         for p in parts {
-            if contains_part(&loop_continues, p) {
+            if loop_continue_keys.contains(&part_key(p)) {
                 break;
             }
-            if contains_part(&loop_breaks, p) {
+            if loop_break_keys.contains(&part_key(p)) {
                 break;
             }
             let mut common = true;
@@ -286,14 +315,19 @@ impl Graph {
             }
             reachable.push(r1);
         }
+        let reachable_keys: Vec<std::collections::HashSet<(i32, i32)>> = reachable
+            .iter()
+            .map(|r| r.iter().map(part_key).collect())
+            .collect();
         let first = &reachable[0];
         for p in first.clone() {
-            let common = reachable.iter().all(|r| contains_part(r, &p));
+            let p_key = part_key(&p);
+            let common = reachable_keys.iter().all(|keys| keys.contains(&p_key));
             if common {
-                if contains_part(&loop_continues, &p) {
+                if loop_continue_keys.contains(&p_key) {
                     return None;
                 }
-                if contains_part(&loop_breaks, &p) {
+                if loop_break_keys.contains(&p_key) {
                     return None;
                 }
                 return Some(p);
