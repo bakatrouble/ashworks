@@ -25,6 +25,7 @@
 
 pub mod as2_package;
 pub mod builder;
+pub mod cyclic;
 pub mod depth_state;
 pub mod depth_state_synth;
 pub mod frame;

@@ -111,6 +111,28 @@ fn decompile_progress_flag_keeps_stdout_line() {
 }
 
 #[test]
+fn plain_ticker_does_not_deadlock_stderr_writers() {
+    // Regression (htpc hang, FLEX-271): the plain
+    // ticker must not hold the stderr lock across
+    // polls — the work thread writes warnings to
+    // the same stderr. Writes here go to the real
+    // process stderr (captured per-test by nextest).
+    use std::io::Write as _;
+
+    let state = Arc::new(ProgressState::new());
+    let result = ffdec_cli::progress::run_tracked(&state, ffdec_cli::progress::Mode::Plain, || {
+        for _ in 0..5 {
+            let mut stderr = std::io::stderr().lock();
+            let _ = writeln!(stderr, "progress-test: work stderr write");
+            drop(stderr);
+            std::thread::sleep(std::time::Duration::from_millis(80));
+        }
+        42_u8
+    });
+    assert_eq!(result, 42);
+}
+
+#[test]
 fn progress_state_is_the_sink() {
     let state: Arc<dyn XflProgressSink> = Arc::new(ProgressState::new());
     state.phase(XflPhase::Writing);

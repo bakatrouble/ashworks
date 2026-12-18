@@ -260,10 +260,15 @@ pub fn poll_plain(
 
 fn ticker_plain(state: &ProgressState) {
     let mut ticker = PlainTicker::default();
-    let mut stderr = std::io::stderr().lock();
     loop {
-        poll_plain(&mut stderr, state, &mut ticker);
-        let _ = stderr.flush();
+        // Lock per poll only: holding it across the
+        // run would block the main thread's own
+        // stderr writes (warnings) — a deadlock.
+        {
+            let mut stderr = std::io::stderr().lock();
+            poll_plain(&mut stderr, state, &mut ticker);
+            let _ = stderr.flush();
+        }
         if state.current_phase() == XflPhase::Done {
             break;
         }
