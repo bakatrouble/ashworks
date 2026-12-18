@@ -15,11 +15,11 @@ use crate::mxmlc::movie;
 
 /// Link units from the driven input (root = the target's own source);
 /// ABCs are the driver's real `generate` bytes (stub fallback).
-/// At `jobs > 1` each unit builds (incl. its `[Embed]` file reads)
-/// concurrently on the shared movie pool cache and collects in
-/// unit order — the first staging error in unit order surfaces
-/// exactly as serial (slice 25). `jobs <= 1`, singletons and
-/// pool-build failures take the exact serial loop.
+/// Each unit builds (incl. its `[Embed]` file reads) on the
+/// resolved shared movie pool at every `jobs` (`1` = pool of
+/// one worker) and collects in unit order — the first staging
+/// error in unit order surfaces exactly as serial (slice 25;
+/// FLEX-253: always pool, never inline).
 pub(crate) fn link_units(
     driven: &Driven,
     target: &str,
@@ -33,27 +33,20 @@ pub(crate) fn link_units(
     // `PostLink` (see the `movie` module).
     let root_name = flex_compiler_core::Source::file(target, mime).name;
     let units = &driven.link_input.units;
-    if jobs > 1
-        && units.len() > 1
-        && let Some(pool) = crate::mxmlc::movie::frame_abcs::cached_pool(jobs.min(units.len()))
-    {
-        let outcomes: Vec<Result<flex_linker::LinkUnit, String>> = pool.install(|| {
-            use rayon::prelude::*;
-            units
-                .par_iter()
-                .map(|unit| build_link_unit(unit, &root_name, &driven.source_path_dirs))
-                .collect()
-        });
-        let mut out = Vec::with_capacity(units.len());
-        for outcome in outcomes {
-            out.push(outcome?);
-        }
-        return Ok(out);
+    let pool =
+        crate::mxmlc::movie::frame_abcs::cached_pool(crate::resolve_threads(jobs, units.len()));
+    let outcomes: Vec<Result<flex_linker::LinkUnit, String>> = pool.install(|| {
+        use rayon::prelude::*;
+        units
+            .par_iter()
+            .map(|unit| build_link_unit(unit, &root_name, &driven.source_path_dirs))
+            .collect()
+    });
+    let mut out = Vec::with_capacity(units.len());
+    for outcome in outcomes {
+        out.push(outcome?);
     }
-    units
-        .iter()
-        .map(|unit| build_link_unit(unit, &root_name, &driven.source_path_dirs))
-        .collect()
+    Ok(out)
 }
 
 /// One driven unit as a [`flex_linker::LinkUnit`] (pure per unit:

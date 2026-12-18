@@ -210,8 +210,9 @@ pub(crate) fn load_framework_inputs(
     // The whole-tree scan holds hundreds of SWCs; the 66-entry LRU would
     // evict mid-scan and force re-reads during closure resolution.
     cache.max_entries = None;
-    // Directory scans read archives concurrently when jobs > 1;
-    // insertion order (and thus locations order) is input-ordered.
+    // Directory scans read archives on the resolved pool at
+    // every jobs; insertion order (and thus locations order)
+    // is input-ordered.
     cache.set_jobs(jobs);
     let mut locations: Vec<String> = Vec::new();
     // Locations that came from dynamic RSL SWCs (extern linkage).

@@ -30,3 +30,33 @@ pub mod fdb;
 pub mod fontswf;
 pub mod mxmlc;
 pub mod swcdepends;
+
+/// Build a rayon pool with `threads` workers (FLEX-253
+/// superseding directive: every seam in this crate executes
+/// on a pool executor — `1` = pool of one worker, tiny/empty
+/// inputs included; there is no sequential fallback path).
+/// Build failure panics immediately with a clear message —
+/// no retry, no fallback, no inline (ffdec-lib's
+/// Builder+inline pattern differs for its explicit
+/// 256MiB-stack workers).
+#[allow(
+    clippy::expect_used,
+    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+)]
+pub(crate) fn build_pool(threads: usize) -> rayon::ThreadPool {
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build()
+        .expect("FLEX-253: thread pool build failed; refusing inline fallback")
+}
+
+/// Resolve pool threads for a seam at `len` items
+/// (`threads == 0` = rayon default; otherwise capped at the
+/// item count, minimum 1).
+pub(crate) fn resolve_threads(threads: usize, len: usize) -> usize {
+    if threads == 0 {
+        0
+    } else {
+        threads.min(len.max(1))
+    }
+}

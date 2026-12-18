@@ -285,14 +285,24 @@ fn stdin_modes_accept_threads_and_match_serial() {
 /// Direct guards on the parallel seam itself (the CLI
 /// equivalence tests above cannot distinguish "parallel
 /// ran correctly" from "silently fell back to serial").
+/// FLEX-253: sequential cases (threads=1, single file)
+/// capture on one spawned worker and return `Some`;
+/// duplicate paths alone decline (`None`) so the caller
+/// runs the interleaved loop (see `par_files`).
 #[test]
-fn indexed_parallel_declines_serial_cases_and_runs_distinct() {
+fn indexed_parallel_runs_sequential_cases_and_declines_duplicates() {
     fn paths(names: &[&str]) -> Vec<PathBuf> {
         names.iter().map(PathBuf::from).collect()
     }
     let work = |path: &Path| path.display().to_string();
-    assert!(indexed_parallel(&paths(&["a.as", "b.as"]), 1, work).is_none());
-    assert!(indexed_parallel(&paths(&["a.as"]), 4, work).is_none());
+    assert_eq!(
+        indexed_parallel(&paths(&["a.as", "b.as"]), 1, work).expect("threads=1 captures serially"),
+        ["a.as", "b.as"]
+    );
+    assert_eq!(
+        indexed_parallel(&paths(&["a.as"]), 4, work).expect("single file captures serially"),
+        ["a.as"]
+    );
     assert!(indexed_parallel(&paths(&["a.as", "a.as"]), 4, work).is_none());
     let files = paths(&["c.as", "a.as", "b.as"]);
     let results = indexed_parallel(&files, 4, work).expect("distinct files run parallel");

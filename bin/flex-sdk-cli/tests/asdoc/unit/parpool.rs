@@ -28,6 +28,25 @@ fn tiny_batches_stay_correct_on_wide_pool() {
 }
 
 #[test]
+fn threads1_map_runs_on_pool_of_one_worker_not_the_caller() {
+    // FLEX-253: `threads == 1` (and tiny batches) map on a
+    // pool of one worker, never inline on the caller thread.
+    let caller = std::thread::current().id();
+    let pool = ParPool::with_threads(1);
+    let items: Vec<usize> = (0..4).collect();
+    let got = pool.map(&items, |_| std::thread::current().id());
+    assert_eq!(got.len(), 4);
+    assert!(
+        got.iter().all(|id| *id != caller),
+        "pool-of-one map must not run on the caller thread"
+    );
+    assert!(
+        got.windows(2).all(|pair| pair[0] == pair[1]),
+        "pool-of-one map is a single pool worker"
+    );
+}
+
+#[test]
 fn env_value_parsing() {
     assert_eq!(parse_threads(None), 0);
     assert_eq!(parse_threads(Some("1".into())), 1);

@@ -35,33 +35,22 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
     })
 }
 
-/// Compile every root in roots order; at `jobs > 1` the
-/// per-file parses run concurrently on an explicit pool
-/// capped at `jobs` (pool-build failure degrades to the
-/// serial loop, exactly as before).
+/// Compile every root in roots order on the resolved pool
+/// at every `jobs` (`1` = pool of one worker; empty roots =
+/// trivial empty install). (FLEX-253: always pool, never
+/// inline; pool-build failure panics immediately.)
 pub(super) fn compile_units(roots: &[RootSource], jobs: usize) -> Result<Vec<Unit>, String> {
-    if jobs > 1
-        && roots.len() > 1
-        && let Ok(pool) = rayon::ThreadPoolBuilder::new()
-            .num_threads(jobs.min(roots.len()))
-            .build()
-    {
-        let results: Vec<Result<Unit, String>> = pool.install(|| {
-            use rayon::prelude::*;
-            roots
-                .par_iter()
-                .map(|root| compile_unit(&root.source_name, &root.path))
-                .collect()
-        });
-        let mut units = Vec::with_capacity(roots.len());
-        for result in results {
-            units.push(result?);
-        }
-        return Ok(units);
-    }
+    let pool = crate::build_pool(crate::resolve_threads(jobs, roots.len()));
+    let results: Vec<Result<Unit, String>> = pool.install(|| {
+        use rayon::prelude::*;
+        roots
+            .par_iter()
+            .map(|root| compile_unit(&root.source_name, &root.path))
+            .collect()
+    });
     let mut units = Vec::with_capacity(roots.len());
-    for root in roots {
-        units.push(compile_unit(&root.source_name, &root.path)?);
+    for result in results {
+        units.push(result?);
     }
     Ok(units)
 }

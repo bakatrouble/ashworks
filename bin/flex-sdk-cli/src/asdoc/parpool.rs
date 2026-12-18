@@ -9,14 +9,14 @@
 //! construction.
 //!
 //! Thread count: the `ASDOC_THREADS` environment variable when it
-//! parses as a number (`1` forces the serial path, `0` or an
+//! parses as a number (`1` = pool of one worker, `0` or an
 //! invalid/unset value selects rayon's default pool, which is
 //! bounded by the available parallelism and honours
 //! `RAYON_NUM_THREADS`). The CLI exposes no `--threads` option,
-//! so this is the only override. Batches below
-//! [`PAR_MIN_BATCH`] always run serially — pool dispatch costs
-//! more than parsing a handful of tiny files — and a pool that
-//! fails to build falls back to the serial path as well.
+//! so this is the only override. Every batch executes on the
+//! pool at every thread count, tiny batches included
+//! (FLEX-253: always pool, never inline; pool-build failure
+//! panics immediately).
 
 use std::sync::OnceLock;
 
@@ -26,11 +26,11 @@ use rayon::prelude::*;
 pub const PAR_MIN_BATCH: usize = 8;
 
 /// Lazily built rayon pool for one top-level phase (`collect`
-/// or `load`): built on the first batch that qualifies, reused
-/// across every later batch in the same phase.
+/// or `load`): built on first use, reused across every later
+/// batch in the same phase.
 pub struct ParPool {
     threads: usize,
-    pool: OnceLock<Option<rayon::ThreadPool>>,
+    pool: OnceLock<rayon::ThreadPool>,
 }
 
 impl ParPool {
@@ -41,7 +41,7 @@ impl ParPool {
     }
 
     /// Pool with an explicit thread count (`0` = rayon default,
-    /// `1` = always serial).
+    /// `1` = pool of one worker).
     #[must_use]
     pub fn with_threads(threads: usize) -> Self {
         Self {
@@ -50,33 +50,21 @@ impl ParPool {
         }
     }
 
-    /// Map `items` through `f`, preserving input order exactly.
-    /// Serial when the batch is tiny, when serial was requested
-    /// (`threads == 1`), or when the pool cannot be built.
+    /// Map `items` through `f` on the pool, preserving input
+    /// order exactly. Always pool-executes at every thread
+    /// count (`1` = pool of one worker, tiny/empty batches
+    /// included; FLEX-253: no serial fallback path).
     pub fn map<T, R, F>(&self, items: &[T], f: F) -> Vec<R>
     where
         T: Sync,
         R: Send,
         F: Fn(&T) -> R + Sync + Send,
     {
-        if items.len() < PAR_MIN_BATCH || self.threads == 1 {
-            return items.iter().map(f).collect();
-        }
-        match self.pool() {
-            Some(pool) => pool.install(|| items.par_iter().map(&f).collect()),
-            None => items.iter().map(f).collect(),
-        }
+        self.pool().install(|| items.par_iter().map(&f).collect())
     }
 
-    fn pool(&self) -> Option<&rayon::ThreadPool> {
-        self.pool
-            .get_or_init(|| {
-                rayon::ThreadPoolBuilder::new()
-                    .num_threads(self.threads)
-                    .build()
-                    .ok()
-            })
-            .as_ref()
+    fn pool(&self) -> &rayon::ThreadPool {
+        self.pool.get_or_init(|| crate::build_pool(self.threads))
     }
 }
 

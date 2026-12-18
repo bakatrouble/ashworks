@@ -99,13 +99,14 @@ fn optimize_blob(
 /// Run the stage 4/5b optimizer over every frame ABC in
 /// loader/app/extra order, collecting reports in that order
 /// (slice 21). Merged shapes take the exact serial-over-frames
-/// path (inner per-body parallelism, slices 17–20). The
+/// path (inner per-body pool execution, slices 17–20). The
 /// debug/unmerged shape — many small per-script blobs —
 /// instead precomputes every blob concurrently at unit level
 /// (inner optimizer jobs=1 per task, so pools never nest),
 /// collects in frame order, and applies bytes/reports in
-/// frame order on this thread: identical SWF and reports at
-/// every jobs value. `jobs <= 1` never spawns the pool.
+/// frame order: identical SWF and reports at every jobs
+/// value. Every shape executes on the resolved pool
+/// (FLEX-253: `jobs == 1` = pool of one worker, never inline).
 pub(crate) fn optimize_frames_jobs(
     loader: &mut Option<FrameAbcs>,
     merged: &mut FrameAbcs,
@@ -120,7 +121,7 @@ pub(crate) fn optimize_frames_jobs(
     let unmerged = loader.as_ref().is_some_and(|f| !f.extra.is_empty())
         || !merged.extra.is_empty()
         || extras.iter().flatten().any(|f| !f.extra.is_empty());
-    if jobs > 1 && unmerged {
+    if unmerged {
         let multi_unit =
             abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
         let mut tasks: Vec<(&[u8], &abc::TreeShakeRoots, bool)> = Vec::new();
@@ -131,9 +132,8 @@ pub(crate) fn optimize_frames_jobs(
         for frame in extras.iter().flatten() {
             collect_tasks(frame, shake_roots, &multi_unit, &mut tasks);
         }
-        if tasks.len() > 1
-            && let Some(pool) = cached_pool(jobs.min(tasks.len()))
-        {
+        if tasks.len() > 1 {
+            let pool = cached_pool(crate::resolve_threads(jobs, tasks.len()));
             let mut task_config = config;
             task_config.jobs = 1;
             let outcomes: Vec<(Vec<u8>, Option<abc::OptimizeReport>)> = pool.install(|| {
@@ -156,13 +156,18 @@ pub(crate) fn optimize_frames_jobs(
             return;
         }
     }
-    if let Some(loader) = loader {
-        optimize_frame_abcs(loader, config, shake_roots, reports);
-    }
-    optimize_frame_abcs(merged, config, shake_roots, reports);
-    for extra in extras.iter_mut().flatten() {
-        optimize_frame_abcs(extra, config, shake_roots, reports);
-    }
+    // FLEX-253: every other shape (merged, single-task) runs
+    // its frame loop on the resolved pool, never inline.
+    let pool = cached_pool(crate::resolve_threads(jobs, 1));
+    pool.install(|| {
+        if let Some(loader) = loader {
+            optimize_frame_abcs(loader, config, shake_roots, reports);
+        }
+        optimize_frame_abcs(merged, config, shake_roots, reports);
+        for extra in extras.iter_mut().flatten() {
+            optimize_frame_abcs(extra, config, shake_roots, reports);
+        }
+    });
 }
 
 fn collect_tasks<'a>(
@@ -200,27 +205,31 @@ fn apply_outcomes(
 
 /// Process-wide rayon pool cache (mirrors the abc merge cache,
 /// slices 15/17): one pool per thread count for the movie
-/// unit-level fan-out; build failures stay uncached and the
-/// caller keeps the serial path.
-pub(crate) fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+/// unit-level fan-out. Build failure panics immediately —
+/// no retry, no fallback, no inline (FLEX-253).
+#[allow(
+    clippy::expect_used,
+    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+)]
+pub(crate) fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
     use std::sync::{Arc, LazyLock, Mutex};
     static POOLS: LazyLock<Mutex<std::collections::HashMap<usize, Arc<rayon::ThreadPool>>>> =
         LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
     if let Ok(map) = POOLS.lock()
         && let Some(pool) = map.get(&threads)
     {
-        return Some(Arc::clone(pool));
+        return Arc::clone(pool);
     }
     let pool = Arc::new(
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
             .build()
-            .ok()?,
+            .expect("FLEX-253: thread pool build failed; refusing inline fallback"),
     );
     if let Ok(mut map) = POOLS.lock() {
         map.insert(threads, Arc::clone(&pool));
     }
-    Some(pool)
+    pool
 }
 
 /// Merge one frame's ABC refs (fallback stub on merge failure/empty).

@@ -14,9 +14,8 @@
 //! script parse errors; unless `--ignore-parsing-problems` is
 //! in effect, slice 5 — then an unparseable file produces no
 //! diagnostic and cannot force exit 2), or a fatal error
-//! (missing or unsupported file, unknown rule name, CLI misuse,
-//! or a fatal configuration problem — Royale exits 4 for those;
-//! see the doc). Diagnostics (including parse failures) go to
+//! (missing file, unknown rule, CLI misuse, or fatal config —
+//! Royale exits 4; see the doc). Diagnostics go to
 //! stdout, one per line as `path:line:column: rule: message`,
 //! in file input order then position order; fatal errors go to
 //! stderr. See `docs/workflow/formatter-linter.md`.
@@ -24,7 +23,9 @@
 use crate::asformat::lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use crate::asformat::lint_config::{ConfigError, load_layered};
 use crate::asformat::lint_mxml::lint_mxml_source_named;
-use crate::asformat::par_files::{CapturedOutput, collect, indexed_parallel, resolve_threads};
+use crate::asformat::par_files::{
+    CapturedOutput, collect, indexed_parallel, resolve_threads, serial_buffered,
+};
 use clap::Parser;
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
@@ -266,11 +267,15 @@ fn run_cli(
             fatal |= outcome.fatal;
         }
     } else {
-        for path in &files {
-            let outcome = capture_file(&opts, path).replay(stdout, stderr);
-            findings |= outcome.findings;
-            fatal |= outcome.fatal;
-        }
+        // FLEX-253: interleaved loop on the resolved pool.
+        let (out_buf, err_buf, found, fat) = serial_buffered(&files, threads, |path, out, err| {
+            let outcome = capture_file(&opts, path).replay(out, err);
+            (outcome.findings, outcome.fatal)
+        });
+        let _ = stdout.write_all(&out_buf);
+        let _ = stderr.write_all(&err_buf);
+        findings |= found;
+        fatal |= fat;
     }
     exit_code(findings, fatal)
 }
