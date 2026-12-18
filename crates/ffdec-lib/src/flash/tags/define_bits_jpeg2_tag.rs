@@ -20,6 +20,10 @@ use super::tag_stub::remaining_payload_range;
 pub struct DefineBitsJpeg2Tag {
     /// Base tag state (Java `ImageTag` superclass).
     pub tag: Tag,
+    /// Export name (Java `CharacterTag.exportName`).
+    pub export_name: Option<String>,
+    /// Class names (Java `CharacterTag.classNames`).
+    pub class_names: Vec<String>,
     /// Character id (Java `ImageTag.characterID`).
     pub character_id: i32,
     /// Image data (Java `imageData`).
@@ -41,6 +45,8 @@ impl DefineBitsJpeg2Tag {
         tag.force_write_as_long = true;
         Self {
             tag,
+            export_name: None,
+            class_names: Vec::new(),
             character_id: 0,
             image_data: ByteArrayRange::empty(),
         }
@@ -52,6 +58,8 @@ impl DefineBitsJpeg2Tag {
     pub fn with_parts(tag: Tag, character_id: i32, image_data: Vec<u8>) -> Self {
         Self {
             tag,
+            export_name: None,
+            class_names: Vec::new(),
             character_id,
             image_data: ByteArrayRange::new(Arc::from(image_data)),
         }
@@ -70,6 +78,8 @@ impl DefineBitsJpeg2Tag {
         sis.skip_bytes(available);
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),
+            export_name: None,
+            class_names: Vec::new(),
             character_id,
             image_data,
         })

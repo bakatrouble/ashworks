@@ -128,8 +128,8 @@ fn set_class_names(slot: &mut Vec<String>, names: Vec<String>) {
 /// Character storage slots (character id,
 /// export name, class names) for variants with
 /// `CharacterTag` storage; `None` otherwise
-/// (image/video-stream tags lack storage in the
-/// port — pre-existing gap, see module doc).
+/// (video-stream tags lack storage in the port
+/// — pre-existing gap, see module doc).
 fn character_slots(tag: &ResolvedTag) -> Option<(i32, &Option<String>, &Vec<String>)> {
     use crate::flash::types::has_character_id::HasCharacterId;
     match tag {
@@ -172,6 +172,22 @@ fn character_slots(tag: &ResolvedTag) -> Option<(i32, &Option<String>, &Vec<Stri
         ResolvedTag::DefineText(t) => Some((t.get_character_id(), &t.export_name, &t.class_names)),
         ResolvedTag::DefineText2(t) => Some((t.get_character_id(), &t.export_name, &t.class_names)),
         ResolvedTag::DefineExternalSound(t) => {
+            Some((t.get_character_id(), &t.export_name, &t.class_names))
+        }
+        ResolvedTag::DefineBits(t) => Some((t.get_character_id(), &t.export_name, &t.class_names)),
+        ResolvedTag::DefineBitsJpeg2(t) => {
+            Some((t.get_character_id(), &t.export_name, &t.class_names))
+        }
+        ResolvedTag::DefineBitsJpeg3(t) => {
+            Some((t.get_character_id(), &t.export_name, &t.class_names))
+        }
+        ResolvedTag::DefineBitsJpeg4(t) => {
+            Some((t.get_character_id(), &t.export_name, &t.class_names))
+        }
+        ResolvedTag::DefineBitsLossless(t) => {
+            Some((t.get_character_id(), &t.export_name, &t.class_names))
+        }
+        ResolvedTag::DefineBitsLossless2(t) => {
             Some((t.get_character_id(), &t.export_name, &t.class_names))
         }
         _ => None,
@@ -238,6 +254,24 @@ fn character_slots_mut(
             Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
         }
         ResolvedTag::DefineExternalSound(t) => {
+            Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
+        }
+        ResolvedTag::DefineBits(t) => {
+            Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
+        }
+        ResolvedTag::DefineBitsJpeg2(t) => {
+            Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
+        }
+        ResolvedTag::DefineBitsJpeg3(t) => {
+            Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
+        }
+        ResolvedTag::DefineBitsJpeg4(t) => {
+            Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
+        }
+        ResolvedTag::DefineBitsLossless(t) => {
+            Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
+        }
+        ResolvedTag::DefineBitsLossless2(t) => {
             Some((t.get_character_id(), &mut t.export_name, &mut t.class_names))
         }
         _ => None,

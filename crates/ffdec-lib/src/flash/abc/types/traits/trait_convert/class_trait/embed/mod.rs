@@ -21,10 +21,11 @@
 //!   :187; the port never auto-loads embedded
 //!   SWFs, and `binary_data_exporter` applies the
 //!   same substitution so source and file agree).
-//! - Image-tag stems use the character id only:
-//!   the Rust image-tag records carry no
-//!   export-name/class-names fields (same note as
-//!   `as3_script_exporter::embedded`).
+//! - Image extensions use the routed export
+//!   format (`ImageTag.getImageFormat`, Java
+//!   InstanceInfo.java:192), so JPEG3/4 with a
+//!   separate alpha channel names `.png` files,
+//!   matching the embedded exporter.
 //! - Font unicode ranges use the raw code table
 //!   (Java maps codes through the font charset in
 //!   `getCharacters`, DefineFont2Tag.java:670-677).
@@ -35,6 +36,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::exporters::exported_file::{character_export_file_name, make_file_name};
 use crate::flash::exporters::image_exporter::ImageTagRef;
+use crate::flash::exporters::modes::image_export_mode::ImageExportMode;
 use crate::flash::exporters::sound_exporter::sound_format;
 use crate::flash::swf::Swf;
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
@@ -179,8 +181,7 @@ fn image_tag_ref(tag: &ResolvedTag) -> Option<ImageTagRef<'_>> {
 }
 
 /// Bound class names of a character (Java
-/// `CharacterTag.getClassNames`); image records
-/// carry none in the port (see module doc).
+/// `CharacterTag.getClassNames`).
 fn class_names_count(character: &ResolvedTag) -> usize {
     match character {
         ResolvedTag::DefineSprite(t) => t.class_names.len(),
@@ -190,7 +191,7 @@ fn class_names_count(character: &ResolvedTag) -> usize {
         ResolvedTag::DefineFont2(t) => t.class_names.len(),
         ResolvedTag::DefineFont3(t) => t.class_names.len(),
         ResolvedTag::DefineFont4(t) => t.class_names.len(),
-        _ => 0,
+        tag => image_tag_ref(tag).map_or(0, |image| image.class_names().len()),
     }
 }
 
@@ -209,7 +210,11 @@ fn stem_parts(character: &ResolvedTag) -> (i32, Option<&str>, &[String]) {
         ResolvedTag::DefineFont3(t) => (t.font_id, t.export_name.as_deref(), &t.class_names),
         ResolvedTag::DefineFont4(t) => (t.font_id, t.export_name.as_deref(), &t.class_names),
         tag => match image_tag_ref(tag) {
-            Some(image) => (image.character_id(), None, &[]),
+            Some(image) => (
+                image.character_id(),
+                image.export_name(),
+                image.class_names(),
+            ),
             None => (0, None, &[]),
         },
     }
@@ -285,7 +290,10 @@ fn embed_lines_for_character(
         }
         ResolvedTag::DefineFont4(tag) => Some(font4_embed_lines(assets_dir, &stem, tag)),
         tag => image_tag_ref(tag).map(|image| {
-            let ext = image.original_format().extension();
+            // Java InstanceInfo.java:192 uses
+            // `getImageFormat()` (the routed
+            // export format), not the original.
+            let ext = image.export_format(ImageExportMode::PngGifJpeg).extension();
             let file_name = make_file_name(&format!("{stem}{ext}"));
             vec![format!("[Embed(source=\"{assets_dir}{file_name}\")]")]
         }),

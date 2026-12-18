@@ -21,6 +21,10 @@ use super::tag_stub::remaining_payload_range;
 pub struct DefineBitsLosslessTag {
     /// Base tag state (Java `ImageTag` superclass).
     pub tag: Tag,
+    /// Export name (Java `CharacterTag.exportName`).
+    pub export_name: Option<String>,
+    /// Class names (Java `CharacterTag.classNames`).
+    pub class_names: Vec<String>,
     /// Character id (Java `ImageTag.characterID`).
     pub character_id: i32,
     /// Bitmap format (Java `bitmapFormat`).
@@ -57,6 +61,8 @@ impl DefineBitsLosslessTag {
     pub fn new() -> Self {
         Self {
             tag: Tag::new(Self::ID, Self::NAME, None),
+            export_name: None,
+            class_names: Vec::new(),
             character_id: 0,
             bitmap_format: 0,
             bitmap_width: 0,
@@ -87,6 +93,8 @@ impl DefineBitsLosslessTag {
         sis.skip_bytes(available);
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),
+            export_name: None,
+            class_names: Vec::new(),
             character_id,
             bitmap_format,
             bitmap_width,

@@ -56,7 +56,7 @@ fn define_shape_with_bitmap_fill(shape_id: u16, bitmap_id: u16) -> Vec<u8> {
 }
 
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
-fn define_bits_jpeg2(id: u16, data: &[u8]) -> Vec<u8> {
+pub(super) fn define_bits_jpeg2(id: u16, data: &[u8]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&id.to_le_bytes());
     payload.extend_from_slice(data);
@@ -223,7 +223,7 @@ fn assets_swf_synthesis_is_deterministic() {
 }
 
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
-fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
+pub(super) fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
     for (id, name) in pairs {

@@ -19,13 +19,10 @@
 //! - Sprite/non-MP3 sound tags ride in the
 //!   synthesized `assets.swf` (:682-761, see
 //!   `assets_swf` submodule).
-//! - Image file names use the character id only:
-//!   the port's image tag records carry no
-//!   export-name/class-names fields (Java
-//!   `CharacterTag` state), and sound names use
-//!   the same stem rule via
-//!   `character_export_file_name` where the tag
-//!   record has the fields.
+//! - Image and sound file names use
+//!   `character_export_file_name` over the
+//!   `CharacterTag` state (export name plus a
+//!   single class name) assigned at parse time.
 //! - Per-tag export failures (image decode,
 //!   unsupported sound decoder) skip the tag
 //!   instead of opening the Java retry dialog.
@@ -218,8 +215,8 @@ fn export_image_files(
             image_ref,
             ImageExportMode::PngGifJpeg,
             jpeg_tables.as_deref(),
-            None,
-            &[],
+            image_ref.export_name(),
+            image_ref.class_names(),
             false,
         ) {
             for file in files {

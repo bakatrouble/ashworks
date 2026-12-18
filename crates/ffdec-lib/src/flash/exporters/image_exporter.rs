@@ -11,10 +11,12 @@
 //! PNG/JPEG/GIF/BMP. Documented deferrals: WEBP (no encoder
 //! in the workspace `image` feature set — the Java side uses
 //! a native codec jar), the separate-alpha `.alpha.png`
-//! sidecar is ported, and `JpegFixer` repair is replaced by
-//! verbatim bytes (see `image_pixel_data` docs). JPEG encode
-//! quality: Java ImageIO defaults to 0.75; the `image` crate
-//! gets quality 75 to match.
+//! sidecar is ported, and `JpegFixer` repair applies only
+//! on the `DefineBits` passthrough (external tables join);
+//! self-contained JPEG tags pass through verbatim (see
+//! `image_pixel_data` docs). JPEG encode quality: Java
+//! ImageIO defaults to 0.75; the `image` crate gets
+//! quality 75 to match.
 
 use image::RgbaImage;
 
@@ -60,6 +62,39 @@ pub enum ImageExportError {
     /// WEBP export needs a WebP encoder (not in workspace).
     #[error("webp export is not available (no WebP encoder in workspace)")]
     WebpUnsupported,
+}
+
+impl<'a> ImageTagRef<'a> {
+    /// Export name assigned from `ExportAssets`
+    /// (Java `CharacterTag.getExportName`).
+    /// By-value receiver (the enum is `Copy`) so
+    /// the returned slice borrows the tag, not
+    /// the temporary reference.
+    #[must_use]
+    pub fn export_name(self) -> Option<&'a str> {
+        match self {
+            Self::DefineBits(t) => t.export_name.as_deref(),
+            Self::DefineBitsJpeg2(t) => t.export_name.as_deref(),
+            Self::DefineBitsJpeg3(t) => t.export_name.as_deref(),
+            Self::DefineBitsJpeg4(t) => t.export_name.as_deref(),
+            Self::DefineBitsLossless(t) => t.export_name.as_deref(),
+            Self::DefineBitsLossless2(t) => t.export_name.as_deref(),
+        }
+    }
+
+    /// Class names assigned from `SymbolClass`
+    /// (Java `CharacterTag.getClassNames`).
+    #[must_use]
+    pub fn class_names(self) -> &'a [String] {
+        match self {
+            Self::DefineBits(t) => &t.class_names,
+            Self::DefineBitsJpeg2(t) => &t.class_names,
+            Self::DefineBitsJpeg3(t) => &t.class_names,
+            Self::DefineBitsJpeg4(t) => &t.class_names,
+            Self::DefineBitsLossless(t) => &t.class_names,
+            Self::DefineBitsLossless2(t) => &t.class_names,
+        }
+    }
 }
 
 impl ImageTagRef<'_> {
@@ -126,10 +161,24 @@ impl ImageTagRef<'_> {
 
     /// Verbatim original JPEG bytes for the passthrough arm
     /// (Java `getImageData()`; `None` when the tag has a
-    /// separate alpha channel or is lossless).
-    fn passthrough_jpeg(&self) -> Option<Vec<u8>> {
+    /// separate alpha channel or is lossless). `DefineBits`
+    /// joins the external `JPEGTables` and runs the Java
+    /// `JpegFixer` repair (Java
+    /// `DefineBitsTag.getOriginalImageData`): without the
+    /// tables the payload is not a standalone JPEG.
+    fn passthrough_jpeg(&self, jpeg_tables: Option<&[u8]>) -> Option<Vec<u8>> {
         match self {
-            Self::DefineBits(t) => Some(t.jpeg_data.get_range_data()),
+            Self::DefineBits(t) => {
+                let data = t.jpeg_data.get_range_data();
+                match jpeg_tables {
+                    Some(tables) if !tables.is_empty() => {
+                        let mut joined = tables.to_vec();
+                        joined.extend_from_slice(&data);
+                        Some(crate::flash::helpers::jpeg_fixer::fix_jpeg(&joined))
+                    }
+                    _ => Some(data),
+                }
+            }
             Self::DefineBitsJpeg2(t) => Some(t.image_data.get_range_data()),
             Self::DefineBitsJpeg3(t) if t.bitmap_alpha_data.get_range_data().is_empty() => {
                 Some(t.image_data.get_range_data())
@@ -228,7 +277,7 @@ pub fn export_image(
     let stem = character_export_file_name(tag.character_id(), character_export_name, class_names);
 
     let data = if format == original {
-        match tag.passthrough_jpeg() {
+        match tag.passthrough_jpeg(jpeg_tables) {
             Some(bytes) => bytes,
             None => encode_image(&tag.pixels(jpeg_tables)?, format)?,
         }

@@ -42,6 +42,10 @@ pub(crate) fn zlib_compress_range(data: &[u8]) -> ByteArrayRange {
 pub struct DefineBitsJpeg3Tag {
     /// Base tag state (Java `ImageTag` superclass).
     pub tag: Tag,
+    /// Export name (Java `CharacterTag.exportName`).
+    pub export_name: Option<String>,
+    /// Class names (Java `CharacterTag.classNames`).
+    pub class_names: Vec<String>,
     /// Character id (Java `ImageTag.characterID`).
     pub character_id: i32,
     /// Alpha data offset (Java `alphaDataOffset`).
@@ -68,6 +72,8 @@ impl DefineBitsJpeg3Tag {
         tag.force_write_as_long = true;
         Self {
             tag,
+            export_name: None,
+            class_names: Vec::new(),
             character_id: 0,
             alpha_data_offset: 0,
             image_data: ByteArrayRange::empty(),
@@ -81,6 +87,8 @@ impl DefineBitsJpeg3Tag {
     pub fn with_parts(tag: Tag, character_id: i32, image_data: Vec<u8>) -> Self {
         Self {
             tag,
+            export_name: None,
+            class_names: Vec::new(),
             character_id,
             alpha_data_offset: 0,
             image_data: ByteArrayRange::new(Arc::from(image_data)),
@@ -111,6 +119,8 @@ impl DefineBitsJpeg3Tag {
         sis.skip_bytes(available);
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),
+            export_name: None,
+            class_names: Vec::new(),
             character_id,
             alpha_data_offset,
             image_data,
