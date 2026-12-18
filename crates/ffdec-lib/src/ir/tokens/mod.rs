@@ -8,8 +8,11 @@
 mod call;
 mod expr;
 mod ops;
+mod stmt;
+mod stmt_flow;
 
 pub use expr::{expr_bool_tokens, expr_tokens, supports, try_tokens};
+pub use stmt::{block_tokens, body_tokens, needs_semicolon, stmt_semicoloned_tokens, stmt_tokens};
 
 use genco::quote;
 use genco_as3::Tokens;

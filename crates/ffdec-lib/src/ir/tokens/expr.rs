@@ -10,8 +10,8 @@ use super::super::shape::{self, Prec, WrapSide};
 use super::super::{Expr, ExprKind, ExprRef};
 use super::call::call_tokens;
 use super::ops::{
-    assign_tail_tokens, binary_tokens, comma_tokens, inc_amt_tokens, lit_tokens, object_tokens,
-    set_value_tokens, temp_tokens, ternar_tokens, unary_tokens,
+    assign_local_tokens, assign_tail_tokens, binary_tokens, comma_tokens, inc_amt_tokens,
+    lit_tokens, object_tokens, temp_tokens, ternar_tokens, unary_tokens,
 };
 use super::{args_tokens, base_tokens, wrap_if};
 
@@ -256,28 +256,15 @@ pub(super) fn tokens_inner(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
             compound_value,
             ty,
             hide_value,
-        } => {
-            let name = ctx.reg_name(*reg);
-            let mut t = Tokens::new();
-            t.append(name);
-            if !*hide_value {
-                if let Some(op) = compound_op {
-                    t.append(" ");
-                    let op: &str = op;
-                    t.append(op);
-                    t.append("= ");
-                    if let Some(v) = compound_value {
-                        t.append(tokens_inner(ctx, v));
-                    }
-                } else {
-                    t.append(" = ");
-                    if let Some(v) = value {
-                        t.append(set_value_tokens(ctx, v, ty.as_ref()));
-                    }
-                }
-            }
-            t
-        }
+        } => assign_local_tokens(
+            ctx,
+            *reg,
+            value.as_ref(),
+            compound_op.as_deref(),
+            compound_value.as_ref(),
+            ty.as_ref(),
+            *hide_value,
+        ),
         ExprKind::Conditional { cond, then_, else_ } => ternar_tokens(ctx, cond, then_, else_),
         ExprKind::Comma(items) => comma_tokens(ctx, items, true),
         ExprKind::Coerce {

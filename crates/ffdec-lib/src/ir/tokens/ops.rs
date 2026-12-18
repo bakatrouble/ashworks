@@ -203,6 +203,37 @@ pub(super) fn temp_tokens(
     quote!($(&name))
 }
 
+pub(super) fn assign_local_tokens(
+    ctx: &PrintCtx,
+    reg: i32,
+    value: Option<&ExprRef>,
+    compound_op: Option<&str>,
+    compound_value: Option<&ExprRef>,
+    ty: Option<&super::super::TypeExpr>,
+    hide_value: bool,
+) -> Tokens {
+    let name = ctx.reg_name(reg);
+    let mut t = Tokens::new();
+    t.append(name);
+    if hide_value {
+        return t;
+    }
+    if let Some(op) = compound_op {
+        t.append(" ");
+        t.append(op);
+        t.append("= ");
+        if let Some(v) = compound_value {
+            t.append(tokens_inner(ctx, v));
+        }
+    } else {
+        t.append(" = ");
+        if let Some(v) = value {
+            t.append(set_value_tokens(ctx, v, ty));
+        }
+    }
+    t
+}
+
 pub(super) fn set_value_tokens(
     ctx: &PrintCtx,
     value: &ExprRef,
