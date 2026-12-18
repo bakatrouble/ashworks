@@ -154,10 +154,18 @@ fn resolve_state_sets_dedup_and_skip_history_promotions() {
 fn derive_class_from_source_path_matches_qname_from_source() {
     // `NameFormatter.qNameFromSource` (`:227-232`): relative path
     // segments become the package, the file stem the local part.
-    // `derive_mxml_class_in` relativizes to the longest containing
-    // root, the `SourcePath`-owned form of the same derivation.
+    // `derive_mxml_class_in` relativizes to the first containing
+    // root in list order (`SourceList.calculatePathRoot`,
+    // `SourceList.java:107-118`), the `SourcePath`-owned form of
+    // the same derivation — overlapping roots below must not win
+    // by length (the file's own directory would empty the package).
     let (package, class) =
         derive_mxml_class_in("/sdk/src/com/example/Foo.mxml", &["/sdk/src".to_string()]);
+    assert_eq!((package.as_str(), class.as_str()), ("com.example", "Foo"));
+    let (package, class) = derive_mxml_class_in(
+        "/sdk/src/com/example/Foo.mxml",
+        &["/sdk/src".to_string(), "/sdk/src/com/example".to_string()],
+    );
     assert_eq!((package.as_str(), class.as_str()), ("com.example", "Foo"));
     // No relative path: bare local part (the probe's `NF.as` arm).
     let (package, class) = derive_mxml_class_in("NF.as", &[]);

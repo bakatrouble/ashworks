@@ -97,9 +97,11 @@ fn ancestor_after_descendant_warns() {
 
 /// Application parent covered by a declared ancestor entry
 /// (`addApplicationParentToSourcePath`, `SourcePath.java:277-288`;
-/// ef68bbc2 staging rule ported at rebase): parent under declared
-/// root joins unchecked and never warns, and later batches warn
-/// against the declared root, not the covered parent.
+/// ef68bbc2 staging rule ported at rebase): Java appends the
+/// parent only when `isSubdirectoryOf(parent, classPath) == -1`
+/// (`:283`), so a covered parent never joins `directories` (the
+/// covering declared root relativizes packages instead), and
+/// later batches warn against the declared root, not the parent.
 #[test]
 fn covered_application_parent_does_not_warn() {
     let base = scratch("covered-parent");
@@ -111,7 +113,7 @@ fn covered_application_parent_does_not_warn() {
         false,
     );
     assert!(path.warnings.is_empty(), "{:?}", path.warnings);
-    assert_eq!(path.directories[0], skins.to_string_lossy().into_owned());
+    assert_eq!(path.directories, vec![base.to_string_lossy().into_owned()]);
     path.add_directories(vec![skins.to_string_lossy().into_owned()]);
     assert_eq!(
         path.warnings,

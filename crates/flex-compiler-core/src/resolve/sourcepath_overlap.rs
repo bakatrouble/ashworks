@@ -178,13 +178,19 @@ impl SourcePath {
     }
 
     /// `addApplicationParentToSourcePath` (`SourcePath.java:277-288`):
-    /// runs BEFORE the declared batch is ingested: the parent joins
-    /// `directories` unchecked (no warning for it), and declared
-    /// entries then check against it — unless an existing declared
-    /// entry already covers it (one-way subdirectory match), in
-    /// which case it is recorded in `covered_parent` so no batch
-    /// ever warns against it.
+    /// runs BEFORE the declared batch is ingested (`SourcePath`
+    /// ctor `:51-52`, `SourceList.java:65-66`). Java appends the
+    /// parent only when no declared entry already covers it
+    /// (`FileUtil.isSubdirectoryOf(parent, classPath) == -1`,
+    /// `:283`): a covered parent never joins `directories`, so
+    /// package derivation relativizes to the covering declared
+    /// root instead of the file's own directory. An uncovered
+    /// parent joins unchecked (no warning for it) and heads the
+    /// list, so declared entries then check against it. The
+    /// covered parent is still recorded in `covered_parent` so
+    /// later batches warn against the declared cover, never it.
     pub(crate) fn ingest_application_parent(&mut self, parent: String, declared: &[String]) {
+        let mut covered = false;
         if Path::new(&parent).is_dir() {
             let canon = canonical_or_absolute(&parent);
             // One-way covered check (`FileUtil.isSubdirectoryOf`
@@ -195,17 +201,17 @@ impl SourcePath {
                 .filter(|dir| Path::new(dir).is_dir())
                 .map(|dir| canonical_or_absolute(dir))
                 .collect();
-            let covered =
-                super::sourcepath::is_subdirectory_of_str_index(&canon, &declared).is_some();
+            covered = super::sourcepath::is_subdirectory_of_str_index(&canon, &declared).is_some();
             if covered {
                 self.covered_parent = Some(canon);
             }
         }
-        // Front-insert preserves the port's landed resolution
-        // order (staging put the parent first); because this runs
-        // before the declared batch, later `seen` derivation sees
-        // the parent first, exactly like Java's accumulated list.
-        self.directories.insert(0, parent);
+        if !covered {
+            // Uncovered: front-insert matches Java's accumulated
+            // list (parent appended before the declared batch,
+            // `:51-52`); later `seen` derivation sees it first.
+            self.directories.insert(0, parent);
+        }
     }
 
     /// Declared directories plus the application parent
