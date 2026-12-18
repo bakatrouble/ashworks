@@ -111,6 +111,63 @@ fn arithmetic_execute() {
 }
 
 #[test]
+fn unknown_opcode_stack_counts_neutral() {
+    // FLEX-246: Java `*Ins.getStackPopCount/PushCount` throw
+    // UnsupportedOperationException for UNKNOWN_STACK opcodes
+    // (e.g. `SweepIns.java:56,61`); the port returns neutral 0
+    // so one undocumented opcode cannot abort its body.
+    let neutral = [
+        avm2_instructions::AbsJump,
+        avm2_instructions::Alloc,
+        avm2_instructions::CallInterface,
+        avm2_instructions::CallSuperId,
+        avm2_instructions::CodeGenOp,
+        avm2_instructions::Decode,
+        avm2_instructions::DelDescendants,
+        avm2_instructions::DeletePropertyLate,
+        avm2_instructions::DoubleToAtom,
+        avm2_instructions::Invalid,
+        avm2_instructions::Mark,
+        avm2_instructions::Prologue,
+        avm2_instructions::SendEnter,
+        avm2_instructions::SetPropertyLate,
+        avm2_instructions::Sweep,
+        avm2_instructions::VerifyOp,
+        avm2_instructions::VerifyPass,
+        avm2_instructions::Wb,
+    ];
+    let ins = Avm2Instruction::new_with_code(0, avm2_instructions::Sweep, Vec::new());
+    for code in neutral {
+        let behavior = behavior_for(code).expect("unknown opcode dispatched");
+        assert_eq!(
+            behavior.stack_pop_count(&ins, None),
+            0,
+            "opcode {code:#x} pop"
+        );
+        assert_eq!(
+            behavior.stack_push_count(&ins, None),
+            0,
+            "opcode {code:#x} push"
+        );
+    }
+    // The two undocumented opcodes with concrete Java counts
+    // (`AddDIns.java`/`ConcatIns.java`: pop 2, push 1) keep them.
+    for code in [avm2_instructions::AddD, avm2_instructions::Concat] {
+        let behavior = behavior_for(code).expect("unknown opcode dispatched");
+        assert_eq!(
+            behavior.stack_pop_count(&ins, None),
+            2,
+            "opcode {code:#x} pop"
+        );
+        assert_eq!(
+            behavior.stack_push_count(&ins, None),
+            1,
+            "opcode {code:#x} push"
+        );
+    }
+}
+
+#[test]
 fn default_verify_pool_ranges() {
     let abc_rc = Rc::new(make_abc());
     let constants = Avm2ConstantPool::new(abc_rc);

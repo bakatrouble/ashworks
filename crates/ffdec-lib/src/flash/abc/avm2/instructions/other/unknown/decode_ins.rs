@@ -34,19 +34,16 @@ impl InsBehavior for DecodeIns {
     ) -> Result<(), Avm2VerifyErrorException> {
         verify_no_flash_player(&self.definition(), lda, constants, ins)
     }
-    #[allow(
-        clippy::expect_used,
-        reason = "Java getStackPopCount throws UnsupportedOperationException for unknown opcodes"
-    )]
     fn stack_pop_count(&self, _ins: &Avm2Instruction, _abc: Option<&abc::structured::Abc>) -> i32 {
-        panic!("Java throws UnsupportedOperationException for unknown opcode stack counts")
+        // Java `DecodeIns.java:56` throws UnsupportedOperationException
+        // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
+        // from aborting the whole body (FLEX-246).
+        0
     }
 
-    #[allow(
-        clippy::expect_used,
-        reason = "Java getStackPushCount throws UnsupportedOperationException for unknown opcodes"
-    )]
     fn stack_push_count(&self, _ins: &Avm2Instruction, _abc: Option<&abc::structured::Abc>) -> i32 {
-        panic!("Java throws UnsupportedOperationException for unknown opcode stack counts")
+        // Java `DecodeIns.java:61` throws UnsupportedOperationException
+        // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+        0
     }
 }

@@ -146,6 +146,36 @@ fn before_get_loops_calculates_local_usages() {
 }
 
 #[test]
+fn get_stats_unknown_opcode_stack_neutral() {
+    // FLEX-246: an undocumented UNKNOWN_STACK opcode (sweep,
+    // 0xFC) in a body must not abort `getStats`:
+    // `walkCode` reads its stack delta, which Java throws
+    // UnsupportedOperationException for; the port is neutral.
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code.push(ins(avm2_instructions::Sweep, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let abc = make_abc();
+    let body = abc::structured::MethodBody {
+        method: 0,
+        max_stack: 1,
+        max_locals: 1,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code: Vec::new(),
+        exceptions: Vec::new(),
+        traits: Vec::new(),
+    };
+    let stats = code
+        .get_stats(&abc, &body, 0, false)
+        .expect("sweep body still gets stats");
+    assert_eq!(stats.instruction_stats[2].stack_pos, 1);
+    assert_eq!(stats.max_stack, 1);
+}
+
+#[test]
 fn get_stats_and_throw_states_smoke() {
     use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
     use ffdec_lib::graph::graph_part::{GraphPart, part_eq};
