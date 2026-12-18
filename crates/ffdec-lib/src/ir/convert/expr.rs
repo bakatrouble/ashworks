@@ -8,6 +8,7 @@ use std::rc::Rc;
 use abc::constant_pool::Multiname;
 
 use crate::flash::abc::avm2::model::boolean_avm2_item::BooleanAvm2Item;
+use crate::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use crate::flash::abc::avm2::model::d_nan_avm2_item::DNanAvm2Item;
 use crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
 use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
@@ -50,6 +51,23 @@ pub(super) fn lit(kind: ExprKind, item: &dyn GraphTargetItem) -> ExprRef {
 )]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
+    if let Some(v) = any.downcast_ref::<ClassAvm2Item>() {
+        let text =
+            crate::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text(
+                v, ctx.ld,
+            )?;
+        return Some((
+            "ClassAvm2Item",
+            lit(
+                ExprKind::NameExpr {
+                    text: Rc::from(text.as_str()),
+                    name: None,
+                    namespace: None,
+                },
+                item,
+            ),
+        ));
+    }
     if let Some(v) = any.downcast_ref::<IntegerValueAvm2Item>() {
         let formatted = ctx.render_text(item);
         return Some((

@@ -13,3 +13,5 @@ pub mod class;
 pub mod pack;
 
 pub mod class_setup;
+
+pub mod items;

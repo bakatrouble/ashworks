@@ -188,4 +188,7 @@ pub enum Stmt {
     },
     /// Pop statement (resolved value or `§§pop()`).
     Pop(Option<ExprRef>),
+    /// Script-level declaration tokens (direct ABC declaration
+    /// items embedded in initializer bodies).
+    Decl(genco_as3::Tokens),
 }

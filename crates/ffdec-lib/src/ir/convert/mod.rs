@@ -24,6 +24,7 @@ use super::eval::{self, EvalCtx};
 use super::expr::TypeExpr;
 use super::{Body, Dialect, Expr, ExprKind, ExprRef};
 
+mod decl_item;
 pub mod expr;
 pub mod expr2;
 pub mod expr3;

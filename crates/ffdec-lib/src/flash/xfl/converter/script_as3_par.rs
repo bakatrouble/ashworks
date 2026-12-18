@@ -26,7 +26,6 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::convert_method_body_items;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::script_as3::is_set_tab_call;
 
@@ -83,10 +82,7 @@ pub(super) fn render_frame_body(
         &used_deobfuscations,
     );
     items.retain(|item| !is_set_tab_call(item.as_ref()));
-    let mut writer = GraphTextWriter::new();
-    writer.indent().indent().indent();
-    crate::flash::abc::types::method_body::write_method_body_items_full(
-        &mut writer,
+    let tokens = crate::flash::abc::types::method_body::method_body_tokens_full(
         abc,
         body,
         &items,
@@ -100,8 +96,7 @@ pub(super) fn render_frame_body(
         heuristic_local_names,
         convert_data.deobfuscation_mode,
     );
-    writer.unindent().unindent().unindent();
-    writer.to_string()
+    crate::ir::tokens::tokens_to_string_indented(&tokens, 3)
 }
 
 /// Per-thread worker state: snapshot pack ABC

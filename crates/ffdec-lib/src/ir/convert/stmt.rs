@@ -39,6 +39,7 @@ use crate::graph::model::switch_item::SwitchItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::model::while_item::WhileItem;
 
+use super::decl_item::decl_item_tokens;
 use super::{ConvertCtx, convert_expr, has_children};
 use crate::ir::expr::ExprKind;
 use crate::ir::{Catch, Dialect, ExprRef, Stmt, SwitchCase};
@@ -141,6 +142,9 @@ fn push_comment(ctx: &mut ConvertCtx<'_>, out: &mut Vec<Stmt>, item: &dyn GraphT
     reason = "statement dispatch chain"
 )]
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stmt> {
+    if let Some(tokens) = decl_item_tokens(ctx, item) {
+        return vec![Stmt::Decl(tokens)];
+    }
     let any = item.as_any();
     if let Some(while_item) = any.downcast_ref::<WhileItem>() {
         return vec![Stmt::While {
