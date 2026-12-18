@@ -72,6 +72,14 @@ pub struct Swf {
     /// LinkedHashMap; see `obfuscated_identifiers`
     /// module).
     pub(crate) obfuscated_identifiers: std::sync::RwLock<Vec<(String, String)>>,
+    /// Lazily computed cyclic sprite character ids
+    /// (FLEX-271: `build_timeline` runs per symbol on
+    /// the conversion pool, so the whole-SWF cyclic
+    /// scan must be computed once per `Swf`, not per
+    /// timeline build). Computed from `tags` on first
+    /// use; the converter treats a loaded `Swf` as
+    /// immutable afterwards.
+    pub(crate) cyclic_characters_once: std::sync::OnceLock<std::collections::HashSet<i32>>,
 }
 
 impl Swf {
@@ -142,6 +150,7 @@ impl Swf {
             export_name_to_character: HashMap::new(),
             class_to_character_id: HashMap::new(),
             obfuscated_identifiers: std::sync::RwLock::new(Vec::new()),
+            cyclic_characters_once: std::sync::OnceLock::new(),
         };
         swf.assign_export_names_to_symbols();
         swf.assign_classes_to_symbols();

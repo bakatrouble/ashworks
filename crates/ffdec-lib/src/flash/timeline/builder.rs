@@ -152,15 +152,40 @@ impl Timeline {
 /// Cyclic sprite character ids (Java
 /// `SWF.getCyclicCharacters` port: sprites
 /// that transitively place themselves).
+///
+/// FLEX-271 performance adaptation (result
+/// identical): the scan used to clone every
+/// sprite's `sub_tags` and re-walk with a fresh
+/// `HashSet` visited per start sprite, and
+/// `build_timeline` recomputed it on every call
+/// (per symbol, inside the parallel conversion
+/// pool). It now builds a placed-sprite
+/// adjacency once (ids only, no tag clones) and
+/// marks visited by generation stamp; callers
+/// on hot paths use [`Swf::cyclic_characters_cached`]
+/// so the whole-SWF scan runs once per `Swf`.
 #[must_use]
 pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
-    fn placed_sprites(
-        swf: &Swf,
-        tags: &[ResolvedTag],
-        sprite_ids: &HashSet<i32>,
-        out: &mut Vec<i32>,
-    ) {
-        for tag in tags {
+    // Sprite ids in character order, then the
+    // placed-sprite adjacency per sprite.
+    let mut sprite_ids: Vec<i32> = Vec::new();
+    let mut adjacency: Vec<Vec<i32>> = Vec::new();
+    for id in swf.character_ids() {
+        if matches!(swf.get_character(id), Some(ResolvedTag::DefineSprite(_))) {
+            sprite_ids.push(id);
+            adjacency.push(Vec::new());
+        }
+    }
+    let index_of: HashMap<i32, usize> = sprite_ids
+        .iter()
+        .enumerate()
+        .map(|(index, id)| (*id, index))
+        .collect();
+    for (slot, id) in sprite_ids.iter().enumerate() {
+        let Some(ResolvedTag::DefineSprite(sprite)) = swf.get_character(*id) else {
+            continue;
+        };
+        for tag in &sprite.sub_tags {
             let character_id = match tag {
                 ResolvedTag::PlaceObject(po) => po.get_character_id(),
                 ResolvedTag::PlaceObject2(po) => po.get_character_id(),
@@ -168,41 +193,56 @@ pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
                 ResolvedTag::PlaceObject4(po) => po.get_character_id(),
                 _ => continue,
             };
-            if sprite_ids.contains(&character_id) {
-                out.push(character_id);
+            if index_of.contains_key(&character_id) {
+                adjacency[slot].push(character_id);
             }
-            let _ = swf;
         }
     }
-
-    let mut sprite_tags: HashMap<i32, Vec<ResolvedTag>> = HashMap::new();
-    for id in swf.character_ids() {
-        if let Some(ResolvedTag::DefineSprite(sprite)) = swf.get_character(id) {
-            sprite_tags.insert(id, sprite.sub_tags.clone());
-        }
-    }
-    let sprite_ids: HashSet<i32> = sprite_tags.keys().copied().collect();
     let mut cyclic: HashSet<i32> = HashSet::new();
-    for start in &sprite_ids {
-        let mut visited: HashSet<i32> = HashSet::new();
-        let mut stack: Vec<i32> = Vec::new();
-        if let Some(tags) = sprite_tags.get(start) {
-            placed_sprites(swf, tags, &sprite_ids, &mut stack);
+    let mut visited_gen: Vec<u32> = vec![0; sprite_ids.len()];
+    let mut generation: u32 = 0;
+    let mut stack: Vec<usize> = Vec::new();
+    for (start_slot, start_id) in sprite_ids.iter().enumerate() {
+        generation = generation.wrapping_add(1).max(1);
+        if generation == u32::MAX {
+            visited_gen.iter_mut().for_each(|stamp| *stamp = 0);
+            generation = 1;
         }
-        while let Some(current) = stack.pop() {
-            if current == *start {
-                cyclic.insert(*start);
+        stack.clear();
+        for placed in &adjacency[start_slot] {
+            if let Some(&pos) = index_of.get(placed) {
+                stack.push(pos);
+            }
+        }
+        while let Some(current_slot) = stack.pop() {
+            if current_slot == start_slot {
+                cyclic.insert(*start_id);
                 break;
             }
-            if !visited.insert(current) {
+            if visited_gen[current_slot] == generation {
                 continue;
             }
-            if let Some(tags) = sprite_tags.get(&current) {
-                placed_sprites(swf, tags, &sprite_ids, &mut stack);
+            visited_gen[current_slot] = generation;
+            for placed in &adjacency[current_slot] {
+                if let Some(&pos) = index_of.get(placed) {
+                    stack.push(pos);
+                }
             }
         }
     }
     cyclic
+}
+
+impl Swf {
+    /// Cached cyclic sprite ids (FLEX-271): the
+    /// once-per-`Swf` scan shared by every
+    /// `build_timeline` call, including pool
+    /// workers converting symbols in parallel.
+    #[must_use]
+    pub(crate) fn cyclic_characters_cached(&self) -> &HashSet<i32> {
+        self.cyclic_characters_once
+            .get_or_init(|| cyclic_characters(self))
+    }
 }
 
 /// Builds a timeline (Java `Timeline`
@@ -214,7 +254,7 @@ pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
 )]
 #[must_use]
 pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {
-    let cyclic = cyclic_characters(swf);
+    let cyclic = swf.cyclic_characters_cached();
     let mut timeline = Timeline {
         id,
         ..Timeline::default()
