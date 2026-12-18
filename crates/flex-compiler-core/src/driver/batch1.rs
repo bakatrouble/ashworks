@@ -14,6 +14,17 @@ use super::stage_parallel;
 use super::unit_setup;
 use crate::{CompilationUnit, CompileError, Driver, PreLink, Source, Stage, SymbolTable};
 
+/// Inheritance-graph name normalization: `:`-less names borrow (no
+/// allocation); `:` names map to the dotted form exactly as the
+/// earlier unconditional `replace(':', ".")` did (FLEX-266).
+fn normalized(name: &str) -> std::borrow::Cow<'_, str> {
+    if name.contains(':') {
+        std::borrow::Cow::Owned(name.replace(':', "."))
+    } else {
+        std::borrow::Cow::Borrowed(name)
+    }
+}
+
 impl Driver<'_> {
     #[allow(
         clippy::cognitive_complexity,
@@ -131,9 +142,17 @@ impl Driver<'_> {
             self.batch1_stage(stage, slice, units, symbols, pre_link)?;
         } else {
             // FLEX-253: per-unit sweep loop on the resolved pool.
+            // Indices precomputed (FLEX-266): the map would borrow
+            // `units` across the loop's `&mut` stage calls.
+            let idxs: Vec<usize> = {
+                let positions = unit_setup::unit_positions(units);
+                slice
+                    .iter()
+                    .map(|s| unit_setup::unit_index(&positions, &s.name))
+                    .collect()
+            };
             crate::adapters::pool::resolve_pool(self.config.jobs, slice.len()).install(|| {
-                for s in slice {
-                    let idx = unit_setup::unit_idx(units, &s.name);
+                for (s, &idx) in slice.iter().zip(&idxs) {
                     // Workflow-bit guard (as in Java's stage functions):
                     // completed units (incl. pre-window passes) skip.
                     if units[idx].workflow.has(stage) {
@@ -177,19 +196,24 @@ impl Driver<'_> {
         units: &mut Vec<CompilationUnit>,
     ) -> Result<(), CompileError> {
         let n = sources.len();
+        // One name->unit index for both passes (FLEX-266; was two
+        // linear `unit_idx` scans per source).
+        let positions = unit_setup::unit_positions(units);
         // Definition -> staged source position (first wins, as in
         // symbol registration order over current units order).
         let mut def_source: HashMap<String, usize> = HashMap::new();
         for (pos, source) in sources.iter().enumerate() {
-            let unit = &units[unit_setup::unit_idx(units, &source.name)];
+            let unit = &units[unit_setup::unit_index(&positions, &source.name)];
             for def in &unit.definitions {
-                def_source.entry(def.replace(':', ".")).or_insert(pos);
+                def_source
+                    .entry(normalized(def).into_owned())
+                    .or_insert(pos);
             }
         }
         let mut successors: Vec<Vec<usize>> = vec![Vec::new(); n];
         let mut in_degree = vec![0_usize; n];
         for (derived, source) in sources.iter().enumerate() {
-            let unit = &units[unit_setup::unit_idx(units, &source.name)];
+            let unit = &units[unit_setup::unit_index(&positions, &source.name)];
             for (dep_index, dep) in unit.dependencies.iter().enumerate() {
                 let kinds = unit
                     .dependency_kinds
@@ -198,7 +222,7 @@ impl Driver<'_> {
                 if !kinds.contains('i') {
                     continue;
                 }
-                let Some(&base) = def_source.get(&dep.replace(':', ".")) else {
+                let Some(&base) = def_source.get(normalized(dep).as_ref()) else {
                     continue;
                 };
                 if base == derived || successors[base].contains(&derived) {

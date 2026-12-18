@@ -49,6 +49,16 @@ impl Driver<'_> {
             if targets.is_empty() {
                 break;
             }
+            // Per-wave name->unit indices (FLEX-266): `units` only
+            // appends during a wave (generated sources join the next
+            // wave), so precomputed indices stay exact.
+            let target_idx: Vec<usize> = {
+                let positions = unit_setup::unit_positions(units);
+                targets
+                    .iter()
+                    .map(|&si| unit_setup::unit_index(&positions, &sources[si].name))
+                    .collect()
+            };
             let mut tpos = 0;
             while tpos < targets.len() {
                 if self.failed() {
@@ -56,8 +66,7 @@ impl Driver<'_> {
                         count: unit_setup::error_count(&self.errors),
                     });
                 }
-                let s = &sources[targets[tpos]];
-                let idx = unit_setup::unit_idx(units, &s.name);
+                let idx = target_idx[tpos];
                 let Some(next) = units[idx].workflow.next_pending() else {
                     tpos += 1;
                     continue;
@@ -65,7 +74,7 @@ impl Driver<'_> {
                 // Contiguous same-stage run (slice 7); Parse1 never groups.
                 let mut end = tpos + 1;
                 while end < targets.len() {
-                    let idx2 = unit_setup::unit_idx(units, &sources[targets[end]].name);
+                    let idx2 = target_idx[end];
                     if units[idx2].workflow.next_pending() == Some(next) {
                         end += 1;
                     } else {
@@ -82,7 +91,8 @@ impl Driver<'_> {
                 if end - tpos > 1 && (next == Stage::Generate || self.cache.is_none()) {
                     let run: Vec<(usize, usize)> = targets[tpos..end]
                         .iter()
-                        .map(|&si| (si, unit_setup::unit_idx(units, &sources[si].name)))
+                        .zip(&target_idx[tpos..end])
+                        .map(|(&si, &idx)| (si, idx))
                         .collect();
                     // Slice 11: Parse1 takes the two-phase path
                     // (catalog-free prepare + serial replay).

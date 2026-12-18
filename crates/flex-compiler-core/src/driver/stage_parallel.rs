@@ -92,13 +92,7 @@ impl Driver<'_> {
             return self.batch1_generate(sources, units, symbols, pre_link);
         }
         self.external_classes_cache.invalidate();
-        let mut pending: Vec<(usize, usize)> = Vec::new();
-        for (si, s) in sources.iter().enumerate() {
-            let idx = unit_setup::unit_idx(units, &s.name);
-            if !units[idx].workflow.has(stage) {
-                pending.push((si, idx));
-            }
-        }
+        let pending = unit_setup::pending_units(sources, units, stage);
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
         if duplicate {

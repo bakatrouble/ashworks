@@ -53,13 +53,7 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
-        let mut pending: Vec<(usize, usize)> = Vec::new();
-        for (si, s) in sources.iter().enumerate() {
-            let idx = unit_setup::unit_idx(units, &s.name);
-            if !units[idx].workflow.has(Stage::Generate) {
-                pending.push((si, idx));
-            }
-        }
+        let pending = unit_setup::pending_units(sources, units, Stage::Generate);
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
         if duplicate {

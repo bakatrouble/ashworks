@@ -41,13 +41,7 @@ impl Driver<'_> {
         pre_link: &mut dyn PreLink,
     ) {
         self.external_classes_cache.invalidate();
-        let mut pending: Vec<(usize, usize)> = Vec::new();
-        for (si, s) in sources.iter().enumerate() {
-            let idx = unit_setup::unit_idx(units, &s.name);
-            if !units[idx].workflow.has(Stage::Preprocess) {
-                pending.push((si, idx));
-            }
-        }
+        let pending = unit_setup::pending_units(sources, units, Stage::Preprocess);
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
         if duplicate {

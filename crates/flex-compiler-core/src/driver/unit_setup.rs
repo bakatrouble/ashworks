@@ -17,7 +17,7 @@ pub(super) fn error_count(errors: &[CompileError]) -> usize {
 
 use std::collections::HashSet;
 
-use crate::{CompilationUnit, CompileError, Source, SubCompiler};
+use crate::{CompilationUnit, CompileError, Source, Stage, SubCompiler};
 
 /// Create a `CompilationUnit` for every source lacking one. A
 /// source no compiler supports records the error and bails, like
@@ -63,6 +63,48 @@ pub(super) fn unit_idx(units: &[CompilationUnit], name: &str) -> usize {
         .iter()
         .position(|u| u.source_name == name)
         .expect("unit ensured")
+}
+
+/// Source-name → unit-index map for one sweep (FLEX-266): replaces
+/// per-source linear [`unit_idx`] scans, which made every stage
+/// sweep O(n²) string compares. First unit wins on duplicate
+/// names, matching `position` semantics exactly.
+pub(super) fn unit_positions(units: &[CompilationUnit]) -> std::collections::HashMap<&str, usize> {
+    let mut map = std::collections::HashMap::with_capacity(units.len());
+    for (i, u) in units.iter().enumerate() {
+        map.entry(u.source_name.as_str()).or_insert(i);
+    }
+    map
+}
+
+/// `(source_index, unit_index)` pairs still pending `stage`, in
+/// source order (the pending-list prologue every batch1 sweep
+/// shared verbatim; FLEX-266 dedup onto [`unit_positions`]).
+pub(super) fn pending_units(
+    sources: &[Source],
+    units: &[CompilationUnit],
+    stage: Stage,
+) -> Vec<(usize, usize)> {
+    let positions = unit_positions(units);
+    sources
+        .iter()
+        .enumerate()
+        .filter_map(|(si, s)| {
+            let idx = unit_index(&positions, &s.name);
+            (!units[idx].workflow.has(stage)).then_some((si, idx))
+        })
+        .collect()
+}
+
+/// Lookup in a [`unit_positions`] map (same impossibility contract
+/// as [`unit_idx`]: `ensure_fresh_units` ran before the sweep).
+#[must_use]
+#[allow(
+    clippy::expect_used,
+    reason = "ensure_fresh_units creates a unit for every source before batch runs"
+)]
+pub(super) fn unit_index(map: &std::collections::HashMap<&str, usize>, name: &str) -> usize {
+    *map.get(name).expect("unit ensured")
 }
 
 /// Forward-reference placeholders for one unit (see
