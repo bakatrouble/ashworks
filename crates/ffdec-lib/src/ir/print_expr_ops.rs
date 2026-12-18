@@ -232,6 +232,11 @@ pub(super) fn print_set_value(
     value: &ExprRef,
     ty: Option<&super::TypeExpr>,
 ) {
+    print_expr(ctx, writer, set_value_inner(value, ty));
+}
+
+/// Resolves the `handleSetCoerce` value (set_type_ins.rs:49-79).
+pub(super) fn set_value_inner<'a>(value: &'a ExprRef, ty: Option<&super::TypeExpr>) -> &'a ExprRef {
     // handleSetCoerce (set_type_ins.rs:49-79): unwrap a
     // Convert/Coerce only under TypeItem identity
     // equality (`type_equals`) + unbounded-inside rules.
@@ -269,7 +274,7 @@ pub(super) fn print_set_value(
         }
         _ => None,
     };
-    print_expr(ctx, writer, inner.unwrap_or(value));
+    inner.unwrap_or(value)
 }
 
 /// Shared ` op= value` / ` = value` tail (set* items).
