@@ -24,7 +24,7 @@ use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use super::ScriptPack;
 use crate::flash::abc::types::method_body::panic_message;
 
-use super::batch::BatchPackOutcome;
+use super::batch::{BatchPackError, BatchPackOutcome};
 
 /// Exporter settings carried into batch renders
 /// (mirrors the `ConvertData` seeding in the AS3
@@ -203,7 +203,10 @@ fn render_one_with(
         Err(payload) => BatchPackOutcome {
             pack_index,
             text: String::new(),
-            failure: Some(format!("pack {pack_index}: {}", panic_message(&payload))),
+            failure: Some(BatchPackError::Panicked {
+                pack_index,
+                message: panic_message(&payload),
+            }),
         },
     }
 }

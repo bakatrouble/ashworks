@@ -63,15 +63,36 @@ use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::ScriptPack;
 
-/// One pack outcome (success or mapped panic).
+/// One pack failure (FLEX-240: typed batch seam).
+///
+/// `Panicked` is the last-resort net for true invariants
+/// and Java-port exception sites (see
+/// `docs/workflow/ffdec-lib-panic-inventory.md`); its
+/// message comes from the shared `panic_message`
+/// mapping. Display matches the pre-240 string failure
+/// byte for byte.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum BatchPackError {
+    /// The pack panicked; payload mapped via
+    /// `panic_message`.
+    #[error("pack {pack_index}: {message}")]
+    Panicked {
+        /// Position in the requested pack list.
+        pack_index: usize,
+        /// Mapped panic message.
+        message: String,
+    },
+}
+
+/// One pack outcome (success or typed failure).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BatchPackOutcome {
     /// Position in the requested pack list.
     pub pack_index: usize,
     /// Rendered pack source (empty on failure).
     pub text: String,
-    /// Panic-to-failure message (`None` on success).
-    pub failure: Option<String>,
+    /// Typed failure (`None` on success).
+    pub failure: Option<BatchPackError>,
 }
 
 impl BatchPackOutcome {
@@ -143,7 +164,10 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
         Err(payload) => BatchPackOutcome {
             pack_index,
             text: String::new(),
-            failure: Some(format!("pack {pack_index}: {}", panic_message(&payload))),
+            failure: Some(BatchPackError::Panicked {
+                pack_index,
+                message: panic_message(&payload),
+            }),
         },
     }
 }

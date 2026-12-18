@@ -53,7 +53,47 @@ use crate::graph::scope_stack::ScopeStack;
 /// parallel runs agree byte for byte.
 const BATCH_PATH: &str = "batch-decompile";
 
-/// One body outcome (success or mapped panic).
+/// One body failure (FLEX-240: typed batch seam).
+///
+/// `Panicked` is the last-resort net for true invariants
+/// and Java-port exception sites (see
+/// `docs/workflow/ffdec-lib-panic-inventory.md`); its
+/// message comes from the shared [`panic_message`]
+/// mapping. Display strings match the pre-240 string
+/// failures byte for byte.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum BatchBodyError {
+    /// Requested body index is not in `Abc.bodies`.
+    #[error("body index {index} out of range")]
+    BodyIndexOutOfRange {
+        /// Requested index into `Abc.bodies`.
+        index: usize,
+    },
+    /// The body panicked; payload mapped via
+    /// [`panic_message`].
+    #[error("body {body_index} (method {method}): {message}")]
+    Panicked {
+        /// Index into `Abc.bodies`.
+        body_index: usize,
+        /// Owning method index.
+        method: u32,
+        /// Mapped panic message.
+        message: String,
+    },
+}
+
+/// Bytes-entry failure (ABC decode before any body runs).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum BatchDecompileError {
+    /// `decode_abc` failure message.
+    #[error("decode_abc failed: {message}")]
+    DecodeAbc {
+        /// Decoder error text.
+        message: String,
+    },
+}
+
+/// One body outcome (success or typed failure).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BatchBodyOutcome {
     /// Index into `Abc.bodies` (position in the
@@ -67,8 +107,8 @@ pub struct BatchBodyOutcome {
     /// Rendered text: per-item appends concatenated
     /// (empty on failure).
     pub text: String,
-    /// Panic-to-failure message (`None` on success).
-    pub failure: Option<String>,
+    /// Typed failure (`None` on success).
+    pub failure: Option<BatchBodyError>,
 }
 
 impl BatchBodyOutcome {
@@ -149,7 +189,7 @@ fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
             method: 0,
             item_count: 0,
             text: String::new(),
-            failure: Some(format!("body index {body_index} out of range")),
+            failure: Some(BatchBodyError::BodyIndexOutOfRange { index: body_index }),
         };
     };
     let method = body.method;
@@ -167,10 +207,11 @@ fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
             method,
             item_count: 0,
             text: String::new(),
-            failure: Some(format!(
-                "body {body_index} (method {method}): {}",
-                panic_message(&payload)
-            )),
+            failure: Some(BatchBodyError::Panicked {
+                body_index,
+                method,
+                message: panic_message(&payload),
+            }),
         },
     }
 }
@@ -276,10 +317,14 @@ pub fn all_body_indices(abc: &Abc) -> Vec<usize> {
 
 /// Bytes entry (sequential): decode once on the
 /// caller thread, decompile every body in order.
-pub fn decompile_abc_bodies_sequential(abc_bytes: &[u8]) -> Result<Vec<BatchBodyOutcome>, String> {
+pub fn decompile_abc_bodies_sequential(
+    abc_bytes: &[u8],
+) -> Result<Vec<BatchBodyOutcome>, BatchDecompileError> {
     install_panic_message_hook();
     let abc =
-        abc::structured::decode_abc(abc_bytes).map_err(|e| format!("decode_abc failed: {e}"))?;
+        abc::structured::decode_abc(abc_bytes).map_err(|e| BatchDecompileError::DecodeAbc {
+            message: e.to_string(),
+        })?;
     Ok(decompile_bodies_sequential(&abc, &all_body_indices(&abc)))
 }
 
@@ -288,10 +333,12 @@ pub fn decompile_abc_bodies_sequential(abc_bytes: &[u8]) -> Result<Vec<BatchBody
 pub fn decompile_abc_bodies_parallel(
     abc_bytes: &[u8],
     threads: usize,
-) -> Result<Vec<BatchBodyOutcome>, String> {
+) -> Result<Vec<BatchBodyOutcome>, BatchDecompileError> {
     install_panic_message_hook();
     let abc =
-        abc::structured::decode_abc(abc_bytes).map_err(|e| format!("decode_abc failed: {e}"))?;
+        abc::structured::decode_abc(abc_bytes).map_err(|e| BatchDecompileError::DecodeAbc {
+            message: e.to_string(),
+        })?;
     Ok(decompile_bodies_parallel(
         &abc,
         &all_body_indices(&abc),

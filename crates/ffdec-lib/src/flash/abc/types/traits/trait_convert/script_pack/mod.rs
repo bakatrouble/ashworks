@@ -39,7 +39,9 @@ pub mod dispatch;
 pub mod phases;
 pub mod source;
 
-pub use batch::{BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential};
+pub use batch::{
+    BatchPackError, BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential,
+};
 pub use batch_settings::{
     BatchPackSettings, to_source_packs_parallel_indexed, to_source_packs_parallel_with_settings,
     to_source_packs_sequential_indexed, to_source_packs_sequential_with_settings,
