@@ -89,3 +89,34 @@ pub use write::{
     library_swf_with_payloads, minimal_abc, parse_catalog_ordered, persist_export, render,
     render_export_catalog, set_library_digest,
 };
+
+/// Read misses on the resolved pool (order-preserving;
+/// `jobs == 1` = pool of one worker, `jobs == 0` = rayon
+/// default; pool-build failure panics immediately — no
+/// retry, no inline fallback, FLEX-253).
+/// (`cache` module's read seam; lives here for the layout cap.)
+#[allow(
+    clippy::expect_used,
+    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+)]
+pub(crate) fn read_misses(
+    paths: &[std::path::PathBuf],
+    miss: &[usize],
+    jobs: usize,
+) -> Vec<Result<(archive::SwcArchive, types::SwcCatalog), cache::CacheError>> {
+    use rayon::prelude::*;
+    let threads = if jobs == 0 {
+        0
+    } else {
+        jobs.min(miss.len().max(1))
+    };
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build()
+        .expect("FLEX-253: thread pool build failed; refusing inline fallback");
+    pool.install(|| {
+        miss.par_iter()
+            .map(|&i| cache::read_catalog_at(&paths[i]))
+            .collect()
+    })
+}
