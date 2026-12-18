@@ -194,7 +194,9 @@ fn static_unresolvable_library_face_drops_element_not_document() {
     // no glyph outlines: when the named system face is absent,
     // the static element drops instead of gating the document
     // (the SDT round-trip boundary). The same face without a
-    // library font item still gates.
+    // library font item still gates. Item name differs from
+    // the family runs carry (FFDec: `Fonts/Font 39` /
+    // `Raleway Thin`), so matching must cover the family.
     let face = "No Such Library Face XYZ";
     let document = |with_font: bool| flex_xfl::DomDocument {
         stage: flex_xfl::Stage::default(),
@@ -203,7 +205,7 @@ fn static_unresolvable_library_face_drops_element_not_document() {
         media: vec![],
         fonts: if with_font {
             vec![flex_xfl::FontItem {
-                name: Some(face.to_string()),
+                name: Some("Fonts/Font 1".to_string()),
                 raw_attrs: [("font".to_string(), face.to_string())].into(),
             }]
         } else {

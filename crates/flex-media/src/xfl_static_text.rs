@@ -252,9 +252,13 @@ enum FreshFonts {
 }
 
 /// Whether `face` names a document library font (FFDec `*`
-/// import marker stripped, as in dynamic resolution).
-fn is_library_face(face: &str, library_fonts: &HashMap<String, &flex_xfl::FontItem>) -> bool {
-    library_fonts.contains_key(face.strip_suffix('*').unwrap_or(face))
+/// import marker stripped, as in dynamic resolution). The
+/// set carries both library item names and `font` family
+/// names: FFDec emits items named e.g. `Fonts/Font 39` whose
+/// family (`raw_attrs["font"]`, `Raleway Thin`) is what text
+/// runs carry as their face.
+fn is_library_face(face: &str, library_faces: &std::collections::HashSet<String>) -> bool {
+    library_faces.contains(face.strip_suffix('*').unwrap_or(face))
 }
 
 /// Resolve + transcode every uncached font. An unresolved
@@ -264,14 +268,14 @@ fn is_library_face(face: &str, library_fonts: &HashMap<String, &flex_xfl::FontIt
 fn transcode_fresh(
     keys: &[StaticFontKey],
     cache: &HashMap<StaticFontKey, EmbeddedFont>,
-    library_fonts: &HashMap<String, &flex_xfl::FontItem>,
+    library_faces: &std::collections::HashSet<String>,
 ) -> FreshFonts {
     let mut fresh = HashMap::new();
     for key in keys {
         if cache.contains_key(key) {
             continue;
         }
-        let library = is_library_face(&key.0, library_fonts);
+        let library = is_library_face(&key.0, library_faces);
         let Some(bytes) = resolve_font_bytes(&key.0, key.1, key.2) else {
             return if library {
                 FreshFonts::Drop
@@ -365,7 +369,21 @@ impl<'a> Lowerer<'a> {
         let mut lines = crate::xfl_static_layout::plan_lines(data)?;
         let keys = merged_keys(&lines);
         remap_keys(&mut lines, &keys)?;
-        let fresh = match transcode_fresh(&keys, &self.static_fonts, &self.library_fonts) {
+        // Library faces by item name and by `font` family
+        // (runs carry the family in FFDec output — see
+        // `is_library_face`).
+        let library_faces: std::collections::HashSet<String> = self
+            .library_fonts
+            .iter()
+            .flat_map(|(name, item)| {
+                let mut faces = vec![name.clone()];
+                if let Some(family) = item.raw_attrs.get("font") {
+                    faces.push(family.clone());
+                }
+                faces
+            })
+            .collect();
+        let fresh = match transcode_fresh(&keys, &self.static_fonts, &library_faces) {
             FreshFonts::Ready(fresh) => fresh,
             FreshFonts::Drop => return Some(TextChar::Drop),
             FreshFonts::Gate => return None,
