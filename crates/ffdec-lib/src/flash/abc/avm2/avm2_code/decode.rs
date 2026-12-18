@@ -6,7 +6,7 @@
 //! operands zeroed). The Java dump-tree bookkeeping
 //! has no port equivalent and is skipped (documented).
 
-use std::collections::HashMap;
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 use abc::structured::MethodBody;
@@ -19,6 +19,7 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::{
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 
 use super::Avm2Code;
+use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
 
 /// Byte reader over method code (Java `ABCInputStream`
 /// seek/position/available surface used by the ctor).
@@ -97,40 +98,43 @@ impl Avm2Code {
                     )
                 })
         };
-        let mut code_map: HashMap<i64, Rc<Avm2Instruction>> = HashMap::new();
+        // Decoded instructions only: positions not present are the
+        // Java prefill's per-byte Nop (materialised at the final
+        // pass), avoiding one Rc allocation per code byte.
+        let mut code_map: std::collections::HashMap<i64, Rc<Avm2Instruction>, FastBuildHasher> =
+            fast_hash_map();
         let available_bytes = i64::try_from(bytes.len()).unwrap_or(0);
-        for i in 0..available_bytes {
-            code_map.insert(
-                i,
-                Rc::new(Avm2Instruction::new(i, nop_definition(), Vec::new())),
-            );
-        }
-        let is_nop = |pos: i64, map: &HashMap<i64, Rc<Avm2Instruction>>| -> bool {
-            map.get(&pos)
-                .is_some_and(|ins| ins.definition.code == avm2_instructions::Nop)
-        };
+        let is_nop =
+            |pos: i64,
+             map: &std::collections::HashMap<i64, Rc<Avm2Instruction>, FastBuildHasher>|
+             -> bool {
+                map.get(&pos)
+                    .is_none_or(|ins| ins.definition.code == avm2_instructions::Nop)
+            };
 
-        let mut addresses: Vec<i64> = vec![start_pos];
+        let mut addresses: VecDeque<i64> = VecDeque::new();
+        addresses.push_back(start_pos);
         if let Some(body) = body {
             for exception in &body.exceptions {
-                addresses.push(i64::from(exception.target_offset));
+                addresses.push_back(i64::from(exception.target_offset));
             }
         }
-        let mut un_addresses: Vec<i64> = Vec::new();
-        let mut switch_addresses: Vec<i64> = Vec::new();
+        let mut un_addresses: VecDeque<i64> = VecDeque::new();
+        let mut switch_addresses: VecDeque<i64> = VecDeque::new();
         let mut reader = CodeReader { bytes, pos: 0 };
 
         'loopaddr: while !addresses.is_empty()
             || !switch_addresses.is_empty()
             || !un_addresses.is_empty()
         {
-            let (address, mut is_switch, handle_jumps) = if !addresses.is_empty() {
-                (addresses.remove(0), false, true)
-            } else if !switch_addresses.is_empty() {
-                (switch_addresses.remove(0), true, true)
-            } else {
-                (un_addresses.remove(0), false, false)
-            };
+            let (address, mut is_switch, handle_jumps) =
+                if let Some(address) = addresses.pop_front() {
+                    (address, false, true)
+                } else if let Some(address) = switch_addresses.pop_front() {
+                    (address, true, true)
+                } else {
+                    (un_addresses.pop_front().unwrap_or(start_pos), false, false)
+                };
             if address < start_pos {
                 continue;
             }
@@ -152,7 +156,7 @@ impl Avm2Code {
                 };
                 if instruction_code == avm2_instructions::LookupSwitch {
                     if !is_switch {
-                        switch_addresses.push(start_offset);
+                        switch_addresses.push_back(start_offset);
                         continue 'loopaddr;
                     }
                     is_switch = false;
@@ -286,26 +290,26 @@ impl Avm2Code {
                     code_map.insert(pos, ai.clone());
                 }
                 if instr.if_type && handle_jumps && !actual_operands.is_empty() {
-                    addresses.push(end_offset + i64::from(actual_operands[0]));
+                    addresses.push_back(end_offset + i64::from(actual_operands[0]));
                 }
                 if is_jump && handle_jumps {
-                    addresses.push(end_offset + i64::from(actual_operands[0]));
-                    un_addresses.push(end_offset);
+                    addresses.push_back(end_offset + i64::from(actual_operands[0]));
+                    un_addresses.push_back(end_offset);
                     continue 'loopaddr;
                 }
                 if instr.is_exit_instruction && handle_jumps {
-                    un_addresses.push(end_offset);
+                    un_addresses.push_back(end_offset);
                     continue 'loopaddr;
                 }
                 if is_lookup
                     && handle_jumps
                     && let Some(ops) = &lookup_operands
                 {
-                    addresses.push(start_offset + i64::from(ops[0]));
+                    addresses.push_back(start_offset + i64::from(ops[0]));
                     for operand in ops.iter().skip(2) {
-                        addresses.push(start_offset + i64::from(*operand));
+                        addresses.push_back(start_offset + i64::from(*operand));
                     }
-                    un_addresses.push(end_offset);
+                    un_addresses.push_back(end_offset);
                     continue 'loopaddr;
                 }
             }
@@ -315,6 +319,8 @@ impl Avm2Code {
         let mut prev: Option<Rc<Avm2Instruction>> = None;
         for i in 0..available_bytes {
             let Some(ins) = code_map.get(&i) else {
+                code.push(Avm2Instruction::new(i, nop_definition(), Vec::new()));
+                prev = None;
                 continue;
             };
             let same = prev.as_ref().is_some_and(|prev| Rc::ptr_eq(prev, ins));
