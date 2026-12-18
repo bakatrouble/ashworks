@@ -149,8 +149,8 @@ impl fmt::Display for GraphPath {
     /// Java `toString()`: root name, then `/ip:index` per branch.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.root_name)?;
-        for i in 0..self.branch_ips.len() {
-            write!(f, "/{}:{}", self.branch_ips[i], self.branch_indices[i])?;
+        for (i, ip) in self.branch_ips.iter().enumerate() {
+            write!(f, "/{}:{}", ip, self.branch_indices[i])?;
         }
         Ok(())
     }

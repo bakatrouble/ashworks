@@ -236,9 +236,9 @@ fn emit_classes(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
 fn emit_scripts(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
     let total_scripts: usize = merger.files.iter().map(|f| f.scripts.len()).sum();
     write_count(w, total_scripts)?;
-    for file in 0..merger.files.len() {
-        for script in 0..merger.files[file].scripts.len() {
-            let record = merger.files[file].scripts[script].clone();
+    for (file, source) in merger.files.iter().enumerate() {
+        for record in &source.scripts {
+            let record = record.clone();
             w.write_u30(merger.method_base[file] + record.init);
             write_count(w, record.traits.len())?;
             for t in record.traits {

@@ -59,16 +59,12 @@ fn bytes_to_hex_string(bytes: &[u8]) -> String {
 /// false, false)` (no address prefix, no char column).
 fn byte_array_to_hex(writer: &mut GraphTextWriter, data: &[u8]) {
     let bytes_per_row = 8usize;
-    let row_count = data.len().div_ceil(bytes_per_row);
-    for row in 0..row_count {
+    for (row, chunk) in data.chunks(bytes_per_row).enumerate() {
         if row > 0 {
             writer.new_line();
         }
-        for i in 0..bytes_per_row {
-            let idx = row * bytes_per_row + i;
-            if idx < data.len() {
-                writer.append(&format!("{:02x} ", data[idx]));
-            }
+        for byte in chunk {
+            writer.append(&format!("{byte:02x} "));
         }
     }
     writer.new_line();

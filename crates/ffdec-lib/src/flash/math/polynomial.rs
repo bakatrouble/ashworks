@@ -49,10 +49,7 @@ impl Polynomial {
     /// the input list).
     #[must_use]
     pub fn new(coefs_high_first: &[f64]) -> Self {
-        let mut coefs: Vec<f64> = Vec::with_capacity(coefs_high_first.len());
-        for i in 0..coefs_high_first.len() {
-            coefs.push(coefs_high_first[coefs_high_first.len() - 1 - i]);
-        }
+        let coefs: Vec<f64> = coefs_high_first.iter().rev().copied().collect();
         Self { coefs }
     }
 
@@ -155,10 +152,7 @@ impl Polynomial {
 
     fn bounds_lower_real_fujiwara(&self) -> [f64; 2] {
         let mut poly = Polynomial::empty();
-        poly.coefs = Vec::with_capacity(self.coefs.len());
-        for i in 0..self.coefs.len() {
-            poly.coefs.push(self.coefs[self.coefs.len() - 1 - i]);
-        }
+        poly.coefs = self.coefs.iter().rev().copied().collect();
         let mut res = poly.bounds_upper_real_fujiwara();
         res[0] = 1.0 / res[0];
         res[1] = 1.0 / res[1];
