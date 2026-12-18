@@ -248,6 +248,83 @@ fn wildcard_imported_type_wins_over_same_short_name_catalog_class() {
 }
 
 #[test]
+fn dotted_class_name_folds_despite_same_named_member() {
+    // Generated MXML factories spell `new spark.components.Panel()`
+    // inside a document class that itself declares a member named
+    // `spark`. Java folds the compound name at parse time
+    // (`NodeFactory.java:1328-1384`): the dotted prefix is a known
+    // package (seeded by the file's own imports), so it is not a
+    // member chain on the `spark` member. Regression:
+    // spark-radiobutton NO-OUTPUT after 3dcfd9454 mapped the
+    // factory `var temp` lines (previously unmapped, dropped).
+    let stub_srcs = [
+        r"
+            package spark.components {
+                public class Panel {}
+                public class RadioButtonGroup {}
+            }
+        ",
+        r"
+            package spark.layouts {
+                public class VerticalLayout {}
+            }
+        ",
+    ];
+    let mut shared = SharedTables::new();
+    for src in stub_srcs {
+        let mut resolver = Resolver::new();
+        resolver.add_source("sib.as", &parse(src).unwrap());
+        shared.insert_resolution(&resolver.finish());
+    }
+    let chain_errors = |src: &str| -> Vec<String> {
+        let mut rt = Resolver::new();
+        rt.add_source("T.as", &parse(src).unwrap());
+        let joined = rt.finish_with_catalog(Some(&shared), Some(&shared));
+        joined
+            .errors()
+            .map(|d| d.message.clone())
+            .filter(|m| m.contains("property components") || m.contains("property layouts"))
+            .collect()
+    };
+    let with_imports = r"
+        package {
+            import spark.components.Panel;
+            import spark.components.RadioButtonGroup;
+            import spark.layouts.VerticalLayout;
+            public class RadioButtonTests extends Panel {
+                public var spark:RadioButtonGroup;
+                public function make():void {
+                    var temp:spark.components.RadioButtonGroup =
+                        new spark.components.RadioButtonGroup();
+                    var lay:spark.layouts.VerticalLayout =
+                        new spark.layouts.VerticalLayout();
+                }
+            }
+        }
+    ";
+    assert_eq!(
+        chain_errors(with_imports),
+        Vec::<String>::new(),
+        "known-package dotted names fold; no member-chain diagnosis"
+    );
+    let without_imports = r"
+        package {
+            public class RadioButtonTests {
+                public var spark:spark.components.RadioButtonGroup;
+                public function make():void {
+                    var temp:spark.components.RadioButtonGroup =
+                        new spark.components.RadioButtonGroup();
+                }
+            }
+        }
+    ";
+    assert!(
+        !chain_errors(without_imports).is_empty(),
+        "no seeded package: the chain reads as member access on `spark` and diagnoses"
+    );
+}
+
+#[test]
 fn transitive_static_via_instance_undefined_cross_unit() {
     // `Inner` is reached only through `Holder`'s member type;
     // the merged snapshot carries both units (watch37 seeding

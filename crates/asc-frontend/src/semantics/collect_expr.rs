@@ -286,29 +286,11 @@ impl Resolver {
         }
     }
 
-    pub(crate) fn note_qualified_chain(
-        &mut self,
-        file: usize,
-        scope: ScopeId,
-        expr: &Expr,
-    ) -> bool {
-        if let Some(path) = self.qualified_chain(scope, expr) {
-            self.uses.push(Use {
-                path,
-                span: expr.span,
-                scope,
-                kind: UseKind::Load,
-                receiver: None,
-                file,
-            });
-            return true;
-        }
-        false
-    }
-
     /// Dotted name of a plain identifier chain whose head is not a
-    /// local binding (`com.rsl.MyFactory`, `spark.skins.spark.Skin`).
-    /// ASC folds such a chain into a qualified identifier when the
+    /// local binding (`com.rsl.MyFactory`, `spark.skins.spark.Skin`),
+    /// or whose proper prefix is a known package even when the head
+    /// binds (parse-time compound folding, below). ASC folds such
+    /// a chain into a qualified identifier when the
     /// compound name is known (`NodeFactory.java:1328-1384`); the
     /// dependency query then keeps only chains naming a known
     /// definition (catalog/package table), so unknown chains record
@@ -327,9 +309,6 @@ impl Resolver {
                     current = base;
                 }
                 ExprKind::Ident(head) => {
-                    if self.binds_name(scope, head) {
-                        return None;
-                    }
                     parts.push(head.clone());
                     break;
                 }
@@ -337,7 +316,23 @@ impl Resolver {
             }
         }
         parts.reverse();
-        Some(parts.join("."))
+        let head = parts.first().cloned().unwrap_or_default();
+        if !self.binds_name(scope, &head) {
+            return Some(parts.join("."));
+        }
+        // Bound head: Java still folds the chain when a proper
+        // dotted prefix is a known package — `NodeFactory` folds
+        // compound names at parse time from the seeded
+        // `compound_names` set (`NodeFactory.java:1328-1384`),
+        // before member/binding resolution, so a same-named
+        // member (`var spark` in the document class) does not
+        // turn `spark.components.RadioButtonGroup` into a member
+        // chain. Regression: spark-radiobutton NO-OUTPUT after
+        // 3dcfd9454 mapped factory `var temp` lines.
+        if parts.len() >= 3 && self.compound_prefix_known(scope, &parts) {
+            return Some(parts.join("."));
+        }
+        None
     }
 
     pub(crate) fn collect_selector(&mut self, file: usize, scope: ScopeId, selector: &Selector) {

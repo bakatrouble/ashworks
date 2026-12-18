@@ -71,6 +71,62 @@ impl Resolver {
         }
     }
 
+    /// Record a plain dotted chain as one qualified load (see
+    /// `qualified_chain` in `collect_expr.rs` for the fold rule).
+    pub(crate) fn note_qualified_chain(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        expr: &Expr,
+    ) -> bool {
+        if let Some(path) = self.qualified_chain(scope, expr) {
+            self.uses.push(Use {
+                path,
+                span: expr.span,
+                scope,
+                kind: UseKind::Load,
+                receiver: None,
+                file,
+            });
+            return true;
+        }
+        false
+    }
+
+    /// Whether any proper dotted prefix of `parts` (at least head +
+    /// one segment) names a known package: a compilation package,
+    /// a wildcard-import package, or an explicit import's package
+    /// chain — the port-side image of Java's parse-time
+    /// `compound_names` seeding from package/import identifiers
+    /// (`NodeFactory.java:1599,1620` accumulate each package
+    /// identifier string as it is parsed).
+    pub(crate) fn compound_prefix_known(&self, scope: ScopeId, parts: &[String]) -> bool {
+        // Every proper prefix with at least head + one segment.
+        for end in 2..parts.len() {
+            let prefix = parts[..end].join(".");
+            let dotted = format!("{prefix}.");
+            let under = |pkg: &str| pkg == prefix || pkg.starts_with(&dotted);
+            if self.packages.keys().any(|pkg| under(pkg)) {
+                return true;
+            }
+            let mut current = Some(scope);
+            while let Some(id) = current {
+                let s = &self.scopes[id.0];
+                if s.wildcards.iter().any(|w| under(&w.package)) {
+                    return true;
+                }
+                if s.names.values().any(|b| {
+                    matches!(&b.kind, BindingKind::Import { path, .. }
+                        if under(&path.replace(':', ".")))
+                }) {
+                    return true;
+                }
+                current = s.parent;
+            }
+        }
+        false
+    }
+
     /// Receiver chain for a load/call base. `super` (the enclosing
     /// class's base instance) is recorded here and on the store
     /// path alike. Plain member segments and casts type the final
