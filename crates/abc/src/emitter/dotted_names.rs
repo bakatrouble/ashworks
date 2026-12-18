@@ -11,7 +11,8 @@ impl super::Emitter<'_> {
     /// Flatten a member chain rooted at an identifier (`a.b.C`) to its
     /// dotted name when it resolves as a class reference: an explicit
     /// import value, a same-file class, or (root not a local/member) a
-    /// multi-segment name ending in an uppercase segment.
+    /// multi-segment name ending in an uppercase segment. Strong
+    /// evidence folds even over a bound root (see `dotted_ok`).
     pub(super) fn dotted_class_name(
         &self,
         fr: &super::frame::Frame,
@@ -36,11 +37,9 @@ impl super::Emitter<'_> {
             }
         }
         segments.reverse();
-        let root = &segments[0];
-        if fr.locals.contains_key(root) || self.own_member(root).is_some() {
-            return None;
-        }
-        self.dotted_ok(&segments)
+        let root_bound =
+            fr.locals.contains_key(&segments[0]) || self.own_member(&segments[0]).is_some();
+        self.dotted_ok(&segments, root_bound)
     }
 
     /// Dotted class name for a member-call callee (`base.last(…)` pieces
@@ -72,11 +71,9 @@ impl super::Emitter<'_> {
         }
         segments.reverse();
         segments.push(last.to_string());
-        let root = &segments[0];
-        if fr.locals.contains_key(root) || self.own_member(root).is_some() {
-            return None;
-        }
-        self.dotted_ok(&segments)
+        let root_bound =
+            fr.locals.contains_key(&segments[0]) || self.own_member(&segments[0]).is_some();
+        self.dotted_ok(&segments, root_bound)
     }
 
     /// Load a dotted base (`pkg.Class`) of an apply-type expression
@@ -118,7 +115,16 @@ impl super::Emitter<'_> {
     /// definition is the full chain — `helpers.Util` under
     /// `import helpers.*;`), or a >=3-segment chain ending in an
     /// uppercase segment (the `flash.events.IEventDispatcher` shape).
-    fn dotted_ok(&self, segments: &[String]) -> Option<String> {
+    ///
+    /// Strong evidence (the first three arms: a known package binding
+    /// for the full chain) folds even when the root name binds as a
+    /// local/member — Java folds compound names at parse time from
+    /// the seeded `compound_names` set (`NodeFactory.java:1328-1384`),
+    /// so `new spark.layouts.VerticalLayout()` inside a class with a
+    /// `spark` member is a qualified class reference, never a member
+    /// chain on that member. The weak >=3-uppercase shape alone does
+    /// not fold over a bound root (a genuine member chain).
+    fn dotted_ok(&self, segments: &[String], root_bound: bool) -> Option<String> {
         let dotted = segments.join(".");
         if self.imports.explicit.values().any(|v| v == &dotted) {
             return Some(dotted);
@@ -137,6 +143,9 @@ impl super::Emitter<'_> {
             .is_some_and(|c| c.is_ascii_uppercase());
         if last_upper && self.imports.wildcard_packages.iter().any(|w| w == pkg) {
             return Some(dotted);
+        }
+        if root_bound {
+            return None;
         }
         if segments.len() >= 3 && last_upper {
             return Some(dotted);

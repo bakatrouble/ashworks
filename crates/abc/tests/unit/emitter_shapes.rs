@@ -126,6 +126,43 @@ fn dotted_conversion_call_resolves_qualified() {
     );
 }
 
+/// A dotted class reference folds even when its head name binds as a
+/// class member (`spark` member + `new spark.layouts.VerticalLayout()`):
+/// Java folds compound names at parse time (`NodeFactory.java:1328-1384`),
+/// so the reference is the qualified class, never a member chain on the
+/// `spark` member (which read `layouts` off it at runtime).
+#[test]
+fn dotted_class_name_folds_despite_bound_root() {
+    use abc::constant_pool::Multiname;
+    let (bytes, _) = emit_src(
+        "package {\nimport spark.layouts.VerticalLayout;\npublic class Main {\npublic var spark:Object;\npublic function make():Object { return new spark.layouts.VerticalLayout(); }\n}\n}\n",
+    );
+    let own = AbcFile::decode(&bytes).expect("decode");
+    let pool = &own.pool;
+    let text =
+        |idx: u32| -> String { String::from_utf8_lossy(&pool.strings[idx as usize]).into_owned() };
+    let qualified = pool.multinames.iter().any(|mn| match mn {
+        Multiname::QName { ns, name } => {
+            text(*name) == "VerticalLayout"
+                && pool
+                    .namespaces
+                    .get(*ns as usize)
+                    .is_some_and(|(kind, uri)| {
+                        *kind == abc::constant_pool::C_PACKAGE_NS && text(*uri) == "spark.layouts"
+                    })
+        }
+        _ => false,
+    });
+    assert!(qualified, "dotted class name must resolve qualified");
+    let file = ruffle_abc(&bytes);
+    let ops = prop_ops(&file);
+    assert!(
+        !ops.iter()
+            .any(|(_, _, _, n)| n == "spark" || n == "layouts"),
+        "must not load the package chain off the spark member: {ops:?}"
+    );
+}
+
 /// Class-body namespace definitions resolve statically to their
 /// namespace value: `NS1 var` traits land in
 /// `PackageInternal("Main/NS1")` and `NS1::x` accesses (bare or on
