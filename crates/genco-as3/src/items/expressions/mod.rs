@@ -1,82 +1,88 @@
 //! Expressions AS3 language items.
 
-pub(crate) mod expression_item;
-pub use expression_item::Expression;
+pub(crate) mod part_a;
+pub(crate) mod part_b;
+pub(crate) mod part_c;
+pub(crate) mod part_d;
+pub(crate) mod part_e;
 
-pub(crate) mod binary_item;
-pub use binary_item::BinaryItem;
+pub(crate) use part_a::expression_item;
+pub use part_a::expression_item::Expression;
 
-pub(crate) mod call_item;
-pub use call_item::CallItem;
+pub(crate) use part_a::binary_item;
+pub use part_a::binary_item::BinaryItem;
 
-pub(crate) mod array_item;
-pub use array_item::ArrayItem;
+pub(crate) use part_a::call_item;
+pub use part_a::call_item::CallItem;
 
-pub(crate) mod group_item;
-pub use group_item::GroupItem;
+pub(crate) use part_a::array_item;
+pub use part_a::array_item::ArrayItem;
 
-pub(crate) mod prefix_item;
-pub use prefix_item::PrefixItem;
+pub(crate) use part_a::group_item;
+pub use part_a::group_item::GroupItem;
 
-pub(crate) mod postfix_item;
-pub use postfix_item::PostfixItem;
+pub(crate) use part_a::prefix_item;
+pub use part_a::prefix_item::PrefixItem;
 
-pub(crate) mod new_item;
-pub use new_item::NewItem;
+pub(crate) use part_a::postfix_item;
+pub use part_a::postfix_item::PostfixItem;
 
-pub(crate) mod new_expression_item;
-pub use new_expression_item::NewExpressionItem;
+pub(crate) use part_b::new_item;
+pub use part_b::new_item::NewItem;
 
-pub(crate) mod member_item;
-pub use member_item::MemberItem;
+pub(crate) use part_b::new_expression_item;
+pub use part_b::new_expression_item::NewExpressionItem;
 
-pub(crate) mod member_selector_item;
-pub use member_selector_item::MemberSelectorItem;
+pub(crate) use part_b::member_item;
+pub use part_b::member_item::MemberItem;
 
-pub(crate) mod index_item;
-pub use index_item::IndexItem;
+pub(crate) use part_b::member_selector_item;
+pub use part_b::member_selector_item::MemberSelectorItem;
 
-pub(crate) mod conditional_item;
-pub use conditional_item::ConditionalItem;
+pub(crate) use part_b::index_item;
+pub use part_b::index_item::IndexItem;
 
-pub(crate) mod object_item;
-pub use object_item::ObjectItem;
+pub(crate) use part_b::conditional_item;
+pub use part_b::conditional_item::ConditionalItem;
 
-pub(crate) mod vector_item;
-pub use vector_item::VectorItem;
+pub(crate) use part_c::object_item;
+pub use part_c::object_item::ObjectItem;
 
-pub(crate) mod descendants_item;
-pub use descendants_item::DescendantsItem;
+pub(crate) use part_c::vector_item;
+pub use part_c::vector_item::VectorItem;
 
-pub(crate) mod filter_item;
-pub use filter_item::FilterItem;
+pub(crate) use part_c::descendants_item;
+pub use part_c::descendants_item::DescendantsItem;
 
-pub(crate) mod qualified_item;
-pub use qualified_item::QualifiedItem;
+pub(crate) use part_c::filter_item;
+pub use part_c::filter_item::FilterItem;
 
-pub(crate) mod attribute_item;
-pub use attribute_item::AttributeItem;
+pub(crate) use part_c::qualified_item;
+pub use part_c::qualified_item::QualifiedItem;
 
-pub(crate) mod computed_attribute_item;
-pub use computed_attribute_item::ComputedAttributeItem;
+pub(crate) use part_c::attribute_item;
+pub use part_c::attribute_item::AttributeItem;
 
-pub(crate) mod xml_text_item;
-pub use xml_text_item::XmlTextItem;
+pub(crate) use part_c::computed_attribute_item;
+pub use part_c::computed_attribute_item::ComputedAttributeItem;
 
-pub(crate) mod type_operator_item;
-pub use type_operator_item::TypeOperatorItem;
+pub(crate) use part_d::xml_text_item;
+pub use part_d::xml_text_item::XmlTextItem;
 
-pub(crate) mod comma_item;
-pub use comma_item::CommaItem;
+pub(crate) use part_d::type_operator_item;
+pub use part_d::type_operator_item::TypeOperatorItem;
 
-pub(crate) mod regex_item;
-pub use regex_item::RegexItem;
+pub(crate) use part_d::comma_item;
+pub use part_d::comma_item::CommaItem;
 
-pub(crate) mod qualified_index_item;
-pub use qualified_index_item::QualifiedIndexItem;
+pub(crate) use part_d::regex_item;
+pub use part_d::regex_item::RegexItem;
 
-pub(crate) mod apply_type_item;
-pub use apply_type_item::ApplyTypeItem;
+pub(crate) use part_d::qualified_index_item;
+pub use part_d::qualified_index_item::QualifiedIndexItem;
 
-pub(crate) mod xml_item;
-pub use xml_item::{OwnedXmlPart, XmlItem, XmlPart};
+pub(crate) use part_d::apply_type_item;
+pub use part_d::apply_type_item::ApplyTypeItem;
+
+pub(crate) use part_e::xml_item;
+pub use part_e::xml_item::{OwnedXmlPart, XmlItem, XmlPart};

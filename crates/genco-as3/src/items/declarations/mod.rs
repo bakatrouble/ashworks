@@ -1,37 +1,42 @@
 //! Declarations AS3 language items.
 
-pub(crate) mod class_item;
-pub use class_item::ClassItem;
+pub(crate) mod part_a;
+pub(crate) mod part_b;
+pub(crate) mod part_c;
+pub(crate) mod part_d;
 
-pub(crate) mod interface_item;
-pub use interface_item::InterfaceItem;
+pub(crate) use part_a::class_item;
+pub use part_a::class_item::ClassItem;
 
-pub(crate) mod signature_item;
-pub use signature_item::SignatureItem;
+pub(crate) use part_a::interface_item;
+pub use part_a::interface_item::InterfaceItem;
 
-pub(crate) mod metadata_item;
-pub use metadata_item::MetadataItem;
+pub(crate) use part_a::signature_item;
+pub use part_a::signature_item::SignatureItem;
 
-pub(crate) mod namespace_item;
-pub use namespace_item::NamespaceItem;
+pub(crate) use part_a::metadata_item;
+pub use part_a::metadata_item::MetadataItem;
 
-pub(crate) mod use_namespace_item;
-pub use use_namespace_item::UseNamespaceItem;
+pub(crate) use part_b::namespace_item;
+pub use part_b::namespace_item::NamespaceItem;
 
-pub(crate) mod include_item;
-pub use include_item::IncludeItem;
+pub(crate) use part_b::use_namespace_item;
+pub use part_b::use_namespace_item::UseNamespaceItem;
 
-pub(crate) mod import_directive_item;
-pub use import_directive_item::ImportDirectiveItem;
+pub(crate) use part_b::include_item;
+pub use part_b::include_item::IncludeItem;
 
-pub(crate) mod use_pragma_item;
-pub use use_pragma_item::UsePragmaItem;
+pub(crate) use part_b::import_directive_item;
+pub use part_b::import_directive_item::ImportDirectiveItem;
 
-pub(crate) mod bindings_item;
-pub use bindings_item::{Binding, BindingsItem, OwnedBinding};
+pub(crate) use part_b::use_pragma_item;
+pub use part_b::use_pragma_item::UsePragmaItem;
 
-pub(crate) mod variables_item;
-pub use variables_item::VariablesItem;
+pub(crate) use part_c::bindings_item;
+pub use part_c::bindings_item::{Binding, BindingsItem, OwnedBinding};
 
-pub(crate) mod function_item;
-pub use function_item::{FunctionItem, FunctionKind, OwnedParameter, Parameter};
+pub(crate) use part_c::variables_item;
+pub use part_c::variables_item::VariablesItem;
+
+pub(crate) use part_d::function_item;
+pub use part_d::function_item::{FunctionItem, FunctionKind, OwnedParameter, Parameter};
