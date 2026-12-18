@@ -28,34 +28,43 @@ use crate::graph::model::switch_item::SwitchItem;
 /// `[item_index, sub_index, ...]` steps.
 type ListPath = Vec<usize>;
 
-#[allow(clippy::expect_used, reason = "paths only built over block items")]
+/// Resolves a list path, `None` when the path no longer
+/// resolves. Paths are index snapshots (the port's
+/// substitute for Java's live list references in
+/// `Graph.processIfGotos2`): moves between lists shift
+/// sibling indices, so a previously recorded path can
+/// point past the end of its list or at a non-block item.
+/// Java identity references cannot go stale; callers
+/// treat `None` as "block unavailable" and skip it
+/// instead of panicking index-out-of-bounds.
 fn list_ref_at<'a>(
     root: &'a Vec<Box<dyn GraphTargetItem>>,
     path: &[usize],
-) -> &'a Vec<Box<dyn GraphTargetItem>> {
+) -> Option<&'a Vec<Box<dyn GraphTargetItem>>> {
     let mut current = root;
-    let steps = path.chunks(2);
-    for step in steps {
-        let subs = block_subs_ref(current[step[0]].as_ref()).expect("block path");
-        current = subs[step[1]];
+    for step in path.chunks(2) {
+        let (item_index, sub_index) = (step.first().copied()?, step.get(1).copied()?);
+        let item = current.get(item_index)?;
+        let subs = block_subs_ref(item.as_ref())?;
+        current = subs.get(sub_index)?;
     }
-    current
+    Some(current)
 }
 
-#[allow(clippy::expect_used, reason = "paths only built over block items")]
+/// Mutable [`list_ref_at`]: `None` on a stale path (see
+/// there).
 fn list_mut_at<'a>(
     root: &'a mut Vec<Box<dyn GraphTargetItem>>,
     path: &[usize],
-) -> &'a mut Vec<Box<dyn GraphTargetItem>> {
+) -> Option<&'a mut Vec<Box<dyn GraphTargetItem>>> {
     let mut current = root;
-    let steps = path.chunks(2);
-    for step in steps {
-        let item_index = step[0];
-        let sub_index = step[1];
-        let subs = block_subs_mut(&mut current[item_index]).expect("block path");
-        current = subs.into_iter().nth(sub_index).expect("sub path");
+    for step in path.chunks(2) {
+        let (item_index, sub_index) = (step.first().copied()?, step.get(1).copied()?);
+        let item = current.get_mut(item_index)?;
+        let subs = block_subs_mut(item)?;
+        current = subs.into_iter().nth(sub_index)?;
     }
-    current
+    Some(current)
 }
 
 impl Graph {
@@ -122,14 +131,23 @@ impl Graph {
         let _ = all_gotos;
         let mut i = 0;
         loop {
-            let current_len = list_mut_at(root, path).len();
+            // A stale `path` (ancestor indices shifted by an
+            // earlier move) ends this list's walk; Java's
+            // live reference would still resolve, the port
+            // skips the unreachable remainder instead of
+            // panicking out-of-bounds.
+            let Some(current_len) = list_mut_at(root, path).map(|list| list.len()) else {
+                break;
+            };
             if i >= current_len {
                 break;
             }
             // Recurse into block subs first (Java order).
             let sub_count = {
-                let current = list_mut_at(root, path);
-                if is_block_item(current[i].as_ref()) {
+                let Some(current) = list_mut_at(root, path) else {
+                    break;
+                };
+                if current.get(i).is_some_and(|item| is_block_item(item.as_ref())) {
                     block_subs_mut(&mut current[i]).map_or(0, |subs| subs.len())
                 } else {
                     0
@@ -144,7 +162,9 @@ impl Graph {
             // Goto handling (re-read item: recursion may
             // have shifted this list's contents).
             let goto_label = {
-                let current = list_mut_at(root, path);
+                let Some(current) = list_mut_at(root, path) else {
+                    break;
+                };
                 if i >= current.len() {
                     break;
                 }
@@ -159,42 +179,76 @@ impl Graph {
             };
             let already_snapshot = already_processed_blocks.clone();
             for blk_path in &already_snapshot {
-                let label_index = {
-                    let blk = list_ref_at(root, blk_path);
-                    blk.iter().position(|item| {
-                        item.as_any()
-                            .downcast_ref::<LabelItem>()
-                            .is_some_and(|label| Some(&label.label_name) == goto_label.as_ref())
-                    })
+                // Stale recorded paths (earlier moves shifted
+                // sibling indices) are skipped: Java's live
+                // list reference still resolves and may hold
+                // the label, the port degrades to leaving
+                // this goto in place.
+                let Some(blk) = list_ref_at(root, blk_path) else {
+                    continue;
                 };
+                let label_index = blk.iter().position(|item| {
+                    item.as_any()
+                        .downcast_ref::<LabelItem>()
+                        .is_some_and(|label| Some(&label.label_name) == goto_label.as_ref())
+                });
                 let Some(label_index) = label_index else {
                     continue;
                 };
-                let blk_last_is_exit = list_ref_at(root, blk_path).last().is_some_and(|last| {
+                let blk_last_is_exit = blk.last().is_some_and(|last| {
                     crate::graph::model::exit_item::is_exit_item(last.as_ref())
                 });
                 if blk_last_is_exit
                     && !Self::contains_command_list(root, blk_path, label_index, path)
+                    && list_mut_at(root, path).is_some()
                 {
                     // Move blk[label_index..] into this list
                     // after the goto, then the goto into blk.
-                    let moved: Vec<Box<dyn GraphTargetItem>> = {
-                        let blk = list_mut_at(root, blk_path);
+                    // Both paths resolved above; re-resolve
+                    // per step and bail out (restoring the
+                    // drained items) if a step went stale.
+                    let mut moved: Option<Vec<Box<dyn GraphTargetItem>>> = Some({
+                        let Some(blk) = list_mut_at(root, blk_path) else {
+                            break;
+                        };
+                        if label_index > blk.len() {
+                            break;
+                        }
                         blk.drain(label_index..).collect()
-                    };
+                    });
+                    let mut goto_box: Option<Box<dyn GraphTargetItem>> = None;
                     {
-                        let current = list_mut_at(root, path);
-                        for (offset, item) in moved.into_iter().enumerate() {
-                            current.insert(i + 1 + offset, item);
+                        if let Some(current) = list_mut_at(root, path)
+                            && i < current.len()
+                            && let Some(items) = moved.take()
+                        {
+                            for (offset, item) in items.into_iter().enumerate() {
+                                current.insert(i + 1 + offset, item);
+                            }
+                            goto_box = Some(current.remove(i));
                         }
                     }
-                    let goto_box = {
-                        let current = list_mut_at(root, path);
-                        current.remove(i)
-                    };
-                    {
-                        let blk = list_mut_at(root, blk_path);
-                        blk.insert(label_index, goto_box);
+                    match goto_box {
+                        Some(goto_box) => {
+                            if let Some(blk) = list_mut_at(root, blk_path) {
+                                let at = label_index.min(blk.len());
+                                blk.insert(at, goto_box);
+                            }
+                        }
+                        None => {
+                            // Current list went stale (or the
+                            // goto vanished): restore the
+                            // drained items to blk.
+                            if let Some(items) = moved
+                                && let Some(blk) = list_mut_at(root, blk_path)
+                            {
+                                for (offset, item) in items.into_iter().enumerate() {
+                                    let at = (label_index + offset).min(blk.len());
+                                    blk.insert(at, item);
+                                }
+                            }
+                            break;
+                        }
                     }
                 }
                 break;
@@ -229,7 +283,11 @@ impl Graph {
             } else {
                 0
             };
-            let current = list_ref_at(root, &current_path);
+            // Stale paths contribute no sublists (Java
+            // identity traversal cannot go stale).
+            let Some(current) = list_ref_at(root, &current_path) else {
+                continue;
+            };
             for idx in from..current.len() {
                 if is_block_item(current[idx].as_ref())
                     && let Some(subs) = block_subs_ref(current[idx].as_ref())
