@@ -51,6 +51,7 @@ mod avm2_get_set_items_test;
 mod avm2_graph_source_test;
 mod avm2_graph_test;
 mod avm2_inc_dec_items_test;
+mod avm2_ins_behavior_execute_test;
 mod avm2_ins_behavior_test;
 mod avm2_instructions_test;
 mod avm2_jumps_test;
