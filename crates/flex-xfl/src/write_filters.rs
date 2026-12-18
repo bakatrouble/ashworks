@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `<filters>` emission for timeline
 //! elements (FFDec `convertFilter`,
-//! `XFLConverter.java:1555-1691`).
+//! `XFLConverter.java:1555-1691`). Emission
+//! is genco-xml tokens (see `write_tokens`).
 
-use std::fmt::Write as _;
+use genco_xml::Tokens;
 
 use crate::filters::{
     AdjustColorData, BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData,
     GradientFilterData,
 };
 use crate::model::RawAttrs;
-use crate::write::{fmt_num, write_attrs};
+use crate::write::fmt_num;
+use crate::write_tokens::{attrs_of, concat, container, element, empty};
 
 fn bool_attr(attrs: &mut RawAttrs, name: &str, value: bool) {
     if value && !attrs.contains_key(name) {
@@ -127,12 +129,7 @@ fn adjust_color_attrs(entry: &FilterEntry, data: &AdjustColorData) -> RawAttrs {
     attrs
 }
 
-fn gradient_filter_xml(
-    tag: &str,
-    entry: &FilterEntry,
-    data: &GradientFilterData,
-    out: &mut String,
-) {
+fn gradient_filter_xml(tag: &str, entry: &FilterEntry, data: &GradientFilterData) -> Tokens {
     let mut attrs = entry.raw_attrs.clone();
     common_filter_fields(&mut attrs, data.blur_x, data.blur_y, data.quality);
     num_fields(
@@ -145,54 +142,46 @@ fn gradient_filter_xml(
     );
     bool_attr(&mut attrs, "knockout", data.knockout);
     str_fields(&mut attrs, &[("type", &data.bevel_type)]);
-    let _ = write!(out, "<{tag}");
-    write_attrs(out, &attrs);
-    out.push('>');
-    for stop in &data.entries {
-        out.push_str("<GradientEntry");
-        let mut stop_attrs = RawAttrs::new();
-        str_fields(&mut stop_attrs, &[("color", &stop.color)]);
-        num_fields(
-            &mut stop_attrs,
-            &[("alpha", stop.alpha), ("ratio", stop.ratio)],
-        );
-        write_attrs(out, &stop_attrs);
-        out.push_str("/>");
-    }
-    let _ = write!(out, "</{tag}>");
+    let stops: Vec<Tokens> = data
+        .entries
+        .iter()
+        .map(|stop| {
+            let mut stop_attrs = RawAttrs::new();
+            str_fields(&mut stop_attrs, &[("color", &stop.color)]);
+            num_fields(
+                &mut stop_attrs,
+                &[("alpha", stop.alpha), ("ratio", stop.ratio)],
+            );
+            empty("GradientEntry", &attrs_of(&stop_attrs))
+        })
+        .collect();
+    element(tag, &attrs_of(&attrs), &concat(&stops))
 }
 
-fn filter_entry_xml(entry: &FilterEntry, out: &mut String) {
+fn filter_entry_xml(entry: &FilterEntry) -> Tokens {
     let (tag, attrs) = match &entry.kind {
         FilterKind::DropShadow(data) => ("DropShadowFilter", drop_shadow_attrs(entry, data)),
         FilterKind::Glow(data) => ("GlowFilter", glow_attrs(entry, data)),
         FilterKind::Blur(data) => ("BlurFilter", blur_attrs(entry, data)),
         FilterKind::Bevel(data) => ("BevelFilter", bevel_attrs(entry, data)),
         FilterKind::GradientBevel(data) => {
-            gradient_filter_xml("GradientBevelFilter", entry, data, out);
-            return;
+            return gradient_filter_xml("GradientBevelFilter", entry, data);
         }
         FilterKind::GradientGlow(data) => {
-            gradient_filter_xml("GradientGlowFilter", entry, data, out);
-            return;
+            return gradient_filter_xml("GradientGlowFilter", entry, data);
         }
         FilterKind::AdjustColor(data) => ("AdjustColorFilter", adjust_color_attrs(entry, data)),
         FilterKind::Unknown(name) => (name.as_str(), entry.raw_attrs.clone()),
     };
-    let _ = write!(out, "<{tag}");
-    write_attrs(out, &attrs);
-    out.push_str("/>");
+    empty(tag, &attrs_of(&attrs))
 }
 
 /// `<filters>` block for one element (FFDec
 /// `convertFilter`, `XFLConverter.java:1555-1691`).
-pub(crate) fn filters_xml(filters: &[FilterEntry], out: &mut String) {
+pub(crate) fn filters_xml(filters: &[FilterEntry]) -> Tokens {
     if filters.is_empty() {
-        return;
+        return Tokens::new();
     }
-    out.push_str("<filters>");
-    for entry in filters {
-        filter_entry_xml(entry, out);
-    }
-    out.push_str("</filters>");
+    let entries: Vec<Tokens> = filters.iter().map(filter_entry_xml).collect();
+    container("filters", &[], &entries)
 }

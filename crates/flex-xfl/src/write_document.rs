@@ -3,68 +3,116 @@
 //! `DOMDocument.xml`, `LIBRARY/*.xml` and
 //! loose-folder writers over the shared model
 //! (element/frame emission lives in `write`).
+//! Emission is genco-xml tokens (see
+//! `write_tokens`).
 
-use std::fmt::Write as _;
 use std::path::Path;
+
+use genco_xml::Tokens;
 
 use crate::error::XflError;
 use crate::model::{DomDocument, MediaKind, SymbolItem, SymbolType};
-use crate::write::{escape_attr, fmt_num, timeline_xml, write_attrs, write_attrs_excluding};
+use crate::write::{fmt_num, timeline_xml};
+use crate::write_tokens::{
+    attrs_excluding, attrs_of, concat, container, element, empty, pair, push_opt, raw, render,
+};
 
-fn folder_xml(folder: &crate::model::LibraryFolder, out: &mut String) {
-    out.push_str("<DOMFolderItem");
-    write_attrs_excluding(out, &folder.raw_attrs, &["name"]);
-    if let Some(name) = &folder.name {
-        let _ = write!(out, " name=\"{}\"", escape_attr(name));
-    }
+const XML_DECL: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+
+fn folder_xml(folder: &crate::model::LibraryFolder) -> Tokens {
+    let mut attrs = attrs_excluding(&folder.raw_attrs, &["name"]);
+    push_opt(&mut attrs, "name", folder.name.as_deref());
     if folder.children.is_empty() {
-        out.push_str("/>");
-        return;
+        return empty("DOMFolderItem", &attrs);
     }
-    out.push('>');
-    for child in &folder.children {
-        folder_xml(child, out);
+    let children: Vec<Tokens> = folder.children.iter().map(folder_xml).collect();
+    element("DOMFolderItem", &attrs, &concat(&children))
+}
+
+fn media_xml(document: &DomDocument) -> Tokens {
+    if document.media.is_empty() {
+        return Tokens::new();
     }
-    out.push_str("</DOMFolderItem>");
+    let items: Vec<Tokens> = document
+        .media
+        .iter()
+        .map(|item| {
+            let tag = match &item.kind {
+                MediaKind::Bitmap => "DOMBitmapItem",
+                MediaKind::Sound => "DOMSoundItem",
+                MediaKind::Unknown(name) => name.as_str(),
+            };
+            let mut attrs = attrs_excluding(
+                &item.raw_attrs,
+                &[
+                    "name",
+                    "href",
+                    "compressionType",
+                    "quality",
+                    "originalCompressionType",
+                ],
+            );
+            push_opt(&mut attrs, "name", item.name.as_deref());
+            push_opt(&mut attrs, "href", item.href.as_deref());
+            push_opt(
+                &mut attrs,
+                "compressionType",
+                item.compression_type.as_deref(),
+            );
+            if let Some(quality) = item.quality {
+                attrs.push(pair("quality", &fmt_num(quality)));
+            }
+            empty(tag, &attrs)
+        })
+        .collect();
+    container("media", &[], &items)
+}
+
+fn fonts_xml(document: &DomDocument) -> Tokens {
+    if document.fonts.is_empty() {
+        return Tokens::new();
+    }
+    let fonts: Vec<Tokens> = document
+        .fonts
+        .iter()
+        .map(|font| {
+            let mut attrs = attrs_excluding(&font.raw_attrs, &["name"]);
+            push_opt(&mut attrs, "name", font.name.as_deref());
+            empty("DOMFontItem", &attrs)
+        })
+        .collect();
+    container("fonts", &[], &fonts)
 }
 
 /// Serializes a document to `DOMDocument.xml`
 /// text.
 #[must_use]
 pub fn document_to_xml(document: &DomDocument) -> String {
-    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DOMDocument");
-    write_attrs(&mut out, &document.raw_attrs);
-    let _ = write!(
-        out,
-        " width=\"{}\" height=\"{}\" backgroundColor=\"{}\" frameRate=\"{}\"",
-        fmt_num(document.stage.width),
-        fmt_num(document.stage.height),
-        escape_attr(&document.stage.background_color),
-        fmt_num(document.stage.frame_rate)
-    );
-    out.push('>');
-    out.push_str("<timelines>");
-    for timeline in &document.timelines {
-        timeline_xml(timeline, &mut out);
-    }
-    out.push_str("</timelines>");
+    let mut attrs = attrs_of(&document.raw_attrs);
+    attrs.push(pair("width", &fmt_num(document.stage.width)));
+    attrs.push(pair("height", &fmt_num(document.stage.height)));
+    attrs.push(pair("backgroundColor", &document.stage.background_color));
+    attrs.push(pair("frameRate", &fmt_num(document.stage.frame_rate)));
+    let timelines: Vec<Tokens> = document.timelines.iter().map(timeline_xml).collect();
+    let mut parts: Vec<Tokens> = vec![container("timelines", &[], &timelines)];
     if !document.folders.is_empty() {
-        out.push_str("<folders>");
-        for folder in &document.folders {
-            folder_xml(folder, &mut out);
-        }
-        out.push_str("</folders>");
+        let folders: Vec<Tokens> = document.folders.iter().map(folder_xml).collect();
+        parts.push(container("folders", &[], &folders));
     }
     if !document.symbol_includes.is_empty() {
-        out.push_str("<symbols>");
-        for href in &document.symbol_includes {
-            let _ = write!(out, "<Include href=\"{}\"/>", escape_attr(href));
-        }
-        out.push_str("</symbols>");
+        let includes: Vec<Tokens> = document
+            .symbol_includes
+            .iter()
+            .map(|href| empty("Include", &[pair("href", href)]))
+            .collect();
+        parts.push(container("symbols", &[], &includes));
     }
-    media_xml(document, &mut out);
-    fonts_xml(document, &mut out);
-    out.push_str("</DOMDocument>\n");
+    parts.push(media_xml(document));
+    parts.push(fonts_xml(document));
+    let mut tokens = raw(XML_DECL.to_string());
+    tokens.append(element("DOMDocument", &attrs, &concat(&parts)));
+    let mut out = render(&tokens);
+    out.push('\n');
     out
 }
 
@@ -72,9 +120,7 @@ pub fn document_to_xml(document: &DomDocument) -> String {
 /// text.
 #[must_use]
 pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
-    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DOMSymbolItem");
-    write_attrs_excluding(
-        &mut out,
+    let mut attrs = attrs_excluding(
         &symbol.raw_attrs,
         &[
             "name",
@@ -87,21 +133,15 @@ pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
     );
     for (name, value) in &symbol.linkage_attrs {
         if !symbol.raw_attrs.contains_key(name) {
-            let _ = write!(out, " {name}=\"{}\"", escape_attr(value));
+            attrs.push(pair(name, value));
         }
     }
-    if let Some(name) = &symbol.name {
-        let _ = write!(out, " name=\"{}\"", escape_attr(name));
-    }
+    push_opt(&mut attrs, "name", symbol.name.as_deref());
     if let Some((left, right, top, bottom)) = symbol.scale_grid_corners {
-        let _ = write!(
-            out,
-            " scaleGridLeft=\"{}\" scaleGridRight=\"{}\" scaleGridTop=\"{}\" scaleGridBottom=\"{}\"",
-            fmt_num(left),
-            fmt_num(right),
-            fmt_num(top),
-            fmt_num(bottom)
-        );
+        attrs.push(pair("scaleGridLeft", &fmt_num(left)));
+        attrs.push(pair("scaleGridRight", &fmt_num(right)));
+        attrs.push(pair("scaleGridTop", &fmt_num(top)));
+        attrs.push(pair("scaleGridBottom", &fmt_num(bottom)));
     }
     let type_attr = match &symbol.symbol_type {
         SymbolType::Graphic => "graphic",
@@ -110,40 +150,46 @@ pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
         SymbolType::Component => "component",
         SymbolType::Unknown(name) => name.as_str(),
     };
-    let _ = write!(out, " symbolType=\"{}\"", escape_attr(type_attr));
+    attrs.push(pair("symbolType", type_attr));
     let has_payload = symbol.parameters_xml.is_some()
         || symbol.class_properties_xml.is_some()
         || symbol.custom_icon.is_some()
         || !symbol.component_params.is_empty();
-    if symbol.timeline.is_some() || has_payload {
-        out.push('>');
-    }
-    if let Some(timeline) = &symbol.timeline {
-        // Symbol timelines nest as
-        // `<timeline><DOMTimeline>` (Java
-        // XFLConverter.java:2022-2024, Flash XFL).
-        out.push_str("<timeline>");
-        timeline_xml(timeline, &mut out);
-        out.push_str("</timeline>");
-    }
-    if let Some(parameters_xml) = &symbol.parameters_xml {
-        let safe = parameters_xml.replace("]]>", "]]]]><![CDATA[>");
-        let _ = write!(out, "<parametersAsXML><![CDATA[{safe}]]></parametersAsXML>");
-    }
-    if let Some(class_properties_xml) = &symbol.class_properties_xml {
-        let safe = class_properties_xml.replace("]]>", "]]]]><![CDATA[>");
-        let _ = write!(out, "<classProperties><![CDATA[{safe}]]></classProperties>");
-    }
-    if let Some(custom_icon) = &symbol.custom_icon {
-        out.push_str("<customIcon><CustomIcon");
-        write_attrs(&mut out, custom_icon);
-        out.push_str("/></customIcon>");
-    }
-    if symbol.timeline.is_some() || has_payload {
-        out.push_str("</DOMSymbolItem>\n");
+    let body_tokens = if symbol.timeline.is_none() && !has_payload {
+        empty("DOMSymbolItem", &attrs)
     } else {
-        out.push_str("/>\n");
-    }
+        let mut parts: Vec<Tokens> = Vec::new();
+        if let Some(timeline) = &symbol.timeline {
+            // Symbol timelines nest as
+            // `<timeline><DOMTimeline>` (Java
+            // XFLConverter.java:2022-2024, Flash XFL).
+            parts.push(container("timeline", &[], &[timeline_xml(timeline)]));
+        }
+        if let Some(parameters_xml) = &symbol.parameters_xml {
+            parts.push(crate::write_tokens::cdata_element(
+                "parametersAsXML",
+                parameters_xml,
+            ));
+        }
+        if let Some(class_properties_xml) = &symbol.class_properties_xml {
+            parts.push(crate::write_tokens::cdata_element(
+                "classProperties",
+                class_properties_xml,
+            ));
+        }
+        if let Some(custom_icon) = &symbol.custom_icon {
+            parts.push(container(
+                "customIcon",
+                &[],
+                &[empty("CustomIcon", &attrs_of(custom_icon))],
+            ));
+        }
+        element("DOMSymbolItem", &attrs, &concat(&parts))
+    };
+    let mut tokens = raw(XML_DECL.to_string());
+    tokens.append(body_tokens);
+    let mut out = render(&tokens);
+    out.push('\n');
     out
 }
 
@@ -281,58 +327,3 @@ pub fn write_package_dir_with_files_and_jobs(
 /// [`write_package_dir_with_files_and_jobs`]).
 const RENDER_CHUNK: usize = 64;
 
-fn media_xml(document: &DomDocument, out: &mut String) {
-    if document.media.is_empty() {
-        return;
-    }
-    out.push_str("<media>");
-    for item in &document.media {
-        let tag = match &item.kind {
-            MediaKind::Bitmap => "DOMBitmapItem",
-            MediaKind::Sound => "DOMSoundItem",
-            MediaKind::Unknown(name) => name.as_str(),
-        };
-        let _ = write!(out, "<{tag}");
-        write_attrs_excluding(
-            out,
-            &item.raw_attrs,
-            &[
-                "name",
-                "href",
-                "compressionType",
-                "quality",
-                "originalCompressionType",
-            ],
-        );
-        if let Some(name) = &item.name {
-            let _ = write!(out, " name=\"{}\"", escape_attr(name));
-        }
-        if let Some(href) = &item.href {
-            let _ = write!(out, " href=\"{}\"", escape_attr(href));
-        }
-        if let Some(compression) = &item.compression_type {
-            let _ = write!(out, " compressionType=\"{}\"", escape_attr(compression));
-        }
-        if let Some(quality) = item.quality {
-            let _ = write!(out, " quality=\"{}\"", fmt_num(quality));
-        }
-        out.push_str("/>");
-    }
-    out.push_str("</media>");
-}
-
-fn fonts_xml(document: &DomDocument, out: &mut String) {
-    if document.fonts.is_empty() {
-        return;
-    }
-    out.push_str("<fonts>");
-    for font in &document.fonts {
-        out.push_str("<DOMFontItem");
-        write_attrs_excluding(out, &font.raw_attrs, &["name"]);
-        if let Some(name) = &font.name {
-            let _ = write!(out, " name=\"{}\"", escape_attr(name));
-        }
-        out.push_str("/>");
-    }
-    out.push_str("</fonts>");
-}

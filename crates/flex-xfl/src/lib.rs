@@ -38,6 +38,7 @@ mod write_filters;
 mod write_interior;
 mod write_motion;
 mod write_sound;
+mod write_tokens;
 
 pub use component_payload::ComponentParam;
 pub use error::XflError;

@@ -14,7 +14,7 @@
 use crate::error::XflError;
 use crate::model::RawAttrs;
 use crate::timeline::{attr, child, children_named, local, raw_attrs};
-use crate::write::{escape_attr, escape_text, write_attrs};
+use crate::write_tokens::{attrs_of, concat, container, element, pair, raw, render, text};
 use roxmltree::Node;
 use std::collections::BTreeMap;
 
@@ -193,13 +193,12 @@ pub fn parse_publish_settings(text: &str, entry: &str) -> Result<PublishSettings
     Ok(PublishSettings { profiles })
 }
 
-fn section_xml(tag: &str, raw: &BTreeMap<String, String>, out: &mut String) {
-    use std::fmt::Write as _;
-    let _ = write!(out, "<{tag} enabled=\"true\">");
-    for (name, value) in raw {
-        let _ = write!(out, "<{name}>{}</{name}>", escape_text(value));
-    }
-    let _ = write!(out, "</{tag}>");
+fn section_xml(tag: &str, section_raw: &BTreeMap<String, String>) -> genco_xml::Tokens {
+    let children: Vec<genco_xml::Tokens> = section_raw
+        .iter()
+        .map(|(name, value)| element(name, &[], &text(value)))
+        .collect();
+    container(tag, &[pair("enabled", "true")], &children)
 }
 
 /// Serialize publish settings to
@@ -211,31 +210,35 @@ fn section_xml(tag: &str, raw: &BTreeMap<String, String>, out: &mut String) {
 /// PNG/JPEG/RNWK sections — are not emitted).
 #[must_use]
 pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<flash_profiles>");
-    for profile in &settings.profiles {
-        out.push_str("<flash_profile");
-        write_attrs(&mut out, &profile.raw_attrs);
-        if let Some(name) = &profile.name
-            && !profile.raw_attrs.contains_key("name")
-        {
-            let _ = write!(out, " name=\"{}\"", escape_attr(name));
-        }
-        if profile.current && !profile.raw_attrs.contains_key("current") {
-            out.push_str(" current=\"true\"");
-        }
-        out.push('>');
-        if let Some(format) = &profile.format {
-            section_xml("PublishFormatProperties", &format.raw, &mut out);
-        }
-        if let Some(flash) = &profile.flash {
-            section_xml("PublishFlashProperties", &flash.raw, &mut out);
-        }
-        if let Some(html) = &profile.html {
-            section_xml("PublishHtmlProperties", &html.raw, &mut out);
-        }
-        out.push_str("</flash_profile>");
-    }
-    out.push_str("</flash_profiles>\n");
+    let profiles: Vec<genco_xml::Tokens> = settings
+        .profiles
+        .iter()
+        .map(|profile| {
+            let mut attrs = attrs_of(&profile.raw_attrs);
+            if let Some(name) = &profile.name
+                && !profile.raw_attrs.contains_key("name")
+            {
+                attrs.push(pair("name", name));
+            }
+            if profile.current && !profile.raw_attrs.contains_key("current") {
+                attrs.push(pair("current", "true"));
+            }
+            let mut parts: Vec<genco_xml::Tokens> = Vec::new();
+            if let Some(format) = &profile.format {
+                parts.push(section_xml("PublishFormatProperties", &format.raw));
+            }
+            if let Some(flash) = &profile.flash {
+                parts.push(section_xml("PublishFlashProperties", &flash.raw));
+            }
+            if let Some(html) = &profile.html {
+                parts.push(section_xml("PublishHtmlProperties", &html.raw));
+            }
+            element("flash_profile", &attrs, &concat(&parts))
+        })
+        .collect();
+    let mut tokens = raw("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".to_string());
+    tokens.append(container("flash_profiles", &[], &profiles));
+    let mut out = render(&tokens);
+    out.push('\n');
     out
 }

@@ -254,6 +254,39 @@ fn assert_parsed_frame(parsed: &DomDocument) {
 }
 
 #[test]
+fn genco_xml_escaping_diffs_are_benign_and_parse_equal() {
+    // Genco-xml migration (FLEX-232): the only
+    // byte diffs vs the hand-rolled escapers are
+    // `'` raw in attributes (was `&#x27;`) and
+    // `\r` as `&#xD;` in text (was a raw CR,
+    // which XML normalization reads back as
+    // `\n` — the entity form preserves the CR).
+    // Invalid XML chars still drop. All parse
+    // back to the same values.
+    let mut document = roundtrip_document();
+    let layer = &mut document.timelines[0].layers[0];
+    layer.name = Some("a'b\"c\u{b}d".to_string());
+    let frame = &mut layer.frames[0];
+    frame.script = Some("x]]>y".to_string());
+    frame.elements[1].text.as_mut().unwrap().runs[0].characters = "a\rb\u{b}c".to_string();
+    let xml = document_to_xml(&document);
+    assert!(xml.contains("name=\"a'b&quot;cd\""), "xml: {xml}");
+    assert!(xml.contains("a&#xD;bc"), "xml: {xml}");
+    assert!(xml.contains("<![CDATA[x]]]]><![CDATA[>y]]>"), "xml: {xml}");
+    let parsed = flex_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
+    assert_eq!(
+        parsed.timelines[0].layers[0].name.as_deref(),
+        Some("a'b\"cd")
+    );
+    let text_el = parsed.timelines[0].layers[0].frames[0]
+        .elements
+        .iter()
+        .find(|e| e.kind == ElementKind::Text)
+        .expect("text element");
+    assert_eq!(text_el.text.as_ref().unwrap().runs[0].characters, "a\rbc");
+}
+
+#[test]
 fn document_and_symbol_round_trip_through_writer() {
     let document = roundtrip_document();
     let xml = document_to_xml(&document);

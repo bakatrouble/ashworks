@@ -3,52 +3,19 @@
 //! (`DomDocument`/`SymbolItem`) to `DOMDocument.xml` /
 //! `LIBRARY/*.xml` and loose folders. Counterpart of the
 //! phase-0 reader; emitted subset covers documents,
-//! timelines, layers, frames, and instance elements.
+//! timelines, layers, frames, and instance elements
+//! (unknown kinds round-trip by local name). Emission
+//! is genco-xml tokens (see `write_tokens`).
 
-use std::fmt::Write as _;
+use genco_xml::Tokens;
 
 use crate::model::{
-    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, Timeline,
-    TimelineElement,
+    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, Timeline, TimelineElement,
 };
-
-/// XML 1.0 valid character (Java `Helper` sister check).
-fn is_valid_xml_char(ch: char) -> bool {
-    matches!(ch, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')
-}
-
-pub(crate) fn escape_attr(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for ch in value.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#x27;"),
-            '\t' => out.push_str("&#x9;"),
-            '\n' => out.push_str("&#xA;"),
-            '\r' => out.push_str("&#xD;"),
-            _ if is_valid_xml_char(ch) => out.push(ch),
-            _ => {}
-        }
-    }
-    out
-}
-
-pub(crate) fn escape_text(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for ch in value.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            _ if is_valid_xml_char(ch) => out.push(ch),
-            _ => {}
-        }
-    }
-    out
-}
+use crate::write_tokens::{
+    Attr, attrs_excluding, attrs_of, cdata_element, concat, container, element, empty, pair,
+    push_opt, text,
+};
 
 pub(crate) fn fmt_num(value: f64) -> String {
     // Rust Display prints integers without a
@@ -56,49 +23,40 @@ pub(crate) fn fmt_num(value: f64) -> String {
     format!("{value}")
 }
 
-pub(crate) fn write_attrs(out: &mut String, attrs: &RawAttrs) {
-    write_attrs_excluding(out, attrs, &[]);
-}
-
-/// Like [`write_attrs`] but skips keys in
-/// `exclude` (typed fields written separately,
-/// so parsed raw maps do not duplicate them).
-pub(crate) fn write_attrs_excluding(out: &mut String, attrs: &RawAttrs, exclude: &[&str]) {
-    for (name, value) in attrs {
-        if !exclude.contains(&name.as_str()) {
-            let _ = write!(out, " {name}=\"{}\"", escape_attr(value));
-        }
-    }
-}
-
-pub(crate) fn matrix_xml(matrix: &Matrix2d) -> String {
-    format!(
-        "<matrix><Matrix a=\"{}\" b=\"{}\" c=\"{}\" d=\"{}\" tx=\"{}\" ty=\"{}\"/></matrix>",
-        fmt_num(matrix.a),
-        fmt_num(matrix.b),
-        fmt_num(matrix.c),
-        fmt_num(matrix.d),
-        fmt_num(matrix.tx),
-        fmt_num(matrix.ty)
+pub(crate) fn matrix_xml(matrix: &Matrix2d) -> Tokens {
+    container(
+        "matrix",
+        &[],
+        &[empty(
+            "Matrix",
+            &[
+                pair("a", &fmt_num(matrix.a)),
+                pair("b", &fmt_num(matrix.b)),
+                pair("c", &fmt_num(matrix.c)),
+                pair("d", &fmt_num(matrix.d)),
+                pair("tx", &fmt_num(matrix.tx)),
+                pair("ty", &fmt_num(matrix.ty)),
+            ],
+        )],
     )
 }
 
-fn color_xml(color: &InstanceColor) -> String {
-    let mut attrs = String::new();
-    let mut push = |name: &str, value: &Option<f64>| {
+fn color_xml(color: &InstanceColor) -> Tokens {
+    let mut attrs: Vec<Attr> = Vec::new();
+    let push = |attrs: &mut Vec<Attr>, name: &str, value: &Option<f64>| {
         if let Some(v) = value {
-            let _ = write!(attrs, " {name}=\"{}\"", fmt_num(*v));
+            attrs.push(pair(name, &fmt_num(*v)));
         }
     };
-    push("redMultiplier", &color.red_multiplier);
-    push("greenMultiplier", &color.green_multiplier);
-    push("blueMultiplier", &color.blue_multiplier);
-    push("alphaMultiplier", &color.alpha_multiplier);
-    push("redOffset", &color.red_offset);
-    push("greenOffset", &color.green_offset);
-    push("blueOffset", &color.blue_offset);
-    push("alphaOffset", &color.alpha_offset);
-    format!("<color><Color{attrs}/></color>")
+    push(&mut attrs, "redMultiplier", &color.red_multiplier);
+    push(&mut attrs, "greenMultiplier", &color.green_multiplier);
+    push(&mut attrs, "blueMultiplier", &color.blue_multiplier);
+    push(&mut attrs, "alphaMultiplier", &color.alpha_multiplier);
+    push(&mut attrs, "redOffset", &color.red_offset);
+    push(&mut attrs, "greenOffset", &color.green_offset);
+    push(&mut attrs, "blueOffset", &color.blue_offset);
+    push(&mut attrs, "alphaOffset", &color.alpha_offset);
+    container("color", &[], &[empty("Color", &attrs)])
 }
 
 fn element_tag(element: &TimelineElement) -> &str {
@@ -128,9 +86,8 @@ fn element_tag(element: &TimelineElement) -> &str {
     }
 }
 
-fn element_open_attrs(element: &TimelineElement, out: &mut String) {
-    write_attrs_excluding(
-        out,
+fn element_open_attrs(element: &TimelineElement) -> Vec<Attr> {
+    let mut attrs = attrs_excluding(
         &element.raw_attrs,
         &[
             "libraryItemName",
@@ -143,23 +100,26 @@ fn element_open_attrs(element: &TimelineElement, out: &mut String) {
             "parametersAsXML",
         ],
     );
-    if let Some(reference) = &element.library_item_ref {
-        let _ = write!(out, " libraryItemName=\"{}\"", escape_attr(reference));
-    }
-    if let Some(name) = &element.name {
-        let _ = write!(out, " name=\"{}\"", escape_attr(name));
-    }
-    if let Some(bitmap_ref) = &element.bitmap_item_ref {
-        let _ = write!(out, " bitmapItemRef=\"{}\"", escape_attr(bitmap_ref));
-    }
+    push_opt(
+        &mut attrs,
+        "libraryItemName",
+        element.library_item_ref.as_deref(),
+    );
+    push_opt(&mut attrs, "name", element.name.as_deref());
+    push_opt(
+        &mut attrs,
+        "bitmapItemRef",
+        element.bitmap_item_ref.as_deref(),
+    );
     if let Some(text) = &element.text {
         if text.width != 0.0 && !element.raw_attrs.contains_key("width") {
-            let _ = write!(out, " width=\"{}\"", fmt_num(text.width));
+            attrs.push(pair("width", &fmt_num(text.width)));
         }
         if text.height != 0.0 && !element.raw_attrs.contains_key("height") {
-            let _ = write!(out, " height=\"{}\"", fmt_num(text.height));
+            attrs.push(pair("height", &fmt_num(text.height)));
         }
     }
+    attrs
 }
 
 fn element_has_children(element: &TimelineElement) -> bool {
@@ -184,42 +144,43 @@ fn element_has_children(element: &TimelineElement) -> bool {
             .is_some_and(|text| !text.is_empty())
 }
 
-fn element_children_xml(element: &TimelineElement, out: &mut String) {
+fn element_children_xml(element: &TimelineElement) -> Tokens {
+    let mut parts: Vec<Tokens> = Vec::new();
     if let Some(matrix) = &element.matrix {
-        out.push_str(&matrix_xml(matrix));
+        parts.push(matrix_xml(matrix));
     }
     if let Some(color) = &element.color {
-        out.push_str(&color_xml(color));
+        parts.push(color_xml(color));
     }
-    crate::write_filters::filters_xml(&element.filters, out);
+    parts.push(crate::write_filters::filters_xml(&element.filters));
     for script in [&element.button_actionscript, &element.clip_actionscript]
         .into_iter()
         .flatten()
     {
-        let safe = script.replace("]]>", "]]]]><![CDATA[>");
-        let _ = write!(
-            out,
-            "<Actionscript><script><![CDATA[{safe}]]></script></Actionscript>"
-        );
+        parts.push(container(
+            "Actionscript",
+            &[],
+            &[cdata_element("script", script)],
+        ));
     }
     if let Some(shape) = &element.shape {
-        crate::write_interior::shape_interior_xml(shape, out);
+        parts.push(crate::write_interior::shape_interior_xml(shape));
     }
     if let Some(text) = &element.text {
-        crate::write_interior::text_data_xml(text, out);
+        parts.push(crate::write_interior::text_data_xml(text));
     }
     if element.kind == ElementKind::Group {
-        out.push_str("<members>");
-        for member in &element.members {
-            element_xml(member, out);
-        }
-        out.push_str("</members>");
+        parts.push(container(
+            "members",
+            &[],
+            &element.members.iter().map(element_xml).collect::<Vec<_>>(),
+        ));
     }
     if element.text.is_none()
-        && let Some(text) = &document_text_content(element)
-        && !text.is_empty()
+        && let Some(content) = &element.text_content
+        && !content.is_empty()
     {
-        out.push_str(&escape_text(text));
+        parts.push(text(content));
     }
     if element
         .raw_attrs
@@ -227,26 +188,18 @@ fn element_children_xml(element: &TimelineElement, out: &mut String) {
         .is_some_and(|v| v == "true")
         && let Some(parameters) = element.raw_attrs.get("parametersAsXML")
     {
-        let safe = parameters.replace("]]>", "]]]]><![CDATA[>");
-        let _ = write!(out, "<parametersAsXML><![CDATA[{safe}]]></parametersAsXML>");
+        parts.push(cdata_element("parametersAsXML", parameters));
     }
+    concat(&parts)
 }
 
-fn document_text_content(element: &TimelineElement) -> Option<&String> {
-    element.text_content.as_ref()
-}
-
-fn element_xml(element: &TimelineElement, out: &mut String) {
-    let tag = element_tag(element);
-    let _ = write!(out, "<{tag}");
-    element_open_attrs(element, out);
-    if !element_has_children(element) {
-        out.push_str("/>");
-        return;
+fn element_xml(el: &TimelineElement) -> Tokens {
+    let tag = element_tag(el);
+    let attrs = element_open_attrs(el);
+    if !element_has_children(el) {
+        return empty(tag, &attrs);
     }
-    out.push('>');
-    element_children_xml(element, out);
-    let _ = write!(out, "</{tag}>");
+    element(tag, &attrs, &element_children_xml(el))
 }
 
 /// Morph hint coordinate pair in signed 24.8
@@ -269,82 +222,65 @@ fn hint_coordinate(x: f64, y: f64) -> String {
     format!("{}, {}", one(x), one(y))
 }
 
-fn frame_xml(frame: &Frame, out: &mut String) {
-    out.push_str("<DOMFrame");
-    write_attrs_excluding(
-        out,
+fn frame_xml(frame: &Frame) -> Tokens {
+    let mut attrs = attrs_excluding(
         &frame.raw_attrs,
         &["index", "duration", "label", "name", "tweenType"],
     );
-    let _ = write!(
-        out,
-        " index=\"{}\" duration=\"{}\"",
-        frame.index, frame.duration
-    );
-    if let Some(label) = &frame.label {
-        let _ = write!(out, " label=\"{}\"", escape_attr(label));
-    }
-    if let Some(tween_type) = &frame.tween_type {
-        let _ = write!(out, " tweenType=\"{}\"", escape_attr(tween_type));
-    }
+    attrs.push(pair("index", &frame.index.to_string()));
+    attrs.push(pair("duration", &frame.duration.to_string()));
+    push_opt(&mut attrs, "label", frame.label.as_deref());
+    push_opt(&mut attrs, "tweenType", frame.tween_type.as_deref());
     if frame.elements.is_empty()
         && frame.script.is_none()
         && frame.motion_object.is_none()
         && frame.sound_envelope.is_empty()
     {
-        out.push_str("/>");
-        return;
+        return empty("DOMFrame", &attrs);
     }
-    out.push('>');
+    let mut parts: Vec<Tokens> = Vec::new();
     if let Some(script) = &frame.script {
-        let safe = script.replace("]]>", "]]]]><![CDATA[>");
-        let _ = write!(
-            out,
-            "<Actionscript><script><![CDATA[{safe}]]></script></Actionscript>"
-        );
+        parts.push(container(
+            "Actionscript",
+            &[],
+            &[cdata_element("script", script)],
+        ));
     }
     if let Some(motion) = &frame.motion_object {
-        crate::write_motion::motion_object_xml(motion, out);
+        parts.push(crate::write_motion::motion_object_xml(motion));
     }
-    crate::write_sound::sound_envelope_xml(frame, out);
+    parts.push(crate::write_sound::sound_envelope_xml(frame));
     if frame.has_morph_hints {
-        out.push_str("<morphHintsList>");
-        for hint in &frame.morph_hints {
-            out.push_str("<MorphHint");
-            if let Some((x, y)) = hint.start_point {
-                let _ = write!(
-                    out,
-                    " startPoint=\"{}\"",
-                    escape_attr(&hint_coordinate(x, y))
-                );
-            }
-            if let Some((x, y)) = hint.end_point {
-                let _ = write!(out, " endPoint=\"{}\"", escape_attr(&hint_coordinate(x, y)));
-            }
-            let _ = write!(out, " key=\"{}\"/>", escape_attr(&hint.key));
-        }
-        out.push_str("</morphHintsList>");
+        let hints: Vec<Tokens> = frame
+            .morph_hints
+            .iter()
+            .map(|hint| {
+                let mut hint_attrs: Vec<Attr> = Vec::new();
+                if let Some((x, y)) = hint.start_point {
+                    hint_attrs.push(pair("startPoint", &hint_coordinate(x, y)));
+                }
+                if let Some((x, y)) = hint.end_point {
+                    hint_attrs.push(pair("endPoint", &hint_coordinate(x, y)));
+                }
+                hint_attrs.push(pair("key", &hint.key));
+                empty("MorphHint", &hint_attrs)
+            })
+            .collect();
+        parts.push(container("morphHintsList", &[], &hints));
     }
     if !frame.elements.is_empty() {
-        out.push_str("<elements>");
-        for element in &frame.elements {
-            element_xml(element, out);
-        }
-        out.push_str("</elements>");
+        parts.push(container(
+            "elements",
+            &[],
+            &frame.elements.iter().map(element_xml).collect::<Vec<_>>(),
+        ));
     }
-    out.push_str("</DOMFrame>");
+    element("DOMFrame", &attrs, &concat(&parts))
 }
 
-fn layer_xml(layer: &Layer, out: &mut String) {
-    out.push_str("<DOMLayer");
-    write_attrs_excluding(
-        out,
-        &layer.raw_attrs,
-        &["name", "layerType", "parentLayerIndex"],
-    );
-    if let Some(name) = &layer.name {
-        let _ = write!(out, " name=\"{}\"", escape_attr(name));
-    }
+fn layer_xml(layer: &Layer) -> Tokens {
+    let mut attrs = attrs_excluding(&layer.raw_attrs, &["name", "layerType", "parentLayerIndex"]);
+    push_opt(&mut attrs, "name", layer.name.as_deref());
     let type_attr = match &layer.layer_type {
         LayerType::Normal => None,
         LayerType::Mask => Some("mask"),
@@ -353,45 +289,40 @@ fn layer_xml(layer: &Layer, out: &mut String) {
         LayerType::Folder => Some("folder"),
         LayerType::Unknown(name) => Some(name.as_str()),
     };
-    if let Some(kind) = type_attr {
-        let _ = write!(out, " layerType=\"{}\"", escape_attr(kind));
-    }
+    push_opt(&mut attrs, "layerType", type_attr);
     if let Some(parent) = layer.parent_layer_index {
-        let _ = write!(out, " parentLayerIndex=\"{parent}\"");
+        attrs.push(pair("parentLayerIndex", &parent.to_string()));
     }
-    out.push('>');
+    let mut parts: Vec<Tokens> = Vec::new();
     if !layer.frames.is_empty() {
-        out.push_str("<frames>");
-        for frame in &layer.frames {
-            frame_xml(frame, out);
-        }
-        out.push_str("</frames>");
+        parts.push(container(
+            "frames",
+            &[],
+            &layer.frames.iter().map(frame_xml).collect::<Vec<_>>(),
+        ));
     }
     if !layer.children.is_empty() {
-        out.push_str("<layers>");
-        for child in &layer.children {
-            layer_xml(child, out);
-        }
-        out.push_str("</layers>");
+        parts.push(container(
+            "layers",
+            &[],
+            &layer.children.iter().map(layer_xml).collect::<Vec<_>>(),
+        ));
     }
-    out.push_str("</DOMLayer>");
+    element("DOMLayer", &attrs, &concat(&parts))
 }
 
-pub(crate) fn timeline_xml(timeline: &Timeline, out: &mut String) {
-    out.push_str("<DOMTimeline");
-    write_attrs(out, &timeline.raw_attrs);
-    if let Some(name) = &timeline.name {
-        let _ = write!(out, " name=\"{}\"", escape_attr(name));
-    }
-    out.push('>');
+pub(crate) fn timeline_xml(timeline: &Timeline) -> Tokens {
+    let mut attrs = attrs_of(&timeline.raw_attrs);
+    push_opt(&mut attrs, "name", timeline.name.as_deref());
+    let mut parts: Vec<Tokens> = Vec::new();
     if !timeline.layers.is_empty() {
-        out.push_str("<layers>");
-        for layer in &timeline.layers {
-            layer_xml(layer, out);
-        }
-        out.push_str("</layers>");
+        parts.push(container(
+            "layers",
+            &[],
+            &timeline.layers.iter().map(layer_xml).collect::<Vec<_>>(),
+        ));
     }
-    out.push_str("</DOMTimeline>");
+    element("DOMTimeline", &attrs, &concat(&parts))
 }
 
 pub use crate::write_document::{

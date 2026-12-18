@@ -10,6 +10,7 @@ name = "flex_xfl"
 path = "src/lib.rs"
 
 [dependencies]
+genco-xml = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }
 thiserror = { workspace = true }
