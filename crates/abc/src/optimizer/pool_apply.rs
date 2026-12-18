@@ -323,36 +323,41 @@ pub fn cleanup_output_with_jobs(bytes: &[u8], jobs: usize) -> PoolCleanupOutcome
 /// moved from `super::pipeline` for the layout cap): concurrent
 /// at `jobs > 1`, collect in body order, first error in body
 /// order — the caller collapses any error to the same bounded
-/// skip — else the exact serial loop.
+/// skip — else the serial loop on one spawned worker (FLEX-253).
 pub(super) fn emit_bodies(
     new_abc: &Abc,
     irs: &[IrMethod],
     jobs: usize,
 ) -> Result<Vec<MethodBody>, IrError> {
-    if jobs > 1
+    if irs.is_empty() {
+        return Ok(Vec::new());
+    }
+    // FLEX-253: sequential emit on one spawned worker; the
+    // fold surfaces the first error in body order either way.
+    let results: Vec<Result<MethodBody, IrError>> = if jobs > 1
         && irs.len() > 1
         && let Some(pool) = crate::merge::cached_pool(jobs.min(irs.len()))
     {
-        let results: Vec<Result<MethodBody, IrError>> = pool.install(|| {
+        pool.install(|| {
             use rayon::prelude::*;
             let pool_ref = &new_abc.pool;
             irs.par_iter()
                 .enumerate()
                 .map(|(i, ir)| emit_verified(pool_ref, new_abc, ir, i))
                 .collect()
-        });
-        let mut out = Vec::with_capacity(results.len());
-        for result in results {
-            out.push(result?);
-        }
-        return Ok(out);
-    }
-    let mut out = Vec::with_capacity(irs.len());
-    {
-        let pool = &new_abc.pool;
-        for (i, ir) in irs.iter().enumerate() {
-            out.push(emit_verified(pool, new_abc, ir, i)?);
-        }
+        })
+    } else {
+        crate::merge::run_on_worker(|| {
+            let pool = &new_abc.pool;
+            irs.iter()
+                .enumerate()
+                .map(|(i, ir)| emit_verified(pool, new_abc, ir, i))
+                .collect()
+        })
+    };
+    let mut out = Vec::with_capacity(results.len());
+    for result in results {
+        out.push(result?);
     }
     Ok(out)
 }

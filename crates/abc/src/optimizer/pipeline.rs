@@ -207,49 +207,76 @@ pub(super) fn run_pipeline(
 }
 
 /// The exact pre-slice-17 serial loop (`jobs <= 1`, singletons,
-/// and pool-build failures).
+/// and pool-build failures), on one spawned worker (FLEX-253).
 fn run_pipeline_serial(
     mut abc: Abc,
     irs: &[IrMethod],
     selection: PassSelection,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    let mut stats = OptimizeStats {
-        bodies: u32::try_from(irs.len()).unwrap_or(u32::MAX),
-        ..OptimizeStats::default()
-    };
-    let mut emitteds: Vec<MethodBody> = Vec::with_capacity(irs.len());
-    {
-        let pool: &ConstantPool = &abc.pool;
-        for (i, ir) in irs.iter().enumerate() {
-            let mut emitted: Option<MethodBody> = None;
-            match optimize_method_with(pool, ir, selection) {
-                Ok((candidate, mstats)) if mstats.any_change() => {
-                    stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
-                    for skip in &mstats.skips {
-                        stats.record_skip(super::OptimizeSkip::PassSkipped {
-                            pass: skip.pass,
-                            reason: skip.reason,
-                        });
-                    }
-                    match emit_verified(pool, &abc, &candidate, i) {
-                        Ok(e) => {
-                            stats.transformed_bodies = stats.transformed_bodies.saturating_add(1);
-                            stats.nops_removed =
-                                stats.nops_removed.saturating_add(mstats.nops_removed);
-                            stats.jumps_threaded =
-                                stats.jumps_threaded.saturating_add(mstats.jumps_threaded);
-                            stats.jumps_removed =
-                                stats.jumps_removed.saturating_add(mstats.jumps_removed);
-                            stats.dead_removed =
-                                stats.dead_removed.saturating_add(mstats.dead_removed);
-                            stats.pure_pops_removed = stats
-                                .pure_pops_removed
-                                .saturating_add(mstats.pure_pops_removed);
-                            stats.const_folds =
-                                stats.const_folds.saturating_add(mstats.const_folds);
-                            stats.const_branches =
-                                stats.const_branches.saturating_add(mstats.const_branches);
-                            emitted = Some(e);
+    // FLEX-253: the per-body serial loop runs on one spawned
+    // worker (seq env == par env); encode stays on the caller
+    // exactly as in `run_pipeline_parallel`.
+    let (emitteds, stats) =
+        crate::merge::run_on_worker(|| -> Result<(Vec<MethodBody>, OptimizeStats), IrError> {
+            let mut stats = OptimizeStats {
+                bodies: u32::try_from(irs.len()).unwrap_or(u32::MAX),
+                ..OptimizeStats::default()
+            };
+            let mut emitteds: Vec<MethodBody> = Vec::with_capacity(irs.len());
+            {
+                let pool: &ConstantPool = &abc.pool;
+                for (i, ir) in irs.iter().enumerate() {
+                    let mut emitted: Option<MethodBody> = None;
+                    match optimize_method_with(pool, ir, selection) {
+                        Ok((candidate, mstats)) if mstats.any_change() => {
+                            stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
+                            for skip in &mstats.skips {
+                                stats.record_skip(super::OptimizeSkip::PassSkipped {
+                                    pass: skip.pass,
+                                    reason: skip.reason,
+                                });
+                            }
+                            match emit_verified(pool, &abc, &candidate, i) {
+                                Ok(e) => {
+                                    stats.transformed_bodies =
+                                        stats.transformed_bodies.saturating_add(1);
+                                    stats.nops_removed =
+                                        stats.nops_removed.saturating_add(mstats.nops_removed);
+                                    stats.jumps_threaded =
+                                        stats.jumps_threaded.saturating_add(mstats.jumps_threaded);
+                                    stats.jumps_removed =
+                                        stats.jumps_removed.saturating_add(mstats.jumps_removed);
+                                    stats.dead_removed =
+                                        stats.dead_removed.saturating_add(mstats.dead_removed);
+                                    stats.pure_pops_removed = stats
+                                        .pure_pops_removed
+                                        .saturating_add(mstats.pure_pops_removed);
+                                    stats.const_folds =
+                                        stats.const_folds.saturating_add(mstats.const_folds);
+                                    stats.const_branches =
+                                        stats.const_branches.saturating_add(mstats.const_branches);
+                                    emitted = Some(e);
+                                }
+                                Err(error) => {
+                                    stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
+                                    stats.record_skip(super::OptimizeSkip::CandidateRejected {
+                                        body: i,
+                                        reason: error.to_string(),
+                                    });
+                                }
+                            }
+                        }
+                        Ok((_, mstats)) => {
+                            stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
+                            for skip in &mstats.skips {
+                                stats.record_skip(super::OptimizeSkip::PassSkipped {
+                                    pass: skip.pass,
+                                    reason: skip.reason,
+                                });
+                            }
+                            if mstats.passes_skipped > 0 {
+                                stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
+                            }
                         }
                         Err(error) => {
                             stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
@@ -259,34 +286,15 @@ fn run_pipeline_serial(
                             });
                         }
                     }
-                }
-                Ok((_, mstats)) => {
-                    stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
-                    for skip in &mstats.skips {
-                        stats.record_skip(super::OptimizeSkip::PassSkipped {
-                            pass: skip.pass,
-                            reason: skip.reason,
-                        });
-                    }
-                    if mstats.passes_skipped > 0 {
-                        stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
-                    }
-                }
-                Err(error) => {
-                    stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
-                    stats.record_skip(super::OptimizeSkip::CandidateRejected {
-                        body: i,
-                        reason: error.to_string(),
-                    });
+                    let emitted = match emitted {
+                        Some(e) => e,
+                        None => emit_verified(pool, &abc, ir, i)?,
+                    };
+                    emitteds.push(emitted);
                 }
             }
-            let emitted = match emitted {
-                Some(e) => e,
-                None => emit_verified(pool, &abc, ir, i)?,
-            };
-            emitteds.push(emitted);
-        }
-    }
+            Ok((emitteds, stats))
+        })?;
     finish_pipeline(&mut abc, emitteds, stats)
 }
 
@@ -320,7 +328,7 @@ fn remap_one_ir(plan: &PoolPlan, minor: u16, ir: &IrMethod) -> Result<IrMethod, 
 /// concurrently at `jobs > 1`, collect in body order, and the
 /// first error in body order surfaces exactly as serial;
 /// `jobs <= 1`, singletons and pool-build failures take the
-/// serial loop.
+/// serial loop on one spawned worker (FLEX-253).
 pub(super) fn pool_remap_irs_with_jobs(
     plan: &PoolPlan,
     minor: u16,
@@ -343,7 +351,11 @@ pub(super) fn pool_remap_irs_with_jobs(
         }
         return Ok(out);
     }
-    pool_remap_irs_serial(plan, minor, irs)
+    // FLEX-253: sequential remap on one spawned worker.
+    if irs.is_empty() {
+        return pool_remap_irs_serial(plan, minor, irs);
+    }
+    crate::merge::run_on_worker(|| pool_remap_irs_serial(plan, minor, irs))
 }
 
 fn pool_remap_irs_serial(

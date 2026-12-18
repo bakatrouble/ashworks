@@ -222,44 +222,50 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     // precompute concurrently and emit consumes them in the
     // original order — byte-identical output, first error in
     // body order surfaces during emit exactly as serial.
+    // FLEX-253: bodies always precompute — on the pool at
+    // `jobs > 1`, otherwise on one spawned worker (never
+    // inline in emit). Zero bodies stay `None` (zero work).
     let mut precomputed: Option<Vec<Vec<Option<RemappedBody>>>> = None;
-    if options.jobs > 1 {
-        let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
-        if total_bodies > 1
-            && let Some(pool) = cached_pool(options.jobs.min(total_bodies))
-        {
-            let flat: Vec<(usize, usize)> = merger
-                .files
-                .iter()
-                .enumerate()
-                .flat_map(|(file, f)| (0..f.bodies.len()).map(move |body| (file, body)))
-                .collect();
-            let results: Vec<RemappedBody> = pool.install(|| {
+    let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
+    if total_bodies > 0 {
+        let flat: Vec<(usize, usize)> = merger
+            .files
+            .iter()
+            .enumerate()
+            .flat_map(|(file, f)| (0..f.bodies.len()).map(move |body| (file, body)))
+            .collect();
+        let pool = if options.jobs > 1 {
+            cached_pool(options.jobs.min(total_bodies))
+        } else {
+            None
+        };
+        let remap_one = |&(file, body): &(usize, usize)| {
+            let record = &merger.files[file].bodies[body];
+            remap::remap_code(
+                &merger,
+                file,
+                &record.code,
+                merger.method_base[file],
+                merger.class_base[file],
+                &record.exceptions,
+            )
+        };
+        let results: Vec<RemappedBody> = match pool {
+            Some(pool) => {
                 use rayon::prelude::*;
-                flat.par_iter()
-                    .map(|&(file, body)| {
-                        let record = &merger.files[file].bodies[body];
-                        remap::remap_code(
-                            &merger,
-                            file,
-                            &record.code,
-                            merger.method_base[file],
-                            merger.class_base[file],
-                            &record.exceptions,
-                        )
-                    })
-                    .collect()
-            });
-            let mut remapped: Vec<Vec<Option<RemappedBody>>> = merger
-                .files
-                .iter()
-                .map(|f| (0..f.bodies.len()).map(|_| None).collect())
-                .collect();
-            for ((file, body), result) in flat.into_iter().zip(results) {
-                remapped[file][body] = Some(result);
+                pool.install(|| flat.par_iter().map(&remap_one).collect())
             }
-            precomputed = Some(remapped);
+            None => run_on_worker(|| flat.iter().map(&remap_one).collect()),
+        };
+        let mut remapped: Vec<Vec<Option<RemappedBody>>> = merger
+            .files
+            .iter()
+            .map(|f| (0..f.bodies.len()).map(|_| None).collect())
+            .collect();
+        for ((file, body), result) in flat.into_iter().zip(results) {
+            remapped[file][body] = Some(result);
         }
+        precomputed = Some(remapped);
     }
 
     let mut w = Writer::new();
@@ -267,6 +273,30 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     w.write_u16(major);
     emit::write_merged(&mut w, &mut merger, minor, precomputed)?;
     Ok(w.into_inner())
+}
+
+/// Run `f` on one spawned std worker thread and join it
+/// (FLEX-253): the sequential fallback for the merge and
+/// optimizer parallel seams (`jobs <= 1`, singletons, pool
+/// build failure), so sequential execution runs in the
+/// same environment as the rayon pool path — `cached_pool`
+/// sets no `stack_size`, so the std spawned-thread default
+/// stack matches the rayon worker default. Worker panics
+/// resume on the caller via `resume_unwind`, preserving
+/// panic semantics. A failed spawn panics per
+/// `thread::scope` semantics (never inline).
+pub(crate) fn run_on_worker<F, R>(f: F) -> R
+where
+    F: FnOnce() -> R + Send,
+    R: Send,
+{
+    std::thread::scope(|scope| {
+        let handle = scope.spawn(f);
+        match handle.join() {
+            Ok(value) => value,
+            Err(payload) => std::panic::resume_unwind(payload),
+        }
+    })
 }
 
 /// Process-wide rayon pool cache (slice 15, mirrors the

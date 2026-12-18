@@ -72,41 +72,34 @@ pub fn decode_abc_ir(bytes: &[u8]) -> Result<(Abc, Vec<IrMethod>), IrError> {
 /// merge pool cache at `jobs > 1`. Results collect in body
 /// order and the first error in body order surfaces, exactly
 /// as serial; `jobs <= 1`, singletons and pool-build failures
-/// take the exact serial loop above.
+/// take the serial loop on one spawned worker (FLEX-253).
 pub(super) fn decode_abc_ir_with_jobs(
     bytes: &[u8],
     jobs: usize,
 ) -> Result<(Abc, Vec<IrMethod>), IrError> {
     let abc = decode_abc(bytes).map_err(|e| IrError::File(e.to_string()))?;
-    if jobs > 1
+    if abc.bodies.is_empty() {
+        return Ok((abc, Vec::new()));
+    }
+    // FLEX-253: `jobs <= 1` / singletons / pool-build failure
+    // collect on one spawned worker; the fold below surfaces
+    // the first error in body order either way.
+    let decode_one = |b: &crate::structured::MethodBody| {
+        let floor = local_floor(&abc, b.method)?;
+        decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
+    };
+    let results: Vec<Result<IrMethod, IrError>> = if jobs > 1
         && abc.bodies.len() > 1
         && let Some(pool) = crate::merge::cached_pool(jobs.min(abc.bodies.len()))
     {
-        let results: Vec<Result<IrMethod, IrError>> = pool.install(|| {
-            use rayon::prelude::*;
-            abc.bodies
-                .par_iter()
-                .map(|b| {
-                    let floor = local_floor(&abc, b.method)?;
-                    decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
-                })
-                .collect()
-        });
-        let mut out = Vec::with_capacity(results.len());
-        for result in results {
-            out.push(result?);
-        }
-        return Ok((abc, out));
-    }
-    let mut out = Vec::with_capacity(abc.bodies.len());
-    for b in &abc.bodies {
-        let floor = local_floor(&abc, b.method)?;
-        out.push(decode_method_body(
-            &abc.pool,
-            abc.minor,
-            floor,
-            &to_verify_body(b),
-        )?);
+        use rayon::prelude::*;
+        pool.install(|| abc.bodies.par_iter().map(&decode_one).collect())
+    } else {
+        crate::merge::run_on_worker(|| abc.bodies.iter().map(&decode_one).collect())
+    };
+    let mut out = Vec::with_capacity(results.len());
+    for result in results {
+        out.push(result?);
     }
     Ok((abc, out))
 }
