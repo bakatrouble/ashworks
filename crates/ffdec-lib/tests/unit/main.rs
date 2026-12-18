@@ -82,6 +82,7 @@ mod conditional_tails_test;
 mod configuration_simplify_gate_test;
 mod cyclic_characters_test;
 mod decimal128_test;
+mod decl_tokens_sdt_test;
 mod deobfuscate_new_test;
 mod deobfuscate_test;
 mod deobfuscate_wiring_test;

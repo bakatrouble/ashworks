@@ -12,7 +12,7 @@ mod stmt;
 mod stmt_flow;
 
 pub use expr::{expr_bool_tokens, expr_tokens, supports, try_tokens};
-pub use render::{write_body, write_tokens};
+pub use render::{tokens_to_string, write_body, write_tokens};
 pub use stmt::{block_tokens, body_tokens, needs_semicolon, stmt_semicoloned_tokens, stmt_tokens};
 
 use genco::tokens::static_literal;

@@ -1,29 +1,23 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `Trait.writeImports` +
 //! `getAllClassTraitNames`.
-//!
-//! Documented deviations:
-//! - `namesInThisPackage` scans only the
-//!   owning ABC (Java scans every ABC
-//!   container tag in the SWF).
-//! - Import paths print raw chains (Java
-//!   printable deobfuscation deferred
-//!   port-wide).
 
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use abc::structured::{Abc, Trait};
 
+use super::namespaces::GeneratedNamespaces;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::number_context::{NumberContext, USE_DECIMAL, USE_NUMBER};
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
+pub mod compat;
 pub mod helpers;
+pub use compat::write_imports;
 
 use super::dependencies::{trait_get_dependencies, trait_package};
 use helpers::{
@@ -66,17 +60,30 @@ pub const BUILTIN_CLASSES: [&str; 28] = [
     "XML",
 ];
 
-/// Writes import/use blocks for traits
-/// (Java `Trait.writeImports` core; returns
-/// whether anything was written).
+/// Import/use directive block selected by `write_imports`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ImportBlock {
+    /// Sorted qualified import names (`ns.*` or `ns.Name`).
+    pub import_names: Vec<String>,
+    /// `use namespace` aliases.
+    pub use_names: Vec<String>,
+    /// `use` pragma body (after `use `), if any.
+    pub pragma: Option<String>,
+    /// Whether any import line exists.
+    pub has_import: bool,
+    /// Whether any use line exists.
+    pub has_use: bool,
+}
+
+/// Writes import/use blocks for traits (Java `Trait.writeImports`
+/// core variant returning the computed block without rendering).
 #[allow(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "Java writeImports arity mirrors the upstream signature; the Java method ports section-by-section"
 )]
-pub fn write_imports(
-    writer: &mut GraphTextWriter,
+pub fn build_imports(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     traits: &[Trait],
@@ -86,7 +93,8 @@ pub fn write_imports(
     is_static: bool,
     ignore_package: Option<&DottedChain>,
     fully_qualified_names: &mut Vec<DottedChain>,
-) -> bool {
+    generated: &mut GeneratedNamespaces,
+) -> ImportBlock {
     let pool = Avm2ConstantPool::new(abc.clone());
 
     // Names in this package (owning ABC only;
@@ -134,7 +142,7 @@ pub fn write_imports(
     // Collect dependencies.
     let mut dependencies: Vec<Dependency> = Vec::new();
     let mut custom_ns: Option<String> = None;
-    let collected = writer.generated_namespaces_enabled();
+    let collected = generated.enabled();
     let mut uses = NamespaceUses::new(Vec::new(), collected);
     let mut number_context: Option<i32> = None;
     for trait_ in traits {
@@ -265,10 +273,10 @@ pub fn write_imports(
     if !uses.undeclared.is_empty() {
         let mut reserved_names: HashSet<String> = imported_names.iter().cloned().collect();
         reserved_names.extend(uses.names.iter().cloned());
-        let mut next_alias = writer.generated_namespaces().len() + 1;
+        let mut next_alias = generated.len() + 1;
         let undeclared = std::mem::take(&mut uses.undeclared);
         for (uri, open) in undeclared {
-            let existing = writer.generated_namespace(&uri).cloned();
+            let existing = generated.get(&uri).cloned();
             let alias = existing.unwrap_or_else(|| {
                 let alias_name = loop {
                     let candidate = format!("namespace{next_alias}");
@@ -276,18 +284,15 @@ pub fn write_imports(
                     let taken = reserved_names.contains(&candidate)
                         || pool_string_id(&pool, &candidate) >= 0
                         || abc_index.contains_string(&candidate)
-                        || writer
-                            .generated_namespaces()
-                            .values()
-                            .any(|value| *value == DottedChain::parse_no_suffix(Some(&candidate)));
+                        || generated.iter().any(|(_, value)| {
+                            *value == DottedChain::parse_no_suffix(Some(&candidate))
+                        });
                     if !taken {
                         break candidate;
                     }
                 };
                 let alias = DottedChain::parse_no_suffix(Some(&alias_name));
-                writer
-                    .generated_namespaces_mut()
-                    .insert(uri.clone(), alias.clone());
+                generated.insert(uri.clone(), alias.clone());
                 alias
             });
             if open {
@@ -296,56 +301,40 @@ pub fn write_imports(
         }
     }
 
-    let mut has_import = false;
     imports.sort_by(DottedChain::compare_to);
-    for imp in &imports {
-        if imp.len() > 1 {
-            writer.append("import ");
-            writer.append(&imp.get_without_last().to_raw_string());
-            writer.append(".");
+    let import_names: Vec<String> = imports
+        .iter()
+        .filter(|imp| imp.len() > 1)
+        .map(|imp| {
+            let path = imp.get_without_last().to_raw_string();
             if imp.get_last() == "*" {
-                writer.append("*");
+                format!("{path}.*")
             } else {
-                writer.append(imp.get_last());
+                format!("{path}.{}", imp.get_last())
             }
-            writer.append(";");
-            writer.new_line();
-            has_import = true;
-        }
-    }
-
-    let mut has_use = false;
-    if !uses.names.is_empty() {
-        has_use = true;
-        if has_import {
-            writer.new_line();
-        }
-        for name in &uses.names {
-            writer.append(&format!("use namespace {name};"));
-            writer.new_line();
-        }
-    }
-    if let Some(ctx_param) = number_context {
-        if uses.names.is_empty() && has_import {
-            writer.new_line();
-        }
-        writer.append("use ");
+        })
+        .collect();
+    let use_names = uses.names;
+    let pragma = number_context.map(|ctx_param| {
         let ctx = NumberContext::from_param(ctx_param);
-        writer.append(NumberContext::usage_to_name(ctx.get_usage()));
+        let mut usage = String::from(NumberContext::usage_to_name(ctx.get_usage()));
         if ctx.get_usage() == USE_NUMBER || ctx.get_usage() == USE_DECIMAL {
-            writer.append(", rounding ");
-            writer.append(NumberContext::rounding_to_name(ctx.get_rounding()));
+            usage.push_str(", rounding ");
+            usage.push_str(NumberContext::rounding_to_name(ctx.get_rounding()));
             if ctx.get_precision() != 34 {
-                writer.append(", precision ");
-                writer.append(&ctx.get_precision().to_string());
+                usage.push_str(", precision ");
+                usage.push_str(&ctx.get_precision().to_string());
             }
         }
-        writer.append(";");
-        writer.new_line();
-        has_use = true;
+        usage
+    });
+    let has_import = !import_names.is_empty();
+    let has_use = !use_names.is_empty() || pragma.is_some();
+    ImportBlock {
+        import_names,
+        use_names,
+        pragma,
+        has_import,
+        has_use,
     }
-    if has_import || has_use {
-        writer.new_line();
-    }
-    has_import || has_use
 }

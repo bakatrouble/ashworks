@@ -15,7 +15,7 @@ use crate::graph::dotted_chain::DottedChain;
     clippy::too_many_arguments,
     reason = "class conversion arity mirrors the upstream signature"
 )]
-pub(super) fn prefetch_class_methods(
+pub(crate) fn prefetch_class_methods(
     abc: &Rc<Abc>,
     convert_data: &mut ConvertData,
     class: &abc::structured::Class,
