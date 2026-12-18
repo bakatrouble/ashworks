@@ -126,7 +126,7 @@ fn rec_key(rec: &swf::ShapeRecord, child: ChildKeyFn<'_>) -> Result<RecKey, Stri
 fn shape_key(
     shape: &swf::Shape,
     child: ChildKeyFn<'_>,
-    grid: Option<[i32; 4]>,
+    grid: Option<(u16, [i32; 4])>,
 ) -> Result<CanonKey, String> {
     Ok(CanonKey::Shape {
         version: shape.version,
@@ -161,7 +161,7 @@ fn shape_key(
 fn sprite_key(
     sprite: &swf::Sprite,
     child: ChildKeyFn<'_>,
-    grid: Option<[i32; 4]>,
+    grid: Option<(u16, [i32; 4])>,
 ) -> Result<CanonKey, String> {
     Ok(CanonKey::Sprite {
         frames: sprite.num_frames,
@@ -258,9 +258,14 @@ pub(super) fn key_of(
             .cloned()
             .ok_or_else(|| format!("unkeyed child tag {cid} of {id}"))
     };
+    // Java `DefineScalingGrid.equals` compares `scalingTarget` by
+    // identity (`DefineScalingGrid.java`, `equals`): two distinct
+    // grid-bearing instances never compare equal, so the rect keys
+    // beside the temp id (instance identity) here.
+    let grid = grids.get(&id).map(|rect| (id, *rect));
     match tag {
-        swf::Tag::DefineShape(shape) => shape_key(shape, &child, grids.get(&id).copied()),
-        swf::Tag::DefineSprite(sprite) => sprite_key(sprite, &child, grids.get(&id).copied()),
+        swf::Tag::DefineShape(shape) => shape_key(shape, &child, grid),
+        swf::Tag::DefineSprite(sprite) => sprite_key(sprite, &child, grid),
         swf::Tag::DefineBitsJpeg2 { jpeg_data, .. } => Ok(CanonKey::BitsJpeg {
             data: jpeg_data.to_vec(),
         }),

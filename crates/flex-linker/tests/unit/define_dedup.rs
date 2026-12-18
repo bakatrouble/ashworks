@@ -166,6 +166,29 @@ fn different_grids_keep_identical_sprites_distinct() {
 }
 
 #[test]
+fn identical_grids_still_keep_sprites_distinct() {
+    // Java `DefineScalingGrid.equals` compares the scaling target
+    // by identity: two distinct grid-bearing sprites never merge,
+    // even with identical payloads AND identical grid rects
+    // (flex_skins ScrollTrack_Skin vs ScrollTrack_disabledSkin).
+    let grids: HashMap<u16, [i32; 4]> =
+        HashMap::from([(2u16, [0, 20, 0, 20]), (4u16, [0, 20, 0, 20])]);
+    let (tags, map) = dedup_defines_with_grids(
+        &[red_shape(1), wrap(2, 1), red_shape(3), wrap(4, 3)],
+        &[2, 4],
+        &[],
+        &grids,
+    )
+    .expect("dedup");
+    assert_eq!(map[&1u16], map[&3u16], "gridless inner shapes still share");
+    assert_ne!(
+        map[&2u16], map[&4u16],
+        "grid identity keeps sprites distinct"
+    );
+    assert_eq!(tags.len(), 3);
+}
+
+#[test]
 fn exempt_tops_keep_duplicate_shapes_distinct() {
     // FXG-origin subtrees bypass the content map: identical shapes under
     // an exempt top keep separate final ids (reference FXG emission),
