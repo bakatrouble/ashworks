@@ -47,6 +47,28 @@ pub(super) fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
     Some(pool)
 }
 
+/// Run `f` on one spawned std worker thread and join it
+/// (FLEX-253): the sequential fallback for the prepare/emit
+/// parallel seams, so sequential execution runs in the same
+/// environment as the pool path (`cached_pool` sets no
+/// `stack_size`, so the std spawned-thread default stack
+/// matches the rayon worker default). Worker panics resume
+/// on the caller via `resume_unwind`. A failed spawn panics
+/// per `thread::scope` semantics.
+pub(super) fn run_on_worker<F, R>(f: F) -> R
+where
+    F: FnOnce() -> R + Send,
+    R: Send,
+{
+    std::thread::scope(|scope| {
+        let handle = scope.spawn(f);
+        match handle.join() {
+            Ok(value) => value,
+            Err(payload) => std::panic::resume_unwind(payload),
+        }
+    })
+}
+
 /// One asset's transcode, mirroring the serial loop's arms
 /// (font name indices are placeholders here; replay fixes
 /// them per occurrence).

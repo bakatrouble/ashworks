@@ -236,7 +236,8 @@ pub(super) fn prepare_png_asset(
 /// name indices per occurrence, so output bytes, font
 /// names and the first error in asset order match the
 /// serial loop exactly. `jobs <= 1`, singletons and
-/// pool-build failures take the exact serial loop.
+/// pool-build failures take the serial loop on one spawned
+/// worker (FLEX-253).
 pub(super) type PreparedAssets = Result<(Vec<PreparedAsset>, Vec<String>), LinkError>;
 
 pub fn prepare_assets_with_jobs(assets: &[EmbedAsset], jobs: usize) -> PreparedAssets {
@@ -246,7 +247,11 @@ pub fn prepare_assets_with_jobs(assets: &[EmbedAsset], jobs: usize) -> PreparedA
     {
         return result;
     }
-    prepare_assets(assets)
+    if assets.is_empty() {
+        return prepare_assets(assets);
+    }
+    // FLEX-253: sequential prepare on one spawned worker.
+    super::prepare_par::run_on_worker(|| prepare_assets(assets))
 }
 
 /// Transcode every embed up front (MIME work first so `AssetError`s

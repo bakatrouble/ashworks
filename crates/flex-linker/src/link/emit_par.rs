@@ -26,8 +26,9 @@ use super::types::{EmbedAsset, LinkError};
 /// every arm in asset order exactly as serial (first
 /// error in asset order). Versions outside `{2, 3}` are
 /// not precomputed (serial conversion keeps its assert
-/// at the same point). `jobs <= 1`, font-less inputs and
-/// pool-build failures take the exact serial loop.
+/// at the same point). `jobs <= 1` and pool-build failures
+/// precompute on one spawned worker (FLEX-253); font-less
+/// inputs take the exact serial loop (zero conversion work).
 #[allow(
     clippy::too_many_arguments,
     reason = "positional tag-emission plumbing mirrors emit_asset_tags"
@@ -49,29 +50,38 @@ pub fn emit_asset_tags_with_jobs<'a>(
         .iter()
         .filter(|p| matches!(p, PreparedAsset::Font { .. }))
         .count();
-    if jobs > 1
-        && font_count > 0
-        && let Some(pool) = super::prepare_par::cached_pool(jobs.min(font_count))
-    {
-        let mut precomputed: Vec<Option<swf::Font<'a>>> = pool.install(|| {
-            use rayon::prelude::*;
-            prepared
-                .par_iter()
-                .map(|prep| match prep {
-                    PreparedAsset::Font {
-                        set,
-                        version,
-                        name_index,
-                        ..
-                    } if *version == 2 || *version == 3 => Some(to_swf_font(
-                        set,
-                        swf::SwfStr::from_utf8_str(&font_names[*name_index]),
-                        *version,
-                    )),
-                    _ => None,
-                })
-                .collect()
-        });
+    if font_count > 0 {
+        // FLEX-253: glyph conversion always precomputes —
+        // on the pool at `jobs > 1`, otherwise on one spawned
+        // worker (never inline in the emit loop). Font-less
+        // inputs skip precompute entirely (zero work).
+        let pool = if jobs > 1 {
+            super::prepare_par::cached_pool(jobs.min(font_count))
+        } else {
+            None
+        };
+        let convert_one = |prep: &PreparedAsset| match prep {
+            PreparedAsset::Font {
+                set,
+                version,
+                name_index,
+                ..
+            } if *version == 2 || *version == 3 => Some(to_swf_font(
+                set,
+                swf::SwfStr::from_utf8_str(&font_names[*name_index]),
+                *version,
+            )),
+            _ => None,
+        };
+        let mut precomputed: Vec<Option<swf::Font<'a>>> = match pool {
+            Some(pool) => {
+                use rayon::prelude::*;
+                pool.install(|| prepared.par_iter().map(&convert_one).collect())
+            }
+            None => {
+                super::prepare_par::run_on_worker(|| prepared.iter().map(&convert_one).collect())
+            }
+        };
         return emit_asset_tags_inner(
             prepared,
             assets,
