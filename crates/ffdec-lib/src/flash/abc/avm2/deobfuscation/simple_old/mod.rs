@@ -44,7 +44,6 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 
-
 pub(crate) fn is_set_local(code: i32) -> bool {
     matches!(
         code,
