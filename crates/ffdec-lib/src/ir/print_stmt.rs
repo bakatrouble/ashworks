@@ -294,9 +294,11 @@ pub fn print_stmt(ctx: &PrintCtx, writer: &mut GraphTextWriter, stmt: &Stmt) {
             print_block(ctx, writer, body);
         }
         Stmt::Return(value) => {
-            writer.append("return ");
             if let Some(v) = value {
+                writer.append("return ");
                 print_expr(ctx, writer, v);
+            } else {
+                writer.append("return");
             }
         }
         Stmt::Throw(value) => {
