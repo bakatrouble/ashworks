@@ -1,0 +1,12 @@
+[book]
+title = "Flex SDK (Rust) User Guide"
+authors = ["flex-sdk-rs contributors"]
+description = "User documentation for the Rust port of the Apache Flex SDK 4.16.1 tools in this repository."
+language = "en"
+text-direction = "ltr"
+
+[build]
+build-dir = "book"
+create-missing = false
+use-default-preprocessors = true
+extra-watch-dirs = []

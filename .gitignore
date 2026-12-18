@@ -1,4 +1,5 @@
 target
+/book/book/
 __pycache__/
 *.py[cod]
 /apache-flex-sdk-4.16.1-src
