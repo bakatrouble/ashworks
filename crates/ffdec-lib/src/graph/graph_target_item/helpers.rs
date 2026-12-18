@@ -202,7 +202,7 @@ fn item_data_key(item: &dyn GraphTargetItem) -> usize {
 /// `AbstractGraphTargetVisitor` in `visitRecursively`).
 struct RecursiveRec<'a> {
     visitor: &'a mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    visited: Vec<usize>,
+    visited: std::collections::HashSet<usize>,
 }
 
 impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
@@ -210,8 +210,7 @@ impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
 {
     fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
         let key = item_data_key(item);
-        if !self.visited.contains(&key) {
-            self.visited.push(key);
+        if self.visited.insert(key) {
             if self.visitor.visit(item) {
                 item.visit_children(self);
             }
@@ -229,7 +228,7 @@ pub fn visit_recursively(
 ) {
     let mut rec = RecursiveRec {
         visitor,
-        visited: Vec::new(),
+        visited: std::collections::HashSet::new(),
     };
     item.visit_children(&mut rec);
 }
@@ -238,15 +237,14 @@ pub fn visit_recursively(
 /// anonymous visitor maintaining the parent stack there).
 struct NoBlockRec<'a> {
     visitor: &'a mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
-    visited: Vec<usize>,
+    visited: std::collections::HashSet<usize>,
     stack: Vec<Box<dyn GraphTargetItem>>,
 }
 
 impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for NoBlockRec<'_> {
     fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
         let key = item_data_key(item);
-        if !self.visited.contains(&key) {
-            self.visited.push(key);
+        if self.visited.insert(key) {
             self.visitor.visit(item, &self.stack);
             self.stack.push(item.clone_box());
             item.visit_children_no_block(self);
@@ -265,7 +263,7 @@ pub fn visit_recursively_no_block(
 ) {
     let mut rec = NoBlockRec {
         visitor,
-        visited: Vec::new(),
+        visited: std::collections::HashSet::new(),
         stack: vec![item.clone_box()],
     };
     item.visit_children_no_block(&mut rec);
