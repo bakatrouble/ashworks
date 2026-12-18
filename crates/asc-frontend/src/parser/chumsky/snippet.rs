@@ -178,7 +178,7 @@ fn parse_snippet_chain(
         let (base_line, base_col) = line_col_at(text, line, column, 0, from);
         let abs_offset = offset + from;
         if let Some(e) = output {
-            exprs.push(e)
+            exprs.push(e);
         } else {
             let first = parser_errors
                 .first()
