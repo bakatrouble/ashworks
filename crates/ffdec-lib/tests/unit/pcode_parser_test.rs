@@ -226,6 +226,12 @@ fn parser_unknown_instruction_and_unknown_code() {
     let short_err = ASMParser::parse(0, true, "Unknown_05 1\n", 8, false, "UTF-8", None)
         .expect_err("short unknown with data");
     assert_eq!(short_err.text, "Short actions cannot have data");
+
+    // FLEX-240: non-hex Unknown_ suffix is a checked
+    // parse error, not a NumberFormatException panic.
+    let bad_hex_err = ASMParser::parse(0, true, "Unknown_GG 1\n", 8, false, "UTF-8", None)
+        .expect_err("non-hex unknown suffix");
+    assert_eq!(bad_hex_err.text, "Unknown instruction name :Unknown_GG");
 }
 
 #[test]

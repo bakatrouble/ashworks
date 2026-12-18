@@ -302,15 +302,14 @@ pub fn is_finite(value: &EcmaValue) -> bool {
     to_number(value).is_finite()
 }
 
-/// Java `Long.parseLong(z, radix)` failure channel: the
-/// Java `NumberFormatException` propagates unchecked out
-/// of `parseInt`; the port panics with the Java message
-/// (port precedent for unchecked Java exceptions).
-fn java_parse_long(text: &str, radix: u32) -> i64 {
-    if let Ok(value) = i64::from_str_radix(text, radix) {
-        return value;
-    }
-    panic!("NumberFormatException: For input string: \"{text}\"")
+/// Java `Long.parseLong(z, radix)` (FLEX-240): the
+/// Java `NumberFormatException` propagates unchecked
+/// out of `parseInt`; the Rust port returns the
+/// `ParseIntError` and `parse_int` maps it to NaN (the
+/// JS result), instead of panicking with the Java
+/// message.
+fn java_parse_long(text: &str, radix: u32) -> Result<i64, std::num::ParseIntError> {
+    i64::from_str_radix(text, radix)
 }
 
 /// Java `allDigits` table (EcmaScript.java:723).
@@ -323,9 +322,10 @@ const ALL_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 ///   matches the allowed-digit regex (the negation is
 ///   missing upstream): a normal digit string yields
 ///   NaN (`z` becomes empty), junk prefixes end up in
-///   `Long.parseLong` and throw `NumberFormatException`,
-///   and strings with no allowed character pass through
-///   whole to `Long.parseLong`;
+///   `Long.parseLong` (Java throws `NumberFormatException`;
+///   the port returns NaN, FLEX-240), and strings with
+///   no allowed character pass through whole to
+///   `Long.parseLong`;
 /// - `Character.isWhitespace` skipping uses Rust's
 ///   `char::is_whitespace` set.
 #[must_use]
@@ -382,8 +382,12 @@ pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
         clippy::cast_possible_truncation,
         reason = "Java returns sign * long; the port domain is f64"
     )]
-    let number = java_parse_long(z, u32::try_from(r).unwrap_or(0)) as f64;
-    EcmaValue::Number(sign as f64 * number)
+    // FLEX-240: junk/overflow reaching parseLong is NaN
+    // here (JS semantics), where Java throws.
+    let Ok(number) = java_parse_long(z, u32::try_from(r).unwrap_or(0)) else {
+        return EcmaValue::Number(f64::NAN);
+    };
+    EcmaValue::Number(sign as f64 * number as f64)
 }
 
 /// Byte index of the `char_index`-th char (Java indices

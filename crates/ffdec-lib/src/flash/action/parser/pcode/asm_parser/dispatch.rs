@@ -201,13 +201,10 @@ pub(super) fn parse_action(
 /// `Unknown_<2 hex digits>` code (Java
 /// `ASMParser.java:371-373`): name length 10 (UTF-16 units
 /// upstream; chars here), `Unknown_` prefix ignoring case,
-/// hex parse of the last two chars. A non-hex suffix throws
-/// Java `NumberFormatException` (unchecked), ported as a
-/// panic.
-#[allow(
-    clippy::expect_used,
-    reason = "Java Integer.parseInt throws NumberFormatException here; port panics as documented"
-)]
+/// hex parse of the last two chars. A non-hex suffix
+/// throws Java `NumberFormatException` (unchecked); the
+/// port returns `None` (FLEX-240) and the caller falls
+/// through to its checked `ActionParseException`.
 fn unknown_code(instruction_name: &str) -> Option<i32> {
     let chars: Vec<char> = instruction_name.chars().collect();
     if chars.len() != 10 {
@@ -218,8 +215,5 @@ fn unknown_code(instruction_name: &str) -> Option<i32> {
         return None;
     }
     let suffix: String = chars[8..].iter().collect();
-    Some(
-        i32::from_str_radix(&suffix, 16)
-            .expect("Java Integer.parseInt NumberFormatException (Unknown_ suffix)"),
-    )
+    i32::from_str_radix(&suffix, 16).ok()
 }

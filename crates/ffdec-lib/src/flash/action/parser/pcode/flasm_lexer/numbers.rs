@@ -135,25 +135,17 @@ pub(super) enum WordKind {
     Identifier,
 }
 
-/// Java `Long.parseLong` on a regex-validated decimal:
-/// overflow throws `NumberFormatException` upstream
-/// (unchecked), ported as a panic (see module doc).
-#[allow(
-    clippy::expect_used,
-    reason = "Java Long.parseLong throws NumberFormatException on overflow; port panics as documented"
-)]
-pub(super) fn parse_java_long(text: &str) -> i64 {
+/// Java `Long.parseLong` on a regex-validated decimal
+/// (FLEX-240): overflow is `Err` here; callers map it
+/// to the lexer's checked `ActionParseException`
+/// channel instead of panicking with the Java
+/// `NumberFormatException`.
+pub(super) fn parse_java_long(text: &str) -> Result<i64, std::num::ParseIntError> {
     text.parse::<i64>()
-        .expect("Java Long.parseLong NumberFormatException (overflow)")
 }
 
-/// Java `Integer.parseInt` on a regex-validated decimal;
-/// panics on overflow as documented in the module doc.
-#[allow(
-    clippy::expect_used,
-    reason = "Java Integer.parseInt throws NumberFormatException on overflow; port panics as documented"
-)]
-pub(super) fn parse_java_int(text: &str) -> i32 {
+/// Java `Integer.parseInt` on a regex-validated decimal
+/// (FLEX-240): see [`parse_java_long`].
+pub(super) fn parse_java_int(text: &str) -> Result<i32, std::num::ParseIntError> {
     text.parse::<i32>()
-        .expect("Java Integer.parseInt NumberFormatException (overflow)")
 }

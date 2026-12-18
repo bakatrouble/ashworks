@@ -98,7 +98,9 @@ impl FlasmLexer {
                 if let Some((num_len, _)) = self.repeat_escape_at(start) {
                     let digits = self.text_range(start + 2, start + 2 + num_len);
                     self.consume(2 + num_len + 1);
-                    self.repeat_num = parse_java_int(&digits);
+                    self.repeat_num = parse_java_int(&digits).map_err(|_| {
+                        ActionParseException::new("Repeat count is too large", start_line0 + 1)
+                    })?;
                     return Ok(None);
                 }
                 return Err(self.illegal_escape(start, start_line0, "\\{"));

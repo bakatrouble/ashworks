@@ -217,10 +217,10 @@ impl AmfLexer {
         text
     }
 
-    #[allow(
-        clippy::expect_used,
-        reason = "Java Long.parseLong/Double.parseDouble throw on malformed literals"
-    )]
+    // FLEX-240: a literal that matches a kind's shape
+    // but overflows its parse (Java Long.parseLong
+    // throws) simply does not contend for that kind;
+    // the longest-match over the remaining kinds wins.
     fn scan_number(&mut self, start: usize) -> Option<ParsedSymbol> {
         // Longest-match among Dec/Hex/Oct/Double literals
         // (amf.flex rule order breaks ties: Dec, Hex, Oct, Double).
@@ -245,61 +245,63 @@ impl AmfLexer {
         };
         if let Some(len) = match_dec_integer(&rest) {
             let text: String = rest.chars().take(len).collect();
-            let value = text
-                .parse::<i64>()
-                .expect("decimal literal fits i64 (Java parseLong)");
-            consider(
-                len,
-                0,
-                ParsedSymbol::with_value(
-                    SymbolGroup::Integer,
-                    SymbolType::Integer,
-                    ParsedSymbolValue::Int(value),
-                ),
-                &mut best,
-            );
+            if let Ok(value) = text.parse::<i64>() {
+                consider(
+                    len,
+                    0,
+                    ParsedSymbol::with_value(
+                        SymbolGroup::Integer,
+                        SymbolType::Integer,
+                        ParsedSymbolValue::Int(value),
+                    ),
+                    &mut best,
+                );
+            }
         }
         if let Some(len) = match_hex_integer(&rest) {
             let text: String = rest.chars().take(len).collect();
-            let value = i64::from_str_radix(&text[2..], 16).expect("hex literal fits i64");
-            consider(
-                len,
-                1,
-                ParsedSymbol::with_value(
-                    SymbolGroup::Integer,
-                    SymbolType::Integer,
-                    ParsedSymbolValue::Int(value),
-                ),
-                &mut best,
-            );
+            if let Ok(value) = i64::from_str_radix(&text[2..], 16) {
+                consider(
+                    len,
+                    1,
+                    ParsedSymbol::with_value(
+                        SymbolGroup::Integer,
+                        SymbolType::Integer,
+                        ParsedSymbolValue::Int(value),
+                    ),
+                    &mut best,
+                );
+            }
         }
         if let Some(len) = match_octal_integer(&rest) {
             let text: String = rest.chars().take(len).collect();
-            let value = i64::from_str_radix(&text, 8).expect("octal literal fits i64");
-            consider(
-                len,
-                2,
-                ParsedSymbol::with_value(
-                    SymbolGroup::Integer,
-                    SymbolType::Integer,
-                    ParsedSymbolValue::Int(value),
-                ),
-                &mut best,
-            );
+            if let Ok(value) = i64::from_str_radix(&text, 8) {
+                consider(
+                    len,
+                    2,
+                    ParsedSymbol::with_value(
+                        SymbolGroup::Integer,
+                        SymbolType::Integer,
+                        ParsedSymbolValue::Int(value),
+                    ),
+                    &mut best,
+                );
+            }
         }
         if let Some(len) = match_double_literal(&rest) {
             let text: String = rest.chars().take(len).collect();
-            let value: f64 = text.parse().expect("double literal parses");
-            consider(
-                len,
-                3,
-                ParsedSymbol::with_value(
-                    SymbolGroup::Double,
-                    SymbolType::Double,
-                    ParsedSymbolValue::Double(value),
-                ),
-                &mut best,
-            );
+            if let Ok(value) = text.parse::<f64>() {
+                consider(
+                    len,
+                    3,
+                    ParsedSymbol::with_value(
+                        SymbolGroup::Double,
+                        SymbolType::Double,
+                        ParsedSymbolValue::Double(value),
+                    ),
+                    &mut best,
+                );
+            }
         }
         let (len, _, symbol) = best?;
         self.pos = start + len;

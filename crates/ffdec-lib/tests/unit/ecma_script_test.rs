@@ -100,11 +100,19 @@ fn parse_int_upstream_quirks() {
 }
 
 #[test]
-#[should_panic(expected = "NumberFormatException: For input string: \"x\"")]
-fn parse_int_junk_prefix_throws_like_java() {
-    // 'x' does not match, '1' does at i=1 -> z="x" ->
-    // Long.parseLong throws (propagates unchecked upstream).
-    let _ = parse_int(&text("x123"), &EcmaValue::Number(0.0));
+fn parse_int_junk_prefix_is_nan() {
+    // FLEX-240: 'x' does not match, '1' does at i=1 ->
+    // z="x" -> Long.parseLong fails; Java throws
+    // NumberFormatException, the port returns NaN.
+    assert!(is_nan_number(&parse_int(
+        &text("x123"),
+        &EcmaValue::Number(0.0)
+    )));
+    // Overflow past i64 in the whole-string path is NaN too.
+    assert!(is_nan_number(&parse_int(
+        &text("99999999999999999999999"),
+        &EcmaValue::Number(36.0)
+    )));
 }
 
 #[test]
