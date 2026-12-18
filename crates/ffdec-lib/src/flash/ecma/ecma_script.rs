@@ -21,7 +21,25 @@ use super::ecma_type_of;
 /// Java `String.trim()` (chars <= U+0020 removed from both
 /// ends; `Double.parseDouble` applies it before parsing).
 fn java_trim(input: &str) -> &str {
-    input.trim_matches(|c: char| c <= ' ')
+    // FLEX-265: byte fast path — chars <= U+0020 are
+    // all single-byte ASCII, so byte-wise trimming
+    // is identical to the char predicate; the common
+    // no-trim case returns the input untouched
+    // (the predicate searcher dominated idx372
+    // flag-on time at tens of millions of calls).
+    let bytes = input.as_bytes();
+    let mut start = 0usize;
+    while start < bytes.len() && bytes[start] <= b' ' {
+        start += 1;
+    }
+    let mut end = bytes.len();
+    while end > start && bytes[end - 1] <= b' ' {
+        end -= 1;
+    }
+    if start == 0 && end == bytes.len() {
+        return input;
+    }
+    &input[start..end]
 }
 
 /// Java `Double.parseDouble`/`Double.valueOf` (JLS

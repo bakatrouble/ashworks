@@ -17,10 +17,24 @@ use crate::flash::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 /// ECMA object value (Java `ObjectType`).
-#[derive(Debug, Clone, PartialEq)]
+///
+/// `cached_number` is a FLEX-265 memo for
+/// `value_of_number` (display parse per call
+/// dominated execute walks); excluded from
+/// equality (manual `PartialEq` below compares
+/// attributes + display, as the derived impl did)
+/// and invalidated by `set_attribute`.
+#[derive(Debug, Clone)]
 pub struct ObjectType {
     attributes: HashMap<String, EcmaValue>,
     display: String,
+    cached_number: std::cell::Cell<Option<f64>>,
+}
+
+impl PartialEq for ObjectType {
+    fn eq(&self, other: &Self) -> bool {
+        self.attributes == other.attributes && self.display == other.display
+    }
 }
 
 impl ObjectType {
@@ -32,6 +46,7 @@ impl ObjectType {
         Self {
             attributes,
             display: "[object Object]".to_string(),
+            cached_number: std::cell::Cell::new(None),
         }
     }
 
@@ -42,6 +57,7 @@ impl ObjectType {
         Self {
             attributes,
             display,
+            cached_number: std::cell::Cell::new(None),
         }
     }
 
@@ -61,9 +77,65 @@ impl ObjectType {
         })
     }
 
+    /// Cached empty-attributes object for a display
+    /// string (FLEX-265: `getResult` on this/global
+    /// items allocated a fresh `HashMap` + `format!`
+    /// string per call — 57% of idx372 flag-on time
+    /// in `ObjectType::with_display` via
+    /// `ThisAvm2Item::get_result`. Java allocates
+    /// per call too, but its empty `HashMap` is lazy
+    /// and its concat is cheaper; the port caches
+    /// per display string in a thread-local exactly
+    /// like `empty_object` above. Structural
+    /// equality is unchanged; no port path mutates
+    /// `get_result` objects (`set_attribute` has no
+    /// callers outside this type).
+    #[must_use]
+    pub fn cached_empty_display(display: &str) -> Rc<Self> {
+        thread_local! {
+            static DISPLAY_CACHE: RefCell<HashMap<String, Rc<ObjectType>>> =
+                RefCell::new(HashMap::new());
+        }
+        DISPLAY_CACHE.with(|cache| {
+            let mut slot = cache.borrow_mut();
+            slot.entry(display.to_string())
+                .or_insert_with(|| Rc::new(Self::with_display(HashMap::new(), display.to_string())))
+                .clone()
+        })
+    }
+
+    /// Cached `this` basic object for a class last
+    /// name (FLEX-265: keyed by the short class name
+    /// so the hit path allocates nothing — no
+    /// `format!` for the display string).
+    #[must_use]
+    pub fn cached_this_object(last: &str) -> Rc<Self> {
+        // Linear-scan vec (FLEX-265): distinct class
+        // names per SWF are few; a HashMap hit path
+        // paid SipHash13 of the name per call
+        // (measured ~15% of idx372 flag-on time).
+        thread_local! {
+            static THIS_CACHE: RefCell<Vec<(String, Rc<ObjectType>)>> =
+                RefCell::new(Vec::new());
+        }
+        THIS_CACHE.with(|cache| {
+            let mut slot = cache.borrow_mut();
+            if let Some((_, hit)) = slot.iter().find(|(key, _)| key == last) {
+                return hit.clone();
+            }
+            let rc = Rc::new(Self::with_display(
+                HashMap::new(),
+                format!("[object {last}]"),
+            ));
+            slot.push((last.to_string(), rc.clone()));
+            rc
+        })
+    }
+
     /// Sets an attribute (Java `setAttribute`).
     pub fn set_attribute(&mut self, name: String, value: EcmaValue) {
         self.attributes.insert(name, value);
+        self.cached_number.set(None);
     }
 
     /// Attribute names (Java `getAttributeNames`).
@@ -94,9 +166,23 @@ impl ObjectType {
     }
 
     /// Java `valueOf`: `EcmaScript.toNumber(toString())`.
+    /// FLEX-265: parse the display in place instead
+    /// of cloning it into a temporary `EcmaValue::Str`
+    /// (empty display maps to 0.0 via the string arm),
+    /// memoized in `cached_number` (invalidated by
+    /// `set_attribute`).
     #[must_use]
     pub fn value_of_number(&self) -> f64 {
-        EcmaValue::Str(self.display.clone()).to_number()
+        if let Some(cached) = self.cached_number.get() {
+            return cached;
+        }
+        let value = if self.display.is_empty() {
+            0.0
+        } else {
+            crate::flash::ecma::ecma_script::java_parse_double(&self.display)
+        };
+        self.cached_number.set(Some(value));
+        value
     }
 }
 
