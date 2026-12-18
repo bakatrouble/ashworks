@@ -24,6 +24,9 @@ pub struct XflExportSettings {
     /// `0` selects auto (available parallelism
     /// capped at 16 in the exporter).
     pub threads: usize,
+    /// Heuristic local variable naming
+    /// (FLEX-251 port extension; default false).
+    pub heuristic_local_names: bool,
 }
 
 impl Default for XflExportSettings {
@@ -33,6 +36,7 @@ impl Default for XflExportSettings {
             export_script: true,
             tween_detection_quality: 100,
             threads: 0,
+            heuristic_local_names: false,
         }
     }
 }

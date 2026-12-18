@@ -75,6 +75,7 @@ pub fn run_decompile(
     swf_path: &Path,
     output: &Path,
     threads: usize,
+    heuristic_local_names: bool,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -86,6 +87,7 @@ pub fn run_decompile(
     crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
     let xfl_settings = XflExportSettings {
         threads,
+        heuristic_local_names,
         ..Default::default()
     };
     let base_name = swf_path
@@ -140,6 +142,7 @@ pub fn run_export_as3(
     swf_path: &Path,
     output: &Path,
     threads: usize,
+    heuristic_local_names: bool,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -151,6 +154,7 @@ pub fn run_export_as3(
     crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
     let script_settings = ScriptExportSettings {
         threads,
+        heuristic_local_names,
         ..Default::default()
     };
     let files = match catch_unwind(AssertUnwindSafe(|| {

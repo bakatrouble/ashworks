@@ -177,6 +177,8 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             let mut call_stack = local_data.call_stack.clone();
             call_stack.push(body.clone());
             let path = format!("{}/inner", self.path);
+            let mut inner_convert_data = crate::flash::abc::types::convert_data::ConvertData::new();
+            inner_convert_data.heuristic_local_names = local_data.heuristic_local_names;
             let items = crate::flash::abc::types::method_body::convert_method_body_items(
                 &self.abc,
                 indexing,
@@ -184,7 +186,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 local_data.swf_version,
                 self.script_index,
                 self.class_index,
-                &mut crate::flash::abc::types::convert_data::ConvertData::new(),
+                &mut inner_convert_data,
                 call_stack.clone(),
                 &path,
                 &local_data.fully_qualified_names,
@@ -196,7 +198,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             );
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
-            crate::flash::abc::types::method_body::write_method_body_items(
+            crate::flash::abc::types::method_body::write_method_body_items_with_heuristic(
                 writer,
                 &self.abc,
                 body,
@@ -208,6 +210,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 &local_data.fully_qualified_names,
                 &seen,
                 &local_data.used_deobfuscations,
+                local_data.heuristic_local_names,
             );
         }
         writer.end_block();

@@ -35,6 +35,9 @@ pub struct ScriptExportSettings {
     /// `0` selects auto (available parallelism
     /// capped at 16 in the exporter).
     pub threads: usize,
+    /// Heuristic local variable naming
+    /// (FLEX-251 port extension; default false).
+    pub heuristic_local_names: bool,
 }
 
 impl ScriptExportSettings {
@@ -70,6 +73,7 @@ impl ScriptExportSettings {
             assets_dir,
             include_all_classes,
             threads: 0,
+            heuristic_local_names: false,
         }
     }
 }
@@ -104,6 +108,7 @@ impl Default for ScriptExportSettings {
             assets_dir: None,
             include_all_classes: true,
             threads: 0,
+            heuristic_local_names: false,
         }
     }
 }

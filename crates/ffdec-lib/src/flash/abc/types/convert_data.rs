@@ -101,6 +101,12 @@ pub struct ConvertData {
     /// exporter precomputes them here). Empty =
     /// no SWF (Java `abc.getSwf() == null`).
     pub embed_lines: HashMap<String, Vec<String>>,
+    /// Heuristic local variable naming (FLEX-251
+    /// port extension, no Java counterpart):
+    /// when true, unnamed AS3 registers get
+    /// heuristic names instead of `_loc{reg}_`.
+    /// Default false = current output unchanged.
+    pub heuristic_local_names: bool,
     /// Synthesized `[SWF(...)]` document-class line by
     /// raw class name (Java TraitClass.java:220,
     /// :711-744 reconstructs it from `abc.getSwf()`
@@ -136,6 +142,7 @@ impl ConvertData {
             export_embed_fla_mode: false,
             assets_dir: "/_assets/".to_string(),
             embed_lines: HashMap::new(),
+            heuristic_local_names: false,
             swf_metadata_lines: HashMap::new(),
         }
     }

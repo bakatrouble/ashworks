@@ -161,6 +161,7 @@ fn synthetic_packs_with_settings_parallel_equals_sequential() {
         include_all_classes: true,
         document_class: Some(document_class),
         embed_lines: std::collections::HashMap::new(),
+        heuristic_local_names: false,
     };
     let seq = to_source_packs_sequential_with_settings(&packs, 10, &settings);
     let par = to_source_packs_parallel_with_settings(&packs, 10, 4, &settings);
@@ -205,6 +206,7 @@ fn synthetic_packs_indexed_parallel_equals_sequential() {
         include_all_classes: false,
         document_class: None,
         embed_lines: std::collections::HashMap::new(),
+        heuristic_local_names: false,
     };
     // Leading unrelated ABC (position shift) +
     // a content-equal clone under a fresh Rc

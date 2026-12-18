@@ -78,7 +78,11 @@ pub fn convert_method_body_items(
         is_static,
         None,
     );
-    let local_reg_names = super::get_local_reg_names(abc, &converted_body, &code);
+    let mut local_reg_names = super::get_local_reg_names(abc, &converted_body, &code);
+    if convert_data.heuristic_local_names {
+        let extra = super::heuristic_local_names(abc, &converted_body, &code, &local_reg_names);
+        local_reg_names.extend(extra);
+    }
     let mut items = code.to_graph_target_items(
         used_deobfuscations.clone(),
         swf_version,
@@ -113,7 +117,8 @@ pub fn convert_method_body_items(
 }
 
 /// Prints converted items (Java
-/// `MethodBody.toString(writer)` AS branch).
+/// `MethodBody.toString(writer)` AS branch) with
+/// the shipped `_loc{reg}_` fallback.
 #[allow(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
@@ -132,8 +137,51 @@ pub fn write_method_body_items(
     seen_methods: &HashSet<i32>,
     used_deobfuscations: &HashSet<String>,
 ) {
+    write_method_body_items_with_heuristic(
+        writer,
+        abc,
+        body,
+        items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        false,
+    );
+}
+
+/// Prints converted items with optional
+/// FLEX-251 heuristic local naming (port
+/// extension; `false` is byte-identical to
+/// [`write_method_body_items`]).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::implicit_hasher,
+    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+)]
+pub fn write_method_body_items_with_heuristic(
+    writer: &mut GraphTextWriter,
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    items: &[Box<dyn GraphTargetItem>],
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: Vec<Rc<MethodBody>>,
+    fully_qualified_names: &[DottedChain],
+    seen_methods: &HashSet<i32>,
+    used_deobfuscations: &HashSet<String>,
+    heuristic_local_names: bool,
+) {
     let code = Avm2Code::from_code_bytes(&body.code, Some(body));
-    let local_reg_names = super::get_local_reg_names(abc, body, &code);
+    let mut local_reg_names = super::get_local_reg_names(abc, body, &code);
+    if heuristic_local_names {
+        let extra = super::heuristic_local_names(abc, body, &code, &local_reg_names);
+        local_reg_names.extend(extra);
+    }
     // fullyQualifiedNames minus this body's
     // trait names (Java `toString` adjustment).
     let pool = Avm2ConstantPool::new(abc.clone());
@@ -149,7 +197,7 @@ pub fn write_method_body_items(
         let chain = DottedChain::parse_with_suffix(Some(&name));
         fqn2.retain(|existing| *existing != chain);
     }
-    let local_data = LocalData::create(
+    let mut local_data = LocalData::create(
         call_stack,
         abc,
         local_reg_names,
@@ -160,6 +208,7 @@ pub fn write_method_body_items(
         class_index,
         script_index,
     );
+    local_data.heuristic_local_names = heuristic_local_names;
     Graph::graph_to_string(items, writer, &local_data);
 }
 
@@ -182,7 +231,38 @@ pub fn to_source_method_body(
     class_index: i32,
     call_stack: &[Rc<MethodBody>],
 ) -> String {
+    to_source_method_body_with_heuristic(
+        abc,
+        abc_index,
+        body,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        false,
+    )
+}
+
+/// [`to_source_method_body`] with optional
+/// FLEX-251 heuristic local naming (port
+/// extension; `false` is byte-identical).
+#[must_use]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java toSource arity mirrors the upstream signature"
+)]
+pub fn to_source_method_body_with_heuristic(
+    abc: &Rc<Abc>,
+    abc_index: &AbcIndexing,
+    body: &MethodBody,
+    swf_version: i32,
+    script_index: i32,
+    class_index: i32,
+    call_stack: &[Rc<MethodBody>],
+    heuristic_local_names: bool,
+) -> String {
     let mut convert_data = ConvertData::new();
+    convert_data.heuristic_local_names = heuristic_local_names;
     convert_data.deobfuscation_mode = 0;
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let used_deobfuscations: HashSet<String> = HashSet::new();
@@ -205,7 +285,7 @@ pub fn to_source_method_body(
     );
     let mut writer = GraphTextWriter::new();
     writer.indent().indent().indent();
-    write_method_body_items(
+    write_method_body_items_with_heuristic(
         &mut writer,
         abc,
         body,
@@ -217,6 +297,7 @@ pub fn to_source_method_body(
         &[],
         &seen_methods,
         &used_deobfuscations,
+        heuristic_local_names,
     );
     writer.unindent().unindent().unindent();
     writer.to_string()

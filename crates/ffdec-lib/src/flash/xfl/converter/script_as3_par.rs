@@ -25,7 +25,9 @@ use rayon::prelude::*;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
-use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
+use crate::flash::abc::types::method_body::{
+    convert_method_body_items, write_method_body_items_with_heuristic,
+};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::script_as3::is_set_tab_call;
@@ -53,9 +55,12 @@ pub(super) fn render_frame_body(
     version: i32,
     script_index: i32,
     class_index: i32,
+    heuristic_local_names: bool,
 ) -> String {
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let used_deobfuscations: HashSet<String> = HashSet::new();
+    let mut convert_data = ConvertData::new();
+    convert_data.heuristic_local_names = heuristic_local_names;
     let mut items = convert_method_body_items(
         abc,
         indexing,
@@ -63,7 +68,7 @@ pub(super) fn render_frame_body(
         version,
         script_index,
         class_index,
-        &mut ConvertData::new(),
+        &mut convert_data,
         vec![Rc::new(body.clone())],
         "??",
         &[],
@@ -76,7 +81,7 @@ pub(super) fn render_frame_body(
     items.retain(|item| !is_set_tab_call(item.as_ref()));
     let mut writer = GraphTextWriter::new();
     writer.indent().indent().indent();
-    write_method_body_items(
+    write_method_body_items_with_heuristic(
         &mut writer,
         abc,
         body,
@@ -88,6 +93,7 @@ pub(super) fn render_frame_body(
         &[],
         &seen_methods,
         &used_deobfuscations,
+        heuristic_local_names,
     );
     writer.unindent().unindent().unindent();
     writer.to_string()
@@ -140,6 +146,10 @@ fn worker_cache(batch_id: usize, shared: &[Abc], pack_pos: usize) -> Rc<WorkerCa
 /// ABC list the sequential indexing was built
 /// from; `pack_abc` positions into it by `Rc`
 /// identity (the pack came from that list).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "batch render inputs mirror the sequential loop's context"
+)]
 pub(super) fn render_frame_bodies_parallel(
     jobs: &[FrameBodyJob],
     index_abcs: &[Rc<Abc>],
@@ -148,6 +158,7 @@ pub(super) fn render_frame_bodies_parallel(
     script_index: i32,
     class_index: i32,
     threads: usize,
+    heuristic_local_names: bool,
 ) -> Vec<Option<String>> {
     let mut shared: Vec<Abc> = index_abcs.iter().map(|abc| abc.as_ref().clone()).collect();
     let pack_pos = if let Some(pos) = index_abcs.iter().position(|abc| abc.as_ref() == pack_abc) {
@@ -174,6 +185,7 @@ pub(super) fn render_frame_bodies_parallel(
                     version,
                     script_index,
                     class_index,
+                    heuristic_local_names,
                 )
             })
             .collect::<Vec<Option<String>>>()
@@ -187,6 +199,7 @@ fn render_frame_body_opt(
     version: i32,
     script_index: i32,
     class_index: i32,
+    heuristic_local_names: bool,
 ) -> Option<String> {
     let body = pack_abc
         .bodies
@@ -199,5 +212,6 @@ fn render_frame_body_opt(
         version,
         script_index,
         class_index,
+        heuristic_local_names,
     ))
 }

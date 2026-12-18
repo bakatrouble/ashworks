@@ -225,6 +225,7 @@ pub fn frame_scripts_from_pack(
     version: i32,
     class_name: &str,
     threads: usize,
+    heuristic_local_names: bool,
 ) -> BTreeMap<i32, String> {
     let mut ret: BTreeMap<i32, String> = BTreeMap::new();
     let Some((pack, class_index)) = find_pack(indexing, class_name) else {
@@ -241,6 +242,8 @@ pub fn frame_scripts_from_pack(
         return ret;
     };
     let pool = Avm2ConstantPool::new(abc.clone());
+    let mut ctor_convert_data = ConvertData::new();
+    ctor_convert_data.heuristic_local_names = heuristic_local_names;
     let ctor_items = convert_method_body_items(
         abc,
         indexing,
@@ -248,7 +251,7 @@ pub fn frame_scripts_from_pack(
         version,
         pack.script_index,
         class_index,
-        &mut ConvertData::new(),
+        &mut ctor_convert_data,
         vec![ctor_body.clone()],
         "??",
         &[],
@@ -305,6 +308,7 @@ pub fn frame_scripts_from_pack(
         pack.script_index,
         class_index,
         threads,
+        heuristic_local_names,
     );
     for (job, text) in jobs.iter().zip(rendered) {
         if let Some(text) = text {
@@ -346,7 +350,13 @@ pub(super) fn merge_as3_frame_scripts(
     } else {
         std::thread::available_parallelism().map_or(1, |n| n.get().min(16))
     };
-    for (frame_index, script) in frame_scripts_from_pack(indexing, version, &class_name, threads) {
+    for (frame_index, script) in frame_scripts_from_pack(
+        indexing,
+        version,
+        &class_name,
+        threads,
+        converter.settings.heuristic_local_names,
+    ) {
         if let Ok(offset) = usize::try_from(frame_index)
             && (scene_range.0..=scene_range.1).contains(&offset)
         {

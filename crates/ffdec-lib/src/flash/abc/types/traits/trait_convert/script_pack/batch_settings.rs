@@ -57,6 +57,9 @@ pub struct BatchPackSettings {
     /// (master `embed_lines_by_class` precompute;
     /// seeded into `ConvertData.embed_lines`).
     pub embed_lines: HashMap<String, Vec<String>>,
+    /// Heuristic local variable naming
+    /// (FLEX-251 port extension; default false).
+    pub heuristic_local_names: bool,
 }
 
 /// Settings-carrying pack snapshot: the pack's own
@@ -158,6 +161,7 @@ pub(super) fn render_one_with(
         convert_data.export_embed = settings.export_embed;
         convert_data.export_embed_fla_mode = settings.export_embed_fla_mode;
         convert_data.embed_lines.clone_from(&settings.embed_lines);
+        convert_data.heuristic_local_names = settings.heuristic_local_names;
         if let Some(assets_dir) = &settings.assets_dir {
             convert_data.assets_dir.clone_from(assets_dir);
         }

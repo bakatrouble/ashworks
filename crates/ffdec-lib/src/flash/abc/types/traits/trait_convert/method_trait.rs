@@ -19,7 +19,7 @@ use crate::flash::abc::avm2::avm2_code::method_asm::{write_param_str, write_retu
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
+use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
@@ -174,7 +174,7 @@ fn write_method_body(
         &mut seen_methods,
         &used_deobfuscations,
     );
-    write_method_body_items(
+    crate::flash::abc::types::method_body::write_method_body_items_with_heuristic(
         writer,
         abc,
         &body,
@@ -186,6 +186,7 @@ fn write_method_body(
         fully_qualified_names,
         &seen_methods,
         &used_deobfuscations,
+        convert_data.heuristic_local_names,
     );
     true
 }

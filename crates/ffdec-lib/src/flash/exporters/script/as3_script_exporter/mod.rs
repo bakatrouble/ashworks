@@ -212,6 +212,7 @@ pub fn export_action_script3(
             include_all_classes: effective_settings.include_all_classes,
             document_class: document_class.clone(),
             embed_lines: embed_lines.clone(),
+            heuristic_local_names: effective_settings.heuristic_local_names,
         };
     // Indexed entry: SWF-wide index (same
     // construction as `indexing` above).
@@ -319,6 +320,7 @@ fn render_pack(
     convert_data.export_embed = settings.export_embed;
     convert_data.export_embed_fla_mode = settings.export_embed_fla_mode;
     convert_data.embed_lines.clone_from(embed_lines);
+    convert_data.heuristic_local_names = settings.heuristic_local_names;
     // Synthesized [SWF(...)] document-class line
     // (TraitClass.java:220, :711-744; see convert_data.rs).
     convert_data

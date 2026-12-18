@@ -22,6 +22,7 @@
 //!   `removeTraps` edits cloned bodies only.
 
 pub mod batch;
+pub mod heuristic_names;
 pub mod to_source;
 
 use std::collections::HashMap;
@@ -42,7 +43,11 @@ pub use batch::{
     decompile_abc_bodies_parallel, decompile_abc_bodies_sequential, decompile_bodies_parallel,
     decompile_bodies_sequential, install_panic_message_hook, panic_message,
 };
-pub use to_source::{convert_method_body_items, to_source_method_body, write_method_body_items};
+pub use heuristic_names::heuristic_local_names;
+pub use to_source::{
+    convert_method_body_items, to_source_method_body, to_source_method_body_with_heuristic,
+    write_method_body_items, write_method_body_items_with_heuristic,
+};
 
 /// Method flags (Java `MethodInfo` flag bits).
 const FLAG_NEED_ARGUMENTS: u8 = 0x01;

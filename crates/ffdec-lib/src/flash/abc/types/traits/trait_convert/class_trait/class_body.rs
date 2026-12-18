@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::avm2_code::method_asm::write_param_str;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
-use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
+use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::helpers::graph_text_writer::{
     GraphTextWriter, TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
@@ -164,7 +164,7 @@ pub fn class_trait_to_string(
             writer.new_line();
         }
         first = false;
-        write_method_body_items(
+        crate::flash::abc::types::method_body::write_method_body_items_with_heuristic(
             writer,
             abc,
             body_rc,
@@ -176,6 +176,7 @@ pub fn class_trait_to_string(
             fully_qualified_names,
             &HashSet::new(),
             &HashSet::new(),
+            convert_data.heuristic_local_names,
         );
     }
 
@@ -212,6 +213,7 @@ pub fn class_trait_to_string(
             class_index,
             fully_qualified_names,
             &mut first,
+            convert_data.heuristic_local_names,
         );
     }
 
@@ -334,6 +336,7 @@ fn write_constructor(
     class_index: i32,
     fully_qualified_names: &[DottedChain],
     first: &mut bool,
+    heuristic_local_names: bool,
 ) {
     if !*first {
         writer.new_line();
@@ -365,7 +368,7 @@ fn write_constructor(
     writer.append(")");
     writer.start_block();
     if let (Some((_, body_rc)), Some(items)) = (iinit, iinit_items) {
-        write_method_body_items(
+        crate::flash::abc::types::method_body::write_method_body_items_with_heuristic(
             writer,
             abc,
             body_rc,
@@ -377,6 +380,7 @@ fn write_constructor(
             fully_qualified_names,
             &HashSet::new(),
             &HashSet::new(),
+            heuristic_local_names,
         );
     }
     writer.end_block();

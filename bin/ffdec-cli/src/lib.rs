@@ -96,6 +96,12 @@ pub enum Command {
         /// via `XflExportSettings.threads`.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
+        /// Use heuristic names (loop counters, type-based
+        /// names, `count`, `event`, `result`) for unnamed AS3 locals
+        /// instead of `_loc{reg}_` (opt-in; default off
+        /// keeps the synthetic register names).
+        #[arg(long)]
+        heuristic_local_names: bool,
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
@@ -131,6 +137,12 @@ pub enum Command {
         /// sequential) via `ScriptExportSettings.threads`.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
+        /// Use heuristic names (loop counters, type-based
+        /// names, `count`, `event`, `result`) for unnamed AS3 locals
+        /// instead of `_loc{reg}_` (opt-in; default off
+        /// keeps the synthetic register names).
+        #[arg(long)]
+        heuristic_local_names: bool,
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
@@ -177,11 +189,13 @@ fn run_inner(
             swf,
             output,
             threads,
+            heuristic_local_names,
             verbose,
         } => decompile::run_decompile(
             &swf,
             &output,
             resolve_threads(threads),
+            heuristic_local_names,
             verbose,
             stdout,
             stderr,
@@ -203,11 +217,13 @@ fn run_inner(
             swf,
             output,
             threads,
+            heuristic_local_names,
             verbose,
         } => decompile::run_export_as3(
             &swf,
             &output,
             resolve_threads(threads),
+            heuristic_local_names,
             verbose,
             stdout,
             stderr,
