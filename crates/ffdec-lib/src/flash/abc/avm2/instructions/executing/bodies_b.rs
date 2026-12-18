@@ -50,10 +50,11 @@ pub mod call_prop_void_ins {
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                let (item, _item_ir) = ctx.pop_entry_required();
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let obj = ctx.pop_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
             let obj = unwrap_temporary_find_property(ctx, obj);
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
@@ -153,10 +154,11 @@ pub mod call_property_ins {
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                let (item, _item_ir) = ctx.pop_entry_required();
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let obj = ctx.pop_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
             let obj = unwrap_temporary_find_property(ctx, obj);
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
@@ -166,16 +168,20 @@ pub mod call_property_ins {
                 );
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
-            ctx.stack.push(Box::new(CallPropertyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                false,
-                obj,
-                Box::new(multiname),
-                args,
-                call_type,
-                is_static,
-            )));
+            ctx.stack.push_auto(
+                Box::new(CallPropertyAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    false,
+                    obj,
+                    Box::new(multiname),
+                    args,
+                    call_type,
+                    is_static,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -261,18 +267,33 @@ pub mod call_static_ins {
             let method_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                let (item, item_ir) = ctx.pop_entry_required();
+                args.insert(0, item);
+                args_ir.insert(0, item_ir);
             }
-            let receiver = ctx.pop_required();
+            let (receiver, receiver_ir) = ctx.pop_entry_required();
             let method_name = method_name_of(ctx, method_index);
-            ctx.stack.push(Box::new(CallStaticAvm2Item::new(
+            let old_item = CallStaticAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 receiver,
-                method_name,
+                method_name.clone(),
                 args,
-            )));
+            );
+            let line = old_item.get_line();
+            ctx.stack.push_ir(
+                Box::new(old_item),
+                crate::ir::Expr::at(
+                    crate::ir::ExprKind::CallMethod {
+                        receiver: receiver_ir,
+                        method: std::rc::Rc::from(method_name.as_str()),
+                        args: args_ir,
+                    },
+                    line,
+                ),
+            );
         }
 
         fn execute(

@@ -148,7 +148,7 @@ pub mod get_property_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let mut obj = ctx.pop_required();
+            let (mut obj, _obj_ir) = ctx.pop_entry_required();
 
             // Dup removals (Java `==` identity ports as
             // structural equality; documented clone
@@ -299,15 +299,19 @@ pub mod get_property_ins {
             }
 
             let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
-            ctx.stack.push(Box::new(GetPropertyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-                Box::new(multiname),
-                Some(resolution.type_item),
-                Some(resolution.call_type),
-                resolution.is_static,
-            )));
+            ctx.stack.push_auto(
+                Box::new(GetPropertyAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    Box::new(multiname),
+                    Some(resolution.type_item),
+                    Some(resolution.call_type),
+                    resolution.is_static,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(

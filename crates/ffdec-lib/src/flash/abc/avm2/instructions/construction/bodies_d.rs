@@ -21,6 +21,7 @@ pub mod new_object_ins {
     use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
     use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
+    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::model::pop_item::PopItem;
 
     /// NewObject instruction behavior (Java `NewObjectIns`).
@@ -59,33 +60,78 @@ pub mod new_object_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
             let mut args: Vec<NameValuePair> = Vec::new();
+            let mut pairs_ir: Vec<crate::ir::ObjectPair> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 // No PopItems in this loop (upstream comment).
-                let value = ctx.pop_required();
+                let (value, value_ir) = ctx.pop_entry_required();
                 if value.as_any().downcast_ref::<PopItem>().is_some() {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
-                    ctx.stack
-                        .push(Box::new(NullAvm2Item::new(Some(ins_rc), line)));
+                    ctx.stack.push_auto(
+                        Box::new(NullAvm2Item::new(Some(ins_rc), line)),
+                        ctx.local_data,
+                        crate::ir::Dialect::As3,
+                    );
                     return;
                 }
-                let name = ctx.pop_required();
+                let (name, name_ir) = ctx.pop_entry_required();
                 if value.as_any().downcast_ref::<PopItem>().is_some() {
                     // Upstream re-checks `value` (not `name`)
                     // here -- preserved as written (dead).
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
-                    ctx.stack
-                        .push(Box::new(NullAvm2Item::new(Some(ins_rc), line)));
+                    ctx.stack.push_auto(
+                        Box::new(NullAvm2Item::new(Some(ins_rc), line)),
+                        ctx.local_data,
+                        crate::ir::Dialect::As3,
+                    );
                     return;
                 }
+                // NameValuePair paren rule (name_value_pair.rs):
+                // parens unless the not-coerced name is a
+                // string/number literal item.
+                let not_coerced = name.get_not_coerced();
+                let nc_any = not_coerced.as_any();
+                let name_paren = nc_any
+                    .downcast_ref::<crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item>()
+                    .is_none()
+                    && nc_any
+                        .downcast_ref::<crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item>()
+                        .is_none()
+                    && nc_any
+                        .downcast_ref::<crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item>()
+                        .is_none();
+                // Convert-String names unwrap (name_value_pair.rs).
+                let name_ir = match &name_ir.kind {
+                    crate::ir::ExprKind::Convert { value: inner, ty }
+                        if ty.is_type_item
+                            && crate::ir::query::canonical_type_key("String")
+                                .is_some_and(|k| ty.key.as_ref() == Some(&k)) =>
+                    {
+                        inner.clone()
+                    }
+                    _ => name_ir,
+                };
                 args.insert(0, NameValuePair::new(name, Some(value)));
+                pairs_ir.insert(
+                    0,
+                    crate::ir::ObjectPair {
+                        name: name_ir,
+                        name_paren,
+                        value: value_ir,
+                    },
+                );
             }
-            ctx.stack.push(Box::new(NewObjectAvm2Item::new(
+            let old_item = NewObjectAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 args,
-            )));
+            );
+            let line = old_item.get_line();
+            ctx.stack.push_ir(
+                Box::new(old_item),
+                crate::ir::Expr::at(crate::ir::ExprKind::ObjectLit(pairs_ir), line),
+            );
         }
 
         fn stack_pop_count(

@@ -47,18 +47,23 @@ pub mod call_super_ins {
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                let (item, _item_ir) = ctx.pop_entry_required();
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let receiver = ctx.pop_required();
-            ctx.stack.push(Box::new(CallSuperAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                false,
-                receiver,
-                Box::new(multiname),
-                args,
-            )));
+            let (receiver, _receiver_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(CallSuperAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    false,
+                    receiver,
+                    Box::new(multiname),
+                    args,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -148,10 +153,11 @@ pub mod call_super_void_ins {
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                let (item, _item_ir) = ctx.pop_entry_required();
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let receiver = ctx.pop_required();
+            let (receiver, _receiver_ir) = ctx.pop_entry_required();
             ctx.stack.add_to_output(Box::new(CallSuperAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),

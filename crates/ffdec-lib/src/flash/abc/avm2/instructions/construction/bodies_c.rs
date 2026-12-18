@@ -59,23 +59,30 @@ pub mod new_array_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                let item = ctx.pop_required();
+                let (item, item_ir) = ctx.pop_entry_required();
                 // No PopItems in this loop (upstream comment).
                 if item.as_any().downcast_ref::<PopItem>().is_some() {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
-                    ctx.stack
-                        .push(Box::new(NullAvm2Item::new(Some(ins_rc), line)));
+                    ctx.stack.push_auto(
+                        Box::new(NullAvm2Item::new(Some(ins_rc), line)),
+                        ctx.local_data,
+                        crate::ir::Dialect::As3,
+                    );
                     return;
                 }
                 args.insert(0, item);
+                args_ir.insert(0, item_ir);
             }
-            ctx.stack.push(Box::new(NewArrayAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                args,
-            )));
+            let old_item =
+                NewArrayAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone(), args);
+            let line = old_item.get_line();
+            ctx.stack.push_ir(
+                Box::new(old_item),
+                crate::ir::Expr::at(crate::ir::ExprKind::ArrayLit(args_ir), line),
+            );
         }
 
         fn stack_pop_count(

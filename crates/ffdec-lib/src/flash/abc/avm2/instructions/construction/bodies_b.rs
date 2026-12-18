@@ -50,10 +50,13 @@ pub mod construct_prop_ins {
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                {
+                    let (item, _item_ir) = ctx.pop_entry_required();
+                    args.insert(0, item);
+                }
             }
             let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let obj = ctx.pop_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
 
             if let Some(abc) = ctx.local_data.abc.as_ref()
                 && multiname.is_xml(
@@ -66,11 +69,15 @@ pub mod construct_prop_ins {
             {
                 let mut xml_lines = Vec::new();
                 if walk_xml(args[0].as_ref(), &mut xml_lines) {
-                    ctx.stack.push(Box::new(XmlAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        xml_lines,
-                    )));
+                    ctx.stack.push_auto(
+                        Box::new(XmlAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            xml_lines,
+                        )),
+                        ctx.local_data,
+                        crate::ir::Dialect::As3,
+                    );
                     return;
                 }
             }
@@ -102,12 +109,16 @@ pub mod construct_prop_ins {
                 } else {
                     String::new()
                 };
-                ctx.stack.push(Box::new(RegExpAvm2Item::new(
-                    pattern,
-                    modifiers,
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                )));
+                ctx.stack.push_auto(
+                    Box::new(RegExpAvm2Item::new(
+                        pattern,
+                        modifiers,
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                    )),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 return;
             }
 
@@ -125,15 +136,19 @@ pub mod construct_prop_ins {
             {
                 multiname.property = false;
             }
-            ctx.stack.push(Box::new(ConstructPropAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-                Box::new(multiname),
-                args,
-                type_item,
-                is_static,
-            )));
+            ctx.stack.push_auto(
+                Box::new(ConstructPropAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    Box::new(multiname),
+                    args,
+                    type_item,
+                    is_static,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -204,9 +219,12 @@ pub mod construct_super_ins {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                {
+                    let (item, _item_ir) = ctx.pop_entry_required();
+                    args.insert(0, item);
+                }
             }
-            let obj = ctx.pop_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack
                 .add_to_output(Box::new(ConstructSuperAvm2Item::new(
                     Some(ctx.ins_rc()),

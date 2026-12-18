@@ -57,9 +57,12 @@ pub mod construct_ins {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
-                args.insert(0, ctx.pop_required());
+                {
+                    let (item, _item_ir) = ctx.pop_entry_required();
+                    args.insert(0, item);
+                }
             }
-            let obj = ctx.pop_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
 
             let mut is_xml = false;
             if let Some(gpt) = obj.as_any().downcast_ref::<GetPropertyAvm2Item>()
@@ -104,11 +107,15 @@ pub mod construct_ins {
             if is_xml && args.len() == 1 {
                 let mut xml_lines = Vec::new();
                 if walk_xml(args[0].as_ref(), &mut xml_lines) {
-                    ctx.stack.push(Box::new(XmlAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        xml_lines,
-                    )));
+                    ctx.stack.push_auto(
+                        Box::new(XmlAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            xml_lines,
+                        )),
+                        ctx.local_data,
+                        crate::ir::Dialect::As3,
+                    );
                     return;
                 }
             }
@@ -171,21 +178,29 @@ pub mod construct_ins {
                 } else {
                     String::new()
                 };
-                ctx.stack.push(Box::new(RegExpAvm2Item::new(
-                    pattern,
-                    modifiers,
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                )));
+                ctx.stack.push_auto(
+                    Box::new(RegExpAvm2Item::new(
+                        pattern,
+                        modifiers,
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                    )),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 return;
             }
 
-            ctx.stack.push(Box::new(ConstructAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-                args,
-            )));
+            ctx.stack.push_auto(
+                Box::new(ConstructAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    args,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
