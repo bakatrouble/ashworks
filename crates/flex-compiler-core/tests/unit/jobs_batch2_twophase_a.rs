@@ -136,34 +136,14 @@ fn compile_b2(jobs: usize, roots: Vec<Source>, counts: &Counts) -> Outcome {
     }
 }
 
-fn assert_no_prepare(counts: &Counts, label: &str) {
-    for (name, c) in [
-        ("asc", &counts.asc),
-        ("mxml", &counts.mxml),
-        ("css", &counts.css),
-        ("swc", &counts.swc),
-    ] {
-        assert_eq!(
-            c.parse1_prep.load(Ordering::SeqCst),
-            0,
-            "{label}: {name} prepare must not fire at jobs=1"
-        );
-        assert_eq!(
-            c.parse1_payload.load(Ordering::SeqCst),
-            0,
-            "{label}: {name} payload must not fire at jobs=1"
-        );
-    }
-}
-
 fn assert_fires(c: &Arc<Counters>, label: &str) {
     assert!(
         c.parse1_prep.load(Ordering::SeqCst) >= 1,
-        "{label}: two-phase prepare must fire at jobs=4"
+        "{label}: two-phase prepare must fire at every jobs (FLEX-253)"
     );
     assert!(
         c.parse1_payload.load(Ordering::SeqCst) >= 1,
-        "{label}: prepared payloads must transport at jobs=4"
+        "{label}: prepared payloads must transport at every jobs"
     );
 }
 
@@ -225,7 +205,7 @@ fn asc_two_phase_batch2_identical_and_payload() {
     let counts = Counts::default();
     let serial = compile_b2(1, hazard_sibling_roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "asc");
+    assert_fires(&counts.asc, "asc jobs=1");
     assert_hazard_sibling_serial(&serial);
     let parallel = compile_b2(4, hazard_sibling_roots(), &counts);
     assert_same_outcome(&serial, &parallel);
@@ -248,7 +228,7 @@ fn mxml_two_phase_batch2_identical_and_payload() {
     let counts = Counts::default();
     let serial = compile_b2(1, roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "mxml");
+    assert_fires(&counts.mxml, "mxml jobs=1");
     let parallel = compile_b2(4, roots(), &counts);
     assert_same_outcome(&serial, &parallel);
     assert_fires(&counts.mxml, "mxml");
@@ -270,7 +250,7 @@ fn css_two_phase_batch2_identical_and_payload() {
     let counts = Counts::default();
     let serial = compile_b2(1, roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "css");
+    assert_fires(&counts.css, "css jobs=1");
     assert!(
         serial
             .units
@@ -305,7 +285,13 @@ fn mixed_all_adapters_block_identical() {
     let counts = Counts::default();
     let serial = compile_b2(1, roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "mixed-all");
+    assert_fires(&counts.asc, "mixed asc jobs=1");
+    assert_fires(&counts.mxml, "mixed mxml jobs=1");
+    assert_fires(&counts.css, "mixed css jobs=1");
+    assert!(
+        counts.swc.parse1_prep.load(Ordering::SeqCst) >= 1,
+        "mixed swc prepare must fire at jobs=1 too (pool of one)"
+    );
     assert_hazard_sibling_serial(&serial);
     let parallel = compile_b2(4, roots(), &counts);
     assert_same_outcome(&serial, &parallel);
@@ -345,7 +331,7 @@ fn asc_parse1_error_first_in_target_order() {
     let counts = Counts::default();
     let serial = compile_b2(1, roots(), &counts);
     assert!(serial.result.starts_with("Err("), "{}", serial.result);
-    assert_no_prepare(&counts, "asc-error");
+    assert_fires(&counts.asc, "asc-error jobs=1");
     let parallel = compile_b2(4, roots(), &counts);
     assert_same_outcome(&serial, &parallel);
     assert_fires(&counts.asc, "asc-error");

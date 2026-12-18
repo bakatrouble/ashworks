@@ -5,9 +5,9 @@
 //! entry stored under the parse1-entry key and eligible
 //! `preprocess` runs live on every warm compile.
 
-use std::cell::RefCell;
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink, NullBenchmark,
@@ -25,7 +25,7 @@ struct Calls {
 /// for unit A only, seeds unit B's qname into the shared symbol
 /// table (the MXML `parse1_seeds_symbols` shape).
 struct Fake {
-    calls: Rc<RefCell<Calls>>,
+    calls: Arc<Mutex<Calls>>,
 }
 
 impl SubCompiler for Fake {
@@ -50,7 +50,11 @@ impl SubCompiler for Fake {
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
-        self.calls.borrow_mut().preprocess.push(source.name.clone());
+        self.calls
+            .lock()
+            .unwrap()
+            .preprocess
+            .push(source.name.clone());
         // Validation-only: the text must load (the eligibility contract).
         source
             .load_text()
@@ -69,7 +73,7 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.calls.borrow_mut().parse1.push(source.name.clone());
+        self.calls.lock().unwrap().parse1.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
         for line in text.lines() {
             if let Some(qname) = line.strip_prefix("class ") {
@@ -102,7 +106,11 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.calls.borrow_mut().generate.push(source.name.clone());
+        self.calls
+            .lock()
+            .unwrap()
+            .generate
+            .push(source.name.clone());
         unit.bytes = Some(format!("defs={}", unit.definitions.join(",")).into_bytes());
         Ok(())
     }
@@ -127,9 +135,9 @@ fn scratch() -> PathBuf {
 }
 
 fn run(dir: &std::path::Path, cache: Option<&std::path::Path>) -> (Calls, Vec<Vec<u8>>) {
-    let calls = Rc::new(RefCell::new(Calls::default()));
+    let calls = Arc::new(Mutex::new(Calls::default()));
     let fake = Fake {
-        calls: Rc::clone(&calls),
+        calls: Arc::clone(&calls),
     };
     let config = CompileConfig {
         incremental_cache_dir: cache.map(std::path::Path::to_path_buf),
@@ -152,7 +160,7 @@ fn run(dir: &std::path::Path, cache: Option<&std::path::Path>) -> (Calls, Vec<Ve
         .iter()
         .map(|u| u.bytes.clone().expect("bytes"))
         .collect();
-    (calls.take(), bytes)
+    (std::mem::take(&mut *calls.lock().unwrap()), bytes)
 }
 
 #[test]

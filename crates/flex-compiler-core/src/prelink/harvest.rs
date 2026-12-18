@@ -74,18 +74,15 @@ pub(super) fn harvested_metadata(
     let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
     let mut remote_classes: std::collections::HashMap<String, String> = HashMap::default();
     let mut mixin_classes: std::collections::HashSet<String> = std::collections::HashSet::new();
-    // Slice 30: one library.swf walk per SWC yields all four maps
-    // (previously parsed four times); at `jobs > 1` the per-file
-    // reads fan out on the cached pool, indexed by location order
-    // (the fold below stays serial: first-wins `or_insert`, mixin
-    // `extend`). `jobs <= 1` / singleton / pool failure = serial.
+    // Slice 30: one library.swf walk per SWC yields all four maps;
+    // per-file reads always fan out on the resolved pool indexed
+    // by location order (fold stays serial: first-wins, mixin
+    // extend). (FLEX-253: always pool, never inline.)
     let locations = swc.locations();
-    let per_file: Vec<Option<flex_swc::SwcClassMetadata>> = if jobs > 1
-        && locations.len() > 1
-        && let Some(pool) = crate::adapters::pool::cached_pool(jobs.min(locations.len()))
-    {
+    let pool = crate::adapters::pool::resolve_pool(jobs, locations.len());
+    let per_file: Vec<Option<flex_swc::SwcClassMetadata>> = {
+        use rayon::prelude::*;
         pool.install(|| {
-            use rayon::prelude::*;
             locations
                 .par_iter()
                 .map(|location| {
@@ -93,13 +90,6 @@ pub(super) fn harvested_metadata(
                 })
                 .collect()
         })
-    } else {
-        locations
-            .iter()
-            .map(|location| {
-                flex_swc::class_metadata_all_from_swc(std::path::Path::new(location)).ok()
-            })
-            .collect()
     };
     for meta in per_file.into_iter().flatten() {
         mixin_classes.extend(meta.mixins);

@@ -139,8 +139,14 @@ fn mixed_asc_swc_batch1_identical_and_split_fires() {
         "payload fixture not exercised: {:?}",
         serial.units
     );
-    assert_eq!(asc_counts.prepare.load(Ordering::SeqCst), 0);
-    assert_eq!(swc_counts.prepare.load(Ordering::SeqCst), 0);
+    assert!(
+        asc_counts.prepare.load(Ordering::SeqCst) >= 1,
+        "asc split fires at jobs=1 too (pool of one, FLEX-253)"
+    );
+    assert!(
+        swc_counts.prepare.load(Ordering::SeqCst) >= 1,
+        "swc split fires at jobs=1 too"
+    );
     let parallel = run_mixed(4, true, &asc_counts, &swc_counts);
     assert_same_outcome(&serial, &parallel);
     assert!(

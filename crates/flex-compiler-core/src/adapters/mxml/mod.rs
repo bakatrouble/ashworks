@@ -139,10 +139,10 @@ impl SubCompiler for MxmlAdapter {
         _symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<crate::api::Parse1Prepared>> {
-        crate::api::rayon_batch_mut(items, jobs, |item| {
+        Some(crate::api::rayon_batch_mut(items, jobs, |item| {
             self.parse1_prepare_with(item.0, item.1)
                 .map(|doc| Some(Box::new(doc) as Box<dyn std::any::Any + Send>))
-        })
+        }))
     }
 
     fn parse1_tail(
@@ -227,11 +227,7 @@ impl SubCompiler for MxmlAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -251,11 +247,7 @@ impl SubCompiler for MxmlAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -272,11 +264,7 @@ impl SubCompiler for MxmlAdapter {
         _symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -309,11 +297,7 @@ impl SubCompiler for MxmlAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items

@@ -16,13 +16,13 @@
 //! | emission | filled unit + applied records + prepared tree | **parallel** (`generate_emit_batch`) |
 //!
 //! Admission: every pending unit's compiler must answer
-//! `supports_generate_batch()` (Asc only today); `jobs<=1`,
-//! singletons, duplicates and any hook returning `None` before
-//! the replay starts take the exact serial `run_stage` sweep
-//! untouched. Mixed sweeps (a pending unit whose compiler does
-//! not support the split) stay serial — interleaving them with
-//! the replay would break benchmark-mark order and needs its
-//! own audit. `batch2` stays serial.
+//! `supports_generate_batch()` (Asc only today); duplicates
+//! take the pool `run_stage` loop. Mixed sweeps (a pending
+//! unit whose compiler does not support the split) execute
+//! their per-item `run_stage` loop on the resolved pool —
+//! interleaving them with the replay would break
+//! benchmark-mark order and needs its own audit. Execution
+//! is on the resolved pool at every `jobs` (FLEX-253).
 
 use std::collections::{HashMap, HashSet};
 
@@ -43,8 +43,9 @@ struct ReplayState {
 }
 
 impl Driver<'_> {
-    /// batch1 `Generate` sweep: record → replay → emit when
-    /// admitted at `jobs > 1`, exact serial otherwise.
+    /// batch1 `Generate` sweep: record → replay → emit on
+    /// the resolved pool at every `jobs` (declined split:
+    /// pool loop).
     pub(super) fn batch1_generate(
         &mut self,
         sources: &[Source],
@@ -61,22 +62,20 @@ impl Driver<'_> {
         }
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
-        if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
-            self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
+        if duplicate {
+            self.stage_pool_loop(Stage::Generate, &pending, sources, units, symbols, pre_link);
             return Ok(());
         }
         if self.generate_split_sweep(&pending, sources, units, symbols, pre_link, true)? {
             return Ok(());
         }
-        self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
+        self.stage_pool_loop(Stage::Generate, &pending, sources, units, symbols, pre_link);
         Ok(())
     }
 
     /// Record→replay→emit sweep over an explicit pending list
-    /// (batch1's whole Generate barrier, or one contiguous
-    /// batch2 Generate run — slice 7). `Ok(false)` = not
-    /// admitted / hook declined before any mutation: callers
-    /// fall back to the exact serial sweep.
+    /// (batch1 barrier, or one batch2 Generate run — slice 7).
+    /// `Ok(false)` = declined pre-mutation; callers go serial.
     pub(super) fn generate_split_sweep(
         &mut self,
         pending: &[(usize, usize)],
@@ -89,7 +88,7 @@ impl Driver<'_> {
         phase_granular: bool,
     ) -> Result<bool, CompileError> {
         // Parallel replay maintains its own per-sweep table; drop
-        // any serial-path cache/provenance first (a serial fallback
+        // any pool-loop cache/provenance first (a pool-loop fallback
         // after this sweep recomputes from the post-replay units).
         self.external_classes_cache.invalidate();
         if !pending.iter().all(|&(si, _)| {
@@ -98,13 +97,8 @@ impl Driver<'_> {
         }) {
             return Ok(false);
         }
-        // Record phase (parallel, read-only snapshots). A hook
-        // returning `None` here has mutated nothing, so the
-        // exact serial sweep is still available.
-        let Some(mut prepareds) = self.generate_prepare_all(pending, sources, units, symbols)
-        else {
-            return Ok(false);
-        };
+        // Record phase (on the resolved pool, read-only snapshots).
+        let mut prepareds = self.generate_prepare_all(pending, sources, units, symbols);
         // Serial replay in source order (module audit).
         let mut state =
             self.generate_replay(pending, sources, units, symbols, pre_link, &mut prepareds);
@@ -115,7 +109,8 @@ impl Driver<'_> {
         // marks, cache stores. Item failures wrap-record and mark
         // the unit errored, then the loop continues — identical to
         // the serial continuation in both batch shapes; only the
-        // cap break differs (`phase_granular`, above).
+        // cap break differs (`phase_granular`, above). Bookkeeping
+        // only: all seam work already executed on pools above.
         for (pos, &(si, idx)) in pending.iter().enumerate() {
             if !phase_granular && self.failed() {
                 return Err(CompileError::TooManyErrors {
@@ -152,49 +147,33 @@ impl Driver<'_> {
                     self.wrap_error(e, Stage::Generate, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());
                 }
-                None => match self.run_stage(
-                    Stage::Generate,
-                    &sources[si],
-                    units,
-                    idx,
-                    symbols,
-                    pre_link,
-                ) {
-                    Ok(()) => {
-                        if !phase_granular {
-                            self.resolve_expressions(units, symbols);
-                        }
-                    }
-                    Err(e) => {
-                        self.record_unwrapped_error(e);
-                        self.errored_units.insert(sources[si].name.clone());
-                    }
-                },
+                None => {
+                    let e = CompileError::SubCompilerFailed {
+                        stage: Stage::Generate,
+                        source: sources[si].name.clone(),
+                        message: "internal: missing emit result".to_string(),
+                        kind: crate::SubCompilerFailureKind::Other,
+                    };
+                    self.wrap_error(e, Stage::Generate, &sources[si]);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
             }
         }
         Ok(true)
     }
 
     /// Record phase: prepare every pending unit grouped by
-    /// compiler. `None` (a hook declined) → caller stays serial.
+    /// compiler on the resolved pool (hook, else per-item
+    /// `generate_prepare_one` via `par_iter`; FLEX-253).
     fn generate_prepare_all(
         &self,
         pending: &[(usize, usize)],
         sources: &[Source],
         units: &[CompilationUnit],
         symbols: &SymbolTable,
-    ) -> Option<Vec<Option<Result<PreparedGenerate, CompileError>>>> {
+    ) -> Vec<Option<Result<PreparedGenerate, CompileError>>> {
         let mut prepareds: Vec<Option<Result<PreparedGenerate, CompileError>>> =
             pending.iter().map(|_| None).collect();
-        // Slice 36: group first, prepare second. The in-tree
-        // `generate_prepare_batch` hooks decline singleton groups
-        // (Asc/Mxml `items.len() <= 1`), so a mixed sweep with a
-        // singleton group can never be admitted — but preparing
-        // the earlier groups first wasted that work on every
-        // declined sweep (measured ~20s on an MXML-heavy shape:
-        // Asc prepares discarded, then serial redo). Declining
-        // here is observably identical (prepare mutates nothing;
-        // the caller takes the exact serial sweep) minus waste.
         let mut groups: Vec<(&dyn SubCompiler, Vec<usize>)> = Vec::new();
         for &compiler in &self.compilers {
             let group: Vec<usize> = pending
@@ -210,32 +189,39 @@ impl Driver<'_> {
                 groups.push((compiler, group));
             }
         }
-        if groups.iter().any(|(_, group)| group.len() == 1) {
-            return None;
-        }
         for (compiler, group) in &groups {
             let group = group.clone();
             let items: Vec<(&Source, &CompilationUnit)> = group
                 .iter()
                 .map(|&pos| (&sources[pending[pos].0], &units[pending[pos].1]))
                 .collect();
-            let group_results =
-                compiler.generate_prepare_batch(&items, symbols, self.config.jobs)?;
+            let group_results = if let Some(group_results) =
+                compiler.generate_prepare_batch(&items, symbols, self.config.jobs)
+            {
+                group_results
+            } else {
+                use rayon::prelude::*;
+                let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                pool.install(|| {
+                    items
+                        .par_iter()
+                        .map(|item| compiler.generate_prepare_one(item.0, item.1, symbols))
+                        .collect()
+                })
+            };
             debug_assert_eq!(group_results.len(), group.len());
             for (pos, result) in group.into_iter().zip(group_results) {
                 prepareds[pos] = Some(result);
             }
         }
-        Some(prepareds)
+        prepareds
     }
 
-    /// Serial replay in source order: fills + ticket + cache
-    /// gate + record application at exactly the serial
-    /// `run_stage` points (module audit). A prepare error records
-    /// and replay continues with peers (phase completion, as the
-    /// serial continuation); a missing prepared slot (contract
-    /// breach) still stops the replay, leaving the rest to the
-    /// apply-loop `run_stage` fallback.
+    /// Serial replay in source order: fills, ticket, cache gate
+    /// and record application at exactly the serial `run_stage`
+    /// points (module audit). Prepare errors record and replay
+    /// continues (phase completion); a missing prepared slot
+    /// (contract breach) stops replay to the apply-loop fallback.
     #[allow(
         clippy::too_many_arguments,
         reason = "driver sweep over the shared pending/symbols/pre-link state"
@@ -259,12 +245,10 @@ impl Driver<'_> {
             prepare_errs: (0..pending.len()).map(|_| None).collect(),
             ready: (0..pending.len()).map(|_| None).collect(),
         };
-        // Slice 13: merged external-classes table computed
-        // once per sweep (was rebuilt from cloned census
-        // rows at every unit — the dominant replay cost at
-        // scale). Records/restores that actually change a
-        // unit's census invalidate the cache; Asc records
-        // rewrite identical censuses, so Asc sweeps never
+        // Slice 13: merged external-classes table computed once
+        // per sweep (was rebuilt per unit — dominant replay cost).
+        // Census-changing records/restores invalidate it; Asc
+        // records rewrite identical censuses, so Asc sweeps never
         // invalidate after the first compute.
         let mut external_cache = std::sync::Arc::new(unit_setup::merged_external_classes(units));
         // Slice 14: incremental placeholder holders (refcount
@@ -321,10 +305,15 @@ impl Driver<'_> {
         state
     }
 
-    /// Emit phase: parallel `generate_emit_batch` per compiler
-    /// group over prepared, non-hit units; results aligned by
-    /// pending position. A declined batch falls back to serial
-    /// per-unit emit (records/fills already replayed exactly).
+    /// Emit phase: `generate_emit_batch` per compiler group
+    /// over prepared, non-hit units on the resolved pool;
+    /// results aligned by pending position. A declined batch
+    /// falls back to per-unit emit on the resolved pool
+    /// (records/fills already replayed exactly).
+    #[allow(
+        clippy::single_match_else,
+        reason = "per-compiler emit groups: hook-or-pool declined-batch execution (FLEX-253)"
+    )]
     fn generate_emit_all(
         &mut self,
         pending: &[(usize, usize)],
@@ -376,22 +365,27 @@ impl Driver<'_> {
                     }
                 }
                 None => {
-                    for (slot, ((source, unit), prepared)) in
-                        items.iter_mut().zip(subset.iter_mut()).enumerate()
-                    {
-                        let result = match prepared.take() {
-                            Some(prepared) => {
-                                compiler.generate_emit(source, unit, prepared, symbols)
-                            }
-                            None => Err(CompileError::SubCompilerFailed {
-                                stage: Stage::Generate,
-                                source: source.name.clone(),
-                                message: "missing prepared generate".to_string(),
-                                kind: crate::SubCompilerFailureKind::Other,
-                            }),
-                        };
-                        emit_results[group[slot]] = Some(result);
-                    }
+                    // FLEX-253: declined-batch emit for this group
+                    // on the resolved pool (once per group).
+                    let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                    pool.install(|| {
+                        for (slot, ((source, unit), prepared)) in
+                            items.iter_mut().zip(subset.iter_mut()).enumerate()
+                        {
+                            let result = match prepared.take() {
+                                Some(prepared) => {
+                                    compiler.generate_emit(source, unit, prepared, symbols)
+                                }
+                                None => Err(CompileError::SubCompilerFailed {
+                                    stage: Stage::Generate,
+                                    source: source.name.clone(),
+                                    message: "missing prepared generate".to_string(),
+                                    kind: crate::SubCompilerFailureKind::Other,
+                                }),
+                            };
+                            emit_results[group[slot]] = Some(result);
+                        }
+                    });
                 }
             }
         }

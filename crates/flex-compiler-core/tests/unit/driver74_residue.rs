@@ -2,8 +2,8 @@
 //! PreLink loop cap, `markDone` bytecode gate, `getExtraSources`
 //! visited bit, and SymbolTable-backed bundle registration/resolution.
 
-use std::cell::Cell;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use std::collections::HashSet;
 
@@ -103,19 +103,19 @@ fn mark_done_requires_bytecode() {
 
 /// PreLink that reports "more sources" for a fixed number of rounds.
 struct CountingPreLink {
-    runs: Rc<Cell<usize>>,
-    posts: Rc<Cell<usize>>,
+    runs: Arc<Mutex<usize>>,
+    posts: Arc<Mutex<usize>>,
     true_rounds: usize,
 }
 
 impl PreLink for CountingPreLink {
     fn run(&mut self, _: &mut Vec<Source>, _: &mut Vec<CompilationUnit>) -> bool {
-        let n = self.runs.get() + 1;
-        self.runs.set(n);
+        let n = *self.runs.lock().unwrap() + 1;
+        *self.runs.lock().unwrap() = n;
         n <= self.true_rounds
     }
     fn post_run(&mut self, _: &mut Vec<CompilationUnit>) {
-        self.posts.set(self.posts.get() + 1);
+        *self.posts.lock().unwrap() += 1;
     }
 }
 
@@ -138,28 +138,28 @@ fn compile_with_prelink(pre: &mut CountingPreLink) {
 /// and an always-more PreLink still terminates at the cap.
 #[test]
 fn prelink_loop_runs_past_spike_cap_and_stops_at_java_cap() {
-    let runs = Rc::new(Cell::new(0_usize));
-    let posts = Rc::new(Cell::new(0_usize));
+    let runs = Arc::new(Mutex::new(0_usize));
+    let posts = Arc::new(Mutex::new(0_usize));
     let mut pre = CountingPreLink {
         runs: runs.clone(),
         posts: posts.clone(),
         true_rounds: 20,
     };
     compile_with_prelink(&mut pre);
-    assert_eq!(runs.get(), 21, "20 more-rounds + final quiet round");
-    assert_eq!(posts.get(), 1);
+    assert_eq!(*runs.lock().unwrap(), 21, "20 more-rounds + final round");
+    assert_eq!(*posts.lock().unwrap(), 1);
 
-    let runs = Rc::new(Cell::new(0_usize));
-    let posts = Rc::new(Cell::new(0_usize));
+    let runs = Arc::new(Mutex::new(0_usize));
+    let posts = Arc::new(Mutex::new(0_usize));
     let mut pre = CountingPreLink {
         runs: runs.clone(),
         posts: posts.clone(),
         true_rounds: usize::MAX,
     };
     compile_with_prelink(&mut pre);
-    assert_eq!(runs.get(), MAX_PRELINK_ROUNDS);
+    assert_eq!(*runs.lock().unwrap(), MAX_PRELINK_ROUNDS);
     assert_eq!(MAX_PRELINK_ROUNDS, 1000);
-    assert_eq!(posts.get(), 1);
+    assert_eq!(*posts.lock().unwrap(), 1);
 }
 
 /// Frame/bundle fake: records `[Frame]` classes and bundle history

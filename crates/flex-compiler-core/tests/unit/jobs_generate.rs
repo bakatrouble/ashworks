@@ -204,10 +204,9 @@ fn batch1_generate_parallel_path_taken_and_identical() {
     let mut pre = NoPreLink;
     let serial = compile_with(1, true, &specs, &counting, &mut pre);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_eq!(
-        counts.prepare.load(Ordering::SeqCst),
-        0,
-        "jobs=1 must stay serial"
+    assert!(
+        counts.prepare.load(Ordering::SeqCst) >= 1,
+        "generate split fires at jobs=1 too (pool of one, FLEX-253)"
     );
     let parallel = compile_with(4, true, &specs, &counting, &mut pre);
     assert_same_outcome(&serial, &parallel);

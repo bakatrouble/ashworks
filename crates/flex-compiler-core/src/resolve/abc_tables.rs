@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
 use super::abc_parse::{StoredClass, package_functions_into, parse_abc_into};
+use super::vector_fold::fold_vector_specializations;
 use crate::SymbolTable;
 
 /// Parse + resolve one source unit alone and view its classes/interfaces.
@@ -131,12 +132,32 @@ impl AbcCache {
         {
             return None;
         }
-        // One lock hold for load+read: concurrent loads of the same
-        // archive serialize here (the second then hits the cache).
-        let mut swc = self.swc.lock().ok()?;
-        let archive_location = swc.load(path).ok()?;
-        swc.get(&archive_location)
-            .and_then(|cached| cached.archive.library_bytes(flex_swc::LIBRARY_SWF))
+        // Fresh-hit fast path under the lock; the miss read
+        // runs unlocked — pooled installs must never execute
+        // while holding this mutex (install helping would run
+        // a sibling task on this thread that re-locks).
+        let modified = flex_swc::cache::file_mtime(path);
+        let hit = {
+            let swc = self.swc.lock().ok()?;
+            swc.get(location)
+                .filter(|c| c.modified == modified)
+                .and_then(|c| c.archive.library_bytes(flex_swc::LIBRARY_SWF))
+                .map(Vec::from)
+        };
+        if hit.is_some() {
+            return hit;
+        }
+        let (archive, catalog) = flex_swc::cache::read_catalog_at(path).ok()?;
+        let entry = flex_swc::CachedSwc {
+            location: location.to_string(),
+            modified,
+            archive,
+            catalog,
+        };
+        self.swc.lock().ok()?.insert(location.to_string(), entry);
+        let swc = self.swc.lock().ok()?;
+        swc.get(location)
+            .and_then(|c| c.archive.library_bytes(flex_swc::LIBRARY_SWF))
             .map(Vec::from)
     }
 
@@ -223,64 +244,6 @@ fn cached_or_parse<T: Clone>(
     match map.read() {
         Ok(g) => g.get(location).cloned().unwrap_or(value),
         Err(_) => value,
-    }
-}
-
-/// Player-generic fold: merge `playerglobal`'s `Vector$*` specialization
-/// members into `__AS3__.vec.Vector` (which carries no traits) so
-/// `Vector.<T>` calls do not error as possibly-undefined.
-fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
-    use super::abc_parse::MemberInfo;
-    const GENERIC: &str = "__AS3__.vec.Vector";
-    let mut extra = Vec::new();
-    for suffix in ["$int", "$uint", "$double", "$object"] {
-        let key = format!("{GENERIC}{suffix}");
-        if let Some(spec) = out.get(&key) {
-            for member in &spec.members {
-                if !extra
-                    .iter()
-                    .any(|known: &MemberInfo| known.name == member.name)
-                {
-                    extra.push(member.clone());
-                }
-            }
-        }
-    }
-    let mut extra_details = Vec::new();
-    for suffix in ["$int", "$uint", "$double", "$object"] {
-        let key = format!("{GENERIC}{suffix}");
-        if let Some(spec) = out.get(&key) {
-            for detail in &spec.member_details {
-                if !extra_details
-                    .iter()
-                    .any(|known: &asc_frontend::typed::MemberDetail| {
-                        known.name == detail.name && known.is_static == detail.is_static
-                    })
-                {
-                    extra_details.push(detail.clone());
-                }
-            }
-        }
-    }
-    if let Some(generic) = out.get_mut(GENERIC) {
-        for member in extra {
-            if !generic
-                .members
-                .iter()
-                .any(|known| known.name == member.name)
-            {
-                generic.members.push(member);
-            }
-        }
-        for detail in extra_details {
-            if !generic
-                .member_details
-                .iter()
-                .any(|known| known.name == detail.name && known.is_static == detail.is_static)
-            {
-                generic.member_details.push(detail);
-            }
-        }
     }
 }
 

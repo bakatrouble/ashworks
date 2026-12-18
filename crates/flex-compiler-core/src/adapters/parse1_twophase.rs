@@ -13,8 +13,8 @@ use crate::{CompilationUnit, CompileError, Source, SubCompiler, SymbolTable};
 
 type PrepareResults = Vec<crate::api::Parse1Prepared>;
 
-fn no_payload(results: Option<Vec<Result<(), CompileError>>>) -> Option<PrepareResults> {
-    results.map(|rs| rs.into_iter().map(|r| r.map(|()| None)).collect())
+fn no_payload(results: Vec<Result<(), CompileError>>) -> PrepareResults {
+    results.into_iter().map(|r| r.map(|()| None)).collect()
 }
 
 impl SwcAdapter {
@@ -23,7 +23,7 @@ impl SwcAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         _symbols: &SymbolTable,
         jobs: usize,
-    ) -> Option<PrepareResults> {
+    ) -> PrepareResults {
         no_payload(crate::api::rayon_batch_mut(items, jobs, |item| {
             let mut scratch = SymbolTable::default();
             self.parse1(item.0, item.1, &mut scratch)
@@ -37,7 +37,7 @@ impl FxgAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         _symbols: &SymbolTable,
         jobs: usize,
-    ) -> Option<PrepareResults> {
+    ) -> PrepareResults {
         no_payload(crate::api::rayon_batch_mut(items, jobs, |item| {
             let mut scratch = SymbolTable::default();
             self.parse1(item.0, item.1, &mut scratch)
@@ -51,7 +51,7 @@ impl I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         _symbols: &SymbolTable,
         jobs: usize,
-    ) -> Option<PrepareResults> {
+    ) -> PrepareResults {
         no_payload(crate::api::rayon_batch_mut(items, jobs, |item| {
             let mut scratch = SymbolTable::default();
             self.parse1(item.0, item.1, &mut scratch)

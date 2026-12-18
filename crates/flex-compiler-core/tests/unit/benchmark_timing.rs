@@ -5,7 +5,7 @@
 //! arithmetic, the driver test asserts structure/order/monotonicity.
 
 use std::cell::Cell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use flex_compiler_core::{
     Benchmark, BenchmarkClock, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
@@ -14,18 +14,18 @@ use flex_compiler_core::{
 
 /// Manual clock: now is whatever the test set it to.
 #[derive(Clone)]
-struct ManualClock(Rc<Cell<u64>>);
+struct ManualClock(Arc<Mutex<u64>>);
 
 impl ManualClock {
-    fn new() -> (Self, Rc<Cell<u64>>) {
-        let cell = Rc::new(Cell::new(0));
+    fn new() -> (Self, Arc<Mutex<u64>>) {
+        let cell = Arc::new(Mutex::new(0));
         (Self(cell.clone()), cell)
     }
 }
 
 impl BenchmarkClock for ManualClock {
     fn now_ms(&self) -> u64 {
-        self.0.get()
+        *self.0.lock().unwrap()
     }
 }
 
@@ -48,23 +48,23 @@ fn formatter_exact_java_sequence() {
     let (clock, now) = ManualClock::new();
     let mut bench = TimingBenchmark::new(clock);
     bench.start_timed("precompile");
-    now.set(5);
+    *now.lock().unwrap() = 5;
     bench.mark_plain("Initial setup:");
     bench.mark_total("start loading swcs");
-    now.set(40);
+    *now.lock().unwrap() = 40;
     bench.mark_plain("Loaded 35 SWCs:");
-    now.set(50);
+    *now.lock().unwrap() = 50;
     bench.mark_total("validateCompilationUnits");
     bench.stop_timed("precompile");
-    now.set(150);
+    *now.lock().unwrap() = 150;
     bench.mark("Start");
-    now.set(157);
+    *now.lock().unwrap() = 157;
     bench.mark_source("Parse1", "Main.as");
     bench.mark("batch");
-    now.set(160);
+    *now.lock().unwrap() = 160;
     bench.mark_plain("Files: 5 Time:");
     bench.start_timed("postcompile");
-    now.set(180);
+    *now.lock().unwrap() = 180;
     bench.stop_timed("postcompile");
     assert_eq!(bench.total_line().as_deref(), Some("Total time: 180ms"));
     assert_eq!(
@@ -91,11 +91,11 @@ fn output_mark_emits_nothing_and_keeps_span() {
     // trailing driver `Output` mark must not render nor reset the span.
     let (clock, now) = ManualClock::new();
     let mut bench = TimingBenchmark::new(clock);
-    now.set(10);
+    *now.lock().unwrap() = 10;
     bench.mark("Start");
-    now.set(20);
+    *now.lock().unwrap() = 20;
     bench.mark("Output");
-    now.set(35);
+    *now.lock().unwrap() = 35;
     bench.mark_plain("Files: 5 Time:");
     assert_eq!(
         bench.drain_lines(),

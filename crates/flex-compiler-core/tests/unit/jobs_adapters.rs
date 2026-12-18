@@ -148,8 +148,14 @@ fn i18n_hooks_fire_and_identical() {
     let counts = Arc::new(Counters::default());
     let serial = run(1, &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_eq!(counts.analyze.load(Ordering::SeqCst), 0);
-    assert_eq!(counts.prepare.load(Ordering::SeqCst), 0);
+    assert!(
+        counts.analyze.load(Ordering::SeqCst) >= 1,
+        "i18n analyze_batch fires at jobs=1 too (pool of one, FLEX-253)"
+    );
+    assert!(
+        counts.prepare.load(Ordering::SeqCst) >= 1,
+        "i18n generate_prepare_batch fires at jobs=1 too"
+    );
     let parallel = run(4, &counts);
     assert_same_outcome(&serial, &parallel);
     assert!(
@@ -185,13 +191,12 @@ fn css_generate_split_identical_and_fires() {
     let counts = Arc::new(Counters::default());
     let serial = run(1, &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_eq!(counts.prepare.load(Ordering::SeqCst), 0);
-    let parallel = run(4, &counts);
-    assert_same_outcome(&serial, &parallel);
     assert!(
         counts.prepare.load(Ordering::SeqCst) >= 1,
-        "css generate split must fire"
+        "css generate split fires at jobs=1 too (pool of one, FLEX-253)"
     );
+    let parallel = run(4, &counts);
+    assert_same_outcome(&serial, &parallel);
 }
 
 #[test]
@@ -218,13 +223,12 @@ fn fxg_generate_split_identical_and_fires() {
     let counts = Arc::new(Counters::default());
     let serial = run(1, &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_eq!(counts.prepare.load(Ordering::SeqCst), 0);
-    let parallel = run(4, &counts);
-    assert_same_outcome(&serial, &parallel);
     assert!(
         counts.prepare.load(Ordering::SeqCst) >= 1,
-        "fxg generate split must fire"
+        "fxg generate split fires at jobs=1 too (pool of one, FLEX-253)"
     );
+    let parallel = run(4, &counts);
+    assert_same_outcome(&serial, &parallel);
 }
 
 fn stub_symbols() -> SymbolTable {
@@ -301,9 +305,18 @@ fn mixed_adapters_batch1_identical_and_fire() {
     };
     let serial = run_mixed(1, true, &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_eq!(counts.asc.prepare.load(Ordering::SeqCst), 0);
-    assert_eq!(counts.mxml.prepare.load(Ordering::SeqCst), 0);
-    assert_eq!(counts.css.prepare.load(Ordering::SeqCst), 0);
+    assert!(
+        counts.asc.prepare.load(Ordering::SeqCst) >= 1,
+        "asc split fires at jobs=1 too (pool of one, FLEX-253)"
+    );
+    assert!(
+        counts.mxml.prepare.load(Ordering::SeqCst) >= 1,
+        "mxml split fires at jobs=1 too"
+    );
+    assert!(
+        counts.css.prepare.load(Ordering::SeqCst) >= 1,
+        "css split fires at jobs=1 too"
+    );
     let parallel = run_mixed(4, true, &counts);
     assert_same_outcome(&serial, &parallel);
     assert!(

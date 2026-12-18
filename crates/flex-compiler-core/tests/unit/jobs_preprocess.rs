@@ -252,14 +252,19 @@ fn preprocess_batch_matches_serial_loop() {
         .expect("batch supported at jobs=4");
     assert_eq!(serial, batch, "batch results must align with serial loop");
 
-    // Serial fallbacks: jobs=1 and singletons never take the batch.
-    assert!(
-        asc.preprocess_batch(&refs, 1).is_none(),
-        "jobs=1 stays serial"
+    // FLEX-253: jobs=1 (pool of one worker) and singletons
+    // take the batch too, with identical results.
+    assert_eq!(
+        asc.preprocess_batch(&refs, 1)
+            .expect("batch supported at jobs=1 (pool of one)"),
+        serial,
+        "jobs=1 batch results must align with serial loop"
     );
-    assert!(
-        asc.preprocess_batch(&refs[..1], 4).is_none(),
-        "singleton stays serial"
+    assert_eq!(
+        asc.preprocess_batch(&refs[..1], 4)
+            .expect("singleton batch supported")
+            .len(),
+        1
     );
 }
 

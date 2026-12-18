@@ -69,40 +69,39 @@ pub enum Stage {
     Postprocess,
     ResolveExpression,
 }
-pub(crate) fn rayon_batch<T, U, F>(items: &[T], jobs: usize, f: F) -> Option<Vec<U>>
+/// FLEX-253 contract for the three `rayon_batch*` helpers
+/// below (and every adapter `*_batch` hook built on them or
+/// on `adapters::pool::resolve_pool` directly): work always
+/// executes on the resolved pool (`jobs == 1` = pool of one
+/// worker, tiny/empty inputs included) and always returns
+/// its results — these helpers never decline. A hook's
+/// `None` remains only as a capability signal at the driver
+/// level (trait-default hooks), where the driver executes
+/// the per-item work on the sweep pool instead; `None` never
+/// routes work to a caller-thread loop.
+pub(crate) fn rayon_batch<T, U, F>(items: &[T], jobs: usize, f: F) -> Vec<U>
 where
     T: Sync,
     F: Fn(&T) -> U + Send + Sync,
     U: Send,
 {
     use rayon::prelude::*;
-    if jobs <= 1 || items.len() <= 1 {
-        return None;
-    }
-    let pool = crate::adapters::pool::cached_pool(jobs.min(items.len()))?;
-    Some(pool.install(|| items.par_iter().map(f).collect()))
+    let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+    pool.install(|| items.par_iter().map(f).collect())
 }
 
-pub(crate) fn rayon_batch_mut<T, U, F>(items: &mut [T], jobs: usize, f: F) -> Option<Vec<U>>
+pub(crate) fn rayon_batch_mut<T, U, F>(items: &mut [T], jobs: usize, f: F) -> Vec<U>
 where
     T: Send,
     F: Fn(&mut T) -> U + Send + Sync,
     U: Send,
 {
     use rayon::prelude::*;
-    if jobs <= 1 || items.len() <= 1 {
-        return None;
-    }
-    let pool = crate::adapters::pool::cached_pool(jobs.min(items.len()))?;
-    Some(pool.install(|| items.par_iter_mut().map(f).collect()))
+    let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+    pool.install(|| items.par_iter_mut().map(f).collect())
 }
 
-pub(crate) fn rayon_batch_zip_mut<T, U, V, F>(
-    a: &mut [T],
-    b: &mut [U],
-    jobs: usize,
-    f: F,
-) -> Option<Vec<V>>
+pub(crate) fn rayon_batch_zip_mut<T, U, V, F>(a: &mut [T], b: &mut [U], jobs: usize, f: F) -> Vec<V>
 where
     T: Send,
     U: Send,
@@ -110,16 +109,13 @@ where
     V: Send,
 {
     use rayon::prelude::*;
-    if jobs <= 1 || a.len() <= 1 {
-        return None;
-    }
-    let pool = crate::adapters::pool::cached_pool(jobs.min(a.len()))?;
-    Some(pool.install(|| {
+    let pool = crate::adapters::pool::resolve_pool(jobs, a.len());
+    pool.install(|| {
         a.par_iter_mut()
             .zip(b.par_iter_mut())
             .map(|(x, y)| f(x, y))
             .collect()
-    }))
+    })
 }
 
 /// One prepared phase-A parse1 result (slice 12): tail payload.
@@ -127,7 +123,7 @@ pub(crate) type Parse1Prepared = Result<Option<Box<dyn std::any::Any + Send>>, C
 
 /// Sub-compiler phase contract. Mirrors `flex2.compiler.SubCompiler`
 /// (`preprocess`, `parse1/2`, `analyze1..4`, `generate`, `postprocess`).
-pub trait SubCompiler {
+pub trait SubCompiler: Send + Sync {
     fn name(&self) -> &str;
     fn slot(&self) -> CompilerSlot;
     fn is_supported(&self, mime: &str) -> bool;
@@ -160,7 +156,7 @@ pub trait SubCompiler {
         false
     }
     /// Phase-A catalog-free parse. Must not read `symbols`;
-    /// `None` must not have mutated any unit (serial fallback).
+    /// `None` must not have mutated any unit (driver pool fallback; no mutation).
     fn parse1_prepare_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -309,7 +305,7 @@ pub trait SubCompiler {
 }
 
 /// Pre-link hook (mirrors `flex2.compiler.PreLink`).
-pub trait PreLink {
+pub trait PreLink: Send {
     /// Returns `true` if more sources were injected (run again).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
@@ -370,7 +366,7 @@ pub struct PreCompileInputs<'a> {
 }
 
 /// Pre-compile extension hook (Java: JAR-manifest discovery).
-pub trait PreCompileExtension {
+pub trait PreCompileExtension: Send + Sync {
     fn run(&self, inputs: &mut PreCompileInputs<'_>);
 }
 

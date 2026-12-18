@@ -6,8 +6,8 @@
 //! placement observably (promotion consumes the pending set, so
 //! presence at a later stage proves a resolve ran in between).
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MultiName, NoPreLink,
@@ -32,7 +32,7 @@ fn has_e_dep(unit: &CompilationUnit, qname: &str) -> bool {
 /// Fake compiler recording expression MultiNames per stage and
 /// logging kind-`e` presence snapshots for `watch` QNames.
 struct ExprFake {
-    log: Rc<RefCell<Vec<String>>>,
+    log: Arc<Mutex<Vec<String>>>,
     at_analyze2: Vec<MultiName>,
     at_generate: Vec<MultiName>,
     at_postprocess: Vec<MultiName>,
@@ -42,7 +42,7 @@ struct ExprFake {
 impl ExprFake {
     fn snapshot(&self, stage: Stage, source: &Source, unit: &CompilationUnit) {
         for qname in &self.watch {
-            self.log.borrow_mut().push(format!(
+            self.log.lock().unwrap().push(format!(
                 "{stage:?}:{}:{qname}:{}",
                 source.name,
                 has_e_dep(unit, qname)
@@ -54,7 +54,7 @@ impl ExprFake {
 impl Default for ExprFake {
     fn default() -> Self {
         ExprFake {
-            log: Rc::new(RefCell::new(Vec::new())),
+            log: Arc::new(Mutex::new(Vec::new())),
             at_analyze2: Vec::new(),
             at_generate: Vec::new(),
             at_postprocess: Vec::new(),
@@ -152,7 +152,7 @@ fn compile(
     let link = driver
         .compile(sources, &mut symbols, &mut pre)
         .expect("compile");
-    (link, fake.log.borrow().clone())
+    (link, fake.log.lock().unwrap().clone())
 }
 
 fn watched(log: &[String], entry: &str) -> bool {

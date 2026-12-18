@@ -265,9 +265,28 @@ fn prepared_world(
     (asc, sources, units, symbols)
 }
 
-/// Stage-isolated: serial `analyze` loop vs `analyze_batch`
-/// per pass 1..=4 over the same worlds — per-unit results
-/// (errors included) and projections identical after each pass.
+fn batch_strings(
+    asc: &AscAdapter,
+    sources: &[Source],
+    units: &mut [CompilationUnit],
+    symbols: &SymbolTable,
+    pass: u8,
+    jobs: usize,
+) -> Vec<String> {
+    let mut items: Vec<(&Source, &mut CompilationUnit)> =
+        sources.iter().zip(units.iter_mut()).collect();
+    asc.analyze_batch(&mut items, pass, symbols, jobs)
+        .expect("batch supported")
+        .iter()
+        .map(|r| match r {
+            Ok(()) => "Ok".to_string(),
+            Err(e) => format!("Err({e})"),
+        })
+        .collect()
+}
+
+/// Stage-isolated: serial `analyze` loop vs `analyze_batch` per
+/// pass 1..=4 over the same worlds — results/projections identical.
 #[test]
 fn analyze_batch_stage_matches_serial_loop() {
     let mut specs = strict_specs();
@@ -279,6 +298,7 @@ fn analyze_batch_stage_matches_serial_loop() {
     ));
     let (asc_s, sources_s, mut units_s, mut symbols_s) = prepared_world(true, &specs);
     let (asc_b, sources_b, mut units_b, symbols_b) = prepared_world(true, &specs);
+    let (asc_1, sources_1, mut units_1, symbols_1) = prepared_world(true, &specs);
 
     for pass in 1..=4_u8 {
         let serial: Vec<String> = sources_s
@@ -289,46 +309,37 @@ fn analyze_batch_stage_matches_serial_loop() {
                 Err(e) => format!("Err({e})"),
             })
             .collect();
-        let mut probe: Vec<(&Source, &mut CompilationUnit)> =
-            sources_b.iter().zip(units_b.iter_mut()).collect();
-        assert!(
-            asc_b
-                .analyze_batch(&mut probe, pass, &symbols_b, 1)
-                .is_none(),
-            "jobs=1 stays serial (pass {pass})"
-        );
-        drop(probe);
-        let mut items: Vec<(&Source, &mut CompilationUnit)> =
-            sources_b.iter().zip(units_b.iter_mut()).collect();
+        // FLEX-253: jobs=1 = pool of one worker, identical results.
+        let batch1 = batch_strings(&asc_1, &sources_1, &mut units_1, &symbols_1, pass, 1);
+        assert_eq!(serial, batch1, "analyze pass {pass} jobs=1 batch differs");
         let t0 = Instant::now();
-        let batch: Vec<String> = asc_b
-            .analyze_batch(&mut items, pass, &symbols_b, 4)
-            .expect("batch supported at jobs=4")
-            .iter()
-            .map(|r| match r {
-                Ok(()) => "Ok".to_string(),
-                Err(e) => format!("Err({e})"),
-            })
-            .collect();
+        let batch = batch_strings(&asc_b, &sources_b, &mut units_b, &symbols_b, pass, 4);
         let _ = t0.elapsed();
         assert_eq!(serial, batch, "analyze pass {pass} results differ");
         let serial_proj: Vec<_> = units_s.iter().map(unit_projection).collect();
         let batch_proj: Vec<_> = units_b.iter().map(unit_projection).collect();
         assert_eq!(serial_proj, batch_proj, "analyze pass {pass} units differ");
     }
-    // Parse2/Postprocess batch contract: same serial fallbacks.
+    // Parse2/Postprocess batch contract: always pool-backed
+    // (jobs=1 = pool of one worker; singletons included).
     let mut one: Vec<(&Source, &mut CompilationUnit)> =
         sources_b.iter().zip(units_b.iter_mut()).collect();
-    assert!(asc_b.parse2_batch(&mut one, 1).is_none());
-    assert!(asc_b.postprocess_batch(&mut one, 1).is_none());
-    assert!(
-        asc_b.parse2_batch(&mut one[..1], 4).is_none(),
-        "singleton serial"
-    );
-    assert!(
-        asc_b.postprocess_batch(&mut one[..1], 4).is_none(),
-        "singleton serial"
-    );
+    let lens: Vec<usize> = vec![
+        asc_b.parse2_batch(&mut one, 1).expect("jobs=1 batch").len(),
+        asc_b
+            .postprocess_batch(&mut one, 1)
+            .expect("jobs=1 batch")
+            .len(),
+        asc_b
+            .parse2_batch(&mut one[..1], 4)
+            .expect("singleton batch")
+            .len(),
+        asc_b
+            .postprocess_batch(&mut one[..1], 4)
+            .expect("singleton batch")
+            .len(),
+    ];
+    assert_eq!(lens, [one.len(), one.len(), 1, 1]);
 }
 
 fn big_source(class: &str, methods: usize) -> String {

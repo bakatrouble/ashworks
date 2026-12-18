@@ -118,31 +118,33 @@ impl Driver<'_> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         let errors_start = self.errors.len();
-        // Slice 2/3a/4/5 barriers parallelize in batch1 (`*_parallel`).
-        // Parse-cache on: parse barriers stay serial so the
-        // per-unit gate in `run_stage` sees every unit.
-        if stage == Stage::Parse1 && self.config.jobs > 1 && self.cache.is_none() {
+        // Slice 2/3a/4/5 barriers execute on the resolved pool
+        // in batch1 (`*_parallel`) at every `jobs`.
+        // Parse-cache on: parse barriers stay on the per-unit
+        // `run_stage` loop so the per-unit gate sees every unit
+        // (the loop itself runs on the resolved pool, FLEX-253).
+        if stage == Stage::Parse1 && self.cache.is_none() {
             self.batch1_parse1(slice, units, symbols, pre_link);
-        } else if stage == Stage::Preprocess && self.config.jobs > 1 {
+        } else if stage == Stage::Preprocess {
             self.batch1_preprocess(slice, units, symbols, pre_link);
-        } else if stage_parallel::is_parallel_stage(stage)
-            && self.config.jobs > 1
-            && self.cache.is_none()
-        {
+        } else if stage_parallel::is_parallel_stage(stage) && self.cache.is_none() {
             self.batch1_stage(stage, slice, units, symbols, pre_link)?;
         } else {
-            for s in slice {
-                let idx = unit_setup::unit_idx(units, &s.name);
-                // Workflow-bit guard (as in Java's stage functions):
-                // completed units (incl. pre-window passes) skip.
-                if units[idx].workflow.has(stage) {
-                    continue;
+            // FLEX-253: per-unit sweep loop on the resolved pool.
+            crate::adapters::pool::resolve_pool(self.config.jobs, slice.len()).install(|| {
+                for s in slice {
+                    let idx = unit_setup::unit_idx(units, &s.name);
+                    // Workflow-bit guard (as in Java's stage functions):
+                    // completed units (incl. pre-window passes) skip.
+                    if units[idx].workflow.has(stage) {
+                        continue;
+                    }
+                    if let Err(e) = self.run_stage(stage, s, units, idx, symbols, pre_link) {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(s.name.clone());
+                    }
                 }
-                if let Err(e) = self.run_stage(stage, s, units, idx, symbols, pre_link) {
-                    self.record_unwrapped_error(e);
-                    self.errored_units.insert(s.name.clone());
-                }
-            }
+            });
         }
         if self.errors.len() > errors_start {
             return Err(self.errors[errors_start].clone());

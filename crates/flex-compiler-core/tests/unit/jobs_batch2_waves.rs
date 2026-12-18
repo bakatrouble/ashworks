@@ -126,17 +126,16 @@ fn assert_identity_and_firing(label: &str, factor: u32, roots: &[Source]) {
     let counts = Arc::new(Counters::default());
     let serial = compile_b2_factor(1, factor, roots, &counts);
     assert_eq!(serial.result, "Ok", "{label}: {}", serial.errors.join("; "));
-    for c in [
-        &counts.pre,
-        &counts.parse2,
-        &counts.analyze,
-        &counts.post,
-        &counts.prepare,
+    for (name, c) in [
+        ("preprocess", &counts.pre),
+        ("parse2", &counts.parse2),
+        ("analyze", &counts.analyze),
+        ("postprocess", &counts.post),
+        ("generate", &counts.prepare),
     ] {
-        assert_eq!(
-            c.load(Ordering::SeqCst),
-            0,
-            "{label}: jobs=1 must stay serial"
+        assert!(
+            c.load(Ordering::SeqCst) >= 1,
+            "{label}: {name} batch must fire at jobs=1 too (pool of one, FLEX-253)"
         );
     }
     let parallel = compile_b2_factor(4, factor, roots, &counts);

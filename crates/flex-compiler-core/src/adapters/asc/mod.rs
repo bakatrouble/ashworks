@@ -65,13 +65,9 @@ impl SubCompiler for AscAdapter {
         // takes no symbol table or unit, touches no cache, and
         // reads only `self.defines` (immutable during a compile)
         // plus the source/includes on disk; the parser is a fresh
-        // per-call instance. Rayon `collect` keeps input order;
-        // `jobs <= 1` / singletons stay serial (driver fallback).
-        if jobs <= 1 || sources.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(sources.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        // per-call instance. Rayon `collect` keeps input order
+        // (always on the resolved pool, FLEX-253).
+        let pool = crate::adapters::pool::resolve_pool(jobs, sources.len());
         Some(pool.install(|| {
             sources
                 .par_iter()
@@ -98,13 +94,8 @@ impl SubCompiler for AscAdapter {
         use rayon::prelude::*;
         // Slice 2 (FLEX-1): independent units parse concurrently
         // against the read-only snapshot; rayon `collect` keeps
-        // results in input order. `jobs <= 1` / singletons stay on
-        // the serial trait path (driver fallback), never a pool.
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        // results in input order (always on the resolved pool).
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -123,10 +114,10 @@ impl SubCompiler for AscAdapter {
         _symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<crate::api::Parse1Prepared>> {
-        crate::api::rayon_batch_mut(items, jobs, |item| {
+        Some(crate::api::rayon_batch_mut(items, jobs, |item| {
             self.parse1_prepare_with(item.0, item.1)
                 .map(|program| Some(Box::new(program) as Box<dyn std::any::Any + Send>))
-        })
+        }))
     }
     fn parse1_tail(
         &self,
@@ -192,11 +183,7 @@ impl SubCompiler for AscAdapter {
         // Slice 4 (FLEX-1): `parse2` is pure per unit — fresh
         // parser over `self.defines`, writes only the unit's
         // context marker, takes no symbol table.
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -216,11 +203,7 @@ impl SubCompiler for AscAdapter {
         // Slice 4 (FLEX-1): independent units analyze concurrently
         // against the read-only snapshot (purity audit in
         // `analyze.rs`); rayon `collect` keeps input order.
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -237,11 +220,7 @@ impl SubCompiler for AscAdapter {
         use rayon::prelude::*;
         // Slice 4 (FLEX-1): `postprocess` only checks the unit's
         // own bytes — pure per unit.
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -275,11 +254,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
         use rayon::prelude::*;
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter()
@@ -296,11 +271,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        if jobs <= 1 || items.len() <= 1 {
-            return None;
-        }
-        let threads = jobs.min(items.len());
-        let pool = crate::adapters::pool::cached_pool(threads)?;
+        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()

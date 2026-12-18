@@ -16,7 +16,8 @@ impl Driver<'_> {
     /// join the next wave's target selection.
     #[allow(
         clippy::cognitive_complexity,
-        reason = "batch2 wave loop (CompilerAPI.java:445-595) with per-stage resolve interleave"
+        clippy::too_many_lines,
+        reason = "batch2 wave loop (CompilerAPI.java:445-595) with per-stage resolve interleave (serial step on the resolved pool, FLEX-253)"
     )]
     pub(super) fn batch2(
         &mut self,
@@ -78,10 +79,7 @@ impl Driver<'_> {
                 // Generate split may parallelize; everything else
                 // takes the serial step (exact pre-merge inc
                 // semantics under cache).
-                if self.config.jobs > 1
-                    && end - tpos > 1
-                    && (next == Stage::Generate || self.cache.is_none())
-                {
+                if end - tpos > 1 && (next == Stage::Generate || self.cache.is_none()) {
                     let run: Vec<(usize, usize)> = targets[tpos..end]
                         .iter()
                         .map(|&si| (si, unit_setup::unit_idx(units, &sources[si].name)))
@@ -110,39 +108,47 @@ impl Driver<'_> {
                         continue;
                     }
                 }
-                let mut stage_ok = false;
-                match self.run_stage(next, s, units, idx, symbols, pre_link) {
-                    Ok(()) => {
-                        stage_ok = true;
-                        match next {
-                            Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                            Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                            Stage::Analyze2 => {
-                                self.resolve_type(units, symbols);
-                                self.resolve_expressions(units, symbols);
+                // FLEX-253: the serial step (stage + resolve
+                // interleave + generated drain) runs on the
+                // resolved pool; its `?` surfaces after install.
+                let si = targets[tpos];
+                let pool = crate::adapters::pool::resolve_pool(self.config.jobs, 1);
+                let step = pool.install(|| -> Result<(), CompileError> {
+                    let mut stage_ok = false;
+                    match self.run_stage(next, &sources[si], units, idx, symbols, pre_link) {
+                        Ok(()) => {
+                            stage_ok = true;
+                            match next {
+                                Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
+                                Stage::Analyze1 => self.resolve_namespace(units, symbols),
+                                Stage::Analyze2 => {
+                                    self.resolve_type(units, symbols);
+                                    self.resolve_expressions(units, symbols);
+                                }
+                                _ => {}
                             }
-                            _ => {}
+                        }
+                        Err(e) => {
+                            self.record_unwrapped_error(e);
+                            self.errored_units.insert(sources[si].name.clone());
                         }
                     }
-                    Err(e) => {
-                        self.record_unwrapped_error(e);
-                        self.errored_units.insert(s.name.clone());
+                    if matches!(
+                        next,
+                        Stage::Parse1 | Stage::Parse2 | Stage::Analyze1 | Stage::Generate
+                    ) {
+                        self.add_generated_sources(sources, units, symbols, si..si + 1)?;
                     }
-                }
-                if matches!(
-                    next,
-                    Stage::Parse1 | Stage::Parse2 | Stage::Analyze1 | Stage::Generate
-                ) {
-                    let si = targets[tpos];
-                    self.add_generated_sources(sources, units, symbols, si..si + 1)?;
-                }
-                // Generate/postprocess-arm `resolveExpression`
-                // (`CompilerAPI.java:559` after the generate drain,
-                // `:577` after postprocess), on stage success as
-                // with the analyze2 arm above.
-                if stage_ok && matches!(next, Stage::Generate | Stage::Postprocess) {
-                    self.resolve_expressions(units, symbols);
-                }
+                    // Generate/postprocess-arm `resolveExpression`
+                    // (`CompilerAPI.java:559` after the generate drain,
+                    // `:577` after postprocess), on stage success as
+                    // with the analyze2 arm above.
+                    if stage_ok && matches!(next, Stage::Generate | Stage::Postprocess) {
+                        self.resolve_expressions(units, symbols);
+                    }
+                    Ok(())
+                });
+                step?;
                 tpos += 1;
             }
         }

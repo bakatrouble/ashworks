@@ -43,6 +43,7 @@ mod source_type;
 mod sourcepath;
 mod sourcepath_overlap;
 mod sources;
+mod vector_fold;
 
 pub(crate) use abc_parse::package_functions_into;
 pub use abc_tables::{AbcCache, AbcMemberTables};

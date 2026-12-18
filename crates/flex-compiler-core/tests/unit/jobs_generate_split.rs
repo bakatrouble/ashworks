@@ -358,13 +358,11 @@ fn mixed_sweep_identical() {
     let serial = run(1, &counts);
     let parallel = run(4, &counts);
     assert_same_outcome(&serial, &parallel);
-    // Slice 36: both groups are singletons, whose batch hooks
-    // decline by contract, so the sweep now declines before
-    // preparing anything (previously the Asc prepare ran and
-    // was discarded).
-    assert_eq!(
-        counts.prepare.load(Ordering::SeqCst),
-        0,
-        "singleton groups must decline before any prepare work"
+    // FLEX-253 (superseding slice 36): singleton groups prepare
+    // on the resolved pool like every other group — no decline,
+    // no discarded work (the prepare IS the work now).
+    assert!(
+        counts.prepare.load(Ordering::SeqCst) >= 1,
+        "singleton groups must prepare on the pool (FLEX-253)"
     );
 }

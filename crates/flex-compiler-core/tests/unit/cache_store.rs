@@ -5,10 +5,10 @@
 //! single-unit invalidation, dependent invalidation on API change,
 //! corrupt-entry fallback, and byte equality with clean compiles.
 
-use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CacheStats, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink,
@@ -25,8 +25,8 @@ use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 /// source, symbols, or external classes changing); all other lines
 /// are body text only `generate` sees.
 struct Fake {
-    log: Rc<RefCell<Vec<String>>>,
-    view_type: Rc<RefCell<String>>,
+    log: Arc<Mutex<Vec<String>>>,
+    view_type: Arc<Mutex<String>>,
 }
 
 impl SubCompiler for Fake {
@@ -76,7 +76,7 @@ impl SubCompiler for Fake {
                 ["useview", qname] => {
                     let mut info = ComponentInfo::default();
                     let property = PropertyInfo {
-                        type_name: Some(self.view_type.borrow().clone()),
+                        type_name: Some(self.view_type.lock().unwrap().clone()),
                         writable: true,
                         ..PropertyInfo::default()
                     };
@@ -110,7 +110,7 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.log.borrow_mut().push(source.name.clone());
+        self.log.lock().unwrap().push(source.name.clone());
         let text = source.inline_text.clone().unwrap_or_default();
         let mut external: Vec<String> = unit
             .external_classes
@@ -190,10 +190,10 @@ fn run_compile_view(
     sources: &[(&str, &str)],
     view_type: &str,
 ) -> Outcome {
-    let log = Rc::new(RefCell::new(Vec::new()));
+    let log = Arc::new(Mutex::new(Vec::new()));
     let fake = Fake {
-        log: Rc::clone(&log),
-        view_type: Rc::new(RefCell::new(view_type.to_string())),
+        log: Arc::clone(&log),
+        view_type: Arc::new(Mutex::new(view_type.to_string())),
     };
     let config = CompileConfig {
         incremental_cache_dir: cache_dir.map(Path::to_path_buf),
@@ -219,7 +219,7 @@ fn run_compile_view(
     let stats = driver.cache_stats();
     Outcome {
         bytes,
-        generate_calls: log.borrow().clone(),
+        generate_calls: log.lock().unwrap().clone(),
         stats,
     }
 }

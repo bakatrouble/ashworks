@@ -11,9 +11,11 @@
 //! as for `Parse1`; this module mirrors `parse1_parallel`:
 //! group pending sources by compiler, collect hook results per
 //! pending position, then apply workflow bits, benchmark marks,
-//! and first-error handling strictly in source order. `jobs=1`,
-//! singletons, duplicate unit targets, and hook-less compilers
-//! take the exact serial `run_stage` path and never spawn a pool.
+//! and first-error handling strictly in source order. Execution
+//! is always on the resolved pool at every `jobs` (FLEX-253:
+//! `1` = pool of one worker): hook-less compilers run the
+//! per-item `preprocess` work via `par_iter` on the sweep pool,
+//! duplicate unit targets take the pool `run_stage` loop.
 
 use std::collections::HashSet;
 
@@ -24,8 +26,13 @@ use crate::{
 };
 
 impl Driver<'_> {
-    /// batch1 `Preprocess` sweep: parallel hook path when
-    /// `jobs > 1`, serial `run_stage` path otherwise.
+    /// batch1 `Preprocess` sweep on the resolved pool at
+    /// every `jobs` (see module doc).
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::single_match_else,
+        reason = "batch1 Preprocess sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
+    )]
     pub(super) fn batch1_preprocess(
         &mut self,
         sources: &[Source],
@@ -43,12 +50,13 @@ impl Driver<'_> {
         }
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
-        if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
-            self.preprocess_serial(&pending, sources, units, symbols, pre_link);
+        if duplicate {
+            self.preprocess_pool_loop(&pending, sources, units, symbols, pre_link);
             return;
         }
         let mut results: Vec<Option<Result<(), CompileError>>> =
             pending.iter().map(|_| None).collect();
+        let mut pre_applied: Vec<bool> = vec![false; pending.len()];
         let compilers: Vec<&dyn SubCompiler> = self.compilers.clone();
         for &compiler in &compilers {
             let group: Vec<usize> = pending
@@ -65,12 +73,37 @@ impl Driver<'_> {
             }
             let group_sources: Vec<&Source> =
                 group.iter().map(|&pos| &sources[pending[pos].0]).collect();
-            if let Some(group_results) = compiler.preprocess_batch(&group_sources, self.config.jobs)
-            {
-                debug_assert_eq!(group_results.len(), group.len());
-                for (pos, result) in group.into_iter().zip(group_results) {
-                    results[pos] = Some(result);
+            let group_results = match compiler.preprocess_batch(&group_sources, self.config.jobs) {
+                Some(group_results) => group_results,
+                None => {
+                    // Declined capability: per-item `preprocess`
+                    // work via `par_iter` on the sweep pool.
+                    use rayon::prelude::*;
+                    let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                    pool.install(|| {
+                        group_sources
+                            .par_iter()
+                            .map(|source| compiler.preprocess(source))
+                            .collect()
+                    })
                 }
+            };
+            debug_assert_eq!(group_results.len(), group.len());
+            for (pos, result) in group.into_iter().zip(group_results) {
+                results[pos] = Some(result);
+            }
+        }
+        // Positions with no compiler at all: pool `run_stage` loop.
+        let leftover: Vec<usize> = (0..pending.len())
+            .filter(|&pos| results[pos].is_none())
+            .collect();
+        if !leftover.is_empty() {
+            let outcomes = self.preprocess_pool_loop_outcomes(
+                &pending, &leftover, sources, units, symbols, pre_link,
+            );
+            for (pos, outcome) in leftover.into_iter().zip(outcomes) {
+                results[pos] = Some(outcome);
+                pre_applied[pos] = true;
             }
         }
         // Phase completion (`CompilerAPI.java:252-386`): apply every
@@ -78,6 +111,11 @@ impl Driver<'_> {
         // mid-phase — identical to the serial sweep.
         for (pos, &(si, idx)) in pending.iter().enumerate() {
             match results[pos].take() {
+                Some(Err(e)) if pre_applied[pos] => {
+                    self.record_unwrapped_error(e);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
+                Some(Ok(())) if pre_applied[pos] => {}
                 Some(Ok(())) => {
                     units[idx].workflow.set(Stage::Preprocess);
                     self.mark_source(Stage::Preprocess, &sources[si].name);
@@ -87,25 +125,57 @@ impl Driver<'_> {
                     self.errored_units.insert(sources[si].name.clone());
                 }
                 None => {
-                    if let Err(e) = self.run_stage(
+                    let e = CompileError::SubCompilerFailed {
+                        stage: Stage::Preprocess,
+                        source: sources[si].name.clone(),
+                        message: "internal: missing preprocess outcome".to_string(),
+                        kind: crate::SubCompilerFailureKind::Other,
+                    };
+                    self.wrap_error(e, Stage::Preprocess, &sources[si]);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
+            }
+        }
+    }
+
+    /// Per-item `run_stage` loop for `positions` on the sweep
+    /// pool (FLEX-253). Outcomes are raw `run_stage` results
+    /// (bit/mark/wrapped-record already inside).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "driver sweep over the shared pending/symbols/pre-link state"
+    )]
+    fn preprocess_pool_loop_outcomes(
+        &mut self,
+        pending: &[(usize, usize)],
+        positions: &[usize],
+        sources: &[Source],
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
+    ) -> Vec<Result<(), CompileError>> {
+        let pool = crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+        pool.install(|| {
+            positions
+                .iter()
+                .map(|&pos| {
+                    let (si, idx) = pending[pos];
+                    self.run_stage(
                         Stage::Preprocess,
                         &sources[si],
                         units,
                         idx,
                         symbols,
                         pre_link,
-                    ) {
-                        self.record_unwrapped_error(e);
-                        self.errored_units.insert(sources[si].name.clone());
-                    }
-                }
-            }
-        }
+                    )
+                })
+                .collect()
+        })
     }
 
-    /// Serial `Preprocess` sweep over pre-filtered pending
-    /// positions (the batch1 loop body, `Preprocess` stage only).
-    fn preprocess_serial(
+    /// Pool loop over pre-filtered pending positions (duplicate
+    /// targets): the batch1 loop body, `Preprocess` stage only.
+    fn preprocess_pool_loop(
         &mut self,
         pending: &[(usize, usize)],
         sources: &[Source],
@@ -113,16 +183,12 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) {
+        let positions: Vec<usize> = (0..pending.len()).collect();
+        let outcomes = self
+            .preprocess_pool_loop_outcomes(pending, &positions, sources, units, symbols, pre_link);
         // Phase completion (see `batch1_preprocess`): record and continue.
-        for &(si, idx) in pending {
-            if let Err(e) = self.run_stage(
-                Stage::Preprocess,
-                &sources[si],
-                units,
-                idx,
-                symbols,
-                pre_link,
-            ) {
+        for (&(si, _), outcome) in pending.iter().zip(outcomes) {
+            if let Err(e) = outcome {
                 self.record_unwrapped_error(e);
                 self.errored_units.insert(sources[si].name.clone());
             }

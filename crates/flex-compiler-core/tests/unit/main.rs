@@ -90,6 +90,7 @@ mod jobs_generate_decline;
 mod jobs_generate_split;
 mod jobs_parse;
 mod jobs_preprocess;
+mod jobs_spawn1;
 mod jobs_swc;
 mod managed_abc;
 mod metadata_deps;

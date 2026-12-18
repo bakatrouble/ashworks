@@ -3,8 +3,8 @@
 //! extension hook. All cases are synthetic and general — no fixture names,
 //! path literals, or expected-output keys.
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink,
@@ -155,7 +155,7 @@ fn next_source_pairs_units_by_name_not_position() {
 }
 
 struct NoopCompiler {
-    parse1_log: Rc<RefCell<Vec<String>>>,
+    parse1_log: Arc<Mutex<Vec<String>>>,
 }
 
 impl SubCompiler for NoopCompiler {
@@ -177,7 +177,10 @@ impl SubCompiler for NoopCompiler {
         unit: &mut CompilationUnit,
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.parse1_log.borrow_mut().push(unit.source_name.clone());
+        self.parse1_log
+            .lock()
+            .unwrap()
+            .push(unit.source_name.clone());
         unit.definitions.push(unit.source_name.clone());
         Ok(())
     }
@@ -210,12 +213,12 @@ impl SubCompiler for NoopCompiler {
 /// CompilerAPI.java:1431-1437: extensions run at the top of `compile`,
 /// before `set_initial_sources` and the first batch.
 struct AddingExtension {
-    added: Rc<RefCell<usize>>,
+    added: Arc<Mutex<usize>>,
 }
 
 impl PreCompileExtension for AddingExtension {
     fn run(&self, inputs: &mut PreCompileInputs<'_>) {
-        *self.added.borrow_mut() += 1;
+        *self.added.lock().unwrap() += 1;
         inputs
             .sources
             .push(Source::inline("Injected.as", mime::AS, "package {}"));
@@ -223,7 +226,7 @@ impl PreCompileExtension for AddingExtension {
 }
 
 struct RecordingPreLink {
-    initial: Rc<RefCell<Vec<String>>>,
+    initial: Arc<Mutex<Vec<String>>>,
 }
 
 impl PreLink for RecordingPreLink {
@@ -232,17 +235,17 @@ impl PreLink for RecordingPreLink {
     }
     fn post_run(&mut self, _: &mut Vec<CompilationUnit>) {}
     fn set_initial_sources(&mut self, sources: &[String]) {
-        *self.initial.borrow_mut() = sources.to_vec();
+        *self.initial.lock().unwrap() = sources.to_vec();
     }
 }
 
 #[test]
 fn precompile_extensions_run_before_first_batch() {
     let compiler = NoopCompiler {
-        parse1_log: Rc::new(RefCell::new(Vec::new())),
+        parse1_log: Arc::new(Mutex::new(Vec::new())),
     };
     let mut bench = RecordingBenchmark::default();
-    let added = Rc::new(RefCell::new(0));
+    let added = Arc::new(Mutex::new(0));
     let extension = AddingExtension {
         added: added.clone(),
     };
@@ -252,7 +255,7 @@ fn precompile_extensions_run_before_first_batch() {
         &mut bench,
         vec![&extension as &dyn PreCompileExtension],
     );
-    let initial = Rc::new(RefCell::new(Vec::new()));
+    let initial = Arc::new(Mutex::new(Vec::new()));
     let mut pre = RecordingPreLink {
         initial: initial.clone(),
     };
@@ -265,9 +268,9 @@ fn precompile_extensions_run_before_first_batch() {
         )
         .expect("compile");
 
-    assert_eq!(*added.borrow(), 1, "extension must run exactly once");
+    assert_eq!(*added.lock().unwrap(), 1, "extension must run exactly once");
     assert_eq!(
-        *initial.borrow(),
+        *initial.lock().unwrap(),
         vec!["Main.as".to_string(), "Injected.as".to_string()],
         "extension-injected source must be visible before the first batch"
     );
@@ -281,7 +284,7 @@ fn batch2_budget_defers_first_source_parse1() {
     // selects sources in reverse until the budget is spent, so the large
     // middle MXML source and the trailing AS source parse before the first
     // source, whose parse1 is deferred by the exhausted budget.
-    let parse1_log = Rc::new(RefCell::new(Vec::new()));
+    let parse1_log = Arc::new(Mutex::new(Vec::new()));
     let compiler = NoopCompiler {
         parse1_log: parse1_log.clone(),
     };
@@ -306,7 +309,7 @@ fn batch2_budget_defers_first_source_parse1() {
         .expect("compile");
 
     assert_eq!(
-        *parse1_log.borrow(),
+        *parse1_log.lock().unwrap(),
         vec![
             "Big.mxml".to_string(),
             "B.as".to_string(),

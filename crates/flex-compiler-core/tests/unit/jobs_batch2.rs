@@ -140,14 +140,17 @@ fn batch2_runs_jobs1_vs_jobs4_identical_and_fire() {
     let counts = Arc::new(Counters::default());
     let serial = compile_b2(1, false, &specs, &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    for c in [
-        &counts.pre,
-        &counts.parse2,
-        &counts.analyze,
-        &counts.post,
-        &counts.prepare,
+    for (label, c) in [
+        ("preprocess", &counts.pre),
+        ("parse2", &counts.parse2),
+        ("analyze", &counts.analyze),
+        ("postprocess", &counts.post),
+        ("generate", &counts.prepare),
     ] {
-        assert_eq!(c.load(Ordering::SeqCst), 0, "jobs=1 must stay serial");
+        assert!(
+            c.load(Ordering::SeqCst) >= 1,
+            "{label} batch must fire at jobs=1 too (pool of one, FLEX-253)"
+        );
     }
     let parallel = compile_b2(4, false, &specs, &counts);
     assert_same_outcome(&serial, &parallel);

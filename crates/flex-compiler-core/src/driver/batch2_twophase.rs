@@ -51,7 +51,7 @@ impl Driver<'_> {
         }
         // Phase A (parallel, catalog-free): prepare per
         // compiler group. A declined group leaves its
-        // positions `None` — replay falls back to serial
+        // positions `None` — replay runs the pool-loop
         // `run_stage` for them (hook contract: `None` did
         // not mutate).
         let mut results: Vec<Option<crate::api::Parse1Prepared>> =
@@ -125,58 +125,69 @@ impl Driver<'_> {
         // `CompilerAPI.java:445-595`): the scoped resolve after a
         // failed unit would be a no-op anyway (committed = Parse1
         // bit set), so it is skipped exactly as serially.
-        for (pos, &(si, idx)) in block.iter().enumerate() {
-            if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: unit_setup::error_count(&self.errors),
-                });
-            }
-            let failed = match results[pos].take() {
-                Some(Ok(payload)) => match self.compiler_for(&sources[si]) {
-                    None => {
-                        self.errors.push(CompileError::NoCompilerForMime {
-                            source: sources[si].name.clone(),
-                            mime: sources[si].mime.clone(),
-                        });
-                        true
-                    }
-                    Some(compiler) => {
-                        match compiler
-                            .parse1_tail(&sources[si], &mut units[idx], symbols, payload)
-                            .map_err(|e| self.wrap_error(e, Stage::Parse1, &sources[si]))
-                        {
-                            Ok(()) => {
-                                units[idx].workflow.set(Stage::Parse1);
-                                self.mark_source(Stage::Parse1, &sources[si].name);
-                                false
-                            }
-                            Err(_) => true,
-                        }
-                    }
-                },
-                Some(Err(e)) => {
-                    self.wrap_error(e, Stage::Parse1, &sources[si]);
-                    true
+        // FLEX-253: whole replay (incl. declined-unit `run_stage`
+        // fallbacks) on the resolved pool, once per block.
+        let pool = crate::adapters::pool::resolve_pool(self.config.jobs, block.len());
+        pool.install(|| -> Result<(), CompileError> {
+            for (pos, &(si, idx)) in block.iter().enumerate() {
+                if self.failed() {
+                    return Err(CompileError::TooManyErrors {
+                        count: unit_setup::error_count(&self.errors),
+                    });
                 }
-                None => {
-                    match self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)
-                    {
-                        Ok(()) => false,
-                        Err(e) => {
-                            self.record_unwrapped_error(e);
+                let failed = match results[pos].take() {
+                    Some(Ok(payload)) => match self.compiler_for(&sources[si]) {
+                        None => {
+                            self.errors.push(CompileError::NoCompilerForMime {
+                                source: sources[si].name.clone(),
+                                mime: sources[si].mime.clone(),
+                            });
                             true
                         }
+                        Some(compiler) => {
+                            match compiler
+                                .parse1_tail(&sources[si], &mut units[idx], symbols, payload)
+                                .map_err(|e| self.wrap_error(e, Stage::Parse1, &sources[si]))
+                            {
+                                Ok(()) => {
+                                    units[idx].workflow.set(Stage::Parse1);
+                                    self.mark_source(Stage::Parse1, &sources[si].name);
+                                    false
+                                }
+                                Err(_) => true,
+                            }
+                        }
+                    },
+                    Some(Err(e)) => {
+                        self.wrap_error(e, Stage::Parse1, &sources[si]);
+                        true
                     }
+                    None => {
+                        match self.run_stage(
+                            Stage::Parse1,
+                            &sources[si],
+                            units,
+                            idx,
+                            symbols,
+                            pre_link,
+                        ) {
+                            Ok(()) => false,
+                            Err(e) => {
+                                self.record_unwrapped_error(e);
+                                true
+                            }
+                        }
+                    }
+                };
+                if failed {
+                    self.errored_units.insert(sources[si].name.clone());
+                    continue;
                 }
-            };
-            if failed {
-                self.errored_units.insert(sources[si].name.clone());
-                continue;
+                self.resolve_inheritance_scoped(units, symbols, &|unit: &CompilationUnit| {
+                    unit.workflow.has(Stage::Parse1)
+                });
             }
-            self.resolve_inheritance_scoped(units, symbols, &|unit: &CompilationUnit| {
-                unit.workflow.has(Stage::Parse1)
-            });
-        }
-        Ok(())
+            Ok(())
+        })
     }
 }

@@ -83,7 +83,7 @@ impl SubCompiler for SwcAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<crate::api::Parse1Prepared>> {
-        self.two_phase_parse1_prepare(items, symbols, jobs)
+        Some(self.two_phase_parse1_prepare(items, symbols, jobs))
     }
 
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -148,9 +148,9 @@ impl SubCompiler for SwcAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
-        crate::api::rayon_batch(items, jobs, |item| {
+        Some(crate::api::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
-        })
+        }))
     }
 
     fn generate_emit_one(
@@ -173,16 +173,19 @@ impl SubCompiler for SwcAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        crate::api::rayon_batch_zip_mut(items, prepared, jobs, |item, prepared| {
-            match prepared.as_ref() {
+        Some(crate::api::rayon_batch_zip_mut(
+            items,
+            prepared,
+            jobs,
+            |item, prepared| match prepared.as_ref() {
                 Some(prepared) => self.generate_emit_one(item.0, item.1, prepared, symbols),
                 None => Err(fail(
                     item.0,
                     Stage::Generate,
                     "missing prepared generate".to_string(),
                 )),
-            }
-        })
+            },
+        ))
     }
 
     fn generate_emit(
@@ -203,7 +206,9 @@ impl SubCompiler for SwcAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        crate::api::rayon_batch_mut(items, jobs, |item| self.postprocess(item.0, item.1))
+        Some(crate::api::rayon_batch_mut(items, jobs, |item| {
+            self.postprocess(item.0, item.1)
+        }))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

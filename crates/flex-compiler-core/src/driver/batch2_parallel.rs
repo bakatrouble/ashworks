@@ -138,8 +138,15 @@ impl Driver<'_> {
 
     /// Hook compute + in-order apply for the non-Generate run
     /// stages (module audit). Positions whose compiler has no
-    /// hook take `run_stage` inside the apply loop, exactly as
-    /// `stage_parallel` does for batch1.
+    /// hook execute their per-item work on the sweep pool
+    /// (pure stages via `par_iter`, analyze via the pool
+    /// `run_stage` loop), exactly as `stage_parallel` does
+    /// for batch1 (FLEX-253: always pool, never inline).
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        reason = "batch2 grouped stage run: per-compiler hook-or-pool fallback execution (FLEX-253), mirroring stage_parallel"
+    )]
     fn batch2_stage_run(
         &mut self,
         stage: Stage,
@@ -150,6 +157,7 @@ impl Driver<'_> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         let mut results: Vec<Option<Result<(), CompileError>>> = run.iter().map(|_| None).collect();
+        let mut pre_applied: Vec<bool> = vec![false; run.len()];
         let compilers: Vec<&dyn SubCompiler> = self.compilers.clone();
         for &compiler in &compilers {
             let group: Vec<usize> = run
@@ -164,47 +172,109 @@ impl Driver<'_> {
             if group.is_empty() {
                 continue;
             }
-            let group_results = if stage == Stage::Preprocess {
+            if stage == Stage::Preprocess {
                 let refs: Vec<&Source> = group.iter().map(|&pos| &sources[run[pos].0]).collect();
-                compiler.preprocess_batch(&refs, self.config.jobs)
-            } else {
-                let by_unit: HashMap<usize, usize> = group
-                    .iter()
-                    .enumerate()
-                    .map(|(slot, &pos)| (run[pos].1, slot))
-                    .collect();
-                let mut staged: Vec<(usize, &Source, &mut CompilationUnit)> =
-                    Vec::with_capacity(group.len());
-                for (ui, unit) in units.iter_mut().enumerate() {
-                    if let Some(&slot) = by_unit.get(&ui) {
-                        staged.push((slot, &sources[run[group[slot]].0], unit));
-                    }
-                }
-                staged.sort_unstable_by_key(|(slot, _, _)| *slot);
-                let mut items: Vec<(&Source, &mut CompilationUnit)> =
-                    staged.into_iter().map(|(_, s, u)| (s, u)).collect();
-                match stage {
-                    Stage::Parse2 => compiler.parse2_batch(&mut items, self.config.jobs),
-                    Stage::Analyze1 | Stage::Analyze2 | Stage::Analyze3 | Stage::Analyze4 => {
-                        compiler.analyze_batch(
-                            &mut items,
-                            pass_of(stage),
-                            symbols,
-                            self.config.jobs,
-                        )
-                    }
-                    Stage::Postprocess => compiler.postprocess_batch(&mut items, self.config.jobs),
-                    _ => None,
-                }
-            };
-            if let Some(group_results) = group_results {
+                let group_results = if let Some(group_results) =
+                    compiler.preprocess_batch(&refs, self.config.jobs)
+                {
+                    group_results
+                } else {
+                    use rayon::prelude::*;
+                    let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                    pool.install(|| {
+                        refs.par_iter()
+                            .map(|source| compiler.preprocess(source))
+                            .collect()
+                    })
+                };
                 debug_assert_eq!(group_results.len(), group.len());
                 for (pos, result) in group.into_iter().zip(group_results) {
                     results[pos] = Some(result);
                 }
+                continue;
+            }
+            let by_unit: HashMap<usize, usize> = group
+                .iter()
+                .enumerate()
+                .map(|(slot, &pos)| (run[pos].1, slot))
+                .collect();
+            let mut staged: Vec<(usize, &Source, &mut CompilationUnit)> =
+                Vec::with_capacity(group.len());
+            for (ui, unit) in units.iter_mut().enumerate() {
+                if let Some(&slot) = by_unit.get(&ui) {
+                    staged.push((slot, &sources[run[group[slot]].0], unit));
+                }
+            }
+            staged.sort_unstable_by_key(|(slot, _, _)| *slot);
+            let positions: Vec<usize> = staged.iter().map(|(pos, _, _)| *pos).collect();
+            let mut items: Vec<(&Source, &mut CompilationUnit)> =
+                staged.into_iter().map(|(_, s, u)| (s, u)).collect();
+            let group_results = match stage {
+                Stage::Parse2 => compiler.parse2_batch(&mut items, self.config.jobs),
+                Stage::Analyze1 | Stage::Analyze2 | Stage::Analyze3 | Stage::Analyze4 => {
+                    compiler.analyze_batch(&mut items, pass_of(stage), symbols, self.config.jobs)
+                }
+                Stage::Postprocess => compiler.postprocess_batch(&mut items, self.config.jobs),
+                _ => None,
+            };
+            match group_results {
+                Some(group_results) => {
+                    debug_assert_eq!(group_results.len(), positions.len());
+                    for (pos, result) in positions.into_iter().zip(group_results) {
+                        results[pos] = Some(result);
+                    }
+                }
+                None => match stage {
+                    Stage::Parse2 | Stage::Postprocess => {
+                        use rayon::prelude::*;
+                        let pool =
+                            crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+                        let outcomes = pool.install(|| {
+                            items
+                                .par_iter_mut()
+                                .map(|(source, unit)| match stage {
+                                    Stage::Parse2 => compiler.parse2(source, unit),
+                                    _ => compiler.postprocess(source, unit),
+                                })
+                                .collect::<Vec<_>>()
+                        });
+                        for (pos, outcome) in positions.into_iter().zip(outcomes) {
+                            results[pos] = Some(outcome);
+                        }
+                    }
+                    _ => {
+                        let outcomes = self.stage_pool_loop_outcomes(
+                            stage, run, &positions, sources, units, symbols, pre_link,
+                        );
+                        for (pos, outcome) in positions.into_iter().zip(outcomes) {
+                            results[pos] = Some(outcome);
+                            pre_applied[pos] = true;
+                        }
+                    }
+                },
             }
         }
-        self.batch2_stage_apply(stage, run, sources, units, symbols, pre_link, &mut results)
+        // Positions with no compiler at all: pool `run_stage` loop.
+        let leftover: Vec<usize> = (0..run.len())
+            .filter(|&pos| results[pos].is_none())
+            .collect();
+        if !leftover.is_empty() {
+            let outcomes = self
+                .stage_pool_loop_outcomes(stage, run, &leftover, sources, units, symbols, pre_link);
+            for (pos, outcome) in leftover.into_iter().zip(outcomes) {
+                results[pos] = Some(outcome);
+                pre_applied[pos] = true;
+            }
+        }
+        self.batch2_stage_apply(
+            stage,
+            run,
+            sources,
+            units,
+            symbols,
+            &mut results,
+            &pre_applied,
+        )
     }
 
     /// Apply loop for `batch2_stage_run` (extracted for the
@@ -223,8 +293,8 @@ impl Driver<'_> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
         results: &mut [Option<Result<(), CompileError>>],
+        pre_applied: &[bool],
     ) -> Result<(), CompileError> {
         for (pos, &(si, idx)) in run.iter().enumerate() {
             if self.failed() {
@@ -232,23 +302,41 @@ impl Driver<'_> {
                     count: unit_setup::error_count(&self.errors),
                 });
             }
-            let failed = match results[pos].take() {
-                Some(Ok(())) => {
-                    units[idx].workflow.set(stage);
-                    self.mark_source(stage, &sources[si].name);
-                    false
-                }
-                Some(Err(e)) => {
-                    self.wrap_error(e, stage, &sources[si]);
-                    true
-                }
-                None => match self.run_stage(stage, &sources[si], units, idx, symbols, pre_link) {
-                    Ok(()) => false,
-                    Err(e) => {
+            // Pre-applied positions already ran `run_stage` on
+            // the pool (bit/mark/wrapped-record inside); only
+            // unwrapped failures record here. Hook/per-item
+            // positions apply bit/mark/wrap below.
+            let failed = if pre_applied[pos] {
+                match results[pos].take() {
+                    Some(Ok(())) => false,
+                    Some(Err(e)) => {
                         self.record_unwrapped_error(e);
                         true
                     }
-                },
+                    None => true,
+                }
+            } else {
+                match results[pos].take() {
+                    Some(Ok(())) => {
+                        units[idx].workflow.set(stage);
+                        self.mark_source(stage, &sources[si].name);
+                        false
+                    }
+                    Some(Err(e)) => {
+                        self.wrap_error(e, stage, &sources[si]);
+                        true
+                    }
+                    None => {
+                        let e = CompileError::SubCompilerFailed {
+                            stage,
+                            source: sources[si].name.clone(),
+                            message: "internal: missing stage outcome".to_string(),
+                            kind: crate::SubCompilerFailureKind::Other,
+                        };
+                        self.wrap_error(e, stage, &sources[si]);
+                        true
+                    }
+                }
             };
             if failed {
                 self.errored_units.insert(sources[si].name.clone());

@@ -1,9 +1,9 @@
-//! Slice 36: a mixed Generate sweep with a singleton compiler
-//! group declines before preparing the other groups (the
-//! in-tree `generate_prepare_batch` hooks decline size-1
-//! groups, so preparing them first was pure waste — measured
-//! ~20s discarded Asc prepares on an MXML-heavy shape).
-//! Outcome stays identical jobs=1 vs jobs=4 (serial sweep).
+//! FLEX-253 (superseding slice 36): a mixed Generate sweep
+//! with a singleton compiler group prepares every group on
+//! the resolved pool at every `jobs` — there is no decline
+//! path (size-1 hooks used to decline, wasting earlier-group
+//! prepares; now the prepare executes on the pool instead).
+//! Outcome stays identical jobs=1 vs jobs=4.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -86,16 +86,19 @@ fn run(jobs: usize, counts: &Arc<Counters>) -> Outcome {
 }
 
 #[test]
-fn singleton_group_declines_before_prepare() {
+fn singleton_group_prepares_on_pool() {
     let serial_counts = Arc::new(Counters::default());
     let serial = run(1, &serial_counts);
     let parallel_counts = Arc::new(Counters::default());
     let parallel = run(4, &parallel_counts);
     assert!(serial.0, "serial compile failed");
     assert_eq!(serial, parallel, "jobs=1 vs jobs=4 outcomes differ");
-    assert_eq!(
-        parallel_counts.prepare.load(Ordering::SeqCst),
-        0,
-        "Asc group must not be prepared when the MXML singleton group declines the sweep"
+    assert!(
+        serial_counts.prepare.load(Ordering::SeqCst) >= 1,
+        "Asc group prepares at jobs=1 too (pool of one, FLEX-253)"
+    );
+    assert!(
+        parallel_counts.prepare.load(Ordering::SeqCst) >= 1,
+        "Asc group prepares at jobs=4 (singleton MXML group no longer declines)"
     );
 }

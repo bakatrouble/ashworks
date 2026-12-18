@@ -73,13 +73,15 @@ pub fn open_package(path: &Path) -> Result<(XflPackage, DomDocument, Vec<SymbolI
 
 /// Like [`open_package`], passing the caller's worker cap
 /// down to symbol resolution: `jobs == 0` uses the default
-/// (available parallelism), `jobs == 1` declines parallelism
-/// (the choice when this is called per-unit from inside an
-/// outer worker pool, so pools never nest), and `jobs > 1`
-/// caps the pool. This adapter has no outer-pool caller
-/// today — it is invoked once per package, off-pool — so
-/// pass-down (not decline) is the default; a future
-/// parallel-across-units caller must pass `1` or its share.
+/// (available parallelism), `jobs == 1` is a pool of one
+/// worker, and `jobs > 1` caps the pool. A caller already
+/// inside an outer pool passes `1` or its share (the
+/// resolved 1-worker pool executes independently — pools
+/// never nest via submit-and-wait on the same pool).
+/// This adapter has no outer-pool caller today — it is
+/// invoked once per package, off-pool — so pass-down (not
+/// decline) is the default; a future parallel-across-units
+/// caller must pass `1` or its share.
 ///
 /// # Errors
 /// Propagates the underlying `flex_xfl` open/parse failures.

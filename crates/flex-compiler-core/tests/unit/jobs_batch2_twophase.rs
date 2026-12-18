@@ -6,7 +6,7 @@
 //! slice-10 sibling case now matches serial under
 //! two-phase. Identity jobs=1 vs jobs=4 incl. the slice-7
 //! hazard schedule through the real driver, counting
-//! proof (prepare fires at jobs=4, never jobs=1), and
+//! proof (prepare fires at every jobs, FLEX-253), and
 //! first-error-in-target-order determinism.
 
 use std::collections::HashMap;
@@ -139,29 +139,21 @@ fn compile_b2(jobs: usize, roots: Vec<Source>, counts: &Counts) -> Outcome {
     }
 }
 
-fn assert_no_prepare(counts: &Counts, label: &str) {
-    for (name, c) in [
-        ("asc", &counts.asc),
-        ("swc", &counts.swc),
-        ("fxg", &counts.fxg),
-        ("i18n", &counts.i18n),
-    ] {
-        assert_eq!(
-            c.parse1_prep.load(Ordering::SeqCst),
-            0,
-            "{label}: {name} prepare must not fire at jobs=1"
-        );
-    }
+fn assert_prepare_fires(c: &Arc<Counters>, label: &str) {
+    assert!(
+        c.parse1_prep.load(Ordering::SeqCst) >= 1,
+        "{label}: two-phase prepare fires at jobs=1 too (pool of one, FLEX-253)"
+    );
 }
 
 fn abc(name: &str, payload: &str) -> Source {
     Source::inline(name, mime::ABC, payload)
 }
 
-/// Two-phase batch2 contract for one adapter group: serial
-/// (jobs=1) and parallel (jobs=4) outcomes are identical, no
-/// prepare fires at jobs=1, and this adapter's prepare fires at
-/// jobs=4. `payload`, when set, additionally pins that the serial
+/// Two-phase batch2 contract for one adapter group: pool-of-one
+/// (jobs=1) and parallel (jobs=4) outcomes are identical, and
+/// this adapter's prepare fires at every jobs (FLEX-253).
+/// `payload`, when set, additionally pins that the serial
 /// units carry the fixture payload bytes verbatim.
 fn assert_two_phase_identical_and_fires(
     label: &str,
@@ -172,7 +164,7 @@ fn assert_two_phase_identical_and_fires(
     let counts = Counts::default();
     let serial = compile_b2(1, make_roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, label);
+    assert_prepare_fires(counter(&counts), label);
     if let Some(payload) = payload {
         assert!(
             serial
@@ -236,7 +228,7 @@ fn i18n_two_phase_batch2_identical_and_fires() {
     let counts = Counts::default();
     let serial = compile_b2(1, roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "i18n");
+    assert_prepare_fires(&counts.i18n, "i18n");
     let parallel = compile_b2(4, roots(), &counts);
     assert_same_outcome(&serial, &parallel);
     assert!(
@@ -286,7 +278,8 @@ fn mixed_hazard_and_sibling_batch2_identical() {
     let counts = Counts::default();
     let serial = compile_b2(1, roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "mixed");
+    assert_prepare_fires(&counts.swc, "mixed swc");
+    assert_prepare_fires(&counts.asc, "mixed asc");
     let uses = serial
         .units
         .iter()
@@ -357,7 +350,7 @@ fn two_phase_error_first_in_target_order() {
     let counts = Counts::default();
     let serial = compile_b2(1, roots(), &counts);
     assert!(serial.result.starts_with("Err("), "{}", serial.result);
-    assert_no_prepare(&counts, "error");
+    assert_prepare_fires(&counts.fxg, "error");
     let parallel = compile_b2(4, roots(), &counts);
     assert_same_outcome(&serial, &parallel);
     assert!(

@@ -1,10 +1,10 @@
 //! Slice-5 analyze-cache regressions: warm builds skip all
 //! four analyze passes with identical downstream state.
 
-use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CacheStats, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MultiName,
@@ -20,7 +20,7 @@ struct Calls {
 }
 
 struct Fake {
-    calls: Rc<RefCell<Calls>>,
+    calls: Arc<Mutex<Calls>>,
 }
 
 fn multi(local: &str) -> MultiName {
@@ -58,7 +58,7 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.calls.borrow_mut().parse1.push(source.name.clone());
+        self.calls.lock().unwrap().parse1.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
         for line in text.lines() {
             let fields: Vec<&str> = line.split_whitespace().collect();
@@ -89,7 +89,7 @@ impl SubCompiler for Fake {
     }
 
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        self.calls.borrow_mut().parse2.push(source.name.clone());
+        self.calls.lock().unwrap().parse2.push(source.name.clone());
         unit.context.set("fake.parse2", "ok");
         Ok(())
     }
@@ -101,10 +101,8 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.calls
-            .borrow_mut()
-            .analyze
-            .push(format!("{}:{pass}", source.name));
+        let mut calls = self.calls.lock().unwrap();
+        calls.analyze.push(format!("{}:{pass}", source.name));
         let text = source.load_text().unwrap_or_default();
         match pass {
             1 => {
@@ -149,7 +147,8 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.calls.borrow_mut().generate.push(source.name.clone());
+        let mut calls = self.calls.lock().unwrap();
+        calls.generate.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
         unit.bytes = Some(format!("{text}|deps={}", unit.dependencies.join(",")).into_bytes());
         unit.generated_text = Some("generated".to_string());
@@ -229,9 +228,9 @@ fn project(unit: &CompilationUnit) -> Projection {
 }
 
 fn run_compile(cache: Option<&Path>, options: &str, sources: &[(&str, &str)]) -> Outcome {
-    let calls = Rc::new(RefCell::new(Calls::default()));
+    let calls = Arc::new(Mutex::new(Calls::default()));
     let fake = Fake {
-        calls: Rc::clone(&calls),
+        calls: Arc::clone(&calls),
     };
     let config = CompileConfig {
         strict: true,
@@ -253,7 +252,7 @@ fn run_compile(cache: Option<&Path>, options: &str, sources: &[(&str, &str)]) ->
         .expect("compile");
     Outcome {
         projections: link.units.iter().map(project).collect(),
-        calls: std::mem::take(&mut *calls.borrow_mut()),
+        calls: std::mem::take(&mut *calls.lock().unwrap()),
         stats: driver.cache_stats(),
     }
 }

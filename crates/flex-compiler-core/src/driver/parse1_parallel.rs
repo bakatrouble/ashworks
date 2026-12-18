@@ -9,7 +9,7 @@
 //! compiler supports it, collecting results per pending position
 //! and applying workflow bits, benchmark marks, and first-error
 //! handling strictly in source order afterwards — identical
-//! observable behavior to the serial sweep, including phase
+//! observable behavior at every `jobs`, including phase
 //! completion past a failing unit (`CompilerAPI.java:252-386`):
 //! every item applies, failures record in source order, and the
 //! caller breaks before the next phase; no link input is produced.
@@ -18,9 +18,12 @@
 //! `resolveInheritance`-after-each-parse1 interleaving is
 //! semantic (later parse1s see earlier units' definitions), so
 //! grouping would change batch2 outcomes in edge cases. That
-//! redesign is slice 3. `jobs <= 1`, singletons, duplicate unit
-//! targets, and compilers without the hook all take the exact
-//! serial path and never spawn a pool.
+//! redesign is slice 3. Execution is always on the resolved
+//! pool at every `jobs` (FLEX-253: `1` = pool of one worker,
+//! tiny/empty inputs included): compilers without the hook (or
+//! with no compiler) execute their per-item `run_stage` loop
+//! on the sweep pool; duplicate unit targets take the same
+//! pool loop (grouped staging would alias the unit).
 
 use std::collections::{HashMap, HashSet};
 
@@ -37,8 +40,13 @@ pub(super) fn same_compiler(a: &dyn SubCompiler, b: &dyn SubCompiler) -> bool {
 }
 
 impl Driver<'_> {
-    /// batch1 `Parse1` sweep: parallel hook path when `jobs > 1`,
-    /// serial `run_stage` path otherwise (see module doc).
+    /// batch1 `Parse1` sweep on the resolved pool at every
+    /// `jobs` (see module doc).
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::single_match_else,
+        reason = "batch1 Parse1 sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
+    )]
     pub(super) fn batch1_parse1(
         &mut self,
         sources: &[Source],
@@ -56,12 +64,13 @@ impl Driver<'_> {
         }
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
-        if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
-            self.parse1_serial(&pending, sources, units, symbols, pre_link);
+        if duplicate {
+            self.parse1_pool_loop(&pending, sources, units, symbols, pre_link);
             return;
         }
         let mut results: Vec<Option<Result<(), CompileError>>> =
             pending.iter().map(|_| None).collect();
+        let mut pre_applied: Vec<bool> = vec![false; pending.len()];
         let compilers: Vec<&dyn SubCompiler> = self.compilers.clone();
         for &compiler in &compilers {
             let group: Vec<usize> = pending
@@ -89,13 +98,34 @@ impl Driver<'_> {
             let positions: Vec<usize> = staged.iter().map(|(pos, _, _)| *pos).collect();
             let mut items: Vec<(&Source, &mut CompilationUnit)> =
                 staged.into_iter().map(|(_, s, u)| (s, u)).collect();
-            if let Some(group_results) =
-                compiler.parse1_batch(&mut items, symbols, self.config.jobs)
-            {
-                debug_assert_eq!(group_results.len(), positions.len());
-                for (pos, result) in positions.into_iter().zip(group_results) {
-                    results[pos] = Some(result);
+            match compiler.parse1_batch(&mut items, symbols, self.config.jobs) {
+                Some(group_results) => {
+                    debug_assert_eq!(group_results.len(), positions.len());
+                    for (pos, result) in positions.into_iter().zip(group_results) {
+                        results[pos] = Some(result);
+                    }
                 }
+                None => {
+                    let outcomes = self.parse1_pool_loop_outcomes(
+                        &pending, &positions, sources, units, symbols, pre_link,
+                    );
+                    for (pos, outcome) in positions.into_iter().zip(outcomes) {
+                        results[pos] = Some(outcome);
+                        pre_applied[pos] = true;
+                    }
+                }
+            }
+        }
+        // Positions with no compiler at all: same pool loop.
+        let leftover: Vec<usize> = (0..pending.len())
+            .filter(|&pos| results[pos].is_none())
+            .collect();
+        if !leftover.is_empty() {
+            let outcomes = self
+                .parse1_pool_loop_outcomes(&pending, &leftover, sources, units, symbols, pre_link);
+            for (pos, outcome) in leftover.into_iter().zip(outcomes) {
+                results[pos] = Some(outcome);
+                pre_applied[pos] = true;
             }
         }
         // Phase completion (`CompilerAPI.java:252-386`): apply every
@@ -103,8 +133,15 @@ impl Driver<'_> {
         // mid-phase (the module doc's abort note is superseded:
         // units past a failing one now carry parse1 effects AND
         // their marks, exactly as the serial continuation does).
+        // Pre-applied positions already ran `run_stage` (bit/mark/
+        // wrapped-record inside); only unwrapped failures record here.
         for (pos, &(si, idx)) in pending.iter().enumerate() {
             match results[pos].take() {
+                Some(Err(e)) if pre_applied[pos] => {
+                    self.record_unwrapped_error(e);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
+                Some(Ok(())) if pre_applied[pos] => {}
                 Some(Ok(())) => {
                     units[idx].workflow.set(Stage::Parse1);
                     self.mark_source(Stage::Parse1, &sources[si].name);
@@ -114,20 +151,54 @@ impl Driver<'_> {
                     self.errored_units.insert(sources[si].name.clone());
                 }
                 None => {
-                    if let Err(e) =
-                        self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)
-                    {
-                        self.record_unwrapped_error(e);
-                        self.errored_units.insert(sources[si].name.clone());
-                    }
+                    let e = CompileError::SubCompilerFailed {
+                        stage: Stage::Parse1,
+                        source: sources[si].name.clone(),
+                        message: "internal: missing parse1 outcome".to_string(),
+                        kind: crate::SubCompilerFailureKind::Other,
+                    };
+                    self.wrap_error(e, Stage::Parse1, &sources[si]);
+                    self.errored_units.insert(sources[si].name.clone());
                 }
             }
         }
     }
 
-    /// Serial `Parse1` sweep over pre-filtered pending positions
-    /// (the batch1 loop body, `Parse1` stage only).
-    fn parse1_serial(
+    /// Per-item `run_stage` loop for `positions` on the sweep
+    /// pool (FLEX-253: declined/no-compiler work executes on
+    /// the pool, never the caller thread). Outcomes are raw
+    /// `run_stage` results: bits/marks/wrapped records already
+    /// happened inside; the caller records only unwrapped
+    /// failures (pre-applied positions).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "driver sweep over the shared pending/symbols/pre-link state"
+    )]
+    fn parse1_pool_loop_outcomes(
+        &mut self,
+        pending: &[(usize, usize)],
+        positions: &[usize],
+        sources: &[Source],
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
+    ) -> Vec<Result<(), CompileError>> {
+        let pool = crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+        pool.install(|| {
+            positions
+                .iter()
+                .map(|&pos| {
+                    let (si, idx) = pending[pos];
+                    self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)
+                })
+                .collect()
+        })
+    }
+
+    /// Pool loop over pre-filtered pending positions (duplicate
+    /// targets): the batch1 loop body, `Parse1` stage only,
+    /// executed on the resolved pool (FLEX-253).
+    fn parse1_pool_loop(
         &mut self,
         pending: &[(usize, usize)],
         sources: &[Source],
@@ -135,11 +206,12 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) {
+        let positions: Vec<usize> = (0..pending.len()).collect();
+        let outcomes =
+            self.parse1_pool_loop_outcomes(pending, &positions, sources, units, symbols, pre_link);
         // Phase completion (see `batch1_parse1`): record and continue.
-        for &(si, idx) in pending {
-            if let Err(e) =
-                self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)
-            {
+        for (&(si, _), outcome) in pending.iter().zip(outcomes) {
+            if let Err(e) = outcome {
                 self.record_unwrapped_error(e);
                 self.errored_units.insert(sources[si].name.clone());
             }
