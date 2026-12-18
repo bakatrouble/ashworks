@@ -5,10 +5,12 @@
 //! Documented deviations: LZMA1 decoding uses
 //! the `lzma-rust2` crate (behavioral decode;
 //! Java uses the 7-Zip LZMA decoder jar, whose
-//! file-by-file port is deferred); Java streams
-//! to an output stream (partial output on
-//! failure) where the port returns `Result`;
-//! the old-GFX re-read hack is not ported.
+//! file-by-file port is deferred); the old-GFX
+//! re-read hack is not ported. The ZLib path
+//! keeps Java's partial-output-on-error
+//! semantics (see `inflate_limited`); LZMA and
+//! Harman decryption failures still return
+//! `Err`, matching Java's throws there.
 
 use std::io::Read;
 
@@ -86,15 +88,33 @@ fn decode_zws_payload(
 }
 
 /// ZLib-inflates `payload`, truncating to `limit`
-/// bytes (Java `copyStream(inflater, os, limit)`).
-fn inflate_limited(payload: &[u8], limit: usize) -> Result<Vec<u8>, SwfOpenException> {
+/// bytes (Java `copyStream(inflater, os, limit)`,
+/// SWF.java:3189 for CWS; the Harman branch
+/// re-enters the same switch with the decrypted
+/// bytes). Java's `Helper.copyStream` reads in
+/// 4096-byte chunks and swallows `IOException`
+/// (Helper.java:896-916: loop bounded by
+/// `maxLength`, `catch (IOException ex) { //
+/// ignore }`), so a truncated stream, a corrupt
+/// tail, or an Adler/trailer error never fails
+/// decompression: reading stops and the bytes
+/// from successful reads are kept (the failing
+/// read's chunk is discarded, as upstream). The
+/// loop also stops once `limit` bytes are out,
+/// never reading the trailer or any corruption
+/// beyond the declared `fileSize - 8`.
+fn inflate_limited(payload: &[u8], limit: usize) -> Vec<u8> {
     let mut decoder = flate2::read::ZlibDecoder::new(payload);
     let mut inflated: Vec<u8> = Vec::new();
-    decoder
-        .read_to_end(&mut inflated)
-        .map_err(|_| SwfOpenException::new("Invalid compressed SWF data"))?;
-    inflated.truncate(limit);
-    Ok(inflated)
+    let mut buf = [0u8; 4096];
+    while inflated.len() < limit {
+        let want = buf.len().min(limit - inflated.len());
+        match decoder.read(&mut buf[..want]) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => inflated.extend_from_slice(&buf[..n]),
+        }
+    }
+    inflated
 }
 
 /// Java `SWF.decompress(is, os, allowUncompressed)`
@@ -129,7 +149,7 @@ pub fn decompress(
     match data[0] {
         b'C' => {
             // CWS / CFX: copyStream(inflater, os, fileSize - 8).
-            let inflated = inflate_limited(payload, payload_limit)?;
+            let inflated = inflate_limited(payload, payload_limit);
             out.extend_from_slice(&inflated);
             header.compression = SwfCompression::Zlib;
         }
@@ -147,7 +167,7 @@ pub fn decompress(
                     })?;
             match hdr[0] {
                 b'C' => {
-                    let inflated = inflate_limited(&decrypted, payload_limit)?;
+                    let inflated = inflate_limited(&decrypted, payload_limit);
                     out.extend_from_slice(&inflated);
                     header.compression = SwfCompression::Zlib;
                 }

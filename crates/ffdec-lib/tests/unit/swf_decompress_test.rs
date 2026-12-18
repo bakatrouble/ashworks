@@ -181,3 +181,80 @@ fn decompress_harman_zws_round_trip() {
     assert_eq!(header.compression, SwfCompression::Lzma);
     assert_eq!(out, lzma_expected());
 }
+
+/// Builds a CWS file declaring `declared_payload` uncompressed
+/// payload bytes over the given (possibly damaged) zlib stream.
+#[allow(
+    clippy::unwrap_used,
+    reason = "test helper sizes are tiny; conversion cannot fail in tests"
+)]
+fn cws_file(declared_payload: usize, compressed: &[u8]) -> Vec<u8> {
+    let mut data: Vec<u8> = Vec::new();
+    data.extend_from_slice(b"CWS");
+    data.push(11);
+    data.extend_from_slice(&u32::try_from(8 + declared_payload).unwrap().to_le_bytes());
+    data.extend_from_slice(compressed);
+    data
+}
+
+// Java `Helper.copyStream(new InflaterInputStream(is), os,
+// fileSize - 8)` (SWF.java:3189) reads 4096-byte chunks and
+// swallows `IOException` (Helper.java:896-916), so truncated
+// or corrupt ZLib tails keep the bytes from successful reads
+// instead of failing container decompression.
+#[test]
+fn decompress_cws_truncated_stream_missing_trailer_keeps_content() {
+    let payload: Vec<u8> = (0u32..9000)
+        .map(|i| u8::try_from(i % 251).unwrap_or(0))
+        .collect();
+    let compressed = zlib_compress(&payload);
+    // Drop the 4-byte Adler32 trailer: the deflate content is
+    // complete but the zlib stream never finishes.
+    let truncated = &compressed[..compressed.len() - 4];
+    let data = cws_file(payload.len(), truncated);
+    let (header, out) = decompress(&data, false).unwrap();
+    assert_eq!(header.compression, SwfCompression::Zlib);
+    assert_eq!(&out[8..], payload.as_slice());
+}
+
+#[test]
+fn decompress_cws_truncated_stream_keeps_prefix_only() {
+    let payload: Vec<u8> = (0u32..20_000)
+        .map(|i| u8::try_from(i % 251).unwrap_or(0))
+        .collect();
+    let compressed = zlib_compress(&payload);
+    let truncated = &compressed[..compressed.len() / 2];
+    let data = cws_file(payload.len(), truncated);
+    let (_header, out) = decompress(&data, false).unwrap();
+    let body = &out[8..];
+    assert!(!body.is_empty());
+    assert!(body.len() < payload.len());
+    assert_eq!(body, &payload[..body.len()]);
+}
+
+#[test]
+fn decompress_cws_limit_reached_before_corrupt_trailer() {
+    let payload: Vec<u8> = (0u32..300)
+        .map(|i| u8::try_from(i & 0xff).unwrap_or(0))
+        .collect();
+    let mut compressed = zlib_compress(&payload);
+    // Corrupt the trailer; with a declared limit below the
+    // real content size Java stops at the limit and never
+    // reads far enough to notice.
+    let last = compressed.len() - 1;
+    compressed[last] ^= 0xff;
+    let data = cws_file(100, &compressed);
+    let (_header, out) = decompress(&data, false).unwrap();
+    assert_eq!(&out[8..], &payload[..100]);
+}
+
+#[test]
+fn decompress_cws_garbage_zlib_header_yields_empty_body() {
+    // Java: the first InflaterInputStream read throws and
+    // copyStream ignores it, leaving an empty body.
+    let data = cws_file(16, &[0xffu8; 16]);
+    let (header, out) = decompress(&data, false).unwrap();
+    assert_eq!(header.compression, SwfCompression::Zlib);
+    assert_eq!(out.len(), 8);
+    assert_eq!(&out[0..3], b"FWS");
+}
