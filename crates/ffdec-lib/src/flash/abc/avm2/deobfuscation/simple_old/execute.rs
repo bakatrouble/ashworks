@@ -22,6 +22,7 @@ use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
@@ -63,7 +64,7 @@ fn contains_inline(inline_ins: &[Avm2Instruction], ins: &Avm2Instruction) -> boo
 pub fn execute_instructions(
     replacements: &mut InstructionReplacements<'_>,
     important_offsets: &mut Option<HashSet<i64>>,
-    static_regs: &mut HashMap<i32, Box<dyn GraphTargetItem>>,
+    static_regs: &mut FastHashMap<i32, Box<dyn GraphTargetItem>>,
     static_reg_ir: &mut HashMap<i32, ExprRef>,
     body: &mut MethodBody,
     abc: &Rc<Abc>,
@@ -80,13 +81,13 @@ pub fn execute_instructions(
     let _ = script_index;
     let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
     let mut stack = TranslateStack::new(Some(String::new()));
-    let mut local_reg_types: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
-    let mut local_reg_assignment_ips: HashMap<i32, i32> = HashMap::new();
+    let mut local_reg_types: FastHashMap<i32, Box<dyn GraphTargetItem>> = fast_hash_map();
+    let mut local_reg_assignment_ips: FastHashMap<i32, i32> = fast_hash_map();
     let mut scope_stack = ScopeStack::new(true);
     let mut local_scope_stack = ScopeStack::new(true);
     let mut max_temp_index: i32 = 0;
-    let set_local_pos_to_get_local_pos: Rc<std::cell::RefCell<HashMap<i32, HashSet<i32>>>> =
-        Rc::new(std::cell::RefCell::new(HashMap::new()));
+    let set_local_pos_to_get_local_pos: Rc<std::cell::RefCell<FastHashMap<i32, FastHashSet<i32>>>> =
+        Rc::new(std::cell::RefCell::new(fast_hash_map()));
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 

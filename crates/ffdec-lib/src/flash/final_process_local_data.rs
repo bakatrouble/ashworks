@@ -17,7 +17,8 @@ pub struct FinalProcessLocalData {
     pub loops: Vec<LoopRef>,
     /// Register usage: map of setLocal ip to set of getLocal ips
     /// (Java `registerUsage`).
-    pub register_usage: HashMap<i32, HashSet<i32>>,
+    pub register_usage:
+        crate::graph::fast_hasher::FastHashMap<i32, crate::graph::fast_hasher::FastHashSet<i32>>,
     /// AVM2 bottom-stack set locals by source-address key
     /// (Java `AVM2FinalProcessLocalData.bottomSetLocals`; the
     /// port holds the base data as one struct, so AVM2 fields
@@ -35,7 +36,7 @@ impl FinalProcessLocalData {
         Self {
             temporary_registers: HashSet::new(),
             loops,
-            register_usage: HashMap::new(),
+            register_usage: crate::graph::fast_hasher::fast_hash_map(),
             avm2_bottom_set_locals: Vec::new(),
             avm2_local_reg_names: HashMap::new(),
         }
@@ -46,7 +47,10 @@ impl FinalProcessLocalData {
     /// live set; here a clone is returned (documented deviation —
     /// callers that accumulate write through `register_usage`).
     #[must_use]
-    pub fn get_register_usage(&self, set_local_ip: i32) -> HashSet<i32> {
+    pub fn get_register_usage(
+        &self,
+        set_local_ip: i32,
+    ) -> crate::graph::fast_hasher::FastHashSet<i32> {
         self.register_usage
             .get(&set_local_ip)
             .cloned()

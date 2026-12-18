@@ -9,7 +9,7 @@
 //! missing constant-pool entry or result skips the
 //! replacement (Java dereferences null there).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use abc::structured::{Abc, MethodBody};
 
@@ -50,7 +50,7 @@ pub fn replace_single_use_registers(
     code: &mut Avm2Code,
     body: &mut MethodBody,
     abc: &Abc,
-    single_registers: &HashMap<i32, Box<dyn GraphTargetItem>>,
+    single_registers: &crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     set_inss: Option<&[Avm2Instruction]>,
 ) {
     let mut i: i32 = 0;

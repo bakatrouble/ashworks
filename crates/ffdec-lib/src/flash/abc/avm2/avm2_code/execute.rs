@@ -134,7 +134,7 @@ impl Avm2Code {
         abc: &Abc,
         constants: &Avm2ConstantPool,
         fully_qualified_names: &[DottedChain],
-    ) -> HashMap<i32, Box<dyn GraphTargetItem>> {
+    ) -> crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> {
         use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
         use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::is_set_local_type;
         use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::is_coerce_or_convert_type;
@@ -143,7 +143,8 @@ impl Avm2Code {
         use crate::graph::translate_stack::TranslateStack;
 
         let _ = constants;
-        let mut ret: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+        let mut ret: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+            crate::graph::fast_hasher::fast_hash_map();
         let mut prev: Option<
             &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
         > = None;
@@ -167,12 +168,19 @@ impl Avm2Code {
                 local_data.fully_qualified_names = fully_qualified_names.to_vec();
                 let mut stack = TranslateStack::new(None);
                 let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-                let mut local_regs: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
-                let mut local_reg_types: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+                let mut local_regs: crate::graph::fast_hasher::FastHashMap<
+                    i32,
+                    Box<dyn GraphTargetItem>,
+                > = crate::graph::fast_hasher::fast_hash_map();
+                let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
+                    i32,
+                    Box<dyn GraphTargetItem>,
+                > = crate::graph::fast_hasher::fast_hash_map();
                 let mut increasing = ScopeStack::allowing_empty();
                 let mut local_scope = ScopeStack::allowing_empty();
                 let mut max_temp = 0i32;
-                let mut assignment_ips: HashMap<i32, i32> = HashMap::new();
+                let mut assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32> =
+                    crate::graph::fast_hasher::fast_hash_map();
                 let ctx = InsTranslateCtx {
                     local_data: &mut local_data,
                     stack: &mut stack,
@@ -188,9 +196,9 @@ impl Avm2Code {
                     is_static: false,
                     ip: 0,
                     max_temp_index: &mut max_temp,
-                    set_local_pos_to_get_local_pos: Rc::new(
-                        std::cell::RefCell::new(HashMap::new()),
-                    ),
+                    set_local_pos_to_get_local_pos: Rc::new(std::cell::RefCell::new(
+                        crate::graph::fast_hasher::fast_hash_map(),
+                    )),
                     bottom_set_locals: Rc::new(std::cell::RefCell::new(Vec::new())),
                     this_has_default_to_primitive: false,
                     local_reg_assignment_ips: &mut assignment_ips,

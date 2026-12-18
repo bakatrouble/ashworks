@@ -5,7 +5,6 @@
 //! and base lists clone (documented).
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
@@ -68,7 +67,12 @@ impl Avm2LocalData {
     pub fn from_other_shared(
         other: &Avm2LocalData,
         local_regs: Rc<
-            RefCell<HashMap<i32, Box<dyn crate::graph::graph_target_item::GraphTargetItem>>>,
+            RefCell<
+                crate::graph::fast_hasher::FastHashMap<
+                    i32,
+                    Box<dyn crate::graph::graph_target_item::GraphTargetItem>,
+                >,
+            >,
         >,
         code: Option<Rc<RefCell<Avm2Code>>>,
     ) -> Self {

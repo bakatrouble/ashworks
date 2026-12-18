@@ -222,7 +222,8 @@ impl Avm2Graph {
 
         let set_local_ip =
             super::check_filtered_helpers::search_set_local_ip(output, reg_index, &self.code);
-        let mut usages: HashSet<i32> = HashSet::new();
+        let mut usages: crate::graph::fast_hasher::FastHashSet<i32> =
+            crate::graph::fast_hasher::fast_hash_set();
         if set_local_ip > -1 {
             usages = local_data.get_set_local_usages(set_local_ip);
             usages.remove(&get_local_object_ip);

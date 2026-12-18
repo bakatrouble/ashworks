@@ -14,8 +14,6 @@
 //! non-empty edge per shape, exactly as
 //! upstream.
 
-use std::collections::HashMap;
-
 use crate::flash::exporters::shape::i_edge::IEdge;
 use crate::flash::exporters::shape::shape_export_data::{ShapeInput, build_shape_export_data};
 use crate::flash::math::bezier_edge::BezierEdge;
@@ -67,7 +65,7 @@ fn fix_sides_in_layer(
     layer_in: i32,
     start_index: usize,
     end_index: usize,
-    global_to_local: &HashMap<i32, i32>,
+    global_to_local: &crate::graph::fast_hasher::FastHashMap<i32, i32>,
 ) {
     let layer = layer_in + 1;
     if layer < 0 || usize::try_from(layer).unwrap_or(usize::MAX) >= fill_list.len() {
@@ -210,8 +208,12 @@ fn fix_sides_in_layer(
 
 /// Global-to-local fill style map (Java
 /// `fixSwitchedFills` prologue).
-fn global_to_local_map(records: &[ShapeRecord], fill_styles: &FillStyleArray) -> HashMap<i32, i32> {
-    let mut map: HashMap<i32, i32> = HashMap::new();
+fn global_to_local_map(
+    records: &[ShapeRecord],
+    fill_styles: &FillStyleArray,
+) -> crate::graph::fast_hasher::FastHashMap<i32, i32> {
+    let mut map: crate::graph::fast_hasher::FastHashMap<i32, i32> =
+        crate::graph::fast_hasher::fast_hash_map();
     let mut last_fs: i32 = 0;
     map.insert(0, 0);
     for i in 0..fill_styles.fill_styles.len() {

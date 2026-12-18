@@ -39,7 +39,8 @@ pub struct Avm2LocalData {
     /// Current class index (Java `classIndex`).
     pub class_index: i32,
     /// Local register values, shared (Java `localRegs`).
-    pub local_regs: Rc<RefCell<HashMap<i32, Box<dyn GraphTargetItem>>>>,
+    pub local_regs:
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
     /// Scope stack, shared (Java `scopeStack`).
     pub scope_stack: Rc<RefCell<ScopeStack>>,
     /// Local scope stack, shared (Java `localScopeStack`).
@@ -57,7 +58,8 @@ pub struct Avm2LocalData {
     pub local_reg_names: HashMap<i32, String>,
     /// Local register types, shared (Java
     /// `localRegTypes`).
-    pub local_reg_types: Rc<RefCell<HashMap<i32, Box<dyn GraphTargetItem>>>>,
+    pub local_reg_types:
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
     /// Fully qualified names (Java `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,
     /// Parsed exceptions (Java `parsedExceptions`).
@@ -78,12 +80,12 @@ pub struct Avm2LocalData {
     /// Default parts (Java `defaultParts`).
     pub default_parts: HashMap<i32, GraphPartRef>,
     /// Switched registers (Java `switchedRegs`).
-    pub switched_regs: HashMap<i32, i32>,
+    pub switched_regs: crate::graph::fast_hasher::FastHashMap<i32, i32>,
     /// Push default parts (Java `pushDefaultPart`).
     pub push_default_part: HashMap<i32, GraphPartRef>,
     /// Finally kinds (Java `finallyKinds`;
     /// `AVM2Graph.FINALLY_KIND_*`).
-    pub finally_kinds: HashMap<i32, i32>,
+    pub finally_kinds: crate::graph::fast_hasher::FastHashMap<i32, i32>,
     /// Finally throw parts (Java `finallyThrowParts`).
     pub finally_throw_parts: HashMap<i32, GraphPartRef>,
     /// Finally target parts (Java `finallyTargetParts`).
@@ -97,7 +99,7 @@ pub struct Avm2LocalData {
     pub script_index: i32,
     /// Local register assignment ips (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: HashMap<i32, i32>,
+    pub local_reg_assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32>,
     /// Current instruction pointer (Java `ip`).
     pub ip: i32,
     /// AVM2 code (Java `code`).
@@ -107,7 +109,14 @@ pub struct Avm2LocalData {
     pub this_has_default_to_primitive: bool,
     /// Setlocal-to-getlocal usages, shared (Java
     /// `setLocalPosToGetLocalPos`).
-    pub set_local_pos_to_get_local_pos: Rc<RefCell<HashMap<i32, HashSet<i32>>>>,
+    pub set_local_pos_to_get_local_pos: Rc<
+        RefCell<
+            crate::graph::fast_hasher::FastHashMap<
+                i32,
+                crate::graph::fast_hasher::FastHashSet<i32>,
+            >,
+        >,
+    >,
     /// Code stats (Java `codeStats`).
     pub code_stats: Option<Rc<RefCell<crate::flash::abc::avm2::code_stats::CodeStats>>>,
     /// Finally indices with double push (Java
@@ -143,7 +152,7 @@ impl Avm2LocalData {
             base: BaseLocalDataBase::new(),
             is_static: false,
             class_index: -1,
-            local_regs: Rc::new(RefCell::new(HashMap::new())),
+            local_regs: Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
             scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
             local_scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
             method_body: None,
@@ -151,7 +160,7 @@ impl Avm2LocalData {
             abc: None,
             abc_index: None,
             local_reg_names: HashMap::new(),
-            local_reg_types: Rc::new(RefCell::new(HashMap::new())),
+            local_reg_types: Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
             fully_qualified_names: Vec::new(),
             parsed_exceptions: Vec::new(),
             parsed_exception_ids: Vec::new(),
@@ -160,19 +169,21 @@ impl Avm2LocalData {
             finally_index_to_default_graph_part: HashMap::new(),
             ignored_switches: HashMap::new(),
             default_parts: HashMap::new(),
-            switched_regs: HashMap::new(),
+            switched_regs: crate::graph::fast_hasher::fast_hash_map(),
             push_default_part: HashMap::new(),
-            finally_kinds: HashMap::new(),
+            finally_kinds: crate::graph::fast_hasher::fast_hash_map(),
             finally_throw_parts: HashMap::new(),
             finally_target_parts: HashMap::new(),
             finally_body_parts: HashMap::new(),
             default_ways: Vec::new(),
             script_index: -1,
-            local_reg_assignment_ips: HashMap::new(),
+            local_reg_assignment_ips: crate::graph::fast_hasher::fast_hash_map(),
             ip: 0,
             code: None,
             this_has_default_to_primitive: false,
-            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(HashMap::new())),
+            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
+                crate::graph::fast_hasher::fast_hash_map(),
+            )),
             code_stats: None,
             finally_indices_with_double_push: HashSet::new(),
             in_get_loops: false,
@@ -205,7 +216,10 @@ impl Avm2LocalData {
     /// Getlocal positions using a setlocal position
     /// (Java `getSetLocalUsages`).
     #[must_use]
-    pub fn get_set_local_usages(&self, set_local_pos: i32) -> HashSet<i32> {
+    pub fn get_set_local_usages(
+        &self,
+        set_local_pos: i32,
+    ) -> crate::graph::fast_hasher::FastHashSet<i32> {
         self.set_local_pos_to_get_local_pos
             .borrow()
             .get(&set_local_pos)

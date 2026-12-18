@@ -6,7 +6,6 @@
 //! is absent (override path via `FFDEC_SDT_SWF`).
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
@@ -135,7 +134,7 @@ fn sdt_swf_decompiles_cleanly() {
                     Vec::new(),
                     None,
                     0,
-                    Rc::new(RefCell::new(HashMap::new())),
+                    Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
                     Vec::new(),
                 );
                 let count = items.len();

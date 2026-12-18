@@ -359,12 +359,12 @@ fn reachable_helpers_walk_refs_and_branches() {
         false,
         0,
         -1,
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
         Rc::new(make_abc()),
         None,
         HashMap::new(),
         Vec::new(),
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
     );
     let mut reached: Vec<i32> = Vec::new();
     Avm2Code::get_reachable_ips(&source, 0, &mut reached);

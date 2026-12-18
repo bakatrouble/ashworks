@@ -5,7 +5,6 @@
 //! backup/restore walked data, `prepareBranchLocalData`).
 
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
@@ -150,17 +149,19 @@ fn get_final_data_carries_avm2_fields() {
     let (_hooks, graph) = avm2_graph();
     let mut local_data = Avm2LocalData::new();
     local_data.local_reg_names.insert(1, "x".to_string());
+    let mut expected = ffdec_lib::graph::fast_hasher::fast_hash_set();
+    expected.insert(4);
     local_data
         .set_local_pos_to_get_local_pos
         .borrow_mut()
-        .insert(3, HashSet::from([4]));
+        .insert(3, expected.clone());
     local_data.bottom_set_locals.borrow_mut().push(42);
     let data = graph.get_final_data(&local_data, Vec::new(), &[]);
     assert_eq!(
         data.avm2_local_reg_names.get(&1).map(String::as_str),
         Some("x")
     );
-    assert_eq!(data.register_usage.get(&3), Some(&HashSet::from([4])));
+    assert_eq!(data.register_usage.get(&3), Some(&expected));
     assert_eq!(data.avm2_bottom_set_locals, vec![42]);
 }
 

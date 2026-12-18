@@ -88,7 +88,7 @@ pub fn required_pops(ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
 pub struct ResettableLocalRegs {
     reserved: i32,
     count: i32,
-    map: HashMap<i32, Box<dyn GraphTargetItem>>,
+    map: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     changed: HashSet<i32>,
 }
 
@@ -97,7 +97,8 @@ impl ResettableLocalRegs {
     #[must_use]
     pub fn new(reserved: i32, max_regs: i32) -> Self {
         let count = reserved.max(max_regs);
-        let mut map: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+        let mut map: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+            crate::graph::fast_hasher::fast_hash_map();
         for reg in 0..count {
             map.insert(reg, Self::initial_value(reg, reserved));
         }
@@ -142,7 +143,9 @@ impl ResettableLocalRegs {
     }
 
     /// Register map (Java `localRegs` view).
-    pub fn map_mut(&mut self) -> &mut HashMap<i32, Box<dyn GraphTargetItem>> {
+    pub fn map_mut(
+        &mut self,
+    ) -> &mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> {
         &mut self.map
     }
 

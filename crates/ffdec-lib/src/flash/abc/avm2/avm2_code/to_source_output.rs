@@ -53,7 +53,14 @@ pub struct ToSourceParams<'a> {
     pub call_stack: Vec<Rc<MethodBody>>,
     /// Setlocal-to-getlocal usage map (Java
     /// `setLocalPosToGetLocalPos`).
-    pub set_local_pos_to_get_local_pos: Rc<RefCell<HashMap<i32, HashSet<i32>>>>,
+    pub set_local_pos_to_get_local_pos: Rc<
+        RefCell<
+            crate::graph::fast_hasher::FastHashMap<
+                i32,
+                crate::graph::fast_hasher::FastHashSet<i32>,
+            >,
+        >,
+    >,
     /// Default-to-primitive flag (Java
     /// `thisHasDefaultToPrimitive`).
     pub this_has_default_to_primitive: bool,
@@ -70,7 +77,7 @@ pub struct ToSourceParams<'a> {
     /// Class index (Java `classIndex`).
     pub class_index: i32,
     /// Local register items (Java `localRegs`).
-    pub local_regs: &'a mut HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_regs: &'a mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     /// Operand stack (Java `stack`).
     pub stack: &'a mut TranslateStack,
     /// Scope stack (Java `scopeStack`).
@@ -88,7 +95,8 @@ pub struct ToSourceParams<'a> {
     /// Local register names (Java `localRegNames`).
     pub local_reg_names: HashMap<i32, String>,
     /// Local register types (Java `localRegTypes`).
-    pub local_reg_types: &'a mut HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_reg_types:
+        &'a mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     /// Fully qualified names (Java
     /// `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,
@@ -97,7 +105,7 @@ pub struct ToSourceParams<'a> {
     pub visited: Option<&'a mut Vec<bool>>,
     /// Local register assignment ips (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: &'a mut HashMap<i32, i32>,
+    pub local_reg_assignment_ips: &'a mut crate::graph::fast_hasher::FastHashMap<i32, i32>,
     /// Bottom-stack setlocals by source-address key
     /// (Java `bottomStackSetLocals` identity set;
     /// shared with the translate ctx as upstream).

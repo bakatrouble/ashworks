@@ -11,7 +11,7 @@
 //! place (deleting scattered blocks could
 //! redirect physical fallthrough).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use crate::flash::action::action_list::ActionList;
 use crate::flash::action::reader::fix::store_size;
@@ -46,7 +46,8 @@ impl ActionDefineFunctionPushRegistersCleaner {
             return false;
         }
         let mut registers: Vec<i32> = Vec::new();
-        let mut pushes: HashMap<i32, i32> = HashMap::new();
+        let mut pushes: crate::graph::fast_hasher::FastHashMap<i32, i32> =
+            crate::graph::fast_hasher::fast_hash_map();
         let mut prologue: HashSet<i32> = HashSet::new();
         let mut pos = follow_jumps(code, start, start, end, &mut prologue, false);
         while pos >= 0

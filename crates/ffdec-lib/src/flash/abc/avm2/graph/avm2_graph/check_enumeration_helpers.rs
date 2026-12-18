@@ -4,8 +4,6 @@
 //! deep search marking `localReg`, side-specific
 //! usage removal, and `SetType` value/object access.
 
-use std::collections::HashSet;
-
 use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
 use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
@@ -147,20 +145,21 @@ pub(super) fn find_and_mark_next(
 pub(super) fn remove_next_usage(
     gti: &dyn GraphTargetItem,
     reg_index: i32,
-    usages: &mut HashSet<i32>,
+    usages: &mut crate::graph::fast_hasher::FastHashSet<i32>,
     owner: &Avm2Graph,
     side: NextUsageSide,
 ) {
-    let remove_local = |item: &dyn GraphTargetItem, usages: &mut HashSet<i32>| {
-        if let Some(local) = item.as_any().downcast_ref::<LocalRegAvm2Item>()
-            && local.reg_index == reg_index
-        {
-            let ip = local.base().src.as_ref().map_or(-1, |src| {
-                owner.code.borrow().adr2pos(src.get_address()).unwrap_or(-1)
-            });
-            usages.remove(&ip);
-        }
-    };
+    let remove_local =
+        |item: &dyn GraphTargetItem, usages: &mut crate::graph::fast_hasher::FastHashSet<i32>| {
+            if let Some(local) = item.as_any().downcast_ref::<LocalRegAvm2Item>()
+                && local.reg_index == reg_index
+            {
+                let ip = local.base().src.as_ref().map_or(-1, |src| {
+                    owner.code.borrow().adr2pos(src.get_address()).unwrap_or(-1)
+                });
+                usages.remove(&ip);
+            }
+        };
     if let Some(next_value) = gti.as_any().downcast_ref::<NextValueAvm2Item>() {
         match side {
             NextUsageSide::Obj => remove_local(next_value.obj.as_ref(), usages),

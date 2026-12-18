@@ -138,12 +138,14 @@ impl Avm2Graph {
         is_static: bool,
         script_index: i32,
         class_index: i32,
-        local_regs: Rc<RefCell<HashMap<i32, Box<dyn GraphTargetItem>>>>,
+        local_regs: Rc<
+            RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>,
+        >,
         _scope_stack: Rc<RefCell<ScopeStack>>,
         _local_scope_stack: Rc<RefCell<ScopeStack>>,
         local_reg_names: HashMap<i32, String>,
         fully_qualified_names: Vec<DottedChain>,
-        local_reg_assignment_ips: Rc<RefCell<HashMap<i32, i32>>>,
+        local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
     ) -> Graph {
         let source = Avm2GraphSource::new(
             code.clone(),
@@ -199,13 +201,15 @@ pub fn translate_via_graph(
     is_static: bool,
     script_index: i32,
     class_index: i32,
-    local_regs: Rc<RefCell<HashMap<i32, Box<dyn GraphTargetItem>>>>,
+    local_regs: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
     scope_stack: Rc<RefCell<ScopeStack>>,
     local_reg_names: HashMap<i32, String>,
-    local_reg_types: Rc<RefCell<HashMap<i32, Box<dyn GraphTargetItem>>>>,
+    local_reg_types: Rc<
+        RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>,
+    >,
     fully_qualified_names: Vec<DottedChain>,
     static_operation: i32,
-    local_reg_assignment_ips: Rc<RefCell<HashMap<i32, i32>>>,
+    local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
     this_has_default_to_primitive: bool,
 ) -> Result<Vec<Box<dyn GraphTargetItem>>, SecondPassException> {
     let local_scope_stack = Rc::new(RefCell::new(ScopeStack::new(true)));

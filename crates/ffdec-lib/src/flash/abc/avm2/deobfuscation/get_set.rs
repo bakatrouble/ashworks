@@ -113,7 +113,8 @@ fn execute_instructions(
     );
     let reserved = local_reserved_count(abc, body);
     let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
-    let mut local_regs: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+    let mut local_regs: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+        crate::graph::fast_hasher::fast_hash_map();
     for reg in 0..reserved {
         local_regs.insert(
             reg,
@@ -127,15 +128,25 @@ fn execute_instructions(
     for reg in reserved..max_regs {
         local_regs.insert(reg, Box::new(UndefinedAvm2Item::new(None, None)));
     }
-    let mut local_reg_types: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
-    let mut local_reg_assignment_ips: HashMap<i32, i32> = HashMap::new();
+    let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+        crate::graph::fast_hasher::fast_hash_map();
+    let mut local_reg_assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32> =
+        crate::graph::fast_hasher::fast_hash_map();
     let mut scope_stack = ScopeStack::new(true);
     let mut local_scope_stack = ScopeStack::new(true);
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
     let mut max_temp_index: i32 = 0;
-    let set_local_pos_to_get_local_pos: Rc<std::cell::RefCell<HashMap<i32, HashSet<i32>>>> =
-        Rc::new(std::cell::RefCell::new(HashMap::new()));
+    let set_local_pos_to_get_local_pos: Rc<
+        std::cell::RefCell<
+            crate::graph::fast_hasher::FastHashMap<
+                i32,
+                crate::graph::fast_hasher::FastHashSet<i32>,
+            >,
+        >,
+    > = Rc::new(std::cell::RefCell::new(
+        crate::graph::fast_hasher::fast_hash_map(),
+    ));
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 

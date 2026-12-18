@@ -7,7 +7,7 @@
 //! `SetLocalAVM2Item`s — held as allocation addresses until
 //! the model slice lands the concrete item type.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::loop_::LoopRef;
@@ -22,7 +22,8 @@ pub struct Avm2FinalProcessLocalData {
     pub local_reg_names: HashMap<i32, String>,
     /// Set-local position to get-local positions (Java
     /// `setLocalPosToGetLocalPos`).
-    pub set_local_pos_to_get_local_pos: HashMap<i32, HashSet<i32>>,
+    pub set_local_pos_to_get_local_pos:
+        crate::graph::fast_hasher::FastHashMap<i32, crate::graph::fast_hasher::FastHashSet<i32>>,
     /// Bottom set locals (Java `bottomSetLocals`, identity
     /// set of `SetLocalAVM2Item` — held as item allocation
     /// addresses, insertion ordered).
@@ -35,7 +36,10 @@ impl Avm2FinalProcessLocalData {
     pub fn new(
         loops: Vec<LoopRef>,
         local_reg_names: HashMap<i32, String>,
-        set_local_pos_to_get_local_pos: HashMap<i32, HashSet<i32>>,
+        set_local_pos_to_get_local_pos: crate::graph::fast_hasher::FastHashMap<
+            i32,
+            crate::graph::fast_hasher::FastHashSet<i32>,
+        >,
         bottom_set_locals: Vec<usize>,
     ) -> Self {
         Self {
@@ -49,7 +53,10 @@ impl Avm2FinalProcessLocalData {
     /// Get-local positions for a set-local position (Java
     /// `getSetLocalUsages`; empty when absent).
     #[must_use]
-    pub fn get_set_local_usages(&self, set_local_pos: i32) -> HashSet<i32> {
+    pub fn get_set_local_usages(
+        &self,
+        set_local_pos: i32,
+    ) -> crate::graph::fast_hasher::FastHashSet<i32> {
         self.set_local_pos_to_get_local_pos
             .get(&set_local_pos)
             .cloned()

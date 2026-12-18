@@ -41,7 +41,7 @@ pub struct SourceGeneratorLocalData {
     /// Finally-opened loop ids (Java `finallyOpenedLoops`).
     pub finally_opened_loops: Vec<Vec<i64>>,
     /// Finally use counter (Java `finallyCounter`).
-    pub finally_counter: HashMap<i32, i32>,
+    pub finally_counter: crate::graph::fast_hasher::FastHashMap<i32, i32>,
     /// Register number for finally block (Java
     /// `finallyRegister`).
     pub finally_register: i32,
@@ -120,7 +120,7 @@ impl SourceGeneratorLocalData {
             exceptions: Vec::new(),
             finally_catches: Vec::new(),
             finally_opened_loops: Vec::new(),
-            finally_counter: HashMap::new(),
+            finally_counter: crate::graph::fast_hasher::fast_hash_map(),
             finally_register: -1,
             current_class_base_name: None,
             super_class: None,

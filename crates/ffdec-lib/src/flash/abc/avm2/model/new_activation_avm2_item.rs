@@ -20,7 +20,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct NewActivationAvm2Item {
     avm2: Avm2ItemBase,
     /// Activation slots (Java `slots`).
-    pub slots: std::collections::HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub slots: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
 }
 
 impl Clone for NewActivationAvm2Item {
@@ -49,7 +49,7 @@ impl NewActivationAvm2Item {
                 line_start_ins,
                 crate::graph::graph_target_item::NOPRECEDENCE,
             ),
-            slots: std::collections::HashMap::new(),
+            slots: crate::graph::fast_hasher::fast_hash_map(),
         }
     }
 

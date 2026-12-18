@@ -3,7 +3,7 @@
 //! `Avm2LocalData` copy, `GraphHooks` dispatch.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
@@ -36,12 +36,12 @@ fn source_with_code() -> (Avm2GraphSource, Rc<Avm2LocalData>) {
         false,
         0,
         -1,
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
         Rc::new(make_abc()),
         None,
         HashMap::new(),
         Vec::new(),
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
     );
     (source, Rc::new(Avm2LocalData::new()))
 }
@@ -134,7 +134,7 @@ fn avm2_local_data_copy_shares_registries() {
     assert!(Rc::ptr_eq(&copy.scope_stack, &original.scope_stack));
     assert_eq!(
         copy.get_set_local_usages(3),
-        HashSet::new(),
+        ffdec_lib::graph::fast_hasher::fast_hash_set(),
         "no usages recorded"
     );
 }

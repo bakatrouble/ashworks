@@ -128,7 +128,6 @@ fn if_type_inverted_translate() {
     use ffdec_lib::flash::abc::avm2::instructions::if_type_ins::{IfTypeIns, is_if_type};
     use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
     use std::cell::RefCell;
-    use std::collections::HashMap;
 
     assert!(is_if_type(avm2_instructions::IfEq));
     assert!(is_if_type(avm2_instructions::Jump));
@@ -159,7 +158,9 @@ fn if_type_inverted_translate() {
         is_static: false,
         ip: 0,
         max_temp_index: &mut fx.max_temp_index,
-        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(HashMap::new())),
+        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
+            ffdec_lib::graph::fast_hasher::fast_hash_map(),
+        )),
         bottom_set_locals: Rc::new(RefCell::new(Vec::new())),
         this_has_default_to_primitive: false,
         local_reg_assignment_ips: &mut fx.local_reg_assignment_ips,

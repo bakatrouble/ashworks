@@ -71,7 +71,7 @@ fn to_graph_target_items_straight_line() {
         Vec::new(),
         None,
         0,
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
     );
     assert!(!items.is_empty(), "graph items produced");
@@ -128,7 +128,7 @@ fn to_graph_target_items_with_init_traits_no_match() {
         Vec::new(),
         Some(traits),
         0,
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
     );
     assert!(!items.is_empty(), "items produced with init traits");

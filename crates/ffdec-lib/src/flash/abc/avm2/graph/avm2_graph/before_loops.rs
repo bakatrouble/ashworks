@@ -84,8 +84,10 @@ impl Avm2Graph {
                 all_parts,
             )
         };
-        let mut converted: std::collections::HashMap<i32, HashSet<i32>> =
-            std::collections::HashMap::new();
+        let mut converted: crate::graph::fast_hasher::FastHashMap<
+            i32,
+            crate::graph::fast_hasher::FastHashSet<i32>,
+        > = crate::graph::fast_hasher::fast_hash_map();
         for (key, values) in usage_map {
             converted.insert(key, values.into_iter().collect());
         }

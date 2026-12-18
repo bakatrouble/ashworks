@@ -5,7 +5,7 @@
 //! `getNeededSources` / recursive-visit / `toSource` defaults
 //! with a recording `SourceGenerator`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
@@ -204,8 +204,11 @@ fn local_data() -> SourceGeneratorLocalData {
 fn final_process_local_data_register_usage() {
     let mut data = FinalProcessLocalData::new(Vec::new());
     assert!(data.get_register_usage(10).is_empty());
-    data.register_usage.insert(10, HashSet::from([20, 21]));
-    assert_eq!(data.get_register_usage(10), HashSet::from([20, 21]));
+    let mut expected = ffdec_lib::graph::fast_hasher::fast_hash_set();
+    expected.insert(20);
+    expected.insert(21);
+    data.register_usage.insert(10, expected.clone());
+    assert_eq!(data.get_register_usage(10), expected);
     assert!(data.get_register_usage(99).is_empty());
 }
 

@@ -26,7 +26,6 @@ pub use multiname_size::{multiname_required_stack_size, multiname_required_stack
 pub use multiname_to_type::{default_verify, multiname_to_type};
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use abc::structured::{Abc, MethodBody};
@@ -72,9 +71,10 @@ pub struct InsTranslateCtx<'a> {
     /// `localData.lineStartInstruction`).
     pub line_start_instruction: Option<Rc<Avm2Instruction>>,
     /// Local register items (Java `localRegs`).
-    pub local_regs: &'a mut HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_regs: &'a mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     /// Local register types (Java `localRegTypes`).
-    pub local_reg_types: &'a mut HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_reg_types:
+        &'a mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     /// Scope stack (Java `scopeStack`).
     pub scope_stack: &'a mut ScopeStack,
     /// Local scope stack (Java `localScopeStack`).
@@ -89,7 +89,14 @@ pub struct InsTranslateCtx<'a> {
     pub max_temp_index: &'a mut i32,
     /// Setlocal-to-getlocal usage positions (Java
     /// `setLocalPosToGetLocalPos`).
-    pub set_local_pos_to_get_local_pos: Rc<RefCell<HashMap<i32, HashSet<i32>>>>,
+    pub set_local_pos_to_get_local_pos: Rc<
+        RefCell<
+            crate::graph::fast_hasher::FastHashMap<
+                i32,
+                crate::graph::fast_hasher::FastHashSet<i32>,
+            >,
+        >,
+    >,
     /// Bottom-stack setlocals by source-address key
     /// (Java `bottomSetLocals` identity set).
     pub bottom_set_locals: Rc<RefCell<Vec<usize>>>,
@@ -98,7 +105,7 @@ pub struct InsTranslateCtx<'a> {
     pub this_has_default_to_primitive: bool,
     /// Local register assignment IPs (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: &'a mut HashMap<i32, i32>,
+    pub local_reg_assignment_ips: &'a mut crate::graph::fast_hasher::FastHashMap<i32, i32>,
     /// Whole instruction list (Java `localData.code`).
     pub code: Option<Rc<crate::flash::abc::avm2::avm2_code::Avm2Code>>,
 }

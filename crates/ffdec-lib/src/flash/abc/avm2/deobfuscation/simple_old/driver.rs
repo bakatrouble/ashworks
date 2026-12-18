@@ -55,7 +55,8 @@ pub fn remove_obfuscation_ifs(
     if code.code.is_empty() {
         return;
     }
-    let mut static_regs: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+    let mut static_regs: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+        crate::graph::fast_hasher::fast_hash_map();
     let mut static_reg_ir = HashMap::new();
     for ins in inline_ins {
         if is_get_local(ins.definition.code) {

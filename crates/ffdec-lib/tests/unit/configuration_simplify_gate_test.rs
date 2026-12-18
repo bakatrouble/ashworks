@@ -51,14 +51,14 @@ fn stack_top_after_add(simplify: bool) -> String {
     let abc_rc = Rc::new(make_abc());
     let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
     let mut max_temp = 0i32;
-    let mut local_regs = HashMap::new();
-    let mut local_reg_types = HashMap::new();
+    let mut local_regs = ffdec_lib::graph::fast_hasher::fast_hash_map();
+    let mut local_reg_types = ffdec_lib::graph::fast_hasher::fast_hash_map();
     let mut stack =
         ffdec_lib::graph::translate_stack::TranslateStack::new(Some("test".to_string()));
     let mut scope_stack = ffdec_lib::graph::scope_stack::ScopeStack::allowing_empty();
     let mut local_scope_stack = ffdec_lib::graph::scope_stack::ScopeStack::allowing_empty();
     let mut visited = vec![false; code.code.len()];
-    let mut assignment_ips = HashMap::new();
+    let mut assignment_ips = ffdec_lib::graph::fast_hasher::fast_hash_map();
     let bottom_locals = Rc::new(RefCell::new(Vec::new()));
     let mut line_start = None;
     let mut params = ffdec_lib::flash::abc::avm2::avm2_code::to_source_output::ToSourceParams {
@@ -66,7 +66,9 @@ fn stack_top_after_add(simplify: bool) -> String {
         output: &mut output,
         swf_version: 0,
         call_stack: Vec::new(),
-        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(HashMap::new())),
+        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
+            ffdec_lib::graph::fast_hasher::fast_hash_map(),
+        )),
         this_has_default_to_primitive: false,
         line_start_item: &mut line_start,
         path: "test",

@@ -4,8 +4,6 @@
 //! `getIndependentSwitchCaseTail` and its
 //! lookupswitch-target helpers.
 
-use std::collections::HashSet;
-
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
@@ -57,7 +55,8 @@ impl Avm2Graph {
             return;
         };
         let set_local_ip = self.get_item_ip(&set_local);
-        let mut all_usages: HashSet<i32> = local_data.get_set_local_usages(set_local_ip);
+        let mut all_usages: crate::graph::fast_hasher::FastHashSet<i32> =
+            local_data.get_set_local_usages(set_local_ip);
         let mut is_other_side_reg = false;
         for other_side in other_sides {
             let Some(other_log) = other_side.as_any().downcast_ref::<LocalRegAvm2Item>() else {

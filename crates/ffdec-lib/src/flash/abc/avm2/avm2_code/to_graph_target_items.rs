@@ -64,13 +64,14 @@ impl Avm2Code {
         fully_qualified_names: Vec<DottedChain>,
         init_traits: Option<Vec<Trait>>,
         static_operation: i32,
-        local_reg_assignment_ips: Rc<RefCell<HashMap<i32, i32>>>,
+        local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
         init_trait_classes: Vec<i32>,
     ) -> Vec<Box<dyn GraphTargetItem>> {
         self.init_to_source();
         let constants = Avm2ConstantPool::new(abc.clone());
         let reg_count = self.get_register_count();
-        let mut local_regs: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+        let mut local_regs: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+            crate::graph::fast_hasher::fast_hash_map();
         // Upstream bug preserved in effect: the Java loop
         // always puts key 0 (`localRegs.put(0, ...)` in the
         // loop), so the final map holds one fresh undefined
@@ -82,7 +83,10 @@ impl Avm2Code {
         if reg_count > 0 {
             local_regs.insert(0, Box::new(UndefinedAvm2Item::new(None, None)));
         }
-        let mut local_reg_types: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+        let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
+            i32,
+            Box<dyn GraphTargetItem>,
+        > = crate::graph::fast_hasher::fast_hash_map();
         if let Some(method) = abc
             .methods
             .get(usize::try_from(method_index).unwrap_or(usize::MAX))

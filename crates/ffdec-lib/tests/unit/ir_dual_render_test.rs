@@ -166,7 +166,7 @@ fn ir_dual_render_sdt_bodies() {
                     Vec::new(),
                     None,
                     0,
-                    Rc::new(RefCell::new(HashMap::new())),
+                    Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
                     Vec::new(),
                 );
                 let ld = LocalData::create(

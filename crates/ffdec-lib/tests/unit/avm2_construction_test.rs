@@ -2,7 +2,6 @@
 //! Slice-6d-7 tests: construction package behaviors.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use ffdec_lib::flash::EcmaValue;
@@ -161,7 +160,9 @@ fn newcatch_translate_uses_method_body_exceptions() {
         is_static: false,
         ip: 0,
         max_temp_index: &mut fx.max_temp_index,
-        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(HashMap::new())),
+        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
+            ffdec_lib::graph::fast_hasher::fast_hash_map(),
+        )),
         bottom_set_locals: Rc::new(RefCell::new(Vec::new())),
         this_has_default_to_primitive: false,
         local_reg_assignment_ips: &mut fx.local_reg_assignment_ips,

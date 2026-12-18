@@ -11,7 +11,6 @@
 //! the identity comparisons against the peeked stack
 //! item use structural value equality.
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
@@ -120,7 +119,7 @@ pub fn handle_result(
     value: Box<dyn GraphTargetItem>,
     stack: &mut TranslateStack,
     output: &mut Vec<Box<dyn GraphTargetItem>>,
-    local_reg_types: &HashMap<i32, Box<dyn GraphTargetItem>>,
+    local_reg_types: &crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     line_start: Option<Rc<Avm2Instruction>>,
     result: Box<dyn GraphTargetItem>,
     reg_id: i32,

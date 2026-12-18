@@ -89,10 +89,18 @@ impl Graph {
             switched_replaced = true;
         }
 
-        let mut case_expressions: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
-        let mut case_expression_left_sides: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
-        let mut case_expression_right_sides: HashMap<i32, Box<dyn GraphTargetItem>> =
-            HashMap::new();
+        let mut case_expressions: crate::graph::fast_hasher::FastHashMap<
+            i32,
+            Box<dyn GraphTargetItem>,
+        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut case_expression_left_sides: crate::graph::fast_hasher::FastHashMap<
+            i32,
+            Box<dyn GraphTargetItem>,
+        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut case_expression_right_sides: crate::graph::fast_hasher::FastHashMap<
+            i32,
+            Box<dyn GraphTargetItem>,
+        > = crate::graph::fast_hasher::fast_hash_map();
         let mut case_comma_commands: HashMap<i32, Vec<Box<dyn GraphTargetItem>>> = HashMap::new();
         let mut comma_commands: Vec<Box<dyn GraphTargetItem>> = Vec::new();
         let mut default_branch: i32 = 0;
@@ -220,8 +228,10 @@ impl Graph {
             has_default_branch = true;
         }
 
-        let mut case_expression_other_sides: HashMap<i32, Box<dyn GraphTargetItem>> =
-            HashMap::new();
+        let mut case_expression_other_sides: crate::graph::fast_hasher::FastHashMap<
+            i32,
+            Box<dyn GraphTargetItem>,
+        > = crate::graph::fast_hasher::fast_hash_map();
         if !case_expression_right_sides.is_empty() {
             let first_item = case_expression_right_sides
                 .values()

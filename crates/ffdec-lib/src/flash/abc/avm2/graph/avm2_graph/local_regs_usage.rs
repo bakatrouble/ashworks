@@ -185,7 +185,8 @@ pub(super) fn calculate_local_regs_usage(
     all_parts: &[GraphPartRef],
 ) -> BTreeMap<i32, BTreeSet<i32>> {
     let mut set_local_pos_to_get_local_pos: BTreeMap<i32, BTreeSet<i32>> = BTreeMap::new();
-    let mut set_local_pos_to_register_id: HashMap<i32, i32> = HashMap::new();
+    let mut set_local_pos_to_register_id: crate::graph::fast_hasher::FastHashMap<i32, i32> =
+        crate::graph::fast_hasher::fast_hash_map();
 
     for part in all_parts {
         let (start, end) = {

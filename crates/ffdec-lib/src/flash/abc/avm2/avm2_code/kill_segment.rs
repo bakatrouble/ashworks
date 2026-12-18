@@ -83,7 +83,7 @@ pub(super) fn kill_action(
             .is_some_and(|s| s.as_any().downcast_ref::<SetLocalAvm2Item>().is_some())
             || result_on_stack)
     {
-        let usages: Option<std::collections::HashSet<i32>> = {
+        let usages: Option<crate::graph::fast_hasher::FastHashSet<i32>> = {
             let src = set_loc.typed_instruction();
             match src {
                 Some(src) => {

@@ -43,7 +43,8 @@ pub struct Avm2GraphSource {
     /// Script index (Java `scriptIndex`).
     pub script_index: i32,
     /// Local registers, shared (Java `localRegs`).
-    pub local_regs: Rc<RefCell<HashMap<i32, Box<dyn GraphTargetItem>>>>,
+    pub local_regs:
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
     /// ABC (Java `abc`).
     pub abc: Rc<Abc>,
     /// Method body (Java `body`).
@@ -55,7 +56,7 @@ pub struct Avm2GraphSource {
     pub fully_qualified_names: Vec<DottedChain>,
     /// Local register assignment ips, shared (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: Rc<RefCell<HashMap<i32, i32>>>,
+    pub local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
     /// Graph start IP (Java `GraphSource.startIp`).
     start_ip: Cell<i32>,
     /// Immutable snapshot handed to `InsTranslateCtx.code`
@@ -80,12 +81,14 @@ impl Avm2GraphSource {
         is_static: bool,
         script_index: i32,
         class_index: i32,
-        local_regs: Rc<RefCell<HashMap<i32, Box<dyn GraphTargetItem>>>>,
+        local_regs: Rc<
+            RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>,
+        >,
         abc: Rc<Abc>,
         body: Option<Rc<MethodBody>>,
         local_reg_names: HashMap<i32, String>,
         fully_qualified_names: Vec<DottedChain>,
-        local_reg_assignment_ips: Rc<RefCell<HashMap<i32, i32>>>,
+        local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
     ) -> Self {
         code.borrow_mut().calculate_debug_file_line(&abc);
         let code_snapshot = Rc::new(code.borrow().clone());

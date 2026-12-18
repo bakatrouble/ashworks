@@ -353,13 +353,13 @@ fn translate_via_graph_straight_line() {
             false,
             0,
             -1,
-            Rc::new(RefCell::new(HashMap::new())),
+            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
             Rc::new(RefCell::new(ScopeStack::new(true))),
             HashMap::new(),
-            Rc::new(RefCell::new(HashMap::new())),
+            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
             Vec::new(),
             0,
-            Rc::new(RefCell::new(HashMap::new())),
+            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
             false,
         )
     };

@@ -34,7 +34,7 @@
 //! or the failure message.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
@@ -283,7 +283,7 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
         Vec::new(),
         None,
         0,
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
     );
     let count = items.len();

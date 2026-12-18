@@ -157,7 +157,7 @@ pub fn convert_method_body_items_with_names(
         fully_qualified_names.to_vec(),
         init_traits,
         0,
-        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
     );
     convert_data.remove_ignored_method_calls(abc, class_index, &mut items);

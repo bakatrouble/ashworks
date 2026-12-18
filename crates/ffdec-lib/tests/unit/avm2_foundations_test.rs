@@ -3,7 +3,7 @@
 //! `LocalDataArea` clear/debug, `AVM2FinalProcessLocalData`
 //! usage lookup, and the AVM2 dialect basics.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::abc::avm2::avm2_final_process_local_data::Avm2FinalProcessLocalData;
@@ -62,10 +62,16 @@ fn local_data_area_clear_and_runtime() {
 
 #[test]
 fn avm2_final_process_usages() {
-    let mut usages: HashMap<i32, HashSet<i32>> = HashMap::new();
-    usages.insert(5, HashSet::from([7, 9]));
+    let mut usages: ffdec_lib::graph::fast_hasher::FastHashMap<
+        i32,
+        ffdec_lib::graph::fast_hasher::FastHashSet<i32>,
+    > = ffdec_lib::graph::fast_hasher::fast_hash_map();
+    let mut expected = ffdec_lib::graph::fast_hasher::fast_hash_set();
+    expected.insert(7);
+    expected.insert(9);
+    usages.insert(5, expected.clone());
     let data = Avm2FinalProcessLocalData::new(Vec::new(), HashMap::new(), usages, Vec::new());
-    assert_eq!(data.get_set_local_usages(5), HashSet::from([7, 9]));
+    assert_eq!(data.get_set_local_usages(5), expected);
     assert!(data.get_set_local_usages(1).is_empty());
 }
 

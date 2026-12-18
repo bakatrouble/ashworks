@@ -50,7 +50,8 @@ impl As2RegistrationAnalysis {
         reason = "faithful port of the Java analyze walk"
     )]
     fn analyze_owner(&mut self, swf: &Swf, tags: &[ResolvedTag], owner_id: i32) -> bool {
-        let mut placed_characters: HashMap<i32, i32> = HashMap::new();
+        let mut placed_characters: crate::graph::fast_hasher::FastHashMap<i32, i32> =
+            crate::graph::fast_hasher::fast_hash_map();
         for (tag_index, tag) in tags.iter().enumerate() {
             if let ResolvedTag::DefineSprite(sprite) = tag
                 && !self.bundled.contains(&sprite.sprite_id)

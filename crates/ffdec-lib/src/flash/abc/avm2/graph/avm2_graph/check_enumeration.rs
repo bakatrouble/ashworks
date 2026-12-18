@@ -7,8 +7,6 @@
 //! (documented limitation). Lookup helpers live in
 //! `check_enumeration_helpers`.
 
-use std::collections::HashSet;
-
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
 use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
 use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
@@ -93,7 +91,7 @@ impl Avm2Graph {
         loop_index: &mut i32,
         w: &mut WhileItem,
         hn: &HasNextAvm2Item,
-        usages_of: &dyn Fn(i32) -> HashSet<i32>,
+        usages_of: &dyn Fn(i32) -> crate::graph::fast_hasher::FastHashSet<i32>,
     ) -> Box<dyn GraphTargetItem> {
         let loop_ref = w.loop_ref().clone();
         let w_src = w.base().src.clone();
@@ -181,7 +179,8 @@ impl Avm2Graph {
                                 break;
                             }
                             if set_local_reg == reg_index {
-                                let mut usages: HashSet<i32> = usages_of(set_local_ip);
+                                let mut usages: crate::graph::fast_hasher::FastHashSet<i32> =
+                                    usages_of(set_local_ip);
                                 let hn_ip = hn.base().src.as_ref().map_or(-1, |src| {
                                     self.code.borrow().adr2pos(src.get_address()).unwrap_or(-1)
                                 });

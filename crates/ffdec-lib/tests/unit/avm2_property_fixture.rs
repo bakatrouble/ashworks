@@ -3,7 +3,6 @@
 //! (`avm2_property_items_test`, `avm2_get_set_items_test`).
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use abc::constant_pool::{ConstantPool, Multiname};
@@ -122,13 +121,13 @@ pub fn render(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
 pub struct InsFixture {
     pub local_data: LocalData,
     pub stack: TranslateStack,
-    pub local_regs: HashMap<i32, Box<dyn GraphTargetItem>>,
-    pub local_reg_types: HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_regs: ffdec_lib::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_reg_types: ffdec_lib::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     pub scope_stack: ScopeStack,
     pub local_scope_stack: ScopeStack,
     pub output: Vec<Box<dyn GraphTargetItem>>,
     pub max_temp_index: i32,
-    pub local_reg_assignment_ips: HashMap<i32, i32>,
+    pub local_reg_assignment_ips: ffdec_lib::graph::fast_hasher::FastHashMap<i32, i32>,
 }
 
 impl InsFixture {
@@ -136,13 +135,13 @@ impl InsFixture {
         Self {
             local_data: make_local_data(&Rc::new(make_abc())),
             stack: TranslateStack::new(Some("test".to_string())),
-            local_regs: HashMap::new(),
-            local_reg_types: HashMap::new(),
+            local_regs: ffdec_lib::graph::fast_hasher::fast_hash_map(),
+            local_reg_types: ffdec_lib::graph::fast_hasher::fast_hash_map(),
             scope_stack: ScopeStack::default(),
             local_scope_stack: ScopeStack::default(),
             output: Vec::new(),
             max_temp_index: 0,
-            local_reg_assignment_ips: HashMap::new(),
+            local_reg_assignment_ips: ffdec_lib::graph::fast_hasher::fast_hash_map(),
         }
     }
 
@@ -166,7 +165,9 @@ impl InsFixture {
             is_static: false,
             ip: 0,
             max_temp_index: &mut self.max_temp_index,
-            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(HashMap::new())),
+            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
+                ffdec_lib::graph::fast_hasher::fast_hash_map(),
+            )),
             bottom_set_locals: Rc::new(RefCell::new(Vec::new())),
             this_has_default_to_primitive: false,
             local_reg_assignment_ips: &mut self.local_reg_assignment_ips,
