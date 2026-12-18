@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco-as3 token printing for literal/operator expression families.
+//! Genco-as3 token emission for literal/operator expression families.
 
-use genco::quote;
 use genco_as3::Tokens;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
@@ -9,293 +8,392 @@ use crate::flash::ecma::number_to_string;
 
 use super::super::names::PrintCtx;
 use super::super::ops::{BinOp, UnOp};
-use super::super::print_expr_ops::set_value_inner;
+use super::super::query;
 use super::super::shape::{self, Prec, WrapSide};
-use super::super::{ExprKind, ExprRef, Lit, ObjectPair};
-use super::expr::tokens_inner;
-use super::{expr_bool_tokens, try_tokens, wrap_if};
+use super::super::{ExprKind, ExprRef, Lit, ObjectPair, TypeExpr};
+use super::expr::{emit_expr, emit_try};
+use super::sl;
 
-pub(super) fn lit_tokens(lit: &Lit) -> Tokens {
+pub(super) fn emit_lit(lit: &Lit, out: &mut Tokens) {
     match lit {
-        Lit::Null => quote!(null),
-        Lit::Undefined => quote!(undefined),
-        Lit::Bool(b) => {
-            if *b {
-                quote!(true)
-            } else {
-                quote!(false)
-            }
-        }
-        Lit::Int(_, display, _) => quote!($(&**display)),
-        Lit::Number(v) => {
-            let s = number_to_string(*v);
-            quote!($(&s))
-        }
+        Lit::Null => sl(out, "null"),
+        Lit::Undefined => sl(out, "undefined"),
+        Lit::Bool(true) => sl(out, "true"),
+        Lit::Bool(false) => sl(out, "false"),
+        Lit::Int(_, display, _) => out.append(display.to_string()),
+        Lit::Number(v) => out.append(number_to_string(*v)),
         Lit::Float(v) => {
-            let s = number_to_string(f64::from(*v));
+            out.append(number_to_string(f64::from(*v)));
             if v.is_finite() {
-                quote!($(&s)f)
-            } else {
-                quote!($(&s))
+                sl(out, "f");
             }
         }
-        Lit::Decimal(text) => quote!($(&**text)),
+        Lit::Decimal(text) => out.append(text.to_string()),
         Lit::Str(s) => {
-            let escaped = escape_action_script_string(s);
-            let mut t = Tokens::new();
-            t.append("\"");
-            t.append(escaped);
-            t.append("\"");
-            t
+            sl(out, "\"");
+            out.append(escape_action_script_string(s));
+            sl(out, "\"");
         }
-        Lit::NaN | Lit::DecimalNaN => quote!(NaN),
+        Lit::NaN | Lit::DecimalNaN => sl(out, "NaN"),
         Lit::Float4(values) => {
-            let mut t = Tokens::new();
-            t.append("float4(");
+            sl(out, "float4(");
             for (i, part) in values.iter().enumerate() {
                 if i > 0 {
-                    t.append(",");
+                    sl(out, ",");
                 }
-                let s = number_to_string(f64::from(*part));
-                t.append(escaped_number(&s, part.is_finite()));
+                out.append(number_to_string(f64::from(*part)));
+                if part.is_finite() {
+                    sl(out, "f");
+                }
             }
-            t.append(")");
-            t
+            sl(out, ")");
         }
     }
 }
 
-fn escaped_number(s: &str, finite: bool) -> String {
-    if finite {
-        format!("{s}f")
-    } else {
-        s.to_owned()
-    }
-}
-
-pub(super) fn binary_tokens(ctx: &PrintCtx, op: BinOp, left: &ExprRef, right: &ExprRef) -> Tokens {
+pub(super) fn emit_binary(
+    ctx: &PrintCtx,
+    op: BinOp,
+    left: &ExprRef,
+    right: &ExprRef,
+    out: &mut Tokens,
+) {
     let prec = shape::binop_prec(op);
-    let l = wrap_if(
-        tokens_inner(ctx, left),
-        shape::wraps(left, prec, WrapSide::Left),
-    );
-    let r = wrap_if(
-        tokens_inner(ctx, right),
-        shape::wraps(right, prec, WrapSide::Right),
-    );
-    let op_text = op.text();
-    quote!($l $op_text $r)
-}
-
-pub(super) fn unary_tokens(ctx: &PrintCtx, op: UnOp, operand: &ExprRef) -> Tokens {
-    let child = tokens_inner(ctx, operand);
-    let wrapped = shape::wraps(operand, Prec::Unary, WrapSide::Operand);
-    let operand_tokens = wrap_if(child, wrapped);
-    match op {
-        UnOp::Neg => quote!(-$operand_tokens),
-        UnOp::Plus => quote!(+$operand_tokens),
-        UnOp::Not => quote!(!$operand_tokens),
-        UnOp::BitNot => quote!(~$operand_tokens),
-        UnOp::TypeOf => quote!(typeof $operand_tokens),
-        UnOp::PreInc => quote!(++$operand_tokens),
-        UnOp::PreDec => quote!(--$operand_tokens),
-        UnOp::PostInc => quote!($operand_tokens++),
-        UnOp::PostDec => quote!($operand_tokens--),
+    if shape::wraps(left, prec, WrapSide::Left) {
+        sl(out, "(");
+        emit_expr(ctx, left, out);
+        sl(out, ")");
+    } else {
+        emit_expr(ctx, left, out);
+    }
+    sl(out, " ");
+    sl(out, op.text());
+    sl(out, " ");
+    if shape::wraps(right, prec, WrapSide::Right) {
+        sl(out, "(");
+        emit_expr(ctx, right, out);
+        sl(out, ")");
+    } else {
+        emit_expr(ctx, right, out);
     }
 }
 
-fn branch_tokens(ctx: &PrintCtx, branch: &ExprRef) -> Tokens {
+pub(super) fn emit_unary(ctx: &PrintCtx, op: UnOp, operand: &ExprRef, out: &mut Tokens) {
+    let wrap = shape::wraps(operand, Prec::Unary, WrapSide::Operand);
+    match op {
+        UnOp::PostInc | UnOp::PostDec => {
+            emit_expr(ctx, operand, out);
+            sl(out, if op == UnOp::PostInc { "++" } else { "--" });
+        }
+        _ => {
+            sl(
+                out,
+                match op {
+                    UnOp::Neg => "-",
+                    UnOp::Plus => "+",
+                    UnOp::Not => "!",
+                    UnOp::BitNot => "~",
+                    UnOp::TypeOf => "typeof ",
+                    UnOp::PreInc => "++",
+                    UnOp::PreDec => "--",
+                    UnOp::PostInc | UnOp::PostDec => unreachable!(),
+                },
+            );
+            if wrap {
+                sl(out, "(");
+                emit_expr(ctx, operand, out);
+                sl(out, ")");
+            } else {
+                emit_expr(ctx, operand, out);
+            }
+        }
+    }
+}
+
+fn emit_branch(ctx: &PrintCtx, branch: &ExprRef, out: &mut Tokens) {
     let prec = shape::precedence(branch);
     let wrap = prec >= Prec::Conditional && prec != Prec::None;
-    wrap_if(tokens_inner(ctx, branch), wrap)
+    if wrap {
+        sl(out, "(");
+    }
+    emit_expr(ctx, branch, out);
+    if wrap {
+        sl(out, ")");
+    }
 }
 
-pub(super) fn ternar_tokens(
+pub(super) fn emit_ternar(
     ctx: &PrintCtx,
     cond: &ExprRef,
     then_: &ExprRef,
     else_: &ExprRef,
-) -> Tokens {
+    out: &mut Tokens,
+) {
     let wrap_cond =
         shape::precedence(cond) >= Prec::Conditional && shape::precedence(cond) != Prec::None;
-    let c = wrap_if(try_tokens(ctx, cond, "Boolean", true), wrap_cond);
-    let t = branch_tokens(ctx, then_);
-    let e = branch_tokens(ctx, else_);
-    quote!($c ? $t : $e)
+    if wrap_cond {
+        sl(out, "(");
+    }
+    emit_try(ctx, cond, "Boolean", true, out);
+    if wrap_cond {
+        sl(out, ")");
+    }
+    sl(out, " ? ");
+    emit_branch(ctx, then_, out);
+    sl(out, " : ");
+    emit_branch(ctx, else_, out);
 }
 
-pub(super) fn comma_tokens(ctx: &PrintCtx, items: &[ExprRef], parens: bool) -> Tokens {
+pub(super) fn emit_comma(ctx: &PrintCtx, items: &[ExprRef], parens: bool, out: &mut Tokens) {
     if items.is_empty() {
-        return Tokens::new();
+        return;
     }
-    let mut inner = Tokens::new();
+    if parens {
+        sl(out, "(");
+    }
     for (i, item) in items.iter().enumerate() {
         if i > 0 {
-            inner.append(",");
+            sl(out, ",");
         }
-        inner.append(tokens_inner(ctx, item));
+        emit_expr(ctx, item, out);
     }
-    wrap_if(inner, parens)
+    if parens {
+        sl(out, ")");
+    }
 }
 
-pub(super) fn object_tokens(ctx: &PrintCtx, pairs: &[ObjectPair]) -> Tokens {
+pub(super) fn emit_object(ctx: &PrintCtx, pairs: &[ObjectPair], out: &mut Tokens) {
     let single_line = pairs.len() < 2;
-    let mut t = Tokens::new();
-    t.append("{");
+    sl(out, "{");
     if !single_line {
-        t.indent();
+        out.indent();
     }
     for (i, pair) in pairs.iter().enumerate() {
         if i > 0 {
-            t.append(",");
-            t.push();
+            sl(out, ",");
+            if !single_line {
+                out.push();
+            }
         }
         if pair.name_paren {
-            t.append("(");
+            sl(out, "(");
         }
-        t.append(tokens_inner(ctx, &pair.name));
+        emit_expr(ctx, &pair.name, out);
         if pair.name_paren {
-            t.append(")");
+            sl(out, ")");
         }
-        t.append(":");
+        sl(out, ":");
         if matches!(pair.value.kind, ExprKind::Conditional { .. }) {
-            t.append("(");
-            t.append(tokens_inner(ctx, &pair.value));
-            t.append(")");
+            sl(out, "(");
+            emit_expr(ctx, &pair.value, out);
+            sl(out, ")");
         } else {
-            t.append(tokens_inner(ctx, &pair.value));
+            emit_expr(ctx, &pair.value, out);
         }
     }
     if !single_line {
-        t.unindent();
-        t.push();
+        out.unindent();
     }
-    t.append("}");
-    t
+    sl(out, "}");
 }
 
-pub(super) fn temp_tokens(
+pub(super) fn emit_temp(
     ctx: &PrintCtx,
     index: i32,
     value: Option<&ExprRef>,
     dup_src: bool,
     dup: bool,
-) -> Tokens {
+    out: &mut Tokens,
+) {
     if index == 0 && dup {
-        let mut t = Tokens::new();
-        t.append("\u{00a7}\u{00a7}dup(");
+        sl(out, "\u{00a7}\u{00a7}dup(");
         if let Some(v) = value {
-            t.append(try_tokens(ctx, v, "", false));
+            emit_try(ctx, v, "", false, out);
         }
-        t.append(")");
-        return t;
+        sl(out, ")");
+        return;
     }
     if index == 0 && dup_src {
-        let mut t = Tokens::new();
-        t.append("\u{00a7}\u{00a7}dupsrc(");
+        sl(out, "\u{00a7}\u{00a7}dupsrc(");
         if let Some(v) = value {
-            t.append(try_tokens(ctx, v, "", false));
+            emit_try(ctx, v, "", false, out);
         }
-        t.append(")");
-        return t;
+        sl(out, ")");
+        return;
     }
-    let name = format!("_temp_{index}");
-    quote!($(&name))
+    out.append(format!("_temp_{index}"));
 }
 
-pub(super) fn assign_local_tokens(
+#[allow(clippy::too_many_arguments, reason = "assign-local IR field emission")]
+pub(super) fn emit_assign_local(
     ctx: &PrintCtx,
     reg: i32,
     value: Option<&ExprRef>,
     compound_op: Option<&str>,
     compound_value: Option<&ExprRef>,
-    ty: Option<&super::super::TypeExpr>,
+    ty: Option<&TypeExpr>,
     hide_value: bool,
-) -> Tokens {
-    let name = ctx.reg_name(reg);
-    let mut t = Tokens::new();
-    t.append(name);
+    out: &mut Tokens,
+) {
+    out.append(ctx.reg_name(reg));
     if hide_value {
-        return t;
+        return;
     }
     if let Some(op) = compound_op {
-        t.append(" ");
-        t.append(op);
-        t.append("= ");
+        sl(out, " ");
+        out.append(op.to_owned());
+        sl(out, "= ");
         if let Some(v) = compound_value {
-            t.append(tokens_inner(ctx, v));
+            emit_expr(ctx, v, out);
         }
     } else {
-        t.append(" = ");
+        sl(out, " = ");
         if let Some(v) = value {
-            t.append(set_value_tokens(ctx, v, ty));
+            emit_expr(ctx, set_value_inner(v, ty), out);
         }
     }
-    t
 }
 
-pub(super) fn set_value_tokens(
-    ctx: &PrintCtx,
-    value: &ExprRef,
-    ty: Option<&super::super::TypeExpr>,
-) -> Tokens {
-    tokens_inner(ctx, set_value_inner(value, ty))
-}
-
-pub(super) fn assign_tail_tokens(
+pub(super) fn emit_assign_tail(
     ctx: &PrintCtx,
     value: Option<&ExprRef>,
     compound: Option<&str>,
-    ty: Option<&super::super::TypeExpr>,
-) -> Tokens {
-    let mut t = Tokens::new();
+    ty: Option<&TypeExpr>,
+    out: &mut Tokens,
+) {
     if let Some(op) = compound {
-        t.append(" ");
-        t.append(op);
-        t.append("= ");
+        sl(out, " ");
+        out.append(op.to_owned());
+        sl(out, "= ");
         if let Some(v) = value {
-            t.append(tokens_inner(ctx, v));
+            emit_expr(ctx, v, out);
         }
-        return t;
+        return;
     }
-    t.append(" = ");
+    sl(out, " = ");
     if let Some(v) = value {
-        t.append(set_value_tokens(ctx, v, ty));
+        emit_expr(ctx, set_value_inner(v, ty), out);
     }
-    t
 }
 
-pub(super) fn inc_amt_tokens(
+pub(super) fn emit_inc_amt(
     ctx: &PrintCtx,
     value: &ExprRef,
     increment: bool,
     integer: bool,
     value_is_int: bool,
-) -> Tokens {
-    let mut t = Tokens::new();
+    out: &mut Tokens,
+) {
     if integer {
-        t.append("int(");
+        sl(out, "int(");
     }
     if integer && !value_is_int {
-        t.append("int(");
-        t.append(tokens_inner(ctx, value));
-        t.append(")");
+        sl(out, "int(");
+        emit_expr(ctx, value, out);
+        sl(out, ")");
     } else if shape::precedence(value) > Prec::Additive {
-        t.append("(");
-        t.append(tokens_inner(ctx, value));
-        t.append(")");
+        sl(out, "(");
+        emit_expr(ctx, value, out);
+        sl(out, ")");
     } else {
-        t.append(tokens_inner(ctx, value));
+        emit_expr(ctx, value, out);
     }
-    t.append(if increment { " + 1" } else { " - 1" });
+    sl(out, if increment { " + 1" } else { " - 1" });
     if integer {
-        t.append(")");
+        sl(out, ")");
     }
-    t
 }
 
-/// Boolean-context expression printing (Java `toStringBoolean`).
-#[allow(dead_code, reason = "used by statement printer and tests")]
-pub(super) fn bool_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
-    expr_bool_tokens(ctx, expr)
+/// Resolves the `handleSetCoerce` value (set_type_ins.rs:49-79).
+pub(super) fn set_value_inner<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -> &'a ExprRef {
+    let inner = match (&value.kind, ty) {
+        (
+            ExprKind::Convert {
+                value: inner,
+                ty: ty2,
+            }
+            | ExprKind::Coerce {
+                value: inner,
+                ty: ty2,
+                ..
+            },
+            Some(target),
+        ) => {
+            let type_equals = ty2.is_type_item
+                && target.is_type_item
+                && ty2.key.is_some()
+                && ty2.key == target.key;
+            let inner_unbounded = query::return_type_name(inner).is_none();
+            let int_or_uint = target.is_type_item
+                && ["int", "uint"].iter().any(|name| {
+                    query::canonical_type_key(name).is_some_and(|k| target.key.as_ref() == Some(&k))
+                });
+            let inner_is_number = query::return_type_is_type_item(inner)
+                && query::canonical_type_key("Number")
+                    .is_some_and(|k| query::return_type_key(inner).as_ref() == Some(&k));
+            if (type_equals && inner_unbounded) || (int_or_uint && inner_is_number) {
+                Some(inner)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    };
+    inner.unwrap_or(value)
+}
+
+pub(super) fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str) -> bool {
+    if implicit_coerce.is_empty() || !ctx.has_abc {
+        return false;
+    }
+    let ret = query::return_type_name(expr);
+    let ret_str_owned;
+    let ret_str = if ret.is_some() && query::return_type_is_type_item(expr) {
+        ret_str_owned = ret.as_deref().unwrap_or("").to_string();
+        &ret_str_owned
+    } else {
+        ""
+    };
+    !(ret.is_none()
+        || implicit_coerce == ret_str
+        || (matches!(implicit_coerce, "int" | "uint" | "Number")
+            && matches!(ret_str, "int" | "uint" | "Number"))
+        || (implicit_coerce == "Boolean" && ret_str != "Function"))
+}
+
+/// Convert/Coerce display decision (convert_avm2_item.rs
+/// appendTo; coerce default arm is the downcast flag).
+pub(super) fn display_convert(ty: &str, value: &ExprRef, is_coerce: bool, downcast: bool) -> bool {
+    let ret = query::return_type_name(value);
+    let ret_is =
+        |name: &str| ret.as_deref() == Some(name) && query::return_type_is_type_item(value);
+    match ty {
+        "Boolean" => !ret_is("Boolean"),
+        "Number" => !ret_is("int") && !ret_is("Number") && !ret_is("uint"),
+        "float" => !ret_is("int") && !ret_is("float") && !ret_is("uint"),
+        "int" => !ret_is("int"),
+        "uint" => {
+            if ret_is("int")
+                && let ExprKind::Lit(Lit::Int(v, _, _)) = value.kind
+            {
+                v < 0
+            } else {
+                !ret_is("uint")
+            }
+        }
+        "String" => {
+            if is_coerce {
+                downcast
+            } else {
+                !ret_is("String") && !ret_is("null")
+            }
+        }
+        _ => {
+            if is_coerce {
+                downcast
+            } else {
+                true
+            }
+        }
+    }
 }

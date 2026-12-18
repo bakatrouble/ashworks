@@ -119,8 +119,6 @@ mod initializer_analysis_e2e_test;
 mod initializer_analysis_test;
 mod ir_dual_render_test;
 mod ir_tokens_sdt_test;
-mod ir_tokens_stmt_test;
-mod ir_tokens_test;
 mod ir_unit_test;
 mod jpeg_fixer_test;
 mod local_reg_alias_test;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco-as3 token printing for call/construct/super/member families.
+//! Genco-as3 token emission for call/construct/super/member families.
 
 use genco_as3::Tokens;
 
@@ -8,139 +8,129 @@ use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_strin
 use super::super::names::PrintCtx;
 use super::super::shape::{self, Prec, WrapSide};
 use super::super::{ExprKind, ExprRef, Lit};
-use super::expr::tokens_inner;
-use super::{args_tokens, base_tokens, try_tokens, wrap_if};
+use super::expr::{emit_expr, emit_try};
+use super::{emit_args, emit_base, sl};
 
 #[allow(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "call-family token printer kept whole"
+    reason = "call-family token emitter kept whole"
 )]
-pub(super) fn call_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
+pub(super) fn emit_call(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
     match &expr.kind {
         ExprKind::Call { callee, args } => {
             let is_new_fn = matches!(callee.kind, ExprKind::FunctionRef { .. });
-            let c = if shape::precedence(callee) > Prec::Primary || is_new_fn {
-                wrap_if(tokens_inner(ctx, callee), true)
-            } else {
-                tokens_inner(ctx, callee)
-            };
-            let mut t = Tokens::new();
-            t.append(c);
-            t.append("(");
-            t.append(args_tokens(ctx, args));
-            t.append(")");
-            t
+            let wrap = shape::precedence(callee) > Prec::Primary || is_new_fn;
+            if wrap {
+                sl(out, "(");
+            }
+            emit_expr(ctx, callee, out);
+            if wrap {
+                sl(out, ")");
+            }
+            sl(out, "(");
+            emit_args(ctx, args, out);
+            sl(out, ")");
         }
         ExprKind::CallMethod {
             receiver,
             method,
             args,
         } => {
-            let mut t = Tokens::new();
-            t.append(base_tokens(ctx, receiver));
-            t.append(".");
-            let method: &str = method;
-            t.append(method);
-            t.append("(");
-            t.append(args_tokens(ctx, args));
-            t.append(")");
-            t
+            emit_base(ctx, receiver, out);
+            sl(out, ".");
+            out.append(method.to_string());
+            sl(out, "(");
+            emit_args(ctx, args, out);
+            sl(out, ")");
         }
         ExprKind::New { callee, args } => {
-            let mut t = Tokens::new();
-            t.append("new ");
+            sl(out, "new ");
             if matches!(callee.kind, ExprKind::FunctionRef { .. }) {
-                t.append(tokens_inner(ctx, callee));
-                return t;
+                emit_expr(ctx, callee, out);
+                return;
             }
             let callee_is_call = matches!(
                 callee.kind,
                 ExprKind::Call { .. } | ExprKind::CallMethod { .. } | ExprKind::SuperCall { .. }
             );
-            let c = if shape::precedence(callee) > Prec::Primary || callee_is_call {
-                if matches!(callee.kind, ExprKind::GetDefByName { .. }) {
-                    tokens_inner(ctx, callee)
-                } else {
-                    wrap_if(tokens_inner(ctx, callee), true)
-                }
+            let wrap = if matches!(callee.kind, ExprKind::GetDefByName { .. }) {
+                false
             } else {
-                tokens_inner(ctx, callee)
+                shape::precedence(callee) > Prec::Primary || callee_is_call
             };
-            t.append(c);
-            t.append("(");
-            t.append(args_tokens(ctx, args));
-            t.append(")");
-            t
+            if wrap {
+                sl(out, "(");
+            }
+            emit_expr(ctx, callee, out);
+            if wrap {
+                sl(out, ")");
+            }
+            sl(out, "(");
+            emit_args(ctx, args, out);
+            sl(out, ")");
         }
         ExprKind::GetDefByName {
             qualified,
             ns_prefix,
             name,
-        } => get_def_tokens(ctx, *qualified, ns_prefix.as_deref(), name),
+        } => emit_get_def(ctx, *qualified, ns_prefix.as_deref(), name, out),
         ExprKind::SuperMember { prefix, name } => {
-            let mut t = super_prefix_tokens(ctx, prefix.as_ref());
-            t.append("super.");
-            t.append(tokens_inner(ctx, name));
-            t
+            emit_super_prefix(ctx, prefix.as_ref(), out);
+            sl(out, "super.");
+            emit_expr(ctx, name, out);
         }
         ExprKind::SuperCall { prefix, name, args } => {
-            let mut t = super_prefix_tokens(ctx, prefix.as_ref());
-            t.append("super.");
-            t.append(tokens_inner(ctx, name));
-            t.append("(");
-            t.append(args_tokens(ctx, args));
-            t.append(")");
-            t
+            emit_super_prefix(ctx, prefix.as_ref(), out);
+            sl(out, "super.");
+            emit_expr(ctx, name, out);
+            sl(out, "(");
+            emit_args(ctx, args, out);
+            sl(out, ")");
         }
         ExprKind::SuperConstruct { prefix, args } => {
-            let mut t = super_prefix_tokens(ctx, prefix.as_ref());
-            t.append("super(");
-            t.append(args_tokens(ctx, args));
-            t.append(")");
-            t
+            emit_super_prefix(ctx, prefix.as_ref(), out);
+            sl(out, "super(");
+            emit_args(ctx, args, out);
+            sl(out, ")");
         }
         ExprKind::FindProperty { name } => {
-            let mut t = Tokens::new();
-            t.append("\u{00a7}\u{00a7}findproperty(");
-            t.append(tokens_inner(ctx, name));
-            t.append(")");
-            t
+            sl(out, "\u{00a7}\u{00a7}findproperty(");
+            emit_expr(ctx, name, out);
+            sl(out, ")");
         }
         ExprKind::Delete { target } => {
-            let mut t = Tokens::new();
-            t.append("delete ");
-            t.append(tokens_inner(ctx, target));
-            t
+            sl(out, "delete ");
+            emit_expr(ctx, target, out);
         }
         ExprKind::ApplyType { object, params } => {
-            let mut t = Tokens::new();
-            t.append(tokens_inner(ctx, object));
+            emit_expr(ctx, object, out);
             if !params.is_empty() {
-                t.append(".<");
+                sl(out, ".<");
                 for (i, param) in params.iter().enumerate() {
                     if i > 0 {
-                        t.append(",");
+                        sl(out, ",");
                     }
                     if matches!(param.kind, ExprKind::Lit(Lit::Null)) {
-                        t.append("*");
+                        sl(out, "*");
                     } else {
-                        t.append(tokens_inner(ctx, param));
+                        emit_expr(ctx, param, out);
                     }
                 }
-                t.append(">");
+                sl(out, ">");
             }
-            t
         }
         ExprKind::Descendants { object, name } => {
-            let mut t = Tokens::new();
-            t.append(wrap_if(
-                tokens_inner(ctx, object),
-                shape::wraps(object, Prec::Primary, WrapSide::Operand),
-            ));
-            t.append("..");
-            t.append(tokens_inner(ctx, name));
-            t
+            let wrap = shape::wraps(object, Prec::Primary, WrapSide::Operand);
+            if wrap {
+                sl(out, "(");
+            }
+            emit_expr(ctx, object, out);
+            if wrap {
+                sl(out, ")");
+            }
+            sl(out, "..");
+            emit_expr(ctx, name, out);
         }
         ExprKind::Next {
             value,
@@ -149,78 +139,75 @@ pub(super) fn call_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
             local_reg,
         } => {
             if let Some(local) = local_reg {
-                return tokens_inner(ctx, local);
+                emit_expr(ctx, local, out);
+                return;
             }
-            let mut t = Tokens::new();
-            t.append(if *value {
-                "\u{00a7}\u{00a7}nextvalue("
-            } else {
-                "\u{00a7}\u{00a7}nextname("
-            });
-            t.append(tokens_inner(ctx, index));
-            t.append(",");
-            t.append(tokens_inner(ctx, obj));
-            t.append(")");
-            t
+            sl(
+                out,
+                if *value {
+                    "\u{00a7}\u{00a7}nextvalue("
+                } else {
+                    "\u{00a7}\u{00a7}nextname("
+                },
+            );
+            emit_expr(ctx, index, out);
+            sl(out, ",");
+            emit_expr(ctx, obj, out);
+            sl(out, ")");
         }
         ExprKind::HasNext { obj, index } => {
-            let mut t = Tokens::new();
-            t.append("\u{00a7}\u{00a7}hasnext(");
+            sl(out, "\u{00a7}\u{00a7}hasnext(");
             match obj {
-                Some(o) => t.append(try_tokens(ctx, o, "", false)),
-                None => t.append("null"),
+                Some(o) => emit_try(ctx, o, "", false, out),
+                None => sl(out, "null"),
             }
-            t.append(",");
+            sl(out, ",");
             match index {
-                Some(i) => t.append(try_tokens(ctx, i, "", false)),
-                None => t.append("null"),
+                Some(i) => emit_try(ctx, i, "", false, out),
+                None => sl(out, "null"),
             }
-            t.append(")");
-            t
+            sl(out, ")");
         }
         ExprKind::CheckFilter { object } => {
-            let mut t = Tokens::new();
-            t.append("\u{00a7}\u{00a7}checkfilter(");
-            t.append(tokens_inner(ctx, object));
-            t.append(")");
-            t
+            sl(out, "\u{00a7}\u{00a7}checkfilter(");
+            emit_expr(ctx, object, out);
+            sl(out, ")");
         }
-        _ => Tokens::new(),
+        _ => {}
     }
 }
 
-fn get_def_tokens(
+fn emit_get_def(
     ctx: &PrintCtx,
     qualified: bool,
     ns_prefix: Option<&str>,
     name: &ExprRef,
-) -> Tokens {
-    let mut t = Tokens::new();
-    t.append("(");
-    t.append(if qualified {
-        "flash.utils.getDefinitionByName"
-    } else {
-        "getDefinitionByName"
-    });
-    t.append("(");
+    out: &mut Tokens,
+) {
+    sl(out, "(");
+    sl(
+        out,
+        if qualified {
+            "flash.utils.getDefinitionByName"
+        } else {
+            "getDefinitionByName"
+        },
+    );
+    sl(out, "(");
     if let Some(prefix) = ns_prefix
         && !prefix.is_empty()
     {
-        let escaped = escape_action_script_string(prefix);
-        t.append("\"");
-        t.append(escaped);
-        t.append("\"+\".\"+");
+        sl(out, "\"");
+        out.append(escape_action_script_string(prefix));
+        sl(out, "\"+\".\"+");
     }
-    t.append(tokens_inner(ctx, name));
-    t.append("))");
-    t
+    emit_expr(ctx, name, out);
+    sl(out, "))");
 }
 
-fn super_prefix_tokens(ctx: &PrintCtx, prefix: Option<&ExprRef>) -> Tokens {
-    let mut t = Tokens::new();
+fn emit_super_prefix(ctx: &PrintCtx, prefix: Option<&ExprRef>, out: &mut Tokens) {
     if let Some(p) = prefix {
-        t.append(tokens_inner(ctx, p));
-        t.append(".");
+        emit_expr(ctx, p, out);
+        sl(out, ".");
     }
-    t
 }

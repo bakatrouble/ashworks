@@ -24,7 +24,7 @@ use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::Dialect;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_body_ctx};
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::print_stmt::print_body;
+use ffdec_lib::ir::tokens::write_body;
 
 /// Extracts DoABC payloads (test-local tag scan, same as
 /// the SDT probe).
@@ -194,7 +194,7 @@ fn ir_dual_render_sdt_bodies() {
                     dialect: Dialect::As3,
                 };
                 let mut new_writer = GraphTextWriter::new();
-                print_body(&print_ctx, &mut new_writer, &body_ir);
+                write_body(&mut new_writer, &print_ctx, &body_ir);
                 let new_text = new_writer.as_str().to_string();
                 (normalize(&old_text), normalize(&new_text), ctx.report)
             }));

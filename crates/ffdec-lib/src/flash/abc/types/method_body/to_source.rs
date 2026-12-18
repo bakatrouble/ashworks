@@ -325,5 +325,5 @@ fn write_method_body_with_names(
         stmts,
         dialect: crate::ir::Dialect::As3,
     };
-    crate::ir::print_stmt::print_body(&print_ctx, writer, &body_ir);
+    crate::ir::tokens::write_body(writer, &print_ctx, &body_ir);
 }

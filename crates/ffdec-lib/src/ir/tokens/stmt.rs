@@ -1,56 +1,70 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco-as3 token printing for statements (FLEX-275 S3).
+//! Genco-as3 token emission for statements (FLEX-275 S3).
 
 use genco_as3::Tokens;
 
 use super::super::names::PrintCtx;
 use super::super::shape::{self, Prec, WrapSide};
 use super::super::{Body, ExprKind, Stmt};
-use super::expr::{expr_bool_tokens, tokens_inner, try_tokens};
-use super::ops::{assign_local_tokens, assign_tail_tokens};
+use super::expr::{emit_bool, emit_expr, emit_try};
+use super::ops::{emit_assign_local, emit_assign_tail};
+use super::sl;
 use super::stmt_flow::{
-    break_tokens, cond_list_tokens, expr_list_tokens, if_tokens, loop_label_tokens, switch_tokens,
-    try_tokens_stmt,
+    emit_break, emit_cond_list, emit_expr_list, emit_if, emit_switch, emit_try_stmt,
+    emit_while_label,
 };
-use super::wrap_if;
 
 /// Prints a whole body (command-list walk, no braces).
 #[must_use]
 pub fn body_tokens(ctx: &PrintCtx, body: &Body) -> Tokens {
-    commands_tokens(ctx, &body.stmts)
+    let mut out = Tokens::new();
+    emit_commands(ctx, &body.stmts, &mut out);
+    out
 }
 
-/// Prints a braced block.
-#[must_use]
-pub fn block_tokens(ctx: &PrintCtx, stmts: &[Stmt]) -> Tokens {
-    let mut t = Tokens::new();
-    t.append("{");
-    for stmt in stmts {
-        if stmt_is_empty(stmt) {
-            continue;
-        }
-        t.push();
-        t.append(stmt_semicoloned_tokens(ctx, stmt));
-    }
-    t.push();
-    t.append("}");
-    t
-}
-
-fn commands_tokens(ctx: &PrintCtx, stmts: &[Stmt]) -> Tokens {
-    let mut t = Tokens::new();
+pub(super) fn emit_commands(ctx: &PrintCtx, stmts: &[Stmt], out: &mut Tokens) {
     let mut first = true;
     for stmt in stmts {
         if stmt_is_empty(stmt) {
             continue;
         }
         if !first {
-            t.push();
+            out.push();
         }
-        t.append(stmt_semicoloned_tokens(ctx, stmt));
+        emit_semicoloned(ctx, stmt, out);
         first = false;
     }
-    t
+}
+
+/// Prints a braced block.
+#[must_use]
+pub fn block_tokens(ctx: &PrintCtx, stmts: &[Stmt]) -> Tokens {
+    let mut out = Tokens::new();
+    emit_block(ctx, stmts, &mut out);
+    out
+}
+
+pub(super) fn emit_block(ctx: &PrintCtx, stmts: &[Stmt], out: &mut Tokens) {
+    sl(out, "{");
+    let mut any = false;
+    for stmt in stmts {
+        if stmt_is_empty(stmt) {
+            continue;
+        }
+        if any {
+            out.push();
+        } else {
+            out.indent();
+            any = true;
+        }
+        emit_semicoloned(ctx, stmt, out);
+    }
+    if any {
+        out.unindent();
+    } else {
+        out.push();
+    }
+    sl(out, "}");
 }
 
 pub(super) fn stmt_is_empty(stmt: &Stmt) -> bool {
@@ -62,17 +76,21 @@ pub(super) fn stmt_is_empty(stmt: &Stmt) -> bool {
 /// `toStringSemicoloned` equivalent.
 #[must_use]
 pub fn stmt_semicoloned_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
+    let mut out = Tokens::new();
+    emit_semicoloned(ctx, stmt, &mut out);
+    out
+}
+
+pub(super) fn emit_semicoloned(ctx: &PrintCtx, stmt: &Stmt, out: &mut Tokens) {
     if let Stmt::Comment(text) = stmt {
-        let mut t = Tokens::new();
-        t.append(" //");
-        t.append(&**text);
-        return t;
+        sl(out, " //");
+        out.append(text.to_string());
+        return;
     }
-    let mut t = stmt_tokens(ctx, stmt);
+    emit_stmt(ctx, stmt, out);
     if needs_semicolon(stmt) {
-        t.append(";");
+        sl(out, ";");
     }
-    t
 }
 
 /// Whether the old item needed a semicolon.
@@ -110,12 +128,23 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
 #[allow(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "single token-printer match over Stmt"
+    reason = "single token-emitter match over Stmt"
 )]
 #[must_use]
 pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
+    let mut out = Tokens::new();
+    emit_stmt(ctx, stmt, &mut out);
+    out
+}
+
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "single token-emitter match over Stmt"
+)]
+pub(super) fn emit_stmt(ctx: &PrintCtx, stmt: &Stmt, out: &mut Tokens) {
     match stmt {
-        Stmt::Expr(expr) => tokens_inner(ctx, expr),
+        Stmt::Expr(expr) => emit_expr(ctx, expr, out),
         Stmt::AssignLocal {
             reg,
             value,
@@ -123,7 +152,7 @@ pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
             compound_value,
             ty,
             hide_value,
-        } => assign_local_tokens(
+        } => emit_assign_local(
             ctx,
             *reg,
             value.as_ref(),
@@ -131,51 +160,47 @@ pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
             compound_value.as_ref(),
             ty.as_ref(),
             *hide_value,
+            out,
         ),
         Stmt::Assign {
             target,
             value,
             compound,
             ty,
-        } => assign_stmt_tokens(
+        } => emit_assign_stmt(
             ctx,
             target,
             value.as_ref(),
             compound.as_deref(),
             ty.as_ref(),
+            out,
         ),
         Stmt::TempDecl { header, value } => {
-            let mut t = Tokens::new();
-            t.append(&**header);
-            t.append(try_tokens(ctx, value, "", false));
-            t
+            out.append(header.to_string());
+            emit_try(ctx, value, "", false, out);
         }
         Stmt::TempAssign { index, value } => {
-            let mut t = Tokens::new();
-            t.append(format!("_temp_{index} = "));
+            out.append(format!("_temp_{index} = "));
             if let Some(v) = value {
-                t.append(tokens_inner(ctx, v));
+                emit_expr(ctx, v, out);
             }
-            t
         }
-        Stmt::If { cond, then_, els } => if_tokens(ctx, cond, then_, els),
+        Stmt::If { cond, then_, els } => emit_if(ctx, cond, then_, els, out),
         Stmt::While { cond, body, label } => {
-            let mut t = loop_label_tokens(*label);
-            t.append("while(");
-            t.append(cond_list_tokens(ctx, cond));
-            t.append(")");
-            t.append(block_tokens(ctx, body));
-            t
+            emit_while_label(*label, out);
+            sl(out, "while(");
+            emit_cond_list(ctx, cond, out);
+            sl(out, ")");
+            emit_block(ctx, body, out);
         }
         Stmt::DoWhile { body, cond, label } => {
-            let mut t = loop_label_tokens(*label);
-            t.append("do");
-            t.append(block_tokens(ctx, body));
-            t.push();
-            t.append("while(");
-            t.append(cond_list_tokens(ctx, cond));
-            t.append(")");
-            t
+            emit_while_label(*label, out);
+            sl(out, "do");
+            emit_block(ctx, body, out);
+            out.push();
+            sl(out, "while(");
+            emit_cond_list(ctx, cond, out);
+            sl(out, ")");
         }
         Stmt::For {
             init,
@@ -184,16 +209,15 @@ pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
             body,
             label,
         } => {
-            let mut t = loop_label_tokens(*label);
-            t.append("for(");
-            t.append(expr_list_tokens(ctx, init, ","));
-            t.append("; ");
-            t.append(expr_bool_tokens(ctx, cond));
-            t.append("; ");
-            t.append(expr_list_tokens(ctx, step, ","));
-            t.append(")");
-            t.append(block_tokens(ctx, body));
-            t
+            emit_while_label(*label, out);
+            sl(out, "for(");
+            emit_expr_list(ctx, init, ",", out);
+            sl(out, "; ");
+            emit_bool(ctx, cond, out);
+            sl(out, "; ");
+            emit_expr_list(ctx, step, ",", out);
+            sl(out, ")");
+            emit_block(ctx, body, out);
         }
         Stmt::ForIn {
             each,
@@ -201,140 +225,125 @@ pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
             body,
             label,
         } => {
-            let mut t = loop_label_tokens(*label);
-            t.append(if *each { "for each(" } else { "for(" });
-            t.append(tokens_inner(ctx, expr));
-            t.append(")");
-            t.append(block_tokens(ctx, body));
-            t
+            emit_while_label(*label, out);
+            sl(out, if *each { "for each(" } else { "for(" });
+            emit_expr(ctx, expr, out);
+            sl(out, ")");
+            emit_block(ctx, body, out);
         }
         Stmt::Switch {
             scrutinee,
             cases,
             label,
-        } => switch_tokens(ctx, scrutinee, cases, *label),
-        Stmt::Try { .. } => try_tokens_stmt(ctx, stmt).unwrap_or_default(),
+        } => emit_switch(ctx, scrutinee, cases, *label, out),
+        Stmt::Try { .. } => emit_try_stmt(ctx, stmt, out),
         Stmt::With { target, body } => {
-            let mut t = Tokens::new();
-            t.append("with(");
-            t.append(tokens_inner(ctx, target));
-            t.append(")");
-            t.append(block_tokens(ctx, body));
-            t
+            sl(out, "with(");
+            emit_expr(ctx, target, out);
+            sl(out, ")");
+            emit_block(ctx, body, out);
         }
         Stmt::Return(value) => {
-            let mut t = Tokens::new();
             if let Some(v) = value {
-                t.append("return ");
-                t.append(tokens_inner(ctx, v));
+                sl(out, "return ");
+                emit_expr(ctx, v, out);
             } else {
-                t.append("return");
+                sl(out, "return");
             }
-            t
         }
         Stmt::Throw(value) => {
-            let mut t = Tokens::new();
-            t.append("throw ");
-            t.append(tokens_inner(ctx, value));
-            t
+            sl(out, "throw ");
+            emit_expr(ctx, value, out);
         }
         Stmt::Break {
             label,
             script_end_return,
         } => {
             if *script_end_return {
-                let mut t = Tokens::new();
-                t.append("return");
-                return t;
+                sl(out, "return");
+            } else {
+                emit_break("break", *label, out);
             }
-            break_tokens("break", *label)
         }
-        Stmt::Continue { label } => break_tokens("continue", *label),
+        Stmt::Continue { label } => emit_break("continue", *label, out),
         Stmt::Label(text) => {
-            let mut t = Tokens::new();
-            t.append(&**text);
-            t.append(":");
-            t
+            out.append(text.to_string());
+            sl(out, ":");
         }
-        Stmt::Block(stmts) => block_tokens(ctx, stmts),
-        Stmt::Empty => Tokens::new(),
+        Stmt::Block(stmts) => emit_block(ctx, stmts, out),
+        Stmt::Empty => {}
         Stmt::Comment(text) => {
-            let mut t = Tokens::new();
-            t.append(" //");
-            t.append(&**text);
-            t
+            sl(out, " //");
+            out.append(text.to_string());
         }
-        Stmt::Text(text, _) => {
-            let mut t = Tokens::new();
-            t.append(&**text);
-            t
-        }
+        Stmt::Text(text, _) => out.append(text.to_string()),
         Stmt::Goto { label, body } => {
-            let mut t = Tokens::new();
             if let Some(body) = body {
                 if let Some(label) = label {
-                    t.append(&**label);
-                    t.append(":");
-                    t.push();
+                    out.append(label.to_string());
+                    sl(out, ":");
+                    out.push();
                 }
-                t.append(commands_tokens(ctx, body));
+                emit_commands(ctx, body, out);
             } else {
-                t.append("\u{00a7}\u{00a7}goto(");
+                sl(out, "\u{00a7}\u{00a7}goto(");
                 if let Some(label) = label {
-                    t.append(&**label);
+                    out.append(label.to_string());
                 }
-                t.append(")");
+                sl(out, ")");
             }
-            t
         }
         Stmt::Push { value, as_comment } => {
-            let mut t = Tokens::new();
             if *as_comment {
                 if let Some(v) = value {
-                    t.append(try_tokens(ctx, v, "", false));
+                    emit_try(ctx, v, "", false, out);
                 }
-                return t;
+                return;
             }
-            t.append("\u{00a7}\u{00a7}push(");
+            sl(out, "\u{00a7}\u{00a7}push(");
             if let Some(v) = value {
-                t.append(try_tokens(ctx, v, "", false));
+                emit_try(ctx, v, "", false, out);
             }
-            t.append(")");
-            t
+            sl(out, ")");
         }
         Stmt::Pop(resolved) => {
-            let mut t = Tokens::new();
             if let Some(v) = resolved {
-                t.append(wrap_if(
-                    tokens_inner(ctx, v),
-                    shape::wraps(v, Prec::Primary, WrapSide::Operand),
-                ));
+                let wrap = shape::wraps(v, Prec::Primary, WrapSide::Operand);
+                if wrap {
+                    sl(out, "(");
+                }
+                emit_expr(ctx, v, out);
+                if wrap {
+                    sl(out, ")");
+                }
             } else {
-                t.append("\u{00a7}\u{00a7}pop()");
+                sl(out, "\u{00a7}\u{00a7}pop()");
             }
-            t
         }
     }
 }
 
-fn assign_stmt_tokens(
+fn emit_assign_stmt(
     ctx: &PrintCtx,
     target: &super::super::ExprRef,
     value: Option<&super::super::ExprRef>,
     compound: Option<&str>,
     ty: Option<&super::super::TypeExpr>,
-) -> Tokens {
+    out: &mut Tokens,
+) {
     if compound.is_none()
         && let ExprKind::Slot { display, .. } = &target.kind
         && let Some(v) = value
-        && tokens_inner(ctx, v)
+    {
+        let mut scratch = Tokens::new();
+        emit_expr(ctx, v, &mut scratch);
+        if scratch
             .to_string()
             .is_ok_and(|rendered| rendered == display.as_ref())
-    {
-        return Tokens::new();
+        {
+            return;
+        }
     }
-    let mut t = Tokens::new();
-    t.append(tokens_inner(ctx, target));
-    t.append(assign_tail_tokens(ctx, value, compound, ty));
-    t
+    emit_expr(ctx, target, out);
+    emit_assign_tail(ctx, value, compound, ty, out);
 }

@@ -21,10 +21,9 @@ use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_expr};
 use ffdec_lib::ir::eval::{EvalCtx, eval_const};
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::print_expr::print_expr;
-use ffdec_lib::ir::print_stmt::print_stmt_semicoloned;
 use ffdec_lib::ir::shape::{Prec, WrapSide, precedence, wraps};
 use ffdec_lib::ir::simplify::simplify;
+use ffdec_lib::ir::tokens::{expr_tokens, stmt_semicoloned_tokens, write_tokens};
 use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
 
 fn int_item(v: i32) -> Box<dyn GraphTargetItem> {
@@ -49,7 +48,7 @@ fn render_new(
     let converted = convert_expr(ctx, item);
     let print_ctx = PrintCtx::from_local_data(ld, Dialect::As3);
     let mut writer = GraphTextWriter::new();
-    print_expr(&print_ctx, &mut writer, &converted);
+    write_tokens(&mut writer, &expr_tokens(&print_ctx, &converted));
     (writer.as_str().to_string(), converted)
 }
 
@@ -332,7 +331,7 @@ fn ir_if_inversion_matches_old_print() {
     let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
     let mut writer = GraphTextWriter::new();
     for stmt in &body {
-        print_stmt_semicoloned(&print_ctx, &mut writer, stmt);
+        write_tokens(&mut writer, &stmt_semicoloned_tokens(&print_ctx, stmt));
     }
     assert_eq!(normalize(writer.as_str()), old_text);
 }

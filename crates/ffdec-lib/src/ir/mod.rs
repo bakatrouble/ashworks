@@ -4,7 +4,7 @@
 //!
 //! Evaluation, simplification, naming and printing are
 //! separate passes over this tree (`eval`, `simplify`,
-//! `names`, `print_expr`/`print_stmt`, `shape`); no trait
+//! `names`, `tokens`, `shape`); no trait
 //! object appears anywhere in the new tree and `Rc::ptr_eq`
 //! is Java `==`. The old `GraphTargetItem` producer is
 //! untouched in S1/S2: `convert` builds this IR from today's
@@ -35,11 +35,6 @@ pub mod expr;
 pub mod names;
 pub mod node;
 pub mod ops;
-pub mod print_expr;
-pub mod print_expr_call;
-pub mod print_expr_ops;
-pub mod print_stmt;
-pub mod print_stmt2;
 pub mod query;
 pub mod query_type;
 pub mod shape;

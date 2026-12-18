@@ -12,11 +12,11 @@ use std::rc::Rc;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+use ffdec_lib::graph::graph_target_item::append_commands;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_body_ctx};
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::print_stmt::print_body;
 use ffdec_lib::ir::tokens::{body_tokens, supports};
 use ffdec_lib::ir::{Body, Dialect, Stmt};
 
@@ -241,7 +241,7 @@ fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
                 };
                 let supported = stmts_supported(&body_ir.stmts);
                 let mut old_writer = GraphTextWriter::new();
-                print_body(&print_ctx, &mut old_writer, &body_ir);
+                append_commands(None, &mut old_writer, &ld, &items, false);
                 let new_tokens = body_tokens(&print_ctx, &body_ir)
                     .to_string()
                     .unwrap_or_else(|_| "<genco format error>".to_owned());
