@@ -9,9 +9,12 @@
 //! stack operations (marks are lost on restore); `ret`
 //! lists are always marked lists in Rust (Java distinguishes
 //! plain lists in a few spots); the recursion-level guard
-//! returns the accumulated output instead of throwing
-//! `TranslateException` (Java throws; callers in this crate
-//! treat the partial output as the result).
+//! throws like Java's `TranslateException` (FLEX-247:
+//! returning partial output let sibling branches
+//! re-descend exponentially on over-deep bodies), and a
+//! per-body work budgets (see `PRINT_CLONE_BUDGET`)
+//! bounds the owned-box clone/reachability storms Java's aliasing
+//! never pays.
 //!
 //! Branch sections live in `print_branches.rs`, loop
 //! finalization in `handle_loop.rs`, switch handling in
@@ -29,6 +32,29 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+
+thread_local! {
+    static PRINT_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Per-body work budgets for `printGraph` (FLEX-247):
+/// Java aliases items (O(1) per level); the owned-box
+/// port deep-clones subtrees and re-walks reachability
+/// per branch (measured: 413M clones on a corpus body
+/// vs a legit max of ~250k). Exceeding either budget
+/// raises the same typed failure as the Java depth
+/// guard (`Graph.java:4748`) instead of grinding past
+/// the corpus timeout.
+const PRINT_CLONE_BUDGET: u64 = 2_000_000;
+const PRINT_PATH_BUDGET: u64 = 5_000_000;
+
+struct PrintBudgetGuard;
+
+impl Drop for PrintBudgetGuard {
+    fn drop(&mut self) {
+        PRINT_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+    }
+}
 
 impl Graph {
     #[allow(
@@ -49,6 +75,13 @@ impl Graph {
         ret_in: Option<CmdList>,
         recursion_level: i32,
     ) -> CmdList {
+        PRINT_DEPTH.with(|d| {
+            if d.get() == 0 {
+                crate::graph::graph_target_item::target_base::reset_work_counters();
+            }
+            d.set(d.get() + 1);
+        });
+        let _budget_guard = PrintBudgetGuard;
         let ret = ret_in.unwrap_or_else(cmd_list_new);
         let original_ret = ret.clone();
         // Java dereferences the code field throughout; a graph
@@ -76,9 +109,21 @@ impl Graph {
         let mut stack_ref = StackRef::Borrowed(stack_in);
 
         'loop_print_graph: loop {
-            if recursion_level > i32::try_from(cx.all_parts.len() + 1).unwrap_or(i32::MAX) {
-                break 'loop_print_graph;
-            }
+            assert!(
+                crate::graph::graph_target_item::target_base::cloned_items() <= PRINT_CLONE_BUDGET
+                    && crate::graph::graph_target_item::target_base::path_steps()
+                        <= PRINT_PATH_BUDGET,
+                "printGraph work budget exceeded (FLEX-247)."
+            );
+            // Java `Graph.java:4748`:
+            // `throw new TranslateException("printGraph max recursion level reached.")`.
+            // Panicking here surfaces as a typed
+            // per-body failure in the batch seams
+            // instead of aborting the process.
+            assert!(
+                recursion_level <= i32::try_from(cx.all_parts.len() + 1).unwrap_or(i32::MAX),
+                "printGraph max recursion level reached."
+            );
             let Some(current_part) = part_in_loop.clone() else {
                 break 'loop_print_graph;
             };

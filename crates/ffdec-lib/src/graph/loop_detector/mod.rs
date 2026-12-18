@@ -226,10 +226,13 @@ impl LoopDetector {
     /// Computes parent loops: the smallest strictly-containing
     /// loop body (Java `computeParentLoops`).
     pub fn compute_parent_loops(&self, loops: &[LoopRef]) {
-        // Java `loopBody` is a LinkedHashSet, so `containsAll`
-        // is hash membership; key sets built once here keep
-        // the same semantics without per-pair body clones and
-        // linear scans (FLEX-248).
+        let n = loops.len();
+        // Java `LoopDetector.java:164`: `sets` are the loops'
+        // `Set<GraphPart>` bodies and `containsAll` is a hash
+        // lookup. Mirror that here with `(start, end)` key sets
+        // (FLEX-247: linear scans made this O(loops^2 * body^2)
+        // on loop-dense bodies); size comparisons keep using
+        // the Vec lengths, as before.
         let body_keys: Vec<std::collections::HashSet<(i32, i32)>> = loops
             .iter()
             .map(|loop_ref| {
@@ -241,7 +244,6 @@ impl LoopDetector {
                     .collect()
             })
             .collect();
-        let n = loops.len();
         for i in 0..n {
             let mut best_parent_index: Option<usize> = None;
             let mut best_parent_size = usize::MAX;

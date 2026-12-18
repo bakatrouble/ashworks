@@ -70,6 +70,7 @@ mod avm2_traits_test;
 mod avm2_types_localregs_test;
 mod avm2_value_items_test;
 mod batch_decompile_test;
+mod batch_deep_recursion_test;
 mod batch_scope_branch_test;
 mod binary_data_naming_test;
 mod castlecrashers_profile_test;

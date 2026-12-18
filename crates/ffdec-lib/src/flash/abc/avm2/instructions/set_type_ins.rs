@@ -187,7 +187,11 @@ pub fn handle_result(
                 .value
                 .as_ref()
                 .map_or_else(|| not_coerced_value.clone_box(), |item| item.clone_box());
-            let intact = must_stay_intact1(inside_dup.get_not_coerced_no_dup().as_ref());
+            let intact = must_stay_intact1(
+                crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                    inside_dup.as_ref(),
+                ),
+            );
             let peek_same = stack.peek().is_some_and(|peek| {
                 objects_value_equals(
                     peek.get_through_duplicate().as_ref(),

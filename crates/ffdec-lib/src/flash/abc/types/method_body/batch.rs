@@ -53,6 +53,26 @@ use crate::graph::scope_stack::ScopeStack;
 /// parallel runs agree byte for byte.
 const BATCH_PATH: &str = "batch-decompile";
 
+/// Stack reservation for decompile workers
+/// (FLEX-247).
+///
+/// `printGraph` recursion is deep but finite:
+/// its level is bounded by the part count
+/// (Java `Graph.java:4748` throws past
+/// `allParts.size() + 1`; the port throws at
+/// the same bound). A long chain of nested
+/// if-branches therefore recurses thousands of
+/// levels (plus nested-item clone/render/drop
+/// recursion over the resulting tree), which
+/// exceeds the default 2 MiB rayon worker /
+/// 8 MiB main-thread stacks and aborted the
+/// process with a native stack overflow on
+/// large corpus bodies. Reserving 256 MiB of
+/// virtual stack per worker (pages are
+/// committed on use) keeps every bounded
+/// depth runnable on both paths below.
+pub(crate) const DECOMPILE_WORKER_STACK_SIZE: usize = 256 * 1024 * 1024;
+
 /// One body failure (FLEX-240: typed batch seam).
 ///
 /// `Panicked` is the last-resort net for true invariants
@@ -259,16 +279,40 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     (count, text)
 }
 
-/// Sequential reference: bodies in list order on
-/// the calling thread (one `Rc<Abc>` wrap).
+/// Sequential reference: bodies in list order
+/// (one `Rc<Abc>` wrap), run on a spawned
+/// worker with [`DECOMPILE_WORKER_STACK_SIZE`]
+/// so deep-but-finite `printGraph` recursion
+/// cannot abort the calling thread (FLEX-247);
+/// results are identical to running inline.
+/// Falls back to the calling thread if the
+/// worker cannot be spawned.
 #[must_use]
 pub fn decompile_bodies_sequential(abc: &Abc, body_indices: &[usize]) -> Vec<BatchBodyOutcome> {
     install_panic_message_hook();
-    let abc_rc = Rc::new(abc.clone());
-    body_indices
-        .iter()
-        .map(|&index| decompile_one(&abc_rc, index))
-        .collect()
+    let owned = abc.clone();
+    let indices: Vec<usize> = body_indices.to_vec();
+    let worker = std::thread::Builder::new()
+        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
+        .spawn(move || {
+            let abc_rc = Rc::new(owned);
+            indices
+                .iter()
+                .map(|&index| decompile_one(&abc_rc, index))
+                .collect::<Vec<BatchBodyOutcome>>()
+        });
+    if let Ok(handle) = worker {
+        match handle.join() {
+            Ok(outcomes) => outcomes,
+            Err(payload) => std::panic::resume_unwind(payload),
+        }
+    } else {
+        let abc_rc = Rc::new(abc.clone());
+        body_indices
+            .iter()
+            .map(|&index| decompile_one(&abc_rc, index))
+            .collect()
+    }
 }
 
 /// Parallel batch: independent bodies on a rayon
@@ -287,7 +331,11 @@ pub fn decompile_bodies_parallel(
     if threads <= 1 || body_indices.len() < 2 {
         return decompile_bodies_sequential(abc, body_indices);
     }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+    let Ok(pool) = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
+        .build()
+    else {
         return decompile_bodies_sequential(abc, body_indices);
     };
     // Chunk so each task pays one Abc clone (its

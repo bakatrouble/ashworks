@@ -49,8 +49,18 @@ impl Graph {
             std::mem::swap(on_true, on_false);
         }
         let last_index = i32::try_from(cmd_len(on_true)).unwrap_or(i32::MAX) - 1;
-        let on_true_snapshot = cmd_snapshot(on_true);
-        let short_circuit_right_side = self.get_short_circuit_right_side(&on_true_snapshot);
+        // Borrowed reads (FLEX-247): snapshot-cloning the
+        // branch list deep-cloned its whole subtree per if.
+        let (short_circuit_right_side, first_is_pop) = {
+            let borrowed = on_true.borrow();
+            (
+                self.get_short_circuit_right_side(borrowed.items()),
+                borrowed
+                    .items()
+                    .first()
+                    .is_some_and(|item| item.as_any().downcast_ref::<PopItem>().is_some()),
+            )
+        };
         let mut short_circuit_condition = expr.clone_box();
         if short_circuit_right_side.is_some() {
             // Java passes the live currentRet list; the base
@@ -59,9 +69,6 @@ impl Graph {
             short_circuit_condition =
                 self.prepare_short_circuit_condition(short_circuit_condition, &mut snapshot, stack);
         }
-        let first_is_pop = on_true_snapshot
-            .first()
-            .is_some_and(|item| item.as_any().downcast_ref::<PopItem>().is_some());
         if !stack.is_empty()
             && last_index >= 0
             && first_is_pop
@@ -133,19 +140,21 @@ impl Graph {
                         write_back(current_ret, &cur_vec);
                         is_if = false;
                         if hide_empty_true_false
-                            && prev_expr
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<FalseItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                prev_expr.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<FalseItem>()
+                            .is_some()
                         {
                             stack.push(right_side);
                         } else if hide_empty_true_false
-                            && right_side
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<FalseItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                right_side.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<FalseItem>()
+                            .is_some()
                         {
                             stack.push(prev_expr);
                         } else {
@@ -158,29 +167,34 @@ impl Graph {
                             )));
                         }
                     } else if matches_inverted {
-                        let inverted_no_dup = inverted_left_side.get_not_coerced_no_dup();
+                        let inverted_no_dup =
+                            crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                inverted_left_side.as_ref(),
+                            );
                         let prev_expr = self.get_short_circuit_left_side(
                             original_prev.clone_box(),
-                            inverted_no_dup.as_ref(),
+                            inverted_no_dup,
                             &mut cur_vec,
                             stack,
                         );
                         write_back(current_ret, &cur_vec);
                         is_if = false;
                         if hide_empty_true_false
-                            && prev_expr
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<TrueItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                prev_expr.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<TrueItem>()
+                            .is_some()
                         {
                             stack.push(right_side);
                         } else if hide_empty_true_false
-                            && right_side
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<TrueItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                right_side.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<TrueItem>()
+                            .is_some()
                         {
                             stack.push(prev_expr);
                         } else {
@@ -200,19 +214,21 @@ impl Graph {
                         is_if = false;
                         let inverted_left = left_side.invert(None);
                         if hide_empty_true_false
-                            && inverted_left
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<TrueItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                inverted_left.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<TrueItem>()
+                            .is_some()
                         {
                             stack.push(right_side);
                         } else if hide_empty_true_false
-                            && right_side
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<TrueItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                right_side.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<TrueItem>()
+                            .is_some()
                         {
                             stack.push(inverted_left);
                         } else {
@@ -231,19 +247,21 @@ impl Graph {
                     {
                         is_if = false;
                         if hide_empty_true_false
-                            && left_side
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<FalseItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                left_side.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<FalseItem>()
+                            .is_some()
                         {
                             stack.push(right_side);
                         } else if hide_empty_true_false
-                            && right_side
-                                .get_not_coerced_no_dup()
-                                .as_any()
-                                .downcast_ref::<FalseItem>()
-                                .is_some()
+                            && crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                                right_side.as_ref(),
+                            )
+                            .as_any()
+                            .downcast_ref::<FalseItem>()
+                            .is_some()
                         {
                             stack.push(left_side);
                         } else {
@@ -279,9 +297,12 @@ impl Graph {
                 if_ref.on_true_part = Some(nps[0].clone());
                 if_ref.on_false_part = Some(nps[1].clone());
             }
-            let pushed_box = if_item_box.clone_box();
-            cmd_push(current_ret, pushed_box);
-            if Self::process_sub_blk(&mut if_item_box, None) {
+            // `process_sub_blk` with no replacement only
+            // reads (FLEX-247): check first, then move the
+            // item instead of deep-cloning it into the list.
+            let sub_blk = Self::process_sub_blk(&mut if_item_box, None);
+            cmd_push(current_ret, if_item_box);
+            if sub_blk {
                 stack.push(Box::new(PopItem::new(
                     self.dialect.clone(),
                     None,

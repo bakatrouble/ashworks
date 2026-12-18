@@ -228,17 +228,14 @@ fn fold_inc_dec_slot(
         if let Some(top) = top {
             if objects_value_equals(top.as_ref(), inside.as_ref()) {
                 let popped = ctx.stack.pop().unwrap_or_else(|| inside.clone_box());
-                let dup_arg = value
-                    .get_not_coerced_no_dup()
-                    .base()
-                    .value
-                    .as_ref()
-                    .map_or_else(|| value.clone_box(), |item| item.clone_box());
+                let no_dup =
+                    crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(value);
+                let dup_arg: &dyn GraphTargetItem = no_dup.base().value.as_deref().unwrap_or(value);
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
                     popped.as_ref(),
-                    dup_arg.as_ref(),
+                    dup_arg,
                 );
                 push_post(
                     ctx,
@@ -265,7 +262,7 @@ fn fold_inc_dec_slot(
                     ctx.stack,
                     ctx.output,
                     popped.as_ref(),
-                    value.get_not_coerced_no_dup().as_ref(),
+                    crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(value),
                 );
                 push_pre(
                     ctx,

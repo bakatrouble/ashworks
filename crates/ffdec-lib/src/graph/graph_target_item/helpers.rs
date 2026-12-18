@@ -43,11 +43,11 @@ pub fn check_dup(
     {
         return;
     }
-    let dup_source = dup_source.get_not_coerced_no_dup();
+    let dup_source = super::target_base::not_coerced_no_dup_ref(dup_source);
     let Some(ds) = dup_source.as_any().downcast_ref::<DuplicateSourceItem>() else {
         return;
     };
-    let dup = dup.get_not_coerced_no_dup();
+    let dup = super::target_base::not_coerced_no_dup_ref(dup);
     let Some(d) = dup.as_any().downcast_ref::<DuplicateItem>() else {
         return;
     };

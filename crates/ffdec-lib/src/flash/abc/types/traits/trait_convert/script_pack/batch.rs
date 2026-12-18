@@ -58,6 +58,7 @@ use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::method_body::batch::DECOMPILE_WORKER_STACK_SIZE;
 use crate::flash::abc::types::method_body::panic_message;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
@@ -200,7 +201,11 @@ pub fn to_source_packs_parallel(
     if threads <= 1 || packs.len() < 2 {
         return to_source_packs_sequential(packs, swf_version);
     }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+    let Ok(pool) = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
+        .build()
+    else {
         return to_source_packs_sequential(packs, swf_version);
     };
     let snaps: Vec<PackSnapshot> = packs.iter().map(snapshot).collect();

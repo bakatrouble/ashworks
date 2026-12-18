@@ -120,6 +120,7 @@ impl Graph {
                     Head::Pop
                 }
             };
+            crate::graph::graph_target_item::target_base::add_path_steps(1);
             let current = match head {
                 Head::Part(part) => part,
                 Head::Pop => {

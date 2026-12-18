@@ -48,11 +48,47 @@ pub struct TargetBase {
     pub src_data: Rc<RefCell<Option<HighlightData>>>,
 }
 
+thread_local! {
+    /// Cloned items on this thread (FLEX-247 print
+    /// budget): every item clone passes through
+    /// `TargetBase::clone`, so this counts cloned nodes
+    /// across all deep clones.
+    static CLONED_ITEMS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// Reachability-walk steps on this thread (FLEX-247
+    /// print budget): `hasPathTo`/`getReachableParts`
+    /// add one unit per part visited.
+    static PATH_STEPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Cloned items on this thread (see `CLONED_ITEMS`).
+#[must_use]
+pub(crate) fn cloned_items() -> u64 {
+    CLONED_ITEMS.with(std::cell::Cell::get)
+}
+
+/// Reachability steps on this thread (see `PATH_STEPS`).
+#[must_use]
+pub(crate) fn path_steps() -> u64 {
+    PATH_STEPS.with(std::cell::Cell::get)
+}
+
+/// Adds reachability steps on this thread.
+pub(crate) fn add_path_steps(n: u64) {
+    PATH_STEPS.with(|c| c.set(c.get() + n));
+}
+
+/// Resets both work counters on this thread.
+pub(crate) fn reset_work_counters() {
+    CLONED_ITEMS.with(|c| c.set(0));
+    PATH_STEPS.with(|c| c.set(0));
+}
+
 impl Clone for TargetBase {
     /// Java `clone()` shares sub-objects; here the wrapped value is
     /// deep-cloned via `clone_box`, other fields are shared/cloned
     /// shallowly like Java references.
     fn clone(&self) -> Self {
+        CLONED_ITEMS.with(|c| c.set(c.get() + 1));
         Self {
             dialect: self.dialect.clone(),
             src: self.src.clone(),
@@ -147,4 +183,23 @@ impl std::fmt::Debug for TargetBase {
             .field("has_value", &self.value.is_some())
             .finish_non_exhaustive()
     }
+}
+
+/// Borrowed view of `getNotCoercedNoDup` for read-only
+/// inspections (FLEX-247): Java returns `this`/the wrapped
+/// value by reference, while the owned form deep-clones
+/// container subtrees per call. Mirrors the owned
+/// overrides: only `PushItem` unwraps (to its value,
+/// recursively); the remaining overriders return `this`.
+/// Free function over `&dyn` because trait defaults
+/// cannot unsized-cast `self` (see `as_any_mut` note).
+#[must_use]
+pub fn not_coerced_no_dup_ref(item: &dyn GraphTargetItem) -> &dyn GraphTargetItem {
+    use crate::graph::model::push_item::PushItem;
+    if let Some(push) = item.as_any().downcast_ref::<PushItem>()
+        && let Some(value) = push.value()
+    {
+        return not_coerced_no_dup_ref(value);
+    }
+    item
 }

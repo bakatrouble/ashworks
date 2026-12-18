@@ -24,6 +24,7 @@ use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::method_body::batch::DECOMPILE_WORKER_STACK_SIZE;
 use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
@@ -156,7 +157,11 @@ pub(super) fn render_frame_bodies_parallel(
         shared.len() - 1
     };
     let batch_id = FRAME_BATCH_SEQ.fetch_add(1, Ordering::Relaxed);
-    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+    let Ok(pool) = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
+        .build()
+    else {
         // Sequential fallback on the caller thread
         // against a freshly built indexing.
         let rcs: Vec<Rc<Abc>> = shared.iter().map(|abc| Rc::new(abc.clone())).collect();

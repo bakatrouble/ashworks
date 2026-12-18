@@ -19,6 +19,7 @@ use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::visited::VisitedGraphParts;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::graph_target_item::target_base::add_path_steps;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
@@ -84,6 +85,7 @@ pub fn has_path_to(
     }
 
     'looptodo: while let Some(this_part) = todo.pop() {
+        add_path_steps(1);
         let Some(tpart) = gr.check_part(local_data, prev, &this_part) else {
             continue;
         };

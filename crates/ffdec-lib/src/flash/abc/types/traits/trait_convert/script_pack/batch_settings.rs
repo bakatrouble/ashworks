@@ -22,6 +22,7 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::ScriptPack;
+use crate::flash::abc::types::method_body::batch::DECOMPILE_WORKER_STACK_SIZE;
 use crate::flash::abc::types::method_body::panic_message;
 
 use super::batch::{BatchPackError, BatchPackOutcome};
@@ -245,7 +246,11 @@ pub fn to_source_packs_parallel_with_settings(
     if threads <= 1 || packs.len() < 2 {
         return to_source_packs_sequential_with_settings(packs, swf_version, settings);
     }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+    let Ok(pool) = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
+        .build()
+    else {
         return to_source_packs_sequential_with_settings(packs, swf_version, settings);
     };
     let (snaps, shared) = snapshot_settings(packs);
@@ -349,7 +354,11 @@ pub fn to_source_packs_parallel_indexed(
     if threads <= 1 || packs.len() < 2 {
         return to_source_packs_sequential_indexed(packs, swf_version, settings, index_abcs);
     }
-    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+    let Ok(pool) = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .stack_size(DECOMPILE_WORKER_STACK_SIZE)
+        .build()
+    else {
         return to_source_packs_sequential_indexed(packs, swf_version, settings, index_abcs);
     };
     let (snaps, shared) = snapshot_settings_indexed(packs, index_abcs);

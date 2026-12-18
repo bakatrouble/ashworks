@@ -181,7 +181,7 @@ impl Avm2Graph {
                     .base()
                     .value
                     .as_deref()
-                    .map(GraphTargetItem::get_not_coerced_no_dup)
+                    .map(crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref)
                     .and_then(|value| {
                         value
                             .as_any()

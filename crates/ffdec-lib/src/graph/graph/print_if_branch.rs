@@ -15,7 +15,7 @@ use std::rc::Rc;
 
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::{
-    CmdList, cmd_last, cmd_len, cmd_list_new, cmd_pop, cmd_push, cmd_snapshot, cmd_take_items,
+    CmdList, cmd_is_empty_list, cmd_len, cmd_list_new, cmd_pop, cmd_push, cmd_take_items,
 };
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -34,11 +34,19 @@ fn continue_loop_id(item: &dyn GraphTargetItem) -> Option<i64> {
 }
 
 fn last_is_push(list: &CmdList) -> bool {
-    cmd_last(list).is_some_and(|last| last.as_any().downcast_ref::<PushItem>().is_some())
+    // Borrowed read (FLEX-247): cloning the last item here
+    // deep-cloned whole branch subtrees per nested if.
+    list.borrow()
+        .items()
+        .last()
+        .is_some_and(|last| last.as_any().downcast_ref::<PushItem>().is_some())
 }
 
 fn last_is_continue(list: &CmdList) -> Option<i64> {
-    cmd_last(list).and_then(|last| continue_loop_id(last.as_ref()))
+    list.borrow()
+        .items()
+        .last()
+        .and_then(|last| continue_loop_id(last.as_ref()))
 }
 
 impl Graph {
@@ -267,12 +275,12 @@ impl Graph {
         }
 
         let mut made_ternar = false;
-        if !Self::is_empty_list(&cmd_snapshot(&on_true))
-            && !Self::is_empty_list(&cmd_snapshot(&on_false))
+        if !cmd_is_empty_list(&on_true)
+            && !cmd_is_empty_list(&on_false)
             && last_is_push(&on_true)
             && last_is_push(&on_false)
-            && Self::can_be_commaised(&cmd_snapshot(&on_true))
-            && Self::can_be_commaised(&cmd_snapshot(&on_false))
+            && Self::can_be_commaised(on_true.borrow().items())
+            && Self::can_be_commaised(on_false.borrow().items())
         {
             let ternar_on_true = self.push_value_as_ternar_branch(&on_true);
             let ternar_on_false = self.push_value_as_ternar_branch(&on_false);

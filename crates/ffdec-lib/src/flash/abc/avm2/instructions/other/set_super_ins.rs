@@ -51,10 +51,11 @@ impl InsBehavior for SetSuperIns {
             resolution.is_static,
         );
 
-        let not_coerced = value.get_not_coerced_no_dup();
+        let not_coerced =
+            crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(value.as_ref());
         if !obj.has_side_effect()
             && !multiname.has_side_effect()
-            && let Some((left, right, operator)) = binary_op_sides(not_coerced.as_ref())
+            && let Some((left, right, operator)) = binary_op_sides(not_coerced)
         {
             let left_not_coerced = left.get_not_coerced();
             if let Some(get_super) = left_not_coerced.as_any().downcast_ref::<GetSuperAvm2Item>()
