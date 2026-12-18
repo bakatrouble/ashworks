@@ -105,7 +105,8 @@ fn optimize_blob(
 /// (inner optimizer jobs=1 per task, so pools never nest),
 /// collects in frame order, and applies bytes/reports in
 /// frame order on this thread: identical SWF and reports at
-/// every jobs value. `jobs <= 1` never spawns the pool.
+/// every jobs value. `jobs <= 1` and every other sequential
+/// shape run on one spawned worker (FLEX-253).
 pub(crate) fn optimize_frames_jobs(
     loader: &mut Option<FrameAbcs>,
     merged: &mut FrameAbcs,
@@ -156,13 +157,17 @@ pub(crate) fn optimize_frames_jobs(
             return;
         }
     }
-    if let Some(loader) = loader {
-        optimize_frame_abcs(loader, config, shake_roots, reports);
-    }
-    optimize_frame_abcs(merged, config, shake_roots, reports);
-    for extra in extras.iter_mut().flatten() {
-        optimize_frame_abcs(extra, config, shake_roots, reports);
-    }
+    // FLEX-253: every sequential shape (jobs <= 1, merged,
+    // single-task, pool failure) runs on one spawned worker.
+    crate::run_on_worker(|| {
+        if let Some(loader) = loader {
+            optimize_frame_abcs(loader, config, shake_roots, reports);
+        }
+        optimize_frame_abcs(merged, config, shake_roots, reports);
+        for extra in extras.iter_mut().flatten() {
+            optimize_frame_abcs(extra, config, shake_roots, reports);
+        }
+    });
 }
 
 fn collect_tasks<'a>(

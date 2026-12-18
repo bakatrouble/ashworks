@@ -33,6 +33,9 @@ pub(crate) fn link_units(
     // `PostLink` (see the `movie` module).
     let root_name = flex_compiler_core::Source::file(target, mime).name;
     let units = &driven.link_input.units;
+    if units.is_empty() {
+        return Ok(Vec::new());
+    }
     if jobs > 1
         && units.len() > 1
         && let Some(pool) = crate::mxmlc::movie::frame_abcs::cached_pool(jobs.min(units.len()))
@@ -50,10 +53,13 @@ pub(crate) fn link_units(
         }
         return Ok(out);
     }
-    units
-        .iter()
-        .map(|unit| build_link_unit(unit, &root_name, &driven.source_path_dirs))
-        .collect()
+    // FLEX-253: sequential builds on one spawned worker.
+    crate::run_on_worker(|| {
+        units
+            .iter()
+            .map(|unit| build_link_unit(unit, &root_name, &driven.source_path_dirs))
+            .collect()
+    })
 }
 
 /// One driven unit as a [`flex_linker::LinkUnit`] (pure per unit:

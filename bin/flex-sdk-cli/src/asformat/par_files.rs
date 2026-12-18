@@ -27,9 +27,12 @@
 //! walk overlapping an explicit file), the serial loop runs
 //! capture+replay interleaved per file, so a `--write-files`
 //! rewrite is re-read by the next occurrence exactly as
-//! before this parallelization. Fewer than two files, or
-//! `--threads <= 1`, likewise take the serial loop, as does a
-//! rayon pool that fails to build.
+//! before this parallelization; that interleaved loop runs
+//! on one spawned worker with buffered writers (FLEX-253,
+//! [`serial_buffered`]). Fewer than two files, `--threads
+//! <= 1`, and rayon pool build failure instead capture on
+//! one spawned worker and replay in argv order here —
+//! observably identical for duplicate-free lists.
 
 use std::collections::HashSet;
 use std::io::Write;
@@ -68,27 +71,75 @@ pub fn has_duplicate_paths(files: &[PathBuf]) -> bool {
 
 /// Run `work` over `files` on a rayon pool capped at
 /// `min(threads, files.len())`, returning results in input
-/// order. Returns `None` — the caller runs its serial
-/// loop — when parallel execution is declined: fewer than
-/// two files, `threads <= 1`, duplicate paths, or a pool
-/// that fails to build.
+/// order. Returns `None` — the caller runs its interleaved
+/// serial loop via [`serial_buffered`] — only for duplicate
+/// paths (the rewrite/re-read interleave is semantic).
+/// Fewer than two files, `threads <= 1`, and pool build
+/// failure capture on one spawned worker instead of inline
+/// (FLEX-253); duplicate-free capture-all + ordered replay
+/// is observably identical to the old interleaved loop in
+/// those cases (see the module doc).
 pub fn indexed_parallel<T, F>(files: &[PathBuf], threads: usize, work: F) -> Option<Vec<T>>
 where
     T: Send,
     F: Fn(&Path) -> T + Send + Sync,
 {
-    if threads <= 1 || files.len() < 2 || has_duplicate_paths(files) {
+    if has_duplicate_paths(files) {
         return None;
+    }
+    if files.is_empty() {
+        return Some(Vec::new());
+    }
+    if threads <= 1 || files.len() < 2 {
+        return Some(crate::run_on_worker(|| {
+            files.iter().map(|path| work(path)).collect()
+        }));
     }
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(threads.min(files.len()))
         .build()
-        .ok()?;
-    let results = pool.install(|| {
-        use rayon::prelude::*;
-        files.par_iter().map(|path| work(path)).collect()
-    });
-    Some(results)
+        .ok();
+    match pool {
+        Some(pool) => Some(pool.install(|| {
+            use rayon::prelude::*;
+            files.par_iter().map(|path| work(path)).collect()
+        })),
+        None => Some(crate::run_on_worker(|| {
+            files.iter().map(|path| work(path)).collect()
+        })),
+    }
+}
+
+/// Run the interleaved serial capture+replay loop for
+/// duplicate paths on one spawned worker (FLEX-253),
+/// buffering writer output in memory: `run_one` does one
+/// file's capture+replay (including any write-back) into
+/// the buffers and returns its two outcome flags. Returns
+/// the buffered stdout bytes, stderr bytes, and the OR of
+/// each flag across files; the caller flushes the buffers
+/// to the real writers in order. File write-backs stay
+/// interleaved with captures on the worker, so a later
+/// duplicate occurrence re-reads the rewritten file
+/// exactly as the inline loop did.
+pub(crate) fn serial_buffered<F>(
+    files: &[PathBuf],
+    mut run_one: F,
+) -> (Vec<u8>, Vec<u8>, bool, bool)
+where
+    F: FnMut(&Path, &mut Vec<u8>, &mut Vec<u8>) -> (bool, bool) + Send,
+{
+    crate::run_on_worker(|| {
+        let mut out_buf = Vec::new();
+        let mut err_buf = Vec::new();
+        let mut flag_a = false;
+        let mut flag_b = false;
+        for path in files {
+            let (a, b) = run_one(path, &mut out_buf, &mut err_buf);
+            flag_a |= a;
+            flag_b |= b;
+        }
+        (out_buf, err_buf, flag_a, flag_b)
+    })
 }
 
 /// One file's captured stdout/stderr bytes, replayed to the

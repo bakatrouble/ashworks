@@ -28,6 +28,25 @@ fn tiny_batches_stay_correct_on_wide_pool() {
 }
 
 #[test]
+fn serial_map_runs_on_one_spawned_worker_not_the_caller() {
+    // FLEX-253: `threads == 1` (and tiny batches) map on one
+    // spawned worker, never inline on the caller thread.
+    let caller = std::thread::current().id();
+    let pool = ParPool::with_threads(1);
+    let items: Vec<usize> = (0..4).collect();
+    let got = pool.map(&items, |_| std::thread::current().id());
+    assert_eq!(got.len(), 4);
+    assert!(
+        got.iter().all(|id| *id != caller),
+        "serial map must not run on the caller thread"
+    );
+    assert!(
+        got.windows(2).all(|pair| pair[0] == pair[1]),
+        "serial map is a single spawned worker"
+    );
+}
+
+#[test]
 fn env_value_parsing() {
     assert_eq!(parse_threads(None), 0);
     assert_eq!(parse_threads(Some("1".into())), 1);

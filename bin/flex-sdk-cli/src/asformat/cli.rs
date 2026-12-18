@@ -4,7 +4,9 @@
 //! real stdio by `main.rs`; [`run_with_stdin`] keeps tests honest.
 
 use crate::asformat::format_config::{apply_format_config, load_format_config_file};
-use crate::asformat::par_files::{CapturedOutput, collect, indexed_parallel, resolve_threads};
+use crate::asformat::par_files::{
+    CapturedOutput, collect, indexed_parallel, resolve_threads, serial_buffered,
+};
 use crate::asformat::{FormatOptions, format_mxml, format_source};
 use clap::Parser;
 use std::io::{Read, Write};
@@ -214,17 +216,21 @@ fn run_cli(
         // Serial: capture+replay interleaved per file, so a
         // --write-files rewrite is re-read by a later
         // duplicate occurrence exactly as before (FLEX-236;
-        // see `par_files`).
-        for path in &files {
+        // see `par_files`). On one spawned worker with
+        // buffered writers (FLEX-253, `serial_buffered`).
+        let (out_buf, err_buf, had_error2, changed2) = serial_buffered(&files, |path, out, err| {
             let outcome = replay_file(
                 path,
                 capture_file(&opts, cli.check, write_files, list_files, path),
-                stdout,
-                stderr,
+                out,
+                err,
             );
-            had_error |= outcome.had_error;
-            any_changed |= outcome.changed;
-        }
+            (outcome.had_error, outcome.changed)
+        });
+        let _ = stdout.write_all(&out_buf);
+        let _ = stderr.write_all(&err_buf);
+        had_error |= had_error2;
+        any_changed |= changed2;
     }
     if had_error || (cli.check && any_changed) {
         ExitCode::from(1)

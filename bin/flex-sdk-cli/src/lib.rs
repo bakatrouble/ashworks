@@ -31,3 +31,29 @@ pub mod flex;
 pub mod fontswf;
 pub mod mxmlc;
 pub mod swcdepends;
+
+/// Run `f` on one spawned std worker thread and join it
+/// (FLEX-253): the sequential fallback for this crate's
+/// parallel seams (`jobs`/`threads <= 1`, tiny batches,
+/// declines, pool build failure), so sequential execution
+/// runs in the same environment as the rayon pool path
+/// (pool builders here set no `stack_size`, so the std
+/// spawned-thread default stack matches the rayon worker
+/// default). The spawned thread is independent of any
+/// enclosing pool (safe to block-join from a rayon worker;
+/// never submit-and-wait on the same pool). Worker panics
+/// resume on the caller via `resume_unwind`. A failed spawn
+/// panics per `thread::scope` semantics.
+pub(crate) fn run_on_worker<F, R>(f: F) -> R
+where
+    F: FnOnce() -> R + Send,
+    R: Send,
+{
+    std::thread::scope(|scope| {
+        let handle = scope.spawn(f);
+        match handle.join() {
+            Ok(value) => value,
+            Err(payload) => std::panic::resume_unwind(payload),
+        }
+    })
+}

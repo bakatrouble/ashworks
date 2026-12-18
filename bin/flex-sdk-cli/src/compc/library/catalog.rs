@@ -40,6 +40,9 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
 /// capped at `jobs` (pool-build failure degrades to the
 /// serial loop, exactly as before).
 pub(super) fn compile_units(roots: &[RootSource], jobs: usize) -> Result<Vec<Unit>, String> {
+    if roots.is_empty() {
+        return Ok(Vec::new());
+    }
     if jobs > 1
         && roots.len() > 1
         && let Ok(pool) = rayon::ThreadPoolBuilder::new()
@@ -59,9 +62,12 @@ pub(super) fn compile_units(roots: &[RootSource], jobs: usize) -> Result<Vec<Uni
         }
         return Ok(units);
     }
-    let mut units = Vec::with_capacity(roots.len());
-    for root in roots {
-        units.push(compile_unit(&root.source_name, &root.path)?);
-    }
-    Ok(units)
+    // FLEX-253: sequential parses on one spawned worker.
+    crate::run_on_worker(|| {
+        let mut units = Vec::with_capacity(roots.len());
+        for root in roots {
+            units.push(compile_unit(&root.source_name, &root.path)?);
+        }
+        Ok(units)
+    })
 }

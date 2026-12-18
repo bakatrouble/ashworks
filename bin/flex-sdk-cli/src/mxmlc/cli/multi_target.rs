@@ -243,7 +243,8 @@ pub(crate) fn run_targets(
         use rayon::prelude::*;
         pool.install(|| specs.par_iter().map(compile_one).collect())
     } else {
-        specs.iter().map(compile_one).collect()
+        // FLEX-253: sequential compiles on one spawned worker.
+        crate::run_on_worker(|| specs.iter().map(compile_one).collect())
     };
     let mut total_errors: u32 = 0;
     for (out_buf, err_buf, errors) in &results {

@@ -16,7 +16,9 @@
 //! so this is the only override. Batches below
 //! [`PAR_MIN_BATCH`] always run serially — pool dispatch costs
 //! more than parsing a handful of tiny files — and a pool that
-//! fails to build falls back to the serial path as well.
+//! fails to build falls back to the serial path as well. Every
+//! nonempty serial fallback runs on one spawned worker
+//! (FLEX-253, `crate::run_on_worker`).
 
 use std::sync::OnceLock;
 
@@ -52,19 +54,24 @@ impl ParPool {
 
     /// Map `items` through `f`, preserving input order exactly.
     /// Serial when the batch is tiny, when serial was requested
-    /// (`threads == 1`), or when the pool cannot be built.
+    /// (`threads == 1`), or when the pool cannot be built — in
+    /// every serial case (nonempty batch) on one spawned
+    /// worker (FLEX-253).
     pub fn map<T, R, F>(&self, items: &[T], f: F) -> Vec<R>
     where
         T: Sync,
         R: Send,
         F: Fn(&T) -> R + Sync + Send,
     {
+        if items.is_empty() {
+            return Vec::new();
+        }
         if items.len() < PAR_MIN_BATCH || self.threads == 1 {
-            return items.iter().map(f).collect();
+            return crate::run_on_worker(|| items.iter().map(&f).collect());
         }
         match self.pool() {
             Some(pool) => pool.install(|| items.par_iter().map(&f).collect()),
-            None => items.iter().map(f).collect(),
+            None => crate::run_on_worker(|| items.iter().map(&f).collect()),
         }
     }
 
