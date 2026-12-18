@@ -162,10 +162,10 @@ impl Graph {
             // constructprop arg count loops unboundedly).
             // The batch seams map this panic to a typed
             // per-body error (FLEX-240 category (c)).
-            #[allow(clippy::panic, reason = "Java ConvertException port (see above)")]
-            if ip < 0 {
-                panic!("ConvertException: invalid jump target position {ip}");
-            }
+            assert!(
+                ip >= 0,
+                "ConvertException: invalid jump target position {ip}"
+            );
             if let Some(existing) = self.search_part(ip, all_blocks) {
                 if let Some(parent_part) = &parent {
                     existing.borrow_mut().refs.push(parent_part.clone());
@@ -184,10 +184,10 @@ impl Graph {
                 if ip >= code.size() {
                     break;
                 }
-                #[allow(clippy::panic, reason = "Java ConvertException port (see above)")]
-                if aip < 0 {
-                    panic!("ConvertException: invalid jump target position {aip}");
-                }
+                assert!(
+                    aip >= 0,
+                    "ConvertException: invalid jump target position {aip}"
+                );
                 if aip >= code.size() {
                     ip = aip;
                     break;
@@ -222,10 +222,10 @@ impl Graph {
                         end_addr += size;
                     }
                     ip = code.adr2pos(end_addr);
-                    #[allow(clippy::panic, reason = "Java ConvertException port (see above)")]
-                    if ip < 0 {
-                        panic!("ConvertException: invalid jump target position {ip}");
-                    }
+                    assert!(
+                        ip >= 0,
+                        "ConvertException: invalid jump target position {ip}"
+                    );
                     continue;
                 }
                 if ins.is_exit() {

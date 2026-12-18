@@ -18,7 +18,6 @@ use crate::graph::block::{block_subs_mut, block_subs_ref, is_block_item};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::goto_item::GotoItem;
-use crate::graph::model::if_item::IfItem;
 use crate::graph::model::label_item::LabelItem;
 use crate::graph::model::loop_item::as_loop_item;
 use crate::graph::model::script_end_item::ScriptEndItem;
@@ -122,6 +121,11 @@ impl Graph {
         Self::process_if_gotos2_at(root_list, &[], already_processed_blocks, all_gotos);
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        clippy::while_let_loop,
+        reason = "Java processIfGotos2 index loop kept sequential; stale-path guards inline"
+    )]
     fn process_if_gotos2_at(
         root: &mut Vec<Box<dyn GraphTargetItem>>,
         path: &[usize],
@@ -147,7 +151,10 @@ impl Graph {
                 let Some(current) = list_mut_at(root, path) else {
                     break;
                 };
-                if current.get(i).is_some_and(|item| is_block_item(item.as_ref())) {
+                if current
+                    .get(i)
+                    .is_some_and(|item| is_block_item(item.as_ref()))
+                {
                     block_subs_mut(&mut current[i]).map_or(0, |subs| subs.len())
                 } else {
                     0
@@ -228,27 +235,24 @@ impl Graph {
                             goto_box = Some(current.remove(i));
                         }
                     }
-                    match goto_box {
-                        Some(goto_box) => {
-                            if let Some(blk) = list_mut_at(root, blk_path) {
-                                let at = label_index.min(blk.len());
-                                blk.insert(at, goto_box);
+                    if let Some(goto_box) = goto_box {
+                        if let Some(blk) = list_mut_at(root, blk_path) {
+                            let at = label_index.min(blk.len());
+                            blk.insert(at, goto_box);
+                        }
+                    } else {
+                        // Current list went stale (or the
+                        // goto vanished): restore the
+                        // drained items to blk.
+                        if let Some(items) = moved
+                            && let Some(blk) = list_mut_at(root, blk_path)
+                        {
+                            for (offset, item) in items.into_iter().enumerate() {
+                                let at = (label_index + offset).min(blk.len());
+                                blk.insert(at, item);
                             }
                         }
-                        None => {
-                            // Current list went stale (or the
-                            // goto vanished): restore the
-                            // drained items to blk.
-                            if let Some(items) = moved
-                                && let Some(blk) = list_mut_at(root, blk_path)
-                            {
-                                for (offset, item) in items.into_iter().enumerate() {
-                                    let at = (label_index + offset).min(blk.len());
-                                    blk.insert(at, item);
-                                }
-                            }
-                            break;
-                        }
+                        break;
                     }
                 }
                 break;
@@ -304,106 +308,6 @@ impl Graph {
         false
     }
 
-    /// Processes if-gotos (Java `processIfGotos`): merges
-    /// branch gotos to the same label into one goto after
-    /// the if.
-    #[allow(clippy::expect_used, reason = "Java dereferences checked if branches")]
-    pub fn process_if_gotos(
-        all_gotos: &mut Vec<GotoItem>,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-    ) {
-        let mut i = 0;
-        while i < list.len() {
-            if is_block_item(list[i].as_ref())
-                && let Some(subs) = block_subs_mut(&mut list[i])
-            {
-                for sub in subs {
-                    Self::process_if_gotos(all_gotos, sub);
-                }
-            }
-            if list[i].as_any().downcast_ref::<IfItem>().is_none() {
-                i += 1;
-                continue;
-            }
-            // Phase 1 (Java, literal): both branches end in
-            // gotos -> drop everything after the if.
-            let both_end_goto = {
-                let ifi = list[i].as_any().downcast_ref::<IfItem>().expect("checked");
-                ends_with_goto(&ifi.on_true) && ends_with_goto(&ifi.on_false)
-            };
-            if both_end_goto {
-                while list.len() > i + 1 {
-                    list.remove(i + 1);
-                }
-            }
-            // Phase 2: merge same-label branch gotos.
-            if both_end_goto {
-                let (label_true, label_false, merged) = {
-                    let ifi = list[i].as_any().downcast_ref::<IfItem>().expect("checked");
-                    let goto_true = ifi.on_true.last().expect("checked");
-                    let goto_false = ifi.on_false.last().expect("checked");
-                    let gt = goto_true
-                        .as_any()
-                        .downcast_ref::<GotoItem>()
-                        .expect("checked");
-                    let gf = goto_false
-                        .as_any()
-                        .downcast_ref::<GotoItem>()
-                        .expect("checked");
-                    let merged = if gt.target_commands.is_some() {
-                        goto_true.clone_box()
-                    } else {
-                        goto_false.clone_box()
-                    };
-                    (gt.label_name.clone(), gf.label_name.clone(), merged)
-                };
-                if label_true.is_some() && label_true == label_false {
-                    let ifi = list[i]
-                        .as_any_mut()
-                        .downcast_mut::<IfItem>()
-                        .expect("checked");
-                    ifi.on_true.pop();
-                    ifi.on_false.pop();
-                    list.insert(i + 1, merged);
-                    if let Some(label) = &label_true
-                        && let Some(pos) = all_gotos
-                            .iter()
-                            .position(|goto| goto.label_name.as_ref() == Some(label))
-                    {
-                        all_gotos.remove(pos);
-                    }
-                }
-            }
-            // Phase 3: single-branch goto followed by the
-            // same goto after the if.
-            let phase3 = {
-                let ifi = list[i].as_any().downcast_ref::<IfItem>().expect("checked");
-                !ifi.on_true.is_empty() && ifi.on_false.is_empty() && ends_with_goto(&ifi.on_true)
-            };
-            if phase3 && i + 1 < list.len() {
-                let next_label = list[i + 1]
-                    .as_any()
-                    .downcast_ref::<GotoItem>()
-                    .and_then(|gi| gi.label_name.clone());
-                if let Some(next_label) = next_label {
-                    let ifi = list[i]
-                        .as_any_mut()
-                        .downcast_mut::<IfItem>()
-                        .expect("checked");
-                    let branch_label = ifi.on_true.last().and_then(|last| {
-                        last.as_any()
-                            .downcast_ref::<GotoItem>()
-                            .and_then(|gi| gi.label_name.clone())
-                    });
-                    if branch_label.as_ref() == Some(&next_label) {
-                        ifi.on_true.pop();
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-
     /// Removes trailing script ends (Java `processScriptEnd`).
     pub fn process_script_end(ret: &mut Vec<Box<dyn GraphTargetItem>>) {
         if ret
@@ -435,9 +339,4 @@ impl Graph {
             }
         }
     }
-}
-
-fn ends_with_goto(list: &[Box<dyn GraphTargetItem>]) -> bool {
-    list.last()
-        .is_some_and(|last| last.as_any().downcast_ref::<GotoItem>().is_some())
 }

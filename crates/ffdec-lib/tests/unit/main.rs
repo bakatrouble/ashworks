@@ -96,6 +96,7 @@ mod final_process_test;
 mod foundations;
 mod gfx_font_type_test;
 mod gfx_write_test;
+mod graph_oob_regression_test;
 mod graph_part_marked_array_list_test;
 mod graph_print_test;
 mod graph_test;
