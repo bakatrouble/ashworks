@@ -94,7 +94,7 @@ impl Swf {
     /// Parses a (possibly compressed) SWF from
     /// bytes with an explicit tag-resolution
     /// worker count (`0`: available parallelism
-    /// capped at 16; `1`: sequential — see
+    /// all available cores; `1`: sequential — see
     /// `super::tag_resolve`).
     pub fn from_bytes_with_threads(data: &[u8], threads: usize) -> Result<Self, SwfOpenException> {
         let (header, bytes) = decompress(data, true)?;

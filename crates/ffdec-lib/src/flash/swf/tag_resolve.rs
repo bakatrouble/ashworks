@@ -55,11 +55,11 @@ use crate::flash::tags::tag_stub::TagStub;
 use super::save::sha256_hex;
 
 /// Default worker count: available parallelism
-/// capped at 16 (same rule as
+/// all available cores (same rule as
 /// `ffdec-cli::resolve_threads`).
 #[must_use]
 pub fn default_threads() -> usize {
-    std::thread::available_parallelism().map_or(1, |n| n.get().clamp(1, 16))
+    std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }
 
 /// Resolves a requested thread count: `0` is the

@@ -373,7 +373,7 @@ pub(super) fn merge_as3_frame_scripts(
     let threads = if converter.settings.threads > 0 {
         converter.settings.threads
     } else {
-        std::thread::available_parallelism().map_or(1, |n| n.get().min(16))
+        std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
     };
     for (frame_index, script) in frame_scripts_from_pack(
         &indexing,

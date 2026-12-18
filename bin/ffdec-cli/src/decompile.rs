@@ -13,7 +13,7 @@
 //! `--threads` flag through the settings seams
 //! (`ScriptExportSettings.threads` /
 //! `XflExportSettings.threads`: 0 = available parallelism
-//! capped at 16, 1 = sequential): exporter pack renders
+//! all available cores, 1 = sequential): exporter pack renders
 //! and converter AS3 pack/frame-script renders run on
 //! the parallel batch seams with sequential-identical
 //! outputs. Exit codes: `0` success, `1` converter /

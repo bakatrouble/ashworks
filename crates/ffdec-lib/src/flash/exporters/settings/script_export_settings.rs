@@ -34,7 +34,7 @@ pub struct ScriptExportSettings {
     /// Pack-render thread count (port plumbing;
     /// Java shares the application thread pool).
     /// `0` selects auto (available parallelism
-    /// capped at 16 in the exporter).
+    /// all available cores in the exporter).
     pub threads: usize,
     /// Heuristic local variable naming
     /// (FLEX-251 port extension; default false).

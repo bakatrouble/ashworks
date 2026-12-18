@@ -24,7 +24,7 @@
 //! exporter (pack renders) via their settings seams.
 //! Every seam always runs on a pool (`1` = pool of
 //! one worker); `0` or omitted means the default
-//! (available parallelism capped at 16). Pool-build
+//! (available parallelism all available cores). Pool-build
 //! failure panics immediately — no sequential
 //! fallback paths.
 //!
@@ -59,7 +59,7 @@ fn parse_deobfuscate_level(value: &str) -> Result<DeobfuscationLevel, String> {
 /// at 16 (documented CLI default for `--threads`).
 #[must_use]
 pub fn default_threads() -> usize {
-    std::thread::available_parallelism().map_or(1, |n| n.get().clamp(1, 16))
+    std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }
 
 /// Resolves a `--threads` value: `0` (or omitted) is the
@@ -109,7 +109,7 @@ pub enum Command {
         /// Worker threads for batch decompile seams, SWF-load
         /// tag resolution, and the converter's AS3
         /// pack/frame-script batch renders (0 or omitted:
-        /// available parallelism capped at 16; 1: pool of
+        /// available parallelism all available cores; 1: pool of
         /// one worker) via `XflExportSettings.threads`.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
@@ -153,7 +153,7 @@ pub enum Command {
         swf: PathBuf,
         /// Worker threads for parallel body decompilation and
         /// SWF-load tag resolution (0 or omitted: available
-        /// parallelism capped at 16; 1: sequential; pool-build
+        /// parallelism all available cores; 1: sequential; pool-build
         /// failure falls back to sequential with identical results).
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
@@ -174,7 +174,7 @@ pub enum Command {
         output: PathBuf,
         /// Worker threads for batch decompile seams, SWF-load
         /// tag resolution, and the exporter pack batch (0 or
-        /// omitted: available parallelism capped at 16; 1:
+        /// omitted: available parallelism all available cores; 1:
         /// sequential) via `ScriptExportSettings.threads`.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
