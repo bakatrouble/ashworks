@@ -89,3 +89,50 @@ pub use write::{
     library_swf_with_payloads, minimal_abc, parse_catalog_ordered, persist_export, render,
     render_export_catalog, set_library_digest,
 };
+
+/// Run `f` on one spawned std worker thread and join it
+/// (FLEX-253): the sequential fallback for parallel seams,
+/// so sequential execution runs in the same environment as
+/// the rayon pool path (pool builders here set no
+/// `stack_size`, so the std spawned-thread default stack
+/// matches the rayon worker default). Worker panics resume
+/// on the caller via `resume_unwind`. A failed spawn panics
+/// per `thread::scope` semantics.
+pub(crate) fn run_on_worker<F, R>(f: F) -> R
+where
+    F: FnOnce() -> R + Send,
+    R: Send,
+{
+    std::thread::scope(|scope| {
+        let handle = scope.spawn(f);
+        match handle.join() {
+            Ok(value) => value,
+            Err(payload) => std::panic::resume_unwind(payload),
+        }
+    })
+}
+
+/// Read misses concurrently (order-preserving; pool-build
+/// failure falls back to one spawned worker, FLEX-253).
+/// (`cache` module's read seam; lives here for the layout cap.)
+pub(crate) fn read_misses(
+    paths: &[std::path::PathBuf],
+    miss: &[usize],
+    jobs: usize,
+) -> Vec<Result<(archive::SwcArchive, types::SwcCatalog), cache::CacheError>> {
+    use rayon::prelude::*;
+    let threads = jobs.min(miss.len()).max(1);
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build();
+    match pool {
+        Ok(pool) => pool.install(|| {
+            miss.par_iter()
+                .map(|&i| cache::read_catalog_at(&paths[i]))
+                .collect()
+        }),
+        Err(_) => run_on_worker(|| {
+            miss.iter()
+                .map(|&i| cache::read_catalog_at(&paths[i]))
+                .collect()
+        }),
+    }
+}

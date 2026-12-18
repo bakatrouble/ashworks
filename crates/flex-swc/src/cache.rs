@@ -238,6 +238,9 @@ impl SwcCache {
     /// land in input slots); reads are pure (`read_catalog_at`), so upfront hit/mtime
     /// snapshots change no observable state vs serial.
     fn read_units(&self, paths: &[PathBuf]) -> Vec<Result<Option<CachedSwc>, CacheError>> {
+        if paths.is_empty() {
+            return Vec::new();
+        }
         let locations: Vec<String> = paths
             .iter()
             .map(|p| p.to_string_lossy().into_owned())
@@ -250,17 +253,20 @@ impl SwcCache {
             catalog,
         };
         if self.jobs <= 1 || paths.len() <= 1 {
-            return (0..paths.len())
-                .map(|i| {
-                    let fresh = self.use_cache
-                        && matches!(self.entries.get(&locations[i]), Some(hit) if hit.modified == modified[i]);
-                    if fresh {
-                        Ok(None)
-                    } else {
-                        read_catalog_at(&paths[i]).map(|(a, c)| Some(entry(i, a, c)))
-                    }
-                })
-                .collect();
+            // FLEX-253: sequential reads on one spawned worker.
+            return crate::run_on_worker(|| {
+                (0..paths.len())
+                    .map(|i| {
+                        let fresh = self.use_cache
+                            && matches!(self.entries.get(&locations[i]), Some(hit) if hit.modified == modified[i]);
+                        if fresh {
+                            Ok(None)
+                        } else {
+                            read_catalog_at(&paths[i]).map(|(a, c)| Some(entry(i, a, c)))
+                        }
+                    })
+                    .collect()
+            });
         }
         let miss: Vec<usize> = (0..paths.len())
             .filter(|&i| {
@@ -270,7 +276,7 @@ impl SwcCache {
             .collect();
         let mut slots: Vec<Option<Result<(SwcArchive, SwcCatalog), CacheError>>> = Vec::new();
         slots.resize_with(paths.len(), || None);
-        for (slot, result) in miss.iter().zip(read_misses(paths, &miss, self.jobs)) {
+        for (slot, result) in miss.iter().zip(crate::read_misses(paths, &miss, self.jobs)) {
             slots[*slot] = Some(result);
         }
         slots
@@ -282,25 +288,6 @@ impl SwcCache {
                 Some(Err(err)) => Err(err),
             })
             .collect()
-    }
-}
-
-/// Read misses concurrently (order-preserving; serial fallback).
-fn read_misses(
-    paths: &[PathBuf],
-    miss: &[usize],
-    jobs: usize,
-) -> Vec<Result<(SwcArchive, SwcCatalog), CacheError>> {
-    use rayon::prelude::*;
-    let threads = jobs.min(miss.len()).max(1);
-    let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build();
-    match pool {
-        Ok(pool) => pool.install(|| {
-            miss.par_iter()
-                .map(|&i| read_catalog_at(&paths[i]))
-                .collect()
-        }),
-        Err(_) => miss.iter().map(|&i| read_catalog_at(&paths[i])).collect(),
     }
 }
 
@@ -361,7 +348,7 @@ fn file_mtime(path: &Path) -> Option<i64> {
         .and_then(|d| i64::try_from(d.as_secs()).ok())
 }
 
-fn read_catalog_at(path: &Path) -> Result<(SwcArchive, SwcCatalog), CacheError> {
+pub(crate) fn read_catalog_at(path: &Path) -> Result<(SwcArchive, SwcCatalog), CacheError> {
     if path.is_dir() {
         let catalog_path = path.join(crate::archive::CATALOG_XML);
         let text = std::fs::read_to_string(&catalog_path).map_err(|e| {
