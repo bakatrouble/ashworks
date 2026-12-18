@@ -35,12 +35,16 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-// Parity pins, measured 2026-12-16 on the 94-case compiling corpus
-// (see docs/workflow/spike-linker.md §12,
-// docs/workflow/integration-multifile3.md and
-// docs/workflow/swf-divergent.md): byte-identical 0/94,
-// tag-stream 94/94, allow-listed 91/94, divergent exactly
-// {fxg-compile-tests, spark-fxg2runtime, spark-layoutdirection}.
+// Parity pins, measured 2026-12-18 on the 277-case compiling corpus
+// after the FLEX-277 product fixes and the user-approved comparator
+// masks (see docs/workflow/spike-linker.md §12 and
+// docs/workflow/swf-parity-divergence.md): byte-identical 0/277,
+// tag-stream 277/277, allow-listed 267/277, divergent exactly the
+// 10 cases in DIVERGENT_PIN below (9 SWF-embed DefineShape payload
+// diffs + fxg-compile-tests ExportAssets random names).
+// Before/after on this corpus: divergent 95 (master) → 50 (product
+// fixes: FrameLabel 56→0, NO-OUTPUT 2→0) → 14 (masks A5/A6) → 10
+// (grid-identity dedup).
 // Most cases differ from the blessed SWFs
 // only in SymbolClass entry order (allow entry A4 — the reference
 // order is a HashMap walk) plus the A1–A3 fields.
@@ -62,21 +66,28 @@ use std::process::Command;
 // (`CULinkable.java:42-47,122-124`, `FlexMovie.java:219-229`,
 // `SimpleMovie.java:258-284`), so its tag stream matches blessed
 // exactly. spark-fxg2runtime and
-// spark-layoutdirection diverge only in the `_embed_mxml_` trailing
+// spark-layoutdirection differ only in the `_embed_mxml_` trailing
 // path-hash digits (`AtEmbed.java:362-370`): the blessed SWFs were
-// built in a different workdir, and this comparator does not mask
-// embed hashes (the golden-harness corpus compare does,
-// `parity_mask.rs` EMBED-MANGLED-HASH).
+// built in a different workdir; allow entry A6 masks those digit
+// segments since FLEX-277 (mirroring the golden-harness
+// `parity_mask.rs` EMBED-MANGLED-HASH), so both are allow-listed.
 // Update deliberately only, with the doc updated to match — any new
 // difference (a fix landing, a regression, a new volatile field) trips
 // these on purpose.
 const BYTE_PIN: usize = 0;
-const TAG_PIN: usize = 94;
-const ALLOW_PIN: usize = 91;
+const TAG_PIN: usize = 277;
+const ALLOW_PIN: usize = 267;
 const DIVERGENT_PIN: &[&str] = &[
+    "arcade-dropdownlistbuttonskin",
+    "arcade-hsliderthumbskin",
+    "arcade-scrollbarleftbuttonskin",
+    "arcade-scrollbarrightbuttonskin",
+    "arcade-scrollbarupbuttonskin",
+    "arcade-spinnerincrbuttonskin",
+    "arcade-videoplayervolumebarthumbskin-fullscreen",
+    "arcade-videoplayervolumebarthumbskin-normal",
+    "arcade-vscrollbarthumbskin",
     "fxg-compile-tests",
-    "spark-fxg2runtime",
-    "spark-layoutdirection",
 ];
 
 fn exe() -> PathBuf {
