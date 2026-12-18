@@ -70,7 +70,8 @@ fn load_default_as3_schemas() {
 #[test]
 fn load_as2_and_as1_schemas() {
     let swf = swf_with_tags(&[]);
-    let as2 = ComponentDefinition::load(&swf, "as2_component_definitions.xml");
+    let as2 =
+        ComponentDefinition::load(&swf, "as2_component_definitions.xml").expect("as2 schemas load");
     assert!(!as2.is_empty());
     assert!(as2.iter().any(|d| d.compiled));
     let accordion = as2
@@ -80,11 +81,18 @@ fn load_as2_and_as1_schemas() {
     assert!(accordion.compiled);
     assert_eq!(accordion.width, 300);
 
-    let as1 = ComponentDefinition::load(&swf, "as1_component_definitions.xml");
+    let as1 =
+        ComponentDefinition::load(&swf, "as1_component_definitions.xml").expect("as1 schemas load");
     assert!(!as1.is_empty());
-    let f5 = ComponentDefinition::load(&swf, "f5_smartclip_definitions.xml");
+    let f5 =
+        ComponentDefinition::load(&swf, "f5_smartclip_definitions.xml").expect("f5 schemas load");
     assert_eq!(f5.len(), 3);
     assert!(f5.iter().all(|d| d.smart_clip));
+    // FLEX-240: unknown resource is a typed error.
+    assert_eq!(
+        ComponentDefinition::load(&swf, "nope.xml").expect_err("unknown resource"),
+        ffdec_lib::flash::xfl::component_definition::ComponentDefinitionError::UnknownResource
+    );
 }
 
 #[test]

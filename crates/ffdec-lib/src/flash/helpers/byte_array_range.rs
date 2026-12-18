@@ -10,6 +10,19 @@
 
 use std::sync::Arc;
 
+/// Hex-string parse failure (FLEX-240; Java
+/// `NumberFormatException` from `Integer.parseInt`).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum HexStringError {
+    /// A two-digit chunk is not valid hex (odd
+    /// trailing nibble chunks are skipped, as upstream).
+    #[error("invalid hex byte: {pair:?}")]
+    InvalidByte {
+        /// The offending two-character chunk.
+        pair: String,
+    },
+}
+
 /// Byte array range (Java `ByteArrayRange`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ByteArrayRange {
@@ -50,24 +63,24 @@ impl ByteArrayRange {
         Self { array, pos, length }
     }
 
-    /// Hex-string constructor (Java `(String)`):
-    /// panics on malformed hex like Java's
-    /// `NumberFormatException`.
-    #[must_use]
-    #[allow(
-        clippy::expect_used,
-        reason = "Java Integer.parseInt throws NumberFormatException here; port panics as documented"
-    )]
-    pub fn from_hex_string(hex_string: &str) -> Self {
+    /// Hex-string constructor (Java `(String)`,
+    /// FLEX-240): malformed hex is a typed
+    /// [`HexStringError`] where Java throws
+    /// `NumberFormatException`. Odd trailing nibbles
+    /// are skipped, as upstream.
+    pub fn from_hex_string(hex_string: &str) -> Result<Self, HexStringError> {
         let mut array: Vec<u8> = Vec::new();
         for chunk in hex_string.as_bytes().chunks(2) {
             if chunk.len() == 2 {
                 let pair = core::str::from_utf8(chunk).unwrap_or("");
-                let value = u8::from_str_radix(pair, 16).expect("invalid hex byte");
+                let value =
+                    u8::from_str_radix(pair, 16).map_err(|_| HexStringError::InvalidByte {
+                        pair: pair.to_string(),
+                    })?;
                 array.push(value);
             }
         }
-        Self::new(Arc::from(array))
+        Ok(Self::new(Arc::from(array)))
     }
 
     /// Backing array (Java `getArray`).

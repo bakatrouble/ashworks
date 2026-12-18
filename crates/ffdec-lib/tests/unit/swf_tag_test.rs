@@ -32,8 +32,10 @@ fn byte_array_range_windows_and_hex() {
     assert_eq!(range.get_range_data_at(1, 2), vec![3, 4]);
     assert_eq!(range.get_sub_range(1, 1).get_range_data(), vec![3]);
 
-    let hex = ByteArrayRange::from_hex_string("0123ff");
+    let hex = ByteArrayRange::from_hex_string("0123ff").expect("valid hex");
     assert_eq!(hex.get_range_data(), vec![0x01, 0x23, 0xff]);
+    // FLEX-240: malformed hex is a typed error.
+    assert!(ByteArrayRange::from_hex_string("0xzz").is_err());
     assert_eq!(ByteArrayRange::empty().get_length(), 0);
 }
 

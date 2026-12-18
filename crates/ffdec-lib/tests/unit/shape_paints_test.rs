@@ -87,7 +87,7 @@ fn paints_splits_fills_and_strokes() {
         &shape,
         WindingRule::EvenOdd
     ));
-    let paints = ShapePaints::paints(3, &shape, WindingRule::EvenOdd);
+    let paints = ShapePaints::paints(3, &shape, WindingRule::EvenOdd).expect("paints build");
     assert_eq!(paints.len(), 3, "2 fills + 1 stroke paint");
     assert_eq!(paints[0].fill_styles.fill_styles.len(), 1);
     assert_eq!(paints[1].fill_styles.fill_styles.len(), 1);

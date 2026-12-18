@@ -23,6 +23,8 @@
 
 mod load;
 
+pub use load::ComponentDefinitionError;
+
 use std::collections::BTreeMap;
 
 /// AS3 component definitions (Java

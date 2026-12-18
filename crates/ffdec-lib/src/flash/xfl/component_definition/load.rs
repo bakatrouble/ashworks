@@ -17,6 +17,21 @@ use super::{
     ComponentDefinition, ComponentParameter, F5_SMARTCLIP_DEFINITIONS_XML,
 };
 
+/// Schema-load failure (FLEX-240; Java throws
+/// `IOException` for a missing resource).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ComponentDefinitionError {
+    /// Unknown bundled resource name.
+    #[error("Missing standard component schemas")]
+    UnknownResource,
+    /// Bundled XML failed to parse.
+    #[error("bundled component schemas parse: {message}")]
+    BundledParse {
+        /// Parser error text.
+        message: String,
+    },
+}
+
 impl ComponentParameter {
     /// Attribute value by name (Java
     /// `attributes.get(name)`).
@@ -35,9 +50,12 @@ impl ComponentDefinition {
 
     /// Loads the default AS3 schemas (Java
     /// `load(swf)` over `component_definitions.xml`).
+    /// The resource is a bundled constant, so a load
+    /// failure (unreachable in practice) yields no
+    /// definitions instead of panicking (FLEX-240).
     #[must_use]
     pub fn load_default(swf: &Swf) -> Vec<ComponentDefinition> {
-        Self::load(swf, "component_definitions.xml")
+        Self::load(swf, "component_definitions.xml").unwrap_or_default()
     }
 
     /// Loads schemas from a bundled resource (Java
@@ -46,22 +64,26 @@ impl ComponentDefinition {
     /// are skipped; later duplicates replace earlier
     /// ones in place (LinkedHashMap `put`).
     ///
-    /// Panics with the Java message on an unknown
-    /// resource name (Java throws `IOException`).
-    #[must_use]
-    #[allow(
-        clippy::expect_used,
-        reason = "bundled fixed XML resources cannot fail to parse"
-    )]
-    pub fn load(swf: &Swf, resource: &str) -> Vec<ComponentDefinition> {
+    /// # Errors
+    /// [`ComponentDefinitionError::UnknownResource`]
+    /// for an unknown resource name (Java throws
+    /// `IOException`), or the bundled-parse failure.
+    pub fn load(
+        swf: &Swf,
+        resource: &str,
+    ) -> Result<Vec<ComponentDefinition>, ComponentDefinitionError> {
         let xml = match resource {
             "component_definitions.xml" => COMPONENT_DEFINITIONS_XML,
             "as1_component_definitions.xml" => AS1_COMPONENT_DEFINITIONS_XML,
             "as2_component_definitions.xml" => AS2_COMPONENT_DEFINITIONS_XML,
             "f5_smartclip_definitions.xml" => F5_SMARTCLIP_DEFINITIONS_XML,
-            _ => panic!("Missing standard component schemas"),
+            _ => return Err(ComponentDefinitionError::UnknownResource),
         };
-        let document = roxmltree::Document::parse(xml).expect("bundled component schemas parse");
+        let document = roxmltree::Document::parse(xml).map_err(|e| {
+            ComponentDefinitionError::BundledParse {
+                message: e.to_string(),
+            }
+        })?;
         let root = document.root_element();
         let mut definitions: Vec<ComponentDefinition> = Vec::new();
         for child in root.children().filter(roxmltree::Node::is_element) {
@@ -85,6 +107,6 @@ impl ComponentDefinition {
                 definitions.push(definition);
             }
         }
-        definitions
+        Ok(definitions)
     }
 }

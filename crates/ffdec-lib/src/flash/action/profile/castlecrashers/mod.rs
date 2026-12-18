@@ -54,8 +54,8 @@ pub use to_boolean::ActionToBoolean;
 /// Reads a name field (Java stream-constructor type
 /// switch shared by PushGetVariable/PushDefineLocal):
 /// type 0 = string, 8 = constant index (UI8), 9 =
-/// constant index (UI16); anything else panics with
-/// the Java message.
+/// constant index (UI16); anything else is a typed
+/// stream error (FLEX-240, was a panic).
 pub(super) fn read_name(sis: &mut SwfInputStream<'_>) -> Result<PushValue, EndOfStreamException> {
     let value_type = sis.read_ui8()?;
     match value_type {
@@ -66,7 +66,9 @@ pub(super) fn read_name(sis: &mut SwfInputStream<'_>) -> Result<PushValue, EndOf
         9 => Ok(PushValue::Constant(
             crate::flash::action::swf4::push::ConstantIndex::new(sis.read_ui16()?),
         )),
-        _ => panic!("Unknown name type: {value_type}"),
+        _ => Err(EndOfStreamException {
+            message: format!("Unknown name type: {value_type}"),
+        }),
     }
 }
 

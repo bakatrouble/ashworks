@@ -16,8 +16,9 @@
 //! `MorphShapeTag.getShapeAtRatio` through a
 //! caller closure (the two morph tag structs
 //! have no shared Rust base type).
-//! Cubic segments reaching `records` throw
-//! like the Java `IllegalArgumentException`.
+//! Cubic segments reaching `records` are a typed
+//! [`ShapePaintsError`] (FLEX-240; Java throws
+//! `IllegalArgumentException`).
 
 pub mod morph;
 
@@ -45,6 +46,15 @@ pub const WIND_EVEN_ODD: i32 = 0;
 /// Non-zero winding rule value (Java
 /// `ShapeTag.WIND_NON_ZERO`).
 pub const WIND_NON_ZERO: i32 = 1;
+
+/// Shape-paints failure (FLEX-240; Java
+/// `IllegalArgumentException`).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ShapePaintsError {
+    /// A cubic path segment reached the record builder.
+    #[error("Unexpected SWF path segment CubicTo")]
+    UnexpectedCubicSegment,
+}
 
 /// Shape paints helper (Java stateless class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -126,7 +136,10 @@ fn close_record(records: &mut Vec<ShapeRecord>, x: i32, y: i32, start_x: i32, st
     }
 }
 
-fn records_from_segments(segments: &[PathSegment], fill: bool) -> Vec<ShapeRecord> {
+fn records_from_segments(
+    segments: &[PathSegment],
+    fill: bool,
+) -> Result<Vec<ShapeRecord>, ShapePaintsError> {
     let mut result: Vec<ShapeRecord> = Vec::new();
     let (mut x, mut y) = (0_i32, 0_i32);
     let (mut start_x, mut start_y) = (0_i32, 0_i32);
@@ -191,7 +204,7 @@ fn records_from_segments(segments: &[PathSegment], fill: bool) -> Vec<ShapeRecor
                 }
             }
             PathSegment::CubicTo(_, _, _) => {
-                panic!("Unexpected SWF path segment CubicTo");
+                return Err(ShapePaintsError::UnexpectedCubicSegment);
             }
             PathSegment::Close => {
                 close_record(&mut result, x, y, start_x, start_y);
@@ -204,7 +217,7 @@ fn records_from_segments(segments: &[PathSegment], fill: bool) -> Vec<ShapeRecor
         close_record(&mut result, x, y, start_x, start_y);
     }
     result.push(ShapeRecord::End(EndShapeRecord::default()));
-    result
+    Ok(result)
 }
 
 fn rect_intersects(a: &Rect2d, b: &Rect2d) -> bool {
@@ -331,20 +344,27 @@ impl ShapePaints {
 
     /// Paints with even-odd winding (Java
     /// `paints(swf, shapeNum, shape)`).
-    #[must_use]
-    pub fn paints_even_odd(shape_num: i32, shape: &ShapeWithStyle) -> Vec<ShapeWithStyle> {
+    ///
+    /// # Errors
+    /// [`ShapePaintsError`] on a cubic segment.
+    pub fn paints_even_odd(
+        shape_num: i32,
+        shape: &ShapeWithStyle,
+    ) -> Result<Vec<ShapeWithStyle>, ShapePaintsError> {
         Self::paints(shape_num, shape, WindingRule::EvenOdd)
     }
 
     /// Splits fills then strokes into
     /// independent single-style shapes (Java
     /// `paints`).
-    #[must_use]
+    ///
+    /// # Errors
+    /// [`ShapePaintsError`] on a cubic segment.
     pub fn paints(
         shape_num: i32,
         shape: &ShapeWithStyle,
         winding: WindingRule,
-    ) -> Vec<ShapeWithStyle> {
+    ) -> Result<Vec<ShapeWithStyle>, ShapePaintsError> {
         let mut result: Vec<ShapeWithStyle> = Vec::new();
         for (i, fill_style) in shape.fill_styles.fill_styles.iter().enumerate() {
             let mut paint = empty_paint(shape_num);
@@ -356,7 +376,7 @@ impl ShapePaints {
                 true,
             );
             let area = BezierArea::from_path(&segments, winding);
-            paint.shape_records = records_from_segments(&area.path_segments(), true);
+            paint.shape_records = records_from_segments(&area.path_segments(), true)?;
             result.push(paint);
         }
         let line_count = match &shape.line_styles {
@@ -375,9 +395,9 @@ impl ShapePaints {
                 i32::try_from(i).unwrap_or(i32::MAX) + 1,
                 false,
             );
-            paint.shape_records = records_from_segments(&segments, false);
+            paint.shape_records = records_from_segments(&segments, false)?;
             result.push(paint);
         }
-        result
+        Ok(result)
     }
 }
