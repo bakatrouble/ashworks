@@ -21,13 +21,13 @@ use asformat_cli::{FormatOptions, format_source};
 /// pre-retirement (identical under both option sets).
 #[rustfmt::skip]
 static REFUSED: &[(&str, &str)] = &[
-    ("fuzz/seeds/asc/unterminated-comment.as", "4:13: /* found without matching */ ."),
-    ("fuzz/seeds/asc_parse/deep-binary.as", "1:59051: Syntax error: input nested too deeply."),
-    ("fuzz/seeds/asc_parse/deep-parens.as", "1:100: Syntax error: input nested too deeply."),
-    ("fuzz/seeds/asc_parse/deep-postfix.as", "1:576: Syntax error: input nested too deeply."),
-    ("fuzz/seeds/asc_parse/legacy-unterminated-comment.as", "4:13: /* found without matching */ ."),
-    ("fuzz/seeds/asc_tokenize/legacy-unterminated-comment.as", "4:13: /* found without matching */ ."),
-    ("fuzz/seeds/asc_tokenize/unterminated-string.as", "1:70: Syntax error: input ended before reaching the closing quotation mark for a string literal."),
+    ("test/fuzz/seeds/asc/unterminated-comment.as", "4:13: /* found without matching */ ."),
+    ("test/fuzz/seeds/asc_parse/deep-binary.as", "1:59051: Syntax error: input nested too deeply."),
+    ("test/fuzz/seeds/asc_parse/deep-parens.as", "1:100: Syntax error: input nested too deeply."),
+    ("test/fuzz/seeds/asc_parse/deep-postfix.as", "1:576: Syntax error: input nested too deeply."),
+    ("test/fuzz/seeds/asc_parse/legacy-unterminated-comment.as", "4:13: /* found without matching */ ."),
+    ("test/fuzz/seeds/asc_tokenize/legacy-unterminated-comment.as", "4:13: /* found without matching */ ."),
+    ("test/fuzz/seeds/asc_tokenize/unterminated-string.as", "1:70: Syntax error: input ended before reaching the closing quotation mark for a string literal."),
     ("tests/coverage/cases/asceval/include-directive/inc.as", "2:1: The private attribute may be used only on class property definitions."),
     ("tests/coverage/cases/asceval/include-directive/nested.as", "1:1: The private attribute may be used only on class property definitions."),
     ("tests/coverage/cases/asceval/parser-recovery/ParseErrors.as", "4:15: Syntax error: expecting identifier before class."),
