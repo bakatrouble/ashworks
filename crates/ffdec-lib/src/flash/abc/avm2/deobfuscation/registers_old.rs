@@ -158,6 +158,7 @@ fn visit_code(
 
     while let Some((mut idx, mut stack)) = queue.pop_front() {
         loop {
+            crate::ir::counters::add_path_step();
             if idx > end_idx || idx < 0 {
                 break;
             }

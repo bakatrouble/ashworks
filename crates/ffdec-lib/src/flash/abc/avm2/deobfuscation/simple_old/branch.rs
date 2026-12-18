@@ -13,9 +13,10 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
 
-use super::execute::{pop_instruction, result_as_boolean};
+use super::execute::pop_instruction;
 use super::is_get_local;
 use super::replacements::InstructionReplacements;
 
@@ -43,6 +44,7 @@ pub(super) fn handle_branch(
     body: &mut MethodBody,
     abc: &Rc<Abc>,
     stack: &mut TranslateStack,
+    local_data: &LocalData,
     ins: &Avm2Instruction,
     idx: i32,
     execution_start: i32,
@@ -95,14 +97,19 @@ pub(super) fn handle_branch(
     if stack.is_empty() {
         return BranchOutcome::FoldedReturn;
     }
-    let Some(top) = stack.pop() else {
+    let Some((top, top_ir)) = stack.pop_entry_impl() else {
         return BranchOutcome::FoldedReturn;
     };
+    let top_ir = top_ir
+        .unwrap_or_else(|| super::ir_walk::convert_stack_item(stack, local_data, top.as_ref()));
     let (res, address) = if ins.definition.code == op::LookupSwitch {
-        if !top.is_compile_time() || top.has_side_effect() {
+        if !crate::ir::eval::is_compile_time(&top_ir) || crate::ir::query::has_side_effect(&top_ir)
+        {
             return BranchOutcome::FoldedReturn;
         }
-        let Some(EcmaValue::Number(number)) = top.get_result() else {
+        let Some(EcmaValue::Number(number)) =
+            crate::ir::eval::eval_const(&top_ir, &mut stack.ir_eval)
+        else {
             return BranchOutcome::FoldedReturn;
         };
         let index = number as i32;
@@ -120,7 +127,10 @@ pub(super) fn handle_branch(
         };
         (true, ins.get_address() + i64::from(offset))
     } else {
-        (result_as_boolean(&*top), ins.get_target_address())
+        (
+            crate::ir::eval::result_as_boolean(&top_ir, &mut stack.ir_eval),
+            ins.get_target_address(),
+        )
     };
     let Ok(nidx) = replacements.code_ref().adr2pos_nearest(address, true) else {
         return BranchOutcome::FoldedReturn;

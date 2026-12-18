@@ -101,7 +101,10 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         return;
     }
 
-    let computed_value = ctx.local_regs.get(&reg_id).map(|item| item.clone_box());
+    let computed_value = ctx.local_regs.get(&reg_id).map(|item| {
+        crate::ir::counters::add_cloned(1);
+        item.clone_box()
+    });
     let type_item: Box<dyn GraphTargetItem> =
         if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
             registered.clone_box()

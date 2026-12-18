@@ -19,6 +19,7 @@
 pub mod branch;
 pub mod driver;
 pub mod execute;
+pub(super) mod ir_walk;
 pub mod replacements;
 pub(super) mod substitution_guard;
 
@@ -148,7 +149,10 @@ impl ResettableLocalRegs {
     /// Register value clone (Java map get).
     #[must_use]
     pub fn get_cloned(&self, reg: i32) -> Option<Box<dyn GraphTargetItem>> {
-        self.map.get(&reg).map(|item| item.clone_box())
+        self.map.get(&reg).map(|item| {
+            crate::ir::counters::add_cloned(1);
+            item.clone_box()
+        })
     }
 }
 

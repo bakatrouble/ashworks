@@ -103,6 +103,16 @@ impl Clone for TranslateStack {
     /// item is deep-cloned via `clone_box`, and `outputQueue` is
     /// copied (Java copies that list too).
     fn clone(&self) -> Self {
+        crate::ir::counters::add_cloned(
+            self.items.len()
+                + self.output_queue.len()
+                + self.connected_output.as_ref().map_or(0, Vec::len)
+                + self
+                    .preceding_output
+                    .as_ref()
+                    .map_or(0, |(output, _start)| output.len())
+                + self.marks.len(),
+        );
         Self {
             items: self.items.iter().map(|item| item.clone_box()).collect(),
             ir_items: self.ir_items.clone(),

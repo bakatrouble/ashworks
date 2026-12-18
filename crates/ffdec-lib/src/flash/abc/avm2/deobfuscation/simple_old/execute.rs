@@ -27,22 +27,15 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::ExprRef;
 
+use super::ir_walk::{convert_stack_item, static_ir_cached};
 use super::replacements::InstructionReplacements;
 use super::{
     ResettableLocalRegs, is_get_local, is_set_local, make_push, register_id, required_pops,
 };
 
 const EXECUTION_LIMIT: i32 = 30000;
-
-pub(super) fn result_as_boolean(item: &dyn GraphTargetItem) -> bool {
-    // Java AVM2DeobfuscatorSimpleOld calls
-    // top.getResultAsBoolean() (:839); the trait hook
-    // carries the base EcmaScript.toBoolean semantics
-    // plus the Class/This constant-true overrides
-    // (6e-104).
-    item.get_result_as_boolean()
-}
 
 fn pop_definition()
 -> Option<crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition> {
@@ -71,6 +64,7 @@ pub fn execute_instructions(
     replacements: &mut InstructionReplacements<'_>,
     important_offsets: &mut Option<HashSet<i64>>,
     static_regs: &mut HashMap<i32, Box<dyn GraphTargetItem>>,
+    static_reg_ir: &mut HashMap<i32, ExprRef>,
     body: &mut MethodBody,
     abc: &Rc<Abc>,
     local_data: &mut LocalData,
@@ -118,6 +112,7 @@ pub fn execute_instructions(
     let mut min_changed_ip = i32::MAX;
 
     loop {
+        crate::ir::counters::add_path_step();
         let code_len = i32::try_from(replacements.code_ref().code.len()).unwrap_or(i32::MAX);
         if idx > code_len - 1 || idx < 0 {
             break;
@@ -142,10 +137,17 @@ pub fn execute_instructions(
         }
 
         if def_code == op::Dup
-            && let Some(top) = stack.pop()
+            && let Some((top, top_ir)) = stack.pop_entry_impl()
         {
             let simplified = top.simplify("");
-            stack.push(simplified);
+            // IR twin: simplify the recorded IR (shared,
+            // no tree clone), converting on demand only
+            // when the entry carried none.
+            let simplified_ir = match top_ir {
+                Some(ir) => crate::ir::simplify::simplify(&ir, "", &mut stack.ir_eval),
+                None => convert_stack_item(&mut stack, local_data, simplified.as_ref()),
+            };
+            stack.push_ir(simplified, simplified_ir);
         }
 
         if def_code == op::Pop && !stack.is_empty() {
@@ -253,6 +255,10 @@ pub fn execute_instructions(
                 let reg_id = register_id(&ins);
                 if let Some(value) = registers.get_cloned(reg_id) {
                     let not_coerced = value.get_not_coerced();
+                    // Record conversion once here; every
+                    // later substitution shares this IR.
+                    let ir = convert_stack_item(&mut stack, local_data, not_coerced.as_ref());
+                    static_reg_ir.insert(reg_id, ir);
                     static_regs.insert(reg_id, not_coerced);
                 }
                 if let Some(pop) = pop_instruction(ins.get_address()) {
@@ -272,13 +278,21 @@ pub fn execute_instructions(
                 if stack.is_empty() {
                     return (false, -1);
                 }
-                stack.pop();
+                let _ = stack.pop_entry_impl();
                 let Some(pushins) = make_push(abc, &**static_value) else {
                     return (false, -1);
                 };
                 replacements.put(idx_usize, pushins.clone());
                 min_changed_ip = min_changed_ip.min(idx);
-                stack.push(static_value.clone_box());
+                let ir = static_ir_cached(
+                    &mut stack,
+                    local_data,
+                    reg_id,
+                    &**static_value,
+                    static_reg_ir,
+                );
+                crate::ir::counters::add_cloned(1);
+                stack.push_ir(static_value.clone_box(), ir);
                 ins = pushins;
                 if !replacements.batch_branches() {
                     important_offsets.take();
@@ -312,8 +326,16 @@ pub fn execute_instructions(
                 if stack.is_empty() {
                     return (false, -1);
                 }
-                stack.pop();
-                stack.push(static_value.clone_box());
+                let _ = stack.pop_entry_impl();
+                let ir = static_ir_cached(
+                    &mut stack,
+                    local_data,
+                    reg_id,
+                    &**static_value,
+                    static_reg_ir,
+                );
+                crate::ir::counters::add_cloned(1);
+                stack.push_ir(static_value.clone_box(), ir);
             } else if reg_id > 0 {
                 break;
             }
@@ -341,6 +363,7 @@ pub fn execute_instructions(
                 body,
                 abc,
                 &mut stack,
+                local_data,
                 &ins,
                 idx,
                 execution_start,

@@ -146,6 +146,7 @@ fn execute_instructions(
     let mut idx = i32::try_from(start).unwrap_or(i32::MAX);
     let mut processed = 0_i32;
     while idx >= 0 && idx <= i32::try_from(end_idx).unwrap_or(i32::MAX) {
+        crate::ir::counters::add_path_step();
         if processed > EXECUTION_LIMIT {
             break;
         }

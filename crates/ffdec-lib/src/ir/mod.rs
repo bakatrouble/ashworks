@@ -27,6 +27,7 @@
 use std::rc::Rc;
 
 pub mod convert;
+pub mod counters;
 pub mod eval;
 pub mod eval_ctx;
 pub mod eval_time;

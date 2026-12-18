@@ -275,8 +275,10 @@ pub fn check_eval(
 /// the family modules; unknown nodes fall back to counted
 /// opaque captures.
 pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
+    super::counters::add_conversion();
     if let Some(budget) = &mut ctx.budget {
         if *budget == 0 {
+            super::counters::add_budget_trip();
             ctx.report.fallback_renders += 1;
             *ctx.report
                 .opaque_childless

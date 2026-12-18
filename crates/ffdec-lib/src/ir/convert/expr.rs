@@ -150,6 +150,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 .computed_limit
                 .is_some_and(|limit| super::size::unfolded_size_capped(c.as_ref(), limit) > limit)
             {
+                crate::ir::counters::add_computed_skip();
                 None
             } else {
                 Some(super::convert_memoized(ctx, c))

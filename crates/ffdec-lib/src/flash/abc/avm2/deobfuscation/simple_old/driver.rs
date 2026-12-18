@@ -56,6 +56,7 @@ pub fn remove_obfuscation_ifs(
         return;
     }
     let mut static_regs: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+    let mut static_reg_ir = HashMap::new();
     for ins in inline_ins {
         if is_get_local(ins.definition.code) {
             static_regs.insert(
@@ -119,6 +120,7 @@ pub fn remove_obfuscation_ifs(
                 &mut replacements,
                 &mut important_offsets,
                 &mut static_regs,
+                &mut static_reg_ir,
                 body,
                 abc,
                 &mut local_data,

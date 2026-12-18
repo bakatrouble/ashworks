@@ -184,6 +184,7 @@ impl Avm2Code {
                 params.stack.simplify();
             }
             visited[ip] = true;
+            crate::ir::counters::add_path_step();
 
             let ins = self.code[ip].clone();
             if params.stack.is_empty() {

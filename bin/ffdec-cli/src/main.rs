@@ -25,9 +25,19 @@ impl std::fmt::Write for StringWriter<std::io::Stderr> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    ffdec_cli::run(
+    let code = ffdec_cli::run(
         &args,
         &mut StringWriter(std::io::stdout()),
         &mut StringWriter(std::io::stderr()),
-    )
+    );
+    // FLEX-275 S3 perf evidence hook: print IR/deobfuscator
+    // counters when FFDEC_IR_COUNTERS is set.
+    if std::env::var_os("FFDEC_IR_COUNTERS").is_some() {
+        let c = ffdec_lib::ir::counters::snapshot();
+        eprintln!(
+            "IR_COUNTERS cloned_items={} path_steps={} conversions={} budget_trips={} computed_skips={}",
+            c.cloned_items, c.path_steps, c.conversions, c.budget_trips, c.computed_skips
+        );
+    }
+    code
 }

@@ -58,6 +58,7 @@ pub fn execute_instructions(
     let mut instructions_processed: i32 = 0;
     let mut idx = start_idx;
     loop {
+        crate::ir::counters::add_path_step();
         if idx > end_idx {
             break;
         }
