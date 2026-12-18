@@ -1027,21 +1027,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "flex-decompiler"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flate2",
- "flex-swf",
- "flex-xfl",
- "genco-as3",
- "swf",
- "thiserror",
- "zip",
-]
-
-[[package]]
 name = "flex-linker"
 version = "0.1.0"
 dependencies = [
