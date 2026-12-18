@@ -18,9 +18,10 @@ use crate::swf_diff::describe_swf_diff;
 /// Locate the reference `bin/mxmlc`. `None` when the binary SDK is not provisioned.
 #[must_use]
 pub fn blessed_mxmlc() -> Option<PathBuf> {
-    let flex_home = std::env::var("FLEX_HOME").ok()?;
-    let bin = Path::new(&flex_home).join("bin").join("mxmlc");
-    if bin.is_file() { Some(bin) } else { None }
+    // Locate-only via the shared rule (FLEX-268); the found home is
+    // passed into reference subprocesses by callers, never exported
+    // into the test process environment.
+    crate::reference_sdk::reference_sdk_path("bin/mxmlc").filter(|p| p.is_file())
 }
 
 /// True when reference-compare tests must run strictly (CI with SDK).

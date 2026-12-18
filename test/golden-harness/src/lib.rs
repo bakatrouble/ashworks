@@ -43,6 +43,7 @@ pub mod inflate;
 pub mod normalize;
 pub(crate) mod parity_mask;
 pub mod reference;
+pub mod reference_sdk;
 pub mod sha256;
 pub mod shape_cmp;
 pub mod spec;

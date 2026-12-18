@@ -4,6 +4,7 @@ mod abc_canon;
 mod assets_swf_hash;
 mod font3_cmp;
 mod parity_mask;
+mod reference_sdk;
 mod reference_swfstable;
 mod shape_cmp;
 mod staging;
