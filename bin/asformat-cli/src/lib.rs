@@ -38,6 +38,7 @@ pub(crate) mod lint_suppress;
 pub(crate) mod lint_tokens;
 pub(crate) mod lint_vars;
 pub(crate) mod lint_walk;
+pub mod par_files;
 pub mod spacing;
 pub mod trivia;
 

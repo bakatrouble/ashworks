@@ -24,6 +24,7 @@
 use crate::lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use crate::lint_config::{ConfigError, load_layered};
 use crate::lint_mxml::lint_mxml_source_named;
+use crate::par_files::{CapturedOutput, collect, indexed_parallel, resolve_threads};
 use clap::Parser;
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
@@ -62,6 +63,12 @@ struct Cli {
         default_missing_value = "true"
     )]
     ignore_parsing_problems: Option<bool>,
+    /// Worker threads for per-file linting (0 or omitted:
+    /// available parallelism capped at 16; 1: sequential).
+    /// Diagnostics are replayed in argument order, so
+    /// results are identical for every value.
+    #[arg(long, value_name = "N")]
+    threads: Option<usize>,
     /// `.as`/`.mxml` files or directories (recursive), or `-` (stdin, AS).
     #[arg(value_name = "PATH")]
     paths: Vec<PathBuf>,
@@ -239,7 +246,7 @@ fn run_cli(
     let mut files: Vec<PathBuf> = Vec::new();
     let mut had_error = false;
     for path in &paths {
-        if let Err(message) = collect(path, &mut files) {
+        if let Err(message) = collect(path, "are linted", &mut files) {
             let _ = writeln!(stderr, "aslint: {message}");
             had_error = true;
         }
@@ -249,10 +256,21 @@ fn run_cli(
     }
     let mut findings = false;
     let mut fatal = false;
-    for path in &files {
-        let outcome = process_file(&opts, path, stdout, stderr);
-        findings |= outcome.findings;
-        fatal |= outcome.fatal;
+    let threads = resolve_threads(cli.threads);
+    if let Some(captured) = indexed_parallel(&files, threads, |path| capture_file(&opts, path)) {
+        // Parallel capture done; replay diagnostics in
+        // argv order.
+        for captured in captured {
+            let outcome = captured.replay(stdout, stderr);
+            findings |= outcome.findings;
+            fatal |= outcome.fatal;
+        }
+    } else {
+        for path in &files {
+            let outcome = capture_file(&opts, path).replay(stdout, stderr);
+            findings |= outcome.findings;
+            fatal |= outcome.fatal;
+        }
     }
     exit_code(findings, fatal)
 }
@@ -290,17 +308,35 @@ struct FileOutcome {
     fatal: bool,
 }
 
-fn process_file(
-    opts: &LintOptions,
-    path: &Path,
-    stdout: &mut dyn Write,
-    stderr: &mut dyn Write,
-) -> FileOutcome {
+/// One file's captured lint result: its stdout/stderr
+/// bytes plus outcome flags, replayed in argv order (see
+/// `par_files`).
+struct CapturedLint {
+    output: CapturedOutput,
+    findings: bool,
+    fatal: bool,
+}
+
+impl CapturedLint {
+    fn replay(self, stdout: &mut dyn Write, stderr: &mut dyn Write) -> FileOutcome {
+        self.output.replay(stdout, stderr);
+        FileOutcome {
+            findings: self.findings,
+            fatal: self.fatal,
+        }
+    }
+}
+
+/// Read and lint one file, capturing everything the serial
+/// loop would have emitted.
+fn capture_file(opts: &LintOptions, path: &Path) -> CapturedLint {
+    let mut output = CapturedOutput::default();
     let src = match std::fs::read_to_string(path) {
         Ok(src) => src,
         Err(err) => {
-            let _ = writeln!(stderr, "{}: {err}", path.display());
-            return FileOutcome {
+            let _ = writeln!(output.stderr, "{}: {err}", path.display());
+            return CapturedLint {
+                output,
                 findings: false,
                 fatal: true,
             };
@@ -311,7 +347,12 @@ fn process_file(
     } else {
         lint_source(&src, opts)
     };
-    report_outcome(&path.display().to_string(), &result, stdout)
+    let outcome = report_outcome(&path.display().to_string(), &result, &mut output.stdout);
+    CapturedLint {
+        output,
+        findings: outcome.findings,
+        fatal: outcome.fatal,
+    }
 }
 
 fn report(
@@ -350,49 +391,4 @@ fn report_outcome(
             }
         }
     }
-}
-
-/// Whether `path` has a lintable extension (`.as`/`.mxml`).
-fn is_lintable(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|ext| ext == "as" || ext == "mxml")
-}
-
-/// Expand one argument into `.as`/`.mxml` files. An explicit
-/// file with any other extension is an error; inside a
-/// directory both extensions are collected (sorted).
-fn collect(path: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
-    if path.is_dir() {
-        collect_dir(path, out)
-    } else if path.is_file() {
-        if is_lintable(path) {
-            out.push(path.to_path_buf());
-            Ok(())
-        } else {
-            Err(format!(
-                "{}: unsupported file (only .as and .mxml are linted)",
-                path.display()
-            ))
-        }
-    } else {
-        Err(format!("{}: no such file or directory", path.display()))
-    }
-}
-
-fn collect_dir(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
-    let mut entries: Vec<PathBuf> = Vec::new();
-    let read = std::fs::read_dir(dir).map_err(|err| format!("{}: {err}", dir.display()))?;
-    for entry in read {
-        let entry = entry.map_err(|err| format!("{}: {err}", dir.display()))?;
-        entries.push(entry.path());
-    }
-    entries.sort();
-    for entry in entries {
-        if entry.is_dir() {
-            collect_dir(&entry, out)?;
-        } else if is_lintable(&entry) {
-            out.push(entry);
-        }
-    }
-    Ok(())
 }

@@ -4,6 +4,7 @@
 //! real stdio by `main.rs`; [`run_with_stdin`] keeps tests honest.
 
 use crate::format_config::{apply_format_config, load_format_config_file};
+use crate::par_files::{CapturedOutput, collect, indexed_parallel, resolve_threads};
 use crate::{FormatOptions, format_mxml, format_source};
 use clap::Parser;
 use std::io::{Read, Write};
@@ -54,6 +55,12 @@ struct Cli {
     /// still load).
     #[arg(long = "skip-local-config-file")]
     skip_local_config_file: bool,
+    /// Worker threads for per-file formatting (0 or omitted:
+    /// available parallelism capped at 16; 1: sequential).
+    /// Per-file output is replayed in argument order, so
+    /// results are identical for every value.
+    #[arg(long, value_name = "N")]
+    threads: Option<usize>,
     /// `.as`/`.mxml` files or directories (searched recursively),
     /// or `-` for standard input (XML sniffed by leading `<`).
     #[arg(required = true, value_name = "PATH")]
@@ -174,7 +181,7 @@ fn run_cli(
     let mut files: Vec<PathBuf> = Vec::new();
     let mut had_error = false;
     for path in &cli.paths {
-        if let Err(message) = collect(path, &mut files) {
+        if let Err(message) = collect(path, "are formatted", &mut files) {
             let _ = writeln!(stderr, "asformat: {message}");
             had_error = true;
         }
@@ -191,10 +198,30 @@ fn run_cli(
         return ExitCode::from(1);
     }
     let mut any_changed = false;
-    for path in &files {
-        let outcome = process_file(cli, &opts, write_files, list_files, path, stdout, stderr);
-        had_error |= outcome.had_error;
-        any_changed |= outcome.changed;
+    let threads = resolve_threads(cli.threads);
+    let capture = |path: &Path| capture_file(&opts, cli.check, write_files, list_files, path);
+    if let Some(captured) = indexed_parallel(&files, threads, capture) {
+        // Parallel capture done; replay writes in argv order.
+        for (path, captured) in files.iter().zip(captured) {
+            let outcome = replay_file(path, captured, stdout, stderr);
+            had_error |= outcome.had_error;
+            any_changed |= outcome.changed;
+        }
+    } else {
+        // Serial: capture+replay interleaved per file, so a
+        // --write-files rewrite is re-read by a later
+        // duplicate occurrence exactly as before (FLEX-236;
+        // see `par_files`).
+        for path in &files {
+            let outcome = replay_file(
+                path,
+                capture_file(&opts, cli.check, write_files, list_files, path),
+                stdout,
+                stderr,
+            );
+            had_error |= outcome.had_error;
+            any_changed |= outcome.changed;
+        }
     }
     if had_error || (cli.check && any_changed) {
         ExitCode::from(1)
@@ -253,22 +280,37 @@ struct FileOutcome {
     changed: bool,
 }
 
-fn process_file(
-    cli: &Cli,
+/// One file's captured result: its stdout/stderr bytes, its
+/// outcome flags, and — under `--write-files` — the bytes
+/// replay must write back (workers never write files; see
+/// `par_files`).
+struct CapturedFormat {
+    output: CapturedOutput,
+    had_error: bool,
+    changed: bool,
+    write_back: Option<String>,
+}
+
+/// Read and format one file, capturing everything the serial
+/// loop would have emitted (minus the `--write-files`
+/// write-back itself, which replay performs).
+fn capture_file(
     opts: &FormatOptions,
+    check: bool,
     write_files: bool,
     list_files: bool,
     path: &Path,
-    stdout: &mut dyn Write,
-    stderr: &mut dyn Write,
-) -> FileOutcome {
+) -> CapturedFormat {
+    let mut output = CapturedOutput::default();
     let src = match std::fs::read_to_string(path) {
         Ok(src) => src,
         Err(err) => {
-            let _ = writeln!(stderr, "{}: {err}", path.display());
-            return FileOutcome {
+            let _ = writeln!(output.stderr, "{}: {err}", path.display());
+            return CapturedFormat {
+                output,
                 had_error: true,
                 changed: false,
+                write_back: None,
             };
         }
     };
@@ -279,71 +321,55 @@ fn process_file(
     } {
         Ok(formatted) => formatted,
         Err(err) => {
-            let _ = writeln!(stderr, "{}: {err}", path.display());
-            return FileOutcome {
+            let _ = writeln!(output.stderr, "{}: {err}", path.display());
+            return CapturedFormat {
+                output,
                 had_error: true,
                 changed: false,
+                write_back: None,
             };
         }
     };
     let changed = formatted != src;
     if list_files && changed {
-        let _ = writeln!(stdout, "{}", path.display());
+        let _ = writeln!(output.stdout, "{}", path.display());
     }
-    let mut had_error = false;
-    if write_files
-        && !cli.check
-        && changed
-        && let Err(err) = std::fs::write(path, &formatted)
+    let mut write_back = None;
+    if write_files && !check && changed {
+        write_back = Some(formatted);
+    } else if !check && !write_files {
+        let _ = write!(output.stdout, "{formatted}");
+    }
+    CapturedFormat {
+        output,
+        had_error: false,
+        changed,
+        write_back,
+    }
+}
+
+/// Replay one capture to the real writers, in order, then
+/// perform its deferred `--write-files` write-back (a
+/// write failure reports on stderr at exactly this file's
+/// position, as the serial loop did).
+fn replay_file(
+    path: &Path,
+    captured: CapturedFormat,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> FileOutcome {
+    let CapturedFormat {
+        output,
+        mut had_error,
+        changed,
+        write_back,
+    } = captured;
+    output.replay(stdout, stderr);
+    if let Some(formatted) = &write_back
+        && let Err(err) = std::fs::write(path, formatted)
     {
         let _ = writeln!(stderr, "{}: {err}", path.display());
         had_error = true;
-    } else if !cli.check && !write_files {
-        let _ = write!(stdout, "{formatted}");
     }
     FileOutcome { had_error, changed }
-}
-
-/// Expand one argument into `.as`/`.mxml` files. An explicit
-/// file with any other extension is an error; inside a directory
-/// only `.as`/`.mxml` files are collected.
-fn collect(path: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
-    if path.is_dir() {
-        collect_dir(path, out)
-    } else if path.is_file() {
-        if formatted_ext(path) {
-            out.push(path.to_path_buf());
-            Ok(())
-        } else {
-            Err(format!(
-                "{}: unsupported file (only .as and .mxml are formatted)",
-                path.display()
-            ))
-        }
-    } else {
-        Err(format!("{}: no such file or directory", path.display()))
-    }
-}
-
-fn formatted_ext(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|ext| ext == "as" || ext == "mxml")
-}
-
-fn collect_dir(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
-    let mut entries: Vec<PathBuf> = Vec::new();
-    let read = std::fs::read_dir(dir).map_err(|err| format!("{}: {err}", dir.display()))?;
-    for entry in read {
-        let entry = entry.map_err(|err| format!("{}: {err}", dir.display()))?;
-        entries.push(entry.path());
-    }
-    entries.sort();
-    for entry in entries {
-        if entry.is_dir() {
-            collect_dir(&entry, out)?;
-        } else if formatted_ext(&entry) {
-            out.push(entry);
-        }
-    }
-    Ok(())
 }

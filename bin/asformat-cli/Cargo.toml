@@ -24,6 +24,7 @@ genco-xml = { workspace = true }
 roxmltree = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 quick-xml = { workspace = true }
+rayon = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]

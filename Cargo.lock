@@ -220,6 +220,7 @@ dependencies = [
  "genco-as3",
  "genco-xml",
  "quick-xml",
+ "rayon",
  "roxmltree",
  "thiserror",
 ]
