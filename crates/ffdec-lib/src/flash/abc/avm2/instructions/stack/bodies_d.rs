@@ -36,11 +36,11 @@ pub mod push_true_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(crate::graph::model::true_item::TrueItem::new(
+            ctx.stack.push_auto(Box::new(crate::graph::model::true_item::TrueItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(ctx.ins_rc() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
                     ctx.line_start_instruction.clone().map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
-                )));
+                )), ctx.local_data, crate::ir::Dialect::As3);
         }
 
         fn execute(
@@ -104,16 +104,20 @@ pub mod push_uint_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(DoubleValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                f64::from(
-                    ctx.local_data
-                        .constants_avm2
-                        .as_deref()
-                        .map_or(0, |c| c.get_uint(ctx.operand(0))),
-                ),
-            )));
+            ctx.stack.push_auto(
+                Box::new(DoubleValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    f64::from(
+                        ctx.local_data
+                            .constants_avm2
+                            .as_deref()
+                            .map_or(0, |c| c.get_uint(ctx.operand(0))),
+                    ),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -183,10 +187,14 @@ pub mod push_undefined_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(UndefinedAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-            )));
+            ctx.stack.push_auto(
+                Box::new(UndefinedAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(

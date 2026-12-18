@@ -35,14 +35,18 @@ pub mod push_double_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(DoubleValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                ctx.local_data
-                    .constants_avm2
-                    .as_deref()
-                    .map_or(0.0, |c| c.get_double(ctx.operand(0))),
-            )));
+            ctx.stack.push_auto(
+                Box::new(DoubleValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    ctx.local_data
+                        .constants_avm2
+                        .as_deref()
+                        .map_or(0.0, |c| c.get_double(ctx.operand(0))),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -107,11 +111,11 @@ pub mod push_false_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(crate::graph::model::false_item::FalseItem::new(
+            ctx.stack.push_auto(Box::new(crate::graph::model::false_item::FalseItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(ctx.ins_rc() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
                     ctx.line_start_instruction.clone().map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
-                )));
+                )), ctx.local_data, crate::ir::Dialect::As3);
         }
 
         fn execute(
@@ -175,14 +179,18 @@ pub mod push_int_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(IntegerValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                ctx.local_data
-                    .constants_avm2
-                    .as_deref()
-                    .map_or(0, |c| c.get_int(ctx.operand(0))),
-            )));
+            ctx.stack.push_auto(
+                Box::new(IntegerValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    ctx.local_data
+                        .constants_avm2
+                        .as_deref()
+                        .map_or(0, |c| c.get_int(ctx.operand(0))),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -307,10 +315,14 @@ pub mod push_nan_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(NanAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-            )));
+            ctx.stack.push_auto(
+                Box::new(NanAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(

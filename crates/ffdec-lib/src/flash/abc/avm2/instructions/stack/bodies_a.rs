@@ -332,11 +332,15 @@ pub mod push_byte_ins {
             reason = "Java (byte)/(short) operand casts sign-extend the low bits"
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(IntegerValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                i32::from(ctx.operand(0) as i8),
-            )));
+            ctx.stack.push_auto(
+                Box::new(IntegerValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    i32::from(ctx.operand(0) as i8),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(

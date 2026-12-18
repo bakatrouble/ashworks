@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Output mechanics of `TranslateStack` (split of
-//! `TranslateStack.java` at the output-block seam): `push`/`pop`
-//! full semantics, `popFromOutput`, `moveToStack`, `addToOutput`,
-//! `finishBlock`, `allowSwap`.
-//!
-//! Java `instanceof ExceptionAVM2Item/NewActivationAVM2Item` checks
-//! in `addToOutput` run against the real ported item types
-//! (6e-96; flash AVM2 items landed long ago).
+//! `TranslateStack.java`): `push`/`pop`, `popFromOutput`,
+//! `moveToStack`, `addToOutput`, `finishBlock`, `allowSwap`.
 
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
@@ -36,15 +31,22 @@ impl TranslateStack {
             item.base_mut().output_pos =
                 i32::try_from(self.prev_output_size + size).unwrap_or(i32::MAX);
         }
+        self.heal_ir_alignment();
+        self.ir_items.push(None);
         self.items.push(item);
     }
 
     /// Java `pop()` full semantics.
-    #[allow(
-        clippy::expect_used,
-        reason = "connected output presence was checked immediately above; take() cannot fail"
-    )]
+    #[allow(clippy::expect_used, reason = "connected output checked above")]
     pub(crate) fn pop_impl(&mut self) -> Option<Box<dyn GraphTargetItem>> {
+        self.pop_entry_impl().map(|(item, _ir)| item)
+    }
+
+    /// `pop()` with the recorded IR counterpart (S3 dual-carry).
+    #[allow(clippy::expect_used, reason = "connected output checked above")]
+    pub(crate) fn pop_entry_impl(
+        &mut self,
+    ) -> Option<(Box<dyn GraphTargetItem>, Option<crate::ir::ExprRef>)> {
         if !self.output_queue.is_empty() {
             let old_queue: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.output_queue);
             self.finish_block_connected(false);
@@ -59,13 +61,13 @@ impl TranslateStack {
             self.connected_output = Some(connected);
             if !self.items.is_empty() {
                 // Java: `return pop();` (recursive).
-                return self.pop_impl();
+                return self.pop_entry_impl();
             }
             let mut connected = self.connected_output.take().expect("checked above");
             let value = self.pop_from_output_inner(&mut connected, 0, true);
             self.connected_output = Some(connected);
             if let Some(value) = value {
-                return Some(value);
+                return Some((value, None));
             }
         }
 
@@ -73,15 +75,16 @@ impl TranslateStack {
             // Java: oldpop = getPop(); pop = null; log; emptyPopCount++.
             self.pop = None;
             self.empty_pop_count += 1;
-            return Some(Box::new(PopItem::fresh_for_stack()));
+            return Some((Box::new(PopItem::fresh_for_stack()), None));
         }
-        self.items.pop()
+        self.heal_ir_alignment();
+        let ir = self.ir_items.pop().flatten();
+        let item = self.items.pop()?;
+        Some((item, ir))
     }
 
-    /// Java private `popFromOutput(List, int)` (with the
-    /// preceding-output recursion when `output` is the connected
-    /// output — `is_connected` mirrors Java `output ==
-    /// connectedOutput`).
+    /// Java private `popFromOutput(List, int)` (`is_connected`
+    /// mirrors Java `output == connectedOutput`).
     pub(crate) fn pop_from_output_inner(
         &mut self,
         output: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -181,9 +184,8 @@ impl TranslateStack {
         None
     }
 
-    /// Java `moveToStack(List)`: scans from the end for the first
-    /// non-`PushItem`, then pushes the trailing push segment's
-    /// values (bottom-to-top) onto the stack.
+    /// Java `moveToStack(List)`: pushes the trailing push
+    /// segment's values (bottom-to-top) onto the stack.
     pub fn move_to_stack(&mut self, output: &mut Vec<Box<dyn GraphTargetItem>>) {
         if !self.items.is_empty() {
             return;
@@ -310,9 +312,7 @@ impl TranslateStack {
             clen -= 1;
         }
 
-        // Java iterates i = size-1..0 removing each, inserting at
-        // clen (branch-resistant items stay). Collect-then-splice
-        // keeps the same order with one tail move (FLEX-252).
+        // Collect-then-splice: same order, one tail move (FLEX-252).
         let stack_items: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.items);
         let mut retained: Vec<Box<dyn GraphTargetItem>> = Vec::new();
         let mut wrapped: Vec<Box<dyn GraphTargetItem>> = Vec::new();
@@ -330,6 +330,7 @@ impl TranslateStack {
             }
         }
         self.items = retained;
+        self.ir_items = vec![None; self.items.len()];
         let tail = output.split_off(clen);
         output.extend(wrapped);
         output.extend(tail);
@@ -343,8 +344,7 @@ impl TranslateStack {
                 && item.as_any().downcast_ref::<ScriptEndItem>().is_some())
     }
 
-    /// Java `allowSwap(List)` (active code path; the commented-out
-    /// first half in Java is dead and not ported).
+    /// Java `allowSwap(List)` (active path only).
     pub fn allow_swap(&mut self, output: &mut Vec<Box<dyn GraphTargetItem>>) {
         if !self.items.is_empty() {
             return;

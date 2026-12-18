@@ -26,6 +26,7 @@
 //! - `isDupsOnly`/`isAllTemp` Java helpers are only referenced
 //!   from commented-out Java code paths and are not ported.
 
+pub mod ir_carry;
 pub mod output;
 
 use std::cell::RefCell;
@@ -33,13 +34,32 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::local_data::LocalData;
 use crate::graph::model::pop_item::PopItem;
+use crate::ir::convert::{ConvertCtx, convert_expr};
+use crate::ir::eval::EvalCtx;
+use crate::ir::{Dialect, ExprRef};
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {
     items: Vec<Box<dyn GraphTargetItem>>,
+    /// IR counterparts aligned with `items` (FLEX-275 S3
+    /// producer flip, dual-carry: flipped producers record
+    /// their `ExprRef` here at push time; `None` = not yet
+    /// flipped / not converted, converted on demand by
+    /// `pop_ir`/`peek_ir`). Index-aligned with `items`;
+    /// `items_mut` direct mutation desyncs and the next
+    /// push heals by dropping IR (conservative reconvert).
+    pub ir_items: Vec<Option<ExprRef>>,
+    /// Generated-namespace registrations carried across
+    /// IR conversions on this stack (converter state).
+    pub ir_gen_ns: HashMap<String, DottedChain>,
+    /// Memoising IR evaluator for `simplify`/deobfuscator
+    /// IR reads on this stack.
+    pub ir_eval: EvalCtx,
     /// Path (Java `path`, private).
     path: Option<String>,
     /// Cached fallback pop item (Java `pop` field, lazily created
@@ -84,6 +104,9 @@ impl Clone for TranslateStack {
     fn clone(&self) -> Self {
         Self {
             items: self.items.iter().map(|item| item.clone_box()).collect(),
+            ir_items: self.ir_items.clone(),
+            ir_gen_ns: self.ir_gen_ns.clone(),
+            ir_eval: EvalCtx::new(),
             path: self.path.clone(),
             pop: None,
             connected_output: self
@@ -137,6 +160,9 @@ impl TranslateStack {
     pub fn new(path: Option<String>) -> Self {
         Self {
             items: Vec::new(),
+            ir_items: Vec::new(),
+            ir_gen_ns: HashMap::new(),
+            ir_eval: EvalCtx::new(),
             path,
             pop: None,
             connected_output: None,
@@ -162,6 +188,7 @@ impl TranslateStack {
     /// Clears the stack and the output queue (Java `clear()`).
     pub fn clear(&mut self) {
         self.items.clear();
+        self.ir_items.clear();
         self.output_queue.clear();
     }
 
@@ -341,8 +368,12 @@ impl TranslateStack {
     /// Java `TranslateStack.simplify`: simplify each
     /// stack item in place with no implicit coerce.
     pub fn simplify(&mut self) {
-        for item in &mut self.items {
+        self.heal_ir_alignment();
+        for (item, ir) in self.items.iter_mut().zip(self.ir_items.iter_mut()) {
             *item = item.simplify("");
+            if let Some(expr) = ir {
+                *expr = crate::ir::simplify::simplify(expr, "", &mut self.ir_eval);
+            }
         }
     }
 }
