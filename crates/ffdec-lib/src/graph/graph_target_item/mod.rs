@@ -391,9 +391,8 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
 pub mod append_try;
 pub mod helpers;
 mod needed_sources;
+pub mod simplify;
 
-pub use helpers::{
-    append_block, append_commands, objects_value_equals, simplify_owned, simplify_something,
-    to_string_semicoloned,
-};
+pub use helpers::{append_block, append_commands, objects_value_equals, to_string_semicoloned};
 pub use needed_sources::default_needed_sources;
+pub use simplify::{simplify_owned, simplify_something};

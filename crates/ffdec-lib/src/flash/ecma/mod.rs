@@ -6,6 +6,7 @@
 
 pub mod array_type;
 pub mod ecma_script;
+pub mod ecma_script_parse;
 pub mod ecma_script_uri;
 pub mod ecma_type;
 pub mod not_compile_time;

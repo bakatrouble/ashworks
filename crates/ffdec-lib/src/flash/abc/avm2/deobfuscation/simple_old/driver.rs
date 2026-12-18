@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Constant-branch folding driver (split from
+//! `simple_old` mod for the layout gate;
+//! FLEX-265): Java `removeObfuscationIfs`
+//! driver loop over `execute_instructions`.
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use abc::structured::{Abc, MethodBody};
+
+use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::abc::avm2::instructions::avm2_instructions as op;
+use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
+
+use super::branch;
+use super::execute;
+use super::replacements::InstructionReplacements;
+use super::{
+    ResettableLocalRegs, is_get_local, is_set_local, local_reserved_count, new_local_data,
+    register_id, required_pops,
+};
+
+fn jump_targets(code: &Avm2Code) -> Vec<i32> {
+    let mut ret = Vec::new();
+    for ins in &code.code {
+        if ins.definition.code == op::Jump
+            && let Ok(pos) = code.adr2pos_nearest(ins.get_target_address(), true)
+        {
+            ret.push(pos);
+        }
+    }
+    ret
+}
+
+/// Constant-branch folding driver (Java
+/// `removeObfuscationIfs`).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    reason = "Java driver arity mirrors the upstream signature; the Java method ports section-by-section"
+)]
+pub fn remove_obfuscation_ifs(
+    code: &mut Avm2Code,
+    code_rc: &Rc<Avm2Code>,
+    body: &mut MethodBody,
+    abc: &Rc<Abc>,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    inline_ins: &[Avm2Instruction],
+) {
+    if code.code.is_empty() {
+        return;
+    }
+    let mut static_regs: HashMap<i32, Box<dyn GraphTargetItem>> = HashMap::new();
+    for ins in inline_ins {
+        if is_get_local(ins.definition.code) {
+            static_regs.insert(
+                register_id(ins),
+                Box::new(UndefinedAvm2Item::new(Some(Rc::new(ins.clone())), None)),
+            );
+        }
+    }
+    if code.code.is_empty() {
+        return;
+    }
+    let mut targets = jump_targets(code);
+    let mut local_data = new_local_data(body, abc, script_index, class_index);
+    let reserved = local_reserved_count(abc, body);
+    let mut registers =
+        ResettableLocalRegs::new(reserved, i32::try_from(body.max_locals).unwrap_or(0));
+    let mut replacements = InstructionReplacements::new(code);
+    let mut important_offsets: Option<HashSet<i64>> = Some(
+        replacements
+            .code_ref()
+            .get_important_offsets(Some(body), is_static),
+    );
+
+    loop {
+        let mut i = 0_usize;
+        while i < replacements.code_ref().code.len() {
+            // FLEX-265: borrow first (no per-start
+            // instruction clone on skipped starts).
+            let (ins_code, is_inline_setlocal, static_hit) = {
+                let ins = &replacements.code_ref().code[i];
+                if required_pops(ins, Some(abc)) > 0 {
+                    i += 1;
+                    continue;
+                }
+                let inline_hit = inline_ins.iter().any(|candidate| {
+                    candidate.definition.code == ins.definition.code
+                        && crate::graph::graph_source_item::GraphSourceItem::get_address(candidate)
+                            == crate::graph::graph_source_item::GraphSourceItem::get_address(ins)
+                });
+                let static_hit = is_get_local(ins.definition.code)
+                    && static_regs.contains_key(&register_id(ins));
+                (
+                    ins.definition.code,
+                    inline_hit && is_set_local(ins.definition.code),
+                    static_hit,
+                )
+            };
+            // No-op start filter: `execute_instructions`
+            // translates the first instruction, applies
+            // inline-setlocal / static-getlocal handling,
+            // then breaks when the instruction is not in
+            // the ok set — with no replacements recorded.
+            // Java runs those starts too; skipping them
+            // here is output-identical (FLEX-265).
+            if !branch::is_ok_code(ins_code) && !is_inline_setlocal && !static_hit {
+                i += 1;
+                continue;
+            }
+            registers.reset();
+            let (changed, min_changed) = execute::execute_instructions(
+                &mut replacements,
+                &mut important_offsets,
+                &mut static_regs,
+                body,
+                abc,
+                &mut local_data,
+                &mut registers,
+                i,
+                code_rc,
+                inline_ins,
+                &targets,
+                is_static,
+                script_index,
+                class_index,
+            );
+            if changed && min_changed >= 0 && min_changed < i32::try_from(i + 1).unwrap_or(i32::MAX)
+            {
+                i = usize::try_from(min_changed).unwrap_or(0);
+                continue;
+            }
+            i += 1;
+        }
+        replacements.flush(body);
+        let branches_changed = replacements.flush_branches(body);
+        if branches_changed {
+            replacements.code_ref_mut().remove_dead_code(body);
+            crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps(
+                replacements.code_ref_mut(),
+                body,
+            );
+            important_offsets = None;
+            targets = jump_targets(replacements.code_ref());
+        } else {
+            break;
+        }
+    }
+}
