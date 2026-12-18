@@ -25,6 +25,17 @@
 # (default ~/tmp/gates/v08t/report.jsonl). Merge trains (stack tree !=
 # any lane tree) still take the full gate, once, on the stack.
 #
+# Reference-skip enforcement (FLEX-268): the gate does NOT export
+# FLEX_HOME (ambient FLEX_HOME contaminates port behavior in
+# several tests). Tests locate the reference SDK via the shared
+# helper ($FLEX_HOME if the user set it, else
+# $HOME/Applications/apache-flex-sdk-4.16.1-bin) and log the
+# canonical `SKIP reference SDK absent` marker to
+# $GOLDEN_SKIP_LOG (exported below, per-gate file in the logdir).
+# After nextest, the gate fails (refskip=1) when the SDK exists
+# at the standard path but any test logged a reference-absent
+# skip. Standard path is resolved via $HOME, never via FLEX_HOME.
+#
 # FABRICATED_JOBS caps the fabricated run's parallel compile workers.
 # Default (a caller-set FABRICATED_JOBS still wins) is adaptive:
 # clamp(nproc-4, 8, 24) — a solo gate on this 32-thread box therefore
@@ -168,15 +179,41 @@ if [ "$MODE" = "confirm" ]; then
             echo "parity=1 elapsed=0s" >> "$L/rc.txt"; FAIL=1
         fi
     fi
+    # Reference-skip enforcement carries over from the lane gate
+    # (FLEX-268): a lane skip log with the SDK present at the
+    # standard path ($HOME-resolved) fails confirmation too.
+    if [ -n "${HOME:-}" ] && [ -d "$HOME/Applications/apache-flex-sdk-4.16.1-bin" ] && [ -s "$LANE_GATE/reference-skips.log" ]; then
+        echo "confirm: lane logged reference-absent skips (see $LANE_GATE/reference-skips.log)" >> "$L/rc.txt"; FAIL=1
+        echo "refskip=1 elapsed=0s" >> "$L/rc.txt"
+    else
+        echo "refskip=0 elapsed=0s" >> "$L/rc.txt"
+    fi
     echo "confirm=$FAIL elapsed=0s" >> "$L/rc.txt"
     finish
     exit $FAIL
 fi
 
 stage clippy cargo clippy --workspace --all-targets --keep-going -- -D warnings
+# Reference-absent skips append to this file (see header); truncated
+# fresh per gate run. Test processes inherit the env through nextest.
+export GOLDEN_SKIP_LOG="$L/reference-skips.log"
+: > "$GOLDEN_SKIP_LOG"
 # Default nextest profile from .config/nextest.toml applies (120s
 # slow-timeout cap, per-test overrides for known long tests; FLEX-261 E).
 stage nextest cargo nextest run --workspace --no-fail-fast -E 'not test(=fabricated_parity)'
+# Fail on silent reference skips when the SDK is installed at the
+# standard path (located via $HOME, never FLEX_HOME; FLEX-268).
+REFSKIP_FAIL=0
+if [ -n "${HOME:-}" ] && [ -d "$HOME/Applications/apache-flex-sdk-4.16.1-bin" ] && [ -s "$GOLDEN_SKIP_LOG" ]; then
+    echo "refskip: reference SDK present at $HOME/Applications/apache-flex-sdk-4.16.1-bin but tests logged reference-absent skips:" >> "$L/rc.txt"
+    while IFS= read -r _line; do echo "refskip: $_line" >> "$L/rc.txt"; done < "$GOLDEN_SKIP_LOG"
+    REFSKIP_FAIL=1
+fi
+echo "refskip=$REFSKIP_FAIL elapsed=0s" >> "$L/rc.txt"
+if [ "$REFSKIP_FAIL" != 0 ]; then
+    finish
+    exit 1
+fi
 stage doc cargo test --workspace --doc
 if [ "$MODE" != "skip-fab" ] && [ -z "$SKIP_FAB" ]; then
     stage build cargo build --release -p flex-sdk-cli

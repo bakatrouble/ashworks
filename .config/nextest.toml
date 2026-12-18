@@ -14,6 +14,17 @@ slow-timeout = { period = "30s", terminate-after = 4 }
 filter = "test(sdt_xfl_round_trip)"
 slow-timeout = { period = "60s", terminate-after = 10 }
 
+# Known long parity matrices (FLEX-268): measured 2026-12-18 at ~98s
+# solo each, ~204s with both contending; loaded gates run slower.
+# 600s cap so a loaded gate reports the real verdict, not TIMEOUT.
+[[profile.default.overrides]]
+filter = "test(link_report_parity_matrix)"
+slow-timeout = { period = "60s", terminate-after = 10 }
+
+[[profile.default.overrides]]
+filter = "test(swf_parity_matrix)"
+slow-timeout = { period = "60s", terminate-after = 10 }
+
 # Looser profile for on-demand full proofs (e.g. the SDT round trip):
 # run with `cargo nextest run -P full ...`.
 [profile.full]
