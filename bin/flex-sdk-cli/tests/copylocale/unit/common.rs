@@ -55,7 +55,7 @@ pub fn reference_sdk() -> Option<PathBuf> {
             return Some(candidate);
         }
     }
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = golden_harness::corpus::manifest_dir();
     let candidate = manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin");
     candidate
         .join("frameworks/flex-config.xml")
@@ -125,7 +125,8 @@ pub fn run_port_env(
     extra_env: &[(&str, Option<&str>)],
     args: &[&str],
 ) -> RunResult {
-    let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_copylocale"));
+    let mut cmd =
+        std::process::Command::new(golden_harness::corpus::bin_exe("CARGO_BIN_EXE_copylocale"));
     cmd.args(args)
         .env_remove("FLEX_HOME")
         .env_remove("JAVA_TOOL_OPTIONS")

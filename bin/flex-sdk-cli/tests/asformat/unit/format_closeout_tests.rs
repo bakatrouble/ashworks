@@ -64,7 +64,7 @@ fn corpus_files(root: &Path, ext: &str) -> Vec<PathBuf> {
 }
 
 fn repo_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    golden_harness::corpus::manifest_dir()
         .join("../..")
         .canonicalize()
         .expect("repo root")

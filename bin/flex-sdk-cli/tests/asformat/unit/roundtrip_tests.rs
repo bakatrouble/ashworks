@@ -43,7 +43,7 @@ fn corpus_files() -> Vec<PathBuf> {
             }
         }
     }
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fabricated/as3");
+    let root = golden_harness::corpus::manifest_dir().join("../../tests/fabricated/as3");
     let mut files = Vec::new();
     walk(&root, &mut files);
     files

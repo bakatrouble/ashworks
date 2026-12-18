@@ -253,7 +253,7 @@ fn swc_binary_asset_map_joins_symbols_to_payloads() {
         "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),
         format!(
             "{}/../../apache-flex-sdk-4.16.1-src",
-            env!("CARGO_MANIFEST_DIR")
+            crate::manifest_dir().display()
         ),
     ];
     let path = roots.iter().find_map(|base| {

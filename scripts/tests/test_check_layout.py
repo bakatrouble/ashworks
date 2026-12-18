@@ -37,6 +37,24 @@ class IgnoreTests(unittest.TestCase):
             self.assertEqual(layout.over_cap(), ["crate/src/visible.rs (402)"])
             self.assertEqual(layout.mod_only_folders(), [])
 
+    def test_self_calling_manifest_dir_helper_is_flagged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "crate" / "tests"
+            source.mkdir(parents=True)
+            (source / "bad.rs").write_text(
+                "fn manifest_dir() -> PathBuf { manifest_dir() }\n"
+            )
+            (source / "good.rs").write_text(
+                'fn manifest_dir() -> PathBuf { PathBuf::from(std::env::var("X").unwrap_or_default()) }\n'
+                "fn other() -> PathBuf { manifest_dir() }\n"
+            )
+            previous = layout.ROOT
+            layout.ROOT = root
+            self.addCleanup(setattr, layout, "ROOT", previous)
+
+            self.assertEqual(layout.self_calling_helpers(), ["crate/tests/bad.rs:1"])
+
     def test_missing_ignore_file_leaves_files_visible(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

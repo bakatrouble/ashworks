@@ -26,7 +26,7 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 fn fixture_config() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    golden_harness::corpus::manifest_dir()
         .join("tests/mxmlc")
         .join("fixtures")
         .join("minimal-flex-config.xml")
@@ -316,11 +316,12 @@ fn system_font_resolution_flip_invalidates_through_the_cache() {
             args.push(format!("--incremental-cache-dir={}", cache.display()));
         }
         args.push(dir.join("Main.as").to_string_lossy().into_owned());
-        let spawned = std::process::Command::new(env!("CARGO_BIN_EXE_mxmlc-cli"))
-            .args(&args)
-            .env("FLEX_SYSTEM_FONT_DIRS", font_dirs)
-            .output()
-            .expect("spawn mxmlc-cli");
+        let spawned =
+            std::process::Command::new(golden_harness::corpus::bin_exe("CARGO_BIN_EXE_mxmlc-cli"))
+                .args(&args)
+                .env("FLEX_SYSTEM_FONT_DIRS", font_dirs)
+                .output()
+                .expect("spawn mxmlc-cli");
         let dump = if output.exists() {
             let bytes = std::fs::read(&output).expect("read SWF");
             std::fs::remove_file(&output).ok();

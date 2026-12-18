@@ -18,7 +18,7 @@ const MAIN_URI: &str = "file:///w/Main.as";
 fn swc_fixture() -> String {
     format!(
         "{}/../../tests/coverage/cases/modes/lib-external-library-path/libRsl.swc",
-        env!("CARGO_MANIFEST_DIR")
+        crate::manifest_dir().display()
     )
 }
 

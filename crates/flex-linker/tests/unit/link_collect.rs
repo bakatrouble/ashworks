@@ -6,16 +6,15 @@ use flex_linker::link::{
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
-    let dir: PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "target",
-        "tmp",
-        "collect",
-    ]
-    .iter()
-    .collect::<PathBuf>()
+    let dir: PathBuf = {
+        let mut path = crate::manifest_dir();
+        path.push("..");
+        path.push("..");
+        path.push("target");
+        path.push("tmp");
+        path.push("collect");
+        path
+    }
     .join(name);
     std::fs::create_dir_all(&dir).unwrap();
     dir

@@ -35,7 +35,7 @@ pub struct RunResult {
 
 /// Port binary run with `cwd` set to the fixture root.
 pub fn run_port(cwd: &Path, args: &[&str]) -> RunResult {
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_asc"))
+    let output = std::process::Command::new(golden_harness::corpus::bin_exe("CARGO_BIN_EXE_asc"))
         .args(args)
         .current_dir(cwd)
         .output()
@@ -57,7 +57,7 @@ pub fn reference_sdk() -> Option<PathBuf> {
             return Some(candidate);
         }
     }
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = golden_harness::corpus::manifest_dir();
     let candidate = manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin");
     candidate.join("bin/asc").exists().then_some(candidate)
 }

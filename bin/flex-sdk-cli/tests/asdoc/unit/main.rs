@@ -40,7 +40,7 @@ mod swcinput;
 
 /// Absolute path of a `tests/fixtures/…` file.
 pub(crate) fn fixture(rel: &str) -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+    golden_harness::corpus::manifest_dir()
         .join("tests/asdoc/fixtures")
         .join(rel)
 }

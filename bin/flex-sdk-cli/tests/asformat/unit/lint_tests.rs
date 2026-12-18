@@ -311,7 +311,7 @@ fn read_lossy(path: &Path) -> String {
 
 #[test]
 fn fabricated_corpus_lints_without_panic() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fabricated/as3");
+    let root = golden_harness::corpus::manifest_dir().join("../../tests/fabricated/as3");
     let mut files = Vec::new();
     walk_as(&root, &mut files);
     assert!(files.len() >= 100, "corpus shrank: {} files", files.len());
@@ -344,7 +344,7 @@ fn fabricated_corpus_lints_without_panic() {
 
 #[test]
 fn sdk_framework_smoke_no_panic_deterministic() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let root = golden_harness::corpus::manifest_dir()
         .join("../../apache-flex-sdk-4.16.1-src/frameworks/projects/framework/src");
     let mut files = Vec::new();
     walk_as(&root, &mut files);

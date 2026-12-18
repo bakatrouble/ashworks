@@ -119,7 +119,7 @@ pub fn reference_tool() -> Option<PathBuf> {
             return Some(candidate);
         }
     }
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = golden_harness::corpus::manifest_dir();
     let candidate =
         manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin/bin/swcdepends");
     candidate.exists().then_some(candidate)
@@ -170,7 +170,7 @@ pub fn run_tool(tool: &Path, args: &[String], cwd: &Path) -> Outcome {
 /// The port binary under test.
 #[must_use]
 pub fn port_tool() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_swcdepends"))
+    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_swcdepends")
 }
 
 /// Run both tools with identical args in the same fixture dir

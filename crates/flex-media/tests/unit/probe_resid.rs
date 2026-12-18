@@ -128,10 +128,10 @@ fn to_swf_font_writes_identity_bounds_and_advances() {
 }
 
 fn sdk_roboto() -> Vec<u8> {
-    let p = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme",
-        "/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf"
+    let p = format!(
+        "{}{}",
+        crate::manifest_dir().display(),
+        "/../../apache-flex-sdk-4.16.1-src/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf"
     );
     std::fs::read(p).expect("SDK Roboto-Regular.ttf fixture")
 }

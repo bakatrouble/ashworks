@@ -16,7 +16,7 @@ use flex_sdk_cli::mxmlc::cli::run;
 /// Built binary path (cargo sets this for integration tests; the
 /// `deps/` fallback covers runners that do not).
 pub(crate) fn exe() -> PathBuf {
-    if let Some(path) = option_env!("CARGO_BIN_EXE_mxmlc-cli") {
+    if let Ok(path) = std::env::var("CARGO_BIN_EXE_mxmlc-cli") {
         return PathBuf::from(path);
     }
     let exe = std::env::current_exe().expect("current exe");
@@ -36,7 +36,7 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
 }
 
 pub(crate) fn fixture_config() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    golden_harness::corpus::manifest_dir()
         .join("tests/mxmlc")
         .join("fixtures")
         .join("minimal-flex-config.xml")

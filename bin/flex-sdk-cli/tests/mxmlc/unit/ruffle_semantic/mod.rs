@@ -202,8 +202,8 @@ fn ruffle_semantic_cases_match_reference() {
         );
         return;
     }
-    let cases_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/mxmlc/fixtures/ruffle-semantic/cases");
+    let cases_dir =
+        golden_harness::corpus::manifest_dir().join("tests/mxmlc/fixtures/ruffle-semantic/cases");
     let mut stems: Vec<String> = std::fs::read_dir(&cases_dir)
         .expect("read ruffle-semantic cases dir")
         .flatten()

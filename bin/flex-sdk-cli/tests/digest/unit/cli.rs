@@ -143,14 +143,18 @@ fn commit_validation_errors() {
 fn token_errors_surface_at_swc_commit() {
     // An existing file for rsl-file lets commit reach swc-path's
     // token expansion (commit order rsl, swc, signed).
-    let rsl = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
-    let (code, _, err) = run(&["-rsl-file", rsl, "-swc-path", "${bogus}.swc"]);
+    let rsl = format!(
+        "{}{}",
+        golden_harness::corpus::manifest_dir().display(),
+        "/Cargo.toml"
+    );
+    let (code, _, err) = run(&["-rsl-file", &rsl, "-swc-path", "${bogus}.swc"]);
     assert_eq!(1, code);
     assert!(
         err.starts_with("command line: Error: configuration variable 'digest.swc-path' value contains unknown token 'bogus'\n"),
         "{err}"
     );
-    let (code, _, err) = run(&["-rsl-file", rsl, "-swc-path", "${bogus.swc"]);
+    let (code, _, err) = run(&["-rsl-file", &rsl, "-swc-path", "${bogus.swc"]);
     assert_eq!(1, code);
     assert!(
         err.starts_with("command line: Error: \"configuration variable 'digest.swc-path' contains token sequence without closing '}'\n"),
@@ -158,7 +162,7 @@ fn token_errors_surface_at_swc_commit() {
     );
     // With the token defined, commit passes and the missing
     // SWC is the silent-swallow path (exit 0, no output).
-    let (code, out, err) = run(&["+bogus=a.swc", "-rsl-file", rsl, "-swc-path", "${bogus}"]);
+    let (code, out, err) = run(&["+bogus=a.swc", "-rsl-file", &rsl, "-swc-path", "${bogus}"]);
     assert_eq!(0, code);
     assert!(out.is_empty() && err.is_empty(), "out={out:?} err={err:?}");
 }

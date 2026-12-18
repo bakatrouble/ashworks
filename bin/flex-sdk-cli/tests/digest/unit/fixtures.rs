@@ -125,7 +125,7 @@ pub fn reference_tool() -> Option<PathBuf> {
             return Some(candidate);
         }
     }
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = golden_harness::corpus::manifest_dir();
     let candidate = manifest.join("../../../../Applications/apache-flex-sdk-4.16.1-bin/bin/digest");
     candidate.exists().then_some(candidate)
 }
@@ -229,7 +229,7 @@ pub fn run_tool(tool: &Path, args: &[String], cwd: &Path) -> Outcome {
 }
 
 pub fn ours() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_digest"))
+    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_digest")
 }
 
 /// Run `args` (with `{DIR}` substituted by the scratch path)

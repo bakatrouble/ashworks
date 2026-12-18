@@ -16,13 +16,11 @@ use flex_mxml::ParseError;
 use flex_mxml::parse;
 
 fn fixture_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
+    manifest_dir().join("tests").join("fixtures")
 }
 
 fn snapshot_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    manifest_dir()
         .join("tests")
         .join("snapshots")
         .join(format!("{name}.dump"))
@@ -152,4 +150,25 @@ fn language_root_errors() {
         err.to_string(),
         "Parse error: '<fx:Array>' is not allowed to follow ''."
     );
+}
+
+/// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
+/// test/nextest for the test binary; never bake it at compile time,
+/// so reflink-copied target dirs reuse binaries without stale
+/// checkout paths). Fallback for direct binary execution: nearest
+/// cwd ancestor holding a `Cargo.toml`.
+fn manifest_dir() -> std::path::PathBuf {
+    if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        return std::path::PathBuf::from(dir);
+    }
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    loop {
+        if dir.join("Cargo.toml").is_file() {
+            return dir;
+        }
+        assert!(
+            dir.pop(),
+            "CARGO_MANIFEST_DIR unset and no Cargo.toml above cwd; run via cargo test/nextest"
+        );
+    }
 }

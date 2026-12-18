@@ -29,7 +29,7 @@ fn blessed_assets_resolved_source() -> String {
         "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),
         format!(
             "{}/../../apache-flex-sdk-4.16.1-src",
-            env!("CARGO_MANIFEST_DIR")
+            crate::manifest_dir().display()
         ),
     ];
     let root = roots

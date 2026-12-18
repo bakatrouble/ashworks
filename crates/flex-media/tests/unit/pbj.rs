@@ -8,7 +8,7 @@ fn real_pbj_files_pass_through_verbatim() {
             let a = format!("/home/user/Applications/apache-flex-sdk-4.16.1-bin/{d}");
             let b = format!(
                 "{}/../../apache-flex-sdk-4.16.1-src/{d}",
-                env!("CARGO_MANIFEST_DIR")
+                crate::manifest_dir().display()
             );
             [a, b]
                 .into_iter()

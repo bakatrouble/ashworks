@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 /// Built binary path (cargo sets this for integration tests; the
 /// `deps/` fallback covers runners that do not).
 pub(crate) fn exe() -> PathBuf {
-    if let Some(path) = option_env!("CARGO_BIN_EXE_compc-cli") {
+    if let Ok(path) = std::env::var("CARGO_BIN_EXE_compc-cli") {
         return PathBuf::from(path);
     }
     let exe = std::env::current_exe().expect("current exe");
