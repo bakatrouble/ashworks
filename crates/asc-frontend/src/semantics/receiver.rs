@@ -126,8 +126,7 @@ impl Resolver {
                     // `String.length`): the catalog is the only witness
                     // that the builtin name is a class at all.
                     BindingKind::Builtin => {
-                        let pkg = self.scopes[scope.0].package.clone();
-                        classes?.resolve_class(pkg.as_deref(), name)?;
+                        self.catalog_view(name, *scope, classes?)?;
                         Some((name.clone(), true))
                     }
                     BindingKind::Var | BindingKind::Const | BindingKind::Param => {

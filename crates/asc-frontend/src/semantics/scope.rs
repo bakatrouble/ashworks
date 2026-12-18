@@ -7,7 +7,8 @@ use super::util::{after_dot, package_has};
 use crate::ast::{AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeExpression};
 use crate::diag::AscCode;
 use crate::lexer::Span;
-use crate::type_lattice::is_any;
+use crate::type_lattice::{is_any, short_name};
+use crate::typed::{ClassCatalog, ClassView};
 use std::collections::HashMap;
 
 impl Resolver {
@@ -121,6 +122,51 @@ impl Resolver {
             }
             scope = s.parent?;
         }
+    }
+
+    /// Catalog view for a type head: dotted heads resolve by their
+    /// package hint; bare heads resolve lexically first — explicit
+    /// import binding, then the scope package, then wildcard-import
+    /// packages innermost-first (the `package_use_hit` order) —
+    /// and only then the catalog's any-package fallback. A bare
+    /// name must not land on an arbitrary same-short-name catalog
+    /// class when a wildcard import names the intended package
+    /// (`import flash.text.*` + `TextFormat` vs the playerglobal
+    /// `com.adobe.tvsdk.mediacore:TextFormat` collision; ASC scopes
+    /// carry wildcard packages in the lexical scope chain,
+    /// `Context.java` scope chain `:827-845`).
+    pub(crate) fn catalog_view(
+        &self,
+        head: &str,
+        scope: ScopeId,
+        classes: &dyn ClassCatalog,
+    ) -> Option<ClassView> {
+        let short = short_name(head).to_string();
+        if let Some(i) = head.rfind(['.', ':']) {
+            let hint = head[..i].trim_end_matches(['.', ':']);
+            return classes.resolve_class(Some(hint), &short);
+        }
+        if let Some((_, BindingKind::Import { path, .. })) = self.binding_scope_of(scope, &short)
+            && let Some(view) = classes.class_view(&path)
+        {
+            return Some(view);
+        }
+        let own = self.scopes[scope.0].package.clone().unwrap_or_default();
+        if !own.is_empty()
+            && let Some(view) = classes.class_view(&format!("{own}.{short}"))
+        {
+            return Some(view);
+        }
+        let mut current = Some(scope);
+        while let Some(id) = current {
+            for wildcard in &self.scopes[id.0].wildcards {
+                if let Some(view) = classes.class_view(&format!("{}.{short}", wildcard.package)) {
+                    return Some(view);
+                }
+            }
+            current = self.scopes[id.0].parent;
+        }
+        classes.resolve_class(Some(&own), &short)
     }
 
     /// Call-slot resolution for `BareCall` (and `NewCall`): like

@@ -159,6 +159,95 @@ fn private_and_protected_stores_inaccessible_subclass_protected_clean() {
 }
 
 #[test]
+fn wildcard_imported_type_wins_over_same_short_name_catalog_class() {
+    // `import flash.text.*` + bare `TextFormat`: the lexical
+    // wildcard package must win over a same-short-name catalog
+    // class (`com.adobe.tvsdk.mediacore:TextFormat`, no `bold`)
+    // that the any-package fallback would otherwise pick
+    // alphabetically. Regression: basic-loader NO-OUTPUT at
+    // f3343a91c (wrong resolution turned into a hard error).
+    let stub_srcs = [
+        r"
+            package flash.text {
+                public class TextFormat {
+                    public var bold:Boolean;
+                }
+            }
+        ",
+        r"
+            package com.adobe.tvsdk.mediacore {
+                public class TextFormat {
+                    public var size:int;
+                }
+            }
+        ",
+    ];
+    let mut shared = SharedTables::new();
+    for src in stub_srcs {
+        let mut resolver = Resolver::new();
+        resolver.add_source("sib.as", &parse(src).unwrap());
+        shared.insert_resolution(&resolver.finish());
+    }
+    let bold_errors = |src: &str| -> Vec<String> {
+        let mut rt = Resolver::new();
+        rt.add_source("T.as", &parse(src).unwrap());
+        let joined = rt.finish_with_catalog(Some(&shared), Some(&shared));
+        joined
+            .errors()
+            .map(|d| d.message.clone())
+            .filter(|m| m.contains("bold"))
+            .collect()
+    };
+    let with_wildcard = r"
+        package {
+            import flash.text.*;
+            public class T {
+                public function run():void {
+                    var tf:TextFormat;
+                    tf.bold = true;
+                }
+            }
+        }
+    ";
+    assert_eq!(
+        bold_errors(with_wildcard),
+        Vec::<String>::new(),
+        "wildcard-imported flash.text.TextFormat carries bold"
+    );
+    let with_explicit = r"
+        package {
+            import flash.text.TextFormat;
+            public class T {
+                public function run():void {
+                    var tf:TextFormat;
+                    tf.bold = true;
+                }
+            }
+        }
+    ";
+    assert_eq!(
+        bold_errors(with_explicit),
+        Vec::<String>::new(),
+        "explicitly imported flash.text.TextFormat carries bold"
+    );
+    let bare = r"
+        package {
+            public class T {
+                public function run():void {
+                    var tf:TextFormat;
+                    tf.bold = true;
+                }
+            }
+        }
+    ";
+    assert_eq!(
+        bold_errors(bare),
+        vec![undefined("bold", "com.adobe.tvsdk.mediacore:TextFormat")],
+        "no import: legacy any-package fallback picks the tvsdk class"
+    );
+}
+
+#[test]
 fn transitive_static_via_instance_undefined_cross_unit() {
     // `Inner` is reached only through `Holder`'s member type;
     // the merged snapshot carries both units (watch37 seeding

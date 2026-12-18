@@ -65,7 +65,8 @@ impl Resolver {
     }
 
     /// Cross-unit chain link for `short` (dotted or simple) via the shared
-    /// tables: the scope package first, then any package.
+    /// tables: lexical resolution first (imports, scope package,
+    /// wildcards — see `catalog_view`), then any package.
     pub(crate) fn shared_link(
         &self,
         short: &str,
@@ -73,14 +74,7 @@ impl Resolver {
         classes: Option<&dyn ClassCatalog>,
     ) -> Option<ChainLink> {
         let classes = classes?;
-        let (hint, simple) = match short.rfind(['.', ':']) {
-            Some(i) => (
-                Some(short[..i].trim_end_matches(['.', ':']).to_string()),
-                short_name(short).to_string(),
-            ),
-            None => (self.scopes[scope.0].package.clone(), short.to_string()),
-        };
-        let view = classes.resolve_class(hint.as_deref(), &simple)?;
+        let view = self.catalog_view(short, scope, classes)?;
         Some(ChainLink {
             members: view.members,
             parents: view

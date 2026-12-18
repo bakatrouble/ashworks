@@ -374,14 +374,7 @@ impl Resolver {
             });
         }
         let classes = classes?;
-        let (hint, simple) = match head.rfind(['.', ':']) {
-            Some(i) => (
-                Some(head[..i].trim_end_matches(['.', ':']).to_string()),
-                short.clone(),
-            ),
-            None => (self.scopes[scope.0].package.clone(), short.clone()),
-        };
-        let view = classes.resolve_class(hint.as_deref(), &simple)?;
+        let view = self.catalog_view(head, scope, classes)?;
         Some(TraitLink {
             details: view.member_details,
             base: view.base,
