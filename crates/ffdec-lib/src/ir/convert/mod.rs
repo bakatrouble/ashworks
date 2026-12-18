@@ -271,11 +271,32 @@ pub fn check_eval(
     }
 }
 
+/// Recorded IR of a Dup-family item (`DuplicateItem` or
+/// `DuplicateSourceItem`), when the stack recorded one.
+fn recorded_dup_ir(item: &dyn GraphTargetItem) -> Option<ExprRef> {
+    use crate::graph::model::duplicate_item::DuplicateItem;
+    use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
+    let any = item.as_any();
+    if any.downcast_ref::<DuplicateItem>().is_none()
+        && any.downcast_ref::<DuplicateSourceItem>().is_none()
+    {
+        return None;
+    }
+    item.base().recorded_ir.clone()
+}
+
 /// Converts an old item to an expression, dispatching over
 /// the family modules; unknown nodes fall back to counted
 /// opaque captures.
 pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
     super::counters::add_conversion();
+    // Dup chains: the stack recorded the dup target IR when
+    // the DuplicateItem/DuplicateSourceItem was created; share
+    // that node instead of re-walking the old subtree per
+    // reference (the old walk exhausted the budget on idx17866).
+    if let Some(ir) = recorded_dup_ir(item) {
+        return ir;
+    }
     if let Some(budget) = &mut ctx.budget {
         if *budget == 0 {
             super::counters::add_budget_trip();
