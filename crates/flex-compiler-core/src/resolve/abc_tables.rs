@@ -266,33 +266,30 @@ impl<'a> AbcMemberTables<'a> {
     pub(crate) fn owner_def(&self, qname: &str) -> Option<(String, String)> {
         let dotted = qname.replace(':', ".");
         for fold in [qname.to_string(), dotted.clone(), Self::colon_fold(&dotted)] {
-            if self.symbols.lookup(&fold).is_some() {
-                let location = self.symbols.lookup(&fold).map(str::to_string)?;
+            if let Some(location) = self.symbols.lookup(&fold) {
                 // Empty-package definitions (`:String`) canonicalize
                 // without the leading dot the ABC class keys omit.
                 return Some((
-                    location,
+                    location.to_string(),
                     fold.replace(':', ".").trim_start_matches('.').to_string(),
                 ));
             }
         }
+        // Any-package suffix fallback over the trailing-component
+        // index (FLEX-266; was a full `definitions` scan + collect +
+        // sort per call): the bucket is pre-sorted, so the first
+        // predicate match is the same smallest `(def, location)`
+        // the sort used to pick.
+        let local = dotted.rsplit('.').next().unwrap_or(dotted.as_str());
         let (dot_suffix, colon_suffix) = (format!(".{dotted}"), format!(":{dotted}"));
-        let mut hits: Vec<(&str, &str)> = self
-            .symbols
-            .definitions
-            .iter()
-            .filter(|(def, _)| {
-                def.as_str() == dotted || def.ends_with(&dot_suffix) || def.ends_with(&colon_suffix)
-            })
-            .map(|(def, location)| (def.as_str(), location.as_str()))
-            .collect();
-        hits.sort_unstable();
-        hits.first().map(|(def, location)| {
-            (
-                (*location).to_string(),
-                def.replace(':', ".").trim_start_matches('.').to_string(),
-            )
-        })
+        let index = self.symbols.defs_by_local();
+        let (def, location) = index.get(local)?.iter().find(|(def, _)| {
+            def.as_str() == dotted || def.ends_with(&dot_suffix) || def.ends_with(&colon_suffix)
+        })?;
+        Some((
+            location.clone(),
+            def.replace(':', ".").trim_start_matches('.').to_string(),
+        ))
     }
 
     /// `a.b.C` → `a.b:C` when dotted (unchanged otherwise).

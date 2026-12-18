@@ -153,7 +153,22 @@ pub struct SymbolTable {
     /// writes bypass it; the memo key also carries the three map
     /// lengths, so length-changing direct writes still invalidate.
     pub(crate) version: u64,
+    /// Lazily built any-package suffix index for the member-table
+    /// `owner_def` fallback (FLEX-266): trailing component
+    /// (`a.b.C` / `a.b:C` → `C`) → sorted `(definition, location)`
+    /// pairs. Keyed by `(version, definitions.len())` like the
+    /// slice-12 memo, so length-changing direct writes invalidate;
+    /// a same-length direct rewrite of a location under an existing
+    /// key keeps the indexed location (the memo contract).
+    pub(crate) suffix_index: std::sync::RwLock<SuffixIndexSlot>,
 }
+
+/// Trailing-component → sorted `(definition, location)` pairs
+/// (see [`SymbolTable::suffix_index`]).
+pub(crate) type SuffixIndexMap = std::collections::HashMap<String, Vec<(String, String)>>;
+
+/// `(version, definitions.len(), index)` memo slot.
+pub(crate) type SuffixIndexSlot = Option<(u64, usize, std::sync::Arc<SuffixIndexMap>)>;
 
 impl SymbolTable {
     /// Register a top-level definition; `false` on duplicate (redefinition).
@@ -179,6 +194,36 @@ impl SymbolTable {
 
     pub fn lookup(&self, qname: &str) -> Option<&str> {
         self.definitions.get(qname).map(String::as_str)
+    }
+
+    /// Suffix index over `definitions` (see the `suffix_index`
+    /// field): rebuilt only when `(version, len)` moved. A poisoned
+    /// lock degrades to a fresh uncached build rather than panicking
+    /// in a resolve sweep.
+    pub(crate) fn defs_by_local(&self) -> std::sync::Arc<SuffixIndexMap> {
+        use std::sync::Arc;
+        let key = (self.version, self.definitions.len());
+        if let Ok(g) = self.suffix_index.read()
+            && let Some((v, l, idx)) = g.as_ref()
+            && (*v, *l) == key
+        {
+            return Arc::clone(idx);
+        }
+        let mut map: SuffixIndexMap = std::collections::HashMap::new();
+        for (def, loc) in &self.definitions {
+            let local = def.rsplit(['.', ':']).next().unwrap_or(def.as_str());
+            map.entry(local.to_string())
+                .or_default()
+                .push((def.clone(), loc.clone()));
+        }
+        for pairs in map.values_mut() {
+            pairs.sort_unstable();
+        }
+        let idx = Arc::new(map);
+        if let Ok(mut g) = self.suffix_index.write() {
+            *g = Some((key.0, key.1, Arc::clone(&idx)));
+        }
+        idx
     }
 
     /// `SymbolTable.perCompileData.reuse()` — drop per-pass ASC caches.
