@@ -3,9 +3,9 @@
 //! `util/graph/Algorithms.java:48-90`) in batch1 — Kahn order,
 //! lockstep reorder, cycle diagnostics.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink, NullBenchmark,
@@ -15,7 +15,7 @@ use flex_compiler_core::{
 /// Fake compiler: parse1 records the configured definition +
 /// kind-`i` deps per source; every phase logs `{stage}:{source}`.
 struct SortFake {
-    log: Rc<RefCell<Vec<String>>>,
+    log: Arc<Mutex<Vec<String>>>,
     defs: HashMap<String, String>,
     parents: HashMap<String, Vec<String>>,
 }
@@ -23,7 +23,8 @@ struct SortFake {
 impl SortFake {
     fn record(&self, stage: Stage, source: &Source) {
         self.log
-            .borrow_mut()
+            .lock()
+            .unwrap()
             .push(format!("{stage:?}:{}", source.name));
     }
 }
@@ -105,7 +106,7 @@ fn compile(
     Vec<String>,
     Vec<CompileError>,
 ) {
-    let log = Rc::new(RefCell::new(Vec::new()));
+    let log = Arc::new(Mutex::new(Vec::new()));
     let fake = SortFake {
         log: log.clone(),
         defs: defs
@@ -136,7 +137,7 @@ fn compile(
         .collect();
     let result = driver.compile(roots, &mut symbols, &mut pre);
     let errors = driver.errors.clone();
-    (result, log.borrow().clone(), errors)
+    (result, log.lock().unwrap().clone(), errors)
 }
 
 fn stage_order(log: &[String], stage: &str) -> Vec<String> {

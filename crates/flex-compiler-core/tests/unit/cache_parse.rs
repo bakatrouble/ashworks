@@ -3,10 +3,10 @@
 //! downstream state. The fake's parse stages record exactly
 //! the delta the parsed payload captures.
 
-use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     AscAdapter, CacheStats, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
@@ -21,7 +21,7 @@ struct Calls {
 }
 
 struct Fake {
-    calls: Rc<RefCell<Calls>>,
+    calls: Arc<Mutex<Calls>>,
 }
 
 impl SubCompiler for Fake {
@@ -51,7 +51,7 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.calls.borrow_mut().parse1.push(source.name.clone());
+        self.calls.lock().unwrap().parse1.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
         for line in text.lines() {
             let fields: Vec<&str> = line.split_whitespace().collect();
@@ -84,7 +84,7 @@ impl SubCompiler for Fake {
     }
 
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        self.calls.borrow_mut().parse2.push(source.name.clone());
+        self.calls.lock().unwrap().parse2.push(source.name.clone());
         unit.context.set("fake.parse2", "ok");
         Ok(())
     }
@@ -105,7 +105,8 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.calls.borrow_mut().generate.push(source.name.clone());
+        let mut calls = self.calls.lock().unwrap();
+        calls.generate.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
         unit.bytes = Some(format!("{text}|deps={}", unit.dependencies.join(",")).into_bytes());
         unit.generated_text = Some("generated".to_string());
@@ -182,9 +183,9 @@ fn project(unit: &CompilationUnit) -> Projection {
 }
 
 fn run_compile(cache: Option<&Path>, options: &str, sources: &[(&str, &str)]) -> Outcome {
-    let calls = Rc::new(RefCell::new(Calls::default()));
+    let calls = Arc::new(Mutex::new(Calls::default()));
     let fake = Fake {
-        calls: Rc::clone(&calls),
+        calls: Arc::clone(&calls),
     };
     let config = CompileConfig {
         incremental_cache_dir: cache.map(Path::to_path_buf),
@@ -204,7 +205,7 @@ fn run_compile(cache: Option<&Path>, options: &str, sources: &[(&str, &str)]) ->
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
     let projections: Vec<Projection> = link.units.iter().map(project).collect();
-    let taken = std::mem::take(&mut *calls.borrow_mut());
+    let taken = std::mem::take(&mut *calls.lock().unwrap());
     Outcome {
         projections,
         calls: taken,

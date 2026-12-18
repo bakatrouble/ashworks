@@ -131,18 +131,21 @@ impl Driver<'_> {
         {
             self.batch1_stage(stage, slice, units, symbols, pre_link)?;
         } else {
-            for s in slice {
-                let idx = unit_setup::unit_idx(units, &s.name);
-                // Workflow-bit guard (as in Java's stage functions):
-                // completed units (incl. pre-window passes) skip.
-                if units[idx].workflow.has(stage) {
-                    continue;
+            // FLEX-253: serial sweep on one spawned worker.
+            crate::adapters::pool::run_on_worker(|| {
+                for s in slice {
+                    let idx = unit_setup::unit_idx(units, &s.name);
+                    // Workflow-bit guard (as in Java's stage functions):
+                    // completed units (incl. pre-window passes) skip.
+                    if units[idx].workflow.has(stage) {
+                        continue;
+                    }
+                    if let Err(e) = self.run_stage(stage, s, units, idx, symbols, pre_link) {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(s.name.clone());
+                    }
                 }
-                if let Err(e) = self.run_stage(stage, s, units, idx, symbols, pre_link) {
-                    self.record_unwrapped_error(e);
-                    self.errored_units.insert(s.name.clone());
-                }
-            }
+            });
         }
         if self.errors.len() > errors_start {
             return Err(self.errors[errors_start].clone());

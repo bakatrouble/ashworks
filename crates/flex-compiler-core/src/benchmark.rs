@@ -25,7 +25,7 @@ use std::time::Instant;
 /// `CompileTime` text); the remaining methods are the CLI-side
 /// Java call shapes. Defaults keep plain recorders/null sinks valid:
 /// every extended method falls back to `mark` (or nothing).
-pub trait Benchmark {
+pub trait Benchmark: Send {
     fn mark(&mut self, label: &str);
 
     /// Java `benchmark(message)` (plain `${message} ${time}ms`).
@@ -202,7 +202,7 @@ impl<C: BenchmarkClock> TimingBenchmark<C> {
     }
 }
 
-impl<C: BenchmarkClock> Benchmark for TimingBenchmark<C> {
+impl<C: BenchmarkClock + Send> Benchmark for TimingBenchmark<C> {
     fn mark(&mut self, label: &str) {
         if label == "Output" {
             return;

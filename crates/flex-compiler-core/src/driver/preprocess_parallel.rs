@@ -113,19 +113,22 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) {
+        // FLEX-253: serial sweep on one spawned worker.
         // Phase completion (see `batch1_preprocess`): record and continue.
-        for &(si, idx) in pending {
-            if let Err(e) = self.run_stage(
-                Stage::Preprocess,
-                &sources[si],
-                units,
-                idx,
-                symbols,
-                pre_link,
-            ) {
-                self.record_unwrapped_error(e);
-                self.errored_units.insert(sources[si].name.clone());
+        crate::adapters::pool::run_on_worker(|| {
+            for &(si, idx) in pending {
+                if let Err(e) = self.run_stage(
+                    Stage::Preprocess,
+                    &sources[si],
+                    units,
+                    idx,
+                    symbols,
+                    pre_link,
+                ) {
+                    self.record_unwrapped_error(e);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
             }
-        }
+        });
     }
 }

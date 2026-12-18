@@ -4,8 +4,8 @@
 //! injection, failure propagation, the incremental cache, and
 //! benchmark marks — all through `Driver::compile`.
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, Freshness,
@@ -18,19 +18,19 @@ use flex_compiler_core::{
 struct FakeCompiler {
     slot: CompilerSlot,
     mimes: Vec<String>,
-    log: Rc<RefCell<Vec<String>>>,
-    fail: RefCell<Option<(Stage, String)>>,
+    log: Arc<Mutex<Vec<String>>>,
+    fail: Mutex<Option<(Stage, String)>>,
 }
 
 impl FakeCompiler {
-    fn new(slot: CompilerSlot, mime: &str) -> (Self, Rc<RefCell<Vec<String>>>) {
-        let log = Rc::new(RefCell::new(Vec::new()));
+    fn new(slot: CompilerSlot, mime: &str) -> (Self, Arc<Mutex<Vec<String>>>) {
+        let log = Arc::new(Mutex::new(Vec::new()));
         (
             FakeCompiler {
                 slot,
                 mimes: vec![mime.to_string()],
                 log: log.clone(),
-                fail: RefCell::new(None),
+                fail: Mutex::new(None),
             },
             log,
         )
@@ -38,14 +38,16 @@ impl FakeCompiler {
 
     fn record(&self, stage: Stage, unit_or_source: &str) {
         self.log
-            .borrow_mut()
+            .lock()
+            .unwrap()
             .push(format!("{stage:?}:{unit_or_source}"));
     }
 
     fn maybe_fail(&self, stage: Stage, name: &str) -> Result<(), CompileError> {
         if self
             .fail
-            .borrow()
+            .lock()
+            .unwrap()
             .as_ref()
             .is_some_and(|(s, n)| *s == stage && *n == name)
         {
@@ -190,7 +192,7 @@ fn batch1_runs_full_stage_order_per_source() {
     assert_eq!(link.unit_count(), 1);
     assert!(link.units[0].workflow.is_done());
     assert!(link.units[0].bytes.is_some());
-    let borrowed = log.borrow();
+    let borrowed = log.lock().unwrap();
     let kinds: Vec<&str> = borrowed
         .iter()
         .map(|e| e.split(':').next().unwrap())
@@ -272,8 +274,7 @@ fn prelink_injected_sources_are_compiled_before_handoff() {
 #[test]
 fn subcompiler_failure_aborts_with_stage() {
     let (fake, _) = FakeCompiler::new(CompilerSlot::Css, mime::CSS);
-    fake.fail
-        .replace(Some((Stage::Generate, "Theme.css".to_string())));
+    *fake.fail.lock().unwrap() = Some((Stage::Generate, "Theme.css".to_string()));
     let mut bench = NullBenchmark;
     let mut driver = driver_with(CompileConfig::default(), vec![&fake], &mut bench);
     let mut symbols = SymbolTable::default();

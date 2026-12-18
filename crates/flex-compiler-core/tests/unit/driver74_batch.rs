@@ -3,9 +3,9 @@
 //! phase breaks, `:395-600` batch2 continue-until-cap), serial and
 //! parallel-dispatch identical.
 
-use std::cell::RefCell;
 use std::collections::HashSet;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, GeneratedKind, NoPreLink,
@@ -16,7 +16,7 @@ use flex_compiler_core::{
 /// Fake compiler recording every phase call and failing the
 /// configured `(stage, source)` pairs.
 struct FailFake {
-    log: Rc<RefCell<Vec<String>>>,
+    log: Arc<Mutex<Vec<String>>>,
     fails: HashSet<(Stage, String)>,
     /// Record an `app.Gadget` embed class at every `generate`
     /// (the `addGeneratedSources` drain probe).
@@ -26,7 +26,8 @@ struct FailFake {
 impl FailFake {
     fn record(&self, stage: Stage, source: &Source) -> Result<(), CompileError> {
         self.log
-            .borrow_mut()
+            .lock()
+            .unwrap()
             .push(format!("{stage:?}:{}", source.name));
         if self.fails.contains(&(stage, source.name.clone())) {
             return Err(CompileError::SubCompilerFailed {
@@ -128,7 +129,7 @@ fn run_embed(
     Vec<CompileError>,
 ) {
     config.jobs = jobs;
-    let log = Rc::new(RefCell::new(Vec::new()));
+    let log = Arc::new(Mutex::new(Vec::new()));
     let fake = FailFake {
         log: log.clone(),
         fails: fails
@@ -147,7 +148,7 @@ fn run_embed(
         .collect();
     let result = driver.compile(roots, &mut symbols, &mut pre);
     let errors = driver.errors.clone();
-    (result, log.borrow().clone(), errors)
+    (result, log.lock().unwrap().clone(), errors)
 }
 
 fn count(log: &[String], needle: &str) -> usize {

@@ -4,10 +4,10 @@
 //! parse1-captured assets, source-path probes, and namespace
 //! manifests. Every scenario asserts cached == clean + warm hit.
 
-use std::cell::RefCell;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::Mutex;
 
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver,
@@ -47,9 +47,9 @@ fn append_includes(base: &Path, text: &str, depth: usize, out: &mut String) {
 }
 
 struct Fake {
-    log: Rc<RefCell<Vec<String>>>,
-    asset_bytes: Rc<RefCell<String>>,
-    probe_dirs: Rc<RefCell<Vec<String>>>,
+    log: Arc<Mutex<Vec<String>>>,
+    asset_bytes: Arc<Mutex<String>>,
+    probe_dirs: Arc<Mutex<Vec<String>>>,
 }
 
 impl SubCompiler for Fake {
@@ -78,7 +78,7 @@ impl SubCompiler for Fake {
         let text = source.load_text().unwrap_or_default();
         for line in text.lines() {
             if let Some(qname) = line.strip_prefix("asset ") {
-                let bytes = self.asset_bytes.borrow().as_bytes().to_vec();
+                let bytes = self.asset_bytes.lock().unwrap().as_bytes().to_vec();
                 unit.assets.push(UnitAsset {
                     class_name: qname.trim().to_string(),
                     mime: "image/png".to_string(),
@@ -113,7 +113,7 @@ impl SubCompiler for Fake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        self.log.borrow_mut().push(source.name.clone());
+        self.log.lock().unwrap().push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
         let base = source
             .file_path
@@ -137,7 +137,7 @@ impl SubCompiler for Fake {
                 out.push_str(&String::from_utf8_lossy(&image.bytes));
             }
         }
-        let probe = SourcePath::from_directories(self.probe_dirs.borrow().clone(), false);
+        let probe = SourcePath::from_directories(self.probe_dirs.lock().unwrap().clone(), false);
         if let Some(start) = text.find("<fxg:") {
             let local = text[start + 5..]
                 .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
@@ -208,11 +208,11 @@ impl Fixture {
     }
 
     fn run(&self, cache: Option<&Path>, asset: &str, probe_dirs: &[String]) -> Outcome {
-        let log = Rc::new(RefCell::new(Vec::new()));
+        let log = Arc::new(Mutex::new(Vec::new()));
         let fake = Fake {
-            log: Rc::clone(&log),
-            asset_bytes: Rc::new(RefCell::new(asset.to_string())),
-            probe_dirs: Rc::new(RefCell::new(probe_dirs.to_vec())),
+            log: Arc::clone(&log),
+            asset_bytes: Arc::new(Mutex::new(asset.to_string())),
+            probe_dirs: Arc::new(Mutex::new(probe_dirs.to_vec())),
         };
         let config = CompileConfig {
             incremental_cache_dir: cache.map(Path::to_path_buf),
@@ -229,7 +229,7 @@ impl Fixture {
             .expect("compile");
         Outcome {
             bytes: link.units[0].bytes.clone().expect("bytes"),
-            calls: log.borrow().len(),
+            calls: log.lock().unwrap().len(),
         }
     }
 }

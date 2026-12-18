@@ -69,6 +69,14 @@ pub enum Stage {
     Postprocess,
     ResolveExpression,
 }
+/// FLEX-253 contract for the three `rayon_batch*` helpers
+/// below (and every adapter `*_batch` hook built on them or
+/// on `adapters::pool::cached_pool` directly): declining
+/// (`None` at `jobs <= 1`, singletons, or pool build failure)
+/// runs no work here. Sequential execution happens in the
+/// driver sweeps (`driver/*_parallel.rs` serial paths,
+/// `batch1`/`batch2` serial steps) on one spawned worker
+/// via `adapters::pool::run_on_worker` — never inline.
 pub(crate) fn rayon_batch<T, U, F>(items: &[T], jobs: usize, f: F) -> Option<Vec<U>>
 where
     T: Sync,
@@ -127,7 +135,7 @@ pub(crate) type Parse1Prepared = Result<Option<Box<dyn std::any::Any + Send>>, C
 
 /// Sub-compiler phase contract. Mirrors `flex2.compiler.SubCompiler`
 /// (`preprocess`, `parse1/2`, `analyze1..4`, `generate`, `postprocess`).
-pub trait SubCompiler {
+pub trait SubCompiler: Send + Sync {
     fn name(&self) -> &str;
     fn slot(&self) -> CompilerSlot;
     fn is_supported(&self, mime: &str) -> bool;
@@ -309,7 +317,7 @@ pub trait SubCompiler {
 }
 
 /// Pre-link hook (mirrors `flex2.compiler.PreLink`).
-pub trait PreLink {
+pub trait PreLink: Send {
     /// Returns `true` if more sources were injected (run again).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
@@ -370,7 +378,7 @@ pub struct PreCompileInputs<'a> {
 }
 
 /// Pre-compile extension hook (Java: JAR-manifest discovery).
-pub trait PreCompileExtension {
+pub trait PreCompileExtension: Send + Sync {
     fn run(&self, inputs: &mut PreCompileInputs<'_>);
 }
 
