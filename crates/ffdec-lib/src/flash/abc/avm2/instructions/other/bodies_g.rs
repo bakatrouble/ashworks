@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Grouped InsBehavior bodies (set_super_ins, throw_ins, timestamp_ins) — FLEX-264 S5.
+//! Each inline module is the former `other::<name>` file, bodies verbatim
+//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+
+pub mod set_super_ins {
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.SetSuperIns.java`.
+    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+
+    use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
+    use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
+    use crate::flash::abc::avm2::instructions::set_type_ins::handle_result;
+
+    use crate::flash::abc::avm2::model::get_super_avm2_item::GetSuperAvm2Item;
+    use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
+    use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+    use crate::graph::model::compoundable_binary_op::binary_op_sides;
+
+    /// SetSuper instruction behavior (Java `SetSuperIns`).
+    pub struct SetSuperIns;
+
+    impl InsBehavior for SetSuperIns {
+        fn definition(&self) -> InstructionDefinition {
+            crate::flash::abc::avm2::instructions::instruction_set_at(
+                crate::flash::abc::avm2::instructions::avm2_instructions::SetSuper,
+            )
+            .cloned()
+            .unwrap_or_else(|| {
+                InstructionDefinition::unknown(
+                    crate::flash::abc::avm2::instructions::avm2_instructions::SetSuper,
+                )
+            })
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            ctx.stack.allow_swap(ctx.output);
+            let multiname_index = ctx.operand(0);
+            let value = ctx.pop_required();
+            let multiname = resolve_multiname_translate(ctx, true, multiname_index);
+            let obj = ctx.pop_required();
+            let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
+
+            let mut result = SetSuperAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                Some(value.clone_box()),
+                obj.clone_box(),
+                Box::new(multiname.clone()),
+                Some(resolution.type_item.clone_box()),
+                Some(resolution.call_type.clone_box()),
+                resolution.is_static,
+            );
+
+            let not_coerced = crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                value.as_ref(),
+            );
+            if !obj.has_side_effect()
+                && !multiname.has_side_effect()
+                && let Some((left, right, operator)) = binary_op_sides(not_coerced)
+            {
+                let left_not_coerced = left.get_not_coerced();
+                if let Some(get_super) =
+                    left_not_coerced.as_any().downcast_ref::<GetSuperAvm2Item>()
+                    && objects_value_equals(
+                        obj.get_through_duplicate().as_ref(),
+                        get_super.object.get_through_duplicate().as_ref(),
+                    )
+                    && objects_value_equals(&multiname, &*get_super.property_name)
+                {
+                    result.set_compound_value(Some(right));
+                    result.set_compound_operator(Some(operator));
+                }
+            }
+
+            handle_result(
+                value,
+                ctx.stack,
+                ctx.output,
+                ctx.local_reg_types,
+                ctx.line_start_instruction.clone(),
+                Box::new(result),
+                -1,
+                resolution.type_item,
+            );
+        }
+
+        fn stack_pop_count(
+            &self,
+            ins: &Avm2Instruction,
+            abc: Option<&abc::structured::Abc>,
+        ) -> i32 {
+            let multiname_index = ins.operands.first().copied().unwrap_or(0);
+            2 + multiname_stack_extra(abc, multiname_index)
+        }
+    }
+}
+
+pub mod throw_ins {
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.ThrowIns.java`.
+    use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+
+    use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
+
+    use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
+
+    /// Throw instruction behavior (Java `ThrowIns`).
+    pub struct ThrowIns;
+
+    impl InsBehavior for ThrowIns {
+        fn definition(&self) -> InstructionDefinition {
+            crate::flash::abc::avm2::instructions::instruction_set_at(
+                crate::flash::abc::avm2::instructions::avm2_instructions::Throw,
+            )
+            .cloned()
+            .unwrap_or_else(|| {
+                InstructionDefinition::unknown(
+                    crate::flash::abc::avm2::instructions::avm2_instructions::Throw,
+                )
+            })
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            let message = pop_operand(lda).to_string_value();
+            Err(Avm2ExecutionException::new(message))
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let value = ctx.pop_required();
+            ctx.stack.add_to_output(Box::new(ThrowAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                Some(value),
+            )));
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&abc::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+
+        fn is_exit_instruction(&self) -> bool {
+            true
+        }
+    }
+}
+
+pub mod timestamp_ins {
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.TimestampIns.java`.
+    use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+
+    /// TimestampIns instruction behavior (Java `TimestampIns`).
+    pub struct TimestampIns;
+
+    impl InsBehavior for TimestampIns {
+        fn definition(&self) -> InstructionDefinition {
+            crate::flash::abc::avm2::instructions::instruction_set_at(
+                crate::flash::abc::avm2::instructions::avm2_instructions::Timestamp,
+            )
+            .cloned()
+            .unwrap_or_else(|| {
+                InstructionDefinition::unknown(
+                    crate::flash::abc::avm2::instructions::avm2_instructions::Timestamp,
+                )
+            })
+        }
+
+        fn execute(
+            &self,
+            _lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            // Java: do nothing / no-op, return true.
+            Ok(true)
+        }
+    }
+}
