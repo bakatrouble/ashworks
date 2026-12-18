@@ -185,6 +185,20 @@ fn defaults_target(
     }
 }
 
+/// Whether a resolved `main` names an XFL package: `.xfl`/
+/// `.fla` archive (extension, case-insensitive) or a loose
+/// directory carrying `DOMDocument.xml` — the pipeline
+/// producer's detection rule, mirrored here so an explicit
+/// `kind = "xfl"` declaration fails at this layer with its
+/// own diagnostic instead of the pipeline's file-type error.
+fn is_xfl_main(main: &str) -> bool {
+    let path = Path::new(main);
+    match path.extension().and_then(|ext| ext.to_str()) {
+        Some(ext) if ext.eq_ignore_ascii_case("xfl") || ext.eq_ignore_ascii_case("fla") => true,
+        _ => path.is_dir() && path.join("DOMDocument.xml").is_file(),
+    }
+}
+
 fn shield(argv: &mut Vec<String>, targets: &[String]) {
     if targets.iter().any(|t| t.starts_with('-')) {
         argv.push("--".to_string());
@@ -351,12 +365,29 @@ fn run_targets(
         );
     }
     for target in &targets {
+        if target.kind == TargetKind::Xfl && !is_xfl_main(&target.main) {
+            let shown_name = target.name.as_deref().unwrap_or(&target.main);
+            return fail(
+                shown,
+                &format!(
+                    "[[target]] '{shown_name}': kind = \"xfl\" requires main to be an XFL package \
+                     (.xfl/.fla archive or a directory containing DOMDocument.xml), got '{}'",
+                    target.main
+                ),
+                None,
+                None,
+                stderr,
+            );
+        }
         let code = match target.kind {
             TargetKind::Library => {
                 let argv = compc_argv_for(target, cli_segment, scalars);
                 crate::flex::run_facade(&argv, crate::flex::PipelineKind::Library, stdout, stderr)
             }
-            TargetKind::Application => {
+            // XFL targets compile through the application
+            // file-spec path, whose producer detects XFL
+            // packages (archive extension or DOMDocument.xml).
+            TargetKind::Application | TargetKind::Xfl => {
                 let mut argv = options_argv(target, scalars);
                 argv.extend(cli_segment.iter().cloned());
                 argv.push(target.main.clone());

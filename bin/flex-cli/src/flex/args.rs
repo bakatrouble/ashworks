@@ -143,9 +143,13 @@ pub struct BuildArgs {
     #[command(flatten)]
     pub output: flex_config::defs::OutputFile,
 
-    /// Source file to compile. Exactly one in single-file mode (the
-    /// pipeline's own rule); use repeated `--target` specs to build
-    /// several targets in one invocation.
+    /// Source file to compile: an `.mxml`/`.as` file, or an XFL
+    /// project (`.xfl`/`.fla` archive, or a loose directory
+    /// carrying `DOMDocument.xml` — including a bare
+    /// `flex build` inside such a directory). Exactly one in
+    /// single-file mode (the pipeline's own rule); use repeated
+    /// `--target` specs to build several targets in one
+    /// invocation.
     #[arg(value_name = "TARGET")]
     pub targets: Vec<String>,
 }
@@ -157,8 +161,9 @@ pub struct CheckArgs {
     #[command(flatten)]
     pub common: CommonArgs,
 
-    /// Source file to check. Exactly one in single-file mode; use
-    /// repeated `--target` specs to check several targets.
+    /// Source file to check (an `.mxml`/`.as` file or an XFL
+    /// project, as for `build`). Exactly one in single-file mode;
+    /// use repeated `--target` specs to check several targets.
     #[arg(value_name = "TARGET")]
     pub targets: Vec<String>,
 }

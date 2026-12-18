@@ -19,7 +19,10 @@ use serde::Deserialize;
 
 /// One `[[target]]` kind. `application` is the default when `kind`
 /// is omitted; libraries route through `compc` (see
-/// `docs/workflow/toml-project.md`, "Execution").
+/// `docs/workflow/toml-project.md`, "Execution"); `xfl` targets
+/// an XFL project package (`.xfl`/`.fla` archive, or a loose
+/// directory carrying `DOMDocument.xml`) compiled through the
+/// same `mxmlc` file-spec path, which detects XFL targets.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TargetKind {
@@ -28,15 +31,20 @@ pub enum TargetKind {
     Application,
     /// A library target (compiled via `compc` to a `.swc`).
     Library,
+    /// An XFL project target (compiled via the `mxmlc`
+    /// file-spec path's XFL producer).
+    Xfl,
 }
 
 impl TargetKind {
-    /// The `flex.toml` spelling (`application` / `library`).
+    /// The `flex.toml` spelling (`application` / `library` /
+    /// `xfl`).
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Application => "application",
             Self::Library => "library",
+            Self::Xfl => "xfl",
         }
     }
 }
@@ -220,10 +228,12 @@ pub struct TargetDef {
     /// Optional target name (unique across targets when present;
     /// selectable via `--target <name>` in project mode).
     pub name: Option<String>,
-    /// `application` (default) or `library`.
+    /// `application` (default), `library` or `xfl`.
     #[serde(default)]
     pub kind: TargetKind,
-    /// Main source file (`.mxml` / `.as` / `.css` as the driver accepts).
+    /// Main source file (`.mxml` / `.as` / `.css` as the driver
+    /// accepts; for `kind = "xfl"`, an XFL package: `.xfl`/`.fla`
+    /// archive or a directory containing `DOMDocument.xml`).
     pub main: String,
     /// Output path; absent derives `<main>.swf` in the driver.
     /// Per-target only: a shared `[compiler]` output would collide

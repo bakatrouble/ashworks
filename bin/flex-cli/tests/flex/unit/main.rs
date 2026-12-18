@@ -29,6 +29,8 @@ mod paths_equivalence;
 mod project_toml;
 mod swc_equivalence;
 mod swc_remainder_equivalence;
+mod xfl_project;
+mod xfl_sdt;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

@@ -24,7 +24,12 @@ fn pipeline_target(target: &ResolvedTarget) -> flex_sdk_cli::mxmlc::cli::project
     flex_sdk_cli::mxmlc::cli::project::TargetConfig {
         name: target.name.clone(),
         kind: match target.kind {
-            TargetKind::Application => flex_sdk_cli::mxmlc::cli::project::TargetKind::Application,
+            // XFL targets never reach compc conversion (exec
+            // routes them through the application path); the
+            // pipeline view maps them to Application.
+            TargetKind::Application | TargetKind::Xfl => {
+                flex_sdk_cli::mxmlc::cli::project::TargetKind::Application
+            }
             TargetKind::Library => flex_sdk_cli::mxmlc::cli::project::TargetKind::Library,
         },
         main: target.main.clone(),

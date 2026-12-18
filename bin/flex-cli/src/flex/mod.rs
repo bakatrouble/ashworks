@@ -99,6 +99,13 @@ pub fn run(
         if let Some(path) = project::resolve_project_path(explicit, no_project, &cwd) {
             return project::exec::run_project(&parsed.command, &path, stdout, stderr);
         }
+        // No project file in play: a bare `flex build`/`check`
+        // inside an XFL project directory (one carrying
+        // `DOMDocument.xml`) compiles that directory, exactly
+        // as naming it on the command line would.
+        if let Some(code) = run_xfl_cwd(&parsed.command, &cwd, stdout, stderr) {
+            return code;
+        }
     }
     let argv = translate::command_argv(&parsed.command);
     let kind = if matches!(parsed.command, Command::Library(_)) {
@@ -107,6 +114,39 @@ pub fn run(
         PipelineKind::Application
     };
     run_facade(&argv, kind, stdout, stderr)
+}
+
+/// Bare `build`/`check` (no positional targets, no `--target`
+/// specs) inside an XFL project directory: compile the cwd
+/// package through the application pipeline, which detects
+/// XFL targets. Returns `None` when the invocation is not
+/// that shape (any explicit target, a `flex.toml` in play —
+/// handled by the project layer first — or a cwd without
+/// `DOMDocument.xml`), so ordinary invocations delegate
+/// exactly as before.
+fn run_xfl_cwd(
+    command: &Command,
+    cwd: &std::path::Path,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<ExitCode> {
+    let (positionals, specs) = match command {
+        Command::Build(args) => (&args.targets, &args.common.remainder.target),
+        Command::Check(args) => (&args.targets, &args.common.remainder.target),
+        Command::DumpConfig(_)
+        | Command::Library(_)
+        | Command::ConvertConfig(_)
+        | Command::Completions(_) => return None,
+    };
+    if !positionals.is_empty() || !specs.is_empty() {
+        return None;
+    }
+    if !cwd.join("DOMDocument.xml").is_file() {
+        return None;
+    }
+    let mut argv = translate::command_argv(command);
+    argv.push(cwd.to_string_lossy().into_owned());
+    Some(run_facade(&argv, PipelineKind::Application, stdout, stderr))
 }
 
 /// Which pipeline [`run_facade`] delegates to (local selector;
