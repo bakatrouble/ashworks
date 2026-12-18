@@ -6,6 +6,17 @@
 //! Documented deviations: highlight data dropped;
 //! identifier printing/validation use the documented
 //! stand-ins in `action_item`.
+//!
+//! Aliasing (FLEX-241): Java `setComputedValue` assigns
+//! the reference (`GetVariableActionItem.java:152-161`)
+//! and the shallow `Object.clone()`
+//! (`GraphTargetItem.java:1115-1117`) shares it, so the
+//! port holds `computed_value` in an `Rc` and clones it
+//! in O(1). The setter still replaces the whole field
+//! (recomputing the cached compile-time/result flags from
+//! the new value, as Java does); no consumer mutates
+//! through the shared value — readers use the cached
+//! flags or `computed_value()` read-only.
 
 use std::any::Any;
 use std::rc::Rc;
@@ -40,7 +51,7 @@ pub struct GetVariableActionItem {
     /// Print the raw (obfuscated) name form (Java
     /// `printObfuscatedName`).
     pub print_obfuscated_name: bool,
-    computed_value: Option<Box<dyn GraphTargetItem>>,
+    computed_value: Option<Rc<dyn GraphTargetItem>>,
     computed_result: Option<EcmaValue>,
     computed_compiletime: bool,
     computed_variable_computed: bool,
@@ -53,7 +64,8 @@ impl Clone for GetVariableActionItem {
             action_item: self.action_item.clone(),
             name: self.name.clone_box(),
             print_obfuscated_name: self.print_obfuscated_name,
-            computed_value: self.computed_value.as_ref().map(|value| value.clone_box()),
+            // Java shallow clone shares `computedValue`.
+            computed_value: self.computed_value.clone(),
             computed_result: self.computed_result.clone(),
             computed_compiletime: self.computed_compiletime,
             computed_variable_computed: self.computed_variable_computed,
@@ -99,7 +111,7 @@ impl GetVariableActionItem {
             }
             self.computed_variable_computed = value.is_variable_computed();
         }
-        self.computed_value = computed_value;
+        self.computed_value = computed_value.map(Rc::from);
     }
 
     /// Cached computed value (Java `computedValue`).

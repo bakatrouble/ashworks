@@ -4,6 +4,28 @@
 //! (`appendTo` filter delegation + src-data localName
 //! side effect ported (FLEX-223); `toSource` deferred
 //! with `AVM2SourceGenerator`).
+//!
+//! Aliasing (FLEX-241): Java stores `computedValue` by
+//! reference (constructor assignment,
+//! `LocalRegAVM2Item.java:73-84`) and `getThroughRegister`
+//! returns that alias (`LocalRegAVM2Item.java:100-105`);
+//! Java `clone()` is the shallow `Object.clone()`
+//! (`GraphTargetItem.java:1115-1117`), so a cloned
+//! `LocalRegAVM2Item` shares its computed value. The port
+//! mirrors this with an `Rc`-shared computed value: clones
+//! are O(1) w.r.t. the computed tree instead of deep
+//! copies that unfold the shared DAG exponentially.
+//! Mutation audit: `computed_value` is assigned only at
+//! construction (no setter; the one own-field mutation in
+//! the port writes `type_item`, see
+//! `to_graph_items_helpers`), and every consumer reads
+//! through it (`get_result`/`is_compile_time`/
+//! `get_through_register` here, the set-property folds and
+//! identity helpers) or materializes an owned copy via
+//! `clone_box`, exactly the sites that need ownership.
+//! The declared `type_item` keeps its deep clone: Java
+//! shares it too, but type items are leaves, so the copy
+//! cannot unfold a graph.
 
 use std::any::Any;
 use std::hash::{Hash, Hasher};
@@ -28,8 +50,9 @@ pub struct LocalRegAvm2Item {
     avm2: Avm2ItemBase,
     /// Register index (Java `regIndex`).
     pub reg_index: i32,
-    /// Computed value (Java `computedValue`).
-    pub computed_value: Option<Box<dyn GraphTargetItem>>,
+    /// Computed value (Java `computedValue`), held by
+    /// reference as in Java (see the module aliasing note).
+    pub computed_value: Option<Rc<dyn GraphTargetItem>>,
     /// Declared type (Java `type`).
     pub type_item: Option<Box<dyn GraphTargetItem>>,
 }
@@ -39,7 +62,8 @@ impl Clone for LocalRegAvm2Item {
         Self {
             avm2: self.avm2.clone(),
             reg_index: self.reg_index,
-            computed_value: self.computed_value.as_ref().map(|value| value.clone_box()),
+            // Java shallow clone shares `computedValue`.
+            computed_value: self.computed_value.clone(),
             type_item: self.type_item.as_ref().map(|value| value.clone_box()),
         }
     }
@@ -58,7 +82,9 @@ impl LocalRegAvm2Item {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
             reg_index,
-            computed_value,
+            // Java assigns the reference; wrap once so later
+            // clones share instead of deep-copying.
+            computed_value: computed_value.map(Rc::from),
             type_item,
         }
     }

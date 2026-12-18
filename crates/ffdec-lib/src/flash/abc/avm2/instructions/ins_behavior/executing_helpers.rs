@@ -241,12 +241,33 @@ pub fn slot_type_of(
 
 /// Java `getMultinameRequiredStackSize(abc.constants,
 /// idx)` (adapter rebuilt from the ABC).
+///
+/// Clone audit (FLEX-241): Java reads the held `ABC`
+/// reference here — no copy exists upstream. The port
+/// previously deep-cloned the whole ABC (every method
+/// body included) on each call, solely to wrap it in a
+/// read-only constant pool. `multiname_required_stack_size`
+/// reads only the constant pool (multiname count/kinds),
+/// so the adapter now carries a pool-only clone with the
+/// body/class/script tables empty — same results, no
+/// per-instruction unfolding of the ABC tables.
 #[must_use]
 pub fn multiname_stack_extra(abc: Option<&abc::structured::Abc>, multiname_index: i32) -> i32 {
     match abc {
         Some(abc) => {
+            let pool_only = abc::structured::Abc {
+                minor: abc.minor,
+                major: abc.major,
+                pool: abc.pool.clone(),
+                methods: Vec::new(),
+                metadata: Vec::new(),
+                instances: Vec::new(),
+                classes: Vec::new(),
+                scripts: Vec::new(),
+                bodies: Vec::new(),
+            };
             let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
-                std::rc::Rc::new(abc.clone()),
+                std::rc::Rc::new(pool_only),
             );
             super::multiname_required_stack_size(&constants, multiname_index)
         }

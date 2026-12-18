@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! FLEX-241 regression: alias-preserving `LocalRegAVM2Item`
+//! clone/simplify/get-through-register over a heavily
+//! shared (DAG) computed-value chain — the idx502/387/158
+//! corpus blowup shape (`handle_if_branch ->
+//! to_source_output -> LocalReg::simplify ->
+//! get_not_coerced_no_dup/clone_box` recursion, RSS 23GB).
+//!
+//! Java stores `computedValue` by reference and returns
+//! the alias from `getThroughRegister`
+//! (`LocalRegAVM2Item.java:100-105`); Java `clone()` is
+//! shallow (`GraphTargetItem.java:1115-1117`). The port
+//! holds the computed value in an `Rc`, so every level of
+//! the chain below is O(1) work. Pre-fix, each
+//! `clone_box` deep-copied the computed tree, so merely
+//! building 36 doubling levels (or cloning/simplifying
+//! the root) unfolded 2^36 nodes and never finished; the
+//! assertions here are structural (shared allocation,
+//! same register, same printing), not wall-clock based.
+
+use std::rc::Rc;
+
+use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::local_data::LocalData;
+
+/// Doubling levels: register `i`'s computed value is
+/// `reg(i-1) + reg(i-1)`, an exponential tree if unfolded
+/// (2^levels leaves) but a linear DAG under aliasing.
+const LEVELS: i32 = 36;
+
+fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(IntegerValueAvm2Item::new(None, None, value))
+}
+
+fn reg(reg_index: i32, computed: Box<dyn GraphTargetItem>) -> Box<dyn GraphTargetItem> {
+    Box::new(LocalRegAvm2Item::new(
+        None,
+        None,
+        reg_index,
+        Some(computed),
+        None,
+    ))
+}
+
+/// Builds the root register item (register `LEVELS`) with
+/// the full alias chain beneath it.
+fn dag_root() -> Box<dyn GraphTargetItem> {
+    let mut current: Box<dyn GraphTargetItem> = int_item(1);
+    for level in 1..=LEVELS {
+        // One previous-register item, aliased into both
+        // operand slots (Java holds the one reference).
+        let prev = reg(level - 1, current.clone_box());
+        let left = prev.clone_box();
+        let right = prev.clone_box();
+        current = reg(level, Box::new(AddAvm2Item::new(None, None, left, right)));
+    }
+    current
+}
+
+#[allow(clippy::expect_used, reason = "test fixture invariant")]
+fn as_reg(item: &dyn GraphTargetItem) -> &LocalRegAvm2Item {
+    item.as_any()
+        .downcast_ref::<LocalRegAvm2Item>()
+        .expect("LocalReg item")
+}
+
+#[test]
+fn dag_alias_clone_shares_computed_value() {
+    let root = dag_root();
+    let root_reg = as_reg(root.as_ref());
+    assert_eq!(root_reg.reg_index, LEVELS);
+
+    // Cloning the root shares the computed allocation
+    // (Java shallow clone), it does not unfold it.
+    let cloned = root.clone_box();
+    let cloned_reg = as_reg(cloned.as_ref());
+    let (a, b) = (
+        root_reg.computed_value.as_ref().expect("computed"),
+        cloned_reg.computed_value.as_ref().expect("computed"),
+    );
+    assert!(Rc::ptr_eq(a, b), "clone must share computed value");
+
+    // One level down, both operands are registers over the
+    // same shared computed allocation.
+    let through = root_reg.get_through_register();
+    let add = through
+        .as_any()
+        .downcast_ref::<AddAvm2Item>()
+        .expect("computed value is the Add");
+    // AddAvm2Item operands via the binary-op accessors.
+    let left = ffdec_lib::graph::model::binary_op::BinaryOp::get_left_side(add);
+    let right = ffdec_lib::graph::model::binary_op::BinaryOp::get_right_side(add);
+    let (la, ra) = (as_reg(left), as_reg(right));
+    assert_eq!(la.reg_index, LEVELS - 1);
+    assert_eq!(ra.reg_index, LEVELS - 1);
+    assert!(
+        Rc::ptr_eq(
+            la.computed_value.as_ref().expect("computed"),
+            ra.computed_value.as_ref().expect("computed"),
+        ),
+        "both operands must alias one computed value"
+    );
+}
+
+#[test]
+fn dag_alias_simplify_and_through_paths_complete() {
+    let root = dag_root();
+
+    // Default simplify (Java `simplifySomething(this)`):
+    // the register is not compile-time, so the result is
+    // the register itself. Pre-fix this deep-cloned the
+    // whole unfolded tree.
+    let simplified = root.simplify("");
+    assert_eq!(as_reg(simplified.as_ref()).reg_index, LEVELS);
+
+    // `getNotCoercedNoDup` default (`this` in Java) and a
+    // plain clone both stay at the root register.
+    assert_eq!(
+        as_reg(root.get_not_coerced_no_dup().as_ref()).reg_index,
+        LEVELS
+    );
+    assert_eq!(as_reg(root.clone_box().as_ref()).reg_index, LEVELS);
+
+    // Printing a register is its name only: the computed
+    // tree is never traversed for output.
+    let local_data = LocalData::new();
+    let mut writer = GraphTextWriter::new();
+    root.append_to(&mut writer, &local_data);
+    assert!(!writer.as_str().is_empty());
+}
