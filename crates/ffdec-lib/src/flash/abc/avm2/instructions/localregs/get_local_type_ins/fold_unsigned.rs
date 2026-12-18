@@ -184,19 +184,27 @@ pub(super) fn fold_unsigned_local_post_update(
     ctx.stack.move_to_stack(ctx.output);
     let original_box: Box<dyn GraphTargetItem> = Box::new(original_clone);
     if opcode == avm2_instructions::Increment {
-        ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-            Some(update_src),
-            update_line,
-            original_box,
-            Some(Box::new(TypeItem::uint())),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PostIncrementAvm2Item::new(
+                Some(update_src),
+                update_line,
+                original_box,
+                Some(Box::new(TypeItem::uint())),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     } else {
-        ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
-            Some(update_src),
-            update_line,
-            original_box,
-            Some(Box::new(TypeItem::uint())),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PostDecrementAvm2Item::new(
+                Some(update_src),
+                update_line,
+                original_box,
+                Some(Box::new(TypeItem::uint())),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     }
     true
 }

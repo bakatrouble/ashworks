@@ -44,12 +44,16 @@ pub mod decrement_p_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(DecrementAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(value),
-            )));
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(DecrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(value),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -112,14 +116,18 @@ pub mod divide_p_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(DivideAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(DivideAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }
@@ -203,13 +211,17 @@ pub mod inc_local_p_ins {
                     .map(|item| item.reg_index)
                 && top_reg == reg_id
             {
-                let top = ctx.pop_required();
-                ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    top,
-                    Some(decimal_type()),
-                )));
+                let (top, _top_ir) = ctx.pop_entry_required();
+                ctx.stack.push_auto(
+                    Box::new(PostIncrementAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        top,
+                        Some(decimal_type()),
+                    )),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 is_post = true;
             }
             if !is_post {
@@ -280,12 +292,16 @@ pub mod increment_p_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(IncrementAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(value),
-            )));
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(IncrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(value),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -348,14 +364,18 @@ pub mod modulo_p_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(ModuloAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(ModuloAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }

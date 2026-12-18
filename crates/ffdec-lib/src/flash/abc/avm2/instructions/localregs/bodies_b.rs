@@ -94,13 +94,17 @@ pub mod inc_local_i_ins {
                     .map(|item| item.reg_index)
                 && top_reg == reg_id
             {
-                let top = ctx.pop_required();
-                ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    top,
-                    Some(Box::new(TypeItem::int())),
-                )));
+                let (top, _top_ir) = ctx.pop_entry_required();
+                ctx.stack.push_auto(
+                    Box::new(PostIncrementAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        top,
+                        Some(Box::new(TypeItem::int())),
+                    )),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 is_post = true;
             }
             if !is_post {
@@ -198,13 +202,17 @@ pub mod inc_local_ins {
                     .map(|item| item.reg_index)
                 && top_reg == reg_id
             {
-                let top = ctx.pop_required();
-                ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    top,
-                    Some(Box::new(TypeItem::number())),
-                )));
+                let (top, _top_ir) = ctx.pop_entry_required();
+                ctx.stack.push_auto(
+                    Box::new(PostIncrementAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        top,
+                        Some(Box::new(TypeItem::number())),
+                    )),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 is_post = true;
             }
             if !is_post {

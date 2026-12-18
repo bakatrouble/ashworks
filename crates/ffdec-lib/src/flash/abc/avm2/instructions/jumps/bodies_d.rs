@@ -39,14 +39,18 @@ pub mod if_strict_ne_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(StrictNeqAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(StrictNeqAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -74,14 +78,18 @@ pub mod if_strict_ne_ins {
 
     impl IfTypeIns for IfStrictNeIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(StrictEqAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(StrictEqAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }
@@ -145,7 +153,7 @@ pub mod if_true_ins {
 
     impl IfTypeIns for IfTrueIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
-            let v1 = ctx.pop_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push(v1.invert(None));
         }
     }

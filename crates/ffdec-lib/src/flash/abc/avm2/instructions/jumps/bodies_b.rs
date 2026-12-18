@@ -39,14 +39,18 @@ pub mod if_le_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(LeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(LeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -75,14 +79,18 @@ pub mod if_le_ins {
 
     impl IfTypeIns for IfLeIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(GtAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(GtAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }
@@ -124,14 +132,18 @@ pub mod if_lt_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(LtAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(LtAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -160,14 +172,18 @@ pub mod if_lt_ins {
 
     impl IfTypeIns for IfLtIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(GeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(GeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }
@@ -209,14 +225,18 @@ pub mod if_ne_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(NeqAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(NeqAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -244,14 +264,18 @@ pub mod if_ne_ins {
 
     impl IfTypeIns for IfNeIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(EqAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(EqAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }
@@ -293,14 +317,18 @@ pub mod if_nge_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(LtAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(LtAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -329,14 +357,18 @@ pub mod if_nge_ins {
 
     impl IfTypeIns for IfNGeIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(GeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(GeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }

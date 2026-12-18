@@ -44,14 +44,18 @@ pub mod add_p_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(AddAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(AddAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 }
@@ -121,13 +125,17 @@ pub mod convert_m_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(ConvertAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                Box::new(TypeItem::from_name(Some("decimal"))),
-            )));
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(ConvertAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    Box::new(TypeItem::from_name(Some("decimal"))),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
@@ -203,13 +211,17 @@ pub mod convert_mp_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(ConvertAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                Box::new(TypeItem::from_name(Some("decimal"))),
-            )));
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(ConvertAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    Box::new(TypeItem::from_name(Some("decimal"))),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
@@ -299,13 +311,17 @@ pub mod dec_local_p_ins {
                     .map(|item| item.reg_index)
                 && top_reg == reg_id
             {
-                let top = ctx.pop_required();
-                ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    top,
-                    Some(decimal_type()),
-                )));
+                let (top, _top_ir) = ctx.pop_entry_required();
+                ctx.stack.push_auto(
+                    Box::new(PostDecrementAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        top,
+                        Some(decimal_type()),
+                    )),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 is_post = true;
             }
             if !is_post {

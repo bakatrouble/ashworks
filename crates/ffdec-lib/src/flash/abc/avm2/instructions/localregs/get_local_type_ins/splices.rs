@@ -152,19 +152,27 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     ctx.stack.move_to_stack(ctx.output);
     let get_prop_box: Box<dyn GraphTargetItem> = Box::new(get_prop_clone);
     if is_inc {
-        ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-            inc_src,
-            inc_line,
-            get_prop_box,
-            Some(set_local_value),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PostIncrementAvm2Item::new(
+                inc_src,
+                inc_line,
+                get_prop_box,
+                Some(set_local_value),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     } else {
-        ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
-            inc_src,
-            inc_line,
-            get_prop_box,
-            Some(set_local_value),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PostDecrementAvm2Item::new(
+                inc_src,
+                inc_line,
+                get_prop_box,
+                Some(set_local_value),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     }
     true
 }
@@ -273,19 +281,27 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                 ctx.stack.move_to_stack(ctx.output);
                 let get_prop_box: Box<dyn GraphTargetItem> = Box::new(get_prop_clone);
                 if is_inc {
-                    ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
-                        inc_src,
-                        inc_line,
-                        get_prop_box,
-                        Some(Box::new(TypeItem::number())),
-                    )));
+                    ctx.stack.push_auto(
+                        Box::new(PreIncrementAvm2Item::new(
+                            inc_src,
+                            inc_line,
+                            get_prop_box,
+                            Some(Box::new(TypeItem::number())),
+                        )),
+                        ctx.local_data,
+                        crate::ir::Dialect::As3,
+                    );
                 } else {
-                    ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
-                        inc_src,
-                        inc_line,
-                        get_prop_box,
-                        Some(Box::new(TypeItem::number())),
-                    )));
+                    ctx.stack.push_auto(
+                        Box::new(PreDecrementAvm2Item::new(
+                            inc_src,
+                            inc_line,
+                            get_prop_box,
+                            Some(Box::new(TypeItem::number())),
+                        )),
+                        ctx.local_data,
+                        crate::ir::Dialect::As3,
+                    );
                 }
                 return true;
             }
