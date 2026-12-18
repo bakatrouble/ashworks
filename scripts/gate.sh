@@ -52,6 +52,11 @@ esac
 cd "$1" || exit 1
 WT="$PWD"
 export CARGO_TARGET_DIR="$2"
+# Reference Java SDK for golden/oracle tests. Hardcoded (user direction
+# 2026-12-18): several tests used to find it relative to the checkout
+# (../../../../Applications/...), which silently breaks for worktrees
+# under ~/tmp/worktrees. A caller-set FLEX_HOME still wins.
+export FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
 mkdir -p "$2" "$3"
 L="$3"
 : > "$L/rc.txt"
