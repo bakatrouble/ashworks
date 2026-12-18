@@ -168,7 +168,7 @@ fn sprite_do_init_action_becomes_initclip_script() {
 // ---- S2: button/clip instance <Actionscript> ----
 
 fn bytes_range(bytes: Vec<u8>) -> ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange {
-    ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::rc::Rc::from(bytes))
+    ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(bytes))
 }
 
 fn placed_instance(

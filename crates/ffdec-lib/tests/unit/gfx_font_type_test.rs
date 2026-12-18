@@ -3,7 +3,7 @@
 //! EdgeType unpacking, FontType parsing, and
 //! DefineCompactedFont integration.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::gfx::resolve_gfx_tag::resolve_gfx_tag;
@@ -86,7 +86,7 @@ fn font_bytes() -> Vec<u8> {
 fn parse_fixture_font() -> FontType {
     let bytes = font_bytes();
     assert_eq!(bytes.len(), 42);
-    let mut gis = GFxInputStream::from_array(Rc::from(bytes));
+    let mut gis = GFxInputStream::from_array(Arc::from(bytes));
     FontType::from_data(&mut gis).unwrap()
 }
 
@@ -140,7 +140,7 @@ fn font_type_to_shape_records() {
 
 #[test]
 fn edge_h12_and_variable_readers() {
-    let mut gis = GFxInputStream::from_array(Rc::from(vec![0x50_u8, 0x00]));
+    let mut gis = GFxInputStream::from_array(Arc::from(vec![0x50_u8, 0x00]));
     let edge = EdgeType::from_data(&mut gis).unwrap();
     assert_eq!(edge.data, vec![0, 5, 0, 0, 0]);
 
@@ -151,7 +151,7 @@ fn edge_h12_and_variable_readers() {
     push_ui15(&mut bytes, 100);
     push_ui30(&mut bytes, 300);
     push_ui30(&mut bytes, 100_000);
-    let mut gis = GFxInputStream::from_array(Rc::from(bytes));
+    let mut gis = GFxInputStream::from_array(Arc::from(bytes));
     assert_eq!(gis.read_si15().unwrap(), -65);
     assert_eq!(gis.read_si15().unwrap(), 100);
     assert_eq!(gis.read_ui15().unwrap(), 100);
@@ -174,7 +174,7 @@ fn define_compacted_font_parses_font_type() {
     payload.extend_from_slice(&font_bytes());
     let mut bytes = tag_header_word(1005, i32::try_from(payload.len()).unwrap()).to_vec();
     bytes.extend_from_slice(&payload);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     let stub = read_tag_stub(&data, &mut stream).unwrap();
     match resolve_gfx_tag(&stub, true) {

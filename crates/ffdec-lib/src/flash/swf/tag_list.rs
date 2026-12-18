@@ -2,7 +2,7 @@
 //! Header-field + tag-stub list parsing
 //! (see `super` module doc for the split).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::swf_header::{SwfHeader, decode_header};
 use crate::flash::swf_input_stream::SwfInputStream;
@@ -39,7 +39,7 @@ pub struct SwfTagList {
 /// the fixed header fields surfaces as
 /// `SwfOpenException` carrying the end-of-stream
 /// message (Java `IOException`).
-pub fn parse_tag_list(data: &Rc<[u8]>) -> Result<SwfTagList, SwfOpenException> {
+pub fn parse_tag_list(data: &Arc<[u8]>) -> Result<SwfTagList, SwfOpenException> {
     let header = decode_header(data)?;
     let mut stream = SwfInputStream::new(data);
     stream.seek(8);

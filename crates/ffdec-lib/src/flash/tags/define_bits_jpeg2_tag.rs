@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.tags.DefineBitsJPEG2Tag`
 //! (deferrals as `DefineBitsTag`).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -53,7 +53,7 @@ impl DefineBitsJpeg2Tag {
         Self {
             tag,
             character_id,
-            image_data: ByteArrayRange::new(Rc::from(image_data)),
+            image_data: ByteArrayRange::new(Arc::from(image_data)),
         }
     }
 

@@ -7,7 +7,7 @@
 //! return types mirror Java (`UI8`/`SI16` ->
 //! `i32`, `UI32`/`UI30` -> `i64`).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -16,7 +16,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 /// `GFxInputStream`).
 #[derive(Debug, Clone)]
 pub struct GFxInputStream {
-    data: Rc<[u8]>,
+    data: Arc<[u8]>,
     pos: usize,
     end: usize,
 }
@@ -31,7 +31,7 @@ impl GFxInputStream {
             .saturating_add(range.window_length())
             .min(range.get_array().len());
         Self {
-            data: range.array_rc(),
+            data: range.array_arc(),
             pos,
             end,
         }
@@ -39,7 +39,7 @@ impl GFxInputStream {
 
     /// Cursor over a whole array at position 0.
     #[must_use]
-    pub fn from_array(data: Rc<[u8]>) -> Self {
+    pub fn from_array(data: Arc<[u8]>) -> Self {
         let end = data.len();
         Self { data, pos: 0, end }
     }

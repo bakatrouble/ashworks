@@ -15,7 +15,7 @@
 //! because Java reads `getSwf().version`).
 
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -138,7 +138,7 @@ pub(crate) fn remaining_payload_range(
 /// clamped to available bytes, payload skipped in
 /// the main stream.
 pub fn read_tag_stub(
-    data: &Rc<[u8]>,
+    data: &Arc<[u8]>,
     stream: &mut SwfInputStream<'_>,
 ) -> Result<TagStub, EndOfStreamException> {
     let pos = stream.get_pos();

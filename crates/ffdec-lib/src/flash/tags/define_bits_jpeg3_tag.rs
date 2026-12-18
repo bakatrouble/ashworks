@@ -8,7 +8,7 @@
 //! with flate2 and skips validation).
 
 use std::io::Write as _;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -34,7 +34,7 @@ pub(crate) fn zlib_compress_range(data: &[u8]) -> ByteArrayRange {
     let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
     let _ = encoder.write_all(data);
     let compressed = encoder.finish().unwrap_or_default();
-    ByteArrayRange::new(Rc::from(compressed))
+    ByteArrayRange::new(Arc::from(compressed))
 }
 
 /// DefineBitsJPEG3 tag (Java `DefineBitsJPEG3Tag`).
@@ -83,7 +83,7 @@ impl DefineBitsJpeg3Tag {
             tag,
             character_id,
             alpha_data_offset: 0,
-            image_data: ByteArrayRange::new(Rc::from(image_data)),
+            image_data: ByteArrayRange::new(Arc::from(image_data)),
             bitmap_alpha_data: ByteArrayRange::empty(),
         }
     }

@@ -3,7 +3,7 @@
 //! core, TagStub header parsing (short/long/clamped
 //! forms) and SWF header+tag-list parsing.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
 use ffdec_lib::flash::swf::parse_tag_list;
@@ -23,7 +23,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 
 #[test]
 fn byte_array_range_windows_and_hex() {
-    let array: Rc<[u8]> = Rc::from(vec![0u8, 1, 2, 3, 4, 5]);
+    let array: Arc<[u8]> = Arc::from(vec![0u8, 1, 2, 3, 4, 5]);
     let range = ByteArrayRange::range(array.clone(), 2, 3);
     assert_eq!(range.get_pos(), 2);
     assert_eq!(range.get_length(), 3);
@@ -53,7 +53,7 @@ fn tag_original_range_accessors() {
     // Range: id 82 short header (word 0x1484) + 4 payload bytes.
     let mut data: Vec<u8> = tag_header_word(82, 4).to_vec();
     data.extend_from_slice(&[1, 2, 3, 4]);
-    let range = ByteArrayRange::new(Rc::from(data));
+    let range = ByteArrayRange::new(Arc::from(data));
     let mut tag = Tag::new(82, "Unresolved", Some(range));
     assert!(!tag.is_modified());
     assert!(!tag.can_undo());
@@ -76,7 +76,7 @@ fn read_tag_stub_short_header() {
     // Short header: id 82, length 4.
     let mut bytes: Vec<u8> = tag_header_word(82, 4).to_vec();
     bytes.extend_from_slice(&[1, 2, 3, 4]);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     let stub = read_tag_stub(&data, &mut stream).unwrap();
     assert_eq!(stub.tag.id, 82);
@@ -95,7 +95,7 @@ fn read_tag_stub_long_header() {
     let mut bytes: Vec<u8> = tag_header_word(9, 0x3f).to_vec();
     bytes.extend_from_slice(&70000u32.to_le_bytes());
     bytes.extend(std::iter::repeat_n(7u8, 70000));
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     let stub = read_tag_stub(&data, &mut stream).unwrap();
     assert_eq!(stub.tag.id, 9);
@@ -110,14 +110,14 @@ fn read_tag_stub_clamped_and_empty() {
     // Clamped: declared length 36, only 3 payload bytes remain.
     let mut bytes: Vec<u8> = tag_header_word(5, 36).to_vec();
     bytes.extend_from_slice(&[9, 9, 9]);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     let stub = read_tag_stub(&data, &mut stream).unwrap();
     assert_eq!(stub.data_length, 3);
     assert_eq!(stub.get_data(), vec![9, 9, 9]);
 
     // Empty stream errors.
-    let empty: Rc<[u8]> = Rc::new([]);
+    let empty: Arc<[u8]> = Arc::new([]);
     let mut stream = SwfInputStream::new(&empty);
     assert!(read_tag_stub(&empty, &mut stream).is_err());
 }
@@ -142,7 +142,7 @@ fn parse_tag_list_reads_header_fields_and_drops_end_tag() {
     let file_size = u32::try_from(data.len()).unwrap();
     data[4..8].copy_from_slice(&file_size.to_le_bytes());
 
-    let parsed = parse_tag_list(&Rc::from(data)).unwrap();
+    let parsed = parse_tag_list(&Arc::from(data)).unwrap();
     assert_eq!(parsed.header.version, 10);
     assert_eq!(
         parsed.display_rect,
@@ -165,5 +165,5 @@ fn parse_tag_list_reads_header_fields_and_drops_end_tag() {
     assert_eq!(stub.get_data(), vec![1, 2, 3, 4]);
 
     // Truncated fixed header errors.
-    assert!(parse_tag_list(&Rc::from(vec![b'F', b'W', b'S', 10, 8, 0, 0, 0])).is_err());
+    assert!(parse_tag_list(&Arc::from(vec![b'F', b'W', b'S', 10, 8, 0, 0, 0])).is_err());
 }

@@ -341,11 +341,12 @@ impl ResolvedTag {
             .get_header(i64::try_from(data.len()).unwrap_or(0), version);
         let mut bytes = header.clone();
         bytes.extend_from_slice(&data);
-        let rc: std::rc::Rc<[u8]> = std::rc::Rc::from(bytes);
-        let mut stream = SwfInputStream::new(&rc);
-        let stub = crate::flash::tags::tag_stub::read_tag_stub(&rc, &mut stream).map_err(|ex| {
-            crate::flash::swf_output_stream::SwfOutputException::Message(ex.to_string())
-        })?;
+        let backing: std::sync::Arc<[u8]> = std::sync::Arc::from(bytes);
+        let mut stream = SwfInputStream::new(&backing);
+        let stub =
+            crate::flash::tags::tag_stub::read_tag_stub(&backing, &mut stream).map_err(|ex| {
+                crate::flash::swf_output_stream::SwfOutputException::Message(ex.to_string())
+            })?;
         let mut cloned = resolve_tag_with_version(&stub, Some(version));
         cloned.tag_mut().force_write_as_long = self.tag().force_write_as_long;
         Ok(cloned)

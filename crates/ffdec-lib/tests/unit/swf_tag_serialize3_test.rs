@@ -4,7 +4,7 @@
 //! split from `swf_tag_serialize_test` for the
 //! layout gate.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag_with_version};
@@ -29,7 +29,7 @@ fn stub_for(id: i32, payload: &[u8]) -> TagStub {
         );
     }
     bytes.extend_from_slice(payload);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     read_tag_stub(&data, &mut stream).expect("stub header")
 }

@@ -27,7 +27,7 @@
 //! `parent.setModified(true)`) is approximated
 //! by `modified_in_chain` at the tag level.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::packers::packer::{Packer, PackerKind, available_packers};
@@ -142,7 +142,7 @@ impl PackedBinaryData {
         let Some(decrypted) = packer.decrypt(&self.data.get_range_data(), key.as_deref()) else {
             return false;
         };
-        let mut sub = Self::new(ByteArrayRange::new(Rc::from(decrypted)));
+        let mut sub = Self::new(ByteArrayRange::new(Arc::from(decrypted)));
         let mut ancestors = self.ancestor_packers.clone();
         ancestors.push(packer);
         if let Some(root) = self.root.clone() {
@@ -270,7 +270,7 @@ impl PackedBinaryData {
         else {
             return false;
         };
-        self.set_data_bytes(ByteArrayRange::new(Rc::from(encrypted)));
+        self.set_data_bytes(ByteArrayRange::new(Arc::from(encrypted)));
         true
     }
 

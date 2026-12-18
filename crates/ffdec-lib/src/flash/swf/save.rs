@@ -24,7 +24,7 @@
 //!   assignment walks top-level tags like Java.
 
 use std::io::Write as _;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
 
@@ -147,7 +147,7 @@ impl Swf {
             }
             if entered {
                 if let Some(bytes) = saved {
-                    let range = ByteArrayRange::new(Rc::from(bytes));
+                    let range = ByteArrayRange::new(Arc::from(bytes));
                     if in_sub {
                         if let Some(sub) = dbd.sub.as_deref_mut() {
                             sub.set_data_bytes(range);

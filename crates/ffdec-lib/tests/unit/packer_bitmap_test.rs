@@ -16,7 +16,7 @@ use ffdec_lib::flash::types::bitmap_data::BitmapData;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 
 fn range(data: Vec<u8>) -> ByteArrayRange {
-    ByteArrayRange::new(std::rc::Rc::from(data))
+    ByteArrayRange::new(std::sync::Arc::from(data))
 }
 
 /// Minimal parseable FWS image (one frame).
@@ -152,7 +152,7 @@ fn packed_binary_data_unpack_pack_round_trip() {
         .encrypt(&plain, None)
         .expect("encrypt fixture");
     let mut packed = PackedBinaryData::new(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::rc::Rc::from(
+        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
             encrypted,
         )),
     );
@@ -163,7 +163,7 @@ fn packed_binary_data_unpack_pack_round_trip() {
     let mutated: Vec<u8> = plain.iter().map(|byte| byte.wrapping_add(1)).collect();
     if let Some(sub) = packed.get_sub_mut() {
         sub.set_data_bytes(
-            ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::rc::Rc::from(
+            ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
                 mutated.clone(),
             )),
         );
@@ -196,7 +196,7 @@ fn define_binary_data_pack_unpack_and_swf_detection() {
     let mut tag = DefineBinaryDataTag::new();
     tag.set_character_id(77);
     tag.set_data_bytes(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::rc::Rc::from(
+        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
             encrypted,
         )),
     );
@@ -218,11 +218,13 @@ fn define_binary_data_pack_unpack_and_swf_detection() {
     let mut bytes = b"FWS".to_vec();
     bytes.extend(std::iter::repeat_n(0u8, 10));
     swf_tag.set_data_bytes(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::rc::Rc::from(bytes)),
+        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
+            bytes,
+        )),
     );
     assert!(swf_tag.is_swf_data());
     swf_tag.set_data_bytes(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::rc::Rc::from(
+        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
             b"FWS".to_vec(),
         )),
     );

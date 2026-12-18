@@ -2,7 +2,7 @@
 //! Slice-6e-33 tests: DefineEditText.
 
 use std::collections::HashSet;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::define_edit_text_tag::DefineEditTextTag;
@@ -25,7 +25,7 @@ fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStu
     bytes.extend_from_slice(&tag_header_word(id, 0x3f));
     bytes.extend_from_slice(&u32::try_from(payload.len()).unwrap().to_le_bytes());
     bytes.extend_from_slice(payload);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     read_tag_stub(&data, &mut stream).unwrap()
 }

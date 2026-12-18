@@ -5,7 +5,7 @@
 //! `EdgeType.write` band round-trips, and
 //! FontType/FontTextureInfo tag round-trips.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::swf_output_stream::SwfOutputStream;
@@ -23,7 +23,7 @@ use ffdec_lib::flash::types::gfx::glyph_type::GlyphType;
 use ffdec_lib::flash::types::gfx::kerning_pair_type::KerningPairType;
 
 fn gfx_stream(bytes: &[u8]) -> GFxInputStream {
-    GFxInputStream::from_array(Rc::from(bytes))
+    GFxInputStream::from_array(Arc::from(bytes))
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStu
         );
     }
     bytes.extend_from_slice(payload);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     read_tag_stub(&data, &mut stream).expect("stub header")
 }

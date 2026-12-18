@@ -45,7 +45,7 @@ fn button_record_and_cond_action_round_trip() {
     use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
     use ffdec_lib::flash::types::button_cond_action::ButtonCondAction;
     use ffdec_lib::flash::types::button_record::ButtonRecord;
-    use std::rc::Rc;
+    use std::sync::Arc;
     let record = ButtonRecord {
         reserved: 0,
         button_has_blend_mode: false,
@@ -84,12 +84,12 @@ fn button_record_and_cond_action_round_trip() {
         cond_idle_to_over_up: false,
         cond_key_press: 13,
         cond_over_down_to_idle: false,
-        action_bytes: ByteArrayRange::new(Rc::from(vec![0xaa_u8, 0xbb])),
+        action_bytes: ByteArrayRange::new(Arc::from(vec![0xaa_u8, 0xbb])),
     };
     let mut sos = stream();
     sos.write_button_cond_action_list(&[action]).unwrap();
     let bytes = sos.finish();
-    let range = ByteArrayRange::new(Rc::from(bytes.clone()));
+    let range = ByteArrayRange::new(Arc::from(bytes.clone()));
     let mut sis = SwfInputStream::new(&bytes);
     let back = sis.read_button_cond_action_list(&range).unwrap();
     assert_eq!(back.len(), 1);

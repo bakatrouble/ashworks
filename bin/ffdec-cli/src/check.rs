@@ -113,7 +113,7 @@ pub fn run_check(
             format!("panic: {}", panic_message(&payload)),
         ),
     };
-    let warnings = scan_warnings(&data);
+    let warnings = scan_warnings(&data, threads);
     let mut report = report;
     report.warnings = warnings.len();
     report.warning_kinds = crate::warnings::warning_counts(&warnings);
@@ -151,7 +151,7 @@ pub fn run_check(
 /// Parse + decompile proper (runs inside the whole-file
 /// catch in [`run_check`]).
 fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
-    let swf = match Swf::from_bytes(data) {
+    let swf = match Swf::from_bytes_with_threads(data, threads) {
         Ok(swf) => swf,
         Err(error) => {
             return CheckReport::synthetic(file, data.len(), "parse-error", error.to_string());
@@ -250,9 +250,13 @@ fn strip_doabc2_prefix(payload: &[u8]) -> Vec<u8> {
 /// Sloppy-ABC warnings for raw SWF bytes
 /// (empty on parse failure; never affects the
 /// check outcome).
-fn scan_warnings(data: &[u8]) -> Vec<ffdec_lib::flash::abc::sloppy_warnings::SloppyWarning> {
+fn scan_warnings(
+    data: &[u8],
+    threads: usize,
+) -> Vec<ffdec_lib::flash::abc::sloppy_warnings::SloppyWarning> {
     match catch_unwind(AssertUnwindSafe(|| {
-        Swf::from_bytes(data).map(|swf| crate::warnings::warnings_for_swf(&swf))
+        Swf::from_bytes_with_threads(data, threads)
+            .map(|swf| crate::warnings::warnings_for_swf(&swf))
     })) {
         Ok(Ok(warnings)) => warnings,
         _ => Vec::new(),

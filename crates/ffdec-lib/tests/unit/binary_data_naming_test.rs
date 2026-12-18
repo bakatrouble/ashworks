@@ -12,7 +12,7 @@ use ffdec_lib::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 
 fn range(data: Vec<u8>) -> ByteArrayRange {
-    ByteArrayRange::new(std::rc::Rc::from(data))
+    ByteArrayRange::new(std::sync::Arc::from(data))
 }
 
 fn plain_bytes() -> Vec<u8> {

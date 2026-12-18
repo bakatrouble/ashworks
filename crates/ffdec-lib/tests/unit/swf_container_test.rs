@@ -3,7 +3,7 @@
 //! (`Swf::from_bytes` / `from_uncompressed`,
 //! character index, tag lookup).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
@@ -92,7 +92,7 @@ fn container_character_index_first_wins() {
 
 #[test]
 fn container_from_uncompressed_and_errors() {
-    let data: Rc<[u8]> = Rc::from(minimal_swf());
+    let data: Arc<[u8]> = Arc::from(minimal_swf());
     let swf = Swf::from_uncompressed(data).unwrap();
     assert_eq!(swf.version, 10);
     assert_eq!(swf.tags.len(), 4);
@@ -130,4 +130,63 @@ fn container_lossless2_character_collected() {
         }
         other => panic!("expected DefineBitsLossless2 id 42, got {other:?}"),
     }
+}
+
+/// FLEX-233: parallel tag resolution must be
+/// indistinguishable from sequential resolution.
+/// The synthetic SWF carries 15 top-level tags
+/// (above `MIN_PARALLEL_TAGS`) with per-index
+/// distinct payloads, so any reordering or
+/// payload mix-up changes the saved bytes.
+#[allow(clippy::unwrap_used, reason = "test helper sizes are tiny")]
+fn multi_tag_swf() -> Vec<u8> {
+    let mut data: Vec<u8> = Vec::new();
+    data.extend_from_slice(b"FWS");
+    data.push(10);
+    data.extend_from_slice(&0u32.to_le_bytes());
+    data.extend_from_slice(&[0x28, 0x45, 0xf1, 0x80]);
+    data.extend_from_slice(&6144u16.to_le_bytes());
+    data.extend_from_slice(&2u16.to_le_bytes());
+    for i in 0..6_u8 {
+        // SetBackgroundColor with a distinct RGB per index.
+        data.extend_from_slice(&tag_bytes(9, &[i, i.wrapping_mul(2), 255 - i]));
+        data.extend_from_slice(&tag_bytes(1, &[]));
+    }
+    // Distinct DefineBinaryData payloads; the id-7
+    // duplicate must keep first-definition-wins.
+    data.extend_from_slice(&tag_bytes(87, &[7, 0, 0, 0, 0, 0, 9, 8]));
+    data.extend_from_slice(&tag_bytes(87, &[7, 0, 0, 0, 0, 0, 5]));
+    data.extend_from_slice(&tag_bytes(87, &[8, 0, 0, 0, 0, 0, 1, 2, 3]));
+    data.extend_from_slice(&tag_header_word(0, 0));
+    let file_size = u32::try_from(data.len()).unwrap();
+    data[4..8].copy_from_slice(&file_size.to_le_bytes());
+    data
+}
+
+#[test]
+fn container_parallel_resolve_matches_sequential() {
+    let data = multi_tag_swf();
+    let sequential = Swf::from_bytes_with_threads(&data, 1).unwrap();
+    let parallel = Swf::from_bytes_with_threads(&data, 4).unwrap();
+    assert!(
+        sequential.tags.len() >= 8,
+        "fixture must clear the parallel threshold"
+    );
+    let ids = |swf: &Swf| -> Vec<i32> { swf.tags.iter().map(|tag| tag.tag().id).collect() };
+    assert_eq!(ids(&parallel), ids(&sequential));
+    assert_eq!(parallel.character_ids(), sequential.character_ids());
+    assert_eq!(parallel.character_ids(), vec![7, 8]);
+    assert_eq!(parallel.get_hash_sha256(), sequential.get_hash_sha256());
+    assert_eq!(
+        parallel.save_to_byte_array(false).unwrap(),
+        sequential.save_to_byte_array(false).unwrap()
+    );
+    // The uncompressed entry point agrees too.
+    let backing: Arc<[u8]> = Arc::from(data.clone());
+    let from_uncompressed = Swf::from_uncompressed_with_threads(backing, 4).unwrap();
+    assert_eq!(ids(&from_uncompressed), ids(&sequential));
+    assert_eq!(
+        from_uncompressed.save_to_byte_array(false).unwrap(),
+        sequential.save_to_byte_array(false).unwrap()
+    );
 }

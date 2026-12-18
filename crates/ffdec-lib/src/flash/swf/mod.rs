@@ -3,15 +3,19 @@
 //! `com.jpexs.decompiler.flash.SWF`, split for
 //! the layout gate: `decompress` (header bytes +
 //! decompression, incl. Harman dispatch),
-//! `tag_list` (header fields + stub list), and
-//! `container` (the `Swf` container model).
+//! `tag_list` (header fields + stub list),
+//! `tag_resolve` (parallel tag-resolution seam),
+//! `characters` (character-index collection),
+//! and `container` (the `Swf` container model).
 
 pub mod assign;
+pub mod characters;
 pub mod container;
 pub mod decompress;
 pub mod obfuscated_identifiers;
 pub mod save;
 pub mod tag_list;
+pub mod tag_resolve;
 
 pub use container::Swf;
 pub use decompress::{decompress, get_header_bytes};

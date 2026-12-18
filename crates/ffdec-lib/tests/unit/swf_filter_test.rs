@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Slice-6e-23 tests: FILTER types + readers.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::types::filters::color_matrix_filter::ColorMatrixFilter;
@@ -12,10 +12,10 @@ use ffdec_lib::flash::types::rgba::Rgba;
 
 #[allow(clippy::unwrap_used, reason = "test helper builds in-memory bytes")]
 fn stream_for(bytes: Vec<u8>) -> SwfInputStream<'static> {
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     // Leak the backing store so the stream can be
     // 'static in this helper's return type.
-    let leaked: &'static Rc<[u8]> = Box::leak(Box::new(data));
+    let leaked: &'static Arc<[u8]> = Box::leak(Box::new(data));
     SwfInputStream::new(leaked)
 }
 

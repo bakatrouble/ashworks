@@ -7,7 +7,7 @@
 //! `ActionDeobfuscateJump`, `ActionUnknown`; split of
 //! `field_ctors` for the <400-line layout gate).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::action::action::{Action, ActionBase};
 use crate::flash::action::special::{ActionDeobfuscateJump, ActionUnknown};
@@ -395,6 +395,6 @@ pub(super) fn from_unknown(
     lexer.pushback(symbol);
     Ok(Box::new(ActionUnknown {
         base: ActionBase::new(action_code, 0, charset),
-        unknown_data: ByteArrayRange::new(Rc::from(data)),
+        unknown_data: ByteArrayRange::new(Arc::from(data)),
     }))
 }

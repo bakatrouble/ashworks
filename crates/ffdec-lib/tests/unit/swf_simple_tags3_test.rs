@@ -4,7 +4,7 @@
 //! SymbolClass, Metadata, SceneAndFrameLabelData,
 //! DefineFontName, EnableTelemetry.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::base::import_tag::ImportTag;
@@ -26,7 +26,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
     let mut bytes: Vec<u8> = tag_header_word(id, i32::try_from(payload.len()).unwrap()).to_vec();
     bytes.extend_from_slice(payload);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     read_tag_stub(&data, &mut stream).unwrap()
 }

@@ -7,10 +7,12 @@
 //! `flash::exporters::script::as3_script_exporter`,
 //! files written under the output directory).
 //!
-//! Both run sequentially in this port (no batch seam
-//! exists behind the converter/exporter yet), so the
-//! shared `--threads` flag is accepted for interface
-//! parity. Exit codes: `0` success, `1` converter /
+//! The converter/exporter phases run sequentially
+//! in this port (no batch seam exists behind them
+//! yet), but the shared `--threads` flag also
+//! governs SWF load: tag resolution at parse time
+//! runs on the parallel seam (`Swf::from_bytes_with_threads`).
+//! Exit codes: `0` success, `1` converter /
 //! parse / panic failure, `2` I/O failure.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -28,7 +30,11 @@ use crate::panic_message;
 
 /// Reads and parses the input SWF. Read failures are
 /// exit 2, parse failures and panics exit 1.
-fn load_swf(swf_path: &Path, stderr: &mut dyn std::fmt::Write) -> Result<Swf, ExitCode> {
+fn load_swf(
+    swf_path: &Path,
+    threads: usize,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<Swf, ExitCode> {
     let data = match std::fs::read(swf_path) {
         Ok(data) => data,
         Err(error) => {
@@ -36,7 +42,9 @@ fn load_swf(swf_path: &Path, stderr: &mut dyn std::fmt::Write) -> Result<Swf, Ex
             return Err(ExitCode::from(2));
         }
     };
-    match catch_unwind(AssertUnwindSafe(|| Swf::from_bytes(&data))) {
+    match catch_unwind(AssertUnwindSafe(|| {
+        Swf::from_bytes_with_threads(&data, threads)
+    })) {
         Ok(Ok(swf)) => Ok(swf),
         Ok(Err(error)) => {
             let _ = writeln!(
@@ -62,12 +70,12 @@ fn load_swf(swf_path: &Path, stderr: &mut dyn std::fmt::Write) -> Result<Swf, Ex
 pub fn run_decompile(
     swf_path: &Path,
     output: &Path,
-    _threads: usize,
+    threads: usize,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let swf = match load_swf(swf_path, stderr) {
+    let swf = match load_swf(swf_path, threads, stderr) {
         Ok(swf) => swf,
         Err(code) => return code,
     };
@@ -132,12 +140,12 @@ pub fn run_decompile(
 pub fn run_export_as3(
     swf_path: &Path,
     output: &Path,
-    _threads: usize,
+    threads: usize,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let swf = match load_swf(swf_path, stderr) {
+    let swf = match load_swf(swf_path, threads, stderr) {
         Ok(swf) => swf,
         Err(code) => return code,
     };

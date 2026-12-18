@@ -6,7 +6,7 @@
 //! SoundStreamHeadTag.java:156-177,254-257,
 //! `DefineSoundTag` accessors :141-254).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::exporters::sound_exporter::SoundExportFormat;
 use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
@@ -101,7 +101,7 @@ fn define_sound_export_accessors() {
     tag.sound_rate = 3;
     tag.sound_size = true;
     tag.sound_type = true;
-    tag.sound_data = ByteArrayRange::new(Rc::from(vec![0x05, 0x00, 0xaa, 0xbb]));
+    tag.sound_data = ByteArrayRange::new(Arc::from(vec![0x05, 0x00, 0xaa, 0xbb]));
 
     assert_eq!(tag.get_initial_latency(), 5);
     assert_eq!(tag.get_export_format(), SoundExportFormat::Wav);

@@ -18,13 +18,15 @@
 //! panics), `2` usage or I/O failure.
 //!
 //! Threads: `--threads N` selects the worker count for
-//! batch decompile seams. `0` or omitted means the
-//! default (available parallelism capped at 16); `1`
-//! means sequential. Batch seams fall back to sequential
-//! on pool-build failure with identical results. The XFL
-//! converter and the AS3 exporter have no batch seam in
-//! this port and run sequentially, so there the flag is
-//! accepted for interface parity and documented as such.
+//! batch decompile seams and for SWF-load tag
+//! resolution (`Swf::from_bytes_with_threads`).
+//! `0` or omitted means the default (available
+//! parallelism capped at 16); `1` means sequential.
+//! Batch seams fall back to sequential on pool-build
+//! failure with identical results. The XFL converter
+//! and the AS3 exporter have no batch seam in this
+//! port and run sequentially after load, so there
+//! the flag governs the load alone.
 
 pub mod check;
 pub mod decompile;
@@ -86,10 +88,10 @@ pub enum Command {
         /// Output XFL project directory (created if needed).
         #[arg(long, value_name = "DIR")]
         output: PathBuf,
-        /// Worker threads for batch decompile seams (0 or omitted:
-        /// available parallelism capped at 16; 1: sequential). The
-        /// XFL converter runs sequentially in this port, so the flag
-        /// is accepted for interface parity.
+        /// Worker threads for batch decompile seams and SWF-load
+        /// tag resolution (0 or omitted: available parallelism
+        /// capped at 16; 1: sequential). The XFL converter runs
+        /// sequentially after load in this port.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
         /// Print every sloppy-ABC warning one per line to stderr.
@@ -100,10 +102,10 @@ pub enum Command {
     Check {
         /// Input SWF file.
         swf: PathBuf,
-        /// Worker threads for parallel body decompilation (0 or
-        /// omitted: available parallelism capped at 16; 1:
-        /// sequential; pool-build failure falls back to sequential
-        /// with identical results).
+        /// Worker threads for parallel body decompilation and
+        /// SWF-load tag resolution (0 or omitted: available
+        /// parallelism capped at 16; 1: sequential; pool-build
+        /// failure falls back to sequential with identical results).
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
         /// Emit exactly one JSON object line instead of the
@@ -121,10 +123,10 @@ pub enum Command {
         /// Output directory for `.as` files (created if needed).
         #[arg(long, value_name = "DIR")]
         output: PathBuf,
-        /// Worker threads for batch decompile seams (0 or omitted:
-        /// available parallelism capped at 16; 1: sequential). The
-        /// AS3 exporter runs sequentially in this port, so the flag
-        /// is accepted for interface parity.
+        /// Worker threads for batch decompile seams and SWF-load
+        /// tag resolution (0 or omitted: available parallelism
+        /// capped at 16; 1: sequential). The AS3 exporter runs
+        /// sequentially after load in this port.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
         /// Print every sloppy-ABC warning one per line to stderr.

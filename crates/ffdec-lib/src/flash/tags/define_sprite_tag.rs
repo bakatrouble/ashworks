@@ -12,7 +12,7 @@
 //! sub-tag needed-characters walk are deferred.
 
 use std::collections::HashSet;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -78,7 +78,7 @@ impl DefineSpriteTag {
         let sprite_id = sis.read_ui16()?;
         let frame_count = sis.read_ui16()?;
         let remaining = sis.read_bytes_ex(sis.available())?;
-        let backing: Rc<[u8]> = Rc::from(remaining);
+        let backing: Arc<[u8]> = Arc::from(remaining);
         let mut stream = SwfInputStream::new(&backing);
         let mut sub_tags: Vec<ResolvedTag> = Vec::new();
         let mut has_end_tag = false;

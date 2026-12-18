@@ -18,7 +18,7 @@
 
 use std::any::Any;
 use std::collections::HashSet;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
@@ -170,7 +170,7 @@ impl ActionUnknown {
         let length = usize::try_from(action_length).unwrap_or(0);
         Self {
             base: ActionBase::new(action_code, action_length, charset),
-            unknown_data: ByteArrayRange::new(Rc::from(vec![0u8; length])),
+            unknown_data: ByteArrayRange::new(Arc::from(vec![0u8; length])),
         }
     }
 
@@ -186,7 +186,7 @@ impl ActionUnknown {
         let bytes = sis.read_bytes_ex(i64::from(action_length))?;
         Ok(Self {
             base: ActionBase::new(action_code, action_length, charset),
-            unknown_data: ByteArrayRange::new(Rc::from(bytes)),
+            unknown_data: ByteArrayRange::new(Arc::from(bytes)),
         })
     }
 }

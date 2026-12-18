@@ -2,16 +2,19 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.helpers.ByteArrayRange`
 //! (shared byte array + window). The Java-held
-//! `byte[]` ports as `Rc<[u8]>` so ranges share
-//! the backing array like upstream.
+//! `byte[]` ports as `Arc<[u8]>` so ranges share
+//! the backing array like upstream; `Arc` (not
+//! `Rc`) keeps ranges `Send`/`Sync`, which the
+//! parallel tag-resolution seam (FLEX-233) needs
+//! to move tag payload windows across workers.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 /// Byte array range (Java `ByteArrayRange`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ByteArrayRange {
     /// Backing array (Java `array`).
-    array: Rc<[u8]>,
+    array: Arc<[u8]>,
     /// Start offset (Java `pos`).
     pos: usize,
     /// Window length (Java `length`).
@@ -23,7 +26,7 @@ impl ByteArrayRange {
     #[must_use]
     pub fn empty() -> Self {
         Self {
-            array: Rc::new([]),
+            array: Arc::from([] as [u8; 0]),
             pos: 0,
             length: 0,
         }
@@ -31,7 +34,7 @@ impl ByteArrayRange {
 
     /// Whole-array range (Java `(byte[])` constructor).
     #[must_use]
-    pub fn new(array: Rc<[u8]>) -> Self {
+    pub fn new(array: Arc<[u8]>) -> Self {
         let length = array.len();
         Self {
             array,
@@ -43,7 +46,7 @@ impl ByteArrayRange {
     /// Window range (Java `(byte[], pos, length)`
     /// constructor).
     #[must_use]
-    pub const fn range(array: Rc<[u8]>, pos: usize, length: usize) -> Self {
+    pub const fn range(array: Arc<[u8]>, pos: usize, length: usize) -> Self {
         Self { array, pos, length }
     }
 
@@ -64,7 +67,7 @@ impl ByteArrayRange {
                 array.push(value);
             }
         }
-        Self::new(Rc::from(array))
+        Self::new(Arc::from(array))
     }
 
     /// Backing array (Java `getArray`).
@@ -76,7 +79,7 @@ impl ByteArrayRange {
     /// Shared backing array handle (Java array
     /// reference semantics for windowed readers).
     #[must_use]
-    pub fn array_rc(&self) -> Rc<[u8]> {
+    pub fn array_arc(&self) -> Arc<[u8]> {
         self.array.clone()
     }
 

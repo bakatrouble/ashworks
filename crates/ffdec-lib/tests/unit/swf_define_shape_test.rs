@@ -2,7 +2,7 @@
 //! Slice-6e-28 tests: DefineShape + shape readers.
 
 use std::collections::HashSet;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
@@ -26,15 +26,15 @@ fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStu
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
-    let data: Rc<[u8]> = Rc::from(bytes);
+    let data: Arc<[u8]> = Arc::from(bytes);
     let mut stream = SwfInputStream::new(&data);
     read_tag_stub(&data, &mut stream).unwrap()
 }
 
 #[allow(clippy::unwrap_used, reason = "test helper builds in-memory bytes")]
 fn stream_for(bytes: Vec<u8>) -> SwfInputStream<'static> {
-    let data: Rc<[u8]> = Rc::from(bytes);
-    let leaked: &'static Rc<[u8]> = Box::leak(Box::new(data));
+    let data: Arc<[u8]> = Arc::from(bytes);
+    let leaked: &'static Arc<[u8]> = Box::leak(Box::new(data));
     SwfInputStream::new(leaked)
 }
 

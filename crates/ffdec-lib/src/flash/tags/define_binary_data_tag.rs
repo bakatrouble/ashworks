@@ -11,7 +11,7 @@
 //! states (see `swf::save`). Cloning a tag
 //! drops the inner-SWF handle.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -157,7 +157,7 @@ impl DefineBinaryDataTag {
         else {
             return false;
         };
-        let mut sub = PackedBinaryData::new(ByteArrayRange::new(Rc::from(decrypted)));
+        let mut sub = PackedBinaryData::new(ByteArrayRange::new(Arc::from(decrypted)));
         // Seed the parent-chain naming context
         // (Java: the sub's `parent` is this tag).
         sub.seed_parent_chain(self.binary_data_root(), vec![packer]);
@@ -249,7 +249,12 @@ impl DefineBinaryDataTag {
         let Some(bytes) = bytes else {
             return;
         };
-        if let Ok(swf) = Swf::from_bytes(&bytes) {
+        // Inner loads inherit the caller's scheduling and never
+        // spawn their own tag-resolution pool (FLEX-233: the
+        // outer pool, when present, already parallelizes this
+        // tag against its siblings; a sequential caller stays
+        // sequential). Results are identical either way.
+        if let Ok(swf) = Swf::from_bytes_with_threads(&bytes, 1) {
             self.inner_swf = Some(Box::new(swf));
             self.inner_swf_in_sub = from_sub;
         }
@@ -304,7 +309,7 @@ impl DefineBinaryDataTag {
         ) else {
             return false;
         };
-        self.set_data_bytes(ByteArrayRange::new(Rc::from(encrypted)));
+        self.set_data_bytes(ByteArrayRange::new(Arc::from(encrypted)));
         true
     }
 

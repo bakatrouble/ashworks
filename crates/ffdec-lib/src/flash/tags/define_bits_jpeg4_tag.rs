@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.tags.DefineBitsJPEG4Tag`
 //! (deferrals as `DefineBitsJPEG3Tag`).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -64,7 +64,7 @@ impl DefineBitsJpeg4Tag {
             character_id,
             alpha_data_offset: 0,
             deblock_param: 0,
-            image_data: ByteArrayRange::new(Rc::from(image_data)),
+            image_data: ByteArrayRange::new(Arc::from(image_data)),
             bitmap_alpha_data: ByteArrayRange::empty(),
         }
     }
