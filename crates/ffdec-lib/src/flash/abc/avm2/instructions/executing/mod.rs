@@ -1,12 +1,14 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of `com.jpexs.decompiler.flash.abc.avm2.instructions.executing`
-//! (call* instruction behaviors).
+pub(crate) mod bodies_a;
+pub(crate) mod bodies_b;
+pub(crate) mod bodies_c;
+pub use bodies_a::call_ins;
+pub use bodies_a::call_method_ins;
+pub use bodies_a::call_prop_lex_ins;
+pub use bodies_b::call_prop_void_ins;
+pub use bodies_b::call_property_ins;
+pub use bodies_b::call_static_ins;
+pub use bodies_b::call_super_ins;
+pub use bodies_c::call_super_void_ins;
 
-pub mod call_ins;
-pub mod call_method_ins;
-pub mod call_prop_lex_ins;
-pub mod call_prop_void_ins;
-pub mod call_property_ins;
-pub mod call_static_ins;
-pub mod call_super_ins;
-pub mod call_super_void_ins;
+mod behavior;
+pub use behavior::ExecutingBehavior;

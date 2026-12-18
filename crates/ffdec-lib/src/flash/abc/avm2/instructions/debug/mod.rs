@@ -1,7 +1,7 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of `com.jpexs.decompiler.flash.abc.avm2.instructions.debug`
-//! (debug* instruction behaviors).
+pub(crate) mod bodies_a;
+pub use bodies_a::debug_file_ins;
+pub use bodies_a::debug_ins;
+pub use bodies_a::debug_line_ins;
 
-pub mod debug_file_ins;
-pub mod debug_ins;
-pub mod debug_line_ins;
+mod behavior;
+pub use behavior::DebugBehavior;

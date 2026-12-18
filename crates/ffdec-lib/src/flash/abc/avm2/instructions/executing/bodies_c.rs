@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Grouped InsBehavior bodies (call_super_void_ins) — FLEX-264 S5.
+//! Each inline module is the former `executing::<name>` file, bodies verbatim
+//! with `super::` paths rewritten absolute. Enum dispatch in `behavior`.
+
+pub mod call_super_void_ins {
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.executing.CallSuperVoidIns`.
+
+    use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use crate::flash::abc::avm2::instructions::ins_behavior::{
+        InsBehavior, InsTranslateCtx, resolve_multiname_lda, resolve_multiname_translate,
+    };
+
+    use crate::flash::abc::avm2::model::call_super_avm2_item::CallSuperAvm2Item;
+    use crate::graph::graph_target_item::GraphTargetItem;
+
+    /// CallSuperVoid instruction behavior (Java
+    /// `CallSuperVoidIns`).
+    pub struct CallSuperVoidIns;
+
+    impl InsBehavior for CallSuperVoidIns {
+        fn definition(&self) -> InstructionDefinition {
+            crate::flash::abc::avm2::instructions::instruction_set_at(
+                crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperVoid,
+            )
+            .cloned()
+            .unwrap_or_else(|| {
+                InstructionDefinition::unknown(
+                    crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperVoid,
+                )
+            })
+        }
+
+        fn is_not_compile_time_supported(&self) -> bool {
+            true
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let multiname_index = ctx.operand(0);
+            let arg_count = ctx.checked_arg_count(ctx.operand(1));
+            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            for _ in 0..arg_count.max(0) {
+                args.insert(0, ctx.pop_required());
+            }
+            let multiname = resolve_multiname_translate(ctx, true, multiname_index);
+            let receiver = ctx.pop_required();
+            ctx.stack.add_to_output(Box::new(CallSuperAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                true,
+                receiver,
+                Box::new(multiname),
+                args,
+            )));
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            // Java pushes nothing (void call).
+            let multiname_index = ins.operands.first().copied().unwrap_or(0);
+            let arg_count = ins.get_param_as_long(constants, 1);
+            for _ in 0..arg_count.max(0) {
+                lda.operand_stack.pop();
+            }
+            resolve_multiname_lda(lda, constants, multiname_index);
+            lda.operand_stack.pop();
+            Ok(true)
+        }
+
+        fn stack_pop_count(
+            &self,
+            ins: &Avm2Instruction,
+            abc: Option<&abc::structured::Abc>,
+        ) -> i32 {
+            let multiname_index = ins.operands.first().copied().unwrap_or(0);
+            ins.operands.get(1).copied().unwrap_or(0)
+                + 1
+                + multiname_stack_extra(abc, multiname_index)
+        }
+    }
+}

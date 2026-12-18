@@ -1,12 +1,12 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of
-//! `com.jpexs.decompiler.flash.abc.avm2.instructions.bitwise`
-//! (see the file map).
+pub(crate) mod bodies_a;
+pub(crate) mod bodies_b;
+pub use bodies_a::bit_and_ins;
+pub use bodies_a::bit_not_ins;
+pub use bodies_a::bit_or_ins;
+pub use bodies_a::bit_xor_ins;
+pub use bodies_a::lshift_ins;
+pub use bodies_b::rshift_ins;
+pub use bodies_b::urshift_ins;
 
-pub mod bit_and_ins;
-pub mod bit_not_ins;
-pub mod bit_or_ins;
-pub mod bit_xor_ins;
-pub mod lshift_ins;
-pub mod rshift_ins;
-pub mod urshift_ins;
+mod behavior;
+pub use behavior::BitwiseBehavior;
