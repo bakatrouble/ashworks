@@ -98,6 +98,7 @@ mod gfx_write_test;
 mod graph_part_marked_array_list_test;
 mod graph_print_test;
 mod graph_test;
+mod graph_text_writer_test;
 mod graph_translate_test;
 mod harman_test;
 mod identifiers_deobfuscation_test;

@@ -40,8 +40,12 @@ pub struct TargetBase {
     pub comment: String,
     /// Highlight source data (Java `srcData`, lazily
     /// created by `getSrcData()`; interior-mutable
-    /// because printing mutates it through `&self`).
-    pub src_data: RefCell<Option<HighlightData>>,
+    /// because printing mutates it through `&self`,
+    /// and `Rc`-shared because the writer's offset
+    /// frames hold the same cell Java passes by
+    /// reference — mutations during `appendTo` are
+    /// visible to spans recorded later in the print).
+    pub src_data: Rc<RefCell<Option<HighlightData>>>,
 }
 
 impl Clone for TargetBase {
@@ -65,7 +69,7 @@ impl Clone for TargetBase {
             output_pos: self.output_pos,
             line: self.line,
             comment: self.comment.clone(),
-            src_data: RefCell::new(self.src_data.borrow().clone()),
+            src_data: self.src_data.clone(),
         }
     }
 }
@@ -98,12 +102,13 @@ impl TargetBase {
             output_pos: -1,
             line: 0,
             comment: String::new(),
-            src_data: RefCell::new(None),
+            src_data: Rc::new(RefCell::new(None)),
         }
     }
 
     /// Mutable highlight data, created on first use
     /// (Java `getSrcData()`, GraphTargetItem.java:326-332).
+    #[must_use]
     pub fn src_data_mut(&self) -> RefMut<'_, HighlightData> {
         RefMut::map(self.src_data.borrow_mut(), |slot| {
             slot.get_or_insert_with(HighlightData::default)

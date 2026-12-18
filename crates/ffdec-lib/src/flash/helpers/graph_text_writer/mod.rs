@@ -5,14 +5,18 @@
 //! offset/highlight bookkeeping, indentation, block wrapping and
 //! generated-namespace tracking. This slice ports the plain-text
 //! core the graph model items print through (`append`, `indent`,
-//! `new_line`, `hilight_special`); the highlight-offset machinery,
-//! `CodeFormatting` integration and namespace generation land with
-//! the `GraphTargetItem.appendCommands/appendBlock` slice. Highlight
-//! spans are therefore dropped (text kept), which is behavior-equal
-//! for plain-text output; see the file map (status PARTIAL).
+//! `new_line`, `hilight_special`). Offset span recording landed
+//! (FLEX-223, mirroring `HighlightedTextWriter` instruction
+//! spans in byte offsets; Java measures UTF-16 units — ASCII
+//! identical, non-ASCII positions are byte-based here);
+//! `CodeFormatting` integration and namespace generation land
+//! with the `GraphTargetItem.appendCommands/appendBlock` slice.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::fmt::Write as _;
+use std::rc::Rc;
+
+use crate::flash::helpers::hilight::highlight_data::HighlightData;
 
 use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
@@ -27,6 +31,19 @@ pub const TRAIT_CLASS_INITIALIZER: i32 = -2;
 pub const TRAIT_SCRIPT_INITIALIZER: i32 = -3;
 /// Trait unknown (Java `TRAIT_UNKNOWN`).
 pub const TRAIT_UNKNOWN: i32 = -4;
+
+/// One recorded highlight span (Java
+/// `Highlighting` in `HighlightedTextWriter.instructionHilights`):
+/// byte range into the written text plus merged highlight data.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HighlightedSpan {
+    /// Byte offset into the written text (Java `startPos`).
+    pub start: usize,
+    /// Span length in bytes (Java `len`).
+    pub len: usize,
+    /// Merged highlight data (Java merged offset + call data).
+    pub data: HighlightData,
+}
 
 /// Plain-text graph text writer (Java `GraphTextWriter` core).
 #[derive(Debug, Default)]
@@ -50,6 +67,11 @@ pub struct GraphTextWriter {
     string_added: bool,
     string_added_stack: Vec<bool>,
     loop_stack: Vec<crate::flash::helpers::loop_with_type::LoopWithType>,
+    // Offset frames (Java HighlightedTextWriter.offsets stack):
+    // shared src-data cells pushed by start_offset.
+    offset_stack: Vec<Rc<RefCell<Option<HighlightData>>>>,
+    // Recorded instruction spans (Java instructionHilights).
+    spans: Vec<HighlightedSpan>,
 }
 
 impl GraphTextWriter {
@@ -58,50 +80,6 @@ impl GraphTextWriter {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// Appends text (Java `append(String)`).
-    pub fn append(&mut self, s: &str) -> &mut Self {
-        if self.nul_writer {
-            self.string_added = true;
-            self.nul_length += s.len();
-            return self;
-        }
-        self.buf.push_str(s);
-        self
-    }
-
-    /// Appends a character (Java `append(char)`).
-    pub fn append_char(&mut self, c: char) -> &mut Self {
-        if self.nul_writer {
-            self.string_added = true;
-            self.nul_length += 1;
-            return self;
-        }
-        self.buf.push(c);
-        self
-    }
-
-    /// Appends an integer in decimal (Java `append(int)`).
-    pub fn append_int(&mut self, value: i32) -> &mut Self {
-        if self.nul_writer {
-            self.string_added = true;
-            self.nul_length += value.to_string().len();
-            return self;
-        }
-        let _ = write!(self.buf, "{value}");
-        self
-    }
-
-    /// Appends a long in decimal (Java `append(long)`).
-    pub fn append_long(&mut self, value: i64) -> &mut Self {
-        if self.nul_writer {
-            self.string_added = true;
-            self.nul_length += value.to_string().len();
-            return self;
-        }
-        let _ = write!(self.buf, "{value}");
-        self
     }
 
     /// Appends highlighted text; highlighting is dropped in the

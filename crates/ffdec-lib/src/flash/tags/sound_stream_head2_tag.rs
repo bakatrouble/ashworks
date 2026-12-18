@@ -61,8 +61,11 @@ impl SoundStreamHead2Tag {
     /// SoundStreamHead2Tag.java:157-177).
     #[must_use]
     pub fn get_export_format(&self) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
-        self.fields
-            .export_format(self.is_mp3_higher_than_160_kbps())
+        // MP3 bitrate probe deferred here: `get_export_format`
+        // has no `Swf` (the trait probe needs timeline ranges
+        // via `&Swf`, FLEX-224); `false` takes the Java
+        // <=160kbps branch.
+        self.fields.export_format(false)
     }
 
     /// Sound format (Java `getSoundFormat`,

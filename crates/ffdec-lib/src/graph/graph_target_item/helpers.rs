@@ -160,7 +160,7 @@ pub fn to_string_semicoloned(
     writer: &mut GraphTextWriter,
     local_data: &LocalData,
 ) {
-    item.append_try(writer, local_data);
+    item.to_string_with(writer, local_data, "", false);
     if item.needs_semicolon() {
         writer.append(";");
     }
