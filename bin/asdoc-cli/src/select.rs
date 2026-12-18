@@ -108,42 +108,38 @@ pub fn collect<S: std::hash::BuildHasher>(
             }
         }
     }
-    // Parse the full closure in discovery order (roots first, then
-    // dependencies as discovered). Dependencies are parsed even
-    // under `-exclude-dependencies` (compilation still needs them);
-    // that flag only limits documentation below.
-    let mut queue: Vec<(PathBuf, bool)> =
+    // Parse the full closure level-synchronously in discovery
+    // order (roots first, then dependencies as discovered).
+    // Dependencies are parsed even under `-exclude-dependencies`
+    // (compilation still needs them); that flag only limits
+    // documentation below.
+    //
+    // Equivalence with the serial FIFO walk: a serial walk
+    // appends each node's deps (in deps order, deduped against
+    // `seen` at append time) before processing any later node,
+    // so level k+1 is exactly the not-yet-seen deps of level k
+    // in level-k order. Parsing a whole level in parallel
+    // (indexed, order-preserving) and then appending its deps
+    // serially in the same order therefore yields the identical
+    // `results` sequence.
+    let pool = crate::parpool::ParPool::new();
+    let mut frontier: Vec<(PathBuf, bool)> =
         selected.iter().map(|path| (path.clone(), true)).collect();
     let mut results: Vec<FileResult> = Vec::new();
-    let mut cursor = 0;
-    while cursor < queue.len() {
-        let (path, root) = queue[cursor].clone();
-        cursor += 1;
-        let parsed = crate::parse_file(&path);
-        let mut deps = Vec::new();
-        if parsed.blocks.is_empty()
-            && let Some(part) = &parsed.document
-        {
-            deps = dependency_paths(part, parsed.surface.as_ref(), &args.source_path);
-        }
-        let is_mxml = path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("mxml"));
-        results.push(FileResult {
-            path: path.clone(),
-            part: parsed.document,
-            surface: parsed.surface,
-            src: parsed.src,
-            blocks: parsed.blocks,
-            root,
-            is_mxml,
+    while !frontier.is_empty() {
+        let parsed: Vec<(FileResult, Vec<PathBuf>)> = pool.map(&frontier, |(path, root)| {
+            parse_rooted(path, *root, &args.source_path)
         });
-        for dep in deps {
-            if seen.insert(dep.clone()) {
-                queue.push((dep, false));
+        let mut next: Vec<(PathBuf, bool)> = Vec::new();
+        for (result, deps) in parsed {
+            results.push(result);
+            for dep in deps {
+                if seen.insert(dep.clone()) {
+                    next.push((dep, false));
+                }
             }
         }
+        frontier = next;
     }
     let lint_warnings = check_stages(args, &mut results, swc_classes, swc_tables)?;
     let mut selection = Selection {
@@ -161,6 +157,37 @@ pub fn collect<S: std::hash::BuildHasher>(
     crate::inherit::resolve_all(&mut selection.document);
     apply_exclusions_and_descriptions(args, &mut selection);
     Ok(selection)
+}
+
+/// Parse one closure node and compute its dependency files.
+/// Pure (reads only `path` and `source_roots`), so a whole BFS
+/// frontier level can run it concurrently; the caller appends
+/// the returned deps serially in frontier order.
+fn parse_rooted(path: &Path, root: bool, source_roots: &[String]) -> (FileResult, Vec<PathBuf>) {
+    let parsed = crate::parse_file(path);
+    let deps = if parsed.blocks.is_empty()
+        && let Some(part) = &parsed.document
+    {
+        dependency_paths(part, parsed.surface.as_ref(), source_roots)
+    } else {
+        Vec::new()
+    };
+    let is_mxml = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("mxml"));
+    (
+        FileResult {
+            path: path.to_path_buf(),
+            part: parsed.document,
+            surface: parsed.surface,
+            src: parsed.src,
+            blocks: parsed.blocks,
+            root,
+            is_mxml,
+        },
+        deps,
+    )
 }
 
 fn push_file(selected: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>, file: &Path) {

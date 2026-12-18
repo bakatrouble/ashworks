@@ -207,6 +207,7 @@ dependencies = [
  "flex-swc",
  "genco-xml",
  "quick-xml",
+ "rayon",
  "zip",
 ]
 

@@ -14,6 +14,15 @@
 //! a `-doc-classes` entry with no source still fails with the
 //! reference `could not find source for class …` error, exactly as
 //! `SwcAPI.setupClasses` does before SWCs are loaded.
+//!
+//! Loading is split into a pure per-SWC harvest (zip + catalog +
+//! `library.swf` member tables, no shared state) and a serial
+//! merge in entry order (FLEX-235): targets resolve serially in
+//! entry order, pure loads run concurrently indexed by target,
+//! and the merge replays them in that same order —
+//! `merge_member_tables` keeps the first entry per class/member,
+//! `loaded` stays in entry order, and the lowest-index load
+//! error wins, exactly as the serial loop behaved.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -40,16 +49,53 @@ pub struct SwcLoadError {
     pub message: String,
 }
 
+/// One SWC's pure harvest, before the serial merge: raw catalog
+/// class names (dot/colon indexing happens at merge time, as in
+/// the serial loop), split member tables, and its location.
+#[derive(Debug)]
+struct LoadedSwc {
+    class_names: Vec<String>,
+    tables: flex_swc::LibraryMemberTables,
+    location: String,
+}
+
 /// Load every SWC referenced by `entries` (files, exploded-SWC
 /// directories holding `catalog.xml`, or directories scanned one
 /// level for `*.swc` skipping `*-generated.swc`, as in
 /// `SwcCache.getSwcGroup`).
 pub fn load(entries: &[String]) -> Result<SwcInputs, SwcLoadError> {
-    let mut inputs = SwcInputs::default();
+    load_with_pool(entries, &crate::parpool::ParPool::new())
+}
+
+fn load_with_pool(
+    entries: &[String],
+    pool: &crate::parpool::ParPool,
+) -> Result<SwcInputs, SwcLoadError> {
+    let mut targets: Vec<PathBuf> = Vec::new();
     for entry in entries {
-        for target in resolve_group(entry) {
-            load_one(&target, &mut inputs)?;
+        targets.extend(resolve_group(entry));
+    }
+    let harvested: Vec<Result<LoadedSwc, SwcLoadError>> =
+        pool.map(&targets, |target| load_one_pure(target));
+    merge_loaded(harvested)
+}
+
+/// Serial replay of the pure harvests in entry order: class
+/// names index into the union set, member tables merge
+/// first-wins per class/member, locations append in entry
+/// order, and the first (lowest-index) error aborts — the
+/// serial loop's exact observable behaviour.
+fn merge_loaded(
+    harvested: Vec<Result<LoadedSwc, SwcLoadError>>,
+) -> Result<SwcInputs, SwcLoadError> {
+    let mut inputs = SwcInputs::default();
+    for item in harvested {
+        let one = item?;
+        for name in &one.class_names {
+            insert_class_name(&mut inputs.class_names, name);
         }
+        flex_swc::merge_member_tables(&mut inputs.member_tables, one.tables);
+        inputs.loaded.push(one.location);
     }
     Ok(inputs)
 }
@@ -100,7 +146,10 @@ fn insert_class_name(set: &mut HashSet<String>, name: &str) {
     set.insert(flex_swc::names::to_colon(name));
 }
 
-fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
+/// Pure per-SWC load: catalog read/parse (the validating step)
+/// plus the best-effort member-table harvest. Touches no shared
+/// state, so targets can load concurrently.
+fn load_one_pure(path: &Path) -> Result<LoadedSwc, SwcLoadError> {
     let base = path.file_name().map_or_else(
         || path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
@@ -122,13 +171,12 @@ fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
         String::from_utf8(bytes.to_vec()).map_err(|e| fail(e.to_string()))?
     };
     let catalog = parse_catalog_xml(&catalog_text).map_err(|e| fail(e.to_string()))?;
+    let mut class_names: Vec<String> = Vec::new();
     for script in catalog.libraries.values().flat_map(|l| l.scripts.iter()) {
-        for def in &script.defs {
-            insert_class_name(&mut inputs.class_names, def);
-        }
+        class_names.extend(script.defs.iter().cloned());
     }
     for component in catalog.components.values() {
-        insert_class_name(&mut inputs.class_names, &component.class_name);
+        class_names.push(component.class_name.clone());
     }
     // Member tables are best-effort context (the catalog load
     // above is the validating step); undecodable payloads yield
@@ -141,9 +189,71 @@ fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
     } else {
         flex_swc::member_tables_from_swc(path).unwrap_or_default()
     };
-    flex_swc::merge_member_tables(&mut inputs.member_tables, tables);
     let location = std::fs::canonicalize(path)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
-    inputs.loaded.push(location);
-    Ok(())
+    Ok(LoadedSwc {
+        class_names,
+        tables,
+        location,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        reason = "unit tests: fail loudly on bugs"
+    )]
+
+    use super::*;
+
+    fn loaded(name: &str, sup: Option<&str>) -> LoadedSwc {
+        let mut tables = flex_swc::LibraryMemberTables::default();
+        if let Some(sup) = sup {
+            tables.supers.insert("p.C".to_string(), sup.to_string());
+        }
+        LoadedSwc {
+            class_names: vec![name.to_string()],
+            tables,
+            location: name.to_string(),
+        }
+    }
+
+    fn failed(name: &str) -> Result<LoadedSwc, SwcLoadError> {
+        Err(SwcLoadError {
+            message: format!("unable to load SWC {name}: boom"),
+        })
+    }
+
+    #[test]
+    fn merge_replays_entry_order_first_super_wins() {
+        let inputs = merge_loaded(vec![
+            Ok(loaded("p.A", Some("p.First"))),
+            Ok(loaded("p.B", Some("p.Second"))),
+            Ok(loaded("p.C", Some("p.Third"))),
+        ])
+        .unwrap();
+        // Class-name union indexes both dotted and colon forms.
+        assert!(inputs.class_names.contains("p.A"));
+        assert!(inputs.class_names.contains("p:A"));
+        // Locations stay in entry order.
+        assert_eq!(inputs.loaded, ["p.A", "p.B", "p.C"]);
+        // Member tables merge first-wins per class (`p.C`).
+        assert_eq!(
+            inputs.member_tables.supers.get("p.C").map(String::as_str),
+            Some("p.First")
+        );
+    }
+
+    #[test]
+    fn merge_replays_lowest_index_error() {
+        let err = merge_loaded(vec![
+            Ok(loaded("p.A", None)),
+            failed("bad1.swc"),
+            failed("bad2.swc"),
+        ])
+        .unwrap_err();
+        assert_eq!(err.message, "unable to load SWC bad1.swc: boom");
+    }
 }

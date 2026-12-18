@@ -25,6 +25,7 @@ flex-mxml = { workspace = true }
 flex-swc = { workspace = true }
 genco-xml = { workspace = true }
 quick-xml = { workspace = true }
+rayon = { workspace = true }
 
 [dev-dependencies]
 zip = { workspace = true, features = ["unreserved"] }
