@@ -130,6 +130,34 @@ pub fn dedup_defines_by_frame<'a>(
     Ok((out, temp2final))
 }
 
+/// Id-free content keys for every define tag in `tags`, keyed by
+/// character id (debug rendering of the canonical content key:
+/// equal payloads — references resolved recursively — render
+/// equal regardless of the ids either side assigned). Used by the
+/// SWF parity comparator's define-run reorder rule (A5 in
+/// `crate::swf_parity`): character ids are file-local labels, so
+/// payload identity must be structural. `DefineScalingGrid` and
+/// `DefineFontName` share their target's id and are excluded
+/// (callers key them by their id-erased rect/name payloads).
+pub fn define_content_keys(tags: &[swf::Tag<'_>]) -> Result<HashMap<u16, String>, String> {
+    let lookup: HashMap<u16, &swf::Tag<'_>> = tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::DefineScalingGrid { .. } | swf::Tag::DefineFontName { .. } => None,
+            _ => tag_id(t).map(|id| (id, t)),
+        })
+        .collect();
+    let mut memo: HashMap<u16, CanonKey> = HashMap::new();
+    let grids: HashMap<u16, [i32; 4]> = HashMap::new();
+    for id in lookup.keys().copied().collect::<Vec<_>>() {
+        walk::key_subtree(id, &lookup, &mut memo, &grids)?;
+    }
+    Ok(memo
+        .into_iter()
+        .map(|(id, key)| (id, format!("{key:?}")))
+        .collect())
+}
+
 mod classify;
 mod keys;
 mod rewrite;

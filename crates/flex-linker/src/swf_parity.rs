@@ -13,6 +13,8 @@
 //! | A2 | `ProductInfo` tag | `compilation_date` (+ `build_number`) | volatile link-time millis, masked so cross-SDK builds stay comparable | always masked |
 //! | A3 | `DoAbc2` tags | payload bytes | reference links compiler-emitted, globally-optimized ABC; ours links unoptimized (and partly placeholder) ABC until the `abc` optimizer + real codegen land (blocker 1); names and lazy flags ARE compared | until the optimizer exists |
 //! | A4 | `SymbolClass` tag | entry order | entries bind by (character id, class name); the reference emits them in `HashMap` walk order (`TagEncoder.symbolClass` iterates `class2tag.entrySet()`, `SymbolClass.java:47`/`TagEncoder.java:1971ff`) and its own `SymbolClass.equals` compares the `class2tag` maps — order is producer-incidental, the (id, name) set is the contract. Duplicate/missing entries still diverge. | always masked (order only) |
+//! | A5 | tag stream | `Define*` order inside a run | character ids are file-local labels and defines precede every use by construction; the reference emits in walk order, the port in recorded staging order (phase-out R3). Maximal consecutive `Define*` runs compare as id-free payload multisets (`define_dedup::define_content_keys`); anchors stay ordered and `SymbolClass`/`ExportAssets` compare as name multisets. A missing/extra/resized definition still diverges. | always masked (order only) |
+//! | A6 | `SymbolClass` tag | embed-hash digit segments | `AtEmbed.createMangledName` appends `_<abs(hash)>` over attrs xor the resolved-file path hash (`AtEmbed.java:358-395`) — bless-machine paths, so whole `_<digits>` segments of `_embed_css_`/`_embed_mxml_` carriers mask (mirrors golden-harness `EMBED-MANGLED-HASH` in `parity_mask`). Stems and ids stay exact. | always masked (hash segments only) |
 //!
 //! Everything else — header (version, stage size, frame rate, frame
 //! count, compression), tag-name sequence, and every non-allow-listed
@@ -64,6 +66,18 @@ pub const SWF_PARITY_ALLOW_LIST: &[ParityAllowEntry] = &[
         field: "entry order",
         reason: "entries bind by (id, class name); reference order is a HashMap walk (TagEncoder.symbolClass), equality is map equality (SymbolClass.equals) — entry set still compared exactly",
     },
+    ParityAllowEntry {
+        id: "A5",
+        location: "tag stream",
+        field: "Define* order within a run",
+        reason: "character ids are file-local labels; maximal Define* runs compare as id-free payload multisets (define_dedup content keys), anchors ordered, SymbolClass/ExportAssets as name multisets — a missing/extra/changed definition still diverges",
+    },
+    ParityAllowEntry {
+        id: "A6",
+        location: "SymbolClass",
+        field: "embed-hash digit segments",
+        reason: "AtEmbed carrier hashes embed the bless-machine resolved path (AtEmbed.java:358-395); whole _<digits> segments of _embed_css_/_embed_mxml_ names mask (golden EMBED-MANGLED-HASH) — stems and ids still compared exactly",
+    },
 ];
 
 /// Outcome of comparing one emitted SWF against a reference output.
@@ -106,10 +120,36 @@ fn mask_metadata_date(xml: &str) -> String {
     out
 }
 
-fn tag_bytes(tag: &swf::Tag<'_>, version: u8) -> Option<Vec<u8>> {
+pub(crate) fn tag_bytes(tag: &swf::Tag<'_>, version: u8) -> Option<Vec<u8>> {
     let mut buf = Vec::new();
     swf::write::write_tag(tag, version, &mut buf).ok()?;
     Some(buf)
+}
+
+/// Mask whole `_<digits>` segments (6+ digits) of `AtEmbed`
+/// carrier names (`_embed_css_…`, `_embed_mxml_…`) to `_<HASH>`:
+/// `AtEmbed.createMangledName` appends `'_' + abs(hash)`
+/// (`AtEmbed.java:395`) over the attrs hashCode (`:358`) xor the
+/// resolved file's hashCode (`:369`) — absolute paths, so the
+/// segments are bless-machine-specific (golden-harness
+/// `parity_mask` `EMBED-MANGLED-HASH` masks the trailing segment;
+/// SWF `SymbolClass` carriers carry the resolved-file segment
+/// mid-name as well, so every whole digit segment masks here).
+/// Non-carrier names return unchanged; stems stay exact.
+pub(crate) fn mask_embed_hash_segments(name: &str) -> String {
+    if !(name.contains("_embed_css_") || name.contains("_embed_mxml_")) {
+        return name.to_string();
+    }
+    name.split('_')
+        .map(|seg| {
+            if seg.len() >= 6 && seg.bytes().all(|b| b.is_ascii_digit()) {
+                "<HASH>"
+            } else {
+                seg
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("_")
 }
 
 fn tag_names_divergence(o_names: &[String], b_names: &[String]) -> Option<SwfParity> {
@@ -142,7 +182,7 @@ fn tag_names_divergence(o_names: &[String], b_names: &[String]) -> Option<SwfPar
 
 /// Compare one tag pair under the allow-list: `Ok(entry)` names the
 /// applied entry, `Err(divergent)` pinpoints the first gap.
-fn tag_pair_entry(
+pub(crate) fn tag_pair_entry(
     o_tag: &swf::Tag<'_>,
     b_tag: &swf::Tag<'_>,
     name: &str,
@@ -195,9 +235,26 @@ fn tag_pair_entry(
             if o_entries == b_entries {
                 Ok("A4")
             } else {
-                Err(divergent(format!(
-                    "tag {index} SymbolClass entry sets differ: ours={o_entries:?} blessed={b_entries:?}"
-                )))
+                // A6: embed-hash digit segments differ (bless-machine
+                // resolved-path hashes). Ids and stems stay exact.
+                let masked = |entries: &[(u16, &[u8])]| -> Vec<(u16, String)> {
+                    entries
+                        .iter()
+                        .map(|(id, name)| {
+                            (
+                                *id,
+                                mask_embed_hash_segments(&String::from_utf8_lossy(name)),
+                            )
+                        })
+                        .collect()
+                };
+                if masked(&o_entries) == masked(&b_entries) {
+                    Ok("A6")
+                } else {
+                    Err(divergent(format!(
+                        "tag {index} SymbolClass entry sets differ: ours={o_entries:?} blessed={b_entries:?}"
+                    )))
+                }
             }
         }
         (swf::Tag::DoAbc2(o_d), swf::Tag::DoAbc2(b_d)) => {
@@ -255,8 +312,29 @@ pub fn compare_swf(ours: &[u8], blessed: &[u8]) -> SwfParity {
     let (o_tags, b_tags) = (o_movie.tags, b_movie.tags);
     let o_names: Vec<String> = o_tags.iter().map(flex_swf::roundtrip::tag_name).collect();
     let b_names: Vec<String> = b_tags.iter().map(flex_swf::roundtrip::tag_name).collect();
-    if let Some(divergent) = tag_names_divergence(&o_names, &b_names) {
-        return divergent;
+    if o_names != b_names {
+        // A5: a pure permutation inside maximal Define* runs (with
+        // equal id-free payload multisets) masks; anything else in
+        // the reordered comparison stays divergent.
+        return match crate::swf_parity_runs::compare_reordered(
+            &o_tags,
+            &b_tags,
+            &o_names,
+            &b_names,
+            o_header.version,
+        ) {
+            Ok(applied) => SwfParity::AllowListed { applied },
+            // Keep the canonical first-divergence detail for
+            // tag-stream failures; payload-kind verdicts from the
+            // run comparison (SymbolClass/ExportAssets) pass through.
+            Err(divergent) => {
+                if matches!(&divergent, SwfParity::Divergent { kind, .. } if kind == "tag-names") {
+                    tag_names_divergence(&o_names, &b_names).unwrap_or(divergent)
+                } else {
+                    divergent
+                }
+            }
+        };
     }
     let mut applied: HashSet<&'static str> = HashSet::new();
     for (i, (o_tag, b_tag)) in o_tags.iter().zip(b_tags.iter()).enumerate() {

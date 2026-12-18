@@ -29,7 +29,7 @@ fn tiny_swf(app: &str, date: &str, product_date: u64, abc: Vec<u8>) -> Vec<u8> {
 #[test]
 fn allow_list_has_exactly_the_documented_entries() {
     let ids: Vec<&str> = SWF_PARITY_ALLOW_LIST.iter().map(|e| e.id).collect();
-    assert_eq!(ids, vec!["A1", "A2", "A3", "A4"]);
+    assert_eq!(ids, vec!["A1", "A2", "A3", "A4", "A5", "A6"]);
 }
 
 fn swf_with_symbols(symbols: Vec<FlexSymbol>) -> Vec<u8> {
