@@ -34,21 +34,21 @@ pub fn behavior_for_jumps_construction(code: i32) -> Option<&'static dyn InsBeha
         avm2_instructions::IfNGt => Some(&jumps::JumpsBehavior::IfNGtIns),
         avm2_instructions::IfNGe => Some(&jumps::JumpsBehavior::IfNGeIns),
         avm2_instructions::LookupSwitch => Some(&jumps::JumpsBehavior::LookupSwitchIns),
-        avm2_instructions::Construct => Some(&construction::construct_ins::ConstructIns),
+        avm2_instructions::Construct => Some(&construction::ConstructionBehavior::ConstructIns),
         avm2_instructions::ConstructProp => {
-            Some(&construction::construct_prop_ins::ConstructPropIns)
+            Some(&construction::ConstructionBehavior::ConstructPropIns)
         }
         avm2_instructions::ConstructSuper => {
-            Some(&construction::construct_super_ins::ConstructSuperIns)
+            Some(&construction::ConstructionBehavior::ConstructSuperIns)
         }
         avm2_instructions::NewActivation => {
-            Some(&construction::new_activation_ins::NewActivationIns)
+            Some(&construction::ConstructionBehavior::NewActivationIns)
         }
-        avm2_instructions::NewArray => Some(&construction::new_array_ins::NewArrayIns),
-        avm2_instructions::NewCatch => Some(&construction::new_catch_ins::NewCatchIns),
-        avm2_instructions::NewClass => Some(&construction::new_class_ins::NewClassIns),
-        avm2_instructions::NewFunction => Some(&construction::new_function_ins::NewFunctionIns),
-        avm2_instructions::NewObject => Some(&construction::new_object_ins::NewObjectIns),
+        avm2_instructions::NewArray => Some(&construction::ConstructionBehavior::NewArrayIns),
+        avm2_instructions::NewCatch => Some(&construction::ConstructionBehavior::NewCatchIns),
+        avm2_instructions::NewClass => Some(&construction::ConstructionBehavior::NewClassIns),
+        avm2_instructions::NewFunction => Some(&construction::ConstructionBehavior::NewFunctionIns),
+        avm2_instructions::NewObject => Some(&construction::ConstructionBehavior::NewObjectIns),
         avm2_instructions::Call => Some(&executing::ExecutingBehavior::CallIns),
         avm2_instructions::CallMethod => Some(&executing::ExecutingBehavior::CallMethodIns),
         avm2_instructions::CallStatic => Some(&executing::ExecutingBehavior::CallStaticIns),
