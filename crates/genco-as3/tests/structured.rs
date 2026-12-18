@@ -376,7 +376,11 @@ fn braceless_if_statement_preserves_guard_shape() {
     assert!(source.contains("if (!mainClass)"), "{source}");
     assert!(!source.contains("{\n            return"), "{source}");
     assert!(source.contains("else"), "{source}");
-    parses(&FunctionItem::tokens("", "run", &[], None, &body).to_file_string().unwrap());
+    parses(
+        &FunctionItem::tokens("", "run", &[], None, &body)
+            .to_file_string()
+            .unwrap(),
+    );
 }
 
 #[test]
