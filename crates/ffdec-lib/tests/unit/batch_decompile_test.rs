@@ -282,11 +282,11 @@ fn sdt_packs_parallel_equals_sequential() {
 fn panic_message_describes_non_string_payloads() {
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
+    struct CustomPayload;
+
     // Formatted/literal panic messages only exist via the
     // panic hook on current toolchains (opaque catch payloads).
     ffdec_lib::flash::abc::types::method_body::install_panic_message_hook();
-
-    struct CustomPayload;
 
     let payload = catch_unwind(AssertUnwindSafe(|| std::panic::panic_any(CustomPayload)))
         .expect_err("must panic");
