@@ -254,13 +254,9 @@ fn check_variant2(
     )
 }
 
-/// The condition value of a `NotItem` (Java `nti.value`).
-trait NotItemValue {
-    fn get_not_coerced_value(&self) -> Box<dyn GraphTargetItem>;
-}
-
-impl NotItemValue for NotItem {
-    fn get_not_coerced_value(&self) -> Box<dyn GraphTargetItem> {
+impl NotItem {
+    /// The condition value of a `NotItem` (Java `nti.value`).
+    pub(crate) fn get_not_coerced_value(&self) -> Box<dyn GraphTargetItem> {
         self.get_value()
             .map_or_else(|| self.clone_box(), |value| value.clone_box())
     }

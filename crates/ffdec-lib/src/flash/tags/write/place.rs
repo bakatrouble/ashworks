@@ -185,15 +185,11 @@ pub fn write_place_object3_no_script(
     write_place34_flags(false, tag, sos)
 }
 
-/// Field-for-field view of PlaceObject4 as
-/// PlaceObject3 (identical wire layout in Java;
-/// PlaceObject4Tag extends PlaceObject3Tag).
-trait FromPlace4 {
-    fn from_place4(tag: &PlaceObject4Tag) -> Self;
-}
-
-impl FromPlace4 for PlaceObject3Tag {
-    fn from_place4(tag: &PlaceObject4Tag) -> Self {
+impl PlaceObject3Tag {
+    /// Field-for-field view of PlaceObject4 as
+    /// PlaceObject3 (identical wire layout in Java;
+    /// PlaceObject4Tag extends PlaceObject3Tag).
+    pub(crate) fn from_place4(tag: &PlaceObject4Tag) -> Self {
         Self {
             tag: tag.tag.clone(),
             place_flag_has_clip_actions: tag.place_flag_has_clip_actions,

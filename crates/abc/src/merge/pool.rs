@@ -199,12 +199,9 @@ pub(crate) fn write_count(w: &mut Writer, len: usize) -> Result<(), MergeError> 
     Ok(())
 }
 
-pub(crate) trait MultinameEncode {
-    fn encode_for_merge(&self, w: &mut Writer);
-}
-
-impl MultinameEncode for Multiname {
-    fn encode_for_merge(&self, w: &mut Writer) {
+impl Multiname {
+    /// Encode this multiname into the merged constant pool.
+    pub(crate) fn encode_for_merge(&self, w: &mut Writer) {
         match self {
             Multiname::QName { ns, name } => {
                 w.write_u8(crate::constant_pool::C_QNAME);

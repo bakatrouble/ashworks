@@ -19,8 +19,6 @@
 
 pub mod collides;
 
-use crate::flash::abc::usages::usage::Usage;
-
 /// Traits type: class (static) traits (Java
 /// `TraitMultinameUsage.TRAITS_TYPE_CLASS`).
 pub const TRAITS_TYPE_CLASS: i32 = 1;
@@ -171,19 +169,19 @@ pub enum MultinameUsage {
     },
 }
 
-impl Usage for MultinameUsage {
-    /// Java `Usage.getIndex` (= multiname index).
-    fn get_index(&self) -> usize {
+impl MultinameUsage {
+    /// Usage index (Java `Usage.getIndex`: the multiname index).
+    #[must_use]
+    pub fn get_index(&self) -> usize {
         self.multiname_index()
     }
 
-    /// Java `MultinameUsage.getKind`.
-    fn get_kind(&self) -> &'static str {
+    /// Usage kind (Java `MultinameUsage.getKind`).
+    #[must_use]
+    pub fn get_kind(&self) -> &'static str {
         "multiname"
     }
-}
 
-impl MultinameUsage {
     /// Multiname index (Java `getMultinameIndex` /
     /// `Usage.getIndex`).
     #[must_use]

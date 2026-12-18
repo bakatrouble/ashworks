@@ -185,8 +185,7 @@ fn container_reg_names(
 /// Java `prepareVariables`: copy of the variables
 /// map with register entries dropped for functions.
 fn prepare_variables(is_define_function: bool, variables: &SharedActionItems) -> SharedActionItems {
-    let mut copy: std::collections::HashMap<String, Box<dyn GraphTargetItem>> =
-        variables.borrow().clone_items_map();
+    let mut copy = clone_items_map(&variables.borrow());
     if is_define_function {
         for reg in 0..256 {
             copy.remove(&format!("__register{reg}"));
@@ -195,16 +194,15 @@ fn prepare_variables(is_define_function: bool, variables: &SharedActionItems) ->
     Rc::new(RefCell::new(copy))
 }
 
-trait CloneItemsMap {
-    fn clone_items_map(&self) -> std::collections::HashMap<String, Box<dyn GraphTargetItem>>;
-}
-
-impl CloneItemsMap for std::collections::HashMap<String, Box<dyn GraphTargetItem>> {
-    fn clone_items_map(&self) -> std::collections::HashMap<String, Box<dyn GraphTargetItem>> {
-        self.iter()
-            .map(|(key, value)| (key.clone(), value.clone_box()))
-            .collect()
-    }
+/// Java `GraphSource.cloneVariablesMap`: copy of the variables map,
+/// cloning each boxed item (`GraphTargetItem.clone()`).
+fn clone_items_map(
+    variables: &std::collections::HashMap<String, Box<dyn GraphTargetItem>>,
+) -> std::collections::HashMap<String, Box<dyn GraphTargetItem>> {
+    variables
+        .iter()
+        .map(|(key, value)| (key.clone(), value.clone_box()))
+        .collect()
 }
 
 fn find_action_box(action_rc: &Rc<dyn GraphSourceItem>) -> Option<Box<dyn Action>> {

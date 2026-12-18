@@ -8,9 +8,6 @@
 pub mod multiname_usage_detector;
 pub mod multinames;
 pub mod simple;
-pub mod usage;
-
-pub use usage::Usage;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;

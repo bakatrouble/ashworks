@@ -8,7 +8,7 @@ use super::intern::Merger;
 use super::lookup::{lookup_pool, merger_lookup_value};
 use super::model::TraitRec;
 use super::parse::CpKind;
-use super::pool::{MultinameEncode, merged_count, write_count};
+use super::pool::{merged_count, write_count};
 use super::remap::remap_code;
 use super::{METHOD_HAS_OPTIONAL, METHOD_HAS_PARAM_NAMES, TRAIT_FLAG_METADATA};
 
