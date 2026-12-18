@@ -78,14 +78,15 @@ pub fn convert_symbols_parallel(
                         items: conv.item_sentinel.unwrap_or(0),
                         uids: conv.uid_sentinel.unwrap_or(0),
                         imported: std::mem::take(&mut conv.imported_events),
-                        names_diff: conv
-                            .names
-                            .iter()
-                            .filter(|(id, name)| {
-                                !name.starts_with('\u{1}') && base.names.get(*id) != Some(*name)
-                            })
-                            .map(|(id, name)| (*id, name.clone()))
-                            .collect(),
+                        // FLEX-271: every names-map insertion
+                        // during conversion is recorded in
+                        // `names_inserted` (symbol_name_full
+                        // defaults + depth-merge replay in
+                        // sentinel mode); imported sentinel
+                        // inserts travel via `imported` above.
+                        // This replaces the former whole-map
+                        // diff scan per symbol.
+                        names_diff: conv.names_inserted.clone(),
                         files_diff: conv.files.split_off(base.files.len()),
                         dat_diff: conv.dat_files.split_off(base.dat_files.len()),
                     };

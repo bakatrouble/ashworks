@@ -244,6 +244,13 @@ pub(super) fn convert_depth_layers(
         }
         for (id, name) in &work.names_inserted {
             converter.names.entry(*id).or_insert_with(|| name.clone());
+            // FLEX-271: in sentinel (worker) mode also
+            // record the insertion upward, so the
+            // symbol-pool merge can replay it instead
+            // of diffing the whole names map per symbol.
+            if converter.color_sentinel.is_some() {
+                converter.names_inserted.push((*id, name.clone()));
+            }
         }
         converter.files.extend(work.files_diff);
         converter.dat_files.extend(work.dat_diff);
