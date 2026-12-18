@@ -213,9 +213,7 @@ pub fn write_package_dir(
 /// Like [`write_package_dir`], with a worker
 /// cap for symbol rendering: `jobs == 0` uses
 /// the default (available parallelism),
-/// `jobs == 1` declines parallelism and renders
-/// serially (the choice for callers already
-/// inside an outer worker pool), and
+/// `jobs == 1` is a pool of one worker, and
 /// `jobs > 1` caps the pool.
 ///
 /// Rendering runs concurrently in chunks and
@@ -288,20 +286,15 @@ pub fn write_package_dir_with_files_and_jobs(
     // infallible, so pre-rendering a chunk
     // changes nothing observable.
     for chunk in symbols.chunks(RENDER_CHUNK) {
-        let rendered: Vec<String> = match crate::par_pool::pool_for(jobs, chunk.len()) {
-            Some(pool) => {
-                use rayon::prelude::*;
-                pool.install(|| {
-                    chunk
-                        .par_iter()
-                        .map(|(_, symbol)| symbol_to_xml(symbol))
-                        .collect()
-                })
-            }
-            None => chunk
-                .iter()
-                .map(|(_, symbol)| symbol_to_xml(symbol))
-                .collect(),
+        let pool = crate::par_pool::pool_for(jobs, chunk.len());
+        let rendered: Vec<String> = {
+            use rayon::prelude::*;
+            pool.install(|| {
+                chunk
+                    .par_iter()
+                    .map(|(_, symbol)| symbol_to_xml(symbol))
+                    .collect()
+            })
         };
         for ((href, _), xml) in chunk.iter().zip(&rendered) {
             let rel = format!("LIBRARY/{href}.xml");

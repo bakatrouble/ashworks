@@ -317,13 +317,11 @@ impl XflPackage {
 
     /// Like [`Self::resolve_symbols`], with a worker cap:
     /// `jobs == 0` uses the default (available parallelism),
-    /// `jobs == 1` declines parallelism and runs the serial
-    /// loop (the choice for callers already inside an outer
-    /// worker pool), and `jobs > 1` caps the pool. Per-href
-    /// reads and parses run concurrently on a cached pool
-    /// and collect index-ordered, so the returned symbols
-    /// and the first error in include order match the serial
-    /// loop exactly at every thread count. The retry chain
+    /// `jobs == 1` is a pool of one worker, and `jobs > 1`
+    /// caps the pool. Per-href reads and parses always run
+    /// on the resolved pool and collect index-ordered, so
+    /// the returned symbols and the first error in include
+    /// order match at every thread count. The retry chain
     /// itself is untouched: a parse error at the authored
     /// path still surfaces as-is rather than being masked by
     /// a later fallback miss.
@@ -336,19 +334,16 @@ impl XflPackage {
         jobs: usize,
     ) -> Result<Vec<crate::model::SymbolItem>, XflError> {
         let hrefs = &document.symbol_includes;
-        let results: Vec<Result<crate::model::SymbolItem, XflError>> =
-            match crate::par_pool::pool_for(jobs, hrefs.len()) {
-                Some(pool) => {
-                    use rayon::prelude::*;
-                    pool.install(|| {
-                        hrefs
-                            .par_iter()
-                            .map(|href| resolve_one(self, href))
-                            .collect()
-                    })
-                }
-                None => hrefs.iter().map(|href| resolve_one(self, href)).collect(),
-            };
+        let pool = crate::par_pool::pool_for(jobs, hrefs.len());
+        let results: Vec<Result<crate::model::SymbolItem, XflError>> = {
+            use rayon::prelude::*;
+            pool.install(|| {
+                hrefs
+                    .par_iter()
+                    .map(|href| resolve_one(self, href))
+                    .collect()
+            })
+        };
         // Index-ordered replay: the first error in include
         // order wins, exactly as the serial collect did
         // (later includes may already have been read and
