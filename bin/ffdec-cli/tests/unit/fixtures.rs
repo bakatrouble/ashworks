@@ -124,7 +124,10 @@ pub fn fixture_abc(broken_body: bool) -> Abc {
         traits: vec![],
     };
     let middle = if broken_body {
-        vec![0xFF]
+        // jump +100 (past end): typed graph-build error.
+        // (Was a lone 0xFF unknown opcode until FLEX-246
+        // made UNKNOWN_STACK opcodes stack-neutral.)
+        vec![0x10, 100, 0, 0, 0x47]
     } else {
         vec![0x24, 5, 0x47]
     };
