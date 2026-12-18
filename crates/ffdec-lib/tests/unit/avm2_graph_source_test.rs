@@ -57,6 +57,15 @@ fn graph_source_basics_and_translate_part() {
     assert_eq!(source.adr2pos_nearest(2, false), 1);
     assert_eq!(source.ins_to_string(0), "pushbyte 5");
     assert_eq!(source.ins_to_string(99), "");
+    // FLEX-240: typed access instead of the Java
+    // IndexOutOfBoundsException panic from `get`.
+    assert!(source.try_get(0).is_ok());
+    assert_eq!(
+        source.try_get(99).expect_err("out of range"),
+        ffdec_lib::graph::graph_source::GraphSourceError::PositionOutOfRange { pos: 99 }
+    );
+    assert!(source.try_pos2adr(1).is_ok());
+    assert!(source.try_pos2adr(-1).is_err());
 
     // translate_part through Avm2LocalData produces the
     // returnvoid item for the tail range.

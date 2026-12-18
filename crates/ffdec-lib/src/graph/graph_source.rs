@@ -20,6 +20,19 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
+/// Typed graph-source access failure (FLEX-240;
+/// Java `get`/`pos2adr` throw
+/// `IndexOutOfBoundsException`).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum GraphSourceError {
+    /// Position outside `0..size`.
+    #[error("graph source position {pos} out of range")]
+    PositionOutOfRange {
+        /// Offending position.
+        pos: i32,
+    },
+}
+
 /// Graph source (Java abstract class `GraphSource`).
 pub trait GraphSource {
     /// Start IP (Java `startIp`).
@@ -30,7 +43,34 @@ pub trait GraphSource {
     /// Size of the graph source (Java `size()`).
     fn size(&self) -> i32;
     /// Item at position `pos` (Java `get(int)`).
+    ///
+    /// Panics out of range like Java's
+    /// `IndexOutOfBoundsException` (documented
+    /// invariant; see the FLEX-240 inventory). Callers
+    /// that take positions from untrusted/input paths
+    /// should prefer [`GraphSource::try_get`].
     fn get(&self, pos: i32) -> Rc<dyn GraphSourceItem>;
+
+    /// Item at position `pos`, typed (FLEX-240).
+    /// The default bounds-checks against [`Self::size`]
+    /// before delegating to [`Self::get`]; impls whose
+    /// storage bounds differ from `size` override it.
+    fn try_get(&self, pos: i32) -> Result<Rc<dyn GraphSourceItem>, GraphSourceError> {
+        if pos < 0 || pos >= self.size() {
+            return Err(GraphSourceError::PositionOutOfRange { pos });
+        }
+        Ok(self.get(pos))
+    }
+
+    /// Converts position to address, typed (FLEX-240).
+    /// The default bounds-checks against [`Self::size`]
+    /// before delegating to [`Self::pos2adr`].
+    fn try_pos2adr(&self, pos: i32) -> Result<i64, GraphSourceError> {
+        if pos < 0 || pos >= self.size() {
+            return Err(GraphSourceError::PositionOutOfRange { pos });
+        }
+        Ok(self.pos2adr(pos))
+    }
     /// Whether the source is empty (Java `isEmpty()`).
     fn is_empty(&self) -> bool;
 
@@ -146,7 +186,14 @@ pub fn visit_code(code: &dyn GraphSource, alternate_entries: &[i32]) -> HashMap<
             if revisit {
                 break;
             }
-            let ins = code.get(ip);
+            // FLEX-240: typed access; an out-of-range
+            // `ip` ends this window instead of panicking
+            // (the loop guard already bounds `ip`, so
+            // this is defence in depth for alternate
+            // entries).
+            let Ok(ins) = code.try_get(ip) else {
+                break;
+            };
             if ins.is_ignored() {
                 ip += 1;
                 continue;

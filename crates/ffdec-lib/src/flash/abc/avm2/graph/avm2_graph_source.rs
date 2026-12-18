@@ -126,6 +126,20 @@ impl GraphSource for Avm2GraphSource {
         }
     }
 
+    fn try_get(
+        &self,
+        pos: i32,
+    ) -> Result<Rc<dyn GraphSourceItem>, crate::graph::graph_source::GraphSourceError> {
+        let borrowed = self.code.borrow();
+        let index = usize::try_from(pos).map_err(|_| {
+            crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }
+        })?;
+        match borrowed.code.get(index) {
+            Some(ins) => Ok(Rc::new(ins.clone())),
+            None => Err(crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }),
+        }
+    }
+
     fn is_empty(&self) -> bool {
         self.code.borrow().code.is_empty()
     }

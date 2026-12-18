@@ -258,6 +258,29 @@ impl GraphSource for ActionGraphSource {
         }
     }
 
+    fn try_get(
+        &self,
+        pos: i32,
+    ) -> Result<Rc<dyn GraphSourceItem>, crate::graph::graph_source::GraphSourceError> {
+        let index = usize::try_from(pos).map_err(|_| {
+            crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }
+        })?;
+        match self.actions.borrow().get(index) {
+            Some(action) => Ok(action.clone_rc()),
+            None => Err(crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }),
+        }
+    }
+
+    fn try_pos2adr(&self, pos: i32) -> Result<i64, crate::graph::graph_source::GraphSourceError> {
+        let index = usize::try_from(pos).map_err(|_| {
+            crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }
+        })?;
+        match self.actions.borrow().get(index) {
+            Some(action) => Ok(action.get_address()),
+            None => Err(crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }),
+        }
+    }
+
     fn is_empty(&self) -> bool {
         self.actions.borrow().is_empty()
     }
