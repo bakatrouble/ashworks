@@ -37,14 +37,26 @@ pub mod add_i_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(AddAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = AddAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Add,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -113,14 +125,26 @@ pub mod add_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(AddAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = AddAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Add,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -203,12 +227,16 @@ pub mod decrement_i_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(DecrementAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(object),
-            )));
+            let (object, operand_ir) = ctx.pop_entry_required();
+            ctx.push_inc_amt_auto(
+                false,
+                operand_ir,
+                Box::new(DecrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(object),
+                )),
+            );
         }
 
         fn execute(
@@ -277,12 +305,16 @@ pub mod decrement_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(DecrementAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(object),
-            )));
+            let (object, operand_ir) = ctx.pop_entry_required();
+            ctx.push_inc_amt_auto(
+                false,
+                operand_ir,
+                Box::new(DecrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(object),
+                )),
+            );
         }
 
         fn execute(

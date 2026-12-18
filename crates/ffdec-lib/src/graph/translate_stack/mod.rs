@@ -37,11 +37,9 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::model::pop_item::PopItem;
-use crate::ir::convert::{ConvertCtx, convert_expr};
+use crate::ir::ExprRef;
 use crate::ir::eval::EvalCtx;
-use crate::ir::{Dialect, ExprRef};
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {

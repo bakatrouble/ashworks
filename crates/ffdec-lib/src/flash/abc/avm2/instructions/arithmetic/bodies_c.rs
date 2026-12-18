@@ -37,14 +37,26 @@ pub mod multiply_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(MultiplyAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = MultiplyAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Mul,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -112,12 +124,13 @@ pub mod negate_i_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(NegAvm2Item::new(
+            let (object, operand_ir) = ctx.pop_entry_required();
+            let old_item = NegAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 object,
-            )));
+            );
+            ctx.push_unary_ir(crate::ir::UnOp::Neg, operand_ir, None, Box::new(old_item));
         }
 
         fn execute(
@@ -186,12 +199,13 @@ pub mod negate_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(NegAvm2Item::new(
+            let (object, operand_ir) = ctx.pop_entry_required();
+            let old_item = NegAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 object,
-            )));
+            );
+            ctx.push_unary_ir(crate::ir::UnOp::Neg, operand_ir, None, Box::new(old_item));
         }
 
         fn execute(
@@ -258,9 +272,10 @@ pub mod not_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
+            let (value, value_ir) = ctx.pop_entry_required();
             let inverted = value.invert(Some(ctx.ins_rc()));
-            ctx.stack.push(inverted);
+            let ir = crate::ir::query::invert(&value_ir);
+            ctx.stack.push_ir(inverted, ir);
         }
 
         fn execute(
@@ -327,14 +342,26 @@ pub mod subtract_i_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(SubtractAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = SubtractAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Sub,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(

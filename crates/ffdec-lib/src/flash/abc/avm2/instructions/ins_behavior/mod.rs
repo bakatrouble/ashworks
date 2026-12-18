@@ -18,6 +18,7 @@
 pub mod dispatch_late;
 pub mod dispatch_more;
 pub mod executing_helpers;
+pub mod ir_helpers;
 pub mod multiname_size;
 pub mod multiname_to_type;
 

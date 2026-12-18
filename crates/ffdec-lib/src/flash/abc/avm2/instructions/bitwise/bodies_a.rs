@@ -38,14 +38,26 @@ pub mod bit_and_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(BitAndAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = BitAndAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::BitAnd,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -115,12 +127,18 @@ pub mod bit_not_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(BitNotAvm2Item::new(
+            let (object, operand_ir) = ctx.pop_entry_required();
+            let old_item = BitNotAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 object,
-            )));
+            );
+            ctx.push_unary_ir(
+                crate::ir::UnOp::BitNot,
+                operand_ir,
+                None,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -188,14 +206,26 @@ pub mod bit_or_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(BitOrAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = BitOrAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::BitOr,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -265,14 +295,26 @@ pub mod bit_xor_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(BitXorAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = BitXorAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::BitXor,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(

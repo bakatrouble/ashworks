@@ -38,14 +38,26 @@ pub mod equals_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(EqAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = EqAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Eq,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -117,14 +129,26 @@ pub mod greater_equals_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(GeAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = GeAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Ge,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -195,14 +219,26 @@ pub mod greater_than_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(GtAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = GtAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Gt,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(
@@ -272,14 +308,26 @@ pub mod less_equals_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(LeAvm2Item::new(
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            let old_item = LeAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,
                 v2,
-            )));
+            );
+            let (coerce_left, coerce_right) = (
+                old_item.binary_base().coerce_left.clone(),
+                old_item.binary_base().coerce_right.clone(),
+            );
+            ctx.push_binary_ir(
+                crate::ir::BinOp::Le,
+                left_ir,
+                right_ir,
+                coerce_left,
+                coerce_right,
+                Box::new(old_item),
+            );
         }
 
         fn execute(

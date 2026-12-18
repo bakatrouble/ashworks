@@ -37,14 +37,19 @@ pub mod divide_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(DivideAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            ctx.push_binary_auto(
+                crate::ir::BinOp::Div,
+                left_ir,
+                right_ir,
+                Box::new(DivideAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+            );
         }
 
         fn execute(
@@ -112,12 +117,16 @@ pub mod increment_i_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(IncrementAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(object),
-            )));
+            let (object, operand_ir) = ctx.pop_entry_required();
+            ctx.push_inc_amt_auto(
+                true,
+                operand_ir,
+                Box::new(IncrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(object),
+                )),
+            );
         }
 
         fn execute(
@@ -186,12 +195,16 @@ pub mod increment_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(IncrementAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(object),
-            )));
+            let (object, operand_ir) = ctx.pop_entry_required();
+            ctx.push_inc_amt_auto(
+                true,
+                operand_ir,
+                Box::new(IncrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(object),
+                )),
+            );
         }
 
         fn execute(
@@ -259,14 +272,19 @@ pub mod modulo_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(ModuloAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            ctx.push_binary_auto(
+                crate::ir::BinOp::Mod,
+                left_ir,
+                right_ir,
+                Box::new(ModuloAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+            );
         }
 
         fn execute(
@@ -334,14 +352,19 @@ pub mod multiply_i_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let v2 = ctx.pop_required();
-            let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(MultiplyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                v1,
-                v2,
-            )));
+            let (v2, right_ir) = ctx.pop_entry_required();
+            let (v1, left_ir) = ctx.pop_entry_required();
+            ctx.push_binary_auto(
+                crate::ir::BinOp::Mul,
+                left_ir,
+                right_ir,
+                Box::new(MultiplyAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                )),
+            );
         }
 
         fn execute(
