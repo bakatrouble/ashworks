@@ -40,13 +40,17 @@ pub mod get_descendants_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let obj = ctx.pop_required();
-            ctx.stack.push(Box::new(GetDescendantsAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-                Some(Box::new(multiname)),
-            )));
+            let (obj, _obj_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(GetDescendantsAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    Some(Box::new(multiname)),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -110,10 +114,14 @@ pub mod get_global_scope_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(GlobalAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-            )));
+            ctx.stack.push_auto(
+                Box::new(GlobalAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_push_count(
@@ -165,15 +173,19 @@ pub mod get_global_slot_ins {
             let obj = GlobalAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone());
             let (slot_name, _real_obj) = search_slot_name(ctx, slot_index, &obj);
             let slot_type = slot_type_of(ctx, slot_index, &obj);
-            ctx.stack.push(Box::new(GetSlotAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Box::new(obj.clone()),
-                Box::new(obj),
-                slot_index,
-                slot_name,
-                Some(slot_type),
-            )));
+            ctx.stack.push_auto(
+                Box::new(GetSlotAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Box::new(obj.clone()),
+                    Box::new(obj),
+                    slot_index,
+                    slot_name,
+                    Some(slot_type),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_push_count(
@@ -250,16 +262,20 @@ pub mod get_lex_ins {
                 .constants_avm2
                 .as_ref()
                 .expect("getlex requires constants in local data");
-            ctx.stack.push(Box::new(GetLexAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                multiname_index,
-                constants,
-                Some(resolution.type_item),
-                Some(resolution.call_type),
-                resolution.is_static,
-                &ctx.local_data.used_deobfuscations,
-            )));
+            ctx.stack.push_auto(
+                Box::new(GetLexAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    multiname_index,
+                    constants,
+                    Some(resolution.type_item),
+                    Some(resolution.call_type),
+                    resolution.is_static,
+                    &ctx.local_data.used_deobfuscations,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_push_count(
@@ -316,16 +332,24 @@ pub mod get_outer_scope_ins {
                 .get(usize::try_from(index).unwrap_or(usize::MAX))
                 .map(|item| item.clone_box())
             else {
-                ctx.stack.push(Box::new(UndefinedAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                )));
+                ctx.stack.push_auto(
+                    Box::new(UndefinedAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                    )),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 return;
             };
             if let Some(this_item) = item.as_any().downcast_ref::<ThisAvm2Item>()
                 && this_item.class_name.as_ref() == Some(&DottedChain::from_parts(&["global"]))
             {
-                ctx.stack.push(Box::new(GlobalAvm2Item::new(None, None)));
+                ctx.stack.push_auto(
+                    Box::new(GlobalAvm2Item::new(None, None)),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
                 return;
             }
             ctx.stack.push(item);

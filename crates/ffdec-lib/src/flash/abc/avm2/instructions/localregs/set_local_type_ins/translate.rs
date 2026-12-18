@@ -39,7 +39,7 @@ enum Fold {
 pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
         ctx.ins_rc();
-    let value = ctx.pop_required();
+    let (value, _value_ir) = ctx.pop_entry_required();
 
     if let Some(comma) = value.as_any().downcast_ref::<CommaExpressionItem>() {
         if let Some(last) = comma.commands.last() {
@@ -213,19 +213,27 @@ fn push_post(
     increment: bool,
 ) {
     if increment {
-        ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PostIncrementAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                object,
+                Some(type_item),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     } else {
-        ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PostDecrementAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                object,
+                Some(type_item),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     }
 }
 
@@ -236,19 +244,27 @@ fn push_pre(
     increment: bool,
 ) {
     if increment {
-        ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PreIncrementAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                object,
+                Some(type_item),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     } else {
-        ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
-        )));
+        ctx.stack.push_auto(
+            Box::new(PreDecrementAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                object,
+                Some(type_item),
+            )),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
     }
 }
 

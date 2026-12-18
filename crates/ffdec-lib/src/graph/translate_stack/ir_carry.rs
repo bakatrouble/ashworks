@@ -34,6 +34,9 @@ impl TranslateStack {
     pub fn push_auto(&mut self, item: Box<dyn GraphTargetItem>, ld: &LocalData, dialect: Dialect) {
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
+        cctx.memo = Some(&mut self.ir_memo);
+        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
         let ir = convert_expr(&mut cctx, item.as_ref());
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         self.push_ir(item, ir);
@@ -44,16 +47,17 @@ impl TranslateStack {
     /// old item on demand.
     pub fn pop_ir(&mut self, ld: &LocalData, dialect: Dialect) -> Option<ExprRef> {
         let (old, ir) = self.pop_entry_impl()?;
-        match ir {
-            Some(ir) => Some(ir),
-            None => {
-                let mut cctx = ConvertCtx::new(ld, dialect);
-                cctx.gen_ns.clone_from(&self.ir_gen_ns);
-                let converted = convert_expr(&mut cctx, old.as_ref());
-                self.ir_gen_ns.clone_from(&cctx.gen_ns);
-                Some(converted)
-            }
+        if let Some(ir) = ir {
+            return Some(ir);
         }
+        let mut cctx = ConvertCtx::new(ld, dialect);
+        cctx.gen_ns.clone_from(&self.ir_gen_ns);
+        cctx.memo = Some(&mut self.ir_memo);
+        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        let converted = convert_expr(&mut cctx, old.as_ref());
+        self.ir_gen_ns.clone_from(&cctx.gen_ns);
+        Some(converted)
     }
 
     /// Top entry as IR without consuming it (converted on
@@ -68,6 +72,9 @@ impl TranslateStack {
         let top = self.items.last()?;
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
+        cctx.memo = Some(&mut self.ir_memo);
+        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
         let converted = convert_expr(&mut cctx, top.as_ref());
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         Some(converted)

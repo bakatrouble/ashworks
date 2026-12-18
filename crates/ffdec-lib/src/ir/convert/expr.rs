@@ -142,10 +142,19 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<LocalRegAvm2Item>() {
-        let computed = v
-            .computed_value
-            .as_ref()
-            .map(|c| convert_expr(ctx, c.as_ref()));
+        // Production guard (ctx.computed_limit): skip
+        // unfolding oversized computed DAGs (see
+        // convert::size); dual tests convert unlimited.
+        let computed = v.computed_value.as_ref().and_then(|c| {
+            if ctx
+                .computed_limit
+                .is_some_and(|limit| super::size::unfolded_size_capped(c.as_ref(), limit) > limit)
+            {
+                None
+            } else {
+                Some(super::convert_memoized(ctx, c))
+            }
+        });
         return Some((
             "LocalRegAvm2Item",
             lit(

@@ -31,6 +31,7 @@ use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2
 use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::ir::convert::size::COMPUTED_LIMIT;
 use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, TypeExpr, UnOp};
 
@@ -42,73 +43,94 @@ fn coerces_of(old: &dyn GraphTargetItem) -> (Option<String>, Option<String>) {
     let any = old.as_any();
     let base: Option<&BinaryOpItemBase> = any
         .downcast_ref::<AddAvm2Item>()
-        .map(|v| v.binary_base())
+        .map(AddAvm2Item::binary_base)
         .or_else(|| {
             any.downcast_ref::<SubtractAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(SubtractAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<MultiplyAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(MultiplyAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<DivideAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(DivideAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<ModuloAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(ModuloAvm2Item::binary_base)
         })
-        .or_else(|| any.downcast_ref::<EqAvm2Item>().map(|v| v.binary_base()))
+        .or_else(|| {
+            any.downcast_ref::<EqAvm2Item>()
+                .map(EqAvm2Item::binary_base)
+        })
         .or_else(|| {
             any.downcast_ref::<StrictEqAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(StrictEqAvm2Item::binary_base)
         })
-        .or_else(|| any.downcast_ref::<NeqAvm2Item>().map(|v| v.binary_base()))
+        .or_else(|| {
+            any.downcast_ref::<NeqAvm2Item>()
+                .map(NeqAvm2Item::binary_base)
+        })
         .or_else(|| {
             any.downcast_ref::<StrictNeqAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(StrictNeqAvm2Item::binary_base)
         })
-        .or_else(|| any.downcast_ref::<LtAvm2Item>().map(|v| v.binary_base()))
-        .or_else(|| any.downcast_ref::<LeAvm2Item>().map(|v| v.binary_base()))
-        .or_else(|| any.downcast_ref::<GtAvm2Item>().map(|v| v.binary_base()))
-        .or_else(|| any.downcast_ref::<GeAvm2Item>().map(|v| v.binary_base()))
+        .or_else(|| {
+            any.downcast_ref::<LtAvm2Item>()
+                .map(LtAvm2Item::binary_base)
+        })
+        .or_else(|| {
+            any.downcast_ref::<LeAvm2Item>()
+                .map(LeAvm2Item::binary_base)
+        })
+        .or_else(|| {
+            any.downcast_ref::<GtAvm2Item>()
+                .map(GtAvm2Item::binary_base)
+        })
+        .or_else(|| {
+            any.downcast_ref::<GeAvm2Item>()
+                .map(GeAvm2Item::binary_base)
+        })
         .or_else(|| {
             any.downcast_ref::<BitAndAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(BitAndAvm2Item::binary_base)
         })
-        .or_else(|| any.downcast_ref::<BitOrAvm2Item>().map(|v| v.binary_base()))
+        .or_else(|| {
+            any.downcast_ref::<BitOrAvm2Item>()
+                .map(BitOrAvm2Item::binary_base)
+        })
         .or_else(|| {
             any.downcast_ref::<BitXorAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(BitXorAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<LShiftAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(LShiftAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<RShiftAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(RShiftAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<URShiftAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(URShiftAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<AsTypeAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(AsTypeAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<IsTypeAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(IsTypeAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<InstanceOfAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(InstanceOfAvm2Item::binary_base)
         })
         .or_else(|| {
             any.downcast_ref::<NullCoalesceAvm2Item>()
-                .map(|v| v.binary_base())
+                .map(NullCoalesceAvm2Item::binary_base)
         })
         .or_else(|| any.downcast_ref::<BinaryOpItemBase>());
     match base {
@@ -144,16 +166,17 @@ impl InsTranslateCtx<'_> {
             .stack
             .pop_entry_impl()
             .expect("operand stack underflow in instruction translate");
-        match ir {
-            Some(ir) => (old, ir),
-            None => {
-                let mut cctx = ConvertCtx::new(self.local_data, Dialect::As3);
-                cctx.gen_ns.clone_from(&self.stack.ir_gen_ns);
-                let converted = convert_expr(&mut cctx, old.as_ref());
-                self.stack.ir_gen_ns.clone_from(&cctx.gen_ns);
-                (old, converted)
-            }
+        if let Some(ir) = ir {
+            return (old, ir);
         }
+        let mut cctx = ConvertCtx::new(self.local_data, Dialect::As3);
+        cctx.gen_ns.clone_from(&self.stack.ir_gen_ns);
+        cctx.memo = Some(&mut self.stack.ir_memo);
+        cctx.computed_limit = Some(COMPUTED_LIMIT);
+        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        let converted = convert_expr(&mut cctx, old.as_ref());
+        self.stack.ir_gen_ns.clone_from(&cctx.gen_ns);
+        (old, converted)
     }
 
     /// Pushes a flipped binary operation: IR built from

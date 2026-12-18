@@ -39,16 +39,20 @@ pub mod convert_s_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
+            let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
                 .unwrap_or_else(|| crate::graph::type_item::TypeItem::unbounded_boxed());
-            ctx.stack.push(Box::new(ConvertAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                target_type,
-            )));
+            ctx.stack.push_auto(
+                Box::new(ConvertAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    target_type,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -127,16 +131,20 @@ pub mod convert_u_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
+            let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
                 .unwrap_or_else(|| crate::graph::type_item::TypeItem::unbounded_boxed());
-            ctx.stack.push(Box::new(ConvertAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                target_type,
-            )));
+            ctx.stack.push_auto(
+                Box::new(ConvertAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    target_type,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -209,14 +217,18 @@ pub mod instance_of_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let type_item = ctx.pop_required();
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(InstanceOfAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                type_item,
-            )));
+            let (type_item, _type_item_ir) = ctx.pop_entry_required();
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(InstanceOfAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    type_item,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -268,21 +280,20 @@ pub mod is_type_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(IsTypeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                Box::new(FullMultinameAvm2Item::new_no_name(
-                    false,
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(IsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    ctx.operand(0),
-                    Some(
-                        ctx.local_data
-                            .constants_avm2
-                            .as_deref()
-                            .map_or_else(String::new, |c| {
+                    value,
+                    Box::new(FullMultinameAvm2Item::new_no_name(
+                        false,
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        ctx.operand(0),
+                        Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
+                            String::new,
+                            |c| {
                                 c.multiname_get_name(
                                     ctx.operand(0),
                                     &ctx.local_data.used_deobfuscations,
@@ -290,10 +301,13 @@ pub mod is_type_ins {
                                     true,
                                     true,
                                 )
-                            }),
-                    ),
+                            },
+                        )),
+                    )),
                 )),
-            )));
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -344,14 +358,18 @@ pub mod is_type_late_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let type_item = ctx.pop_required();
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(IsTypeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                type_item,
-            )));
+            let (type_item, _type_item_ir) = ctx.pop_entry_required();
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(IsTypeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    type_item,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(

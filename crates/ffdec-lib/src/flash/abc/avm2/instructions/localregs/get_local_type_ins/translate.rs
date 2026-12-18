@@ -32,17 +32,13 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     if reg_id == 0 {
         let class_index = ctx.local_data.class_index;
         if class_index == -1 {
-            ctx.stack.push_auto(
-                Box::new(ThisAvm2Item::new(
-                    Some(ins_rc),
-                    ctx.line_start_instruction.clone(),
-                    Some(DottedChain::parse_no_suffix(Some("global"))),
-                    false,
-                    false,
-                )),
-                ctx.local_data,
-                crate::ir::Dialect::As3,
-            );
+            ctx.stack.push(Box::new(ThisAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                Some(DottedChain::parse_no_suffix(Some("global"))),
+                false,
+                false,
+            )));
             return;
         }
         let instance_name = ctx.local_data.abc.as_ref().and_then(|abc| {
@@ -52,17 +48,13 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         });
         let Some(instance_name) = instance_name else {
             // Java: classIndex >= size -> OBJECT this.
-            ctx.stack.push_auto(
-                Box::new(ThisAvm2Item::new(
-                    Some(ins_rc),
-                    ctx.line_start_instruction.clone(),
-                    Some(DottedChain::object()),
-                    false,
-                    false,
-                )),
-                ctx.local_data,
-                crate::ir::Dialect::As3,
-            );
+            ctx.stack.push(Box::new(ThisAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                Some(DottedChain::object()),
+                false,
+                false,
+            )));
             return;
         };
         if ctx.is_static {
@@ -83,17 +75,13 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
                         true,
                     )
                 });
-        ctx.stack.push_auto(
-            Box::new(ThisAvm2Item::new(
-                Some(ins_rc),
-                ctx.line_start_instruction.clone(),
-                Some(class_name),
-                ctx.this_has_default_to_primitive,
-                false,
-            )),
-            ctx.local_data,
-            crate::ir::Dialect::As3,
-        );
+        ctx.stack.push(Box::new(ThisAvm2Item::new(
+            Some(ins_rc),
+            ctx.line_start_instruction.clone(),
+            Some(class_name),
+            ctx.this_has_default_to_primitive,
+            false,
+        )));
         return;
     }
 
@@ -145,8 +133,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     }
 
     ctx.stack.move_to_stack(ctx.output);
-    ctx.stack
-        .push_auto(Box::new(result), ctx.local_data, crate::ir::Dialect::As3);
+    ctx.stack.push(Box::new(result));
 }
 
 /// Java segment: output tail `SetLocal` (same reg,
@@ -231,27 +218,19 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
     ctx.stack.move_to_stack(ctx.output);
     let result_box: Box<dyn GraphTargetItem> = Box::new(result.clone());
     if is_inc {
-        ctx.stack.push_auto(
-            Box::new(PreIncrementAvm2Item::new(
-                src,
-                ctx.line_start_instruction.clone(),
-                result_box,
-                type_item,
-            )),
-            ctx.local_data,
-            crate::ir::Dialect::As3,
-        );
+        ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
+            src,
+            ctx.line_start_instruction.clone(),
+            result_box,
+            type_item,
+        )));
     } else {
-        ctx.stack.push_auto(
-            Box::new(PreDecrementAvm2Item::new(
-                src,
-                ctx.line_start_instruction.clone(),
-                result_box,
-                type_item,
-            )),
-            ctx.local_data,
-            crate::ir::Dialect::As3,
-        );
+        ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
+            src,
+            ctx.line_start_instruction.clone(),
+            result_box,
+            type_item,
+        )));
     }
     true
 }

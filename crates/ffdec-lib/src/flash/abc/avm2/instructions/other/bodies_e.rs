@@ -31,14 +31,18 @@ pub mod in_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let obj = ctx.pop_required();
-            let name = ctx.pop_required();
-            ctx.stack.push(Box::new(InAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                name,
-                obj,
-            )));
+            let (obj, _obj_ir) = ctx.pop_entry_required();
+            let (name, _name_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(InAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    name,
+                    obj,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -129,14 +133,18 @@ pub mod next_name_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let index = ctx.pop_required();
-            let obj = ctx.pop_required();
-            ctx.stack.push(Box::new(NextNameAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                index,
-                obj,
-            )));
+            let (index, _index_ir) = ctx.pop_entry_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(NextNameAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    index,
+                    obj,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -186,14 +194,18 @@ pub mod next_value_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let index = ctx.pop_required();
-            let obj = ctx.pop_required();
-            ctx.stack.push(Box::new(NextValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                index,
-                obj,
-            )));
+            let (index, _index_ir) = ctx.pop_entry_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(NextValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    index,
+                    obj,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(

@@ -21,7 +21,7 @@ use super::eval_time::bundled_call;
 pub use super::eval_time::{
     is_compile_time, is_converted_compile_time, result_as_boolean, result_as_string,
 };
-use super::{Expr, ExprKind, ExprRef, Lit};
+use super::{ExprKind, ExprRef, Lit};
 
 /// Bundled ECMA function names (`CallAVM2Item.java`).
 pub const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
@@ -39,32 +39,15 @@ pub const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
     "unescape",
 ];
 
-/// Memoising evaluation context keyed by `Rc` identity
-/// (sharing is real in the IR; Java re-evaluates). The
-/// cache holds the `Rc` itself: a bare pointer key would
-/// collide with a later allocation reusing a dropped
-/// node's address within one conversion.
-#[derive(Debug, Default)]
-pub struct EvalCtx {
-    cache: HashMap<*const Expr, (ExprRef, Option<EcmaValue>)>,
-}
-
-impl EvalCtx {
-    /// Creates an empty context.
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-}
+pub use super::eval_ctx::{CACHE_CAP, EvalCtx};
 
 /// Static evaluation (Java `getResult`).
 pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
-    let key = std::ptr::from_ref(expr.as_ref());
-    if let Some((_, hit)) = ctx.cache.get(&key) {
+    if let Some(hit) = ctx.lookup(expr) {
         return hit.clone();
     }
     let result = eval_uncached(expr, ctx);
-    ctx.cache.insert(key, (expr.clone(), result.clone()));
+    ctx.store(expr, result.as_ref());
     result
 }
 

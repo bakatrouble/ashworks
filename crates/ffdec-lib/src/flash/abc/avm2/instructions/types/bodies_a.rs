@@ -41,16 +41,23 @@ pub mod apply_type_ins {
             let mut params: Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> =
                 Vec::new();
             for _ in 0..arg_count {
-                params.push(ctx.pop_required());
+                {
+                    let (item, _item_ir) = ctx.pop_entry_required();
+                    params.push(item);
+                }
             }
             params.reverse();
-            let object = ctx.pop_required();
-            ctx.stack.push(Box::new(ApplyTypeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                object,
-                params,
-            )));
+            let (object, _object_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(ApplyTypeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    object,
+                    params,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -120,21 +127,20 @@ pub mod as_type_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(AsTypeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                Box::new(FullMultinameAvm2Item::new_no_name(
-                    false,
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(AsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    ctx.operand(0),
-                    Some(
-                        ctx.local_data
-                            .constants_avm2
-                            .as_deref()
-                            .map_or_else(String::new, |c| {
+                    value,
+                    Box::new(FullMultinameAvm2Item::new_no_name(
+                        false,
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        ctx.operand(0),
+                        Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
+                            String::new,
+                            |c| {
                                 c.multiname_get_name(
                                     ctx.operand(0),
                                     &ctx.local_data.used_deobfuscations,
@@ -142,10 +148,13 @@ pub mod as_type_ins {
                                     true,
                                     true,
                                 )
-                            }),
-                    ),
+                            },
+                        )),
+                    )),
                 )),
-            )));
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -219,14 +228,18 @@ pub mod as_type_late_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let cls = ctx.pop_required();
-            let value = ctx.pop_required();
-            ctx.stack.push(Box::new(AsTypeAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                cls,
-            )));
+            let (cls, _cls_ir) = ctx.pop_entry_required();
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(AsTypeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    cls,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -299,16 +312,20 @@ pub mod coerce_a_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.pop_required();
+            let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
                 .unwrap_or_else(|| crate::graph::type_item::TypeItem::unbounded_boxed());
-            ctx.stack.push(Box::new(CoerceAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                target_type,
-            )));
+            ctx.stack.push_auto(
+                Box::new(CoerceAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                    target_type,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(

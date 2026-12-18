@@ -58,6 +58,9 @@ pub struct TranslateStack {
     /// Memoising IR evaluator for `simplify`/deobfuscator
     /// IR reads on this stack.
     pub ir_eval: EvalCtx,
+    /// Rc-conversion memo (computed-value DAG sharing;
+    /// see `ir::convert::convert_memoized`).
+    pub ir_memo: crate::ir::convert::ConversionMemo,
     /// Path (Java `path`, private).
     path: Option<String>,
     /// Cached fallback pop item (Java `pop` field, lazily created
@@ -105,6 +108,7 @@ impl Clone for TranslateStack {
             ir_items: self.ir_items.clone(),
             ir_gen_ns: self.ir_gen_ns.clone(),
             ir_eval: EvalCtx::new(),
+            ir_memo: std::collections::HashMap::new(),
             path: self.path.clone(),
             pop: None,
             connected_output: self
@@ -161,6 +165,7 @@ impl TranslateStack {
             ir_items: Vec::new(),
             ir_gen_ns: HashMap::new(),
             ir_eval: EvalCtx::new(),
+            ir_memo: HashMap::new(),
             path,
             pop: None,
             connected_output: None,

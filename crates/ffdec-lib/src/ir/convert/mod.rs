@@ -33,6 +33,7 @@ pub mod expr_core;
 pub mod expr_exotic;
 pub mod expr_unary;
 pub mod member;
+pub mod size;
 pub mod stmt;
 pub mod stmt_if;
 
@@ -63,6 +64,10 @@ pub struct ConvertReport {
     pub fallback_renders: usize,
 }
 
+/// Shared Rc-conversion memo (Weak retention both
+/// sides; see `ConvertCtx::memo`).
+pub type ConversionMemo = HashMap<usize, (std::rc::Weak<dyn GraphTargetItem>, std::rc::Weak<Expr>)>;
+
 /// Conversion context.
 pub struct ConvertCtx<'a> {
     /// Outer local data (naming input).
@@ -77,7 +82,33 @@ pub struct ConvertCtx<'a> {
     pub report: ConvertReport,
     /// Whether eval cross-checks run (dual tests enable).
     pub check_eval: bool,
+    /// Shared conversion memo for Rc-sourced items
+    /// (stack-carried in production; `None` in tests).
+    /// Weak retention keyed by `Rc` data pointer (a hit
+    /// requires the same allocation still alive, and
+    /// dead entries pin nothing); bounded by
+    /// clear-on-cap in `convert_memoized`.
+    pub memo: Option<&'a mut ConversionMemo>,
+    /// Production unfolded-size cap for converted
+    /// `computed_value` trees (`None` = unlimited, the
+    /// dual-test setting; see `size::COMPUTED_LIMIT`).
+    pub computed_limit: Option<usize>,
+    /// Production per-conversion node budget (`None` =
+    /// unlimited, the dual-test setting). Each
+    /// `convert_expr` entry spends one node; at zero
+    /// the subtree converts to a cheap counted opaque
+    /// (no render, no recursion). Bounds transitional
+    /// dual-carry conversion of huge operand trees
+    /// arriving unrecorded via splice/output paths
+    /// (idx372 measured O(n^2) reconversion at ~175M
+    /// conversions vs <1M bounded); recorded IR
+    /// (output flip) makes this path cold.
+    pub budget: Option<usize>,
 }
+
+/// Production per-conversion node budget (see
+/// `ConvertCtx::budget`).
+pub const PROD_CONVERSION_BUDGET: usize = 2048;
 
 impl<'a> ConvertCtx<'a> {
     /// New context over `ld`.
@@ -90,6 +121,9 @@ impl<'a> ConvertCtx<'a> {
             eval: EvalCtx::new(),
             report: ConvertReport::default(),
             check_eval: false,
+            memo: None,
+            computed_limit: None,
+            budget: None,
         }
     }
 
@@ -241,6 +275,24 @@ pub fn check_eval(
 /// the family modules; unknown nodes fall back to counted
 /// opaque captures.
 pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
+    if let Some(budget) = &mut ctx.budget {
+        if *budget == 0 {
+            ctx.report.fallback_renders += 1;
+            *ctx.report
+                .opaque_childless
+                .entry("BudgetExceeded".to_string())
+                .or_default() += 1;
+            return Expr::at(
+                ExprKind::Opaque {
+                    name: Rc::from("BudgetExceeded"),
+                    rendered: Rc::from(""),
+                    prec: item.get_precedence(),
+                },
+                item.get_line(),
+            );
+        }
+        *budget -= 1;
+    }
     if let Some((label, converted)) = expr::convert_family(ctx, item) {
         ctx.report.converted_exprs += 1;
         check_eval(ctx, item, label, &converted);
@@ -279,4 +331,31 @@ pub fn expr_label(item: &dyn GraphTargetItem) -> String {
         .next()
         .unwrap_or("unknown")
         .to_string()
+}
+
+/// Memo entry cap for Rc-sourced conversions on one
+/// stack (distinct computed values per body are far
+/// below this; the cap bounds retention on huge bodies).
+pub const MEMO_CAP: usize = 4096;
+
+/// Converts an Rc-sourced item with memoization: shared
+/// computed-value DAGs convert once and Rc-share in IR
+/// (tree-unfolding them per reference is the idx372
+/// blowup this exists to prevent).
+pub fn convert_memoized(ctx: &mut ConvertCtx<'_>, item: &Rc<dyn GraphTargetItem>) -> ExprRef {
+    let key = std::ptr::from_ref(item.as_ref()).cast::<()>() as usize;
+    if let Some(memo) = ctx.memo.as_deref()
+        && let Some((_, weak_ir)) = memo.get(&key)
+        && let Some(hit) = weak_ir.upgrade()
+    {
+        return hit;
+    }
+    let converted = convert_expr(ctx, item.as_ref());
+    if let Some(memo) = ctx.memo.as_deref_mut() {
+        if memo.len() >= MEMO_CAP {
+            memo.clear();
+        }
+        memo.insert(key, (Rc::downgrade(item), Rc::downgrade(&converted)));
+    }
+    converted
 }

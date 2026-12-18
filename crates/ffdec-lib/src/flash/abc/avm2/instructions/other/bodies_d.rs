@@ -103,22 +103,26 @@ pub mod get_slot_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let slot_index = ctx.operand(0);
-            let obj_in_reg = ctx.pop_required();
+            let (obj_in_reg, _obj_in_reg_ir) = ctx.pop_entry_required();
             let mut obj = obj_in_reg.get_through_register();
             let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj.as_ref());
             if let Some(real_obj) = real_obj {
                 obj = real_obj;
             }
             let slot_type = slot_type_of(ctx, slot_index, obj.as_ref());
-            ctx.stack.push(Box::new(GetSlotAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-                obj_in_reg,
-                slot_index,
-                slot_name,
-                Some(slot_type),
-            )));
+            ctx.stack.push_auto(
+                Box::new(GetSlotAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    obj_in_reg,
+                    slot_index,
+                    slot_name,
+                    Some(slot_type),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -174,17 +178,21 @@ pub mod get_super_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let obj = ctx.pop_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
             let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
-            ctx.stack.push(Box::new(GetSuperAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-                Box::new(multiname),
-                Some(resolution.type_item),
-                Some(resolution.call_type),
-                resolution.is_static,
-            )));
+            ctx.stack.push_auto(
+                Box::new(GetSuperAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    Box::new(multiname),
+                    Some(resolution.type_item),
+                    Some(resolution.call_type),
+                    resolution.is_static,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -241,24 +249,28 @@ pub mod has_next2_ins {
             let index_reg = ctx.operand(1);
             let computed_index = ctx.local_regs.get(&index_reg).map(|item| item.clone_box());
             let computed_object = ctx.local_regs.get(&object_reg).map(|item| item.clone_box());
-            ctx.stack.push(Box::new(HasNextAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(Box::new(LocalRegAvm2Item::new(
+            ctx.stack.push_auto(
+                Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    index_reg,
-                    computed_index,
-                    Some(TypeItem::unbounded_boxed()),
-                ))),
-                Some(Box::new(LocalRegAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    object_reg,
-                    computed_object,
-                    Some(TypeItem::unbounded_boxed()),
-                ))),
-            )));
+                    Some(Box::new(LocalRegAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        index_reg,
+                        computed_index,
+                        Some(TypeItem::unbounded_boxed()),
+                    ))),
+                    Some(Box::new(LocalRegAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        object_reg,
+                        computed_object,
+                        Some(TypeItem::unbounded_boxed()),
+                    ))),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_push_count(
@@ -300,14 +312,18 @@ pub mod has_next_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let cur_index = ctx.pop_required();
-            let obj = ctx.pop_required();
-            ctx.stack.push(Box::new(HasNextAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(cur_index),
-                Some(obj),
-            )));
+            let (cur_index, _cur_index_ir) = ctx.pop_entry_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                Box::new(HasNextAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(cur_index),
+                    Some(obj),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(

@@ -124,16 +124,20 @@ pub mod delete_property_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let obj = ctx.pop_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
             let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
             // Java: stack.add(...) == Stack.add == push.
-            ctx.stack.push(Box::new(DeletePropertyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                obj,
-                Some(Box::new(multiname)),
-                resolution.is_static,
-            )));
+            ctx.stack.push_auto(
+                Box::new(DeletePropertyAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    Some(Box::new(multiname)),
+                    resolution.is_static,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -187,11 +191,15 @@ pub mod find_def_ins {
             let multiname_index = ctx.operand(0);
             // Java passes the Multiname object; the port
             // item stores the index (documented mapping).
-            ctx.stack.push(Box::new(FindDefAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                multiname_index,
-            )));
+            ctx.stack.push_auto(
+                Box::new(FindDefAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    multiname_index,
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn scope_stack_delta(
@@ -264,11 +272,15 @@ pub mod find_property_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            ctx.stack.push(Box::new(FindPropertyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Box::new(multiname),
-            )));
+            ctx.stack.push_auto(
+                Box::new(FindPropertyAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Box::new(multiname),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
@@ -349,11 +361,15 @@ pub mod find_property_strict_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            ctx.stack.push(Box::new(FindPropertyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Box::new(multiname),
-            )));
+            ctx.stack.push_auto(
+                Box::new(FindPropertyAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Box::new(multiname),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_pop_count(
