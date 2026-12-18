@@ -224,7 +224,23 @@ pub fn emit_movie(spec: FlexMovieSpec<'_>) -> Result<Vec<u8>, swf::error::Error>
             y_max: swf::Twips::from_pixels(f64::from(config.height_px)),
         },
         frame_rate: swf::Fixed8::from_f32(config.frame_rate),
-        num_frames: frames.len() as u16,
+        // Bootstrap frames each emit one ShowFrame; XFL
+        // defs_tags staged into a frame's defines carry the
+        // document timeline's own ShowFrames, which also
+        // advance the playhead — count every emitted frame.
+        num_frames: u16::try_from(
+            frames.len()
+                + frames
+                    .iter()
+                    .map(|f| {
+                        f.defines
+                            .iter()
+                            .filter(|t| matches!(t, swf::Tag::ShowFrame))
+                            .count()
+                    })
+                    .sum::<usize>(),
+        )
+        .unwrap_or(u16::MAX),
     };
 
     let mut tags: Vec<swf::Tag<'_>> = Vec::new();

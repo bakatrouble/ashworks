@@ -27,9 +27,11 @@ serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }
 
 [dev-dependencies]
+abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
 flex-sdk-cli = { workspace = true }
+flex-xfl = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }
 

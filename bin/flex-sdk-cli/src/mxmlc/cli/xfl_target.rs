@@ -27,15 +27,48 @@ pub(crate) fn is_xfl_target(target: &str) -> bool {
     }
 }
 
+/// `#RRGGBB` stage background (`DOMDocument` `backgroundColor`);
+/// anything else keeps the linker default.
+fn stage_background(hex: &str) -> Option<(u8, u8, u8)> {
+    let hex = hex.strip_prefix('#').unwrap_or(hex);
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let channel = |range: std::ops::Range<usize>| u8::from_str_radix(&hex[range], 16).ok();
+    Some((channel(0..2)?, channel(2..4)?, channel(4..6)?))
+}
+
 /// Movie config with header-owned publish settings applied
-/// (compression/version); defaults untouched when the
-/// profile does not author them. `None` reports + gates.
+/// (compression/version) and the document's own stage
+/// (size, frame rate, background from `DOMDocument` attrs —
+/// the FLA's authored stage, not linker defaults). Other
+/// defaults untouched when unauthored. `None` reports + gates.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "document stage px/rate round before casting; canvas-bounded values"
+)]
 fn publish_movie_config(
     package: &xfl::XflPackage,
+    document: &xfl::DomDocument,
     target: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<flex_linker::FlexMovieConfig> {
     let mut config = flex_linker::FlexMovieConfig::default();
+    let stage = &document.stage;
+    if stage.width.is_finite() && stage.width > 0.0 {
+        config.width_px = stage.width.round() as u32;
+    }
+    if stage.height.is_finite() && stage.height > 0.0 {
+        config.height_px = stage.height.round() as u32;
+    }
+    if stage.frame_rate.is_finite() && stage.frame_rate > 0.0 {
+        config.frame_rate = stage.frame_rate as f32;
+    }
+    if let Some(background) = stage_background(&stage.background_color) {
+        config.background = background;
+    }
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {
             let Some(opts) = flex_media::publish_header_options(&settings) else {
@@ -234,7 +267,7 @@ pub(crate) fn compile_xfl_target(
     // derive from the package profile onto the movie config;
     // malformed authored values gate loudly here as in
     // tag lowering.
-    let Some(movie_config) = publish_movie_config(&package, target, stderr) else {
+    let Some(movie_config) = publish_movie_config(&package, &document, target, stderr) else {
         return ExitCode::from(1);
     };
     // `--check`: package open + document lowering above already

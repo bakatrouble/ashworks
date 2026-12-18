@@ -869,11 +869,13 @@ dependencies = [
 name = "flex-cli"
 version = "0.1.0"
 dependencies = [
+ "abc",
  "clap",
  "clap_complete",
  "flex-config",
  "flex-config-derive",
  "flex-sdk-cli",
+ "flex-xfl",
  "serde",
  "swf",
  "toml",
