@@ -35,7 +35,6 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::comment_item::CommentItem;
 use crate::graph::model::local_data::LocalData;
@@ -312,5 +311,19 @@ fn write_method_body_with_names(
     );
     local_data.heuristic_local_names = heuristic_local_names;
     local_data.deobfuscation_mode = deobfuscation_mode;
-    Graph::graph_to_string(items, writer, &local_data);
+    // FLEX-275 S3 print flip: the finished structured body tree
+    // prints through the closed IR printer (converter + naming
+    // pass). The legacy per-item append_to renderer stays as
+    // transitional fallback for non-AVM2 trees until S4.
+    let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, crate::ir::Dialect::As3);
+    ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
+    ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+    let stmts = crate::ir::convert::convert_body_ctx(&mut ctx, items);
+    let print_ctx =
+        crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
+    let body_ir = crate::ir::Body {
+        stmts,
+        dialect: crate::ir::Dialect::As3,
+    };
+    crate::ir::print_stmt::print_body(&print_ctx, writer, &body_ir);
 }

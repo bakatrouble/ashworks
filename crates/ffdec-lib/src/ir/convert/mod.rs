@@ -110,6 +110,12 @@ pub struct ConvertCtx<'a> {
 /// `ConvertCtx::budget`).
 pub const PROD_CONVERSION_BUDGET: usize = 2048;
 
+/// Body-level safety cap for converting a whole structured
+/// method body to IR for production printing. Counted and
+/// reported; generous so normal bodies never trip it, while
+/// pathological DAGs still fail loudly.
+pub const BODY_CONVERSION_BUDGET: usize = 2_000_000;
+
 impl<'a> ConvertCtx<'a> {
     /// New context over `ld`.
     #[must_use]
