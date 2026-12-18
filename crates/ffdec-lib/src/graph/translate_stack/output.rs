@@ -32,7 +32,7 @@ impl TranslateStack {
                 i32::try_from(self.prev_output_size + size).unwrap_or(i32::MAX);
         }
         self.heal_ir_alignment();
-        self.ir_items.push(None);
+        self.ir_items.push(item.base().recorded_ir.clone());
         self.items.push(item);
     }
 
