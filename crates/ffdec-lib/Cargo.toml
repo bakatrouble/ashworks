@@ -15,6 +15,8 @@ path = "src/lib.rs"
 
 [dependencies]
 roxmltree = { workspace = true }
+genco = { workspace = true }
+genco-as3 = { workspace = true }
 abc = { workspace = true }
 flex-xfl = { workspace = true }
 indexmap = { workspace = true }

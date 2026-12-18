@@ -45,6 +45,7 @@ pub mod query_type;
 pub mod shape;
 pub mod simplify;
 pub mod stmt;
+pub mod tokens;
 
 pub use expr::{ExprKind, Lit, ObjectPair, TypeExpr};
 pub use ops::{BinOp, UnOp};

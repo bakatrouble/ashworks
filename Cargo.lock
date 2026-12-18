@@ -843,6 +843,8 @@ dependencies = [
  "flex-media",
  "flex-xfl",
  "font-types",
+ "genco",
+ "genco-as3",
  "image",
  "indexmap",
  "lzma-rust2",
