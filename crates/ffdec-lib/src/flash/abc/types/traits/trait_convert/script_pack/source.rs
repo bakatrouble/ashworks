@@ -49,28 +49,49 @@ impl ScriptPack {
             return true;
         };
         let mut script_initializer_is_empty = true;
+        let prev_prepass = convert_data.prepass;
+        convert_data.prepass = true;
         if (self.is_simple || self.trait_indices.is_empty())
             && let Some(body_rc) = find_body_rc(&self.abc, script.init_method)
         {
-            let mut seen: HashSet<i32> = HashSet::new();
-            let items = convert_method_body_items(
-                &self.abc,
-                abc_index,
-                &body_rc,
-                swf_version,
-                self.script_index,
-                -1,
-                convert_data,
-                vec![body_rc.clone()],
-                "",
-                &[],
-                true,
-                TRAIT_SCRIPT_INITIALIZER,
-                Some(script.traits.clone()),
-                &mut seen,
-                used_deobfuscations,
-            );
-            script_initializer_is_empty = items.iter().all(|item| item.is_empty());
+            let key = crate::flash::abc::types::method_cache::MethodCacheKey {
+                method: script.init_method,
+                class_index: -1,
+                script_index: self.script_index,
+                is_static: true,
+                initializer: TRAIT_SCRIPT_INITIALIZER,
+            };
+            let cached = if let Some(cached) = convert_data.cached_method(&key) {
+                cached
+            } else {
+                let mut seen: HashSet<i32> = HashSet::new();
+                let items = convert_method_body_items(
+                    &self.abc,
+                    abc_index,
+                    &body_rc,
+                    swf_version,
+                    self.script_index,
+                    -1,
+                    convert_data,
+                    vec![body_rc.clone()],
+                    "",
+                    &[],
+                    true,
+                    TRAIT_SCRIPT_INITIALIZER,
+                    Some(script.traits.clone()),
+                    &mut seen,
+                    used_deobfuscations,
+                );
+                convert_data.store_method(
+                    key,
+                    crate::flash::abc::types::method_cache::CachedMethod {
+                        items,
+                        seen_methods: seen,
+                        used_deobfuscations: used_deobfuscations.clone(),
+                    },
+                )
+            };
+            script_initializer_is_empty = cached.items.iter().all(|item| item.is_empty());
         }
         // Trait convert loop (ScriptPack.java:280-290):
         // package-kind names go through convertPackaged
@@ -107,6 +128,7 @@ impl ScriptPack {
                 );
             }
         }
+        convert_data.prepass = prev_prepass;
         script_initializer_is_empty
     }
 
@@ -321,71 +343,6 @@ impl ScriptPack {
             );
             *first = false;
             remaining.remove(index);
-        }
-    }
-
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java appendTo phase arity mirrors the upstream signature"
-    )]
-    fn write_sinit_body(
-        &self,
-        writer: &mut GraphTextWriter,
-        abc_index: &AbcIndexing,
-        convert_data: &mut ConvertData,
-        swf_version: i32,
-        script_initializer_is_empty: bool,
-        used_deobfuscations: &HashSet<String>,
-        first: &mut bool,
-    ) {
-        let abc = &self.abc;
-        let Some(script) = abc
-            .scripts
-            .get(usize::try_from(self.script_index).unwrap_or(usize::MAX))
-        else {
-            return;
-        };
-        let Some(body_rc) = find_body_rc(abc, script.init_method) else {
-            return;
-        };
-        if (self.is_simple || self.trait_indices.is_empty()) && !script_initializer_is_empty {
-            if !*first {
-                writer.new_line();
-            }
-            let mut seen: HashSet<i32> = HashSet::new();
-            let items = convert_method_body_items(
-                abc,
-                abc_index,
-                &body_rc,
-                swf_version,
-                self.script_index,
-                -1,
-                convert_data,
-                vec![body_rc.clone()],
-                "",
-                &[],
-                true,
-                TRAIT_SCRIPT_INITIALIZER,
-                Some(script.traits.clone()),
-                &mut seen,
-                used_deobfuscations,
-            );
-            crate::flash::abc::types::method_body::write_method_body_items_full(
-                writer,
-                abc,
-                &body_rc,
-                &items,
-                swf_version,
-                self.script_index,
-                -1,
-                vec![body_rc.clone()],
-                &[],
-                &seen,
-                used_deobfuscations,
-                convert_data.heuristic_local_names,
-                convert_data.deobfuscation_mode,
-            );
-            *first = false;
         }
     }
 }

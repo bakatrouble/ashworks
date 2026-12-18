@@ -154,38 +154,61 @@ fn write_method_body(
     let Some((_pos, body_rc)) = find_body(abc, trait_.method_info()) else {
         return false;
     };
-    let body = (*body_rc).clone();
-    let mut seen_methods: HashSet<i32> = HashSet::new();
-    let used_deobfuscations: HashSet<String> = HashSet::new();
-    let items = convert_method_body_items(
-        abc,
-        abc_index,
-        &body,
-        swf_version,
-        script_index,
+    let key = crate::flash::abc::types::method_cache::MethodCacheKey {
+        method: trait_.method_info(),
         class_index,
-        convert_data,
-        vec![body_rc.clone()],
-        "",
-        fully_qualified_names,
+        script_index,
         is_static,
-        0,
-        Some(Vec::new()),
-        &mut seen_methods,
-        &used_deobfuscations,
-    );
+        initializer: 0,
+    };
+    let cached = if let Some(cached) = convert_data.cached_method(&key) {
+        cached
+    } else {
+        let body = (*body_rc).clone();
+        let mut seen_methods: HashSet<i32> = HashSet::new();
+        let used_deobfuscations: HashSet<String> = HashSet::new();
+        let items = convert_method_body_items(
+            abc,
+            abc_index,
+            &body,
+            swf_version,
+            script_index,
+            class_index,
+            convert_data,
+            vec![body_rc.clone()],
+            "",
+            fully_qualified_names,
+            is_static,
+            0,
+            Some(Vec::new()),
+            &mut seen_methods,
+            &used_deobfuscations,
+        );
+        convert_data.store_method(
+            key,
+            crate::flash::abc::types::method_cache::CachedMethod {
+                items,
+                seen_methods,
+                used_deobfuscations,
+            },
+        )
+    };
+    if convert_data.prepass {
+        return true;
+    }
+    let body = (*body_rc).clone();
     crate::flash::abc::types::method_body::write_method_body_items_full(
         writer,
         abc,
         &body,
-        &items,
+        &cached.items,
         swf_version,
         script_index,
         class_index,
         vec![body_rc],
         fully_qualified_names,
-        &seen_methods,
-        &used_deobfuscations,
+        &cached.seen_methods,
+        &cached.used_deobfuscations,
         convert_data.heuristic_local_names,
         convert_data.deobfuscation_mode,
     );

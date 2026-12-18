@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use abc::structured::{Abc, Trait};
 
-use crate::flash::abc::avm2::avm2_code::method_asm::write_param_str;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
@@ -18,6 +17,7 @@ use crate::flash::helpers::graph_text_writer::{
 };
 use crate::graph::dotted_chain::DottedChain;
 
+use super::constructor::write_constructor;
 use super::{TraitKindFilter, find_body_rc, plain_name, traits_to_string, write_class_header};
 
 /// Class trait AS conversion (Java
@@ -86,54 +86,86 @@ pub fn class_trait_to_string(
     writer.start_block();
 
     // Pre-convert initializers (assigned-value
-    // collection; see module doc).
+    // collection; see module doc). Cached per
+    // ConvertData so the print pass reuses them
+    // (Java `MethodBody.convertedItems`).
     let cinit = find_body_rc(abc, class.init_method);
-    let cinit_items = cinit.as_ref().map(|(_, body_rc)| {
-        let mut seen: HashSet<i32> = HashSet::new();
-        convert_method_body_items(
-            abc,
-            abc_index,
-            body_rc,
-            swf_version,
-            script_index,
+    let cinit_cached = cinit.as_ref().map(|(_, body_rc)| {
+        let key = crate::flash::abc::types::method_cache::MethodCacheKey {
+            method: class.init_method,
             class_index,
-            convert_data,
-            vec![body_rc.clone()],
-            "",
-            fully_qualified_names,
-            true,
-            TRAIT_CLASS_INITIALIZER,
-            Some(Vec::new()),
-            &mut seen,
-            &HashSet::new(),
-        )
-    });
-    let class_initializer_is_empty = cinit_items
-        .as_ref()
-        .is_none_or(|items| items.iter().all(|item| item.is_empty()));
-    let iinit = find_body_rc(abc, instance.init_method);
-    let iinit_items = if is_interface {
-        None
-    } else {
-        iinit.as_ref().map(|(_, body_rc)| {
+            script_index,
+            is_static: true,
+            initializer: TRAIT_CLASS_INITIALIZER,
+        };
+        crate::flash::abc::types::method_cache::cached_or_convert(convert_data, key, |cd| {
             let mut seen: HashSet<i32> = HashSet::new();
-            convert_method_body_items(
+            let used = HashSet::new();
+            let items = convert_method_body_items(
                 abc,
                 abc_index,
                 body_rc,
                 swf_version,
                 script_index,
                 class_index,
-                convert_data,
+                cd,
                 vec![body_rc.clone()],
                 "",
                 fully_qualified_names,
-                false,
-                TRAIT_INSTANCE_INITIALIZER,
+                true,
+                TRAIT_CLASS_INITIALIZER,
                 Some(Vec::new()),
                 &mut seen,
-                &HashSet::new(),
-            )
+                &used,
+            );
+            crate::flash::abc::types::method_cache::CachedMethod {
+                items,
+                seen_methods: seen,
+                used_deobfuscations: used,
+            }
+        })
+    });
+    let class_initializer_is_empty = cinit_cached
+        .as_ref()
+        .is_none_or(|cached| cached.items.iter().all(|item| item.is_empty()));
+    let iinit = find_body_rc(abc, instance.init_method);
+    let iinit_cached = if is_interface {
+        None
+    } else {
+        iinit.as_ref().map(|(_, body_rc)| {
+            let key = crate::flash::abc::types::method_cache::MethodCacheKey {
+                method: instance.init_method,
+                class_index,
+                script_index,
+                is_static: false,
+                initializer: TRAIT_INSTANCE_INITIALIZER,
+            };
+            crate::flash::abc::types::method_cache::cached_or_convert(convert_data, key, |cd| {
+                let mut seen: HashSet<i32> = HashSet::new();
+                let used = HashSet::new();
+                let items = convert_method_body_items(
+                    abc,
+                    abc_index,
+                    body_rc,
+                    swf_version,
+                    script_index,
+                    class_index,
+                    cd,
+                    vec![body_rc.clone()],
+                    "",
+                    fully_qualified_names,
+                    false,
+                    TRAIT_INSTANCE_INITIALIZER,
+                    Some(Vec::new()),
+                    &mut seen,
+                    &used,
+                );
+                crate::flash::abc::types::method_cache::CachedMethod {
+                    items,
+                    seen_methods: seen,
+                    used_deobfuscations: used,
+                }
+            })
         })
     };
 
@@ -157,9 +189,11 @@ pub fn class_trait_to_string(
         fully_qualified_names,
     );
     // Static initializer body.
-    if let (Some((_, body_rc)), Some(items)) = (&cinit, &cinit_items)
+    if !convert_data.prepass
+        && let (Some((_, body_rc)), Some(cached)) = (&cinit, &cinit_cached)
         && !class_initializer_is_empty
     {
+        let items = &cached.items;
         if !first {
             writer.new_line();
         }
@@ -201,14 +235,14 @@ pub fn class_trait_to_string(
     );
 
     // Instance initializer (constructor).
-    if !is_interface {
+    if !is_interface && !convert_data.prepass {
         write_constructor(
             writer,
             abc,
             &pool,
             &instance,
             iinit.as_ref(),
-            iinit_items.as_ref(),
+            iinit_cached.as_ref().map(|cached| &cached.items),
             swf_version,
             script_index,
             class_index,
@@ -318,75 +352,4 @@ fn ignored_instance_variable_names(
         }
     }
     names
-}
-
-/// Constructor printing (Java instance
-/// initializer block of `TraitClass.toString`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java block arity mirrors the upstream signature"
-)]
-fn write_constructor(
-    writer: &mut GraphTextWriter,
-    abc: &Rc<Abc>,
-    pool: &Avm2ConstantPool,
-    instance: &abc::structured::Instance,
-    iinit: Option<&(usize, Rc<abc::structured::MethodBody>)>,
-    iinit_items: Option<&Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>>,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    fully_qualified_names: &[DottedChain],
-    first: &mut bool,
-    heuristic_local_names: bool,
-    deobfuscation_mode: i32,
-) {
-    if !*first {
-        writer.new_line();
-    }
-    *first = false;
-    writer.append("public function ");
-    let ctor_name = plain_name(
-        pool,
-        &Trait {
-            name: instance.name,
-            kind: 0,
-            slot_or_disp: 0,
-            type_or_target: 0,
-            value: 0,
-            value_kind: 0,
-            metadata: None,
-        },
-        true,
-    );
-    writer.append(&ctor_name);
-    writer.append("(");
-    if let Some(method) = abc
-        .methods
-        .get(usize::try_from(instance.init_method).unwrap_or(usize::MAX))
-    {
-        let body_ref = iinit.map(|(_, body)| body.as_ref());
-        write_param_str(writer, pool, abc, method, body_ref, fully_qualified_names);
-    }
-    writer.append(")");
-    writer.start_block();
-    if let (Some((_, body_rc)), Some(items)) = (iinit, iinit_items) {
-        crate::flash::abc::types::method_body::write_method_body_items_full(
-            writer,
-            abc,
-            body_rc,
-            items,
-            swf_version,
-            script_index,
-            class_index,
-            vec![body_rc.clone()],
-            fully_qualified_names,
-            &HashSet::new(),
-            &HashSet::new(),
-            heuristic_local_names,
-            deobfuscation_mode,
-        );
-    }
-    writer.end_block();
-    writer.new_line();
 }

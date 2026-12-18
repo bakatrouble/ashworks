@@ -258,6 +258,7 @@ fn find_body_rc(
 }
 
 pub mod class_body;
+pub mod constructor;
 pub mod embed;
 
 pub use class_body::class_trait_to_string;

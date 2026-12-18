@@ -38,6 +38,7 @@ pub mod batch_settings;
 pub mod batch_settings_seq;
 pub mod dispatch;
 pub mod phases;
+pub mod sinit;
 pub mod source;
 
 pub use batch::{

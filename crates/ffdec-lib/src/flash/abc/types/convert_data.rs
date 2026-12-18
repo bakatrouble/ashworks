@@ -11,12 +11,14 @@
 //! the port default is 0 (documented).
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use abc::structured::{Abc, Trait};
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::assigned_value::AssignedValue;
+use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey};
 
 /// Structural identity of a trait for
 /// `assigned_values` keys (Java object identity).
@@ -112,6 +114,12 @@ pub struct ConvertData {
     /// heuristic names instead of `_loc{reg}_`.
     /// Default false = current output unchanged.
     pub heuristic_local_names: bool,
+    /// Converted method-body cache (Java `MethodBody.convertedItems`
+    /// reuse between the pre-pass and the print pass).
+    pub method_cache: HashMap<MethodCacheKey, CachedMethodRef>,
+    /// True during the `ScriptPack.convert` pre-pass: method-body
+    /// conversions run for side effects only and skip printing.
+    pub prepass: bool,
     /// Synthesized `[SWF(...)]` document-class line by
     /// raw class name (Java TraitClass.java:220,
     /// :711-744 reconstructs it from `abc.getSwf()`
@@ -120,8 +128,6 @@ pub struct ConvertData {
     /// here like `embed_lines`). Empty = no SWF.
     pub swf_metadata_lines: HashMap<String, String>,
 }
-
-use std::rc::Rc;
 
 impl Default for ConvertData {
     fn default() -> Self {
@@ -148,8 +154,23 @@ impl ConvertData {
             assets_dir: "/_assets/".to_string(),
             embed_lines: HashMap::new(),
             heuristic_local_names: false,
+            method_cache: HashMap::new(),
+            prepass: false,
             swf_metadata_lines: HashMap::new(),
         }
+    }
+
+    /// Cached converted method body, if already converted.
+    #[must_use]
+    pub fn cached_method(&self, key: &MethodCacheKey) -> Option<CachedMethodRef> {
+        self.method_cache.get(key).cloned()
+    }
+
+    /// Stores a converted method body and returns the shared entry.
+    pub fn store_method(&mut self, key: MethodCacheKey, cached: CachedMethod) -> CachedMethodRef {
+        let shared = Rc::new(cached);
+        self.method_cache.insert(key, shared.clone());
+        shared
     }
 
     /// Assigned value for a trait key, if any (Java

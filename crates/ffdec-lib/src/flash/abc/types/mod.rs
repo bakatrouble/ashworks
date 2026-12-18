@@ -9,4 +9,5 @@ pub mod decimal128;
 pub mod decimal128_dpd_table;
 pub mod float4;
 pub mod method_body;
+pub mod method_cache;
 pub mod traits;
