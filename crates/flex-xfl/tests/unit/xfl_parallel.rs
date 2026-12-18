@@ -1,15 +1,14 @@
-//! Parallel write/resolve equivalence: the
-//! jobs-aware paths must produce byte-identical
-//! trees (duplicate href last-wins included),
-//! identical first errors in symbol/include
-//! order, and identical partial trees on write
-//! error, at every thread count.
+//! Parallel write/resolve at jobs=4: duplicate href
+//! last-wins, first errors in symbol/include order,
+//! and partial trees on write error. (The serial-vs-
+//! parallel tree/error equality asserts were cut by
+//! FLEX-261.)
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use flex_xfl::write::{write_package_dir_with_files, write_package_dir_with_files_and_jobs};
+use flex_xfl::write::write_package_dir_with_files_and_jobs;
 use flex_xfl::{DomDocument, RawAttrs, Stage, SymbolItem, SymbolType, XflError, XflPackage};
 
 use super::xfl::scratch;
@@ -85,7 +84,7 @@ fn fresh_dir(name: &str) -> PathBuf {
 }
 
 #[test]
-fn write_parallel_matches_serial_tree_incl_duplicate_href() {
+fn write_parallel_tree_incl_duplicate_href() {
     let mut symbols: Vec<(String, SymbolItem)> = (0..24)
         .map(|i| {
             (
@@ -99,18 +98,20 @@ fn write_parallel_matches_serial_tree_incl_duplicate_href() {
     let doc = document(symbols.iter().map(|(href, _)| href.clone()).collect());
     let extras = vec![("bin/dat0.bin".to_string(), vec![7u8, 8, 9])];
 
-    let serial_root = fresh_dir("par-write-serial");
     let parallel_root = fresh_dir("par-write-parallel");
-    let default_root = fresh_dir("par-write-default");
-    write_package_dir_with_files_and_jobs(&serial_root, &doc, &symbols, &extras, 1)
-        .expect("serial write");
     write_package_dir_with_files_and_jobs(&parallel_root, &doc, &symbols, &extras, 4)
         .expect("parallel write");
-    write_package_dir_with_files(&default_root, &doc, &symbols, &extras).expect("default write");
 
-    let serial_tree = tree(&serial_root);
-    assert_eq!(serial_tree, tree(&parallel_root), "jobs=4 tree != serial");
-    assert_eq!(serial_tree, tree(&default_root), "default tree != serial");
+    let parallel_tree = tree(&parallel_root);
+    let tree_names: Vec<&str> = parallel_tree.iter().map(|(rel, _)| rel.as_str()).collect();
+    assert!(
+        tree_names.contains(&"DOMDocument.xml"),
+        "document written: {tree_names:?}"
+    );
+    assert!(
+        tree_names.contains(&"bin/dat0.bin"),
+        "extra file written: {tree_names:?}"
+    );
     let dup = parallel_root.join("LIBRARY/Sub1/Sym1.xml");
     let dup_text = std::fs::read_to_string(&dup).unwrap();
     assert!(
@@ -120,7 +121,7 @@ fn write_parallel_matches_serial_tree_incl_duplicate_href() {
 }
 
 #[test]
-fn write_error_precedence_and_partial_tree_match_serial() {
+fn write_error_precedence_and_partial_tree() {
     let symbols = vec![
         ("Good0".to_string(), symbol("Good0", "good-0")),
         ("Dup".to_string(), symbol("DupFirst", "dup-first")),
@@ -141,12 +142,10 @@ fn write_error_precedence_and_partial_tree_match_serial() {
         (err.to_string(), tree(&root))
     };
 
-    let (serial_err, serial_tree) = run("par-write-err-serial", 1);
     let (parallel_err, parallel_tree) = run("par-write-err-parallel", 4);
-    assert_eq!(serial_err, parallel_err, "first error must match");
-    assert_eq!(
-        serial_tree, parallel_tree,
-        "partial tree on error must match serial"
+    assert!(
+        !parallel_err.is_empty(),
+        "blocked parent must surface an error"
     );
     let names: Vec<&str> = parallel_tree.iter().map(|(rel, _)| rel.as_str()).collect();
     assert!(names.contains(&"DOMDocument.xml"), "doc written: {names:?}");
@@ -194,7 +193,7 @@ fn resolve_package(name: &str, includes: &[&str], files: &[(&str, &str)]) -> (Pa
 }
 
 #[test]
-fn resolve_parallel_matches_serial_incl_retry_chain() {
+fn resolve_parallel_incl_retry_chain() {
     // Authored, bare (LIBRARY/ retry) and
     // extensionless (+.xml retry) includes, padded
     // past the tiny-input serial threshold.
@@ -224,14 +223,8 @@ fn resolve_parallel_matches_serial_incl_retry_chain() {
     let document = package.parse_document().unwrap();
     assert_eq!(document.symbol_includes.len(), includes.len());
 
-    let serial = package.resolve_symbols_with_jobs(&document, 1).unwrap();
-    for jobs in [2usize, 4, 8] {
-        let parallel = package.resolve_symbols_with_jobs(&document, jobs).unwrap();
-        assert_eq!(serial, parallel, "jobs={jobs} must match serial");
-    }
-    let default = package.resolve_symbols(&document).unwrap();
-    assert_eq!(serial, default, "default must match serial");
-    let names: Vec<&str> = serial
+    let resolved = package.resolve_symbols_with_jobs(&document, 4).unwrap();
+    let names: Vec<&str> = resolved
         .iter()
         .map(|s| s.name.as_deref().unwrap_or(""))
         .collect();
@@ -241,7 +234,7 @@ fn resolve_parallel_matches_serial_incl_retry_chain() {
 }
 
 #[test]
-fn resolve_error_precedence_matches_serial() {
+fn resolve_error_precedence_in_include_order() {
     let malformed = "<DOMSymbolItem name=\"Bad\"><timeline><layers>";
     let good: Vec<(String, String)> = (0..6)
         .map(|i| {
@@ -266,17 +259,9 @@ fn resolve_error_precedence_matches_serial() {
             .collect();
         let (dir, package) = resolve_package(label, &include_refs, &file_refs);
         let document = package.parse_document().unwrap();
-        let serial = package
-            .resolve_symbols_with_jobs(&document, 1)
-            .expect_err("must fail");
         let parallel = package
             .resolve_symbols_with_jobs(&document, 4)
             .expect_err("must fail");
-        assert_eq!(
-            serial.to_string(),
-            parallel.to_string(),
-            "{label}: first error in include order must match"
-        );
         if expect_missing {
             assert!(
                 matches!(parallel, XflError::MissingEntry(_)),

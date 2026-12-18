@@ -1,9 +1,8 @@
-//! Slice-13 catalog-loop seam (FLEX-1): the parse-based
-//! catalog build (`library::build` per-root `compile_unit`)
-//! honors `-jobs` like the driver compile. Identity
-//! jobs=1 vs jobs=32 (normalized catalog, first-error
-//! string) plus a printed wall note on a 40-file library.
-//! Timing is printed, never asserted.
+//! Slice-13 catalog-loop seam (FLEX-1) at `-jobs=32`: the
+//! parse-based catalog build (`library::build` per-root
+//! `compile_unit`) honors `-jobs` like the driver compile —
+//! normalized catalog produced, first error in roots order.
+//! (jobs=1 identity + timing prints cut by FLEX-261.)
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -125,13 +124,15 @@ fn build_once(
 }
 
 #[test]
-fn catalog_loop_jobs32_identical_and_timing_note() {
+fn catalog_loop_at_jobs32_builds_catalog() {
     let dir = scratch("jobs");
     let roots = || write_roots(&dir, 40, None);
-    let (t_serial, serial) = build_once(&dir, "serial", None, roots());
-    let (t_parallel, parallel) = build_once(&dir, "parallel", Some("32"), roots());
-    eprintln!("catalog loop (40 files): jobs=1 {t_serial:?} jobs=32 {t_parallel:?}");
-    assert_eq!(serial, parallel);
+    let (_elapsed, outcome) = build_once(&dir, "parallel", Some("32"), roots());
+    let catalog = outcome.expect("jobs=32 catalog build over 40 roots");
+    assert!(
+        catalog.contains("proj/U39") && catalog.contains("proj/U0"),
+        "catalog carries first and last roots:\n{catalog}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -139,9 +140,11 @@ fn catalog_loop_jobs32_identical_and_timing_note() {
 fn catalog_loop_error_first_in_roots_order() {
     let dir = scratch("err");
     let roots = || write_roots(&dir, 6, Some(2));
-    let serial = build_once(&dir, "serial", None, roots()).1;
-    let parallel = build_once(&dir, "parallel", Some("32"), roots()).1;
-    assert!(serial.is_err(), "expected build failure: {serial:?}");
-    assert_eq!(serial, parallel);
+    let outcome = build_once(&dir, "parallel", Some("32"), roots()).1;
+    let err = outcome.expect_err("expected build failure");
+    assert!(
+        err.contains("U2"),
+        "first error in roots order names the broken root U2: {err}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

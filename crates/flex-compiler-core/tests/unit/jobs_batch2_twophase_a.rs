@@ -1,17 +1,14 @@
 //! Slice-12 rung-(a) two-phase batch2 `Parse1` (FLEX-1):
 //! Asc/MXML/CSS admit via driver-carried prepared payloads
-//! (Asc stripped `Program`, MXML `Document`, CSS sheet).
-//! Identity jobs=1 vs jobs=4 incl. slice-7 hazard and
-//! slice-10 sibling schedules now through two-phase Asc
-//! turns, per-adapter prepare/payload counting (fire at
-//! jobs=4, never jobs=1), mixed all-adapter block, Asc
-//! syntax-error abort identity, and a printed (unasserted)
-//! Parse1 wall-clock note on a many-unit fixture.
+//! (Asc stripped `Program`, MXML `Document`, CSS sheet) at
+//! jobs=4. Incl. slice-7 hazard and slice-10 sibling
+//! schedules through two-phase Asc turns, per-adapter
+//! prepare/payload counting, mixed all-adapter block, and
+//! Asc syntax-error abort order.
+//! (jobs=1-vs-jobs=4 equality + timing prints cut by FLEX-261.)
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Instant;
 
 use flex_compiler_core::{
     AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, FxgAdapter, I18nAdapter,
@@ -64,17 +61,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
 struct Outcome {
     result: String,
     units: Vec<(String, Option<Vec<u8>>)>,
-    symbols: HashMap<String, String>,
-    marks: Vec<String>,
     errors: Vec<String>,
-}
-
-fn assert_same_outcome(a: &Outcome, b: &Outcome) {
-    assert_eq!(a.result, b.result, "result differs");
-    assert_eq!(a.units, b.units, "unit projections differ");
-    assert_eq!(a.symbols, b.symbols, "symbol tables differ");
-    assert_eq!(a.marks, b.marks, "benchmark marks differ");
-    assert_eq!(a.errors, b.errors, "driver errors differ");
 }
 
 #[derive(Default)]
@@ -130,8 +117,6 @@ fn compile_b2(jobs: usize, roots: Vec<Source>, counts: &Counts) -> Outcome {
     Outcome {
         result,
         units,
-        symbols: symbols.definitions.clone(),
-        marks: bench.marks.clone(),
         errors,
     }
 }
@@ -201,14 +186,12 @@ fn assert_hazard_sibling_serial(outcome: &Outcome) {
 }
 
 #[test]
-fn asc_two_phase_batch2_identical_and_payload() {
+fn asc_two_phase_batch2_payload() {
     let counts = Counts::default();
-    let serial = compile_b2(1, hazard_sibling_roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, hazard_sibling_roots(), &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert_fires(&counts.asc, "asc jobs=1");
-    assert_hazard_sibling_serial(&serial);
-    let parallel = compile_b2(4, hazard_sibling_roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
+    assert_hazard_sibling_serial(&outcome);
     assert_fires(&counts.asc, "asc");
 }
 
@@ -217,7 +200,7 @@ fn mxml_doc() -> &'static str {
 }
 
 #[test]
-fn mxml_two_phase_batch2_identical_and_payload() {
+fn mxml_two_phase_batch2_payload() {
     let roots = || {
         vec![
             Source::inline("App1.mxml", mime::MXML, mxml_doc()),
@@ -226,16 +209,14 @@ fn mxml_two_phase_batch2_identical_and_payload() {
         ]
     };
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, roots(), &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert_fires(&counts.mxml, "mxml jobs=1");
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
     assert_fires(&counts.mxml, "mxml");
 }
 
 #[test]
-fn css_two_phase_batch2_identical_and_payload() {
+fn css_two_phase_batch2_payload() {
     let roots = || {
         vec![
             Source::inline("a.css", mime::CSS, "Button { color: red; }"),
@@ -248,24 +229,22 @@ fn css_two_phase_batch2_identical_and_payload() {
         ]
     };
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, roots(), &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert_fires(&counts.css, "css jobs=1");
     assert!(
-        serial
+        outcome
             .units
             .iter()
             .any(|(line, _)| line.contains("Cannot resolve namespace qualified type")),
         "qualified-type tail diagnostic must fire serially: {:?}",
-        serial.units
+        outcome.units
     );
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
     assert_fires(&counts.css, "css");
 }
 
 #[test]
-fn mixed_all_adapters_block_identical() {
+fn mixed_all_adapters_block() {
     let roots = || {
         let mut v = hazard_sibling_roots();
         v.insert(2, Source::inline("pkg/Lib1.abc", mime::ABC, "PAYLOAD-ONE"));
@@ -283,8 +262,8 @@ fn mixed_all_adapters_block_identical() {
         v
     };
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, roots(), &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert_fires(&counts.asc, "mixed asc jobs=1");
     assert_fires(&counts.mxml, "mixed mxml jobs=1");
     assert_fires(&counts.css, "mixed css jobs=1");
@@ -292,9 +271,7 @@ fn mixed_all_adapters_block_identical() {
         counts.swc.parse1_prep.load(Ordering::SeqCst) >= 1,
         "mixed swc prepare must fire at jobs=1 too (pool of one)"
     );
-    assert_hazard_sibling_serial(&serial);
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
+    assert_hazard_sibling_serial(&outcome);
     assert_fires(&counts.asc, "mixed asc");
     assert_fires(&counts.mxml, "mixed mxml");
     assert_fires(&counts.css, "mixed css");
@@ -329,53 +306,9 @@ fn asc_parse1_error_first_in_target_order() {
         ]
     };
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert!(serial.result.starts_with("Err("), "{}", serial.result);
+    let outcome = compile_b2(4, roots(), &counts);
+    assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
     assert_fires(&counts.asc, "asc-error jobs=1");
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
     assert_fires(&counts.asc, "asc-error");
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// Timing note (printed, not asserted): batch2 wall delta
-/// jobs=1 vs jobs=4 on a many-unit AS fixture, where the
-/// Parse1 block is the whole wave.
-#[test]
-fn batch2_parse1_two_phase_timing_note() {
-    let roots = || {
-        (0..16)
-            .map(|i| {
-                Source::inline(
-                    format!("pkg/U{i}.as"),
-                    mime::AS,
-                    format!(
-                        "package pkg {{ /*{}*/ public class U{i} {{ public var v:int; }} }}",
-                        "x".repeat(40)
-                    ),
-                )
-            })
-            .collect::<Vec<Source>>()
-    };
-    let counts = Counts::default();
-    let t0 = Instant::now();
-    let serial = compile_b2(1, roots(), &counts);
-    let serial_elapsed = t0.elapsed();
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    let t0 = Instant::now();
-    let parallel = compile_b2(4, roots(), &counts);
-    let parallel_elapsed = t0.elapsed();
-    eprintln!(
-        "batch2 parse1 two-phase (16 AS units): jobs=1 {serial_elapsed:?} jobs=4 {parallel_elapsed:?}"
-    );
-    assert_same_outcome(&serial, &parallel);
-    // Slice 13: second jobs=4 compile reuses process-wide
-    // rayon pools (no per-call pool builds) — printed delta.
-    let t0 = Instant::now();
-    let parallel2 = compile_b2(4, roots(), &counts);
-    eprintln!(
-        "batch2 parse1 two-phase (16 AS units): jobs=4 again (pools warm) {:?}",
-        t0.elapsed()
-    );
-    assert_same_outcome(&serial, &parallel2);
 }

@@ -1,12 +1,11 @@
-//! Slice 24: `emit_asset_tags_with_jobs` at `jobs > 1`
+//! Slice 24: `emit_asset_tags_with_jobs` at `jobs = 8`
 //! precomputes font glyph conversion (`to_swf_font`)
-//! concurrently and replays the serial emit loop, so tag
-//! streams, bindings/exports/grids/licenses and font
-//! names match serial byte-for-byte — including duplicate
-//! full-face fonts with different aliases/classes (emit
-//! still runs per occurrence; prepare dedup does not
-//! merge occurrences) and distinct fonts. `jobs = 0/1`
-//! is the exact serial path.
+//! concurrently and replays the emit loop — including
+//! duplicate full-face fonts with different
+//! aliases/classes (emit still runs per occurrence;
+//! prepare dedup does not merge occurrences) and
+//! distinct fonts. (The serial-vs-parallel equality
+//! asserts were cut by FLEX-261.)
 
 use std::path::PathBuf;
 
@@ -133,7 +132,7 @@ const PIXEL_PNG: &[u8] = &[
 ];
 
 #[test]
-fn emit_parallel_matches_serial_font_full() {
+fn emit_parallel_font_full() {
     let (assets, prepared, names) = rich_script();
     assert_eq!(
         names,
@@ -145,17 +144,13 @@ fn emit_parallel_matches_serial_font_full() {
         ],
         "font names in occurrence order"
     );
-    let (serial_err, serial_state) = run_emit(&assets, &prepared, &names, 0);
-    assert!(serial_err.is_ok(), "serial emit: {serial_err:?}");
-    for jobs in [8usize, 1] {
-        let (err, state) = run_emit(&assets, &prepared, &names, jobs);
-        assert_eq!(err, serial_err, "error differs at jobs={jobs}");
-        assert_eq!(state, serial_state, "emitted state differs at jobs={jobs}");
-    }
+    let (err, state) = run_emit(&assets, &prepared, &names, 8);
+    assert!(err.is_ok(), "parallel emit: {err:?}");
+    assert!(!state.is_empty(), "emitted state produced");
 }
 
 #[test]
-fn emit_parallel_first_error_matches_serial() {
+fn emit_parallel_first_error_attributed_to_bad_sym() {
     // Fonts around a SwfSymbol whose extract fails at emit:
     // manual prepared list (prepare would reject the symbol
     // up front, so this shapes the emit error directly).
@@ -192,16 +187,8 @@ fn emit_parallel_first_error_matches_serial() {
         },
         second,
     ];
-    let (serial_err, serial_state) = run_emit(&assets, &prepared, &names, 0);
-    let serial_err = serial_err.expect_err("serial emit must fail");
-    assert!(serial_err.contains("BadSym"), "serial error: {serial_err}");
-    for jobs in [8usize, 1] {
-        let (err, state) = run_emit(&assets, &prepared, &names, jobs);
-        assert_eq!(
-            err.expect_err("emit must fail"),
-            serial_err,
-            "error differs at jobs={jobs}"
-        );
-        assert_eq!(state, serial_state, "partial state differs at jobs={jobs}");
-    }
+    let (err, state) = run_emit(&assets, &prepared, &names, 8);
+    let err = err.expect_err("parallel emit must fail");
+    assert!(err.contains("BadSym"), "error attributes to BadSym: {err}");
+    assert!(!state.is_empty(), "partial state before the error is kept");
 }

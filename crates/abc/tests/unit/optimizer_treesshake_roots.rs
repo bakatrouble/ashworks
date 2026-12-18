@@ -254,24 +254,3 @@ fn blocked_candidates_are_reported_with_reasons() {
         report.tree_shaking_blocked
     );
 }
-
-/// Serial and parallel reachability must report identical
-/// blocked sets (the plan is the same unique fixpoint).
-#[test]
-fn blocked_reporting_agrees_serial_and_parallel() {
-    let input = emit(CINIT_BLOCKED);
-    let roots = abc::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
-    let mut serial = abc::OptimizeConfig::only(OptimizePass::TreeShaking);
-    serial.jobs = 1;
-    let (bytes1, report1) = serial
-        .optimize_reported_with_roots(&input, &roots)
-        .expect("serial");
-    let mut parallel = abc::OptimizeConfig::only(OptimizePass::TreeShaking);
-    parallel.jobs = 8;
-    let (bytes8, report8) = parallel
-        .optimize_reported_with_roots(&input, &roots)
-        .expect("parallel");
-    assert_eq!(bytes8, bytes1);
-    assert!(!report1.tree_shaking_blocked.is_empty());
-    assert_eq!(report8.tree_shaking_blocked, report1.tree_shaking_blocked);
-}

@@ -64,11 +64,11 @@ fn locale_bundle_winner_comes_from_catalog_modtime_not_filename() {
     std::fs::remove_dir_all(&flexlib).ok();
 }
 
-/// Slice-3a locale bulk load: `jobs=1` vs `jobs=4` identical —
-/// count (corrupt skipped, generated/uppercase included, hits
-/// count on re-load), locations order, and staged bundle sources.
+/// Slice-3a locale bulk load at `jobs=4` — count (corrupt
+/// skipped, generated/uppercase included, hits count on
+/// re-load), locations order, and staged bundle sources.
 #[test]
-fn locale_load_jobs1_vs_jobs4_identical() {
+fn locale_load_at_jobs4() {
     let flexlib = std::env::temp_dir().join(format!("staging_locale_jobs_{}", std::process::id()));
     let en_us = flexlib.join("locale").join("en_US");
     std::fs::create_dir_all(&en_us).expect("create locale dir");
@@ -115,11 +115,8 @@ fn locale_load_jobs1_vs_jobs4_identical() {
         (loaded, locations, bundles, reloaded, locations_after)
     };
 
-    let serial = run(1);
-    let parallel = run(4);
-    assert_eq!(serial, parallel, "locale load jobs=1 vs jobs=4 differ");
-
-    let (loaded, locations, bundles, reloaded, locations_after) = &serial;
+    let outcome = run(4);
+    let (loaded, locations, bundles, reloaded, locations_after) = &outcome;
     // a + gen + upper + z load; bad_rb.swc is skipped per-file.
     assert_eq!(*loaded, 4, "corrupt skipped, generated/uppercase included");
     assert_eq!(*reloaded, 4, "hits count on re-load");

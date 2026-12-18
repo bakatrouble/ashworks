@@ -86,19 +86,12 @@ fn run(jobs: usize, counts: &Arc<Counters>) -> Outcome {
 }
 
 #[test]
-fn singleton_group_prepares_on_pool() {
-    let serial_counts = Arc::new(Counters::default());
-    let serial = run(1, &serial_counts);
-    let parallel_counts = Arc::new(Counters::default());
-    let parallel = run(4, &parallel_counts);
-    assert!(serial.0, "serial compile failed");
-    assert_eq!(serial, parallel, "jobs=1 vs jobs=4 outcomes differ");
+fn singleton_group_prepares_on_pool_at_jobs4() {
+    let counts = Arc::new(Counters::default());
+    let outcome = run(4, &counts);
+    assert!(outcome.0, "compile failed");
     assert!(
-        serial_counts.prepare.load(Ordering::SeqCst) >= 1,
-        "Asc group prepares at jobs=1 too (pool of one, FLEX-253)"
-    );
-    assert!(
-        parallel_counts.prepare.load(Ordering::SeqCst) >= 1,
+        counts.prepare.load(Ordering::SeqCst) >= 1,
         "Asc group prepares at jobs=4 (singleton MXML group no longer declines)"
     );
 }

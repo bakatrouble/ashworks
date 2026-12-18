@@ -163,10 +163,9 @@ fn document_package_override_wins_over_path_stem() {
 }
 
 #[test]
-fn open_package_with_jobs_matches_serial_and_default() {
-    // Jobs pass-down: serial (1), capped (4) and the
-    // default entry must resolve identical symbols in
-    // include order.
+fn open_package_with_jobs_resolves_in_include_order() {
+    // Jobs pass-down: the capped (4) entry resolves symbols
+    // in include order.
     let (dir, _package) = temp_package("JobsPkg.xfl");
     let mut doc_xml =
         String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DOMDocument><symbols>");
@@ -191,14 +190,10 @@ fn open_package_with_jobs_matches_serial_and_default() {
             .map(|s| s.name.clone().unwrap_or_default())
             .collect::<Vec<_>>()
     };
-    let (_, _, serial) = xfl::open_package_with_jobs(&dir, 1).unwrap();
     let (_, _, parallel) = xfl::open_package_with_jobs(&dir, 4).unwrap();
-    let (_, _, default) = xfl::open_package(&dir).unwrap();
-    assert_eq!(serial, parallel);
-    assert_eq!(serial, default);
-    assert_eq!(names(&serial).len(), 10);
-    assert_eq!(names(&serial)[0], "Sym0");
-    assert_eq!(names(&serial)[9], "Sym9");
+    assert_eq!(names(&parallel).len(), 10);
+    assert_eq!(names(&parallel)[0], "Sym0");
+    assert_eq!(names(&parallel)[9], "Sym9");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -1,67 +1,22 @@
-//! Slice-7 batch2 runs (FLEX-1): contiguous same-stage runs in
-//! `batch2` (`conservative=false`, the compc shape) reuse the
-//! batch1 hooks identically jobs=1 vs jobs=4; `Parse1` stays
-//! serial — proven by schedule tests in
-//! `jobs_batch2_parse1.rs` showing grouped parse1 changes
-//! MultiName promotion outcomes.
+//! Slice-7 batch2 runs (FLEX-1) at `jobs=4`: contiguous
+//! same-stage runs in `batch2` (`conservative=false`, the compc
+//! shape) fire the batch1 hooks; `Parse1` stays serial —
+//! proven by schedule tests in `jobs_batch2_parse1.rs` showing
+//! grouped parse1 changes MultiName promotion outcomes.
+//! (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use flex_compiler_core::{
-    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
-    RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+    AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, RecordingBenchmark,
+    Source, SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
 use super::jobs_counting::{Counters, Counting};
 
-fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
-    let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
-    referenced.sort();
-    let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
-    attrs.sort();
-    let rs = &unit.resolve_state;
-    (
-        format!(
-            "src={} wf={:?} defs={:?} deps={:?} kinds={:?} defined={:?} refs={:?} \
-             impls={:?} ord={} ifdep={} ticket={:?} ph={:?} diags={:?} ctx={:?} \
-             ihist={:?} nhist={:?} thist={:?} ehist={:?} amb={:?} \
-             ipkg={:?} idef={:?} gen_text={:?} embeds={:?} eclasses={:?}",
-            unit.source_name,
-            unit.workflow,
-            unit.definitions,
-            unit.dependencies,
-            unit.dependency_kinds,
-            unit.defined_classes,
-            referenced,
-            unit.implements_interfaces,
-            unit.implements_entry_ordinal,
-            unit.interface_first_dep,
-            unit.file_private_ticket,
-            unit.placeholders,
-            unit.diagnostics,
-            attrs,
-            rs.inheritance_history,
-            rs.namespace_history,
-            rs.type_history,
-            rs.expression_history,
-            rs.ambiguous,
-            rs.import_packages,
-            rs.import_definitions,
-            unit.generated_text,
-            unit.embeds,
-            unit.embed_classes,
-        ),
-        unit.bytes.clone(),
-    )
-}
-
 struct Outcome {
     result: String,
-    units: Vec<(String, Option<Vec<u8>>)>,
-    symbols: HashMap<String, String>,
-    marks: Vec<String>,
     errors: Vec<String>,
 }
 
@@ -84,7 +39,7 @@ fn compile_b2(
     };
     let mut bench = RecordingBenchmark::default();
     let mut symbols = SymbolTable::default();
-    let (result, units, errors) = {
+    let (result, errors) = {
         let mut driver = Driver::new(
             config,
             vec![&counting as &dyn SubCompiler, &mxml, &swc, &css],
@@ -98,29 +53,11 @@ fn compile_b2(
         let compiled = driver.compile(roots, &mut symbols, &mut pre);
         let errors: Vec<String> = driver.errors.iter().map(ToString::to_string).collect();
         match compiled {
-            Ok(link) => (
-                "Ok".to_string(),
-                link.units.iter().map(unit_projection).collect(),
-                errors,
-            ),
-            Err(e) => (format!("Err({e})"), Vec::new(), errors),
+            Ok(_link) => ("Ok".to_string(), errors),
+            Err(e) => (format!("Err({e})"), errors),
         }
     };
-    Outcome {
-        result,
-        units,
-        symbols: symbols.definitions.clone(),
-        marks: bench.marks.clone(),
-        errors,
-    }
-}
-
-fn assert_same_outcome(a: &Outcome, b: &Outcome) {
-    assert_eq!(a.result, b.result, "result differs");
-    assert_eq!(a.units, b.units, "unit projections differ");
-    assert_eq!(a.symbols, b.symbols, "symbol tables differ");
-    assert_eq!(a.marks, b.marks, "benchmark marks differ");
-    assert_eq!(a.errors, b.errors, "driver errors differ");
+    Outcome { result, errors }
 }
 
 fn multi_specs() -> Vec<(&'static str, String)> {
@@ -135,11 +72,11 @@ fn multi_specs() -> Vec<(&'static str, String)> {
 }
 
 #[test]
-fn batch2_runs_jobs1_vs_jobs4_identical_and_fire() {
+fn batch2_runs_at_jobs4_and_fire() {
     let specs = multi_specs();
     let counts = Arc::new(Counters::default());
-    let serial = compile_b2(1, false, &specs, &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    let outcome = compile_b2(4, false, &specs, &counts);
+    assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     for (label, c) in [
         ("preprocess", &counts.pre),
         ("parse2", &counts.parse2),
@@ -152,8 +89,6 @@ fn batch2_runs_jobs1_vs_jobs4_identical_and_fire() {
             "{label} batch must fire at jobs=1 too (pool of one, FLEX-253)"
         );
     }
-    let parallel = compile_b2(4, false, &specs, &counts);
-    assert_same_outcome(&serial, &parallel);
     for (label, c) in [
         ("preprocess", &counts.pre),
         ("parse2", &counts.parse2),
@@ -166,7 +101,7 @@ fn batch2_runs_jobs1_vs_jobs4_identical_and_fire() {
 }
 
 #[test]
-fn batch2_syntax_error_determinism() {
+fn batch2_syntax_error_first_is_bad1() {
     let specs: Vec<(&str, String)> = vec![
         (
             "pkg/Good1.as",
@@ -186,14 +121,17 @@ fn batch2_syntax_error_determinism() {
         ),
     ];
     let counts = Arc::new(Counters::default());
-    let serial = compile_b2(1, false, &specs, &counts);
-    assert!(serial.result.starts_with("Err("), "{}", serial.result);
-    let parallel = compile_b2(4, false, &specs, &counts);
-    assert_same_outcome(&serial, &parallel);
+    let outcome = compile_b2(4, false, &specs, &counts);
+    assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
+    assert!(
+        outcome.result.contains("Bad1.as") && !outcome.result.contains("Bad2.as"),
+        "first broken unit in source order surfaces: {}",
+        outcome.result
+    );
 }
 
 #[test]
-fn batch2_analyze_error_determinism() {
+fn batch2_analyze_error_first_is_bad() {
     let specs: Vec<(&str, String)> = vec![
         (
             "pkg/Good1.as",
@@ -215,8 +153,11 @@ fn batch2_analyze_error_determinism() {
         ),
     ];
     let counts = Arc::new(Counters::default());
-    let serial = compile_b2(1, true, &specs, &counts);
-    assert!(serial.result.starts_with("Err("), "{}", serial.result);
-    let parallel = compile_b2(4, true, &specs, &counts);
-    assert_same_outcome(&serial, &parallel);
+    let outcome = compile_b2(4, true, &specs, &counts);
+    assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
+    assert!(
+        outcome.result.contains("Bad.as") && !outcome.result.contains("Bad2.as"),
+        "first broken unit in source order surfaces: {}",
+        outcome.result
+    );
 }

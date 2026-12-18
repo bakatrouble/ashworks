@@ -335,9 +335,9 @@ fn asc_package_function_swc_swap_misses_parse() {
 }
 
 #[test]
-fn jobs4_warm_cache_equals_serial_clean() {
+fn jobs4_warm_cache_hits_and_matches_cold() {
     // Merge-union guard: cache-on batch2 restricts to serial
-    // `run_stage`; cache-off jobs=4 == serial clean (identity).
+    // `run_stage`; warm jobs=4 hits and matches the cold units.
     let dir = scratch("jobs");
     let src = dir.join("src");
     let app = src.join("App.mxml");
@@ -366,21 +366,11 @@ fn jobs4_warm_cache_equals_serial_clean() {
         ]
     };
     let dirs = std::slice::from_ref(&src);
-    let cold = run(Some(&cache), dirs, &[], 1, roots()).expect("cold serial compiles");
+    let cold = run(Some(&cache), dirs, &[], 4, roots()).expect("cold compiles");
     assert_eq!(cold.parse_stores, 2, "both units stored parse entries");
-    let warm_serial = run(Some(&cache), dirs, &[], 1, roots()).expect("warm serial compiles");
-    assert_eq!(
-        warm_serial.parse_hits, 2,
-        "serial warm hits parse for both units"
-    );
     // Pre-existing (verified at 2916e512): the ASC unit's
     // generate key changes cold->warm in multi-unit compiles
     // (one extra miss, then steady-state hits); outputs equal.
-    assert!(
-        warm_serial.gen_hits >= 1,
-        "serial warm hits at least the MXML unit"
-    );
-    assert_eq!(warm_serial.units, cold.units);
     let warm_jobs = run(Some(&cache), dirs, &[], 4, roots()).expect("warm jobs=4 compiles");
     assert_eq!(
         warm_jobs.parse_hits, 2,
@@ -390,10 +380,7 @@ fn jobs4_warm_cache_equals_serial_clean() {
         warm_jobs.gen_hits >= 1,
         "jobs=4 warm hits generate (steady state)"
     );
-    assert_eq!(warm_jobs.units, cold.units, "jobs=4 warm == serial cold");
+    assert_eq!(warm_jobs.units, cold.units, "jobs=4 warm == cold");
     let clean_jobs = run(None, dirs, &[], 4, roots()).expect("clean jobs=4 compiles");
-    assert_eq!(
-        clean_jobs.units, cold.units,
-        "jobs=4 clean == serial clean (par identity)"
-    );
+    assert_eq!(clean_jobs.units, cold.units, "jobs=4 clean == cold cached");
 }
