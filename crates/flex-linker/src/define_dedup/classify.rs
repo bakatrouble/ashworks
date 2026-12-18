@@ -244,11 +244,11 @@ fn font2_key(font: &swf::Font, child: ChildKeyFn<'_>) -> Result<CanonKey, String
     })
 }
 
-pub(super) fn key_of(
+pub(super) fn key_of<S: std::hash::BuildHasher>(
     id: u16,
     lookup: &HashMap<u16, &swf::Tag<'_>>,
     memo: &HashMap<u16, CanonKey>,
-    grids: &HashMap<u16, [i32; 4]>,
+    grids: &HashMap<u16, [i32; 4], S>,
 ) -> Result<CanonKey, String> {
     let tag = lookup
         .get(&id)

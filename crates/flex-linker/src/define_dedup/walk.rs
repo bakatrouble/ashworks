@@ -3,11 +3,11 @@ use super::classify::key_of;
 use super::keys::CanonKey;
 use std::collections::HashMap;
 
-pub(super) fn key_subtree(
+pub(super) fn key_subtree<S: std::hash::BuildHasher>(
     id: u16,
     lookup: &HashMap<u16, &swf::Tag<'_>>,
     memo: &mut HashMap<u16, CanonKey>,
-    grids: &HashMap<u16, [i32; 4]>,
+    grids: &HashMap<u16, [i32; 4], S>,
 ) -> Result<(), String> {
     if memo.contains_key(&id) {
         return Ok(());

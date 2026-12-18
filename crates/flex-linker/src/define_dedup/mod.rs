@@ -58,11 +58,11 @@ pub fn dedup_defines<'a>(
 /// y_max] twips). Java shape/sprite equality includes the attached
 /// grid (`DefineSprite.equals` compares `scalingGrid`), so identical
 /// payloads carrying different grids stay distinct defines.
-pub fn dedup_defines_with_grids<'a>(
+pub fn dedup_defines_with_grids<'a, S: std::hash::BuildHasher>(
     temp_tags: &[swf::Tag<'a>],
     tops: &[u16],
     exempt_tops: &[u16],
-    grids: &HashMap<u16, [i32; 4]>,
+    grids: &HashMap<u16, [i32; 4], S>,
 ) -> Result<(Vec<swf::Tag<'a>>, HashMap<u16, u16>), String> {
     let (mut frames, temp2final) =
         dedup_defines_by_frame(temp_tags, &[tops.to_vec()], exempt_tops, grids)?;
@@ -79,11 +79,11 @@ pub fn dedup_defines_with_grids<'a>(
     clippy::type_complexity,
     reason = "per-frame tag buckets plus the temp→final map are the walk's whole output"
 )]
-pub fn dedup_defines_by_frame<'a>(
+pub fn dedup_defines_by_frame<'a, S: std::hash::BuildHasher>(
     temp_tags: &[swf::Tag<'a>],
     frame_tops: &[Vec<u16>],
     exempt_tops: &[u16],
-    grids: &HashMap<u16, [i32; 4]>,
+    grids: &HashMap<u16, [i32; 4], S>,
 ) -> Result<(Vec<Vec<swf::Tag<'a>>>, HashMap<u16, u16>), String> {
     let lookup: HashMap<u16, &swf::Tag<'a>> = temp_tags
         .iter()

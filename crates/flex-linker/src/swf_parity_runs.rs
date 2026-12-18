@@ -16,7 +16,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::swf_parity::{mask_embed_hash_segments, tag_bytes, tag_pair_entry};
+use crate::swf_parity::{SwfParity, mask_embed_hash_segments, tag_bytes, tag_pair_entry};
+
+type ParityResult<T> = Result<T, SwfParity>;
 
 /// Character id carried by one define tag (temp or final numbering).
 fn tag_char_id(tag: &swf::Tag<'_>) -> Option<u16> {
@@ -66,10 +68,138 @@ fn run_tag_key(
     }
 }
 
-fn divergent(detail: String) -> crate::swf_parity::SwfParity {
-    crate::swf_parity::SwfParity::Divergent {
+fn divergent(detail: String) -> SwfParity {
+    SwfParity::Divergent {
         kind: "tag-names".to_string(),
         detail,
+    }
+}
+
+/// Compare one maximal `Define*` run pair (ours `[oi..oj)`, blessed
+/// `[bi..bj)` already bounded by the caller): lengths, name
+/// multisets, and id-free payload multisets must all match.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "run slices plus both key tables and origins"
+)]
+fn compare_define_run(
+    o_run: &[swf::Tag<'_>],
+    o_run_names: &[String],
+    b_run: &[swf::Tag<'_>],
+    b_run_names: &[String],
+    o_keys: &HashMap<u16, String>,
+    b_keys: &HashMap<u16, String>,
+    oi: usize,
+    bi: usize,
+) -> ParityResult<()> {
+    if o_run.len() != b_run.len() {
+        return Err(divergent(format!(
+            "define run length: ours={} blessed={} at ours#{oi}/blessed#{bi}",
+            o_run.len(),
+            b_run.len()
+        )));
+    }
+    let mut o_names_sorted: Vec<&str> = o_run_names.iter().map(String::as_str).collect();
+    let mut b_names_sorted: Vec<&str> = b_run_names.iter().map(String::as_str).collect();
+    o_names_sorted.sort_unstable();
+    b_names_sorted.sort_unstable();
+    if o_names_sorted != b_names_sorted {
+        return Err(divergent(format!(
+            "define run names: ours={o_names_sorted:?} blessed={b_names_sorted:?}"
+        )));
+    }
+    let payloads = |run: &[swf::Tag<'_>], names: &[String], keys: &HashMap<u16, String>| {
+        run.iter()
+            .zip(names)
+            .map(|(tag, name)| run_tag_key(tag, name, keys))
+            .collect::<Option<Vec<_>>>()
+    };
+    let (Some(mut o_payloads), Some(mut b_payloads)) = (
+        payloads(o_run, o_run_names, o_keys),
+        payloads(b_run, b_run_names, b_keys),
+    ) else {
+        return Err(divergent(
+            "define run payload has no content key".to_string(),
+        ));
+    };
+    o_payloads.sort_unstable();
+    b_payloads.sort_unstable();
+    if o_payloads != b_payloads {
+        return Err(divergent(format!(
+            "define run payloads differ at ours#{oi}/blessed#{bi}"
+        )));
+    }
+    Ok(())
+}
+
+/// Sorted SymbolClass names, optionally embed-hash masked (A6).
+fn symbol_names(links: &[swf::SymbolClassLink], masked: bool) -> Vec<String> {
+    let mut names: Vec<String> = links
+        .iter()
+        .map(|l| {
+            let name = l.class_name.to_string_lossy(swf::UTF_8);
+            if masked {
+                mask_embed_hash_segments(&name)
+            } else {
+                name
+            }
+        })
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+/// Compare one anchor pair (non-define tags in stream order):
+/// byte-equal, an allow-listed payload rule, or — for
+/// `SymbolClass`/`ExportAssets`, which bind by name — equal name
+/// multisets with ids dropped (embed-hash masked for SymbolClass).
+fn compare_anchor(
+    o_tag: &swf::Tag<'_>,
+    b_tag: &swf::Tag<'_>,
+    name: &str,
+    index: usize,
+    version: u8,
+    applied: &mut HashSet<&'static str>,
+) -> ParityResult<()> {
+    if tag_bytes(o_tag, version) == tag_bytes(b_tag, version) {
+        return Ok(());
+    }
+    match (o_tag, b_tag) {
+        (swf::Tag::SymbolClass(o_links), swf::Tag::SymbolClass(b_links)) => {
+            if symbol_names(o_links, true) != symbol_names(b_links, true) {
+                return Err(SwfParity::Divergent {
+                    kind: "SymbolClass".to_string(),
+                    detail: format!("tag {index} SymbolClass name sets differ under reorder"),
+                });
+            }
+            // Record A6 when masking actually mattered.
+            if symbol_names(o_links, false) != symbol_names(b_links, false) {
+                applied.insert("A6");
+            }
+            Ok(())
+        }
+        (swf::Tag::ExportAssets(o_assets), swf::Tag::ExportAssets(b_assets)) => {
+            let sorted = |assets: &[swf::ExportedAsset]| {
+                let mut names: Vec<String> = assets
+                    .iter()
+                    .map(|a| a.name.to_string_lossy(swf::UTF_8))
+                    .collect();
+                names.sort_unstable();
+                names
+            };
+            if sorted(o_assets) != sorted(b_assets) {
+                return Err(SwfParity::Divergent {
+                    kind: "ExportAssets".to_string(),
+                    detail: format!("tag {index} ExportAssets name sets differ under reorder"),
+                });
+            }
+            Ok(())
+        }
+        _ => {
+            let entry = tag_pair_entry(o_tag, b_tag, name, index)?;
+            applied.insert(entry);
+            Ok(())
+        }
     }
 }
 
@@ -82,7 +212,7 @@ pub(crate) fn compare_reordered(
     o_names: &[String],
     b_names: &[String],
     version: u8,
-) -> Result<Vec<&'static str>, crate::swf_parity::SwfParity> {
+) -> ParityResult<Vec<&'static str>> {
     let mut applied: HashSet<&'static str> = HashSet::from(["A5"]);
     let o_keys = crate::define_dedup::define_content_keys(o_tags)
         .map_err(|e| divergent(format!("ours define content keys: {e}")))?;
@@ -101,44 +231,16 @@ pub(crate) fn compare_reordered(
             while bj < b_tags.len() && b_names[bj].starts_with("Define") {
                 bj += 1;
             }
-            if oj - oi != bj - bi {
-                return Err(divergent(format!(
-                    "define run length: ours={} blessed={} at ours#{oi}/blessed#{bi}",
-                    oj - oi,
-                    bj - bi
-                )));
-            }
-            let mut o_run_names: Vec<&str> = o_names[oi..oj].iter().map(String::as_str).collect();
-            let mut b_run_names: Vec<&str> = b_names[bi..bj].iter().map(String::as_str).collect();
-            o_run_names.sort_unstable();
-            b_run_names.sort_unstable();
-            if o_run_names != b_run_names {
-                return Err(divergent(format!(
-                    "define run names: ours={o_run_names:?} blessed={b_run_names:?}"
-                )));
-            }
-            let o_payloads: Option<Vec<String>> = o_tags[oi..oj]
-                .iter()
-                .zip(&o_names[oi..oj])
-                .map(|(tag, name)| run_tag_key(tag, name, &o_keys))
-                .collect::<Option<Vec<_>>>();
-            let b_payloads: Option<Vec<String>> = b_tags[bi..bj]
-                .iter()
-                .zip(&b_names[bi..bj])
-                .map(|(tag, name)| run_tag_key(tag, name, &b_keys))
-                .collect::<Option<Vec<_>>>();
-            let (Some(mut o_payloads), Some(mut b_payloads)) = (o_payloads, b_payloads) else {
-                return Err(divergent(
-                    "define run payload has no content key".to_string(),
-                ));
-            };
-            o_payloads.sort_unstable();
-            b_payloads.sort_unstable();
-            if o_payloads != b_payloads {
-                return Err(divergent(format!(
-                    "define run payloads differ at ours#{oi}/blessed#{bi}"
-                )));
-            }
+            compare_define_run(
+                &o_tags[oi..oj],
+                &o_names[oi..oj],
+                &b_tags[bi..bj],
+                &b_names[bi..bj],
+                &o_keys,
+                &b_keys,
+                oi,
+                bi,
+            )?;
             oi = oj;
             bi = bj;
             continue;
@@ -150,72 +252,14 @@ pub(crate) fn compare_reordered(
                 b_names.get(bi).map_or("<none>", String::as_str)
             )));
         }
-        // Anchor pair: byte-equal, or an allow-listed payload rule.
-        // SymbolClass/ExportAssets bind by name — ids are
-        // producer-assigned labels under renumbering, so compare
-        // name multisets (embed-hash masked for SymbolClass).
-        let (o_tag, b_tag) = (&o_tags[oi], &b_tags[bi]);
-        if tag_bytes(o_tag, version) != tag_bytes(b_tag, version) {
-            let name = &o_names[oi];
-            match (o_tag, b_tag) {
-                (swf::Tag::SymbolClass(o_links), swf::Tag::SymbolClass(b_links)) => {
-                    let masked = |links: &[swf::SymbolClassLink]| {
-                        let mut names: Vec<String> = links
-                            .iter()
-                            .map(|l| {
-                                mask_embed_hash_segments(&l.class_name.to_string_lossy(swf::UTF_8))
-                            })
-                            .collect();
-                        names.sort_unstable();
-                        names
-                    };
-                    let (o_masked, b_masked) = (masked(o_links), masked(b_links));
-                    if o_masked != b_masked {
-                        return Err(crate::swf_parity::SwfParity::Divergent {
-                            kind: "SymbolClass".to_string(),
-                            detail: format!("tag {oi} SymbolClass name sets differ under reorder"),
-                        });
-                    }
-                    // Record A6 when masking actually mattered
-                    // (raw name multisets differ, masked ones match).
-                    let raw = |links: &[swf::SymbolClassLink]| {
-                        let mut names: Vec<String> = links
-                            .iter()
-                            .map(|l| l.class_name.to_string_lossy(swf::UTF_8))
-                            .collect();
-                        names.sort_unstable();
-                        names
-                    };
-                    if raw(o_links) != raw(b_links) {
-                        applied.insert("A6");
-                    }
-                }
-                (swf::Tag::ExportAssets(o_assets), swf::Tag::ExportAssets(b_assets)) => {
-                    let mut o_names_e: Vec<String> = o_assets
-                        .iter()
-                        .map(|a| a.name.to_string_lossy(swf::UTF_8))
-                        .collect();
-                    let mut b_names_e: Vec<String> = b_assets
-                        .iter()
-                        .map(|a| a.name.to_string_lossy(swf::UTF_8))
-                        .collect();
-                    o_names_e.sort_unstable();
-                    b_names_e.sort_unstable();
-                    if o_names_e != b_names_e {
-                        return Err(crate::swf_parity::SwfParity::Divergent {
-                            kind: "ExportAssets".to_string(),
-                            detail: format!("tag {oi} ExportAssets name sets differ under reorder"),
-                        });
-                    }
-                }
-                _ => match tag_pair_entry(o_tag, b_tag, name, oi) {
-                    Ok(entry) => {
-                        applied.insert(entry);
-                    }
-                    Err(div) => return Err(div),
-                },
-            }
-        }
+        compare_anchor(
+            &o_tags[oi],
+            &b_tags[bi],
+            &o_names[oi],
+            oi,
+            version,
+            &mut applied,
+        )?;
         oi += 1;
         bi += 1;
     }
