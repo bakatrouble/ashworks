@@ -10,6 +10,7 @@ name = "flex_xfl"
 path = "src/lib.rs"
 
 [dependencies]
+rayon = { workspace = true }
 roxmltree = { workspace = true }
 thiserror = { workspace = true }
 zip = { workspace = true }

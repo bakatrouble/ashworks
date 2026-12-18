@@ -6,6 +6,7 @@
 
 use crate::error::XflError;
 use crate::model::DomDocument;
+use crate::package_walk::{read_folder_folded, walk_folder};
 use std::collections::BTreeMap;
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
@@ -301,12 +302,9 @@ impl XflPackage {
         crate::parse::parse_symbol(&text, href)
     }
 
-    /// Parse every symbol the document's `<symbols>` includes.
-    /// Include hrefs resolve as authored first, then under
-    /// `LIBRARY/` (exports write bare library-relative paths such as
-    /// `Arm/hand.xml` for `LIBRARY/Arm/hand.xml`), then with an
-    /// `.xml` suffix appended (bare extensionless library names
-    /// such as `Arm/hand` for `LIBRARY/Arm/hand.xml`).
+    /// Parse every symbol the document's `<symbols>` includes
+    /// on a default-sized bounded pool (see
+    /// [`Self::resolve_symbols_with_jobs`]).
     ///
     /// # Errors
     /// The first failing include (missing entry or parse error).
@@ -314,87 +312,66 @@ impl XflPackage {
         &self,
         document: &DomDocument,
     ) -> Result<Vec<crate::model::SymbolItem>, XflError> {
-        document
-            .symbol_includes
-            .iter()
-            .map(|href| match self.parse_symbol(href) {
-                // Only a missing entry retries under LIBRARY/;
-                // a genuine XML/parse error at the authored path
-                // surfaces as-is instead of being masked by a
-                // synthetic double-prefixed miss.
-                Ok(symbol) => Ok(symbol),
-                Err(XflError::MissingEntry(_)) => {
-                    match self.parse_symbol(&format!("LIBRARY/{href}")) {
-                        Ok(symbol) => Ok(symbol),
-                        Err(XflError::MissingEntry(_)) => {
-                            self.parse_symbol(&format!("LIBRARY/{href}.xml"))
-                        }
-                        Err(e) => Err(e),
-                    }
+        self.resolve_symbols_with_jobs(document, 0)
+    }
+
+    /// Like [`Self::resolve_symbols`], with a worker cap:
+    /// `jobs == 0` uses the default (available parallelism),
+    /// `jobs == 1` declines parallelism and runs the serial
+    /// loop (the choice for callers already inside an outer
+    /// worker pool), and `jobs > 1` caps the pool. Per-href
+    /// reads and parses run concurrently on a cached pool
+    /// and collect index-ordered, so the returned symbols
+    /// and the first error in include order match the serial
+    /// loop exactly at every thread count. The retry chain
+    /// itself is untouched: a parse error at the authored
+    /// path still surfaces as-is rather than being masked by
+    /// a later fallback miss.
+    ///
+    /// # Errors
+    /// The first failing include (missing entry or parse error).
+    pub fn resolve_symbols_with_jobs(
+        &self,
+        document: &DomDocument,
+        jobs: usize,
+    ) -> Result<Vec<crate::model::SymbolItem>, XflError> {
+        let hrefs = &document.symbol_includes;
+        let results: Vec<Result<crate::model::SymbolItem, XflError>> =
+            match crate::par_pool::pool_for(jobs, hrefs.len()) {
+                Some(pool) => {
+                    use rayon::prelude::*;
+                    pool.install(|| {
+                        hrefs
+                            .par_iter()
+                            .map(|href| resolve_one(self, href))
+                            .collect()
+                    })
                 }
-                Err(e) => Err(e),
-            })
-            .collect()
+                None => hrefs.iter().map(|href| resolve_one(self, href)).collect(),
+            };
+        // Index-ordered replay: the first error in include
+        // order wins, exactly as the serial collect did
+        // (later includes may already have been read and
+        // parsed concurrently — reads are pure, so nothing
+        // observable changes).
+        results.into_iter().collect()
     }
 }
 
-/// Case-insensitive fallback for folder packages: the same
-/// shared rule as the zip backend — the lexicographically
-/// smallest entry name (full relative path, `/`-joined) that is
-/// ASCII-folded-equal to the requested name. Searching the full
-/// inventory (rather than descending per component) is what
-/// makes the two backends choose identical winners when entries
-/// differ only by case at several components: a per-component
-/// exact step can descend into a different tree than the
-/// full-name smallest. `None` on any miss.
-fn read_folder_folded(root: &Path, rel: &Path) -> Option<Vec<u8>> {
-    let mut want = String::new();
-    for component in rel.components() {
-        match component {
-            Component::Normal(part) => {
-                if !want.is_empty() {
-                    want.push('/');
-                }
-                want.push_str(&part.to_string_lossy());
-            }
-            Component::CurDir => {}
-            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
-        }
+/// One include's resolution chain: authored href first,
+/// then `LIBRARY/<href>`, then `LIBRARY/<href>.xml`.
+fn resolve_one(package: &XflPackage, href: &str) -> Result<crate::model::SymbolItem, XflError> {
+    match package.parse_symbol(href) {
+        // Only a missing entry retries under LIBRARY/;
+        // a genuine XML/parse error at the authored path
+        // surfaces as-is instead of being masked by a
+        // synthetic double-prefixed miss.
+        Ok(symbol) => Ok(symbol),
+        Err(XflError::MissingEntry(_)) => match package.parse_symbol(&format!("LIBRARY/{href}")) {
+            Ok(symbol) => Ok(symbol),
+            Err(XflError::MissingEntry(_)) => package.parse_symbol(&format!("LIBRARY/{href}.xml")),
+            Err(e) => Err(e),
+        },
+        Err(e) => Err(e),
     }
-    let mut entries = Vec::new();
-    walk_folder(root, root, &mut entries).ok()?;
-    let candidate = entries
-        .iter()
-        .map(|e| e.name.as_str())
-        .filter(|name| name.eq_ignore_ascii_case(&want))
-        .min()?;
-    std::fs::read(root.join(candidate)).ok()
-}
-
-fn walk_folder(root: &Path, dir: &Path, out: &mut Vec<PackageEntry>) -> Result<(), XflError> {
-    // Iterative (explicit stack): directory depth is bounded by
-    // PATH_MAX in practice, but the recursive form had no cap.
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(dir) = stack.pop() {
-        // Canonical order (FLEX-8): `readdir` sequence is
-        // filesystem dependent.
-        let mut entries: Vec<_> = std::fs::read_dir(&dir)?.collect::<Result<Vec<_>, _>>()?;
-        entries.sort_by_key(std::fs::DirEntry::file_name);
-        for entry in entries {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-            } else {
-                let name = match path.strip_prefix(root) {
-                    Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
-                    Err(_) => path.to_string_lossy().into_owned(),
-                };
-                out.push(PackageEntry {
-                    name,
-                    size: entry.metadata()?.len(),
-                });
-            }
-        }
-    }
-    Ok(())
 }

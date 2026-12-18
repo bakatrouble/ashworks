@@ -149,20 +149,57 @@ pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
 
 /// Writes a loose XFL package folder:
 /// `DOMDocument.xml` plus `LIBRARY/<href>.xml`
-/// per symbol.
+/// per symbol, rendering symbols on a
+/// default-sized bounded pool (see
+/// [`write_package_dir_with_jobs`]).
+///
+/// # Errors
+/// I/O failures while creating directories or
+/// writing files.
 pub fn write_package_dir(
     root: &Path,
     document: &DomDocument,
     symbols: &[(String, SymbolItem)],
 ) -> Result<(), XflError> {
-    write_package_dir_with_files(root, document, symbols, &[])
+    write_package_dir_with_files_and_jobs(root, document, symbols, &[], 0)
+}
+
+/// Like [`write_package_dir`], with a worker
+/// cap for symbol rendering: `jobs == 0` uses
+/// the default (available parallelism),
+/// `jobs == 1` declines parallelism and renders
+/// serially (the choice for callers already
+/// inside an outer worker pool), and
+/// `jobs > 1` caps the pool.
+///
+/// Rendering runs concurrently in chunks and
+/// collects index-ordered; writes then replay
+/// serially in symbol order, so the file tree
+/// (duplicate hrefs last-wins), the first I/O
+/// error in symbol order, and the partial tree
+/// left behind on error all match the serial
+/// loop exactly at every thread count.
+///
+/// # Errors
+/// I/O failures while creating directories or
+/// writing files.
+pub fn write_package_dir_with_jobs(
+    root: &Path,
+    document: &DomDocument,
+    symbols: &[(String, SymbolItem)],
+    jobs: usize,
+) -> Result<(), XflError> {
+    write_package_dir_with_files_and_jobs(root, document, symbols, &[], jobs)
 }
 
 /// Like [`write_package_dir`], plus extra
 /// package-relative binary files (media
 /// payloads under `bin/`, sound files, …) as
 /// FFDec writes them into the `files` map
-/// (`XFLConverter.convertSWF` files/datfiles).
+/// (`XFLConverter.convertSWF` files/datfiles),
+/// rendering symbols on a default-sized
+/// bounded pool (see
+/// [`write_package_dir_with_files_and_jobs`]).
 ///
 /// # Errors
 /// I/O failures while creating directories or
@@ -173,15 +210,61 @@ pub fn write_package_dir_with_files(
     symbols: &[(String, SymbolItem)],
     extra_files: &[(String, Vec<u8>)],
 ) -> Result<(), XflError> {
+    write_package_dir_with_files_and_jobs(root, document, symbols, extra_files, 0)
+}
+
+/// [`write_package_dir_with_files`] with a
+/// worker cap for symbol rendering (`jobs`
+/// semantics as in [`write_package_dir_with_jobs`]).
+/// Extra files are already materialized bytes,
+/// so they keep the serial write loop; only the
+/// CPU-bound XML rendering parallelizes.
+///
+/// # Errors
+/// I/O failures while creating directories or
+/// writing files.
+pub fn write_package_dir_with_files_and_jobs(
+    root: &Path,
+    document: &DomDocument,
+    symbols: &[(String, SymbolItem)],
+    extra_files: &[(String, Vec<u8>)],
+    jobs: usize,
+) -> Result<(), XflError> {
     std::fs::create_dir_all(root)?;
     std::fs::write(root.join("DOMDocument.xml"), document_to_xml(document))?;
-    for (href, symbol) in symbols {
-        let rel = format!("LIBRARY/{href}.xml");
-        let target = root.join(&rel);
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
+    // Chunked: render a chunk concurrently
+    // (index-ordered), then replay its writes
+    // serially. Chunking bounds the rendered
+    // strings held at once, and the serial
+    // replay preserves duplicate-last-wins,
+    // first-error-in-symbol-order, and the
+    // partial tree on error — rendering is
+    // infallible, so pre-rendering a chunk
+    // changes nothing observable.
+    for chunk in symbols.chunks(RENDER_CHUNK) {
+        let rendered: Vec<String> = match crate::par_pool::pool_for(jobs, chunk.len()) {
+            Some(pool) => {
+                use rayon::prelude::*;
+                pool.install(|| {
+                    chunk
+                        .par_iter()
+                        .map(|(_, symbol)| symbol_to_xml(symbol))
+                        .collect()
+                })
+            }
+            None => chunk
+                .iter()
+                .map(|(_, symbol)| symbol_to_xml(symbol))
+                .collect(),
+        };
+        for ((href, _), xml) in chunk.iter().zip(&rendered) {
+            let rel = format!("LIBRARY/{href}.xml");
+            let target = root.join(&rel);
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(target, xml)?;
         }
-        std::fs::write(target, symbol_to_xml(symbol))?;
     }
     for (rel, bytes) in extra_files {
         let target = root.join(rel);
@@ -192,6 +275,11 @@ pub fn write_package_dir_with_files(
     }
     Ok(())
 }
+
+/// Symbols rendered per chunk on the write
+/// path (bounds held rendered strings; see
+/// [`write_package_dir_with_files_and_jobs`]).
+const RENDER_CHUNK: usize = 64;
 
 fn media_xml(document: &DomDocument, out: &mut String) {
     if document.media.is_empty() {

@@ -2,6 +2,8 @@
 //! generator closure and document lowering through
 //! `adapters::xfl` with a synthetic document.
 
+use std::fmt::Write as _;
+
 use flex_compiler_core::abc_emit::EmitOptions;
 use flex_compiler_core::adapters::xfl;
 use flex_media::{TimelineIdentity, TimelineRequest, TimelineSlot};
@@ -157,6 +159,46 @@ fn document_package_override_wins_over_path_stem() {
     )
     .expect("override package lowers");
     assert_eq!(classes[0].0, "eyeMakeupV1_fla.MainTimeline");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn open_package_with_jobs_matches_serial_and_default() {
+    // Jobs pass-down: serial (1), capped (4) and the
+    // default entry must resolve identical symbols in
+    // include order.
+    let (dir, _package) = temp_package("JobsPkg.xfl");
+    let mut doc_xml =
+        String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DOMDocument><symbols>");
+    for i in 0..10 {
+        let _ = write!(doc_xml, "<Include href=\"LIBRARY/Sym{i}.xml\"/>");
+    }
+    doc_xml.push_str("</symbols></DOMDocument>\n");
+    std::fs::write(dir.join("DOMDocument.xml"), &doc_xml).unwrap();
+    std::fs::create_dir_all(dir.join("LIBRARY")).unwrap();
+    for i in 0..10 {
+        std::fs::write(
+            dir.join(format!("LIBRARY/Sym{i}.xml")),
+            format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DOMSymbolItem name=\"Sym{i}\" symbolType=\"graphic\"/>\n"
+            ),
+        )
+        .unwrap();
+    }
+    let names = |symbols: &Vec<flex_xfl::SymbolItem>| {
+        symbols
+            .iter()
+            .map(|s| s.name.clone().unwrap_or_default())
+            .collect::<Vec<_>>()
+    };
+    let (_, _, serial) = xfl::open_package_with_jobs(&dir, 1).unwrap();
+    let (_, _, parallel) = xfl::open_package_with_jobs(&dir, 4).unwrap();
+    let (_, _, default) = xfl::open_package(&dir).unwrap();
+    assert_eq!(serial, parallel);
+    assert_eq!(serial, default);
+    assert_eq!(names(&serial).len(), 10);
+    assert_eq!(names(&serial)[0], "Sym0");
+    assert_eq!(names(&serial)[9], "Sym9");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -3,8 +3,7 @@
 //! (`DomDocument`/`SymbolItem`) to `DOMDocument.xml` /
 //! `LIBRARY/*.xml` and loose folders. Counterpart of the
 //! phase-0 reader; emitted subset covers documents,
-//! timelines, layers, frames, and instance elements
-//! (unknown kinds round-trip by local name).
+//! timelines, layers, frames, and instance elements.
 
 use std::fmt::Write as _;
 
@@ -397,4 +396,5 @@ pub(crate) fn timeline_xml(timeline: &Timeline, out: &mut String) {
 
 pub use crate::write_document::{
     document_to_xml, symbol_to_xml, write_package_dir, write_package_dir_with_files,
+    write_package_dir_with_files_and_jobs, write_package_dir_with_jobs,
 };
