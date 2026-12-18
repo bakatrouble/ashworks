@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
@@ -57,14 +57,63 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
 }
 
 /// Per-compile ABC cache: SWC reader plus one parsed class map per archive.
-#[derive(Debug, Default)]
+///
+/// Both parsed maps are process-wide shared (FLEX-266): adapters
+/// construct fresh `AbcCache` instances per binding/model pass, and
+/// per-instance caches re-opened every SWC (full ZIP inflate +
+/// catalog parse) and re-parsed every `library.swf` (CWS inflate +
+/// ABC parse) per pass — ~30% of compile CPU on the hello-world
+/// profile. Sharing is output-identical: entries are pure functions
+/// of the SWC bytes, keyed by `(location, mtime, len)` (the
+/// `SwcCache` freshness contract plus length). The archive cache
+/// and sibling-source map stay per-instance (watch-mode source
+/// edits must re-parse; parsed hits short-circuit both).
+/// Freshness key for the shared memos: `(mtime secs, len)` from
+/// metadata — the `SwcCache` contract plus length, so a same-second
+/// rewrite with different content (different size) still misses.
+type SwcKey = Option<(i64, u64)>;
+
+/// Process-shared parsed-class memo: location → `(key, classes)`.
+type ParsedClasses = HashMap<String, (SwcKey, Arc<HashMap<String, StoredClass>>)>;
+
+/// Process-shared package-function memo: location → `(key, names)`.
+type PackageFunctions = HashMap<String, (SwcKey, HashSet<String>)>;
+
+#[derive(Debug)]
 pub struct AbcCache {
     swc: Mutex<flex_swc::SwcCache>,
-    parsed: RwLock<HashMap<String, Arc<HashMap<String, StoredClass>>>>,
+    parsed: Arc<RwLock<ParsedClasses>>,
     /// Package-level function QNames per SWC (see [`AbcCache::is_package_function`]).
-    package_functions: RwLock<HashMap<String, HashSet<String>>>,
+    package_functions: Arc<RwLock<PackageFunctions>>,
     /// Sibling `.as` units parsed once per compile; `None` = unparseable (not retried).
     sources: RwLock<HashMap<String, Option<SharedTables>>>,
+}
+
+fn swc_key(location: &str) -> SwcKey {
+    let meta = std::fs::metadata(location).ok()?;
+    let mtime = flex_swc::cache::file_mtime(Path::new(location))?;
+    Some((mtime, meta.len()))
+}
+
+fn shared_parsed() -> Arc<RwLock<ParsedClasses>> {
+    static CACHE: OnceLock<Arc<RwLock<ParsedClasses>>> = OnceLock::new();
+    Arc::clone(CACHE.get_or_init(|| Arc::new(RwLock::new(HashMap::new()))))
+}
+
+fn shared_package_functions() -> Arc<RwLock<PackageFunctions>> {
+    static CACHE: OnceLock<Arc<RwLock<PackageFunctions>>> = OnceLock::new();
+    Arc::clone(CACHE.get_or_init(|| Arc::new(RwLock::new(HashMap::new()))))
+}
+
+impl Default for AbcCache {
+    fn default() -> Self {
+        Self {
+            swc: Mutex::new(flex_swc::SwcCache::new()),
+            parsed: shared_parsed(),
+            package_functions: shared_package_functions(),
+            sources: RwLock::new(HashMap::new()),
+        }
+    }
 }
 
 impl AbcCache {
@@ -105,18 +154,23 @@ impl AbcCache {
 
     /// Parsed class map for the SWC at `location` (empty when unreadable).
     /// Shared `Arc`: callers must not clone the whole map per lookup (32).
+    /// Process-shared, mtime-validated (see the struct doc).
     pub(crate) fn classes_for(&self, location: &str) -> Arc<HashMap<String, StoredClass>> {
+        let key = swc_key(location);
         if let Ok(g) = self.parsed.read()
-            && let Some(v) = g.get(location)
+            && let Some((k, v)) = g.get(location)
+            && *k == key
         {
             return Arc::clone(v);
         }
         let value = Arc::new(self.parse_library(location));
         if let Ok(mut w) = self.parsed.write() {
-            return Arc::clone(
-                w.entry(location.to_string())
-                    .or_insert_with(|| Arc::clone(&value)),
-            );
+            match w.get(location) {
+                Some((k, v)) if *k == key => return Arc::clone(v),
+                _ => {
+                    w.insert(location.to_string(), (key, Arc::clone(&value)));
+                }
+            }
         }
         value
     }
@@ -182,22 +236,31 @@ impl AbcCache {
     }
 
     /// Package-level function QNames declared by the SWC at `location`.
+    /// Process-shared, mtime-validated (see the struct doc).
     pub(crate) fn package_functions_for(&self, location: &str) -> HashSet<String> {
-        cached_or_parse(&self.package_functions, location, || {
-            let mut out = HashSet::new();
-            if let Some(bytes) = self.library_bytes(location)
-                && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
+        let key = swc_key(location);
+        if let Ok(g) = self.package_functions.read()
+            && let Some((k, v)) = g.get(location)
+            && *k == key
+        {
+            return v.clone();
+        }
+        let mut out = HashSet::new();
+        if let Some(bytes) = self.library_bytes(location)
+            && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
+        {
+            for abc in index
+                .abc_by_script
+                .values()
+                .chain(index.unnamed_abcs.iter())
             {
-                for abc in index
-                    .abc_by_script
-                    .values()
-                    .chain(index.unnamed_abcs.iter())
-                {
-                    package_functions_into(abc, &mut out);
-                }
+                package_functions_into(abc, &mut out);
             }
-            out
-        })
+        }
+        if let Ok(mut w) = self.package_functions.write() {
+            w.insert(location.to_string(), (key, out.clone()));
+        }
+        out
     }
 
     /// `true` when `qname` resolves via `symbols` to an SWC package-level
@@ -220,30 +283,6 @@ impl AbcCache {
             return false;
         }
         self.package_functions_for(&location).contains(&canonical)
-    }
-}
-
-/// Read-through memo behind `RwLock`: hit → clone; miss → parse
-/// unlocked, first insert wins, stored value returned (see the
-/// duplicate-parse policy on [`AbcCache`]).
-fn cached_or_parse<T: Clone>(
-    map: &RwLock<HashMap<String, T>>,
-    location: &str,
-    parse: impl FnOnce() -> T,
-) -> T {
-    if let Ok(g) = map.read()
-        && let Some(v) = g.get(location)
-    {
-        return v.clone();
-    }
-    let value = parse();
-    if let Ok(mut w) = map.write() {
-        w.entry(location.to_string())
-            .or_insert_with(|| value.clone());
-    }
-    match map.read() {
-        Ok(g) => g.get(location).cloned().unwrap_or(value),
-        Err(_) => value,
     }
 }
 
