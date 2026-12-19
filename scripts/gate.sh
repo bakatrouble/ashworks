@@ -96,7 +96,8 @@ if [ "$MODE" != "confirm" ] && [ "$MODE" != "skip-fab" ]; then
         && [ -z "$(git status --porcelain -- crates tests scripts Cargo.toml Cargo.lock | head -1)" ]; then
         FAB_CHANGED="$(git diff --name-only "$BASE_FAB"..HEAD)"
         case "$FAB_CHANGED" in
-            *crates/abc/*|*crates/abc-*/*|*crates/asc-frontend/*|*crates/flex-as3/*|\
+            *crates/abc/*|*crates/abc-*/*|*crates/asc-frontend/*|*crates/asc-parser/*|\
+            *crates/asc-semantics/*|*crates/flex-ids/*|*crates/flex-xfl-compile/*|*crates/flex-as3/*|\
             *crates/flex-compiler/*|*crates/flex-compiler-core/*|*crates/flex-mxml/*|\
             *crates/flex-swc/*|*crates/flex-linker/*|*crates/flex-config/*|\
             *crates/flex-config-derive/*|*crates/flex-css/*|*crates/flex-media/*|\
