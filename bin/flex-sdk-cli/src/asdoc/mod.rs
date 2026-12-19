@@ -51,6 +51,7 @@ pub mod html;
 pub mod inherit;
 pub(crate) mod inheritconflict;
 pub(crate) mod inheritmatrix;
+pub(crate) mod interfacewalk;
 pub(crate) mod javapos;
 pub mod json;
 pub(crate) mod lint;

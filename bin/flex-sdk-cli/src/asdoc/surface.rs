@@ -356,3 +356,35 @@ pub struct Surface {
     /// (see `inheritconflict`).
     pub(crate) member_decls: Vec<MemberDecl>,
 }
+
+impl Surface {
+    /// Shift every diagnostic offset (MXML script → file).
+    /// Offset 0 is the positionless synthetic singleton (the
+    /// reference's omitted-`trace` empty statement, Java
+    /// `EmptyStatementNode`): it is not script-relative, so it
+    /// stays 0 (rendered `(−1)` for MXML, see `diag`).
+    pub(crate) fn shift(&mut self, base: usize) {
+        for reference in &mut self.refs {
+            for (offset, _) in &mut reference.diagnostics {
+                if *offset != 0 {
+                    *offset = offset.saturating_add(base);
+                }
+            }
+            if let Some(check) = &mut reference.member_check {
+                for (_, offset, _) in &mut check.chain {
+                    *offset = offset.saturating_add(base);
+                }
+            }
+        }
+        for (offset, _) in &mut self.warnings {
+            *offset = offset.saturating_add(base);
+        }
+        for candidate in &mut self.neg_uint {
+            candidate.offset = candidate.offset.saturating_add(base);
+        }
+        for decl in &mut self.member_decls {
+            decl.offset = decl.offset.saturating_add(base);
+            decl.attrs_offset = decl.attrs_offset.saturating_add(base);
+        }
+    }
+}
