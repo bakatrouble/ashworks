@@ -17,7 +17,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
     for m in members {
         match &m.kind {
             A::StmtKind::Function(f) => {
-                if let Some(name) = f.name.clone() {
+                if let Some(name) = f.name {
                     // The constructor reads as an instance method here; the
                     // class builder treats it as iinit separately.
                     let kind = if f.is_getter {
@@ -28,7 +28,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                         TRAIT_METHOD
                     };
                     out.push(MemberDecl {
-                        name,
+                        name: name.to_string(),
                         attrs: f.attrs.clone(),
                         is_static: f.attrs.iter().any(|a| a == "static"),
                         kind,
@@ -41,7 +41,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 let is_static = v.attrs.iter().any(|a| a == "static");
                 for b in &v.bindings {
                     out.push(MemberDecl {
-                        name: b.name.clone(),
+                        name: b.name.to_string(),
                         attrs: v.attrs.clone(),
                         is_static,
                         kind: if v.is_const { TRAIT_CONST } else { TRAIT_SLOT },
@@ -51,7 +51,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 }
             }
             A::StmtKind::Class(k) => out.push(MemberDecl {
-                name: k.name.clone(),
+                name: k.name.to_string(),
                 attrs: k.attrs.clone(),
                 is_static: k.attrs.iter().any(|a| a == "static"),
                 kind: TRAIT_CLASS,
@@ -59,7 +59,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 ret: None,
             }),
             A::StmtKind::Interface(k) => out.push(MemberDecl {
-                name: k.name.clone(),
+                name: k.name.to_string(),
                 attrs: k.attrs.clone(),
                 is_static: k.attrs.iter().any(|a| a == "static"),
                 kind: TRAIT_CLASS,
@@ -79,7 +79,7 @@ pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<Memb
         if let A::InterfaceMember::Method {
             attrs, name, sig, ..
         } = m
-            && let Some(name) = name.clone()
+            && let Some(name) = *name
         {
             let kind = if attrs.iter().any(|a| a == "get") {
                 TRAIT_GETTER
@@ -89,7 +89,7 @@ pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<Memb
                 TRAIT_METHOD
             };
             out.push(MemberDecl {
-                name,
+                name: name.to_string(),
                 attrs: attrs.clone(),
                 is_static: false,
                 kind,
@@ -327,9 +327,9 @@ impl Emitter<'_> {
         &self,
         f: &A::FunctionDef,
     ) -> (
-        std::collections::HashMap<String, u32>,
-        std::collections::HashMap<String, u32>,
-        std::collections::HashMap<String, A::TypeExpression>,
+        std::collections::HashMap<asc_parser::Symbol, u32>,
+        std::collections::HashMap<asc_parser::Symbol, u32>,
+        std::collections::HashMap<asc_parser::Symbol, A::TypeExpression>,
     ) {
         let body = f.body.clone().unwrap_or_default();
         let has_rest = f.sig.params.iter().any(|p| p.rest);
@@ -342,15 +342,17 @@ impl Emitter<'_> {
             if let Some(ty) = &p.ty
                 && !ty.is_star()
             {
-                fr.local_types.insert(p.name.clone(), ty.clone());
+                fr.local_types.insert(p.name, ty.clone());
             }
         }
         let has_arguments = uses_arguments && !has_rest;
         if has_arguments {
             fr.next_local += 1;
             if !needs_act {
-                fr.locals
-                    .insert("arguments".to_string(), f.sig.params.len() as u32 + 1);
+                fr.locals.insert(
+                    asc_parser::Symbol::intern("arguments"),
+                    f.sig.params.len() as u32 + 1,
+                );
             }
         }
         if needs_act {

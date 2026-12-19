@@ -1,5 +1,6 @@
 //! Source-order use-before-declaration scan (see `mod` docs).
 
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 use std::collections::HashSet;
@@ -20,9 +21,9 @@ use std::collections::HashSet;
 )]
 pub(in super::super) fn use_before_decl_names(
     body: &[A::Stmt],
-    declared: &HashSet<String>,
+    declared: &HashSet<Symbol>,
     params: &[A::Param],
-) -> HashSet<String> {
+) -> HashSet<Symbol> {
     fn stmt_span(s: &A::Stmt) -> usize {
         match &s.kind {
             A::StmtKind::Var(v) => v.span.offset,
@@ -74,9 +75,9 @@ pub(in super::super) fn use_before_decl_names(
     }
 
     struct UseBeforeDeclScan<'a> {
-        declared: &'a HashSet<String>,
-        init: HashSet<String>,
-        out: HashSet<String>,
+        declared: &'a HashSet<Symbol>,
+        init: HashSet<Symbol>,
+        out: HashSet<Symbol>,
     }
 
     impl UseBeforeDeclScan<'_> {
@@ -97,12 +98,12 @@ pub(in super::super) fn use_before_decl_names(
                         if let Some(e) = &b.init {
                             self.visit_expr(e);
                         }
-                        self.init.insert(b.name.clone());
+                        self.init.insert(b.name);
                     }
                 }
                 A::StmtKind::Function(f) => {
                     if let Some(n) = &f.name {
-                        self.init.insert(n.clone());
+                        self.init.insert(*n);
                     }
                 }
                 A::StmtKind::Block(ss) => self.walk_sorted(ss),
@@ -137,7 +138,7 @@ pub(in super::super) fn use_before_decl_names(
                                 if let Some(e) = &b.init {
                                     self.visit_expr(e);
                                 }
-                                self.init.insert(b.name.clone());
+                                self.init.insert(b.name);
                             }
                         }
                         Some(A::ForInit::Expr(e)) => self.visit_expr(e),
@@ -160,7 +161,7 @@ pub(in super::super) fn use_before_decl_names(
                     self.visit_expr(target);
                     if let A::ForInBinding::Var(v) = binding {
                         for b in &v.bindings {
-                            self.init.insert(b.name.clone());
+                            self.init.insert(b.name);
                         }
                     }
                     self.visit_stmt(body);
@@ -221,7 +222,7 @@ pub(in super::super) fn use_before_decl_names(
             match &e.kind {
                 A::ExprKind::Ident(n) => {
                     if self.declared.contains(n) && !self.init.contains(n) {
-                        self.out.insert(n.clone());
+                        self.out.insert(*n);
                     }
                 }
                 A::ExprKind::Array(items) | A::ExprKind::Paren(items) => {
@@ -325,7 +326,7 @@ pub(in super::super) fn use_before_decl_names(
 
     let mut scan = UseBeforeDeclScan {
         declared,
-        init: params.iter().map(|p| p.name.clone()).collect(),
+        init: params.iter().map(|p| p.name).collect(),
         out: HashSet::new(),
     };
     scan.walk_sorted(body);

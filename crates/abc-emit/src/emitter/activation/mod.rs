@@ -35,7 +35,7 @@ impl super::Emitter<'_> {
             slots.insert(
                 params.len(),
                 ActSlot {
-                    name: "arguments".to_string(),
+                    name: asc_parser::Symbol::intern("arguments"),
                     ty: Some(A::TypeExpression::simple("Array", span)),
                     is_fn: false,
                     is_rest: false,
@@ -43,12 +43,12 @@ impl super::Emitter<'_> {
             );
         }
         for (i, s) in slots.iter().enumerate() {
-            fr.act_slot_map.insert(s.name.clone(), i as u32 + 1);
+            fr.act_slot_map.insert(s.name, i as u32 + 1);
             if !s.is_fn
                 && let Some(ty) = &s.ty
                 && !ty.is_star()
             {
-                fr.local_types.insert(s.name.clone(), ty.clone());
+                fr.local_types.insert(s.name, ty.clone());
             }
         }
         fr.act_slots = slots.len() as u32 + 1;
@@ -60,7 +60,7 @@ impl super::Emitter<'_> {
     pub(super) fn declared_names(
         params: &[A::Param],
         body: &[A::Stmt],
-    ) -> Vec<(String, Option<A::TypeExpression>, bool)> {
+    ) -> Vec<(asc_parser::Symbol, Option<A::TypeExpression>, bool)> {
         super::act_slots::collect_act_slots(params, body)
             .into_iter()
             .map(|s| (s.name, if s.is_fn { None } else { s.ty }, s.is_fn))
@@ -75,13 +75,13 @@ impl super::Emitter<'_> {
         &mut self,
         fr: &mut Frame,
         hoisted: &[HoistedVar],
-        captured: &HashSet<String>,
+        captured: &HashSet<asc_parser::Symbol>,
     ) {
         let by_name: std::collections::HashMap<&str, &HoistedVar> =
             hoisted.iter().map(|h| (h.name.as_str(), h)).collect();
         let nslots = fr.act_slot_list.len();
         for i in 0..nslots {
-            let slot_name = fr.act_slot_list[i].name.clone();
+            let slot_name = fr.act_slot_list[i].name;
             let slot_is_fn = fr.act_slot_list[i].is_fn;
             let Some(&slot_id) = fr.act_slot_map.get(&slot_name) else {
                 continue;
@@ -174,7 +174,7 @@ impl super::Emitter<'_> {
     pub(super) fn captured_var(&self, name: &str) -> Option<(Option<A::TypeExpression>, bool)> {
         let frames = self.cap_scopes.len();
         for scope in self.cap_scopes[..frames.saturating_sub(1)].iter().rev() {
-            if let Some((_, ty, is_fn)) = scope.iter().find(|(n, _, _)| n == name) {
+            if let Some((_, ty, is_fn)) = scope.iter().find(|(n, _, _)| n.as_str() == name) {
                 return Some((ty.clone(), *is_fn));
             }
         }

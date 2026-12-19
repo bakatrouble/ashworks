@@ -229,7 +229,7 @@ impl super::Emitter<'_> {
                 if let Some(ty) = &p.ty
                     && !ty.is_star()
                 {
-                    fr.local_types.insert(p.name.clone(), ty.clone());
+                    fr.local_types.insert(p.name, ty.clone());
                 }
             }
             let hoisted = super::scan::collect_hoisted_vars(&body);
@@ -237,8 +237,10 @@ impl super::Emitter<'_> {
             if has_arguments {
                 fr.next_local += 1;
                 if !needs_act {
-                    fr.locals
-                        .insert("arguments".to_string(), f.sig.params.len() as u32 + 1);
+                    fr.locals.insert(
+                        asc_parser::Symbol::intern("arguments"),
+                        f.sig.params.len() as u32 + 1,
+                    );
                 }
             }
             if needs_act {
@@ -256,8 +258,8 @@ impl super::Emitter<'_> {
                     let this_name = format!("{name}$0");
                     self.dbg_this_slot(&mut fr, &this_name);
                 }
-                let declared_set: std::collections::HashSet<String> =
-                    declared.iter().map(|(n, _, _)| n.clone()).collect();
+                let declared_set: std::collections::HashSet<asc_parser::Symbol> =
+                    declared.iter().map(|(n, _, _)| *n).collect();
                 let defaults_needed =
                     super::activation::act_defaults_needed(&body, &declared_set, &f.sig.params);
                 self.emit_act_defaults(&mut fr, &hoisted, &defaults_needed);

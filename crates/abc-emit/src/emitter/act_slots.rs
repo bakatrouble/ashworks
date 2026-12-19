@@ -1,6 +1,7 @@
 //! Activation slot allocation: parameter/var/function-declaration order.
 
 use super::frame::ActSlot;
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use std::collections::HashSet;
 
@@ -16,14 +17,14 @@ use std::collections::HashSet;
     reason = "exhaustive declaration walk mirroring the reference slot allocation"
 )]
 pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<ActSlot> {
-    fn push(out: &mut Vec<ActSlot>, seen: &mut HashSet<String>, s: ActSlot) {
-        if seen.insert(s.name.clone()) {
+    fn push(out: &mut Vec<ActSlot>, seen: &mut HashSet<Symbol>, s: ActSlot) {
+        if seen.insert(s.name) {
             out.push(s);
         }
     }
     fn push_bindings(
         out: &mut Vec<ActSlot>,
-        seen: &mut HashSet<String>,
+        seen: &mut HashSet<Symbol>,
         bindings: &[A::VarBinding],
     ) {
         for b in bindings {
@@ -31,7 +32,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                 out,
                 seen,
                 ActSlot {
-                    name: b.name.clone(),
+                    name: b.name,
                     ty: b.ty.clone(),
                     is_fn: false,
                     is_rest: false,
@@ -39,7 +40,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
             );
         }
     }
-    fn walk(stmts: &[A::Stmt], out: &mut Vec<ActSlot>, seen: &mut HashSet<String>) {
+    fn walk(stmts: &[A::Stmt], out: &mut Vec<ActSlot>, seen: &mut HashSet<Symbol>) {
         for s in stmts {
             match &s.kind {
                 A::StmtKind::Var(v) => push_bindings(out, seen, &v.bindings),
@@ -49,7 +50,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                             out,
                             seen,
                             ActSlot {
-                                name: n.clone(),
+                                name: *n,
                                 ty: None,
                                 is_fn: true,
                                 is_rest: false,
@@ -79,7 +80,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                                 out,
                                 seen,
                                 ActSlot {
-                                    name: b.name.clone(),
+                                    name: b.name,
                                     ty: b.ty.clone(),
                                     is_fn: false,
                                     is_rest: false,
@@ -96,7 +97,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                                 out,
                                 seen,
                                 ActSlot {
-                                    name: b.name.clone(),
+                                    name: b.name,
                                     ty: b.ty.clone(),
                                     is_fn: false,
                                     is_rest: false,
@@ -129,13 +130,13 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
         }
     }
     let mut out: Vec<ActSlot> = Vec::new();
-    let mut seen: HashSet<String> = HashSet::new();
+    let mut seen: HashSet<Symbol> = HashSet::new();
     for p in params {
         push(
             &mut out,
             &mut seen,
             ActSlot {
-                name: p.name.clone(),
+                name: p.name,
                 ty: p.ty.clone(),
                 is_fn: false,
                 is_rest: p.rest,
@@ -153,7 +154,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                         &mut out,
                         &mut seen,
                         ActSlot {
-                            name: n.clone(),
+                            name: *n,
                             ty: None,
                             is_fn: true,
                             is_rest: false,

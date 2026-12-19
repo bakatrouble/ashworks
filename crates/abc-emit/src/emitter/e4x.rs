@@ -168,11 +168,11 @@ impl super::Emitter<'_> {
         {
             return None;
         }
-        if self.imports.explicit.contains_key(name)
-            || self.namespace_values.contains_key(name)
-            || self.user_namespaces.contains(name)
+        if self.imports.explicit.contains_key(name.as_str())
+            || self.namespace_values.contains_key(name.as_str())
+            || self.user_namespaces.contains(name.as_str())
         {
-            Some(name.clone())
+            Some(name.to_string())
         } else {
             None
         }
@@ -356,7 +356,7 @@ impl super::Emitter<'_> {
             fr.op1(OP_GETPROPERTY, mn, -1);
             return Ok(());
         }
-        let name = q.name.clone().unwrap_or_else(|| "*".to_string());
+        let name = q.name.map_or_else(|| "*".to_string(), |n| n.to_string());
         let mn = self.prop_mn(&name, q.is_attr);
         Self::emit_getlex(fr, mn);
         Ok(())

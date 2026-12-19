@@ -2,6 +2,7 @@
 
 use super::{PendingExc, Result, err};
 use abc_core::op::OP_LOOKUPSWITCH;
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use std::collections::HashMap;
 
@@ -146,7 +147,7 @@ pub(super) struct FinallyCtx {
 /// One activation slot: declared name, declared type (`None` = untyped)
 /// and whether it holds a nested function declaration.
 pub(super) struct ActSlot {
-    pub(super) name: String,
+    pub(super) name: Symbol,
     pub(super) ty: Option<A::TypeExpression>,
     pub(super) is_fn: bool,
     /// The `...rest` parameter slot (trait name/type are special).
@@ -180,11 +181,11 @@ pub(super) enum LogicalTy {
 
 pub(super) struct Frame {
     pub(super) asm: Asm,
-    pub(super) locals: HashMap<String, u32>,
+    pub(super) locals: HashMap<Symbol, u32>,
     /// Declared type per local (for future `convert`/`coerce` on stores;
     /// absent = untyped/dynamic, no conversion). Stored uninterred so
     /// frame setup never disturbs pool order; intern at the use site.
-    pub(super) local_types: HashMap<String, A::TypeExpression>,
+    pub(super) local_types: HashMap<Symbol, A::TypeExpression>,
     /// Enclosing method's `init_scope` (nested emits inherit it).
     pub(super) init_scope: u32,
     /// Next free register. Reg 0 is `this`; 1..=nparams are parameters
@@ -205,7 +206,7 @@ pub(super) struct Frame {
     pub(super) act_slots: u32,
     /// Activation slot ids by name (params, vars, nested functions) when
     /// the frame needs activation; empty in register mode.
-    pub(super) act_slot_map: HashMap<String, u32>,
+    pub(super) act_slot_map: HashMap<Symbol, u32>,
     /// Activation slots in id order (name, declared type, fn-decl flag)
     /// for entry defaults and body traits; empty in register mode.
     pub(super) act_slot_list: Vec<ActSlot>,
@@ -226,7 +227,7 @@ pub(super) struct Frame {
     /// Catch parameter names of enclosing handlers, innermost last:
     /// loads/stores resolve to catch-object slot 1 at depth
     /// `act_depth + 1`.
-    pub(super) catch_params: Vec<String>,
+    pub(super) catch_params: Vec<Symbol>,
     /// Slot traits for named nested functions stored in the activation.
     pub(super) act_traits: Vec<super::TraitRec>,
     /// What the frame builds: `this.x = v` stores initialize

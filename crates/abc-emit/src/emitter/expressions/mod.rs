@@ -211,13 +211,13 @@ impl super::Emitter<'_> {
             return false;
         };
         if ty.base != cur.short
-            || fr.locals.contains_key(&ty.base)
-            || fr.act_slot_map.contains_key(&ty.base)
+            || fr.locals.contains_key(ty.base.as_str())
+            || fr.act_slot_map.contains_key(ty.base.as_str())
             || self.captured_var(&ty.base).is_some()
         {
             return false;
         }
-        let Some(&slot) = self.script_slots.get(&ty.base) else {
+        let Some(&slot) = self.script_slots.get(ty.base.as_str()) else {
             return false;
         };
         fr.op0(OP_GETGLOBALSCOPE, 1);

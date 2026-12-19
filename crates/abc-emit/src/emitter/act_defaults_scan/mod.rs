@@ -1,5 +1,6 @@
 //! Entry-default name scans: `try`-touched and filter-touched vars.
 
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 use std::collections::HashSet;
@@ -27,20 +28,20 @@ pub(super) use use_before_decl::use_before_decl_names;
     clippy::too_many_lines,
     reason = "exhaustive statement walk mirroring the reference AST"
 )]
-pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) -> HashSet<String> {
+pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) -> HashSet<Symbol> {
     struct TryRefsScan<'a> {
-        declared: &'a HashSet<String>,
-        out: HashSet<String>,
+        declared: &'a HashSet<Symbol>,
+        out: HashSet<Symbol>,
         collect: bool,
-        found_stack: Vec<HashSet<String>>,
+        found_stack: Vec<HashSet<Symbol>>,
     }
 
     impl TryRefsScan<'_> {
         fn record(&mut self, name: &str) {
             if let Some(top) = self.found_stack.last_mut() {
-                top.insert(name.to_string());
+                top.insert(Symbol::intern(name));
             } else {
-                self.out.insert(name.to_string());
+                self.out.insert(Symbol::intern(name));
             }
         }
 
@@ -128,7 +129,7 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                     self.collect = saved_collect;
                     let found = self.found_stack.pop().unwrap_or_default();
                     let declared = self.declared;
-                    let filtered: HashSet<String> =
+                    let filtered: HashSet<Symbol> =
                         found.into_iter().filter(|n| declared.contains(n)).collect();
                     if let Some(top) = self.found_stack.last_mut() {
                         top.extend(filtered);

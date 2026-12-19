@@ -13,12 +13,12 @@ use std::collections::HashSet;
 pub fn defined_classes(prog: &A::Program) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for pkg in &prog.packages {
-        let uri = pkg.name.clone().unwrap_or_default();
+        let uri = pkg.name.map_or_default(|n| n.to_string());
         for item in &pkg.items {
             if let A::PackageItem::Stmt(s) = item {
                 match &s.kind {
-                    A::StmtKind::Class(c) => out.push((uri.clone(), c.name.clone())),
-                    A::StmtKind::Interface(i) => out.push((uri.clone(), i.name.clone())),
+                    A::StmtKind::Class(c) => out.push((uri.clone(), c.name.to_string())),
+                    A::StmtKind::Interface(i) => out.push((uri.clone(), i.name.to_string())),
                     _ => {}
                 }
             }
@@ -241,7 +241,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
 fn expr(e: &A::Expr, out: &mut HashSet<String>) {
     match &e.kind {
         A::ExprKind::Ident(name) => {
-            out.insert(name.clone());
+            out.insert(name.to_string());
         }
         A::ExprKind::Array(items)
         | A::ExprKind::Paren(items)
@@ -346,7 +346,7 @@ fn sel_inner(sel: &A::SelectorKind, out: &mut HashSet<String>) {
 
 fn qualified(q: &A::Qualified, out: &mut HashSet<String>) {
     if let Some(name) = &q.name {
-        out.insert(name.clone());
+        out.insert(name.to_string());
     }
     if let Some(x) = &q.qualifier {
         expr(x, out);

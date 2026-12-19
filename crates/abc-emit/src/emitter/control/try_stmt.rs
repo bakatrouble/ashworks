@@ -155,7 +155,7 @@ impl super::super::Emitter<'_> {
                 scope_push(fr);
                 fr.op0(OP_SWAP, 0);
                 fr.op1(OP_SETSLOT, 1, -2);
-                fr.catch_params.push(p.name.clone());
+                fr.catch_params.push(p.name);
             } else {
                 scope_push(fr);
             }

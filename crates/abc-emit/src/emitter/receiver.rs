@@ -145,7 +145,7 @@ impl super::Emitter<'_> {
         self.expr_static_type(fr, base)
             .or_else(|| match &base.kind {
                 A::ExprKind::Ident(n) if self.is_known_type_name(n) => {
-                    Some(A::TypeExpression::simple(n.clone(), base.span))
+                    Some(A::TypeExpression::simple(*n, base.span))
                 }
                 _ => None,
             })

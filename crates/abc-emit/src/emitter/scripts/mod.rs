@@ -245,7 +245,7 @@ impl super::Emitter<'_> {
             slot
         };
         if !placeholder {
-            self.script_slots.insert(c.name.clone(), slot);
+            self.script_slots.insert(c.name, slot);
         }
         let (ci, script_mn) = self.emit_class(c, pkg_uri)?;
         let ctor_offset = super::metadata::ctor_name_offset(c);

@@ -102,7 +102,7 @@ impl super::super::Emitter<'_> {
                 if let Some(ty) = &b.ty
                     && !ty.is_star()
                 {
-                    fr.local_types.insert(b.name.clone(), ty.clone());
+                    fr.local_types.insert(b.name, ty.clone());
                 }
             }
         }

@@ -91,7 +91,7 @@ impl super::Emitter<'_> {
         let class_refs = self.class_ref_names(c);
         split.cinit_stmts.retain(|stmt| {
             !matches!(&stmt.kind, A::StmtKind::Expr(expr)
-                if matches!(&expr.kind, A::ExprKind::Ident(name) if class_refs.contains(name)))
+                if matches!(&expr.kind, A::ExprKind::Ident(name) if class_refs.contains(name.as_str())))
         });
         let ctx = self.open_class(pkg_uri, c, &split);
         let cinit = self.build_cinit(pkg_uri, &c.name, &ctx, &split)?;
@@ -187,10 +187,10 @@ impl super::Emitter<'_> {
                 } => {
                     if nd_attrs.iter().any(|a| a == "static") {
                         order.push(OrderedTrait::StaticNs(static_nss.len()));
-                        static_nss.push((nd_attrs.clone(), nd_name.clone(), nd_value.clone()));
+                        static_nss.push((nd_attrs.clone(), nd_name.to_string(), nd_value.clone()));
                     } else {
                         order.push(OrderedTrait::InstNs(inst_nss.len()));
-                        inst_nss.push((nd_attrs.clone(), nd_name.clone(), nd_value.clone()));
+                        inst_nss.push((nd_attrs.clone(), nd_name.to_string(), nd_value.clone()));
                     }
                 }
                 _other => cinit_stmts.push(m.clone()),
@@ -254,7 +254,7 @@ impl super::Emitter<'_> {
         self.merge_class_member_imports(c);
         self.cur_members = class_member_decls(&c.members);
         self.cur_class = Some(CurClass {
-            short: c.name.clone(),
+            short: c.name.to_string(),
             pkg_uri: pkg_uri.to_string(),
             private_ns,
             chain: base_chain,

@@ -10,7 +10,7 @@ pub(in crate::emitter) fn collect_use_namespaces(stmts: &[A::Stmt]) -> Vec<Strin
     fn walk(stmts: &[A::Stmt], out: &mut Vec<String>) {
         for s in stmts {
             match &s.kind {
-                A::StmtKind::UseNamespace { name, .. } => out.push(name.clone()),
+                A::StmtKind::UseNamespace { name, .. } => out.push(name.to_string()),
                 A::StmtKind::Block(ss) => walk(ss, out),
                 A::StmtKind::If {
                     then_branch,

@@ -9,7 +9,7 @@ use super::{
 use abc_core::op::{
     OP_DUP, OP_NEWACTIVATION, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVALUE, OP_RETURNVOID,
 };
-use asc_parser::ast as A;
+use asc_parser::{Symbol, ast as A};
 
 impl super::Emitter<'_> {
     /// Emit a function/method: build nested functions first (their indices
@@ -72,7 +72,7 @@ impl super::Emitter<'_> {
         };
         // The region stack gains this function's name before anything nested
         // is built, so nested debugs nest (`Owner/outer/inner`).
-        self.regions.push(f.name.clone().unwrap_or_default());
+        self.regions.push(f.name.map_or_default(|n| n.to_string()));
         // Capture stack: this frame's declared names are visible to
         // nested closures built below (and to the body itself).
         let declared = Self::declared_names(&f.sig.params, &body);
@@ -105,7 +105,7 @@ impl super::Emitter<'_> {
             if let Some(ty) = &p.ty
                 && !ty.is_star()
             {
-                fr.local_types.insert(p.name.clone(), ty.clone());
+                fr.local_types.insert(p.name, ty.clone());
             }
         }
         // Hoisted `var` slots take registers before any temp (register
@@ -123,7 +123,7 @@ impl super::Emitter<'_> {
             fr.next_local += 1;
             if !slot_mode {
                 fr.locals
-                    .insert("arguments".to_string(), f.sig.params.len() as u32 + 1);
+                    .insert(Symbol::intern("arguments"), f.sig.params.len() as u32 + 1);
             }
         }
         if slot_mode {
@@ -316,7 +316,7 @@ impl super::Emitter<'_> {
         f: &A::FunctionDef,
         body: &[A::Stmt],
         hoisted: &[super::scan::HoistedVar],
-        declared: &[(String, Option<A::TypeExpression>, bool)],
+        declared: &[(Symbol, Option<A::TypeExpression>, bool)],
         anon_id: Option<u32>,
         has_arguments: bool,
     ) {
@@ -329,8 +329,8 @@ impl super::Emitter<'_> {
                 };
                 self.dbg_this_slot(fr, &this_name);
             }
-            let declared_set: std::collections::HashSet<String> =
-                declared.iter().map(|(n, _, _)| n.clone()).collect();
+            let declared_set: std::collections::HashSet<Symbol> =
+                declared.iter().map(|(n, _, _)| *n).collect();
             let defaults_needed =
                 super::activation::act_defaults_needed(body, &declared_set, &f.sig.params);
             self.emit_act_defaults(fr, hoisted, &defaults_needed);

@@ -42,7 +42,7 @@ impl super::super::Emitter<'_> {
                 if let Some(ty) = &b.ty
                     && !ty.is_star()
                 {
-                    fr.local_types.insert(b.name.clone(), ty.clone());
+                    fr.local_types.insert(b.name, ty.clone());
                 }
                 if let Some(e) = &b.init {
                     fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
@@ -66,7 +66,7 @@ impl super::super::Emitter<'_> {
             if let Some(ty) = &b.ty
                 && !ty.is_star()
             {
-                fr.local_types.insert(b.name.clone(), ty.clone());
+                fr.local_types.insert(b.name, ty.clone());
             }
             if let Some(e) = &b.init {
                 let expected = b.ty.clone().unwrap_or_else(|| Self::star_ty(e));
@@ -189,7 +189,7 @@ impl super::super::Emitter<'_> {
             if let Some(ty) = &h.ty
                 && !ty.is_star()
             {
-                fr.local_types.insert(h.name.clone(), ty.clone());
+                fr.local_types.insert(h.name, ty.clone());
             }
         }
     }
@@ -214,7 +214,7 @@ impl super::super::Emitter<'_> {
             self.fn_depth -= 1;
             r?
         };
-        let fname = f.name.clone().unwrap_or_default();
+        let fname = f.name.unwrap_or_default();
         if fname.is_empty() {
             fr.op1(OP_NEWFUNCTION, mi, 1);
             // Evaluating the nested function re-dirties the debug file
@@ -232,9 +232,9 @@ impl super::super::Emitter<'_> {
             } else {
                 let id = fr.act_slots;
                 fr.act_slots += 1;
-                fr.act_slot_map.insert(fname.clone(), id);
+                fr.act_slot_map.insert(fname, id);
                 fr.act_slot_list.push(ActSlot {
-                    name: fname.clone(),
+                    name: fname,
                     ty: None,
                     is_fn: true,
                     is_rest: false,

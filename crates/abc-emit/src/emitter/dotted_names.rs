@@ -26,11 +26,11 @@ impl super::Emitter<'_> {
                     let A::SelectorKind::Name(seg) = &selector.kind else {
                         return None;
                     };
-                    segments.push(seg.clone());
+                    segments.push(seg.to_string());
                     cur = base;
                 }
                 A::ExprKind::Ident(root) => {
-                    segments.push(root.clone());
+                    segments.push(root.to_string());
                     break;
                 }
                 _ => return None,
@@ -38,7 +38,7 @@ impl super::Emitter<'_> {
         }
         segments.reverse();
         let root_bound =
-            fr.locals.contains_key(&segments[0]) || self.own_member(&segments[0]).is_some();
+            fr.locals.contains_key(segments[0].as_str()) || self.own_member(&segments[0]).is_some();
         self.dotted_ok(&segments, root_bound)
     }
 
@@ -59,11 +59,11 @@ impl super::Emitter<'_> {
                     let A::SelectorKind::Name(seg) = &selector.kind else {
                         return None;
                     };
-                    segments.push(seg.clone());
+                    segments.push(seg.to_string());
                     cur = base;
                 }
                 A::ExprKind::Ident(root) => {
-                    segments.push(root.clone());
+                    segments.push(root.to_string());
                     break;
                 }
                 _ => return None,
@@ -72,7 +72,7 @@ impl super::Emitter<'_> {
         segments.reverse();
         segments.push(last.to_string());
         let root_bound =
-            fr.locals.contains_key(&segments[0]) || self.own_member(&segments[0]).is_some();
+            fr.locals.contains_key(segments[0].as_str()) || self.own_member(&segments[0]).is_some();
         self.dotted_ok(&segments, root_bound)
     }
 

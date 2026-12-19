@@ -103,7 +103,7 @@ impl super::Emitter<'_> {
             // `<Iface>` in the default package, `<pkg>:<Iface>`
             // otherwise (matching receiver-side resolution).
             let uri = if pkg_uri.is_empty() {
-                iface.name.clone()
+                iface.name.to_string()
             } else {
                 format!("{pkg_uri}:{}", iface.name)
             };
@@ -163,7 +163,7 @@ impl super::Emitter<'_> {
                     let is_set = attrs.iter().any(|a| a == "set");
                     members.push((
                         attrs.clone(),
-                        name.clone(),
+                        name.map(|n| n.to_string()),
                         sig.as_ref().clone(),
                         is_get,
                         is_set,

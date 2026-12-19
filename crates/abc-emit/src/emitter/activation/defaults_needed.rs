@@ -1,5 +1,6 @@
 //! Entry-default name collection for activation frames.
 
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use std::collections::HashSet;
 
@@ -15,15 +16,15 @@ use std::collections::HashSet;
 )]
 pub(in super::super) fn act_defaults_needed(
     body: &[A::Stmt],
-    declared: &HashSet<String>,
+    declared: &HashSet<Symbol>,
     params: &[A::Param],
-) -> HashSet<String> {
-    fn collect_fn_decls(stmts: &[A::Stmt], out: &mut HashSet<String>) {
+) -> HashSet<Symbol> {
+    fn collect_fn_decls(stmts: &[A::Stmt], out: &mut HashSet<Symbol>) {
         for s in stmts {
             match &s.kind {
                 A::StmtKind::Function(f) => {
                     if let Some(n) = &f.name {
-                        out.insert(n.clone());
+                        out.insert(*n);
                     }
                 }
                 A::StmtKind::Block(ss) => collect_fn_decls(ss, out),
@@ -69,14 +70,14 @@ pub(in super::super) fn act_defaults_needed(
     }
     fn collect_fn_value_refs_expr(
         e: &A::Expr,
-        fn_decls: &HashSet<String>,
-        out: &mut HashSet<String>,
+        fn_decls: &HashSet<Symbol>,
+        out: &mut HashSet<Symbol>,
         is_call_callee: bool,
     ) {
         match &e.kind {
             A::ExprKind::Ident(name) => {
                 if !is_call_callee && fn_decls.contains(name) {
-                    out.insert(name.clone());
+                    out.insert(*name);
                 }
             }
             A::ExprKind::Function(_) => {}
@@ -164,8 +165,8 @@ pub(in super::super) fn act_defaults_needed(
     }
     fn collect_fn_value_refs_stmts(
         stmts: &[A::Stmt],
-        fn_decls: &HashSet<String>,
-        out: &mut HashSet<String>,
+        fn_decls: &HashSet<Symbol>,
+        out: &mut HashSet<Symbol>,
     ) {
         for s in stmts {
             match &s.kind {
@@ -297,12 +298,12 @@ pub(in super::super) fn act_defaults_needed(
     out.extend(
         super::super::act_defaults_scan::try_default_names(body, declared)
             .difference(&fn_decls)
-            .cloned(),
+            .copied(),
     );
     out.extend(
         super::super::act_defaults_scan::use_before_decl_names(body, declared, params)
             .difference(&fn_decls)
-            .cloned(),
+            .copied(),
     );
     out.extend(fn_val_refs);
     out

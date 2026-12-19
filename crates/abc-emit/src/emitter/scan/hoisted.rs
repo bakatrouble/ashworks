@@ -10,7 +10,7 @@ use asc_parser::visit::Visit;
 /// `for`-initializer bindings always take the top default as well (their
 /// initializer runs again as an assignment at loop entry).
 pub(in crate::emitter) struct HoistedVar {
-    pub(in crate::emitter) name: String,
+    pub(in crate::emitter) name: asc_parser::Symbol,
     pub(in crate::emitter) ty: Option<A::TypeExpression>,
     pub(in crate::emitter) has_init: bool,
     pub(in crate::emitter) force_default: bool,
@@ -260,7 +260,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                     continue;
                 }
                 self.out.push(HoistedVar {
-                    name: b.name.clone(),
+                    name: b.name,
                     ty: b.ty.clone(),
                     has_init: b.init.is_some(),
                     force_default,

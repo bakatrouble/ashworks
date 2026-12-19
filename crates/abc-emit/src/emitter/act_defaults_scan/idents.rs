@@ -1,6 +1,7 @@
 //! Declared-identifier collectors for the filter-touch scan (split
 //! from `filter.rs` for the line cap; FLEX-291 S1).
 
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 use std::collections::HashSet;
@@ -11,8 +12,8 @@ use std::collections::HashSet;
 /// arm set is preserved: assignments, conditionals, casts and object
 /// spreads beyond field values are not descended).
 pub(super) struct IdentCollector<'a> {
-    pub(super) declared: &'a HashSet<String>,
-    pub(super) out: &'a mut HashSet<String>,
+    pub(super) declared: &'a HashSet<Symbol>,
+    pub(super) out: &'a mut HashSet<Symbol>,
 }
 
 impl<'ast> Visit<'ast> for IdentCollector<'_> {
@@ -20,7 +21,7 @@ impl<'ast> Visit<'ast> for IdentCollector<'_> {
         match &e.kind {
             A::ExprKind::Ident(n) => {
                 if self.declared.contains(n) {
-                    self.out.insert(n.clone());
+                    self.out.insert(*n);
                 }
             }
             A::ExprKind::Array(items) | A::ExprKind::Paren(items) => {
@@ -97,7 +98,7 @@ impl<'ast> Visit<'ast> for IdentCollector<'_> {
 /// form of the former hand `predicate_refs_declared`; `is` casts are
 /// not descended, mirroring the hand arm set.
 pub(super) struct PredicateProbe<'a> {
-    declared: &'a HashSet<String>,
+    declared: &'a HashSet<Symbol>,
     found: bool,
 }
 
@@ -206,7 +207,7 @@ impl<'ast> Visit<'ast> for PredicateProbe<'_> {
     }
 }
 
-pub(super) fn predicate_refs_declared(e: &A::Expr, declared: &HashSet<String>) -> bool {
+pub(super) fn predicate_refs_declared(e: &A::Expr, declared: &HashSet<Symbol>) -> bool {
     let mut probe = PredicateProbe {
         declared,
         found: false,

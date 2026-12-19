@@ -50,7 +50,7 @@ fn go_to_meta(em: &super::Emitter<'_>, id: &str, pos: usize) -> A::MetaData {
     let mut items = Vec::with_capacity(2);
     if em.go_to_file {
         items.push(A::MetaItem {
-            key: Some("file".to_string()),
+            key: Some(asc_parser::Symbol::intern("file")),
             // `cx.getErrorOrigin()`: the parser origin, `""` when
             // none was recorded (`Context.java:472-475`); the Rust
             // equivalent is the driver-supplied source name.
@@ -58,11 +58,11 @@ fn go_to_meta(em: &super::Emitter<'_>, id: &str, pos: usize) -> A::MetaData {
         });
     }
     items.push(A::MetaItem {
-        key: Some("pos".to_string()),
+        key: Some(asc_parser::Symbol::intern("pos")),
         value: pos.to_string(),
     });
     A::MetaData {
-        id: id.to_string(),
+        id: asc_parser::Symbol::intern(id),
         items,
         span: asc_parser::lexer::Span::default(),
     }
@@ -224,12 +224,12 @@ impl super::Emitter<'_> {
         let name_idx = self.pool.string(&meta.id);
         let mut keys = Vec::with_capacity(meta.items.len());
         let mut values = Vec::with_capacity(meta.items.len());
-        let mut dedup_key = meta.id.clone();
+        let mut dedup_key = meta.id.to_string();
         for item in &meta.items {
             match &item.key {
                 Some(key) => {
                     keys.push(self.pool.string(key));
-                    dedup_key.push_str(key);
+                    dedup_key.push_str(key.as_str());
                 }
                 None => keys.push(0),
             }

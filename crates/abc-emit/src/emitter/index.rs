@@ -26,7 +26,7 @@ impl super::Emitter<'_> {
             self.index_definition(stmt, "");
         }
         for pkg in &prog.packages {
-            let uri = pkg.name.clone().unwrap_or_default();
+            let uri = pkg.name.unwrap_or_default();
             for item in &pkg.items {
                 if let A::PackageItem::Stmt(s) = item {
                     self.index_definition(s, &uri);
@@ -40,16 +40,16 @@ impl super::Emitter<'_> {
     fn index_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
         match &stmt.kind {
             A::StmtKind::NamespaceDef { name, value, .. } => {
-                self.user_namespaces.insert(name.clone());
+                self.user_namespaces.insert(name.to_string());
                 if let Some(A::ExprKind::Str(uri)) = value.as_ref().map(|e| &e.kind) {
                     self.namespace_values
-                        .entry(name.clone())
+                        .entry(name.to_string())
                         .or_insert_with(|| uri.clone());
                 }
             }
             A::StmtKind::Class(c) => {
                 self.same_file
-                    .entry(c.name.clone())
+                    .entry(c.name.to_string())
                     .or_default()
                     .push(pkg_uri.to_string());
                 let qname = qualify_pkg(pkg_uri, &c.name);
@@ -72,7 +72,7 @@ impl super::Emitter<'_> {
             }
             A::StmtKind::Interface(i) => {
                 self.same_file
-                    .entry(i.name.clone())
+                    .entry(i.name.to_string())
                     .or_default()
                     .push(pkg_uri.to_string());
                 let qname = qualify_pkg(pkg_uri, &i.name);
@@ -266,7 +266,7 @@ fn emit_package_inner(
     pkg: &A::Package,
     extra_stmts: &[A::Stmt],
 ) -> Result<()> {
-    let uri = pkg.name.clone().unwrap_or_default();
+    let uri = pkg.name.unwrap_or_default();
     let mut items: Vec<A::Stmt> = Vec::new();
     let mut explicit = HashMap::new();
     let mut bare: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -340,7 +340,7 @@ fn index_class_ns_defs(
         } = &m.kind
             && let Some(kv) = ns_def_default(attrs, pkg_uri, class, name, value.as_ref())
         {
-            defs.entry(name.clone()).or_insert(kv);
+            defs.entry(name.to_string()).or_insert(kv);
         }
     }
     if !defs.is_empty() {

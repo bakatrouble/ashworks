@@ -275,7 +275,7 @@ pub struct Emitter<'a> {
     cur_fn_user_ns: Vec<String>,
     /// Script-level class/interface slots (name → script trait slot) for
     /// `is` checks via `getglobalscope; getslot`.
-    script_slots: HashMap<String, u32>,
+    script_slots: HashMap<asc_parser::Symbol, u32>,
     /// Keep `MethodInfo` debug names/parameter names (`-optimize=false`).
     debug: bool,
     /// Emit DebugFile/Line/Local ops (`-compiler.debug` gate).
@@ -361,7 +361,7 @@ pub struct Emitter<'a> {
     script_iface_alloc: bool,
     /// Declared names (with types) of enclosing function frames, outermost
     /// first, for captured-variable resolution in nested closures.
-    cap_scopes: Vec<Vec<(String, Option<A::TypeExpression>, bool)>>,
+    cap_scopes: Vec<Vec<(asc_parser::Symbol, Option<A::TypeExpression>, bool)>>,
     /// Dotted names of same-file `dynamic` classes.
     dynamic_classes: HashSet<String>,
     /// Reporting name of the source file under emission (driver-supplied

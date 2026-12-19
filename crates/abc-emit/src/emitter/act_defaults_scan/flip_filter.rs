@@ -9,6 +9,7 @@
 //! excluded. The flip's own result variable is not defaulted by this
 //! scan (see `filter_default_names` for its separate rule).
 
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 use std::collections::HashSet;
@@ -19,9 +20,9 @@ use super::probes::expr_flags;
 /// `process_binding` recursion, FLEX-291 S1): the walk depth becomes
 /// a field incremented across block/switch boundaries as before.
 struct Flip {
-    pre_candidates: Vec<String>,
-    retroactive: HashSet<String>,
-    post: HashSet<String>,
+    pre_candidates: Vec<Symbol>,
+    retroactive: HashSet<Symbol>,
+    post: HashSet<Symbol>,
     depth: Option<usize>,
     /// Stop adding retroactive candidates: a ternary before the
     /// flip, or an activating `try` before the flip, closes the
@@ -51,7 +52,7 @@ impl Flip {
         }
     }
 
-    fn process_binding(&mut self, name: &str, init: Option<&A::Expr>) {
+    fn process_binding(&mut self, name: Symbol, init: Option<&A::Expr>) {
         let (has_filter, has_ternary) = init.map_or((false, false), expr_flags);
         if has_filter {
             let was_flipped = self.depth.is_some();
@@ -61,22 +62,22 @@ impl Flip {
             self.mini_mode = false;
             self.mini_next = false;
             // (Re-)arm retroactive defaults for pre-flip declarations.
-            self.retroactive = self.pre_candidates.iter().cloned().collect();
+            self.retroactive = self.pre_candidates.iter().copied().collect();
             if was_flipped && self.walk_depth >= self.depth.unwrap_or(0) {
-                self.post.insert(name.to_string());
+                self.post.insert(name);
             }
             return;
         }
         if self.mini_mode {
             if self.mini_next {
-                self.post.insert(name.to_string());
+                self.post.insert(name);
                 self.mini_next = false;
             }
             return;
         }
         if self.depth.is_some() {
             if self.walk_depth >= self.depth.unwrap_or(0) {
-                self.post.insert(name.to_string());
+                self.post.insert(name);
             }
             // A ternary in a post-flip initializer cancels the
             // retroactive set (post-flip vars keep their defaults).
@@ -90,7 +91,7 @@ impl Flip {
             return;
         }
         if !self.pre_closed {
-            self.pre_candidates.push(name.to_string());
+            self.pre_candidates.push(name);
         }
     }
 }
@@ -105,7 +106,7 @@ impl<'ast> Visit<'ast> for Flip {
         match &s.kind {
             A::StmtKind::Var(v) => {
                 for b in &v.bindings {
-                    self.process_binding(&b.name, b.init.as_ref());
+                    self.process_binding(b.name, b.init.as_ref());
                 }
             }
             A::StmtKind::Block(ss) => {
@@ -151,7 +152,7 @@ impl<'ast> Visit<'ast> for Flip {
                 match init {
                     Some(A::ForInit::Var(v)) => {
                         for b in &v.bindings {
-                            self.process_binding(&b.name, b.init.as_ref());
+                            self.process_binding(b.name, b.init.as_ref());
                         }
                     }
                     Some(A::ForInit::Expr(e)) => self.scan_expr(e),
@@ -174,7 +175,7 @@ impl<'ast> Visit<'ast> for Flip {
                 match binding {
                     A::ForInBinding::Var(v) => {
                         for b in &v.bindings {
-                            self.process_binding(&b.name, b.init.as_ref());
+                            self.process_binding(b.name, b.init.as_ref());
                         }
                     }
                     A::ForInBinding::Expr(e) => self.scan_expr(e),
@@ -295,8 +296,8 @@ fn stmt_is_empty(s: &A::Stmt) -> bool {
 )]
 pub(in super::super) fn flip_default_names(
     body: &[A::Stmt],
-    declared: &HashSet<String>,
-) -> HashSet<String> {
+    declared: &HashSet<Symbol>,
+) -> HashSet<Symbol> {
     let mut st = Flip {
         pre_candidates: Vec::new(),
         retroactive: HashSet::new(),
@@ -310,7 +311,7 @@ pub(in super::super) fn flip_default_names(
     for s in body {
         st.visit_stmt(s);
     }
-    let mut out: HashSet<String> = st.post;
+    let mut out: HashSet<Symbol> = st.post;
     out.extend(st.retroactive);
     out.retain(|n| declared.contains(n));
     out

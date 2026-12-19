@@ -129,7 +129,7 @@ impl super::Emitter<'_> {
     ) -> TraitRec {
         match b {
             BuiltMember::Method(f, _, mi, _) => {
-                let fname = f.name.clone().unwrap_or_default();
+                let fname = f.name.unwrap_or_default();
                 let mns = self.member_ns_of(&f.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &fname);
                 let kind = if f.is_getter {
@@ -272,7 +272,7 @@ impl super::Emitter<'_> {
     ) -> Option<TraitRec> {
         match b {
             BuiltMember::Method(f, is_static, mi, _) => {
-                let fname = f.name.clone().unwrap_or_default();
+                let fname = f.name.unwrap_or_default();
                 let mns = self.member_ns_of(&f.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &fname);
                 let kind = if f.is_getter {

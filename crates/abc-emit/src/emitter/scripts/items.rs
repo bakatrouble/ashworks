@@ -192,7 +192,7 @@ impl super::super::Emitter<'_> {
             vkind: 0,
             metadata: None,
         });
-        self.script_slots.insert(i.name.clone(), slot);
+        self.script_slots.insert(i.name, slot);
         // Intern the self `Multiname` at the same point as before so the
         // ordinary-interface pool order stays byte-identical.
         let find_mn = if class_style {

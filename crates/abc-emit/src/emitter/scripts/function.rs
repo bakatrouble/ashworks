@@ -21,7 +21,7 @@ impl super::super::Emitter<'_> {
         // No `$init` ops for a script function, but the position sticks
         // (the next positioned item overrides it before flushing).
         self.dbg_set_line(frame, f.span.line);
-        let func_name = f.name.clone().unwrap_or_default();
+        let func_name = f.name.unwrap_or_default();
         // Top-level debug name is `Context.debugName("", name, [pkg])`:
         // `{pkg}:{name}` in a package, bare `{name}` in the default
         // package (the `ns:` slot of `qualify_debug` with no region).

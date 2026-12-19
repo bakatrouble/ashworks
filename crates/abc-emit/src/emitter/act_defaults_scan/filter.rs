@@ -1,6 +1,7 @@
 //! Filter-touch entry defaults: vars referenced by a filter inside
 //! a var initializer (see `filter_default_names`).
 
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 
@@ -21,11 +22,11 @@ use std::collections::HashSet;
 )]
 pub(in super::super) fn filter_default_names(
     body: &[A::Stmt],
-    declared: &HashSet<String>,
-) -> HashSet<String> {
+    declared: &HashSet<Symbol>,
+) -> HashSet<Symbol> {
     struct FilterScan<'a> {
-        declared: &'a HashSet<String>,
-        out: HashSet<String>,
+        declared: &'a HashSet<Symbol>,
+        out: HashSet<Symbol>,
         depth: usize,
         activated: bool,
     }
@@ -47,7 +48,7 @@ pub(in super::super) fn filter_default_names(
                                         || !self.activated
                                         || predicate_refs_declared(e, self.declared))
                                 {
-                                    self.out.insert(b.name.clone());
+                                    self.out.insert(b.name);
                                 }
                                 let mut collector = IdentCollector {
                                     declared: self.declared,

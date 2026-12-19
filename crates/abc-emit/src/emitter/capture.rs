@@ -1,5 +1,6 @@
 //! Captured-variable name analysis for nested closures.
 
+use asc_parser::Symbol;
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 use std::collections::HashSet;
@@ -7,7 +8,7 @@ use std::collections::HashSet;
 /// Names declared in this function that a nested function references
 /// (directly or through intermediate closures), unless an intermediate
 /// function declares the name itself. Such slots need entry defaults.
-pub(super) fn captured_var_names(body: &[A::Stmt], declared: &HashSet<String>) -> HashSet<String> {
+pub(super) fn captured_var_names(body: &[A::Stmt], declared: &HashSet<Symbol>) -> HashSet<Symbol> {
     let mut out = HashSet::new();
     let mut scan = CaptureScan {
         declared,
@@ -28,13 +29,13 @@ const CAP_INSIDE: &str = "\0cap-inside";
 /// (FLEX-291 S1): the shadow set threaded through the old signatures
 /// is a stack (cloned+extended per nested function, popped on exit).
 struct CaptureScan<'a> {
-    declared: &'a HashSet<String>,
-    shadow_stack: Vec<HashSet<String>>,
-    out: &'a mut HashSet<String>,
+    declared: &'a HashSet<Symbol>,
+    shadow_stack: Vec<HashSet<Symbol>>,
+    out: &'a mut HashSet<Symbol>,
 }
 
 impl CaptureScan<'_> {
-    fn shadow(&self) -> Option<&HashSet<String>> {
+    fn shadow(&self) -> Option<&HashSet<Symbol>> {
         self.shadow_stack.last()
     }
 
@@ -73,10 +74,10 @@ impl CaptureScan<'_> {
 
 impl<'ast> Visit<'ast> for CaptureScan<'_> {
     fn visit_function_def(&mut self, f: &'ast A::FunctionDef) {
-        let mut inner: HashSet<String> = self.shadow().cloned().unwrap_or_default();
-        inner.insert(CAP_INSIDE.to_string());
+        let mut inner: HashSet<Symbol> = self.shadow().cloned().unwrap_or_default();
+        inner.insert(Symbol::intern(CAP_INSIDE));
         if let Some(name) = &f.name {
-            inner.insert(name.clone());
+            inner.insert(*name);
         }
         if let Some(body) = &f.body {
             for s in super::act_slots::collect_act_slots(&f.sig.params, body) {
@@ -226,7 +227,7 @@ impl<'ast> Visit<'ast> for CaptureScan<'_> {
                     && self.declared.contains(name)
                     && !shadowed.is_some_and(|sh| sh.contains(name))
                 {
-                    self.out.insert(name.clone());
+                    self.out.insert(*name);
                 }
             }
             A::ExprKind::Function(f) => self.visit_function_def(f),

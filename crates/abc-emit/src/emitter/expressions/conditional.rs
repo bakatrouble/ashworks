@@ -165,7 +165,7 @@ impl super::super::Emitter<'_> {
                             | "Error"
                     ) =>
                 {
-                    Some(name.clone())
+                    Some(name.to_string())
                 }
                 _ => None,
             },

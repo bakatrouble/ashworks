@@ -154,14 +154,14 @@ impl Frame {
         }
         let r = self.next_local;
         self.next_local += 1;
-        self.locals.insert(name.to_owned(), r);
+        self.locals.insert(flex_ids::Symbol::intern(name), r);
         r
     }
 
     /// Bind parameter `i` (0-based) to register `i + 1`.
     pub(in crate::emitter) fn bind_param(&mut self, i: u32, name: &str) {
         let r = i + 1;
-        self.locals.insert(name.to_owned(), r);
+        self.locals.insert(flex_ids::Symbol::intern(name), r);
         self.next_local = self.next_local.max(r + 1);
     }
 

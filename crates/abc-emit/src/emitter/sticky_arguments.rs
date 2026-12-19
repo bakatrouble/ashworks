@@ -52,7 +52,7 @@ fn sticky_key(f: &A::FunctionDef) -> StickyKey {
         f.span.offset,
         f.span.line,
         f.span.column,
-        f.name.clone().unwrap_or_default(),
+        f.name.map_or_default(|n| n.to_string()),
         f.is_getter,
         f.is_setter,
     )

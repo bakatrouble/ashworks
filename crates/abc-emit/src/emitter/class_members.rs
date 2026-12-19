@@ -262,7 +262,7 @@ impl super::Emitter<'_> {
         f: &A::FunctionDef,
         chain_len: u32,
     ) -> Result<u32> {
-        let fname = f.name.clone().unwrap_or_default();
+        let fname = f.name.unwrap_or_default();
         let region = self.region_path();
         let dbg = qualify_debug(
             &region,

@@ -34,7 +34,7 @@ pub struct ClassCensus {
 pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
     let mut out = Vec::new();
     for pkg in &prog.packages {
-        let uri = pkg.name.clone().unwrap_or_default();
+        let uri = pkg.name.unwrap_or_default();
         for item in &pkg.items {
             if let A::PackageItem::Stmt(s) = item {
                 match &s.kind {
@@ -54,7 +54,9 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
                             .members
                             .iter()
                             .filter_map(|m| match m {
-                                A::InterfaceMember::Method { name, .. } => name.clone(),
+                                A::InterfaceMember::Method { name, .. } => {
+                                    name.map(|n| n.to_string())
+                                }
                                 A::InterfaceMember::Init(_) => None,
                             })
                             .collect(),
@@ -75,19 +77,19 @@ fn member_names(members: &[A::Stmt]) -> HashSet<String> {
         match &m.kind {
             A::StmtKind::Function(f) => {
                 if let Some(name) = &f.name {
-                    out.insert(name.clone());
+                    out.insert(name.to_string());
                 }
             }
             A::StmtKind::Var(v) => {
                 for b in &v.bindings {
-                    out.insert(b.name.clone());
+                    out.insert(b.name.to_string());
                 }
             }
             A::StmtKind::Class(k) => {
-                out.insert(k.name.clone());
+                out.insert(k.name.to_string());
             }
             A::StmtKind::Interface(k) => {
-                out.insert(k.name.clone());
+                out.insert(k.name.to_string());
             }
             _ => {}
         }

@@ -226,9 +226,9 @@ impl super::Emitter<'_> {
                 {
                     // Constructors initialize `this` members; methods set them.
                     let shape = if fr.kind == FrameKind::Ctor {
-                        StoreShape::ThisInit(n.clone())
+                        StoreShape::ThisInit(n.to_string())
                     } else {
-                        StoreShape::ThisSet(n.clone())
+                        StoreShape::ThisSet(n.to_string())
                     };
                     Self::store_head(fr, &shape);
                     self.gen_rhs(fr, target, value, keep)?;
