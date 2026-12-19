@@ -1,6 +1,7 @@
 //! `asdoc` binary: forwards real stdio to
 //! [`flex_sdk_cli::dispatch::run_named`] (thin main; the
-//! pipeline lives in `flex_sdk_cli::asdoc`).
+//! pipeline lives in the `flex-asdoc` library behind
+//! `flex_sdk_cli::asdoc`'s argv/help/exit-code adapter).
 
 use std::process::ExitCode;
 
