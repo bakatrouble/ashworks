@@ -199,29 +199,31 @@ pub struct Resolver {
     pub(crate) fn_ctxs: Vec<FnCtx>,
     /// Current `super`-head collection position (see `SuperPos`).
     pub(crate) super_pos: SuperPos,
-    /// Null-initialized `const` bindings by scope (1168/1188 gate).
+    /// Null-initialized `const` bindings (1168/1188 gate). Keyed by
+    /// `(scope, name)`: a name lookup within a scope (S3/S4), not a
+    /// node identity — stores query it by the target's name.
     pub(crate) const_null_inits: HashSet<(ScopeId, String)>,
     /// Declared annotation per bound name (`(scope, name)` → printed
     /// type, `*` when absent): `var`/`const`, parameters, `catch`.
+    /// Name lookup (S3/S4), queried by name from arbitrary uses.
     pub(crate) decl_types: HashMap<(ScopeId, String), String>,
-    /// Flow-narrowed type per bound name: `new C(…)` assignments refine an
-    /// absent/`*` declaration to `C`; declared annotations always win.
+    /// Flow-narrowed type per bound name (name lookup, as above):
+    /// `new C(…)` assignments refine an absent/`*` declaration to
+    /// `C`; declared annotations always win.
     pub(crate) flow_types: HashMap<(ScopeId, String), String>,
     /// First-declaration order for the lowering ([`crate::typed::VarType`]).
     pub(crate) var_order: Vec<(usize, ScopeId, String)>,
     /// First function declaration per (scope, name, namespace, getter,
     /// setter) — a name lookup within a scope — keyed to its declaring
-    /// node `(file, NodeId)`. Populated by
-    /// [`Resolver::check_dup_function`]; revisits of the same node
-    /// (class-member pre-binds share nodes) never report.
+    /// node `(file, NodeId)`; same-node revisits never report.
     pub(crate) func_decls: HashMap<(ScopeId, String, String, bool, bool), (usize, NodeId)>,
     /// Function nodes already carrying a collect-time
     /// `Duplicate function definition.` error (the node-identity form
     /// of that diagnostic's span), for the inherit-override pass.
     pub(crate) dup_func_nodes: HashSet<(usize, NodeId)>,
-    /// Sloppy-mode globals created by bare assignments (`x = 1` with no
-    /// declaration): hoisted references, not duplicates, so
-    /// [`Resolver::check_dup_var`] skips them.
+    /// Sloppy-mode globals created by bare assignments (`x = 1` with
+    /// no declaration): hoisted references, not duplicates, so
+    /// [`Resolver::check_dup_var`] skips them. Name lookup (S3/S4).
     pub(crate) implicit_globals: HashSet<(ScopeId, String)>,
     /// `compiler.strict` (ASC `-strict`): undefined calls are errors;
     /// off, only the type-table error remains. Off by default so the
@@ -229,18 +231,13 @@ pub struct Resolver {
     pub(crate) strict: bool,
     /// Folded `-define` const types for cast interception.
     pub(crate) config_cast_types: HashMap<(String, String), &'static str>,
-    /// Generated-unit wildcard strictness: external wildcard imports
-    /// (`flash.display.*` in MXML-generated classes) resolve only
-    /// through the finish-time catalog instead of short-circuiting
-    /// every bare name. The reference ASC resolves wildcard imports
-    /// against the real package tables, so undefined script loads
-    /// error even though the generated imports are wildcarded.
+    /// Generated-unit wildcard strictness: external wildcard
+    /// imports resolve only through the finish-time catalog, so
+    /// undefined script loads error as in the reference.
     pub(crate) wildcard_strict: bool,
-    /// Closed world: a definition catalog was supplied to
-    /// `finish_with_catalog`. Unknown type names are then the reference
-    /// `kError_UnknownType` (1046) error; without a catalog the resolver
-    /// cannot tell an off-path sibling type from a truly unknown one,
-    /// so type uses stay open-world warnings.
+    /// Closed world: a catalog was supplied to `finish_with_catalog`,
+    /// so unknown type names are `kError_UnknownType` (1046) errors;
+    /// without one, type uses stay open-world warnings.
     pub(crate) closed_world: bool,
     /// Generated-unit mode (MXML-generated classes, loaders, styles):
     /// catalog-known external dotted chains are in scope here — and
@@ -331,6 +328,7 @@ impl Resolver {
                 Binding {
                     kind: BindingKind::Builtin,
                     span: Span::default(),
+                    node: asc_parser::ast::UNNUMBERED_NODE,
                 },
             );
         }

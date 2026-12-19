@@ -11,7 +11,7 @@ use super::util::{
     off_strict_silent, position_trailer, printed_ty, starts_uppercase, type_short_span,
     unresolved_code,
 };
-use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind};
+use asc_parser::ast::{Expr, ExprKind, FunctionDef, NodeId, Stmt, StmtKind};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 
@@ -28,20 +28,21 @@ impl Resolver {
     }
 
     /// Warn when `name` already binds a `var`/`const` in `scope` from a
-    /// *different* explicit declaration. Same-span re-binds are the
-    /// collector revisiting one node; bindings born from bare assignments
-    /// (sloppy-mode globals) are hoisted references, not duplicates.
+    /// *different* explicit declaration. Re-binds of the same declaring
+    /// node are the collector revisiting one node; bindings born from
+    /// bare assignments (sloppy-mode globals) are hoisted references,
+    /// not duplicates.
     pub(crate) fn check_dup_var(
         &mut self,
         file: usize,
         scope: ScopeId,
         name: &str,
         span: Span,
-        decl_span: Span,
+        decl_node: NodeId,
     ) {
         let dup = self.scopes[scope.0].names.get(name).is_some_and(|b| {
             matches!(b.kind, BindingKind::Var | BindingKind::Const)
-                && b.span != decl_span
+                && b.node != decl_node
                 && !self.implicit_globals.contains(&(scope, name.to_string()))
         });
         if dup {

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use asc_parser::ast::{FunctionDef, PackageItem, Program, Stmt, StmtKind};
 use asc_parser::lexer::Span;
@@ -87,7 +87,7 @@ impl<'a> FileChecks<'a> {
             }
         }
         // Script-level functions.
-        let mut seen: HashMap<(String, bool, bool), Span> = HashMap::new();
+        let mut seen: HashSet<(String, bool, bool)> = HashSet::new();
         for stmt in &program.statements {
             if let StmtKind::Function(f) = &stmt.kind {
                 self.check_dup_one(&mut seen, f, out);
@@ -97,7 +97,7 @@ impl<'a> FileChecks<'a> {
 
     fn check_dup_scope(&self, stmt: &Stmt, out: &mut Vec<CheckDiagnostic>) {
         if let StmtKind::Class(c) = &stmt.kind {
-            let mut seen: HashMap<(String, bool, bool), Span> = HashMap::new();
+            let mut seen: HashSet<(String, bool, bool)> = HashSet::new();
             for m in &c.members {
                 if let StmtKind::Function(f) = &m.kind {
                     self.check_dup_one(&mut seen, f, out);
@@ -108,7 +108,7 @@ impl<'a> FileChecks<'a> {
 
     fn check_dup_one(
         &self,
-        seen: &mut HashMap<(String, bool, bool), Span>,
+        seen: &mut HashSet<(String, bool, bool)>,
         f: &FunctionDef,
         out: &mut Vec<CheckDiagnostic>,
     ) {
@@ -116,10 +116,8 @@ impl<'a> FileChecks<'a> {
             return;
         };
         let key = (name.clone(), f.is_getter, f.is_setter);
-        let span = f.name_span.unwrap_or(f.span);
-        if let std::collections::hash_map::Entry::Vacant(e) = seen.entry(key) {
-            e.insert(span);
-        } else {
+        if !seen.insert(key) {
+            let span = f.name_span.unwrap_or(f.span);
             self.push(span, "Duplicate function definition.".to_string(), out);
         }
     }

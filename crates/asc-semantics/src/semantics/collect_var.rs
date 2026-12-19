@@ -48,7 +48,7 @@ impl CollectVisitor<'_> {
                         .check_conflict_var(file, target, &b.name, b.span);
                 } else if seen_here.insert(b.name.clone()) {
                     self.resolver
-                        .check_dup_var(file, target, &b.name, b.span, b.span);
+                        .check_dup_var(file, target, &b.name, b.span, b.id);
                 } else {
                     self.resolver.warn_duplicate_variable(file, b.span);
                 }
@@ -58,7 +58,7 @@ impl CollectVisitor<'_> {
             } else {
                 BindingKind::Var
             };
-            self.resolver.bind(target, &b.name, kind, b.span);
+            self.resolver.bind_node(target, &b.name, kind, b.span, b.id);
             self.resolver
                 .record_decl(file, target, &b.name, b.ty.as_ref());
             if self.resolver.scopes[scope.0].kind == ScopeKind::Package

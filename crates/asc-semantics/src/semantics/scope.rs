@@ -6,7 +6,9 @@ use super::symbols::{Binding, BindingKind, Diagnostic, Scope, ScopeId, ScopeKind
 use super::util::{after_dot, package_has};
 use crate::type_lattice::{is_any, short_name};
 use crate::typed::{ClassCatalog, ClassView};
-use asc_parser::ast::{AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeExpression};
+use asc_parser::ast::{
+    AssignOp, Expr, ExprKind, NodeId, Selector, SelectorKind, TypeExpression, UNNUMBERED_NODE,
+};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use std::collections::HashMap;
@@ -64,9 +66,21 @@ impl Resolver {
     }
 
     pub(crate) fn bind(&mut self, scope: ScopeId, name: &str, kind: BindingKind, span: Span) {
+        self.bind_node(scope, name, kind, span, UNNUMBERED_NODE);
+    }
+
+    /// [`Self::bind`] with the declaring node's identity.
+    pub(crate) fn bind_node(
+        &mut self,
+        scope: ScopeId,
+        name: &str,
+        kind: BindingKind,
+        span: Span,
+        node: NodeId,
+    ) {
         self.scopes[scope.0]
             .names
-            .insert(name.to_string(), Binding { kind, span });
+            .insert(name.to_string(), Binding { kind, span, node });
     }
 
     /// Record a declared type for a `var`/`const`/`param`/`catch` binding.

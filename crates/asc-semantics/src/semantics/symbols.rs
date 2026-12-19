@@ -1,5 +1,6 @@
 //! Semantics: Symbol tables and diagnostics.
 
+use asc_parser::ast::{NodeId, UNNUMBERED_NODE};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use std::collections::HashMap;
@@ -66,6 +67,10 @@ pub enum BindingKind {
 pub struct Binding {
     pub kind: BindingKind,
     pub span: Span,
+    /// Declaring node (per-file identity) for bindings recorded
+    /// from a declaration; [`UNNUMBERED_NODE`] for builtins and
+    /// other synthetic bindings without a unique node.
+    pub node: NodeId,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

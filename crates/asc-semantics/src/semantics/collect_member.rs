@@ -17,7 +17,7 @@ impl Resolver {
                     } else {
                         BindingKind::Var
                     };
-                    self.bind(class_scope, &b.name, kind, b.span);
+                    self.bind_node(class_scope, &b.name, kind, b.span, b.id);
                 }
             }
             StmtKind::Function(f) => {

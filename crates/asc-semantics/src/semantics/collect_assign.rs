@@ -61,7 +61,7 @@ impl CollectVisitor<'_> {
             }
             if !resolved {
                 self.resolver
-                    .bind(global, name, BindingKind::Var, target.span);
+                    .bind_node(global, name, BindingKind::Var, target.span, target.id);
                 self.resolver
                     .implicit_globals
                     .insert((global, name.clone()));
