@@ -44,8 +44,10 @@ SDK tree ships no formatter/linter).
   AIR SDK (`airglobal.swc`) that the Flex binary SDK does not
   contain; packaging (`adt`) and AIR runtime execution are outside
   the compilers entirely.
-- `ffdec --deobfuscate`: not accepted by the current binary
-  (verified exit 2); planned.
+- `ffdec -renameInvalidIdentifiers` (Java's SWF-mutating
+  command): use `--rename-identifiers` on `decompile` /
+  `export-as3` instead (output-only renaming; the input SWF
+  is never rewritten).
 - `asc` standalone SWF emission needs an AVM builtins import; for
   applications, `mxmlc`/`flex build` are the supported path.
 

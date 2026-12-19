@@ -15,8 +15,9 @@ The decompiler's goal is a complete XFL project — timeline,
 library assets, frames, and scripts — that recompiles with this
 repository's compiler to a behaviorally equivalent SWF. That is a
 goal, not a guarantee for every input: complex SWFs can still hit
-known limits (below), and `--deobfuscate` is not yet accepted by
-the binary (verified).
+known limits (below). Opt-in `--deobfuscate` (code) and
+`--rename-identifiers` (identifier names) are accepted by the
+binary.
 
 `--heuristic-local-names` trades the synthetic `_loc{reg}_` names
 for heuristic ones (`count`, `event`, `result`, loop counters);

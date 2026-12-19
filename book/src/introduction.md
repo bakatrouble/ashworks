@@ -39,10 +39,7 @@ an MXML application, and a library end to end.
   installation, passed with `--flexlib` / `-flexlib` or found via
   `FLEX_HOME` (see [Install and build](install.md)).
 - Features that are planned but not present in a binary are marked
-  **Planned / unverified** on that tool's page. For example,
-  `ffdec decompile --deobfuscate` is not accepted by the current
-  `ffdec` binary (verified: it exits 2 with
-  `error: unexpected argument '--deobfuscate' found`).
+  **Planned / unverified** on that tool's page.
 
 ## Conventions in this book
 

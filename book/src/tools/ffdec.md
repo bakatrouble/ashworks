@@ -41,6 +41,21 @@ All exit 0. `check --json` emits exactly one JSON object line.
   unnamed AS3 locals heuristically (loop counters, type-based
   names, `count`, `event`, `result`) instead of the default
   synthetic `_loc{reg}_` names. Opt-in; off by default.
+- `--rename-identifiers[=typenumber|randomword|heuristic]`
+  (`decompile`, `export-as3`): rename invalid (obfuscated)
+  identifiers at load through one consistent name map
+  (constant-pool strings, multinames, namespaces,
+  SymbolClass names, place-object names), output only.
+  Bare flag = `typenumber` (Java `typeNumber`);
+  `randomword` is deterministic `fooString`-shaped names;
+  `heuristic` derives readable names from SWF evidence
+  (superclass, `[Embed]` stems, field types, event
+  handlers, getter/setter pairs) with numbered fallback.
+  Opt-in; off by default (exports unchanged).
+- `--rename-map <FILE>` (`decompile`, `export-as3`): write
+  the applied rename map as a JSON object
+  (`{"old":"new",...}`) for review/override. Requires
+  `--rename-identifiers`.
 - `-v, --verbose`: print every sloppy-ABC warning one per line to
   stderr.
 - `--progress` (`decompile`): show progress on stderr during the
@@ -62,10 +77,9 @@ All exit 0. `check --json` emits exactly one JSON object line.
 
 ## Planned / unverified
 
-- `--deobfuscate` is **absent** in this build: verified
-  `ffdec decompile --deobfuscate …` exits 2 with
-  `error: unexpected argument '--deobfuscate' found`. Treat
-  deobfuscation support as planned until a binary accepts the flag.
+- `--deobfuscate[=remove-dead-code|remove-traps]`
+  (`decompile`, `export-as3`): deobfuscate code on export
+  (bare flag = `remove-traps`). Opt-in; off by default.
 - Recompiling the emitted XFL back to SWF works with the modern
   `flex` bin: `flex build <project.xfl>` (see [flex](flex.md),
   "XFL projects"). Verified on a small timeline fixture (runs
