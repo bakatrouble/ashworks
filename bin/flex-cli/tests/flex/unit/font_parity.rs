@@ -1,7 +1,7 @@
 //! `flex font` parity (FLEX-308 slice 1): see
 //! `digest_parity` for the digest half of the matrix.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::{exit_n, manifest_dir, masked_tag_dump, run_flex, scratch, stdout_modulo_byte_counts};
 

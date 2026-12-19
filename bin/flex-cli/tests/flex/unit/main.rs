@@ -16,6 +16,7 @@ mod check_and_diagnostics;
 mod compiler_flags_equivalence;
 mod completions;
 mod defaults_equivalence;
+mod deps_locale_parity;
 mod digest_parity;
 mod dump_config;
 mod fmt_lint_tests;

@@ -33,8 +33,10 @@ pub(crate) mod kit_bridge;
 pub mod library_args;
 pub(crate) mod library_translate;
 pub mod project;
+pub mod tool_deps;
 pub mod tool_digest;
 pub mod tool_font;
+pub mod tool_locale;
 pub mod translate;
 pub(crate) mod typed_run;
 
@@ -89,6 +91,14 @@ pub fn translate(raw: &[String]) -> Result<Vec<String>, clap::Error> {
             clap::error::ErrorKind::InvalidValue,
             "`flex font` delegates to the flex-fontswf library directly and has no mxmlc argv",
         )),
+        Command::Deps(_) => Err(Cli::command().error(
+            clap::error::ErrorKind::InvalidValue,
+            "`flex deps` delegates to the flex-swc-deps library directly and has no mxmlc argv",
+        )),
+        Command::Locale(_) => Err(Cli::command().error(
+            clap::error::ErrorKind::InvalidValue,
+            "`flex locale` delegates to the flex-copylocale library directly and has no mxmlc argv",
+        )),
         command => Ok(translate::command_argv(command)),
     }
 }
@@ -135,6 +145,12 @@ pub fn run(
     }
     if let Command::Font(args) = &parsed.command {
         return tool_font::run(args, stdout, stderr);
+    }
+    if let Command::Deps(args) = &parsed.command {
+        return tool_deps::run(args, stdout, stderr);
+    }
+    if let Command::Locale(args) = &parsed.command {
+        return tool_locale::run(args, stdout, stderr);
     }
     // Project layer (`build`/`check`/`dump-config` only): an
     // explicit `--project` or an auto-discovered `flex.toml` is
@@ -199,6 +215,8 @@ fn run_xfl_cwd(
         | Command::Lint(_)
         | Command::Digest(_)
         | Command::Font(_)
+        | Command::Deps(_)
+        | Command::Locale(_)
         | Command::Completions(_) => return None,
     };
     if !positionals.is_empty() || !specs.is_empty() {
@@ -232,7 +250,9 @@ fn project_inputs(command: &Command) -> Option<(Option<&str>, bool)> {
         | Command::Fmt(_)
         | Command::Lint(_)
         | Command::Digest(_)
-        | Command::Font(_) => {
+        | Command::Font(_)
+        | Command::Deps(_)
+        | Command::Locale(_) => {
             return None;
         }
     };

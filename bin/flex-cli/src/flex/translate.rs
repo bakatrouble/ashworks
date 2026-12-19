@@ -56,7 +56,9 @@ pub fn command_argv(command: &Command) -> Vec<String> {
         | Command::Fmt(_)
         | Command::Lint(_)
         | Command::Digest(_)
-        | Command::Font(_) => Vec::new(),
+        | Command::Font(_)
+        | Command::Deps(_)
+        | Command::Locale(_) => Vec::new(),
         Command::Library(args) => super::library_translate::library_argv(args),
         Command::ConvertConfig(cfg) => {
             let mut argv: Vec<String> = Vec::new();
@@ -105,7 +107,9 @@ pub(crate) fn segment_argv(command: &Command) -> Vec<String> {
         | Command::Fmt(_)
         | Command::Lint(_)
         | Command::Digest(_)
-        | Command::Font(_) => Vec::new(),
+        | Command::Font(_)
+        | Command::Deps(_)
+        | Command::Locale(_) => Vec::new(),
     }
 }
 

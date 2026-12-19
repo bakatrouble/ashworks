@@ -23,10 +23,12 @@ clap_complete = "4"
 flex-cli-kit = { workspace = true }
 flex-config = { workspace = true }
 flex-config-derive = { workspace = true }
+flex-copylocale = { workspace = true }
 flex-digest = { workspace = true }
 flex-fontswf = { workspace = true }
 flex-format = { workspace = true }
 flex-lint = { workspace = true }
+flex-swc-deps = { workspace = true }
 flex-compiler = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -38,8 +40,10 @@ clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
 flex-cli-kit = { workspace = true }
 flex-compiler = { workspace = true }
+flex-copylocale = { workspace = true }
 flex-digest = { workspace = true }
 flex-fontswf = { workspace = true }
+flex-swc-deps = { workspace = true }
 flex-xfl = { workspace = true }
 serde_json = { workspace = true }
 swf = { workspace = true }

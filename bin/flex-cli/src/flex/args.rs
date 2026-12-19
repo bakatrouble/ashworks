@@ -21,8 +21,10 @@ use super::config_args::{
 use super::library_args::{
     LibraryIncludes, LibraryInvocation, LibraryOutput, LibraryPaths, LibraryToggles,
 };
+use super::tool_deps::DepsArgs;
 use super::tool_digest::DigestArgs;
 use super::tool_font::FontArgs;
+use super::tool_locale::LocaleArgs;
 
 /// Top-level `flex` command: `build`, `check` and `dump-config`
 /// subcommands over the pipeline, plus `completions`.
@@ -75,6 +77,13 @@ pub enum Command {
     /// Convert a font face to a standalone font SWF (the
     /// legacy `fontswf` tool; `flex-fontswf` library).
     Font(FontArgs),
+    /// List SWC-to-SWC dependencies (the legacy `swcdepends`
+    /// tool; `flex-swc-deps` library).
+    Deps(DepsArgs),
+    /// Copy a source locale's resource bundles to a
+    /// destination locale (the legacy `copylocale` tool;
+    /// `flex-copylocale` library).
+    Locale(LocaleArgs),
 }
 
 /// Flags shared by `build`, `check` and `dump-config`: pure

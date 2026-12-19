@@ -49,6 +49,8 @@ pub(crate) fn command_groups(command: &Command) -> MxmlcArgs {
         | Command::Lint(_)
         | Command::Digest(_)
         | Command::Font(_)
+        | Command::Deps(_)
+        | Command::Locale(_)
         | Command::Completions(_) => MxmlcArgs::default(),
     }
 }
@@ -80,6 +82,8 @@ pub(crate) fn segment_groups(command: &Command) -> MxmlcArgs {
         | Command::Lint(_)
         | Command::Digest(_)
         | Command::Font(_)
+        | Command::Deps(_)
+        | Command::Locale(_)
         | Command::Completions(_) => MxmlcArgs::default(),
     };
     groups.invocation.project = None;

@@ -65,10 +65,6 @@ impl Drop for FmtWriter<'_> {
 
 /// Adapter letting a `fmt::Write` callback (the legacy pipeline
 /// signature) write to a kit `io::Write` stream.
-#[expect(
-    dead_code,
-    reason = "used by tool_locale (copylocale compc runner); added with the bridge in FLEX-308 slice 1"
-)]
 pub(crate) struct IoFmt<'a>(pub(crate) &'a mut dyn std::io::Write);
 
 impl std::fmt::Write for IoFmt<'_> {
@@ -127,10 +123,6 @@ pub(crate) fn write_json_stdout(stdout: &mut dyn std::fmt::Write, value: &serde_
 /// The lossless capture envelope for `--json` modes whose tool
 /// output has no structured record shape of its own: the
 /// captured stdout/stderr ride along verbatim as JSON strings.
-#[expect(
-    dead_code,
-    reason = "used by tool_asc/tool_lint --json modes in later FLEX-308 slices"
-)]
 pub(crate) fn envelope(tool: &str, code: u8, stdout: &str, stderr: &str) -> serde_json::Value {
     serde_json::json!({
         "tool": tool,
