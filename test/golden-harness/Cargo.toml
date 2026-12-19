@@ -11,6 +11,11 @@ license.workspace = true
 swf-inspect = { workspace = true }
 # abc: AVM2 bytecode verification of corpus SWFs (see src/verify.rs).
 abc = { workspace = true }
+# swf_parity: SWF tag-stream comparison (moved from flex-linker, FLEX-285);
+# flex-linker supplies define_dedup content keys for the A5 run rule.
+swf = { workspace = true }
+flex-swf = { workspace = true }
+flex-linker = { workspace = true }
 
 [dev-dependencies]
 # none beyond the library dependencies above

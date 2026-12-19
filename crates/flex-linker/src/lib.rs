@@ -14,8 +14,6 @@ pub mod link_report;
 pub mod movie;
 pub mod postlink;
 pub mod resource_bundles;
-pub mod swf_parity;
-mod swf_parity_runs;
 
 pub use abc::default_keep_metadata;
 pub use define_dedup::{
@@ -60,4 +58,3 @@ pub use movie::{
 };
 pub use postlink::AbcMergePostLink;
 pub use resource_bundles::{is_resource_bundle_id, resource_bundle_id, resource_bundle_names};
-pub use swf_parity::{ParityAllowEntry, SWF_PARITY_ALLOW_LIST, SwfParity, compare_swf};

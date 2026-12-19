@@ -8,7 +8,7 @@
 //! pure permutation inside one maximal consecutive `Define*` run
 //! is not observable. This module accepts exactly that: maximal
 //! `Define*` runs are compared as payload multisets under id-free
-//! content keys (`crate::define_dedup::define_content_keys`),
+//! content keys (`flex_linker::define_dedup::define_content_keys`),
 //! anchors between runs compare pairwise under the existing
 //! allow-list (with `SymbolClass`/`ExportAssets` as name
 //! multisets, ids dropped). Anything else — a missing/extra
@@ -214,9 +214,9 @@ pub(crate) fn compare_reordered(
     version: u8,
 ) -> ParityResult<Vec<&'static str>> {
     let mut applied: HashSet<&'static str> = HashSet::from(["A5"]);
-    let o_keys = crate::define_dedup::define_content_keys(o_tags)
+    let o_keys = flex_linker::define_dedup::define_content_keys(o_tags)
         .map_err(|e| divergent(format!("ours define content keys: {e}")))?;
-    let b_keys = crate::define_dedup::define_content_keys(b_tags)
+    let b_keys = flex_linker::define_dedup::define_content_keys(b_tags)
         .map_err(|e| divergent(format!("blessed define content keys: {e}")))?;
     let (mut oi, mut bi) = (0usize, 0usize);
     while oi < o_tags.len() && bi < b_tags.len() {

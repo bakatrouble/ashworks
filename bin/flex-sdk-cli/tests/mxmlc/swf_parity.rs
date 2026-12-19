@@ -1,7 +1,7 @@
 //! SWF output parity: every compiling blessed case's `-output` SWF
 //! compared tag-by-tag against `tests/blessed/cases/<case>/output.swf`
-//! with [`flex_linker::compare_swf`] (header + tag names exact,
-//! [`flex_linker::SWF_PARITY_ALLOW_LIST`] masked).
+//! with [`golden_harness::swf_parity::compare_swf`] (header + tag names exact,
+//! [`golden_harness::swf_parity::SWF_PARITY_ALLOW_LIST`] masked).
 //!
 //! Buckets mirror the allow-list module: `byte-identical` (raw equal),
 //! `tag-stream-identical` (names equal), `allow-listed` (names equal and
@@ -218,22 +218,22 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
     let ours = std::fs::read(dir.join("output.swf")).unwrap_or_default();
     let blessed = std::fs::read(case_dir.join("output.swf")).unwrap_or_default();
     let _ = std::fs::remove_dir_all(&dir);
-    match flex_linker::compare_swf(&ours, &blessed) {
-        flex_linker::SwfParity::ByteIdentical => CaseTally {
+    match golden_harness::swf_parity::compare_swf(&ours, &blessed) {
+        golden_harness::swf_parity::SwfParity::ByteIdentical => CaseTally {
             byte_identical: true,
             tag_stream: true,
             allow_listed: true,
             divergent: false,
             row: format!("{case}: byte-identical"),
         },
-        flex_linker::SwfParity::AllowListed { applied } => CaseTally {
+        golden_harness::swf_parity::SwfParity::AllowListed { applied } => CaseTally {
             byte_identical: false,
             tag_stream: true,
             allow_listed: true,
             divergent: false,
             row: format!("{case}: allow-listed [{}]", applied.join(",")),
         },
-        flex_linker::SwfParity::Divergent { kind, detail } => {
+        golden_harness::swf_parity::SwfParity::Divergent { kind, detail } => {
             // Tag-name/header divergences are not tag-stream-identical;
             // payload-only divergences outside the allow-list still are.
             CaseTally {
@@ -355,7 +355,7 @@ fn swf_parity_matrix() {
     );
     println!(
         "allow-list: {}",
-        flex_linker::SWF_PARITY_ALLOW_LIST
+        golden_harness::swf_parity::SWF_PARITY_ALLOW_LIST
             .iter()
             .map(|e| format!("{}({}:{})", e.id, e.location, e.field))
             .collect::<Vec<_>>()

@@ -35,8 +35,6 @@ mod registration;
 mod report_order;
 mod resource_bundles;
 mod rsl_entries;
-mod swf_parity;
-mod swf_parity_masks;
 mod why_linked;
 mod why_linked_diff;
 
