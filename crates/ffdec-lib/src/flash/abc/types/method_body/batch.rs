@@ -6,12 +6,24 @@
 //!
 //! Deviation (documented, user direction 2026-12-17): Java has
 //! no batch body API; per-body work mirrors the SDT probe
-//! (`from_code_bytes` + `mark_offsets` + debug names + fresh
-//! `ConvertData`/`ScopeStack`, then `toGraphTargetItems` and
-//! IR-token rendering with a shared `LocalData`). Only the
-//! *scheduling* differs: bodies run on a rayon pool, results
-//! collected in index order, panics become failure entries
-//! (same mapping as the probe) — seq/par identical.
+//! (decode + debug names + fresh `ConvertData`/`ScopeStack`,
+//! then `toGraphTargetItems` and IR-token rendering with a
+//! shared `LocalData`). Only the *scheduling* differs: bodies
+//! run on a rayon pool, results collected in index order,
+//! panics become failure entries (same mapping as the probe) —
+//! seq/par identical.
+//!
+//! The decode now runs Java's unconditional convert prelude
+//! (`convert_prelude`: `markVirtualAddresses`,
+//! `markInvalidMultinameOperands`, `removeInvalidExceptionHandlers`,
+//! `fixJumps` — `MethodBody.java:666-676`, `AVM2Code.java:3438`)
+//! instead of the probe's raw decode: corpus bodies carrying
+//! invalid jump targets (obfuscator junk) otherwise queued
+//! window `-1` in `makeGraph` and failed whole, where Java
+//! ignores/removes the offending instructions in `fixJumps`
+//! before graph building (FLEX-340). Still skipped vs Java's
+//! mode-0 convert: the `PushFalseIfFalse` pass and the
+//! invalid-handler warning comments (probe-identical text).
 //!
 //! Why rendered text leaves the worker: graph items are built
 //! on `Rc<RefCell<...>>` and are not `Send` — parallelism is
@@ -27,7 +39,6 @@ use std::rc::Rc;
 use abc::structured::{Abc, MethodBody};
 use rayon::prelude::*;
 
-use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::model::local_data::LocalData;
@@ -244,10 +255,12 @@ fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
 /// render the body (IR tokens after conversion and
 /// the FLEX-282 final passes, shared `LocalData`).
 fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
-    let mut code = Avm2Code::from_code_bytes(&body.code, Some(body));
-    code.mark_offsets();
-    let local_reg_names =
-        code.get_local_reg_names_from_debug(abc, i32::try_from(body.max_locals).unwrap_or(0));
+    // Java convert prelude (MethodBody.java:666-676) on a
+    // cloned body: fixJumps drops instructions with invalid
+    // jump targets before graph building (FLEX-340).
+    let (converted_body, mut code, _warnings) = super::convert_prelude(abc, body, BATCH_PATH);
+    let local_reg_names = code
+        .get_local_reg_names_from_debug(abc, i32::try_from(converted_body.max_locals).unwrap_or(0));
     let mut convert_data = ConvertData::new();
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let body_ir = code.to_graph_target_items(
@@ -263,7 +276,7 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
         0,
         -1,
         abc.clone(),
-        Some(Rc::new(body.clone())),
+        Some(Rc::new(converted_body)),
         local_reg_names,
         Rc::new(RefCell::new(ScopeStack::new(true))),
         0,

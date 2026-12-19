@@ -10,7 +10,7 @@
 
 use abc::constant_pool::{ConstantPool, Multiname};
 use abc::structured::{Abc, Method, MethodBody, Script, Trait};
-use ffdec_lib::flash::abc::types::method_body::panic_message;
+use ffdec_lib::flash::abc::types::method_body::{decompile_bodies_sequential, panic_message};
 
 /// Multi-body ABC: 8 bodies cycling straight-line
 /// code shapes over one pool; methods 0..8.
@@ -110,4 +110,50 @@ fn panic_message_describes_non_string_payloads() {
     let payload =
         catch_unwind(AssertUnwindSafe(|| panic!("literal boom"))).expect_err("must panic");
     assert_eq!(panic_message(&payload), "literal boom");
+}
+
+/// FLEX-340: the batch seam must run Java's unconditional
+/// convert prelude (`MethodBody.convertMethodBody`,
+/// `MethodBody.java:666-676`) before graph building, so
+/// `fixJumps` (`AVM2Code.java:3438`) drops branches whose
+/// target address is out of range / off-boundary instead of
+/// `makeGraph` queueing window `-1` and failing the body
+/// with `invalid jump target position -1`. Bodies below:
+/// a conditional branch and an unconditional jump, each
+/// with a wild negative s24 offset (obfuscator-junk shape
+/// from the corpus), followed by `returnvoid`.
+#[test]
+fn batch_seam_drops_invalid_jump_targets() {
+    fn s24(offset: i32) -> [u8; 3] {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "s24 store keeps the low 24 bits"
+        )]
+        let v = offset as u32;
+        [v as u8, (v >> 8) as u8, (v >> 16) as u8]
+    }
+    let mut abc = synthetic_abc();
+    // pushbyte 1; pushbyte 0; ifeq -> -10000 (invalid);
+    // returnvoid. fixJumps removes the ifeq; the pushes and
+    // return remain.
+    let mut cond = vec![0x24, 1, 0x24, 0, 0x13];
+    cond.extend_from_slice(&s24(-10_000));
+    cond.push(0x47);
+    abc.bodies[0].code = cond;
+    // jump -> -10000 (invalid); returnvoid. fixJumps removes
+    // the jump outright.
+    let mut jump = vec![0x10];
+    jump.extend_from_slice(&s24(-10_000));
+    jump.push(0x47);
+    abc.bodies[1].code = jump;
+    let outcomes = decompile_bodies_sequential(&abc, &[0, 1]);
+    assert_eq!(outcomes.len(), 2);
+    for outcome in &outcomes {
+        assert!(
+            outcome.is_ok(),
+            "invalid-target body {} must decompile after fixJumps, got: {:?}",
+            outcome.body_index,
+            outcome.failure
+        );
+    }
 }

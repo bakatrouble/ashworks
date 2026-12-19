@@ -5,9 +5,12 @@
 //! - goto_processing stale list paths (242/244): recorded
 //!   `alreadyProcessedBlocks` index paths that no longer
 //!   resolve must be skipped, not panic index-out-of-bounds.
-//! - make_graph invalid jump targets (243): the port's
-//!   `adr2pos` -1 sentinel becomes a typed ConvertException
-//!   body failure (Java throws ConvertException), never a
+//! - make_graph invalid jump targets (243/FLEX-340): the
+//!   batch seam runs Java's convert prelude, so `fixJumps`
+//!   drops the offending branch before graph building and
+//!   the body decompiles (Java `AVM2Code.fixJumps`); direct
+//!   `makeGraph` callers still get the typed ConvertException
+//!   from the port's `adr2pos` -1 sentinel guard, never a
 //!   raw `visited[ip]` OOB panic.
 //! - lookupswitch decode scan (243 timeout chain): a huge
 //!   case_count must be rejected by the total-bytes bound
@@ -19,7 +22,7 @@
 //!   index degrades to an undefined item instead of
 //!   aborting the body.
 
-use abc::constant_pool::ConstantPool;
+use abc::constant_pool::{ConstantPool, Multiname};
 use abc::structured::{Abc, Method, MethodBody, Script};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::method_body::decompile_bodies_sequential;
@@ -52,7 +55,11 @@ fn single_body_abc(code: Vec<u8>, max_stack: u32) -> Abc {
         strings: vec![b"".to_vec(), b"void".to_vec()],
         namespaces: vec![(0, 0)],
         ns_sets: vec![vec![0]],
-        multinames: vec![],
+        // Index 0 valid so `markInvalidMultinameOperands`
+        // leaves the arg-count fixture's constructprop live
+        // (FLEX-340 prelude); the arg-count guard test below
+        // needs the instruction translated, not prelude-marked.
+        multinames: vec![Multiname::QName { ns: 0, name: 0 }],
     };
     Abc {
         minor: 16,
@@ -158,18 +165,18 @@ fn contains_command_list_tolerates_stale_paths() {
 }
 
 #[test]
-fn invalid_jump_target_is_typed_convert_exception() {
+fn invalid_jump_target_dropped_by_fixjumps() {
     // iftrue +2 (target address 6, past the 5-byte code end
-    // and not an instruction boundary), returnvoid.
+    // and not an instruction boundary), returnvoid. Java's
+    // `fixJumps` (AVM2Code.java:3438) ignores/removes the
+    // branch in the convert prelude, so the body decompiles
+    // (FLEX-340); pre-prelude the seam failed it whole with
+    // "invalid jump target position -1".
     let code = vec![0x11, 0x02, 0x00, 0x00, 0x47];
     let result = decompile_single(code, 2);
     assert!(
-        result.contains("ConvertException: invalid jump target position -1"),
-        "typed failure expected, got: {result}"
-    );
-    assert!(
-        !result.contains("index out of bounds"),
-        "no raw OOB panic text: {result}"
+        result.starts_with("ok"),
+        "invalid-target branch dropped by fixJumps, body decompiles, got: {result}"
     );
 }
 
