@@ -10,8 +10,9 @@ name = "asc_semantics"
 path = "src/lib.rs"
 
 [dependencies]
-asc-parser = { workspace = true }
-flex-ids = { workspace = true }
+asc-parser = { workspace = true, features = ["serde"] }
+flex-ids = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }
 
 [[test]]
 name = "unit"

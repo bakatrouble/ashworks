@@ -9,10 +9,18 @@ license.workspace = true
 name = "asc_parser"
 path = "src/lib.rs"
 
+[features]
+# Serialize impls for Span/TypeRef/QNameRef (snapshot consumers such as
+# the asc-semantics Lowering facts dump, FLEX-326). Off by default so
+# the front-end leaf stays serde-free unless a consumer opts in,
+# mirroring the flex-ids `serde` feature.
+serde = ["dep:serde", "flex-ids/serde"]
+
 [dependencies]
 chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
 flex-ids = { workspace = true }
 logos = "0.16.1"
+serde = { workspace = true, optional = true }
 thiserror = "2.0.21"
 
 [[test]]

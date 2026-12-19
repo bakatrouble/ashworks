@@ -18,6 +18,7 @@ use flex_ids::Symbol;
 /// Mirrors `TypeExpressionNode` (which wraps the parsed type;
 /// nullability mirrors its `nullable_annotation`).
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct TypeRef {
     pub kind: TypeKind,
     /// Trailing `?` (`String?`). Only parsed in annotation positions,
@@ -28,6 +29,7 @@ pub struct TypeRef {
 
 /// The shape of a [`TypeRef`].
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub enum TypeKind {
     /// A written identifier path (`Foo`, `a.b.Foo`, `ns::Foo`),
     /// resolved later by the semantic pass.

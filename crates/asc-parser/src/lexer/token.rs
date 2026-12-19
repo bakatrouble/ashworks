@@ -7,6 +7,7 @@ use std::fmt;
 
 /// Byte-offset + line/column span for one token or node.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct Span {
     pub offset: usize,
     pub len: usize,
@@ -28,9 +29,8 @@ pub enum TokenKind {
     Ident(Symbol),
     Number(String),
     Str(String),
-    /// `/pattern/flags` — emitted only where a value is expected (mirrors
-    /// `Scanner.slash_state`'s regex-vs-division lookback: division wins after
-    /// ident/number/`)`/`}`/`]`; flags are the `g/i/m/s/x` subset).
+    /// `/pattern/flags` — only where a value is expected (mirrors
+    /// `Scanner.slash_state` regex-vs-division lookback; flags `g/i/m/s/x`).
     Regex {
         pattern: String,
         flags: String,

@@ -5,6 +5,7 @@ use flex_ids::Symbol;
 
 /// One step of a written qualified name path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub enum NamePart {
     /// `.name` segment (or the leading name).
     Segment(Symbol),
@@ -19,6 +20,7 @@ pub enum NamePart {
 /// A written (possibly unresolved, possibly relative) identifier
 /// path: dotted segments and `::` steps in source order.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct QNameRef {
     pub parts: Vec<NamePart>,
 }

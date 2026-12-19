@@ -32,9 +32,10 @@
 use asc_parser::ast::TypeRef;
 use asc_parser::lexer::Span;
 use flex_ids::QName;
+use serde::Serialize;
 
 /// How a call site invokes its callee.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum CallKind {
     /// `f(args)` — mirrors `kError_Strict_PlainUndefinedMethod` (id 1180).
     Bare,
@@ -48,7 +49,7 @@ pub enum CallKind {
 }
 
 /// One call in the unit, in source order.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct CallSite {
     /// Source path passed to `add_source`.
     pub file: String,
@@ -81,7 +82,7 @@ pub struct CallSite {
 }
 
 /// One variable/parameter/catch binding with its static types.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct VarType {
     /// Source path passed to `add_source`.
     pub file: String,
@@ -105,7 +106,12 @@ pub struct VarType {
 
 /// The typed facts for one unit: everything the lowering needs that is not
 /// already in the AST.
-#[derive(Clone, Debug, Default)]
+///
+/// `Serialize` (FLEX-326) exists for the stage-snapshot harness
+/// (`golden-harness`): facts serialize in declaration order with no
+/// maps, so the JSON form is byte-deterministic for a given input.
+/// It is additive only, like the rest of this API.
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Lowering {
     /// Every call site, in source order.
     pub calls: Vec<CallSite>,
