@@ -279,20 +279,20 @@ impl<'a> super::Emitter<'a> {
     /// URI (empty in the default package, hence no part), public ->
     /// none (the public namespace name is empty). Interface members
     /// record as `{region}/{iface}:{name}`.
-    pub(super) fn member_ns_part(&self, attrs: &[String], iface: Option<&str>) -> Option<String> {
+    pub(super) fn member_ns_part(&self, attrs: &A::Attrs, iface: Option<&str>) -> Option<String> {
         if let Some(name) = iface {
             return Some(name.to_string());
         }
-        if attrs.iter().any(|a| a == "private") {
+        if attrs.has_modifier(A::Modifiers::PRIVATE) {
             return Some("private".to_string());
         }
-        if attrs.iter().any(|a| a == "protected") {
+        if attrs.has_modifier(A::Modifiers::PROTECTED) {
             return Some("protected".to_string());
         }
         if let Some(ns) = self.user_ns_attr(attrs) {
             return Some(ns);
         }
-        if attrs.iter().any(|a| a == "public") {
+        if attrs.has_modifier(A::Modifiers::PUBLIC) {
             return None;
         }
         let pkg = self.cur_class.as_ref().map_or("", |c| c.pkg_uri.as_str());

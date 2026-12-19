@@ -355,7 +355,7 @@ fn var_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
         .map(|(tok, bindings)| {
             Stmt::new(StmtKind::Var(VarDef {
                 id: crate::ast::UNNUMBERED_NODE,
-                attrs: Vec::new(),
+                attrs: crate::ast::Attrs::default(),
                 metadata: Vec::new(),
                 is_const: matches!(tok.kind, TokenKind::KwConst),
                 bindings,

@@ -312,8 +312,8 @@ pub(crate) fn is_constructor(name: &str, class: Option<&ClassInfo>) -> bool {
 /// Whether an attribute list carries an access specifier or a
 /// user-namespace qualifier (`LintEvaluator` attrs checks).
 #[must_use]
-pub(crate) fn has_access(attrs: &[String]) -> bool {
-    attrs.iter().any(|attr| {
+pub(crate) fn has_access(attrs: &asc_frontend::ast::Attrs) -> bool {
+    attrs.words().any(|attr| {
         matches!(
             attr.as_str(),
             "public" | "private" | "protected" | "internal"

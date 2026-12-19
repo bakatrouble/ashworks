@@ -83,7 +83,7 @@ impl CollectVisitor<'_> {
                         stmt: v.id,
                         span: b.span,
                         attrs: v.attrs.clone(),
-                        is_static: v.attrs.iter().any(|a| a == "static"),
+                        is_static: v.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
                         index,
                     });
                 }
@@ -117,7 +117,7 @@ impl CollectVisitor<'_> {
                     attrs: f.attrs.clone(),
                     is_getter: f.is_getter,
                     is_setter: f.is_setter,
-                    is_static: f.attrs.iter().any(|a| a == "static"),
+                    is_static: f.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
                     index,
                     param_types: super::inherit_provider::sig_param_types(&f.sig.params),
                     value_type: f
@@ -159,8 +159,8 @@ impl CollectVisitor<'_> {
                         members,
                         member_details: member_details.clone(),
                         is_namespace: false,
-                        is_dynamic: c.attrs.iter().any(|a| a == "dynamic"),
-                        is_final: c.attrs.iter().any(|a| a == "final"),
+                        is_dynamic: c.attrs.has_modifier(asc_parser::ast::Modifiers::DYNAMIC),
+                        is_final: c.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
                         span: c.span,
                         node: c.id,
                     },
@@ -176,7 +176,7 @@ impl CollectVisitor<'_> {
                 .as_ref()
                 .map(|b| self.resolver.resolve_qname(scope, b)),
             base_span: c.base.as_ref().map(|b| b.span),
-            is_final: c.attrs.iter().any(|a| a == "final"),
+            is_final: c.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
             interfaces: c
                 .interfaces
                 .iter()

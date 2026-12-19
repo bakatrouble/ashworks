@@ -25,9 +25,9 @@ const NON_NAMESPACE_ATTRS: [&str; 5] = ["static", "final", "override", "dynamic"
 
 /// Whether the attribute list carries a namespace decoration
 /// (Royale `hasNamespace`: a non-implicit namespace node).
-pub(crate) fn has_namespace(attrs: &[String]) -> bool {
+pub(crate) fn has_namespace(attrs: &asc_frontend::ast::Attrs) -> bool {
     attrs
-        .iter()
+        .words()
         .any(|a| !NON_NAMESPACE_ATTRS.contains(&a.as_str()))
 }
 
@@ -184,7 +184,7 @@ pub(crate) fn check_static_constant(
     def: &VarDef,
     binding: &VarBinding,
 ) {
-    if def.is_const && !def.attrs.iter().any(|a| a == "static") {
+    if def.is_const && !def.attrs.has_modifier(asc_frontend::ast::Modifiers::STATIC) {
         push_diag(
             opts,
             out,
@@ -204,7 +204,10 @@ pub(crate) fn check_dynamic_class(
     suppressions: &Suppressions,
     def: &asc_frontend::ast::ClassDef,
 ) {
-    if def.attrs.iter().any(|a| a == "dynamic") {
+    if def
+        .attrs
+        .has_modifier(asc_frontend::ast::Modifiers::DYNAMIC)
+    {
         push_diag(
             opts,
             out,
@@ -254,7 +257,7 @@ pub(crate) fn check_missing_namespace(
     out: &mut Vec<Diagnostic>,
     suppressions: &Suppressions,
     kind: NsKind,
-    attrs: &[String],
+    attrs: &asc_frontend::ast::Attrs,
     name: &str,
     span: asc_frontend::lexer::Span,
 ) {

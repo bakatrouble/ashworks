@@ -292,7 +292,9 @@ fn interface_symbol(
             .unwrap_or(selection.offset);
         // The parser records interface accessors as `get`/`set`
         // entries in the method attrs (see `parse_interface`).
-        let kind = if attrs.iter().any(|attr| attr == "get" || attr == "set") {
+        let kind = if attrs.has_modifier(asc_frontend::ast::Modifiers::GET)
+            || attrs.has_modifier(asc_frontend::ast::Modifiers::SET)
+        {
             7
         } else {
             6

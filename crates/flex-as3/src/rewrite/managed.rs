@@ -46,7 +46,7 @@ pub(super) fn apply_managed(
             .iter()
             .find_map(|m| match &m.kind {
                 A::StmtKind::Function(f) if f.is_getter && f.name.as_deref() == Some("uid") => {
-                    Some(f.attrs.join(" "))
+                    Some(f.attrs.to_string())
                 }
                 _ => None,
             })
@@ -196,7 +196,7 @@ pub(crate) fn func_has_override(class: &A::ClassDef, is_getter: bool, name: &str
         A::StmtKind::Function(f) => {
             (if is_getter { f.is_getter } else { f.is_setter })
                 && f.name.as_deref() == Some(name)
-                && f.attrs.iter().any(|a| a == "override")
+                && f.attrs.has_modifier(A::Modifiers::OVERRIDE)
         }
         _ => false,
     })

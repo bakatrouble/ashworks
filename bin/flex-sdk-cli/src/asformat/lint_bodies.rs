@@ -96,7 +96,10 @@ pub(crate) fn check_override_super(
     suppressions: &Suppressions,
     def: &FunctionDef,
 ) {
-    if !def.attrs.iter().any(|a| a == "override") {
+    if !def
+        .attrs
+        .has_modifier(asc_frontend::ast::Modifiers::OVERRIDE)
+    {
         return;
     }
     let Some(body) = &def.body else {

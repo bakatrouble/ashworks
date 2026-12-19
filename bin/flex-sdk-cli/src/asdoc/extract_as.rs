@@ -326,16 +326,16 @@ fn type_name(ty: &TypeRef) -> String {
     ty.qualified()
 }
 
-fn has_attr(attrs: &[String], attr: &str) -> bool {
-    attrs.iter().any(|a| a == attr)
+fn has_attr(attrs: &asc_frontend::ast::Attrs, attr: &str) -> bool {
+    attrs.has_word(attr)
 }
 
 /// Access from an attribute list: the first visibility word wins;
 /// otherwise a non-modifier attribute is a user-namespace qualifier;
 /// otherwise `internal` (the AS3 default for classes and members).
 #[must_use]
-pub fn access_from_attrs(attrs: &[String]) -> Access {
-    for attr in attrs {
+pub fn access_from_attrs(attrs: &asc_frontend::ast::Attrs) -> Access {
+    for attr in attrs.words() {
         match attr.as_str() {
             "public" => return Access::Public,
             "protected" => return Access::Protected,
@@ -344,9 +344,9 @@ pub fn access_from_attrs(attrs: &[String]) -> Access {
             _ => {}
         }
     }
-    for attr in attrs {
+    for attr in attrs.words() {
         if !MODIFIERS.contains(&attr.as_str()) {
-            return Access::Namespace(attr.clone());
+            return Access::Namespace(attr.as_str().to_string());
         }
     }
     Access::Internal

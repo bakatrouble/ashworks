@@ -233,7 +233,7 @@ impl Resolver {
         let in_void = self
             .fn_returns
             .last()
-            .is_some_and(|r| r.as_ref().is_some_and(|t| t.is_void()));
+            .is_some_and(|r| r.as_ref().is_some_and(asc_parser::ast::TypeRef::is_void));
         if !in_void {
             return;
         }

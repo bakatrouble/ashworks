@@ -93,10 +93,10 @@ impl Resolver {
         name: flex_ids::Symbol,
         ty: Option<&TypeRef>,
     ) {
-        let printed = ty.map_or_else(
-            || asc_parser::ast::TypeRef::any(Span::default()),
-            |t| t.clone(),
-        );
+        let printed = match ty {
+            Some(t) => t.clone(),
+            None => asc_parser::ast::TypeRef::any(Span::default()),
+        };
         let key = (scope, name);
         if !self.decl_types.contains_key(&key) {
             self.var_order.push((file, scope, key.1));
@@ -216,7 +216,7 @@ impl Resolver {
             if let Some(binding) = s.names.get(name) {
                 match &binding.kind {
                     BindingKind::Import { path, .. } => {
-                        if self.import_ok(&asc_parser::ast::ImportPath::parse(path), catalog) {
+                        if self.import_ok(asc_parser::ast::ImportPath::parse(path), catalog) {
                             return true;
                         }
                         // Broken import: fall through to wildcards/parents.

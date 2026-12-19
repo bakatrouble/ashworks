@@ -106,7 +106,7 @@ fn for_binding<'a>(ctx: &Ctx, noin: BP<'a, Expr>) -> BP<'a, ForInBinding> {
     .map(|((tok, name_tok), ty)| {
         ForInBinding::Var(VarDef {
             id: crate::ast::UNNUMBERED_NODE,
-            attrs: Vec::new(),
+            attrs: crate::ast::Attrs::default(),
             metadata: Vec::new(),
             is_const: matches!(tok.kind, TokenKind::KwConst),
             bindings: vec![crate::ast::VarBinding {
@@ -183,7 +183,7 @@ fn classic_var_rest<'a>(
     Ok(Stmt::new(StmtKind::For {
         init: Some(ForInit::Var(VarDef {
             id: crate::ast::UNNUMBERED_NODE,
-            attrs: Vec::new(),
+            attrs: crate::ast::Attrs::default(),
             metadata: Vec::new(),
             is_const: matches!(tok.kind, TokenKind::KwConst),
             bindings,

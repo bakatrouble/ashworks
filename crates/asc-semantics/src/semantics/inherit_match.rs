@@ -8,8 +8,9 @@ use super::inherit_provider::{
     AccessKind, ClassFuncBinding, ClassVarBinding, ClassVarRec, OpenEntry, Provider, colon_qname,
 };
 use super::symbols::{Diagnostic, Severity};
-use super::util::{is_keyword_attr, position_trailer};
+use super::util::position_trailer;
 use crate::typed::{ClassView, MemberDetail, NamespaceView, NsKind};
+use asc_parser::ast::Attrs;
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use std::collections::HashSet;
@@ -18,8 +19,8 @@ use std::collections::HashSet;
 /// evaluate(VariableDefinitionNode)`, `FlowAnalyzer.java:3036-3049`):
 /// dynamic/final/override, at the definition position (the last
 /// binding's span, reference-verified on multi-binding statements).
-pub(crate) fn var_stmt_attr_diags(attrs: &[String], span: Span, path: &str) -> Vec<Diagnostic> {
-    let has = |attr: &str| attrs.iter().any(|a| a == attr);
+pub(crate) fn var_stmt_attr_diags(attrs: &Attrs, span: Span, path: &str) -> Vec<Diagnostic> {
+    let has = |attr: &str| attrs.has_word(attr);
     let checks: [(&str, &str, AscCode); 3] = [
         (
             "dynamic",
@@ -53,8 +54,8 @@ pub(crate) fn var_stmt_attr_diags(attrs: &[String], span: Span, path: &str) -> V
 /// Binding-level var attribute errors (`FlowAnalyzer.
 /// evaluate(VariableBindingNode)`, `FlowAnalyzer.java:3192-3203`):
 /// final+virtual combo, native, virtual — per binding.
-pub(crate) fn var_bind_attr_diags(attrs: &[String], span: Span, path: &str) -> Vec<Diagnostic> {
-    let has = |attr: &str| attrs.iter().any(|a| a == attr);
+pub(crate) fn var_bind_attr_diags(attrs: &Attrs, span: Span, path: &str) -> Vec<Diagnostic> {
+    let has = |attr: &str| attrs.has_word(attr);
     let checks: [(&str, &str, AscCode); 3] = [
         (
             "final+virtual",
@@ -91,12 +92,10 @@ pub(crate) fn open_entries(
     provider: &mut Provider<'_>,
     c_view: &ClassView,
     rec: &ClassVarRec,
-    attrs: &[String],
+    attrs: &Attrs,
 ) -> Vec<OpenEntry> {
-    let user_ns = attrs
-        .iter()
-        .find(|a| !is_keyword_attr(a))
-        .map(|a| format!("user:{}:{a}", rec.package));
+    let user_ns = super::util::first_user_namespace_word(attrs)
+        .map(|a| format!("user:{}:{}", rec.package, a.as_str()));
     if let Some(key) = &user_ns {
         return vec![OpenEntry::Fixed(NamespaceView {
             kind: NsKind::Custom,
@@ -380,7 +379,7 @@ impl Resolver {
     pub(crate) fn check_var_attr_shapes(
         &mut self,
         file: usize,
-        attrs: &[String],
+        attrs: &Attrs,
         last_span: Span,
         bind_spans: &[Span],
     ) {

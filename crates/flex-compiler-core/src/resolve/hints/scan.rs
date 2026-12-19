@@ -15,7 +15,7 @@ pub(super) fn scan_program(program: &Program, hints: &mut SourceHints) {
         }
         for item in &package.items {
             match item {
-                PackageItem::Import(import) => scan_import(&import.path, hints),
+                PackageItem::Import(import) => scan_import(import.path, hints),
                 PackageItem::Stmt(stmt) => scan_stmt(stmt, hints),
             }
         }
@@ -25,7 +25,7 @@ pub(super) fn scan_program(program: &Program, hints: &mut SourceHints) {
     }
 }
 
-fn scan_import(path: &asc_frontend::ast::ImportPath, hints: &mut SourceHints) {
+fn scan_import(path: asc_frontend::ast::ImportPath, hints: &mut SourceHints) {
     match path.wildcard_package() {
         Some(pkg) => hints.push_package(pkg.as_str().to_string()),
         None if path.is_bare() => {
@@ -113,7 +113,7 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
             }
         }
         StmtKind::Labeled { body, .. } => scan_stmt(body, hints),
-        StmtKind::Import(import) => scan_import(&import.path, hints),
+        StmtKind::Import(import) => scan_import(import.path, hints),
         StmtKind::SuperCall { args, .. } => scan_exprs(args, hints),
         StmtKind::With { target, body } => {
             scan_expr(target, hints);

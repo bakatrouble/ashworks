@@ -57,7 +57,7 @@ impl super::Emitter<'_> {
                 };
                 let mut found = false;
                 for m in members.iter().filter(|m| m.name == name) {
-                    if m.attrs.iter().any(|a| a == "private") {
+                    if m.attrs.has_modifier(A::Modifiers::PRIVATE) {
                         continue;
                     }
                     found = true;
@@ -99,7 +99,7 @@ impl super::Emitter<'_> {
             if let Some(members) = self.same_file_members.get(dotted)
                 && let Some(m) = members
                     .iter()
-                    .find(|m| m.name == name && !m.attrs.iter().any(|a| a == "private"))
+                    .find(|m| m.name == name && !m.attrs.has_modifier(A::Modifiers::PRIVATE))
             {
                 return Some((dotted.clone(), m.clone()));
             }
@@ -113,7 +113,7 @@ impl super::Emitter<'_> {
         use abc_core::constant_pool::Multiname as Mn;
         let qname = flex_ids::QName::parse_dotted(dotted);
         let (pkg, short) = (qname.package().as_str(), qname.local().as_str());
-        let has = |n: &str| m.attrs.iter().any(|a| a == n);
+        let has = |n: &str| m.attrs.has_word(n);
         let n = self.pool.string(&m.name);
         let ns = if has("private") {
             // Unreachable (privates don't inherit); safe fallback.
@@ -271,7 +271,7 @@ impl super::Emitter<'_> {
             f.is_getter,
             f.is_setter,
         );
-        let is_static = f.attrs.iter().any(|a| a == "static");
+        let is_static = f.attrs.has_modifier(A::Modifiers::STATIC);
         let scope = if is_static {
             2 + chain_len
         } else {

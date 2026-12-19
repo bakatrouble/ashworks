@@ -186,7 +186,7 @@ impl Resolver {
         match &base.kind {
             ExprKind::This => self.enclosing.last().map(|ctx| Receiver::This {
                 scope,
-                class_name: ctx.name.clone(),
+                class_name: ctx.name,
             }),
             ExprKind::Ident(name) => Some(Receiver::Local { scope, name: *name }),
             ExprKind::New { callee, .. } => match &callee.kind {

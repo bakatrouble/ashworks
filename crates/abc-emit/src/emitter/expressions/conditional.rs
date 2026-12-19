@@ -169,7 +169,7 @@ impl super::super::Emitter<'_> {
                 }
                 _ => None,
             },
-            A::ExprKind::Ident(name) => fr.local_types.get(name).map(|t| t.head()),
+            A::ExprKind::Ident(name) => fr.local_types.get(name).map(A::TypeRef::head),
             A::ExprKind::Conditional {
                 cond: _,
                 then_branch,

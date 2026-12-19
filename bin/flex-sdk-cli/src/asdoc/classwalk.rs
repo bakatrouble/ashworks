@@ -120,9 +120,9 @@ fn visit_interface_member(
             ..
         } => {
             if let Some(name) = name {
-                let kind = if attrs.iter().any(|a| a == "get") {
+                let kind = if attrs.has_modifier(asc_frontend::ast::Modifiers::GET) {
                     crate::asdoc::conflict::MemberFnKind::Getter
-                } else if attrs.iter().any(|a| a == "set") {
+                } else if attrs.has_modifier(asc_frontend::ast::Modifiers::SET) {
                     crate::asdoc::conflict::MemberFnKind::Setter
                 } else {
                     crate::asdoc::conflict::MemberFnKind::Method
@@ -146,7 +146,7 @@ fn visit_interface_member(
                         crate::asdoc::conflict::MemberFnKind::Setter => DeclKind::Setter,
                     },
                     is_static: crate::asdoc::conflict::is_static(attrs),
-                    is_override: attrs.iter().any(|a| a == "override"),
+                    is_override: attrs.has_modifier(asc_frontend::ast::Modifiers::OVERRIDE),
                     offset: name_span.map_or(0, |s| s.offset),
                     attrs_offset: name_span.map_or(0, |s| s.offset),
                     access: crate::asdoc::memberdecl::DeclAccess::Public,
@@ -276,7 +276,9 @@ fn visit_function_stmt(
                     crate::asdoc::conflict::MemberFnKind::Setter => DeclKind::Setter,
                 },
                 is_static: crate::asdoc::conflict::is_static(&fun.attrs),
-                is_override: fun.attrs.iter().any(|a| a == "override"),
+                is_override: fun
+                    .attrs
+                    .has_modifier(asc_frontend::ast::Modifiers::OVERRIDE),
                 offset: fun.name_span.map_or(fun.span.offset, |s| s.offset),
                 attrs_offset: fun.span.offset,
                 access: crate::asdoc::conflict::decl_access(&fun.attrs),

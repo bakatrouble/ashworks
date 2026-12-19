@@ -310,7 +310,7 @@ pub(super) fn ctor_name_offset(class: &A::ClassDef) -> Option<usize> {
             if f.name.as_deref() == Some(class.name.as_str())
                 && !f.is_getter
                 && !f.is_setter
-                && !f.attrs.iter().any(|a| a == "static") =>
+                && !f.attrs.has_modifier(A::Modifiers::STATIC) =>
         {
             span_offset(f.name_span.as_ref())
         }

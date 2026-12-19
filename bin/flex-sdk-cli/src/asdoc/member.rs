@@ -200,7 +200,7 @@ pub(crate) fn cast_refs(
     let _ = src;
     let base = ty.head();
     let simple = !ty.is_dotted() && !ty.has_qualified();
-    if !ty.is_star() && !ty.is_void() && !(simple && BUILTINS.contains(&base.as_str())) {
+    if !(ty.is_star() || ty.is_void() || simple && BUILTINS.contains(&base.as_str())) {
         let (mut candidates, allow_file, shown) = if simple {
             (candidates_for(pkg, imports, &base), true, base.clone())
         } else {
@@ -272,7 +272,7 @@ pub(crate) fn vector_arg_refs_at(
     let _ = src;
     let base = ty.head();
     let simple = !ty.is_dotted() && !ty.has_qualified();
-    if !ty.is_star() && !ty.is_void() && !(simple && BUILTINS.contains(&base.as_str())) {
+    if !(ty.is_star() || ty.is_void() || simple && BUILTINS.contains(&base.as_str())) {
         let (leaf, _) = leaf_of(&base);
         let candidates = if simple {
             candidates_for(pkg, imports, &base)

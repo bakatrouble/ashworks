@@ -203,7 +203,7 @@ fn namespace_qualified_definitions_parse() {
     .expect("namespace-qualified definition parses");
     assert!(matches!(
         &p.statements[1].kind,
-        StmtKind::Function(f) if f.name.as_deref() == Some("method") && f.attrs.contains(&"ruffle".to_string())
+        StmtKind::Function(f) if f.name.as_deref() == Some("method") && f.attrs.has_word("ruffle")
     ));
 }
 

@@ -73,8 +73,8 @@ pub(crate) fn body_ref(surface: &mut Surface, offset: usize, body: String) {
 /// specifier wins; otherwise a user-namespace qualifier is
 /// custom; otherwise internal (the AS3 default).
 #[must_use]
-pub(crate) fn decl_access(attrs: &[String]) -> DeclAccess {
-    for attr in attrs {
+pub(crate) fn decl_access(attrs: &asc_frontend::ast::Attrs) -> DeclAccess {
+    for attr in attrs.words() {
         match attr.as_str() {
             "public" => return DeclAccess::Public,
             "protected" => return DeclAccess::Protected,
@@ -83,7 +83,7 @@ pub(crate) fn decl_access(attrs: &[String]) -> DeclAccess {
             _ => {}
         }
     }
-    for attr in attrs {
+    for attr in attrs.words() {
         if !matches!(
             attr.as_str(),
             "static"
@@ -97,7 +97,7 @@ pub(crate) fn decl_access(attrs: &[String]) -> DeclAccess {
                 | "set"
                 | "var"
         ) {
-            return DeclAccess::Custom(attr.clone());
+            return DeclAccess::Custom(attr.as_str().to_string());
         }
     }
     DeclAccess::Internal
@@ -106,7 +106,7 @@ pub(crate) fn decl_access(attrs: &[String]) -> DeclAccess {
 /// Whether an attribute list carries `static`.
 #[must_use]
 pub(crate) fn is_static(attrs: &Attrs) -> bool {
-    attrs.iter().any(|attr| attr == "static")
+    attrs.has_modifier(asc_frontend::ast::Modifiers::STATIC)
 }
 
 /// Member function shape for duplicate checks.

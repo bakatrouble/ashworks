@@ -53,12 +53,12 @@ impl super::Emitter<'_> {
                     .or_default()
                     .push(pkg_uri.to_string());
                 let qname = qualify_pkg(pkg_uri, &c.name);
-                if c.attrs.iter().any(|a| a == "dynamic") {
+                if c.attrs.has_modifier(A::Modifiers::DYNAMIC) {
                     self.dynamic_classes.insert(qname.clone());
                 }
                 self.same_file_bases
                     .entry(qname.clone())
-                    .or_insert_with(|| c.base.as_ref().map(|t| t.head()));
+                    .or_insert_with(|| c.base.as_ref().map(A::TypeRef::head));
                 self.same_file_members
                     .entry(qname.clone())
                     .or_insert_with(|| class_member_decls(&c.members));
@@ -79,7 +79,7 @@ impl super::Emitter<'_> {
                 self.same_file_interfaces.insert(qname.clone());
                 self.same_file_iface_bases
                     .entry(qname.clone())
-                    .or_insert_with(|| i.bases.iter().map(|b| b.head()).collect());
+                    .or_insert_with(|| i.bases.iter().map(A::TypeRef::head).collect());
                 self.same_file_bases.entry(qname.clone()).or_insert(None);
                 self.same_file_members
                     .entry(qname)
@@ -282,7 +282,7 @@ fn emit_package_inner(
             if !wildcards.iter().any(|p| p == wpkg.as_str()) {
                 wildcards.push(wpkg.as_str().to_string());
             }
-        } else if let Some(last) = explicit_short(&import.path) {
+        } else if let Some(last) = explicit_short(import.path) {
             explicit
                 .entry(last)
                 .or_insert_with(|| import.path.to_string());
@@ -298,7 +298,7 @@ fn emit_package_inner(
                     if !wildcards.iter().any(|p| p == wpkg.as_str()) {
                         wildcards.push(wpkg.as_str().to_string());
                     }
-                } else if let Some(last) = explicit_short(&import.path) {
+                } else if let Some(last) = explicit_short(import.path) {
                     explicit
                         .entry(last)
                         .or_insert_with(|| import.path.to_string());

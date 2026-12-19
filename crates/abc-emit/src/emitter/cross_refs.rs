@@ -40,8 +40,8 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
                 match &s.kind {
                     A::StmtKind::Class(c) => out.push(ClassCensus {
                         dotted: qualify_pkg(&uri, &c.name),
-                        dynamic: c.attrs.iter().any(|a| a == "dynamic"),
-                        base: c.base.as_ref().map(|t| t.head()),
+                        dynamic: c.attrs.has_modifier(A::Modifiers::DYNAMIC),
+                        base: c.base.as_ref().map(A::TypeRef::head),
                         members: member_names(&c.members),
                         interface: false,
                         iface_bases: Vec::new(),
@@ -61,7 +61,7 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
                             })
                             .collect(),
                         interface: true,
-                        iface_bases: i.bases.iter().map(|b| b.head()).collect(),
+                        iface_bases: i.bases.iter().map(A::TypeRef::head).collect(),
                     }),
                     _ => {}
                 }

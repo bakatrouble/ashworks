@@ -25,7 +25,7 @@ pub(crate) struct ImportScope {
 #[derive(Clone, Debug)]
 pub(crate) struct MemberDecl {
     pub(crate) name: String,
-    pub(crate) attrs: Vec<String>,
+    pub(crate) attrs: A::Attrs,
     pub(crate) is_static: bool,
     pub(crate) kind: u8,
     pub(crate) ty: Option<A::TypeRef>,

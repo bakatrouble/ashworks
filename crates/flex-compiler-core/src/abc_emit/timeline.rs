@@ -93,14 +93,15 @@ fn collect_functions_and_bodies(
                 A::StmtKind::Import(_) => {}
                 A::StmtKind::Function(func) if func.name.is_some() => {
                     let mut func = func.clone();
-                    func.attrs.retain(|attr| {
+                    func.attrs.retain_words(|attr| {
                         !matches!(
                             attr.as_str(),
                             "static" | "private" | "protected" | "internal"
                         )
                     });
-                    if !func.attrs.iter().any(|attr| attr == "public") {
-                        func.attrs.insert(0, "public".to_string());
+                    if !func.attrs.has_modifier(A::Modifiers::PUBLIC) {
+                        func.attrs
+                            .insert_word_first(flex_ids::Symbol::intern("public"));
                     }
                     functions.push(func);
                 }
@@ -155,7 +156,7 @@ fn build_program(
     for (index, body) in frame_bodies {
         members.push(A::Stmt::new(StmtKind::Function(A::FunctionDef {
             id: asc_frontend::ast::UNNUMBERED_NODE,
-            attrs: Vec::new(),
+            attrs: A::Attrs::default(),
             metadata: Vec::new(),
             name: Some(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
             name_span: None,
@@ -173,7 +174,7 @@ fn build_program(
     }
     let class = A::ClassDef {
         id: asc_frontend::ast::UNNUMBERED_NODE,
-        attrs: vec!["public".to_string()],
+        attrs: A::Attrs::from_strs(&["public"]),
         metadata: Vec::new(),
         name: asc_frontend::Symbol::intern(class_name),
         name_span: None,
@@ -232,7 +233,7 @@ pub(super) fn constructor(
     };
     A::FunctionDef {
         id: asc_frontend::ast::UNNUMBERED_NODE,
-        attrs: vec!["public".to_string()],
+        attrs: A::Attrs::from_strs(&["public"]),
         metadata: Vec::new(),
         name: Some(asc_frontend::Symbol::intern(class_name)),
         name_span: None,

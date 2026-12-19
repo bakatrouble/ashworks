@@ -3,7 +3,7 @@
 //! the 1152 check in `inherit_conflict.rs`.
 
 use super::core::Resolver;
-use super::util::{accessor_name, is_keyword_attr};
+use super::util::accessor_name;
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
 use asc_parser::ast::{NodeId, Stmt, StmtKind};
 use asc_parser::lexer::Span;
@@ -41,7 +41,7 @@ pub(crate) struct ClassFuncBinding {
     /// Declaring `FunctionDef` node (per-file identity).
     pub(crate) node: NodeId,
     pub(crate) span: Span,
-    pub(crate) attrs: Vec<String>,
+    pub(crate) attrs: asc_parser::ast::Attrs,
     pub(crate) is_getter: bool,
     pub(crate) is_setter: bool,
     pub(crate) is_static: bool,
@@ -68,7 +68,7 @@ pub(crate) struct ClassVarBinding {
     /// Enclosing `VarDef` statement node (per-file identity).
     pub(crate) stmt: NodeId,
     pub(crate) span: Span,
-    pub(crate) attrs: Vec<String>,
+    pub(crate) attrs: asc_parser::ast::Attrs,
     pub(crate) is_static: bool,
     pub(crate) index: u32,
 }
@@ -226,24 +226,24 @@ pub(crate) fn normalize_ns_with(
 /// `internal` and the no-attribute default by the package-internal
 /// namespace, and `public` by the empty public namespace.
 pub(crate) fn member_namespace_view(
-    attrs: &[String],
+    attrs: &asc_parser::ast::Attrs,
     package: &str,
     colon_qname: &str,
 ) -> NamespaceView {
-    if let Some(user) = attrs.iter().find(|a| !is_keyword_attr(a)) {
+    if let Some(user) = super::util::first_user_namespace_word(attrs) {
         return NamespaceView {
             kind: NsKind::Custom,
-            uri: format!("user:{package}:{user}"),
+            uri: format!("user:{package}:{}", user.as_str()),
         };
     }
-    if attrs.iter().any(|a| a == "private") {
+    if attrs.has_modifier(asc_parser::ast::Modifiers::PRIVATE) {
         NamespaceView {
             kind: NsKind::Private,
             uri: colon_qname.to_string(),
         }
-    } else if attrs.iter().any(|a| a == "protected") {
+    } else if attrs.has_modifier(asc_parser::ast::Modifiers::PROTECTED) {
         NamespaceView::protected(colon_qname)
-    } else if attrs.iter().any(|a| a == "public") {
+    } else if attrs.has_modifier(asc_parser::ast::Modifiers::PUBLIC) {
         NamespaceView::public()
     } else {
         NamespaceView::internal(package)
@@ -290,7 +290,7 @@ pub(crate) fn member_details_of(
         StmtKind::Var(v) => {
             let raw = member_namespace_view(&v.attrs, package, colon_qname);
             let ns = normalize_ns_with(&raw, Some(uris), uris);
-            let is_static = v.attrs.iter().any(|a| a == "static");
+            let is_static = v.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC);
             v.bindings
                 .iter()
                 .map(|b| MemberDetail {
@@ -320,9 +320,9 @@ pub(crate) fn member_details_of(
                 has_get: !f.is_setter,
                 has_set: f.is_setter,
                 has_method: !f.is_getter && !f.is_setter,
-                is_static: f.attrs.iter().any(|a| a == "static"),
+                is_static: f.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
                 is_const: false,
-                is_final: f.attrs.iter().any(|a| a == "final"),
+                is_final: f.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
                 is_data: false,
                 param_types: sig_param_types(&f.sig.params),
                 value_type: f

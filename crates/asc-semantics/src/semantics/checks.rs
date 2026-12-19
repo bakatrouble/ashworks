@@ -195,9 +195,9 @@ impl Resolver {
 /// Effective member namespace: the user-namespace qualifier attr when
 /// present (`ruffle` in `ruffle function method()`), else the default
 /// (public) namespace. Keyword attrs never count as namespaces.
-fn member_namespace(attrs: &[String]) -> &str {
+fn member_namespace(attrs: &asc_parser::ast::Attrs) -> &str {
     attrs
-        .iter()
+        .words()
         .find(|a| {
             !matches!(
                 a.as_str(),
@@ -214,7 +214,7 @@ fn member_namespace(attrs: &[String]) -> &str {
                     | "set"
             )
         })
-        .map_or("", String::as_str)
+        .map_or("", |a| a.as_str())
 }
 
 impl Resolver {

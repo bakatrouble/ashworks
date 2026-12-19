@@ -151,8 +151,3 @@ pub struct Import {
     /// column.
     pub last_dot: Option<Span>,
 }
-
-/// Attribute list (`public private static final override …`, plus user
-/// namespace qualifiers like `ruffle` in `ruffle function f()`).
-/// Mirrors `AttributeListNode`.
-pub type Attrs = Vec<String>;

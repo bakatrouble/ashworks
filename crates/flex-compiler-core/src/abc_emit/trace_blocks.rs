@@ -11,8 +11,12 @@ pub(crate) fn is_trace_ident(expr: &A::Expr) -> bool {
 }
 
 /// `import a.trace` binds the bare name; `import a.*` may.
-pub(crate) fn import_blocks(path: &asc_frontend::ast::ImportPath) -> bool {
-    path.is_wildcard() || matches!(path.name().map(|n| n.as_str()), Some("trace" | "*"))
+pub(crate) fn import_blocks(path: asc_frontend::ast::ImportPath) -> bool {
+    path.is_wildcard()
+        || matches!(
+            path.name().map(asc_frontend::Symbol::as_str),
+            Some("trace" | "*")
+        )
 }
 
 /// Class-wide disable: a blocking import, a top-level
@@ -26,7 +30,7 @@ pub(crate) fn class_level_blocks(program: &A::Program) -> bool {
     for package in &program.packages {
         for item in &package.items {
             let blocked = match item {
-                A::PackageItem::Import(import) => import_blocks(&import.path),
+                A::PackageItem::Import(import) => import_blocks(import.path),
                 A::PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
                     A::StmtKind::Class(class) => class.members.iter().any(member_blocks),
                     _other => stmt_blocks(stmt),
@@ -148,7 +152,7 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
             expr_blocks(e)
         }
         A::StmtKind::Labeled { body, .. } => stmt_blocks(body),
-        A::StmtKind::Import(import) => import_blocks(&import.path),
+        A::StmtKind::Import(import) => import_blocks(import.path),
         A::StmtKind::Empty
         | A::StmtKind::Break { .. }
         | A::StmtKind::Continue { .. }

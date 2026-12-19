@@ -29,7 +29,7 @@ impl super::Emitter<'_> {
         init_scope: u32,
         is_expr: bool,
     ) -> Result<u32> {
-        let native = f.attrs.iter().any(|a| a == "native") || f.body.is_none();
+        let native = f.attrs.has_modifier(A::Modifiers::NATIVE) || f.body.is_none();
         let body = f.body.clone().unwrap_or_default();
         // Activation: nested functions, `with`, or `try` only
         // (`...rest`/`arguments` alone set NEED_REST/NEED_ARGUMENTS).

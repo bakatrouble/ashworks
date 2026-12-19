@@ -109,7 +109,7 @@ pub(crate) fn function_decl_stmt<'a>(
         .map(|((tok, head), (body, close_span))| {
             Stmt::new(StmtKind::Function(FunctionDef {
                 id: crate::ast::UNNUMBERED_NODE,
-                attrs: Vec::new(),
+                attrs: crate::ast::Attrs::default(),
                 metadata: Vec::new(),
                 name: head.name,
                 name_span: head.name_span,
@@ -144,7 +144,7 @@ pub(crate) fn class_stmt<'a>(ctx: &Ctx, _expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
             |(((((tok, name_tok), base), interfaces), members), _close)| {
                 Stmt::new(StmtKind::Class(ClassDef {
                     id: crate::ast::UNNUMBERED_NODE,
-                    attrs: Vec::new(),
+                    attrs: crate::ast::Attrs::default(),
                     metadata: Vec::new(),
                     name: ident_text(&name_tok),
                     name_span: Some(name_tok.span),
@@ -174,11 +174,11 @@ pub(crate) fn interface_stmt<'a>(
         .map(|parts| {
             let ((((attrs, metadata), quals), _fn_tok), head) = parts;
             let mut combined = attrs;
-            combined.extend(quals);
+            combined.extend_words(quals);
             if head.getter {
-                combined.push("get".to_string());
+                combined.push_word(flex_ids::Symbol::intern("get"));
             } else if head.setter {
-                combined.push("set".to_string());
+                combined.push_word(flex_ids::Symbol::intern("set"));
             }
             InterfaceMember::Method {
                 attrs: combined,
@@ -231,7 +231,7 @@ pub(crate) fn interface_stmt<'a>(
             let ((((tok, name_tok), bases), members), _close) = parts;
             Stmt::new(StmtKind::Interface(InterfaceDef {
                 id: crate::ast::UNNUMBERED_NODE,
-                attrs: Vec::new(),
+                attrs: crate::ast::Attrs::default(),
                 metadata: Vec::new(),
                 name: ident_text(&name_tok),
                 name_span: Some(name_tok.span),

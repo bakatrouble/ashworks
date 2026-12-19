@@ -15,30 +15,22 @@ pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
 
 /// External-package test over a structured import path (segment-aware
 /// package-prefix test, equivalent on parser-produced paths).
-pub(crate) fn is_external_path(path: &asc_parser::ast::ImportPath) -> bool {
+pub(crate) fn is_external_path(path: asc_parser::ast::ImportPath) -> bool {
     let package = path.package();
     super::core::EXTERNAL_PREFIXES
         .iter()
         .any(|p| package.starts_with_package_str(p))
 }
 
-/// `true` for the keyword attributes the parser accepts in `parse_attrs`
-/// (`public`, `static`, …). Anything else in an attribute list is a
-/// user-namespace qualifier (`nsA function f`).
-#[must_use]
-pub(crate) fn is_keyword_attr(attr: &str) -> bool {
-    matches!(
-        attr,
-        "public"
-            | "private"
-            | "protected"
-            | "internal"
-            | "static"
-            | "final"
-            | "override"
-            | "dynamic"
-            | "native"
-    )
+/// First user-namespace qualifier word in an attribute list: the
+/// first word that is not a core keyword attribute, in source
+/// order (`nsA function f`).
+pub(crate) fn first_user_namespace_word(
+    attrs: &asc_parser::ast::Attrs,
+) -> Option<flex_ids::Symbol> {
+    attrs
+        .words()
+        .find(|w| !asc_parser::ast::Modifiers::is_core_keyword(*w))
 }
 
 /// Class or interface entry for a simple name.

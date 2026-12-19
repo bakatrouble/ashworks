@@ -32,8 +32,8 @@ impl AstLinter<'_> {
     /// starts at `kw_offset` (its `def.span` start) and whose
     /// node span is `node_span`. Gated on an explicit
     /// `public` attribute, as Royale's `hasNamespace("public")`.
-    pub(crate) fn check_asdoc(&mut self, attrs: &[String], node_span: Span) {
-        if !attrs.iter().any(|a| a == "public") {
+    pub(crate) fn check_asdoc(&mut self, attrs: &asc_frontend::ast::Attrs, node_span: Span) {
+        if !attrs.has_modifier(asc_frontend::ast::Modifiers::PUBLIC) {
             return;
         }
         match attached_comment(&self.comments, self.toks, node_span.offset) {

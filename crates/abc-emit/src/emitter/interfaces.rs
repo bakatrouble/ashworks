@@ -159,8 +159,8 @@ impl super::Emitter<'_> {
                     name_span,
                     sig,
                 } => {
-                    let is_get = attrs.iter().any(|a| a == "get");
-                    let is_set = attrs.iter().any(|a| a == "set");
+                    let is_get = attrs.has_modifier(A::Modifiers::GET);
+                    let is_set = attrs.has_modifier(A::Modifiers::SET);
                     members.push((
                         attrs.clone(),
                         name.map(|n| n.to_string()),

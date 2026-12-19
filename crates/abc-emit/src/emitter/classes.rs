@@ -130,7 +130,7 @@ impl super::Emitter<'_> {
         for m in &c.members {
             match &m.kind {
                 A::StmtKind::Var(v) => {
-                    let is_static = v.attrs.iter().any(|a| a == "static");
+                    let is_static = v.attrs.has_modifier(A::Modifiers::STATIC);
                     for b in &v.bindings {
                         if is_static {
                             order.push(OrderedTrait::StaticVar(static_vars.len()));
@@ -152,7 +152,7 @@ impl super::Emitter<'_> {
                     }
                 }
                 A::StmtKind::Function(f) => {
-                    let is_static = f.attrs.iter().any(|a| a == "static");
+                    let is_static = f.attrs.has_modifier(A::Modifiers::STATIC);
                     if !is_static
                         && !f.is_getter
                         && !f.is_setter
@@ -169,14 +169,14 @@ impl super::Emitter<'_> {
                     order.push(OrderedTrait::Member(members.len()));
                     members.push(ClassMember::Class(
                         k.clone(),
-                        k.attrs.iter().any(|a| a == "static"),
+                        k.attrs.has_modifier(A::Modifiers::STATIC),
                     ));
                 }
                 A::StmtKind::Interface(k) => {
                     order.push(OrderedTrait::Member(members.len()));
                     members.push(ClassMember::Interface(
                         k.clone(),
-                        k.attrs.iter().any(|a| a == "static"),
+                        k.attrs.has_modifier(A::Modifiers::STATIC),
                     ));
                 }
                 A::StmtKind::NamespaceDef {
@@ -185,7 +185,7 @@ impl super::Emitter<'_> {
                     value: nd_value,
                     ..
                 } => {
-                    if nd_attrs.iter().any(|a| a == "static") {
+                    if nd_attrs.has_modifier(A::Modifiers::STATIC) {
                         order.push(OrderedTrait::StaticNs(static_nss.len()));
                         static_nss.push((nd_attrs.clone(), nd_name.to_string(), nd_value.clone()));
                     } else {
@@ -360,12 +360,12 @@ impl super::Emitter<'_> {
 
         // Flags. CLASS_PROTECTED + the per-class protected namespace are
         // always present.
-        let sealed = !c.attrs.iter().any(|a| a == "dynamic");
+        let sealed = !c.attrs.has_modifier(A::Modifiers::DYNAMIC);
         let mut flags = CLASS_PROTECTED;
         if sealed {
             flags |= CLASS_SEALED;
         }
-        if c.attrs.iter().any(|a| a == "final") {
+        if c.attrs.has_modifier(A::Modifiers::FINAL) {
             flags |= CLASS_FINAL;
         }
         let class_idx = self.classes.len() as u32;

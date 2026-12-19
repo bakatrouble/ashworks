@@ -2,6 +2,7 @@
 //! namespaces (class names keep the enclosing package namespace).
 
 use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
+use asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Namespace for a class/interface name: `private` → the class's own
@@ -10,7 +11,7 @@ impl super::Emitter<'_> {
     /// `private_ns` is the class's own (setup when the class opens).
     pub(super) fn class_ns_of(
         &mut self,
-        attrs: &[String],
+        attrs: &A::Attrs,
         pkg_uri: &str,
         class: &str,
         private_ns: u32,
@@ -26,7 +27,7 @@ impl super::Emitter<'_> {
     /// package namespace.)
     pub(super) fn member_ns_of(
         &mut self,
-        attrs: &[String],
+        attrs: &A::Attrs,
         pkg_uri: &str,
         class: &str,
         private_ns: u32,
@@ -36,20 +37,20 @@ impl super::Emitter<'_> {
 
     fn ns_of(
         &mut self,
-        attrs: &[String],
+        attrs: &A::Attrs,
         pkg_uri: &str,
         class: &str,
         private_ns: u32,
         for_member: bool,
     ) -> u32 {
-        let has = |n: &str| attrs.iter().any(|a| a == n);
-        if has("private") {
+        let has = |flag: A::Modifiers| attrs.has_modifier(flag);
+        if has(A::Modifiers::PRIVATE) {
             return private_ns;
         }
-        if has("protected") || has("static_protected") {
+        if has(A::Modifiers::PROTECTED) || has(A::Modifiers::STATIC_PROTECTED) {
             return self.prot_ns_of(pkg_uri, class);
         }
-        if has("internal") {
+        if has(A::Modifiers::INTERNAL) {
             let s = self.pool.string(pkg_uri);
             return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
         }
@@ -69,7 +70,7 @@ impl super::Emitter<'_> {
             let s = self.pool.string(&user);
             return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
         }
-        if for_member && has("public") {
+        if for_member && has(A::Modifiers::PUBLIC) {
             return self.pool.public_ns();
         }
         if for_member {
@@ -108,32 +109,15 @@ impl super::Emitter<'_> {
     /// emission, where the defining sibling unit was never indexed — any
     /// attribute that is not a known keyword (the parser only attaches
     /// those as namespace qualifiers).
-    pub(super) fn user_ns_attr(&self, attrs: &[String]) -> Option<String> {
+    pub(super) fn user_ns_attr(&self, attrs: &A::Attrs) -> Option<String> {
         attrs
-            .iter()
-            .find(|a| self.user_namespaces.contains(a.as_str()))
-            .or_else(|| attrs.iter().find(|a| !is_keyword_attr(a)))
-            .cloned()
+            .words()
+            .find(|w| self.user_namespaces.contains(w.as_str()))
+            .or_else(|| {
+                attrs
+                    .words()
+                    .find(|w| A::Modifiers::from_word(w.as_str()).is_none())
+            })
+            .map(|w| w.as_str().to_string())
     }
-}
-
-/// Whether an attribute string is a built-in keyword (never a user
-/// namespace name).
-fn is_keyword_attr(a: &str) -> bool {
-    matches!(
-        a,
-        "public"
-            | "private"
-            | "protected"
-            | "static_protected"
-            | "internal"
-            | "static"
-            | "final"
-            | "override"
-            | "dynamic"
-            | "native"
-            | "prototype"
-            | "get"
-            | "set"
-    )
 }

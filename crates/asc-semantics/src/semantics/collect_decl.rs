@@ -3,7 +3,7 @@
 use super::collect_visit::CollectVisitor;
 use super::core::{ImportUse, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
-use super::util::{is_external_path, is_keyword_attr, qualify};
+use super::util::{is_external_path, qualify};
 use asc_parser::ast::{Import, ImportPath, Package, PackageItem, StmtKind, TypeRef};
 use asc_parser::lexer::Span;
 
@@ -98,7 +98,7 @@ impl CollectVisitor<'_> {
                     .wildcards
                     .push(WildcardImport {
                         package: package.as_str().to_string(),
-                        external: is_external_path(&import.path),
+                        external: is_external_path(import.path),
                     });
             }
             ImportPath::Named(qname) if !qname.package.is_unnamed() => {
@@ -107,7 +107,7 @@ impl CollectVisitor<'_> {
                     qname.local().as_str(),
                     BindingKind::Import {
                         path: import.path.to_string(),
-                        external: is_external_path(&import.path),
+                        external: is_external_path(import.path),
                     },
                     import.span,
                 );
@@ -140,15 +140,15 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        attrs: &[String],
+        attrs: &asc_parser::ast::Attrs,
         span: Span,
     ) {
-        for attr in attrs {
-            if is_keyword_attr(attr) {
+        for attr in attrs.words() {
+            if asc_parser::ast::Modifiers::is_core_keyword(attr) {
                 continue;
             }
             self.uses.push(Use {
-                path: attr.clone(),
+                path: attr.as_str().to_string(),
                 span,
                 scope,
                 kind: UseKind::Qualifier,

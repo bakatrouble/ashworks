@@ -9,6 +9,7 @@
 //! `Node.pos` on every Java node — the semantic pass needs positions for all
 //! diagnostics, not just declaration roots.
 
+pub mod attrs;
 pub mod expr;
 pub mod member;
 pub mod meta;
@@ -25,13 +26,14 @@ pub use flex_ids::{NodeId, Symbol};
 /// `crate::number_nodes`). `NodeId(0)` is never assigned by the
 /// numbering pass, so `0` reads as "unnumbered" everywhere.
 pub const UNNUMBERED_NODE: NodeId = NodeId::new(0);
+pub use attrs::{Attrs, Modifiers};
 pub use member::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, Iterator, Param, Qualified,
     Selector, SelectorKind, VarBinding, VarDef,
 };
 pub use meta::{MetaData, MetaItem};
 pub use name_ref::{NamePart, QNameRef};
-pub use program::{Attrs, Import, ImportPath, Package, PackageItem, Program};
+pub use program::{Import, ImportPath, Package, PackageItem, Program};
 pub use stmt::{
     BinaryDef, Case, Catch, ForInBinding, ForInit, PragmaArg, PragmaItem, Stmt, StmtKind,
 };

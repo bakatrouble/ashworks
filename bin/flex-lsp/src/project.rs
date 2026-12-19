@@ -154,12 +154,12 @@ fn candidate_files(docs: &DocumentStore, source_paths: &[PathBuf]) -> BTreeSet<P
                 let asc_frontend::ast::PackageItem::Import(import) = item else {
                     continue;
                 };
-                add_import(&import.path, source_paths, &mut out);
+                add_import(import.path, source_paths, &mut out);
             }
         }
         for stmt in &program.statements {
             if let asc_frontend::ast::StmtKind::Import(import) = &stmt.kind {
-                add_import(&import.path, source_paths, &mut out);
+                add_import(import.path, source_paths, &mut out);
             }
         }
         if program.packages.is_empty() {
@@ -173,7 +173,7 @@ fn candidate_files(docs: &DocumentStore, source_paths: &[PathBuf]) -> BTreeSet<P
 
 /// The import target(s) of one written import path.
 fn add_import(
-    path: &asc_frontend::ast::ImportPath,
+    path: asc_frontend::ast::ImportPath,
     source_paths: &[PathBuf],
     out: &mut BTreeSet<PathBuf>,
 ) {

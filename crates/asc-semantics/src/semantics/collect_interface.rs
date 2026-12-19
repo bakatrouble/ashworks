@@ -67,9 +67,10 @@ impl CollectVisitor<'_> {
                             kind: crate::typed::NsKind::Custom,
                             uri: iface_colon.clone(),
                         }],
-                        has_get: !attrs.iter().any(|a| a == "set"),
-                        has_set: attrs.iter().any(|a| a == "set"),
-                        has_method: !attrs.iter().any(|a| a == "get" || a == "set"),
+                        has_get: !attrs.has_modifier(asc_parser::ast::Modifiers::SET),
+                        has_set: attrs.has_modifier(asc_parser::ast::Modifiers::SET),
+                        has_method: !attrs.has_modifier(asc_parser::ast::Modifiers::GET)
+                            && !attrs.has_modifier(asc_parser::ast::Modifiers::SET),
                         is_static: false,
                         is_const: false,
                         is_final: false,
