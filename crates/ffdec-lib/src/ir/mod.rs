@@ -58,6 +58,7 @@ pub(crate) mod final_process_avm2_switch;
 pub(crate) mod final_process_breaks;
 pub mod goto_expand;
 pub mod goto_ifs;
+pub mod goto_ifs2;
 pub mod merge_conditionals;
 pub mod names;
 pub mod node;

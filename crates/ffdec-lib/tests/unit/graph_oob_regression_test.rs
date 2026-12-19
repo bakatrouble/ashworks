@@ -23,13 +23,6 @@ use abc::constant_pool::ConstantPool;
 use abc::structured::{Abc, Method, MethodBody, Script};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::method_body::decompile_bodies_sequential;
-use ffdec_lib::graph::graph::Graph;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::model::goto_item::GotoItem;
-use ffdec_lib::graph::model::if_item::IfItem;
-use ffdec_lib::graph::model::label_item::LabelItem;
-use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
-use ffdec_lib::graph::model::true_item::TrueItem;
 
 /// Encodes a u30 operand (little-endian 7-bit groups).
 fn u30(mut value: u32) -> Vec<u8> {
@@ -102,79 +95,45 @@ fn decompile_single(code: Vec<u8>, max_stack: u32) -> String {
     }
 }
 
-fn true_box() -> Box<dyn GraphTargetItem> {
-    Box::new(TrueItem::new(None, None, None))
-}
-
-/// Root list: [If(on_true=[Label a, ScriptEnd]), Goto a].
+/// Root list: [If(then_=[Label a, ScriptEnd]), Goto a].
 /// The blk at path [0,0] ends in an exit item, so a goto
 /// targeting "a" moves blk[0..] after the goto (Java
 /// `processIfGotos2`).
-fn goto_root() -> Vec<Box<dyn GraphTargetItem>> {
-    let ifi = IfItem::new(
-        None,
-        None,
-        None,
-        true_box(),
-        vec![
-            Box::new(LabelItem::new(None, None, None, "a".to_string())),
-            Box::new(ScriptEndItem::new(None)),
-        ],
-        Vec::new(),
-    );
+/// FLEX-282 step 6d: IR form (`ir::goto_ifs2`).
+fn goto_root() -> Vec<ffdec_lib::ir::Stmt> {
+    use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
     vec![
-        Box::new(ifi),
-        Box::new(GotoItem::new(None, None, None, Some("a".to_string()))),
+        Stmt::If {
+            cond: Expr::new(ExprKind::Lit(Lit::Bool(true))),
+            then_: vec![Stmt::Label("a".into()), Stmt::ScriptEnd("".into())],
+            els: Vec::new(),
+        },
+        Stmt::Goto {
+            label: Some("a".into()),
+            body: None,
+        },
     ]
 }
 
 #[test]
-fn process_if_gotos2_skips_stale_recorded_paths() {
+fn process_if_gotos2_moves_goto_into_recorded_blk() {
+    // Recursion records the blk path itself (Java adds
+    // each processed list); the goto handling finds the
+    // recorded blk and moves the label tail out after
+    // the goto, the goto into the blk. Stale recorded
+    // paths (index shifts mid-walk) resolve to `None`
+    // and are skipped instead of panicking OOB — the
+    // public entry records paths from the live tree, so
+    // the stale-preset shape of the legacy test cannot
+    // be reproduced through it.
     let mut root = goto_root();
-    // Stale paths first: item index OOB, sub index OOB, and
-    // a path through the non-block GotoItem at root[1].
-    // Pre-fix the first stale path panicked
-    // `index out of bounds: the len is 2 but the index is 9`
-    // at list resolution (goto_processing.rs:39).
-    let mut already: Vec<Vec<usize>> = vec![vec![9, 0], vec![0, 9], vec![1, 0], vec![0, 0]];
-    let mut all_gotos: Vec<GotoItem> = Vec::new();
-    Graph::process_if_gotos2(&mut already, &mut all_gotos, &mut root);
-    // The valid blk was still processed: the goto moved
-    // into the if's on_true list.
-    let ifi = root[0]
-        .as_any()
-        .downcast_ref::<IfItem>()
-        .expect("if kept at root[0]");
+    ffdec_lib::ir::goto_ifs2::process_if_gotos2(&mut root);
+    let ffdec_lib::ir::Stmt::If { then_, .. } = &root[0] else {
+        panic!("if kept at root[0]");
+    };
     assert!(
-        ifi.on_true
-            .first()
-            .is_some_and(|item| item.as_any().downcast_ref::<GotoItem>().is_some()),
-        "goto moved into blk: {:?}",
-        ifi.on_true
-    );
-}
-
-#[test]
-fn process_if_gotos2_stale_entries_before_recorded_blk() {
-    // Only stale paths are preset; recursion into the if
-    // subs records the blk path itself (Java adds each
-    // processed list), appended after the stale entries.
-    // The goto handling must skip the stale entries and
-    // still find the recorded blk.
-    let mut root = goto_root();
-    let mut already: Vec<Vec<usize>> = vec![vec![9, 0], vec![0, 9]];
-    let mut all_gotos: Vec<GotoItem> = Vec::new();
-    Graph::process_if_gotos2(&mut already, &mut all_gotos, &mut root);
-    let ifi = root[0]
-        .as_any()
-        .downcast_ref::<IfItem>()
-        .expect("if kept at root[0]");
-    assert!(
-        ifi.on_true
-            .first()
-            .is_some_and(|item| item.as_any().downcast_ref::<GotoItem>().is_some()),
-        "goto moved into recursion-recorded blk: {:?}",
-        ifi.on_true
+        matches!(then_.first(), Some(ffdec_lib::ir::Stmt::Goto { .. })),
+        "goto moved into recursion-recorded blk: {then_:?}"
     );
 }
 
@@ -182,15 +141,15 @@ fn process_if_gotos2_stale_entries_before_recorded_blk() {
 fn contains_command_list_tolerates_stale_paths() {
     let root = goto_root();
     assert!(
-        !Graph::contains_command_list(&root, &[9, 0], 0, &[]),
+        !ffdec_lib::ir::goto_ifs2::contains_command_list(&root, &[9, 0], 0, &[]),
         "stale start path contains nothing"
     );
     assert!(
-        !Graph::contains_command_list(&root, &[0, 9], 0, &[0, 0]),
+        !ffdec_lib::ir::goto_ifs2::contains_command_list(&root, &[0, 9], 0, &[0, 0]),
         "stale sub path contains nothing"
     );
     assert!(
-        Graph::contains_command_list(&root, &[], 0, &[]),
+        ffdec_lib::ir::goto_ifs2::contains_command_list(&root, &[], 0, &[]),
         "root contains itself"
     );
 }
