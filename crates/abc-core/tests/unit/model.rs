@@ -120,3 +120,72 @@ fn skim_counts_matches_decode() {
     let skim = Abc::skim_counts(&bytes).expect("skim");
     assert_eq!(skim, Abc::decode(&bytes).expect("decode").counts());
 }
+
+/// Semantic round trip over every real ABC payload in the bin
+/// SDK SWCs (FLEX-296 proof): decode -> encode -> decode equal
+/// for each payload. Skips when no SDK is configured/found.
+#[test]
+fn real_sdk_payloads_semantic_round_trip() {
+    let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
+    let mut roots: Vec<std::path::PathBuf> = Vec::new();
+    if !flex_home.is_empty() {
+        roots.push(std::path::PathBuf::from(&flex_home).join("frameworks/libs"));
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        roots.push(
+            std::path::PathBuf::from(home)
+                .join("Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs"),
+        );
+    }
+    let mut swcs: Vec<std::path::PathBuf> = Vec::new();
+    for libs in &roots {
+        if !libs.is_dir() {
+            continue;
+        }
+        let mut stack = vec![libs.clone()];
+        while let Some(dir) = stack.pop() {
+            let mut entries: Vec<_> = std::fs::read_dir(&dir)
+                .map_or_else(|_| Vec::new(), |rd| rd.filter_map(Result::ok).collect());
+            entries.sort_by_key(std::fs::DirEntry::path);
+            for entry in entries {
+                let path = entry.path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else if path.extension().and_then(|e| e.to_str()) == Some("swc") {
+                    swcs.push(path);
+                }
+            }
+        }
+        if !swcs.is_empty() {
+            break;
+        }
+    }
+    if swcs.is_empty() {
+        eprintln!("SKIP real_sdk_payloads_semantic_round_trip: no bin SDK SWCs found");
+        return;
+    }
+    let mut payloads_checked = 0usize;
+    let mut failures: Vec<String> = Vec::new();
+    for swc in &swcs {
+        let Ok(payloads) = crate::merge_support::swc_abcs(swc) else {
+            continue;
+        };
+        for (i, payload) in payloads.iter().enumerate() {
+            payloads_checked += 1;
+            if let Err(e) = Abc::round_trip(payload)
+                && failures.len() < 10
+            {
+                failures.push(format!("{} payload {i}: {e}", swc.display()));
+            }
+        }
+    }
+    assert!(
+        payloads_checked > 1000,
+        "expected a real corpus, got {payloads_checked} payloads"
+    );
+    assert!(
+        failures.is_empty(),
+        "round-trip failures:\n{}",
+        failures.join("\n")
+    );
+}
