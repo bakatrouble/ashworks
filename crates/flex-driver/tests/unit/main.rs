@@ -84,6 +84,7 @@ mod jobs_batch2_waves;
 mod jobs_bulk_load;
 mod jobs_config;
 mod jobs_counting;
+mod jobs_determinism;
 mod jobs_generate;
 mod jobs_generate_decline;
 mod jobs_generate_split;

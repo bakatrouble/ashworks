@@ -147,6 +147,41 @@ fn accessor_type_mismatch_errors_at_both_types() {
 }
 
 #[test]
+fn accessor_mismatch_diagnostics_are_name_sorted() {
+    // FLEX-327 determinism: the getter/setter agreement check
+    // iterates a HashMap internally; diagnostics must come out in
+    // accessor-name order (`alpha` before `zeta`, source order is
+    // the reverse), getter site before setter site per pair.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class Pairs {
+                    private var _v:int;
+                    public function get zeta():int { return _v; }
+                    public function set zeta(x:String):void { _v = 0; }
+                    public function get alpha():String { return null; }
+                    public function set alpha(x:int):void { _v = x; }
+                }
+            }
+        ",
+    );
+    let accessor: Vec<_> = messages(&resolution)
+        .into_iter()
+        .filter(|(message, _, _)| message == "Accessor types must match.")
+        .collect();
+    assert_eq!(
+        accessor,
+        vec![
+            ("Accessor types must match.".to_string(), 7, 49),
+            ("Accessor types must match.".to_string(), 8, 49),
+            ("Accessor types must match.".to_string(), 5, 48),
+            ("Accessor types must match.".to_string(), 6, 48),
+        ],
+        "accessor diagnostics in name order: {accessor:?}"
+    );
+}
+
+#[test]
 fn const_reassignment_errors_at_value() {
     // The `as3-i-const-assign-00` shape: `K = 2` where `K` is const.
     // The reference caret sits at the assigned value, not the target.
