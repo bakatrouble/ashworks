@@ -8,9 +8,7 @@ use std::collections::HashSet;
 
 use flex_ids::{DepKinds, QName, Symbol};
 
-use crate::{CompilationUnit, DefKind, Dependency, GeneratedKind, UnitEmbed, UnitEmbedClass};
-
-use super::{class_qnames, qualified};
+use crate::{CompilationUnit, DefKind, Dependency, UnitEmbed, UnitEmbedClass};
 
 /// Prologue mutations captured by clone-diffing a unit before
 /// and after an adapter's generate prologue (slice 8: MXML/CSS/
@@ -18,19 +16,19 @@ use super::{class_qnames, qualified};
 /// context delta, so driver fills applied before record
 /// application (extra-context keys) survive the replay.
 #[derive(Debug, Default, Clone)]
-pub(super) struct PrologueDelta {
-    pub(super) deps: Vec<Dependency>,
-    pub(super) diags: crate::Diags,
-    pub(super) generated_text: Option<String>,
-    pub(super) extra_classes: Vec<QName>,
-    pub(super) resource_bundle_history: Vec<QName>,
-    pub(super) context_sets: Vec<(String, String)>,
-    pub(super) context_removes: Vec<String>,
+pub struct PrologueDelta {
+    pub deps: Vec<Dependency>,
+    pub diags: crate::Diags,
+    pub generated_text: Option<String>,
+    pub extra_classes: Vec<QName>,
+    pub resource_bundle_history: Vec<QName>,
+    pub context_sets: Vec<(String, String)>,
+    pub context_removes: Vec<String>,
 }
 
 /// Diff `clone` (post-prologue) against `snapshot` (pre-prologue).
 #[must_use]
-pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit) -> PrologueDelta {
+pub fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit) -> PrologueDelta {
     let mut context_sets = Vec::new();
     for (key, value) in &clone.context.attributes {
         if snapshot.context.attributes.get(key) != Some(value) {
@@ -61,27 +59,27 @@ pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit)
 pub struct GenerateRecords {
     /// Adapter prologue mutations (clone-diff), when the prepare
     /// phase ran a prologue on a snapshot clone.
-    pub(super) prologue: Option<PrologueDelta>,
+    pub prologue: Option<PrologueDelta>,
     /// Dependency adds in serial call order.
-    pub(crate) deps: Vec<Dependency>,
-    pub(super) embeds: Vec<UnitEmbed>,
-    pub(crate) embed_classes: Vec<UnitEmbedClass>,
-    pub(super) defined_classes: Vec<QName>,
-    pub(super) referenced_names: HashSet<QName>,
-    pub(super) implements_interfaces: Vec<Symbol>,
-    pub(super) class_census: Vec<abc::emitter::ClassCensus>,
-    pub(super) extra_classes: Vec<QName>,
-    pub(super) frame_loader_class: Option<String>,
-    pub(super) generated_text: Option<String>,
+    pub deps: Vec<Dependency>,
+    pub embeds: Vec<UnitEmbed>,
+    pub embed_classes: Vec<UnitEmbedClass>,
+    pub defined_classes: Vec<QName>,
+    pub referenced_names: HashSet<QName>,
+    pub implements_interfaces: Vec<Symbol>,
+    pub class_census: Vec<abc::emitter::ClassCensus>,
+    pub extra_classes: Vec<QName>,
+    pub frame_loader_class: Option<String>,
+    pub generated_text: Option<String>,
 }
 
 impl GenerateRecords {
-    pub(crate) fn dep(&mut self, qname: &str) {
+    pub fn dep(&mut self, qname: &str) {
         self.deps
             .push(Dependency::new(QName::parse_any(qname), DepKinds::NONE));
     }
 
-    pub(crate) fn dep_kinded(&mut self, qname: &str, kind: &str) {
+    pub fn dep_kinded(&mut self, qname: &str, kind: &str) {
         self.deps.push(Dependency::new(
             QName::parse_any(qname),
             DepKinds::from_codes(kind),
@@ -91,7 +89,7 @@ impl GenerateRecords {
     /// Replay every delta onto `unit` in serial recording order
     /// (dependency adds first, exactly as the serial tail calls
     /// them; the remaining fields are independent).
-    pub(super) fn apply(&self, unit: &mut CompilationUnit) {
+    pub fn apply(&self, unit: &mut CompilationUnit) {
         if let Some(prologue) = &self.prologue {
             unit.deps.list.clone_from(&prologue.deps);
             unit.diags.clone_from(&prologue.diags);
@@ -135,101 +133,16 @@ impl GenerateRecords {
     }
 }
 
-/// Collect the `[Embed]` extension's outputs (serial order:
-/// skin deps, per-asset dep + row, generated-class deps) without
-/// touching the unit; dedup reads the snapshot's embed classes.
-pub(super) fn collect_embed_records(
-    unit: &CompilationUnit,
-    embed: &flex_as3::embed::EmbedExtension,
-    records: &mut GenerateRecords,
-) {
-    // Sourceless skin embeds stage no asset, so record their link dep here.
-    for skin in &embed.skin_classes {
-        records.dep_kinded(skin, "i");
-    }
-    for asset in &embed.assets {
-        // `systemFont` embeds stage only once the installed face
-        // resolves to a file (see `embed_source::resolve_system_font`).
-        if super::super::embed_source::system_font_family(asset).is_some() {
-            let Some(path) = super::super::embed_source::resolve_system_font(asset) else {
-                continue;
-            };
-            records.dep_kinded(&asset.asset_class, "e");
-            records.embeds.push(UnitEmbed {
-                class_name: flex_ids::QName::parse_any(&asset.asset_class),
-                args: super::super::embed_source::system_font_args(asset, &path),
-            });
-            continue;
-        }
-        records.dep_kinded(&asset.asset_class, "e");
-        // PBJ additionalAssets sibling (ByteArray) dep.
-        if super::super::embed_source::is_pbj_asset(asset) {
-            records.dep(&format!("{}ByteArray", asset.asset_class));
-        }
-        records.embeds.push(UnitEmbed {
-            class_name: flex_ids::QName::parse_any(&asset.asset_class),
-            args: asset
-                .embed_map
-                .iter()
-                .map(|(k, v)| (flex_ids::Symbol::intern(k), v.clone()))
-                .collect(),
-        });
-    }
-    for (qname, code) in &embed.generated {
-        if super::super::embed_source::is_unresolved_system_font(embed, qname) {
-            continue;
-        }
-        // Java links each generated subclass from the referencing unit
-        // (SkinTranscoder.java:77 → `EmbedExtension` dep), so the host
-        // depends on the synthetic class even without a staged asset.
-        records.dep(qname);
-        let parsed = flex_ids::QName::parse_any(qname);
-        let known = unit.assets.embed_classes.iter().any(|c| c.qname == parsed)
-            || records.embed_classes.iter().any(|c| c.qname == parsed);
-        if !known {
-            // Bare `{` default-package classes need the `package` keyword.
-            let code = match code.strip_prefix('{') {
-                Some(rest) => format!("package {{{rest}"),
-                None => code.clone(),
-            };
-            // Whole-SWF/XML transcoders bake content into the carrier here.
-            let code = super::super::embed_source::special_embed_source(unit, embed, qname, &code)
-                .unwrap_or(code);
-            // Creation-site role from the resolved asset (CSS/font
-            // carriers vs plain assets); generated siblings without
-            // an asset row (skin subclasses, PBJ ByteArray) are plain.
-            let kind = embed
-                .assets
-                .iter()
-                .find(|asset| &asset.asset_class == qname)
-                .map_or(GeneratedKind::EmbedAsset, |asset| {
-                    if asset.css_embed {
-                        GeneratedKind::CssEmbedAsset
-                    } else if asset.font_embed {
-                        GeneratedKind::FontEmbedAsset
-                    } else {
-                        GeneratedKind::EmbedAsset
-                    }
-                });
-            records.embed_classes.push(UnitEmbedClass {
-                qname: flex_ids::QName::parse_any(qname),
-                code,
-                kind,
-            });
-        }
-    }
-}
-
 /// Drop synthetic `[Embed]` asset classes from the patched tree before
 /// ABC emission: the rewrite merges them so later passes can see them,
 /// but Java compiles each generated asset source as its own unit (the
 /// prelink loop over `unit.embed_classes`), so the host unit's ABC must
 /// not also define them. Classes the user wrote are never stripped.
 /// `generated` is the snapshot+recorded embed-class qnames.
-pub(super) fn strip_embed_classes(
+pub fn strip_embed_classes<S: std::hash::BuildHasher>(
     patched: &mut asc_frontend::ast::Program,
     original: &asc_frontend::ast::Program,
-    generated: &HashSet<String>,
+    generated: &HashSet<String, S>,
 ) {
     if generated.is_empty() {
         return;
@@ -250,4 +163,36 @@ pub(super) fn strip_embed_classes(
         asc_frontend::ast::StmtKind::Class(c) => !strip(&c.name),
         _ => true,
     });
+}
+
+/// Dotted name for `name` in `package` (bare name for the root package).
+#[must_use]
+pub fn qualified(package: &str, name: &str) -> String {
+    if package.is_empty() {
+        name.to_string()
+    } else {
+        format!("{package}.{name}")
+    }
+}
+
+/// Dotted QNames of every class declared in `program`.
+#[must_use]
+pub fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
+    let mut out = Vec::new();
+    for package in &program.packages {
+        let pkg = package.name.as_deref().unwrap_or("");
+        for item in &package.items {
+            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item
+                && let asc_frontend::ast::StmtKind::Class(c) = &stmt.as_ref().kind
+            {
+                out.push(qualified(pkg, &c.name));
+            }
+        }
+    }
+    for stmt in &program.statements {
+        if let asc_frontend::ast::StmtKind::Class(c) = &stmt.kind {
+            out.push(c.name.to_string());
+        }
+    }
+    out
 }

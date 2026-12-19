@@ -53,3 +53,55 @@ pub fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
     }
     pool
 }
+
+/// FLEX-253 contract for the three `rayon_batch*` helpers
+/// below (and every adapter `*_batch` hook built on them or
+/// on `crate::pool::resolve_pool` directly): work always
+/// executes on the resolved pool (`jobs == 1` = pool of one
+/// worker, tiny/empty inputs included) and always returns
+/// its results — these helpers never decline. A hook's
+/// `None` remains only as a capability signal at the driver
+/// level (trait-default hooks), where the driver executes
+/// the per-item work on the sweep pool instead; `None` never
+/// routes work to a caller-thread loop.
+#[must_use]
+pub fn rayon_batch<T, U, F>(items: &[T], jobs: usize, f: F) -> Vec<U>
+where
+    T: Sync,
+    F: Fn(&T) -> U + Send + Sync,
+    U: Send,
+{
+    use rayon::prelude::*;
+    let pool = resolve_pool(jobs, items.len());
+    pool.install(|| items.par_iter().map(f).collect())
+}
+
+#[must_use]
+pub fn rayon_batch_mut<T, U, F>(items: &mut [T], jobs: usize, f: F) -> Vec<U>
+where
+    T: Send,
+    F: Fn(&mut T) -> U + Send + Sync,
+    U: Send,
+{
+    use rayon::prelude::*;
+    let pool = resolve_pool(jobs, items.len());
+    pool.install(|| items.par_iter_mut().map(f).collect())
+}
+
+#[must_use]
+pub fn rayon_batch_zip_mut<T, U, V, F>(a: &mut [T], b: &mut [U], jobs: usize, f: F) -> Vec<V>
+where
+    T: Send,
+    U: Send,
+    F: Fn(&mut T, &mut U) -> V + Send + Sync,
+    V: Send,
+{
+    use rayon::prelude::*;
+    let pool = resolve_pool(jobs, a.len());
+    pool.install(|| {
+        a.par_iter_mut()
+            .zip(b.par_iter_mut())
+            .map(|(x, y)| f(x, y))
+            .collect()
+    })
+}

@@ -166,38 +166,10 @@ pub(super) fn run_as3_extensions(
     }
 }
 
-pub mod prepared;
-pub mod records;
+mod collect;
 
-pub use prepared::PreparedGenerate;
-
-fn qualified(package: &str, name: &str) -> String {
-    if package.is_empty() {
-        name.to_string()
-    } else {
-        format!("{package}.{name}")
-    }
-}
-
-fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
-    let mut out = Vec::new();
-    for package in &program.packages {
-        let pkg = package.name.as_deref().unwrap_or("");
-        for item in &package.items {
-            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item
-                && let asc_frontend::ast::StmtKind::Class(c) = &stmt.as_ref().kind
-            {
-                out.push(qualified(pkg, &c.name));
-            }
-        }
-    }
-    for stmt in &program.statements {
-        if let asc_frontend::ast::StmtKind::Class(c) = &stmt.kind {
-            out.push(c.name.to_string());
-        }
-    }
-    out
-}
+pub use flex_resolve::prepared::PreparedGenerate;
+pub use flex_resolve::records::GenerateRecords;
 
 /// Record phase of the shared `generate` tail (see
 /// `finish_generate_with`): extension passes over the lowered
@@ -224,8 +196,8 @@ pub(super) fn prepare_finish(
     if !errors.is_empty() {
         return Err(fail(source, Stage::Generate, errors.join("; ")));
     }
-    let mut records = records::GenerateRecords::default();
-    records::collect_embed_records(unit, &state.embed, &mut records);
+    let mut records = flex_resolve::records::GenerateRecords::default();
+    collect::collect_embed_records(unit, &state.embed, &mut records);
     // HostComponent-injected `hostComponent` vars reference the host
     // type only through generated code (mirrors `record_embeds`).
     for (_, _, ty) in &state.host.injected {
@@ -285,7 +257,7 @@ pub(super) fn prepare_finish(
         .chain(records.embed_classes.iter())
         .map(|c| c.qname.dotted().to_string())
         .collect();
-    records::strip_embed_classes(&mut patched, program, &generated);
+    flex_resolve::records::strip_embed_classes(&mut patched, program, &generated);
     super::gen_imports::strip_system_manager_function_imports(source, &mut patched);
     Ok(PreparedGenerate {
         patched,

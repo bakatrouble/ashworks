@@ -16,6 +16,8 @@ pub mod cache_hash;
 pub mod config;
 pub mod mime;
 pub mod pool;
+pub mod prepared;
+pub mod records;
 pub mod resolve;
 pub mod resolve_state;
 pub mod source;
