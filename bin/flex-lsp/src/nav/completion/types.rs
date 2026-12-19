@@ -225,7 +225,7 @@ fn add_member_stmt(stmt: &Stmt, cand: &TypeCand<'_>, text: &str, out: &mut Vec<M
         StmtKind::Var(var) => {
             for binding in &var.bindings {
                 out.push(Member {
-                    name: binding.name.clone(),
+                    name: binding.name.to_string(),
                     kind: if var.is_const { 21 } else { 5 },
                     detail: var_detail(var, binding),
                     is_static: has_attr(&var.attrs, "static"),
@@ -280,7 +280,7 @@ fn add_interface_member(
         2
     };
     out.push(Member {
-        name: name.clone(),
+        name: name.to_string(),
         kind,
         detail: format!(
             "{}function {}({}){}",
