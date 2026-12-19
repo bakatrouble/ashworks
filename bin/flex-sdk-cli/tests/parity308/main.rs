@@ -303,6 +303,9 @@ fn locale_compare(tag: &str, make_src: bool) {
         "de_DE".to_string(),
         "--flexlib".to_string(),
         sdk_modern.display().to_string(),
+        // Legacy-parity pin (FLEX-325): modern `flex`
+        // defaults to pretty/short diagnostics.
+        "--diagnostics-format=text".to_string(),
     ]);
     assert_eq!(
         exit_n(code_modern),
