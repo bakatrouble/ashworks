@@ -125,7 +125,7 @@ fn line_col(text: &str, offset: usize) -> (u32, u32) {
 /// directive). Single and double quotes both count. All slicing is
 /// boundary-checked: byte offsets that land inside a multi-byte sequence
 /// skip ahead instead of panicking.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "single-pass byte scanner; comment/string/escape states mirror the reference lexer loop"
 )]

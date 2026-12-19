@@ -198,7 +198,7 @@ fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
 
 /// Filter resolver diagnostics to the Script segments, remap them to
 /// MXML lines, and apply the log-adapter last-message-per-line dedup.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::too_many_arguments,
     clippy::cognitive_complexity,

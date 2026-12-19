@@ -77,10 +77,6 @@ fn base_dir(source: &Source) -> PathBuf {
 /// EOF cascades past the fragment end (an unclosed brace swallowing
 /// the wrapper closers) map to the fragment end line, mirroring the
 /// include line-map range end in `MxmlLogAdapter`.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "walk context threaded beside accumulators"
-)]
 fn walk(
     node: &Node,
     base: &Path,
@@ -128,7 +124,7 @@ fn walk(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "source context threaded beside accumulators"
 )]

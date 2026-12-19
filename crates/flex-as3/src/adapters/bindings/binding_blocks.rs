@@ -13,10 +13,6 @@ use super::{Binding, normalized_expr, text, wrapper_index};
 /// diagnostics, then undefined-property (1120) blocks, then the
 /// chain-typing (1119) block. Resolver diagnostics arrive in
 /// wrapper-position order and are regrouped by binding.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded binding context (path/lines, bindings/syntax, resolution/wrappers, typing probe)"
-)]
 pub(crate) fn attribute_binding_blocks(
     path: &str,
     lines: &[&str],
@@ -72,7 +68,7 @@ pub(crate) fn stash_binding_warnings(unit: &mut flex_resolve::CompilationUnit, b
 /// Chain-typing error blocks for `<fx:Binding>` sources and
 /// destinations (both one-way and two-way destinations are
 /// assignment targets in the generated binding functions).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "threaded typing context (path/lines/text, vars/imports/id classes, member tables)"
 )]

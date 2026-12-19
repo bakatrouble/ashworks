@@ -151,7 +151,7 @@ fn parse_asc_with_expanded(
         }
     }
     if errors.is_empty() {
-        #[allow(
+        #[expect(
             clippy::expect_used,
             reason = "errors.is_empty() with no syntax errors implies the clean parse succeeded"
         )]

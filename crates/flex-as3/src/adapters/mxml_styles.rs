@@ -19,7 +19,7 @@ use flex_resolve::{CompileError, Source};
 /// is the abort body (the reference logs warnings inline with
 /// errors); on success only the external-warning entries surface
 /// (inline warning diagnostics keep their existing drop behavior).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one arm per style-block shape, mirroring SyntaxAnalyzer.analyze(StyleNode)"
 )]

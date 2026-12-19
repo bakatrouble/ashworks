@@ -57,7 +57,7 @@ impl ComponentModel for UnitModel {
 
 /// Build the per-document component table into the unit: resolve every component tag (root included), harvest merged views, snapshot known
 /// definitions. Returns `Could not resolve …` errors for unresolvable non-root components (empty means every component resolved).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "tags, RPC services, checks and warnings"
 )]

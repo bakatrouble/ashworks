@@ -58,10 +58,6 @@ pub(crate) fn collect_views(
 /// here by the generator's own shapes (`inline_document` / the
 /// source-path renderer provider), mirroring the `component_tags`
 /// predicate.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors collect_views plus the renderer resolution inputs (check, source path)"
-)]
 pub(crate) fn collect_renderer_views(
     doc: &Document,
     tables: &AbcMemberTables<'_>,

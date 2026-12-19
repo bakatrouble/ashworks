@@ -10,7 +10,7 @@
 /// AS3 through the ASC adapter, exactly like `MxmlCompiler` delegating to
 /// `As3Compiler` post-codegen.
 #[derive(Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "debug/optimize/keep-embed/strict are independent compiler-configuration toggles, not a state machine"
 )]
@@ -192,10 +192,6 @@ impl SubCompiler for MxmlAdapter {
         Ok(())
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "single MXML generate pass (parse, codegen, renderer units, deps, emit)"
-    )]
     fn generate(
         &self,
         source: &Source,

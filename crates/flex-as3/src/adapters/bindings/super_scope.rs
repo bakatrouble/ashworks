@@ -98,7 +98,7 @@ pub(super) fn superclass_scope_statements(
 /// host-document roots through the document superclass — `data`
 /// on a `DataRenderer` root, `width` on a `Group` root, and so on
 /// for every inherited member, not only renderer `data`.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "region identity + bindings + scope + resolution inputs are the shared inline-scope context"
 )]

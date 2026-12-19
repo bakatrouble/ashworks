@@ -277,10 +277,6 @@ fn check_reparent(
 /// declarations under a default-property-less root, plus the twin
 /// dispatch under a default-property root. Returns the placed-failed
 /// direct root children so the walk can skip their per-child checks.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threads the builder tables/views beside the document"
-)]
 pub(super) fn root_placement_errors(
     doc: &Document,
     root_class_info: Option<&(String, ComponentInfo)>,

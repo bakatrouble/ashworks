@@ -35,7 +35,7 @@ pub(super) fn finish_styles(
 /// ignore-inline warning, binding-expression error, not-found error,
 /// or a standalone parse of the external file (diagnostics carry the
 /// CSS file's own path/lines, `parseStyle(node, file.getName(), …)`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "style-block context threaded beside accumulators"
 )]

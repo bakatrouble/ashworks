@@ -9,7 +9,7 @@ use flex_resolve::{CompilationUnit, SymbolTable};
 /// MXML `generate` entry: computes the generate-added keep edges
 /// (resolved component classes, watcher util, styles/FlexInit frame
 /// edges) from the generated code shape, then refreshes.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "flat refresh inputs mirroring the generate call site"
 )]

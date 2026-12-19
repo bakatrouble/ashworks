@@ -9,7 +9,7 @@
 /// [`lower_asc_program`] output. `generate` runs the Generate-phase passes
 /// and emits real ABC bytes via [`crate::abc_emit`].
 #[derive(Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "strict/omit-trace/debug/optimize/keep-embed are independent compiler-configuration toggles, not a state machine"
 )]

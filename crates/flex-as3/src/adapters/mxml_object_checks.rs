@@ -253,10 +253,6 @@ fn builder_text(
 
 /// Element child in the builder pass: dynamic route (scoped-state
 /// validation + duplicate check) or nested declaration.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threads the object-literal context (parent tag, walk ctx, declared states, seen set)"
-)]
 fn builder_element(
     tag: &Tag,
     attrs: &[Attribute],

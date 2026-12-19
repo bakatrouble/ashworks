@@ -28,7 +28,7 @@ impl AscAdapter {
     /// files on disk. Writes only `unit`. `augmented_symbols`
     /// clones the snapshot before stub-seeding its clone, so the
     /// shared table is never mutated here.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one sequential analyze pass over a unit (parse, resolve, extend, record)"
     )]

@@ -97,7 +97,7 @@ impl CssAdapter {
 
     /// Catalog tail: qualified-type selector check against
     /// the live symbol table (diagnostics only).
-    #[allow(
+    #[expect(
         clippy::unused_self,
         reason = "mirrors prepare_with; the check is adapter-stateless"
     )]

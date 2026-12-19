@@ -41,7 +41,7 @@ use includes::{expand_script_includes, load_external_scripts};
 /// Validate every binding expression against the document scope (Script
 /// bodies, MXML `id`s, framework catalog). Reports one block per
 /// undefined name in file order.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::too_many_arguments,
     reason = "single binding-validation pass (scope build, warnings, chain typing, block assembly)"
@@ -267,7 +267,7 @@ fn host_scope_statements(text: &str, script_programs: &[asc_frontend::ast::Progr
 /// Bail-out with textual warnings: bracket-access and fx:Binding
 /// warnings fire even when script scope is unknowable (minus the
 /// script-typed XML roots), then only syntax blocks are emitted.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "threaded bail context (source, rendered path/lines, text, bindings, syntax, symbols, unit)"
 )]
