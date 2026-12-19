@@ -1,7 +1,7 @@
 //! Store shapes: object-first and scope stores for names, members and qualified targets.
 
 use super::frame::{Frame, FrameKind};
-use super::{Result, StoreShape, err};
+use super::{EmitError, Result, StoreShape};
 use abc_core::op::{
     OP_COERCE_A, OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT,
     OP_INITPROPERTY, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER,
@@ -59,7 +59,7 @@ impl super::Emitter<'_> {
                     fr.free_tmp(t);
                 }
             }
-            _ => return Err(err("invalid assignment target")),
+            _ => return Err(EmitError::InvalidAssignmentTarget { span: target.span }),
         }
         Ok(())
     }
@@ -118,7 +118,7 @@ impl super::Emitter<'_> {
                 }
                 Ok(())
             }
-            _ => Err(err("invalid assignment target")),
+            _ => Err(EmitError::InvalidAssignmentTarget { span: target.span }),
         }
     }
 

@@ -3,7 +3,7 @@
 //! `default xml namespace`.
 
 use super::super::frame::Frame;
-use super::super::{Result, err};
+use super::super::{EmitError, Result};
 use abc_core::op::{
     OP_COERCE_A, OP_CONSTRUCTSUPER, OP_DUP, OP_DXNSLATE, OP_KILL, OP_POPSCOPE, OP_PUSHWITH,
     OP_RETURNVALUE, OP_RETURNVOID, OP_THROW,
@@ -16,14 +16,16 @@ impl super::super::Emitter<'_> {
     pub(super) fn gen_jump_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
         match &stmt.kind {
             A::StmtKind::Return { expr: v, .. } => self.gen_return(fr, v.as_ref()),
-            A::StmtKind::Break { label, .. } => Self::gen_break(fr, label.as_deref()),
-            A::StmtKind::Continue { label, .. } => Self::gen_continue(fr, label.as_deref()),
+            A::StmtKind::Break { label, span } => Self::gen_break(fr, label.as_deref(), *span),
+            A::StmtKind::Continue { label, span } => {
+                Self::gen_continue(fr, label.as_deref(), *span)
+            }
             A::StmtKind::Throw(e) => self.gen_throw(fr, e),
             A::StmtKind::Labeled { label, body } => self.gen_labeled(fr, label, body),
             A::StmtKind::SuperCall { args, .. } => self.gen_supercall(fr, args),
             A::StmtKind::With { target, body } => self.gen_with(fr, target, body),
             A::StmtKind::DefaultXmlNamespace(e) => self.gen_default_xml_ns(fr, e),
-            _ => Err(err("not a jump statement")),
+            _ => Err(EmitError::NotJumpStatement),
         }
     }
 
@@ -97,42 +99,51 @@ impl super::super::Emitter<'_> {
     }
 
     /// `break` (labeled or innermost loop).
-    fn gen_break(fr: &mut Frame, l: Option<&str>) -> Result<()> {
+    fn gen_break(fr: &mut Frame, l: Option<&str>, span: asc_parser::lexer::Span) -> Result<()> {
         let (t, depth) = match l {
             Some(name) => fr
                 .labeled
                 .iter()
                 .find(|(n, _, _, _)| n.as_str() == name)
                 .map(|(_, b, _, d)| (*b, *d))
-                .ok_or_else(|| err(format!("break of unknown label `{name}`")))?,
+                .ok_or_else(|| EmitError::BreakUnknownLabel {
+                    name: name.to_string(),
+                    span,
+                })?,
             None => *fr
                 .break_stack
                 .last()
-                .ok_or_else(|| err("break outside loop"))?,
+                .ok_or(EmitError::BreakOutsideLoop { span })?,
         };
         Self::gen_jump_through_finallys(fr, t, depth);
         Ok(())
     }
 
     /// `continue` (labeled or innermost loop).
-    fn gen_continue(fr: &mut Frame, l: Option<&str>) -> Result<()> {
+    fn gen_continue(fr: &mut Frame, l: Option<&str>, span: asc_parser::lexer::Span) -> Result<()> {
         let (t, depth) = match l {
             Some(name) => {
-                let (_, _, cdepth, _) =
-                    fr.labeled
-                        .iter()
-                        .find(|(n, _, _, _)| n.as_str() == name)
-                        .ok_or_else(|| err(format!("continue of unknown label `{name}`")))?;
+                let (_, _, cdepth, _) = fr
+                    .labeled
+                    .iter()
+                    .find(|(n, _, _, _)| n.as_str() == name)
+                    .ok_or_else(|| EmitError::ContinueUnknownLabel {
+                    name: name.to_string(),
+                    span,
+                })?;
                 // `continue L` targets the first loop entered after
                 // the label (L must label an iteration statement).
                 *fr.continue_stack
                     .get(*cdepth)
-                    .ok_or_else(|| err(format!("continue of non-loop label `{name}`")))?
+                    .ok_or_else(|| EmitError::ContinueNonLoopLabel {
+                        name: name.to_string(),
+                        span,
+                    })?
             }
             None => *fr
                 .continue_stack
                 .last()
-                .ok_or_else(|| err("continue outside loop"))?,
+                .ok_or(EmitError::ContinueOutsideLoop { span })?,
         };
         Self::gen_jump_through_finallys(fr, t, depth);
         Ok(())

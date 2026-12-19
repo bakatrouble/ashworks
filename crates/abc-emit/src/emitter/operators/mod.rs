@@ -8,7 +8,7 @@ mod incr;
 mod unary;
 
 use super::frame::{Frame, FrameKind};
-use super::{Result, err};
+use super::{EmitError, Result};
 use abc_core::op::{
     OP_DELETEPROPERTY, OP_DUP, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL, OP_POP,
     OP_PUSHFALSE, OP_SETPROPERTY, OP_SETSLOT,
@@ -172,7 +172,7 @@ impl super::Emitter<'_> {
     pub(in crate::emitter) fn gen_delete(&mut self, fr: &mut Frame, x: &A::Expr) -> Result<()> {
         if let A::ExprKind::Member { base, selector } = &x.kind {
             if matches!(base.kind, A::ExprKind::Super) {
-                return Err(err("cannot delete super property"));
+                return Err(EmitError::CannotDeleteSuperProperty { span: x.span });
             }
             match &selector.kind {
                 A::SelectorKind::Name(n) => {

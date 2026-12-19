@@ -132,12 +132,12 @@ impl super::Emitter<'_> {
             }
             A::ExprKind::Member { base, selector } => {
                 let A::SelectorKind::Qualified(q) = &selector.kind else {
-                    return Err(super::err("not a qualified call"));
+                    return Err(super::EmitError::NotQualifiedCall { span: callee.span });
                 };
                 let qual = self.bare_ns_qualifier(fr, q).unwrap_or_default();
                 self.emit_qualified_member_call(fr, base, q, &qual, args)?
             }
-            _ => return Err(super::err("not a qualified call")),
+            _ => return Err(super::EmitError::NotQualifiedCall { span: callee.span }),
         };
         fr.op0(OP_POP, -1);
         Self::kill_call_temp(fr, t);

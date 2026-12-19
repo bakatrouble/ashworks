@@ -44,7 +44,7 @@ impl super::Emitter<'_> {
             A::ExprKind::Null => fr.op0(OP_PUSHNULL, 1),
             A::ExprKind::Bool(true) => fr.op0(OP_PUSHTRUE, 1),
             A::ExprKind::Bool(false) => fr.op0(OP_PUSHFALSE, 1),
-            A::ExprKind::Number(raw) => self.gen_number(fr, raw)?,
+            A::ExprKind::Number(raw) => self.gen_number(fr, raw, e.span)?,
             A::ExprKind::Str(s) => {
                 let i = self.pool.string(s);
                 fr.op1(OP_PUSHSTRING, i, 1);
@@ -104,7 +104,7 @@ impl super::Emitter<'_> {
                             fr.op0(OP_CONVERT_S, 0);
                         }
                         A::ObjectKey::Num(raw) => {
-                            self.gen_number(fr, raw)?;
+                            self.gen_number(fr, raw, e.span)?;
                             fr.op0(OP_CONVERT_S, 0);
                         }
                     }

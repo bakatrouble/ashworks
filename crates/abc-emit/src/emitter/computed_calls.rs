@@ -52,7 +52,9 @@ impl super::Emitter<'_> {
         args: &[A::Expr],
     ) -> Result<u32> {
         let A::SelectorKind::Computed(key) = &selector.kind else {
-            return Err(super::err("not a computed selector"));
+            return Err(super::EmitError::NotComputedSelector {
+                span: selector.span,
+            });
         };
         self.gen_value(fr, base)?;
         fr.op0(OP_DUP, 1);

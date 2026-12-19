@@ -17,6 +17,7 @@ mod emitter_debug;
 mod emitter_debug_path;
 mod emitter_debug_repro;
 mod emitter_dxns;
+mod emitter_error_display;
 mod emitter_features;
 mod emitter_field_init_closures;
 mod emitter_forms;

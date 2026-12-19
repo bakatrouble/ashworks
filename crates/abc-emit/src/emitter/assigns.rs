@@ -1,7 +1,7 @@
 //! Assignment statements and member stores in void and value mode.
 
 use super::frame::{Frame, FrameKind};
-use super::{Result, err};
+use super::{EmitError, Result};
 use abc_core::constant_pool::Multiname;
 use abc_core::op::{
     OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_DUP, OP_FINDPROPERTY, OP_GETPROPERTY,
@@ -130,7 +130,7 @@ impl super::Emitter<'_> {
             }
             A::ExprKind::Member { base, selector } => self.gen_member_load(fr, base, selector),
             A::ExprKind::Qualified(q) => self.gen_qualified_load(fr, q),
-            _ => Err(err("invalid assignment target")),
+            _ => Err(EmitError::InvalidAssignmentTarget { span: target.span }),
         }
     }
 
@@ -272,9 +272,11 @@ impl super::Emitter<'_> {
                 }
             }
             A::SelectorKind::Descendants(_) | A::SelectorKind::Filter(_) => {
-                return Err(err("descendant/filter is not assignable"));
+                return Err(EmitError::DescendantOrFilterNotAssignable { span: sel.span });
             }
-            A::SelectorKind::ApplyType(_) => return Err(err("applytype is not assignable")),
+            A::SelectorKind::ApplyType(_) => {
+                return Err(EmitError::ApplyTypeNotAssignable { span: sel.span });
+            }
         }
         Ok(())
     }

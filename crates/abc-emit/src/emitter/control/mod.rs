@@ -8,7 +8,7 @@ mod switch_try;
 mod try_stmt;
 
 use super::frame::Frame;
-use super::{Result, err};
+use super::{EmitError, Result};
 use crate::emitter::cond::{Polarity, classify};
 use abc_core::op::{OP_CONVERT_B, OP_IFFALSE};
 use asc_parser::ast as A;
@@ -42,7 +42,7 @@ impl super::Emitter<'_> {
                 catches,
                 finally,
             } => self.gen_try(fr, body, catches, finally.as_deref()),
-            _ => Err(err("not a control statement")),
+            _ => Err(EmitError::NotControlStatement),
         }
     }
 

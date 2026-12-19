@@ -1,6 +1,6 @@
 //! Bytecode assembler (labels, patches, s24 branch offsets) and per-body codegen frames.
 
-use super::{PendingExc, Result, err};
+use super::{EmitError, PendingExc, Result};
 use abc_core::op::OP_LOOKUPSWITCH;
 use asc_parser::Symbol;
 use asc_parser::ast as A;
@@ -70,7 +70,7 @@ impl Asm {
     }
 
     pub(super) fn position(&self, l: Label) -> Result<usize> {
-        self.labels[l].ok_or_else(|| err(format!("unbound label {l}")))
+        self.labels[l].ok_or(EmitError::UnboundLabel { label: l })
     }
 
     pub(super) fn u8(&mut self, v: u8) {
@@ -118,11 +118,10 @@ impl Asm {
 
     pub(super) fn finish(mut self) -> Result<Vec<u8>> {
         for p in &self.patches {
-            let target =
-                self.labels[p.label].ok_or_else(|| err(format!("unbound label {}", p.label)))?;
+            let target = self.labels[p.label].ok_or(EmitError::UnboundLabel { label: p.label })?;
             let off = target as isize - p.base as isize;
             if !(-(1 << 23)..(1 << 23)).contains(&off) {
-                return Err(err("branch offset out of s24 range"));
+                return Err(EmitError::BranchOffsetOutOfRange);
             }
             // Java `BytecodeBuffer2.updateOffset` writes the rebased
             // branch displacement with `writeS24(pos, v)` in place

@@ -35,7 +35,10 @@
     reason = "ABC u30 pool indices, register slots and opcode operands are bounded by the AVM2 encoding"
 )]
 mod act_defaults_scan;
+mod error;
 mod scope_types;
+
+pub use error::EmitError;
 
 pub(super) use scope_types::{CurClass, ImportScope, MemberDecl, StoreShape};
 
@@ -101,16 +104,7 @@ use asc_parser::ast as A;
 use self::frame::Label;
 use self::pools::PoolBuilder;
 
-/// Emitter failure (an AST shape the emitter refuses, not a crash).
-#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
-#[error("emit error: {0}")]
-pub struct EmitError(pub String);
-
 type Result<T> = std::result::Result<T, EmitError>;
-
-fn err(msg: impl Into<String>) -> EmitError {
-    EmitError(msg.into())
-}
 
 const METHOD_NEED_ARGUMENTS: u8 = 0x01;
 /// Namespace kind for interface member traits (`Namespace(name)`).

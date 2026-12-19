@@ -1,7 +1,7 @@
 //! Member access, qualified names, descendants and other E4X shapes.
 
 use super::frame::Frame;
-use super::{Result, err};
+use super::{EmitError, Result};
 use abc_core::constant_pool::Multiname;
 use abc_core::op::{
     OP_APPLYTYPE, OP_COERCE, OP_FINDPROPSTRICT, OP_GETDESCENDANTS, OP_GETLEX, OP_GETPROPERTY,
@@ -105,7 +105,9 @@ impl super::Emitter<'_> {
             A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(fr, q)),
             A::SelectorKind::Descendants(inner) => self.descendant_mn(fr, inner),
             A::SelectorKind::Filter(_) => Ok(self.prop_mn("*", false)),
-            A::SelectorKind::ApplyType(_) => Err(err("applytype is not a property")),
+            A::SelectorKind::ApplyType(_) => {
+                Err(EmitError::ApplyTypeNotProperty { span: sel.span })
+            }
         }
     }
 

@@ -4,7 +4,7 @@
 use super::super::frame::{ActSlot, Frame};
 use super::super::functions::nested_key;
 use super::super::scan::HoistedVar;
-use super::super::{Result, err};
+use super::super::{EmitError, Result};
 use abc_core::op::{
     OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_U, OP_GETSCOPEOBJECT, OP_NEWCLASS,
     OP_NEWFUNCTION, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHNAN, OP_PUSHNULL, OP_PUSHUNDEFINED,
@@ -26,7 +26,7 @@ impl super::super::Emitter<'_> {
                 value: nd_value,
                 ..
             } => self.gen_namespace_decl(fr, nd_name, nd_value.as_ref()),
-            _ => Err(err("not a declaration statement")),
+            _ => Err(EmitError::NotDeclarationStatement),
         }
     }
 

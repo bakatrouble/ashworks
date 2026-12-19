@@ -2,7 +2,7 @@
 //! late `as`/`instanceof` multiname helper.
 
 use super::super::frame::Frame;
-use super::super::{Result, err};
+use super::super::{EmitError, Result};
 use abc_core::constant_pool::Multiname;
 use abc_core::op::{
     OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDECIMAL, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN,
@@ -50,7 +50,12 @@ impl super::super::Emitter<'_> {
                 | A::ExprKind::Super
         )
     }
-    pub(super) fn gen_number(&mut self, fr: &mut Frame, raw: &str) -> Result<()> {
+    pub(super) fn gen_number(
+        &mut self,
+        fr: &mut Frame,
+        raw: &str,
+        span: asc_parser::lexer::Span,
+    ) -> Result<()> {
         let raw = raw.trim();
         // `i`/`u` integer suffix forcing (`ActionBlockEmitter.java
         // :1733-1737` strip + `:1766-1778` coercion).
@@ -79,8 +84,12 @@ impl super::super::Emitter<'_> {
             return Ok(());
         }
         if let Some(core) = crate::emitter::decimal128::decimal_core(r) {
-            let rep = crate::emitter::decimal128::rep_for(core, false)
-                .ok_or_else(|| err(format!("bad numeric literal `{raw}`")))?;
+            let rep = crate::emitter::decimal128::rep_for(core, false).ok_or_else(|| {
+                EmitError::BadNumericLiteral {
+                    raw: raw.to_string(),
+                    span,
+                }
+            })?;
             let i = self.pool.decimal(rep);
             fr.op1(OP_PUSHDECIMAL, i, 1);
             return Ok(());
@@ -90,17 +99,19 @@ impl super::super::Emitter<'_> {
         if !is_float {
             match force {
                 Some(crate::emitter::decimal128::IntForce::Uint) => {
-                    let mag: u128 = r
-                        .parse()
-                        .map_err(|_| err(format!("bad numeric literal `{raw}`")))?;
+                    let mag: u128 = r.parse().map_err(|_| EmitError::BadNumericLiteral {
+                        raw: raw.to_string(),
+                        span,
+                    })?;
                     let i = self.pool.uint(crate::emitter::decimal128::forced_uint(mag));
                     fr.op1(OP_PUSHUINT, i, 1);
                     return Ok(());
                 }
                 Some(crate::emitter::decimal128::IntForce::Int) => {
-                    let mag: u128 = r
-                        .parse()
-                        .map_err(|_| err(format!("bad numeric literal `{raw}`")))?;
+                    let mag: u128 = r.parse().map_err(|_| EmitError::BadNumericLiteral {
+                        raw: raw.to_string(),
+                        span,
+                    })?;
                     self.gen_int_value(fr, crate::emitter::decimal128::forced_int(mag));
                     return Ok(());
                 }
@@ -119,14 +130,20 @@ impl super::super::Emitter<'_> {
         } else if force.is_some() {
             // Unreachable from the lexer (suffixes are integer-only
             // there); refuse rather than silently drop the force.
-            return Err(err(format!("bad numeric literal `{raw}`")));
+            return Err(EmitError::BadNumericLiteral {
+                raw: raw.to_string(),
+                span,
+            });
         }
         match r.parse::<f64>() {
             Ok(v) => {
                 self.gen_double_value(fr, v);
                 Ok(())
             }
-            Err(_) => Err(err(format!("bad numeric literal `{raw}`"))),
+            Err(_) => Err(EmitError::BadNumericLiteral {
+                raw: raw.to_string(),
+                span,
+            }),
         }
     }
 
@@ -263,7 +280,7 @@ impl super::super::Emitter<'_> {
             .multinames
             .get(mn_idx as usize)
             .cloned()
-            .ok_or_else(|| err("bad typename index"))?;
+            .ok_or(EmitError::BadTypenameIndex { index: mn_idx })?;
         if let Multiname::TypeName { name, params } = mn {
             self.gen_multiname_value(fr, name)?;
             for p in &params {
