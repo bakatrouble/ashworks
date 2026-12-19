@@ -10,8 +10,8 @@ import mx.styles.CSSStyleDeclaration;
 import mx.styles.StyleManager;
 import mx.styles.IStyleManager2;
 import mx.styles.IStyleModule;
-
-
+ 
+ 
 import spark.skins.spark.ApplicationSkin;
 import spark.skins.spark.BorderContainerSkin;
 import spark.skins.spark.ButtonSkin;
@@ -54,7 +54,7 @@ import spark.skins.spark.VideoPlayerSkin;
 import spark.skins.spark.mediaClasses.normal.VolumeBarSkin;
 import spark.skins.spark.VScrollBarSkin;
 import spark.skins.spark.VSliderSkin;
-
+ 
 [ExcludeClass]
 public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 {
@@ -82,7 +82,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
      * @private
      */
     private static var domainsAllowed:Boolean = allowDomains();
-
+ 
     /**
      * @private
      */
@@ -94,13 +94,13 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         return true;
     }
     
-    [Embed(source='Assets.swf', symbol='cursorStretch')]
+    [Embed(source="Assets.swf", symbol="cursorStretch")]
     private static var _embed_css_0:Class;
-    [Embed(source='assets/ErrorIndicator.png')]
+    [Embed(source="assets/ErrorIndicator.png")]
     private static var _embed_css_1:Class;
-    [Embed(source='assets/RequiredIndicator.png')]
+    [Embed(source="assets/RequiredIndicator.png")]
     private static var _embed_css_2:Class;
-
+ 
     public function GeneratedStyleModule()
     {
         super();
@@ -110,7 +110,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
     {
         if (styleManager == null)
             styleManager = StyleManager.getStyleManager(null);
-
+ 
         this.styleManager = styleManager;
         
         var conditions:Array;
@@ -121,7 +121,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         var selectorString:String;
         var effects:Array;
         var addedEffects:Array;
-
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -134,21 +134,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
+ 
+        style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ApplicationSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ApplicationSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -161,25 +161,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
+ 
+        style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('borderStyle', "solid");
+        style.mx_internal::setLocalStyle("borderStyle", "solid");
         keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('cornerRadius', 0);
+        style.mx_internal::setLocalStyle("cornerRadius", 0);
         keys.push("cornerRadius");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.BorderContainerSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.BorderContainerSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -192,19 +192,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ButtonSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ButtonSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = [];
@@ -219,19 +219,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.DefaultButtonSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.DefaultButtonSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -244,19 +244,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ButtonBarSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ButtonBarSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -269,21 +269,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.BusyIndicatorSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.BusyIndicatorSkin);
         keys.push("skinClass");
-        style.mx_internal::setLocalStyle('rotationInterval', 30);
+        style.mx_internal::setLocalStyle("rotationInterval", 30);
         keys.push("rotationInterval");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -296,29 +296,29 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
+ 
+        style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('contentBackgroundAppearance', "flat");
+        style.mx_internal::setLocalStyle("contentBackgroundAppearance", "flat");
         keys.push("contentBackgroundAppearance");
-        style.mx_internal::setLocalStyle('contentBackgroundColor', 0xffffff);
+        style.mx_internal::setLocalStyle("contentBackgroundColor", 0xffffff);
         keys.push("contentBackgroundColor");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.CalloutSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.CalloutSkin);
         keys.push("skinClass");
-        style.mx_internal::setLocalStyle('borderColor', 0x3d3d3d);
+        style.mx_internal::setLocalStyle("borderColor", 0x3d3d3d);
         keys.push("borderColor");
-        style.mx_internal::setLocalStyle('borderThickness', 1);
+        style.mx_internal::setLocalStyle("borderThickness", 1);
         keys.push("borderThickness");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -331,23 +331,23 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('gap', 5);
+ 
+        style.mx_internal::setLocalStyle("gap", 5);
         keys.push("gap");
-        style.mx_internal::setLocalStyle('labelPlacement', "right");
+        style.mx_internal::setLocalStyle("labelPlacement", "right");
         keys.push("labelPlacement");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.CheckBoxSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.CheckBoxSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -360,27 +360,27 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('paddingBottom', 3);
+ 
+        style.mx_internal::setLocalStyle("paddingBottom", 3);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 3);
+        style.mx_internal::setLocalStyle("paddingLeft", 3);
         keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 3);
+        style.mx_internal::setLocalStyle("paddingRight", 3);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 5);
+        style.mx_internal::setLocalStyle("paddingTop", 5);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ComboBoxSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ComboBoxSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -393,25 +393,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('dragIndicatorClass', spark.components.gridClasses.DataGridDragProxy);
+ 
+        style.mx_internal::setLocalStyle("dragIndicatorClass", spark.components.gridClasses.DataGridDragProxy);
         keys.push("dragIndicatorClass");
-        style.mx_internal::setLocalStyle('dropIndicatorSkin', spark.skins.spark.ListDropIndicator);
+        style.mx_internal::setLocalStyle("dropIndicatorSkin", spark.skins.spark.ListDropIndicator);
         keys.push("dropIndicatorSkin");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.DataGridSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.DataGridSkin);
         keys.push("skinClass");
-        style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
+        style.mx_internal::setLocalStyle("stretchCursor", Embed(source = "Assets.swf", symbol = "cursorStretch"));
         keys.push("stretchCursor");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -424,19 +424,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.DropDownListSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.DropDownListSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -449,19 +449,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.FormSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.FormSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -474,23 +474,23 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('fontSize', 15);
+ 
+        style.mx_internal::setLocalStyle("fontSize", 15);
         keys.push("fontSize");
-        style.mx_internal::setLocalStyle('fontWeight', "bold");
+        style.mx_internal::setLocalStyle("fontWeight", "bold");
         keys.push("fontWeight");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.FormHeadingSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.FormHeadingSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -503,23 +503,23 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('errorIndicatorSource', Embed(source = "assets/ErrorIndicator.png"));
+ 
+        style.mx_internal::setLocalStyle("errorIndicatorSource", Embed(source = "assets/ErrorIndicator.png"));
         keys.push("errorIndicatorSource");
-        style.mx_internal::setLocalStyle('requiredIndicatorSource', Embed(source = "assets/RequiredIndicator.png"));
+        style.mx_internal::setLocalStyle("requiredIndicatorSource", Embed(source = "assets/RequiredIndicator.png"));
         keys.push("requiredIndicatorSource");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.FormItemSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.FormItemSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -532,19 +532,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('separatorAffordance', 5);
+ 
+        style.mx_internal::setLocalStyle("separatorAffordance", 5);
         keys.push("separatorAffordance");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -557,19 +557,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.HScrollBarSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.HScrollBarSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -582,19 +582,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.HSliderSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.HSliderSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -607,25 +607,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ImageSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ImageSkin);
         keys.push("skinClass");
-        style.mx_internal::setLocalStyle('enableLoadingState', false);
+        style.mx_internal::setLocalStyle("enableLoadingState", false);
         keys.push("enableLoadingState");
-        style.mx_internal::setLocalStyle('showErrorSkin', false);
+        style.mx_internal::setLocalStyle("showErrorSkin", false);
         keys.push("showErrorSkin");
-        style.mx_internal::setLocalStyle('smoothingQuality', "default");
+        style.mx_internal::setLocalStyle("smoothingQuality", "default");
         keys.push("smoothingQuality");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -638,23 +638,23 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ListSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ListSkin);
         keys.push("skinClass");
-        style.mx_internal::setLocalStyle('dragIndicatorClass', spark.components.supportClasses.ListItemDragProxy);
+        style.mx_internal::setLocalStyle("dragIndicatorClass", spark.components.supportClasses.ListItemDragProxy);
         keys.push("dragIndicatorClass");
-        style.mx_internal::setLocalStyle('dropIndicatorSkin', spark.skins.spark.ListDropIndicator);
+        style.mx_internal::setLocalStyle("dropIndicatorSkin", spark.skins.spark.ListDropIndicator);
         keys.push("dropIndicatorSkin");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -667,19 +667,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.mediaClasses.normal.MuteButtonSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.mediaClasses.normal.MuteButtonSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -692,19 +692,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.NumericStepperSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.NumericStepperSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -717,21 +717,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
+ 
+        style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.PanelSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.PanelSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -744,19 +744,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.RadioButtonSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.RadioButtonSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -769,19 +769,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
+ 
+        style.mx_internal::setLocalStyle("layoutDirection", "ltr");
         keys.push("layoutDirection");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -794,19 +794,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ScrollerSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ScrollerSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -819,19 +819,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.mediaClasses.normal.ScrubBarSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.mediaClasses.normal.ScrubBarSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -844,19 +844,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.SkinnableDataContainerSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.SkinnableDataContainerSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -869,21 +869,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('errorSkin', spark.skins.spark.ErrorSkin);
+ 
+        style.mx_internal::setLocalStyle("errorSkin", spark.skins.spark.ErrorSkin);
         keys.push("errorSkin");
-        style.mx_internal::setLocalStyle('focusSkin', spark.skins.spark.FocusSkin);
+        style.mx_internal::setLocalStyle("focusSkin", spark.skins.spark.FocusSkin);
         keys.push("focusSkin");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -896,19 +896,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.SkinnableContainerSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.SkinnableContainerSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -921,19 +921,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.SkinnablePopUpContainerSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.SkinnablePopUpContainerSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = [];
@@ -948,21 +948,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('color', 0xbababa);
+ 
+        style.mx_internal::setLocalStyle("color", 0xbababa);
         keys.push("color");
-        style.mx_internal::setLocalStyle('fontStyle', "italic");
+        style.mx_internal::setLocalStyle("fontStyle", "italic");
         keys.push("fontStyle");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = [];
@@ -977,21 +977,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('color', 0xbababa);
+ 
+        style.mx_internal::setLocalStyle("color", 0xbababa);
         keys.push("color");
-        style.mx_internal::setLocalStyle('fontStyle', "italic");
+        style.mx_internal::setLocalStyle("fontStyle", "italic");
         keys.push("fontStyle");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1004,19 +1004,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.SpinnerSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.SpinnerSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1029,21 +1029,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.TabBarSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.TabBarSkin);
         keys.push("skinClass");
-        style.mx_internal::setLocalStyle('cornerRadius', 4);
+        style.mx_internal::setLocalStyle("cornerRadius", 4);
         keys.push("cornerRadius");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1056,19 +1056,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
+ 
+        style.mx_internal::setLocalStyle("layoutDirection", "ltr");
         keys.push("layoutDirection");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1081,27 +1081,27 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('paddingBottom', 3);
+ 
+        style.mx_internal::setLocalStyle("paddingBottom", 3);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 3);
+        style.mx_internal::setLocalStyle("paddingLeft", 3);
         keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 3);
+        style.mx_internal::setLocalStyle("paddingRight", 3);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 5);
+        style.mx_internal::setLocalStyle("paddingTop", 5);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.TextAreaSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.TextAreaSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1114,27 +1114,27 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('paddingBottom', 3);
+ 
+        style.mx_internal::setLocalStyle("paddingBottom", 3);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 3);
+        style.mx_internal::setLocalStyle("paddingLeft", 3);
         keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 3);
+        style.mx_internal::setLocalStyle("paddingRight", 3);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 5);
+        style.mx_internal::setLocalStyle("paddingTop", 5);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.TextInputSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.TextInputSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1147,19 +1147,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.TitleWindowSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.TitleWindowSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1172,19 +1172,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ToggleButtonSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.ToggleButtonSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1197,19 +1197,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
+ 
+        style.mx_internal::setLocalStyle("layoutDirection", "ltr");
         keys.push("layoutDirection");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1222,21 +1222,21 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
+ 
+        style.mx_internal::setLocalStyle("layoutDirection", "ltr");
         keys.push("layoutDirection");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.VideoPlayerSkin);
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.VideoPlayerSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1249,19 +1249,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.mediaClasses.normal.VolumeBarSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.mediaClasses.normal.VolumeBarSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1274,19 +1274,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.VScrollBarSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.VScrollBarSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1299,19 +1299,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.VSliderSkin);
+ 
+        style.mx_internal::setLocalStyle("skinClass", spark.skins.spark.VSliderSkin);
         keys.push("skinClass");
-
-
+ 
+ 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1324,38 +1324,38 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
-
+ 
         keys = overrideMap[selectorString];
-
+ 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
-
-        style.mx_internal::setLocalStyle('softKeyboardEffectDuration', 150);
+ 
+        style.mx_internal::setLocalStyle("softKeyboardEffectDuration", 150);
         keys.push("softKeyboardEffectDuration");
-
-
-
+ 
+ 
+ 
         styleManager.stylesRoot = null;
         styleManager.initProtoChainRoots();
         unloadGlobal = true;
-
+ 
     }
-
+ 
     public function unload():void
     {
         unloadOverrides();
         unloadStyleDeclarations();
-
+ 
         if (unloadGlobal)
         {
             styleManager.stylesRoot = null;
             styleManager.initProtoChainRoots();
         }
     }
-
+ 
     /**
      * @private
      */
@@ -1364,31 +1364,31 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         for (var selector:String in overrideMap)
         {
             var style:CSSStyleDeclaration = styleManager.getStyleDeclaration(selector);
-
+ 
             if (style != null)
             {
                 var keys:Array = overrideMap[selector];
                 var numKeys:int;
                 var i:uint;
-
+ 
                 if (keys != null)
                 {
                     numKeys = keys.length;
-
+ 
                     for (i = 0; i < numKeys; i++)
                     {
                         style.mx_internal::clearOverride(keys[i]);
                     }
                 }
-
+ 
                 keys = effectMap[selector];
-
+ 
                 if (keys != null)
                 {
                     numKeys = keys.length;
                     var index:uint;
                     var effects:Array = style.mx_internal::effects;
-
+ 
                     for (i = 0; i < numKeys; i++)
                     {
                         index = effects.indexOf(numKeys[i]);
@@ -1400,26 +1400,26 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
                 }
             }
         }
-
+ 
         overrideMap = null;
         effectMap = null;
     }
-
+ 
     /**
      * @private
      */
     private function unloadStyleDeclarations():void
     {
         var numSelectors:int = selectors.length;
-
+ 
         for (var i:int = 0; i < numSelectors; i++)
         {
             var selector:String = selectors[i];
             styleManager.clearStyleDeclaration(selector, false);
         }
-
+ 
         selectors = null;
     }
 }
-
+ 
 }

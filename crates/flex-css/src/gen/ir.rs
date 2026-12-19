@@ -45,7 +45,8 @@ pub struct SelectorNodeIr {
 /// One `StyleDeclarationBlock`: properties sharing a media list.
 #[derive(Clone, Debug, Default)]
 pub struct DeclBlockIr {
-    /// `None` for unconditional blocks, else the escaped media query string.
+    /// `None` for unconditional blocks, else the (unescaped) media
+    /// query string; emitters quote it via genco `quoted` tokens.
     pub media: Option<String>,
     pub props: Vec<StylePropIr>,
     pub effects: Vec<String>,

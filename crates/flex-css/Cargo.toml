@@ -10,6 +10,8 @@ name = "flex_css"
 path = "src/lib.rs"
 
 [dependencies]
+genco = { workspace = true }
+genco-as3 = { workspace = true }
 thiserror = { workspace = true }
 cssparser = { workspace = true }
 selectors = "0.43"

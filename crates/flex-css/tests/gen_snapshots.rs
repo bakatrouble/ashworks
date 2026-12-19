@@ -72,11 +72,11 @@ fn spark_defaults_advanced_module() {
     );
     assert!(
         out.code
-            .contains("'skinClass', spark.skins.spark.ButtonSkin)")
+            .contains("\"skinClass\", spark.skins.spark.ButtonSkin)")
     );
     assert!(
         out.code
-            .contains("[Embed(source='Assets.swf', symbol='cursorStretch')]")
+            .contains("[Embed(source=\"Assets.swf\", symbol=\"cursorStretch\")]")
     );
     assert!(
         out.code
@@ -93,7 +93,7 @@ fn mx_defaults_advanced_module() {
     assert!(out.code.contains("import mx.skins.spark.BorderSkin;"));
     assert!(
         out.code
-            .contains("[Embed(source='assets/CalendarIcon.png')]")
+            .contains("[Embed(source=\"assets/CalendarIcon.png\")]")
     );
     check("mx-defaults.adv.module.expected.as", &out.code);
 }
@@ -107,7 +107,7 @@ fn cobalt_theme_modules_both_paths() {
     assert!(
         advanced
             .code
-            .contains("style.mx_internal::setLocalStyle('chromeColor', 0x294867);")
+            .contains("style.mx_internal::setLocalStyle(\"chromeColor\", 0x294867);")
     );
     assert!(!advanced.code.contains("if (styleManager.acceptMediaList"));
     check("cobalt.adv.module.expected.as", &advanced.code);

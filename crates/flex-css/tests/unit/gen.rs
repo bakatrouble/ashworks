@@ -100,7 +100,7 @@ fn style_module_advanced_shape() {
     );
     assert!(
         out.code
-            .contains("style.mx_internal::setLocalStyle('color', 0xff0000);")
+            .contains("style.mx_internal::setLocalStyle(\"color\", 0xff0000);")
     );
     assert!(
         out.code
@@ -170,7 +170,7 @@ fn imports_and_embeds() {
     );
     let module = emit_style_module(&sheet, &advanced_opts(), None);
     assert!(module.code.contains("import spark.skins.ButtonSkin;"));
-    assert!(module.code.contains("[Embed(source='a.swf')]"));
+    assert!(module.code.contains("[Embed(source=\"a.swf\")]"));
     assert!(
         module
             .code
@@ -194,11 +194,12 @@ fn style_def_class_advanced_shape() {
     let out = emit_style_def_class("ButtonStyle", &sheet, &advanced_opts());
     // StyleDef.vm renders two leading blank lines (template CRLF +
     // license comment); definition-help `pos` offsets count them.
-    assert!(
-        out.code.starts_with("\n\npackage "),
-        "{:?}",
-        &out.code[..20.min(out.code.len())]
-    );
+    // Two leading blank lines (whitespace-only lines under the
+    // genco emitter) then the package line.
+    let mut leading = out.code.lines();
+    assert!(leading.next().is_some_and(|line| line.trim().is_empty()));
+    assert!(leading.next().is_some_and(|line| line.trim().is_empty()));
+    assert_eq!(leading.next(), Some("package "));
     assert!(out.code.contains("public class ButtonStyle"));
     assert!(out.code.contains("style.defaultFactory = function():void"));
     assert!(out.code.contains("this.color = 0xff0000;"));
@@ -260,8 +261,9 @@ fn font_face_rules_shape() {
             .contains("private static var _embed__font_TestFont_bold_normal:Class;")
     );
     assert!(
-        out.code
-            .contains("[Embed(fontFamily='TestFont', source='fonts/a.ttf', fontWeight='bold')]")
+        out.code.contains(
+            "[Embed(fontFamily=\"TestFont\", source=\"fonts/a.ttf\", fontWeight=\"bold\")]"
+        )
     );
     assert!(!out.code.contains("fontStyle="));
     assert!(

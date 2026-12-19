@@ -100,8 +100,8 @@ fn property_emission_follows_source_order() {
         .lines()
         .filter_map(|line| {
             let line = line.trim();
-            line.strip_prefix("style.mx_internal::setLocalStyle('")
-                .and_then(|rest| rest.split('\'').next())
+            line.strip_prefix("style.mx_internal::setLocalStyle(\"")
+                .and_then(|rest| rest.split('"').next())
         })
         .collect();
     assert_eq!(
@@ -131,8 +131,8 @@ fn property_emission_follows_source_order() {
         .lines()
         .filter_map(|line| {
             let line = line.trim();
-            line.strip_prefix("style.mx_internal::setLocalStyle('")
-                .and_then(|rest| rest.split('\'').next())
+            line.strip_prefix("style.mx_internal::setLocalStyle(\"")
+                .and_then(|rest| rest.split('"').next())
         })
         .collect();
     assert_eq!(
@@ -177,7 +177,7 @@ fn font_family_value_is_ident_chain_string() {
     let out = emit_style_module(&sheet, &advanced_opts(), None);
     assert!(
         out.code
-            .contains("setLocalStyle('fontFamily', \"Courier New,monospace\");"),
+            .contains("setLocalStyle(\"fontFamily\", \"Courier New,monospace\");"),
         "{}",
         out.code
     );

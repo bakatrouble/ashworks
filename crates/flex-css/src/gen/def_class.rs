@@ -1,11 +1,15 @@
 //! `StyleDef.vm` port: per-subject mix-in class.
 
+use genco::quote;
+
 use crate::model::StyleSheet;
 
 use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
-use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
+use super::emit::{
+    EmitOutput, Emitter, comment, emit_at_embeds, emit_selector_ancestor, ind, quoted,
+};
 use super::ir::{AdvancedDeclIr, StyleDefIr, source_ordered_props};
 
 /// Port of `StyleDef.vm`: `public class {class_name}` with
@@ -39,42 +43,42 @@ pub fn emit_style_def_class(
     // renders as two leading blank lines before `package`.
     em.blank();
     em.blank();
-    em.line("package ");
-    em.line("{");
+    em.raw_line("package ");
+    em.raw_line("{");
     em.blank();
-    em.line("import mx.core.IFlexModuleFactory;");
+    em.raw_line("import mx.core.IFlexModuleFactory;");
     if opts.advanced {
-        em.line("import mx.core.mx_internal;");
-        em.line("import mx.styles.CSSCondition;");
-        em.line("import mx.styles.CSSSelector;");
+        em.raw_line("import mx.core.mx_internal;");
+        em.raw_line("import mx.styles.CSSCondition;");
+        em.raw_line("import mx.styles.CSSSelector;");
     }
-    em.line("import mx.styles.CSSStyleDeclaration;");
-    em.line("import mx.styles.IStyleManager2;");
+    em.raw_line("import mx.styles.CSSStyleDeclaration;");
+    em.raw_line("import mx.styles.IStyleManager2;");
     if !opts.allow_duplicate_default_style_declarations {
-        em.line("import mx.utils.ObjectUtil;");
+        em.raw_line("import mx.utils.ObjectUtil;");
     }
     for import in &imports {
-        em.line(&format!("import {};", import.path));
+        em.line(genco_as3::ImportDirectiveItem::tokens(&import.path));
     }
-    em.line("[ExcludeClass]");
+    em.raw_line("[ExcludeClass]");
     em.blank();
-    em.line(&format!("public class {class_name}"));
-    em.line("{");
+    em.line(quote!(public class $class_name));
+    em.raw_line("{");
     emit_at_embeds(&mut em, &embeds);
-    em.line("    public static function init(fbs:IFlexModuleFactory):void");
-    em.line("    {");
-    em.line("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;");
-    em.line("");
+    em.raw_line("    public static function init(fbs:IFlexModuleFactory):void");
+    em.raw_line("    {");
+    em.raw_line("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;");
+    em.blank();
     let allow_dup = opts.allow_duplicate_default_style_declarations;
     if opts.advanced {
         emit_style_def_advanced_body(&mut em, &defs, allow_dup);
     } else {
         emit_style_def_legacy_body(&mut em, &defs, allow_dup);
     }
-    em.line("    }");
-    em.line("}");
+    em.raw_line("    }");
+    em.raw_line("}");
     em.blank();
-    em.line("}");
+    em.raw_line("}");
     em.finish()
 }
 
@@ -83,14 +87,14 @@ fn emit_style_def_advanced_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup
     for def in defs {
         for decl in &def.declarations {
             if first {
-                em.line("        var conditions:Array = null;");
-                em.line("        var condition:CSSCondition = null;");
-                em.line("        var selector:CSSSelector = null;");
-                em.line("        var style:CSSStyleDeclaration;");
-                em.line("        var effects:Array;");
+                em.raw_line("        var conditions:Array = null;");
+                em.raw_line("        var condition:CSSCondition = null;");
+                em.raw_line("        var selector:CSSSelector = null;");
+                em.raw_line("        var style:CSSStyleDeclaration;");
+                em.raw_line("        var effects:Array;");
                 em.blank();
                 if !allow_dup {
-                    em.line("        var mergedStyle:CSSStyleDeclaration;");
+                    em.raw_line("        var mergedStyle:CSSStyleDeclaration;");
                     em.blank();
                 }
                 first = false;
@@ -103,87 +107,88 @@ fn emit_style_def_advanced_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup
 /// One Flex 4 style declaration: selector setup, guarded `defaultFactory`
 /// closure, then the effects array and the merged-style comparison.
 fn emit_advanced_decl(em: &mut Emitter, decl: &AdvancedDeclIr, allow_dup: bool) {
-    em.line("        //");
-    em.line(&format!("        // {}", decl.selector_text));
-    em.line("        //");
-    em.line("        selector = null;");
-    em.line("        conditions = null;");
+    em.raw_line("        //");
+    em.line(comment("        ", &decl.selector_text));
+    em.raw_line("        //");
+    em.raw_line("        selector = null;");
+    em.raw_line("        conditions = null;");
     emit_selector_ancestor(em, &decl.chain);
     if allow_dup {
-        em.line(&format!(
-            "        style = styleManager.getStyleDeclaration(\"{}\");",
-            decl.selector_text
+        em.line(ind(
+            "        ",
+            quote!(style = styleManager.getStyleDeclaration($(quoted(&decl.selector_text)));),
         ));
-        em.line("        if (!style)");
-        em.line("        {");
-        em.line("            style = new CSSStyleDeclaration(selector, styleManager);");
-        em.line("        }");
+        em.raw_line("        if (!style)");
+        em.raw_line("        {");
+        em.raw_line("            style = new CSSStyleDeclaration(selector, styleManager);");
+        em.raw_line("        }");
     } else {
-        em.line(&format!(
-            "        mergedStyle = styleManager.getMergedStyleDeclaration(\"{}\");",
-            decl.selector_text
+        em.line(ind(
+            "        ",
+            quote!(mergedStyle = styleManager.getMergedStyleDeclaration($(quoted(&decl.selector_text)));),
         ));
-        em.line(
+        em.raw_line(
             "        style = new CSSStyleDeclaration(selector, styleManager, mergedStyle == null);",
         );
     }
     em.blank();
-    em.line("        if (style.defaultFactory == null)");
-    em.line("        {");
-    em.line("            style.defaultFactory = function():void");
-    em.line("            {");
+    em.raw_line("        if (style.defaultFactory == null)");
+    em.raw_line("        {");
+    em.raw_line("            style.defaultFactory = function():void");
+    em.raw_line("            {");
     for block in &decl.blocks {
         let guarded = block.media.is_some();
         if let Some(media) = &block.media {
-            em.line(&format!(
-                "              if (styleManager.acceptMediaList(\"{media}\"))"
+            em.line(ind(
+                "              ",
+                quote!(if (styleManager.acceptMediaList($(quoted(media))))),
             ));
-            em.line("              {");
+            em.raw_line("              {");
         }
         for prop in source_ordered_props(&block.props) {
-            em.line(&format!(
-                "                this.{} = {};",
-                prop.name, prop.value
-            ));
+            let name = &prop.name;
+            let value = &prop.value;
+            em.line(ind("                ", quote!(this.$name = $value;)));
         }
         if guarded {
-            em.line("              }");
+            em.raw_line("              }");
         }
     }
-    em.line("            };");
-    em.line("        }");
+    em.raw_line("            };");
+    em.raw_line("        }");
     em.blank();
     if decl.has_effect_styles() {
-        em.line("        effects = style.mx_internal::effects;");
-        em.line("        if (!effects)");
-        em.line("        {");
-        em.line("            effects = style.mx_internal::effects = [];");
-        em.line("        }");
+        em.raw_line("        effects = style.mx_internal::effects;");
+        em.raw_line("        if (!effects)");
+        em.raw_line("        {");
+        em.raw_line("            effects = style.mx_internal::effects = [];");
+        em.raw_line("        }");
     }
     for block in &decl.blocks {
         if block.effects.is_empty() {
             continue;
         }
         if let Some(media) = &block.media {
-            em.line(&format!(
-                "        if (styleManager.acceptMediaList(\"{media}\"))"
+            em.line(ind(
+                "        ",
+                quote!(if (styleManager.acceptMediaList($(quoted(media))))),
             ));
-            em.line("        {");
+            em.raw_line("        {");
         }
         for effect in &block.effects {
-            em.line(&format!("          effects.push(\"{effect}\");"));
+            em.line(ind("          ", quote!(effects.push($(quoted(effect)));)));
         }
         if block.media.is_some() {
-            em.line("        }");
+            em.raw_line("        }");
         }
     }
     if !allow_dup {
-        em.line("        if (mergedStyle != null && ");
-        em.line("            (mergedStyle.defaultFactory == null ||");
-        em.line("            ObjectUtil.compare(new style.defaultFactory(), new mergedStyle.defaultFactory())))");
-        em.line("        {");
-        em.line("            styleManager.setStyleDeclaration(style.mx_internal::selectorString, style, false);");
-        em.line("        }");
+        em.raw_line("        if (mergedStyle != null && ");
+        em.raw_line("            (mergedStyle.defaultFactory == null ||");
+        em.raw_line("            ObjectUtil.compare(new style.defaultFactory(), new mergedStyle.defaultFactory())))");
+        em.raw_line("        {");
+        em.raw_line("            styleManager.setStyleDeclaration(style.mx_internal::selectorString, style, false);");
+        em.raw_line("        }");
     }
     em.blank();
 }
@@ -192,87 +197,88 @@ fn emit_style_def_legacy_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup: 
     let mut first = true;
     for def in defs {
         if first {
-            em.line("    var style:CSSStyleDeclaration;");
-            em.line("    var effects:Array;");
+            em.raw_line("    var style:CSSStyleDeclaration;");
+            em.raw_line("    var effects:Array;");
             if !allow_dup {
-                em.line("    var mergedStyle:CSSStyleDeclaration;");
+                em.raw_line("    var mergedStyle:CSSStyleDeclaration;");
             }
             first = false;
         }
         let type_name = def.type_name();
+        // `getStyleDeclaration` keys on `is_type_selector` alone; the
+        // `setStyleDeclaration` calls also treat `global`/`*` subjects
+        // as plain (template conditions preserved verbatim).
+        let plain = def.is_type_selector || def.subject == "global" || def.subject == "*";
+        let selector = if plain {
+            type_name.clone()
+        } else {
+            format!(".{type_name}")
+        };
+        let dotted = format!(".{type_name}");
         if allow_dup {
-            if def.is_type_selector {
-                em.line(&format!(
-                    "        style = styleManager.getStyleDeclaration(\"{type_name}\");"
-                ));
+            let get_selector = if def.is_type_selector {
+                &type_name
             } else {
-                em.line(&format!(
-                    "        style = styleManager.getStyleDeclaration(\".{type_name}\");"
-                ));
-            }
-            em.line("        if (!style)");
-            em.line("        {");
-            em.line("            style = new CSSStyleDeclaration(null, styleManager);");
-            if def.is_type_selector || def.subject == "global" || def.subject == "*" {
-                em.line(&format!(
-                    "            styleManager.setStyleDeclaration(\"{type_name}\", style, false);"
-                ));
-            } else {
-                em.line(&format!(
-                    "            styleManager.setStyleDeclaration(\".{type_name}\", style, false);"
-                ));
-            }
-            em.line("        }");
+                &dotted
+            };
+            em.line(ind(
+                "        ",
+                quote!(style = styleManager.getStyleDeclaration($(quoted(get_selector)));),
+            ));
+            em.raw_line("        if (!style)");
+            em.raw_line("        {");
+            em.raw_line("            style = new CSSStyleDeclaration(null, styleManager);");
+            em.line(ind(
+                "            ",
+                quote!(styleManager.setStyleDeclaration($(quoted(&selector)), style, false);),
+            ));
+            em.raw_line("        }");
             em.blank();
         } else {
-            if def.is_type_selector {
-                em.line(&format!(
-                    "        mergedStyle = styleManager.getStyleDeclaration(\"{type_name}\");"
-                ));
+            let get_selector = if def.is_type_selector {
+                &type_name
             } else {
-                em.line(&format!(
-                    "        mergedStyle = styleManager.getStyleDeclaration(\".{type_name}\");"
-                ));
-            }
-            em.blank();
-            em.line("        style = new CSSStyleDeclaration(null, styleManager);");
-            em.blank();
-        }
-        em.line("        if (style.defaultFactory == null)");
-        em.line("        {");
-        em.line("            style.defaultFactory = function():void");
-        em.line("            {");
-        for prop in source_ordered_props(&def.styles) {
-            em.line(&format!(
-                "                this.{} = {};",
-                prop.name, prop.value
+                &dotted
+            };
+            em.line(ind(
+                "        ",
+                quote!(mergedStyle = styleManager.getStyleDeclaration($(quoted(get_selector)));),
             ));
+            em.blank();
+            em.raw_line("        style = new CSSStyleDeclaration(null, styleManager);");
+            em.blank();
         }
-        em.line("            };");
-        em.line("        }");
+        em.raw_line("        if (style.defaultFactory == null)");
+        em.raw_line("        {");
+        em.raw_line("            style.defaultFactory = function():void");
+        em.raw_line("            {");
+        for prop in source_ordered_props(&def.styles) {
+            let name = &prop.name;
+            let value = &prop.value;
+            em.line(ind("                ", quote!(this.$name = $value;)));
+        }
+        em.raw_line("            };");
+        em.raw_line("        }");
         em.blank();
         if !def.effect_styles.is_empty() {
-            em.line("        effects = style.mx_internal::effects;");
-            em.line("        if (!effects)");
-            em.line("        {");
-            em.line("            effects = style.mx_internal::effects = [];");
-            em.line("        }");
+            em.raw_line("        effects = style.mx_internal::effects;");
+            em.raw_line("        if (!effects)");
+            em.raw_line("        {");
+            em.raw_line("            effects = style.mx_internal::effects = [];");
+            em.raw_line("        }");
             for effect in &def.effect_styles {
-                em.line(&format!("        effects.push(\"{effect}\");"));
+                em.line(ind("        ", quote!(effects.push($(quoted(effect)));)));
             }
         }
         if !allow_dup {
-            em.line("        if (mergedStyle == null || !mergedStyle.mx_internal::equals(style))");
+            em.raw_line(
+                "        if (mergedStyle == null || !mergedStyle.mx_internal::equals(style))",
+            );
         }
-        if def.is_type_selector || def.subject == "global" || def.subject == "*" {
-            em.line(&format!(
-                "            styleManager.setStyleDeclaration(\"{type_name}\", style, false);"
-            ));
-        } else {
-            em.line(&format!(
-                "            styleManager.setStyleDeclaration(\".{type_name}\", style, false);"
-            ));
-        }
+        em.line(ind(
+            "            ",
+            quote!(styleManager.setStyleDeclaration($(quoted(&selector)), style, false);),
+        ));
         em.blank();
     }
 }

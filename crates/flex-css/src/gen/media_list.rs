@@ -6,13 +6,20 @@
 /// parser); rejoining restores the prelude before query splitting.
 #[must_use]
 pub fn escape_media_list(queries: &[String]) -> String {
+    render_media_list(queries).replace('"', "\\\"")
+}
+
+/// The same Batik-rendered media query text without the AS-source
+/// escaping: the genco emitters quote it with
+/// `genco::tokens::quoted`, which owns the escaping (FLEX-284).
+#[must_use]
+pub fn render_media_list(queries: &[String]) -> String {
     let joined = queries.join(" and ");
     split_top_level_commas(&joined)
         .iter()
         .map(|query| render_media_query(query))
         .collect::<Vec<_>>()
         .join(", ")
-        .replace('"', "\\\"")
 }
 
 /// Split on top-level commas (paren/quote aware).

@@ -1,11 +1,13 @@
 //! `StyleLibrary.vm` and `FontFaceRules.vm` ports.
 
+use genco::quote;
+
 use crate::model::StyleSheet;
 
 use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_imports, font_face_embeds};
-use super::emit::{EmitOutput, Emitter, emit_at_embeds};
+use super::emit::{EmitOutput, Emitter, emit_at_embeds, ind};
 
 /// Port of `StyleLibrary.vm`: package imports plus an `[ExcludeClass]` shell.
 /// (The template's class body really is just the import list repeated as
@@ -16,22 +18,27 @@ pub fn emit_style_library(sheet: &StyleSheet, opts: &CodegenOptions) -> EmitOutp
     let imports = collect_imports(&defs);
 
     let mut em = Emitter::new();
-    em.line("package");
-    em.line("{");
+    em.raw_line("package");
+    em.raw_line("{");
     for import in &imports {
-        em.embed(&format!("import {};", import.path), import.line);
+        em.embed(
+            genco_as3::ImportDirectiveItem::tokens(&import.path),
+            import.line,
+        );
     }
     em.blank();
-    em.line("[ExcludeClass]");
-    em.line(&format!("public class {}", opts.module_name));
-    em.line("{");
+    em.raw_line("[ExcludeClass]");
+    let module_name = &opts.module_name;
+    em.line(quote!(public class $module_name));
+    em.raw_line("{");
     for import in &imports {
-        em.line(&format!("    {};", import.path));
+        let path = &import.path;
+        em.line(ind("    ", quote!($path;)));
     }
     em.blank();
-    em.line("}");
+    em.raw_line("}");
     em.blank();
-    em.line("}");
+    em.raw_line("}");
     em.finish()
 }
 
@@ -41,20 +48,20 @@ pub fn emit_style_library(sheet: &StyleSheet, opts: &CodegenOptions) -> EmitOutp
 pub fn emit_font_face_rules(sheet: &StyleSheet) -> EmitOutput {
     let embeds = font_face_embeds(sheet);
     let mut em = Emitter::new();
-    em.line("package ");
-    em.line("{");
+    em.raw_line("package ");
+    em.raw_line("{");
     em.blank();
-    em.line("import mx.core.IFlexModuleFactory;");
+    em.raw_line("import mx.core.IFlexModuleFactory;");
     em.blank();
-    em.line("public class _FontFaceRules");
-    em.line("{");
+    em.raw_line("public class _FontFaceRules");
+    em.raw_line("{");
     emit_at_embeds(&mut em, &embeds);
     em.blank();
-    em.line("    public static function init(fbs:IFlexModuleFactory):void");
-    em.line("    {");
-    em.line("    }");
-    em.line("}");
+    em.raw_line("    public static function init(fbs:IFlexModuleFactory):void");
+    em.raw_line("    {");
+    em.raw_line("    }");
+    em.raw_line("}");
     em.blank();
-    em.line("}");
+    em.raw_line("}");
     em.finish()
 }

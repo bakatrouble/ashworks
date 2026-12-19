@@ -8,7 +8,7 @@ use crate::selector::SelectorAst;
 
 use super::defs::{chain_from_ast, push_prop, selector_string};
 use super::ir::{AdvancedDeclIr, DeclBlockIr, StyleDefIr};
-use super::media_list::escape_media_list;
+use super::media_list::render_media_list;
 
 pub(super) struct AdvancedRow<'a> {
     key: String,
@@ -81,7 +81,7 @@ pub(super) fn build_advanced(
             let Some(ast) = asts.get(entry.selector) else {
                 continue;
             };
-            let media = entry.media.map(escape_media_list);
+            let media = entry.media.map(render_media_list);
             let selector_text = selector_string(ast);
             // Find or create the declaration for this selector text; blocks
             // with different media lists stay separate.
