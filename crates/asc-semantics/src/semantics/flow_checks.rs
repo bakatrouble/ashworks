@@ -8,6 +8,7 @@ use super::util::position_trailer;
 use asc_parser::ast::{Expr, FunctionDef, Stmt, StmtKind};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
+use asc_parser::visit::Visit as _;
 
 impl Resolver {
     /// The existing definition binding for `name` in `scope`, when it is
@@ -258,8 +259,12 @@ impl Resolver {
             return;
         }
         let Some(body) = &f.body else { return };
-        if body.iter().any(returns_value) {
-            return;
+        let mut probe = ReturnsValue::default();
+        for stmt in body {
+            probe.visit_stmt(stmt);
+            if probe.found {
+                return;
+            }
         }
         let Some(close) = f.close_span else { return };
         self.diagnostics.push(Diagnostic {
@@ -276,35 +281,86 @@ impl Resolver {
 }
 
 /// Whether a typed `return <value>;` exists outside nested function bodies
-/// (a closure's return is not the outer function's).
-fn returns_value(stmt: &Stmt) -> bool {
-    match &stmt.kind {
-        StmtKind::Return { expr: Some(_), .. } => true,
-        // A nested closure's return is not the outer function's; anything
-        // else without a value (bare `return`, other statements) is not one.
-        StmtKind::Block(stmts) => stmts.iter().any(returns_value),
-        StmtKind::If {
-            then_branch,
-            else_branch,
-            ..
-        } => returns_value(then_branch) || else_branch.as_deref().is_some_and(returns_value),
-        StmtKind::While { body, .. }
-        | StmtKind::DoWhile { body, .. }
-        | StmtKind::For { body, .. }
-        | StmtKind::ForIn { body, .. }
-        | StmtKind::Labeled { body, .. }
-        | StmtKind::With { body, .. } => returns_value(body),
-        StmtKind::Switch { cases, .. } => cases.iter().any(|c| c.body.iter().any(returns_value)),
-        StmtKind::Try {
-            body,
-            catches,
-            finally,
-        } => {
-            returns_value(body)
-                || catches.iter().any(|c| returns_value(&c.body))
-                || finally.as_deref().is_some_and(returns_value)
+/// (a closure's return is not the outer function's). Visitor form of the
+/// former `returns_value` recursion (FLEX-291 S1): descends statement
+/// structure only — never into expressions, so a nested closure's return
+/// (inside a `var` initializer or condition) does not count, exactly as
+/// the hand walk behaved.
+#[derive(Default)]
+struct ReturnsValue {
+    found: bool,
+}
+
+impl<'ast> asc_parser::visit::Visit<'ast> for ReturnsValue {
+    fn visit_stmt(&mut self, stmt: &'ast Stmt) {
+        if self.found {
+            return;
         }
-        _ => false,
+        match &stmt.kind {
+            StmtKind::Return { expr: Some(_), .. } => self.found = true,
+            StmtKind::Block(stmts) => {
+                for stmt in stmts {
+                    self.visit_stmt(stmt);
+                }
+            }
+            StmtKind::If {
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                self.visit_stmt(then_branch);
+                if let Some(other) = else_branch {
+                    self.visit_stmt(other);
+                }
+            }
+            StmtKind::While { body, .. }
+            | StmtKind::DoWhile { body, .. }
+            | StmtKind::For { body, .. }
+            | StmtKind::ForIn { body, .. }
+            | StmtKind::Labeled { body, .. }
+            | StmtKind::With { body, .. } => self.visit_stmt(body),
+            StmtKind::Switch { cases, .. } => {
+                for case in cases {
+                    for stmt in &case.body {
+                        self.visit_stmt(stmt);
+                    }
+                }
+            }
+            StmtKind::Try {
+                body,
+                catches,
+                finally,
+            } => {
+                self.visit_stmt(body);
+                for catch in catches {
+                    self.visit_stmt(&catch.body);
+                }
+                if let Some(fin) = finally {
+                    self.visit_stmt(fin);
+                }
+            }
+            // A nested closure's return is not the outer function's; anything
+            // else without a value (bare `return`, other statements) is not one.
+            StmtKind::Return { expr: None, .. }
+            | StmtKind::Empty
+            | StmtKind::Expr(_)
+            | StmtKind::Var(_)
+            | StmtKind::Function(_)
+            | StmtKind::Class(_)
+            | StmtKind::Interface(_)
+            | StmtKind::Import(_)
+            | StmtKind::Include(_)
+            | StmtKind::UseNamespace { .. }
+            | StmtKind::Break { .. }
+            | StmtKind::Continue { .. }
+            | StmtKind::Throw(_)
+            | StmtKind::SuperCall { .. }
+            | StmtKind::DefaultXmlNamespace(_)
+            | StmtKind::NamespaceDef { .. }
+            | StmtKind::UsePragma(_)
+            | StmtKind::BinaryDef(_)
+            | StmtKind::Error(_) => {}
+        }
     }
 }
 
