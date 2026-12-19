@@ -272,7 +272,7 @@ impl TranslateStack {
     }
 }
 
-fn is_branch_stack_resistant(item: &dyn GraphTargetItem) -> bool {
+pub(crate) fn is_branch_stack_resistant(item: &dyn GraphTargetItem) -> bool {
     // Java: `p instanceof BranchStackResistant`. No ported item
     // implements the marker yet (AS1/2 for..in items land with the
     // action slice); register concrete types here as they land.

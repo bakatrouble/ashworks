@@ -37,7 +37,7 @@ use super::cond_tails_check::is_block_stmt;
 use super::final_process_as2::is_function_stmt;
 use super::{ExprKind, ExprRef, Stmt};
 
-fn is_exit_stmt(stmt: &Stmt) -> bool {
+pub(super) fn is_exit_stmt(stmt: &Stmt) -> bool {
     matches!(stmt, Stmt::ScriptEnd(_) | Stmt::Return(_) | Stmt::Throw(_))
         || matches!(stmt, Stmt::Text(text, _) if text.starts_with("§§invalid("))
         || matches!(
