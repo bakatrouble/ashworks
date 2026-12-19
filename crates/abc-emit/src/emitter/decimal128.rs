@@ -25,7 +25,7 @@ const E_HIGH: i64 = 12_287;
 /// The literal core when `raw` carries the decimal `m` suffix
 /// (never on hex literals; the scanner cannot produce those,
 /// but the emitter stays defensive).
-pub(super) fn decimal_core(raw: &str) -> Option<&str> {
+pub(crate) fn decimal_core(raw: &str) -> Option<&str> {
     if raw.starts_with("0x") || raw.starts_with("0X") {
         return None;
     }
@@ -34,7 +34,7 @@ pub(super) fn decimal_core(raw: &str) -> Option<&str> {
 
 /// Strip the double `d` suffix (Java `ActionBlockEmitter`
 /// suffix dispatch: `d` forces double, never on hex).
-pub(super) fn strip_double_suffix(raw: &str) -> &str {
+pub(crate) fn strip_double_suffix(raw: &str) -> &str {
     if raw.starts_with("0x") || raw.starts_with("0X") {
         return raw;
     }
@@ -45,7 +45,7 @@ pub(super) fn strip_double_suffix(raw: &str) -> &str {
 /// .java:1733-1737`: `i` → int, `u` → uint; scanner gates them to
 /// integer forms only).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum IntForce {
+pub(crate) enum IntForce {
     Int,
     Uint,
 }
@@ -53,7 +53,7 @@ pub(super) enum IntForce {
 /// Strip a trailing `i`/`u` integer suffix, reporting the forced
 /// kind. Hex digits never include `i`/`u`, so a trailing one is
 /// always the suffix.
-pub(super) fn strip_int_suffix(raw: &str) -> (&str, Option<IntForce>) {
+pub(crate) fn strip_int_suffix(raw: &str) -> (&str, Option<IntForce>) {
     if let Some(core) = raw.strip_suffix('i') {
         (core, Some(IntForce::Int))
     } else if let Some(core) = raw.strip_suffix('u') {
@@ -70,14 +70,14 @@ pub(super) fn strip_int_suffix(raw: &str) -> (&str, Option<IntForce>) {
     clippy::cast_possible_truncation,
     reason = "uint forcing keeps the low 32 bits by construction"
 )]
-pub(super) fn forced_uint(magnitude: u128) -> u32 {
+pub(crate) fn forced_uint(magnitude: u128) -> u32 {
     magnitude as u32
 }
 
 /// Forced-int value of an unsigned magnitude: wrap inside the
 /// u32 range (`UintNumberConstant.intValue` `(int)val`), saturate
 /// above it (`DoubleNumberConstant.intValue` `(int)val`).
-pub(super) fn forced_int(magnitude: u128) -> i32 {
+pub(crate) fn forced_int(magnitude: u128) -> i32 {
     if magnitude <= u128::from(u32::MAX) {
         #[expect(
             clippy::cast_possible_truncation,
@@ -93,7 +93,7 @@ pub(super) fn forced_int(magnitude: u128) -> i32 {
 /// Encode one decimal literal core to its IEEE-128 bytes.
 /// `negative` folds a unary minus into the sign bit (zero
 /// keeps its magnitude, becoming negative zero).
-pub(super) fn rep_for(core: &str, negative: bool) -> Option<[u8; 16]> {
+pub(crate) fn rep_for(core: &str, negative: bool) -> Option<[u8; 16]> {
     let (mantissa, exp10) = match core.find(['e', 'E']) {
         Some(at) => (&core[..at], core[at + 1..].parse::<i64>().ok()?),
         None => (core, 0),

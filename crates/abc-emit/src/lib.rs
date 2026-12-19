@@ -4,6 +4,7 @@
 //! surface it encodes against, and on `asc-parser` for the AST.
 
 pub mod emitter;
+pub mod instr_ir;
 
 pub use emitter::{
     EmitError, EmitStats, Emitter, emit_program, emit_program_with, emit_program_with_placeholders,

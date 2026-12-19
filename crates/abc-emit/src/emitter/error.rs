@@ -76,4 +76,14 @@ pub enum EmitError {
     /// Unlabeled `continue` with no enclosing loop.
     #[error("emit error: continue outside loop")]
     ContinueOutsideLoop { span: asc_parser::lexer::Span },
+    /// `instr_ir::lower_leaf` met a non-leaf expression shape
+    /// (R4 first slice covers leaves only; see `instr_ir` docs).
+    #[error("emit error: no Instr leaf lowering for {kind}")]
+    UnsupportedInstrLeaf {
+        span: asc_parser::lexer::Span,
+        kind: &'static str,
+    },
+    /// `instr_ir::encode` met a repeated `Label` definition.
+    #[error("emit error: duplicate instr label {label}")]
+    DuplicateInstrLabel { label: u32 },
 }

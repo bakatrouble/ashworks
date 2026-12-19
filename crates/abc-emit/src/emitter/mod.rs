@@ -58,7 +58,7 @@ mod control;
 mod cross_refs;
 mod debug_file_name;
 mod debug_info;
-mod decimal128;
+pub(crate) mod decimal128;
 mod decls;
 mod dotted_names;
 mod e4x;
