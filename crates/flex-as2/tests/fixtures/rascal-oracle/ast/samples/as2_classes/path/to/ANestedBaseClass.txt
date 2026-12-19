@@ -1,0 +1,16 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..34,
+            value: Class {
+                name: Spanned {
+                    span: 6..30,
+                    value: "path.to.ANestedBaseClass",
+                },
+                extends: None,
+                implements: [],
+                members: [],
+            },
+        },
+    ],
+}

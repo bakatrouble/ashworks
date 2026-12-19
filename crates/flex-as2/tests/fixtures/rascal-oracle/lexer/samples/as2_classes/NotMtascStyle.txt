@@ -1,0 +1,115 @@
+[
+    Token {
+        kind: Keyword(
+            Class,
+        ),
+        span: 0..5,
+        raw: "class",
+    },
+    Token {
+        kind: Identifier,
+        span: 6..19,
+        raw: "NotMtascStyle",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 20..21,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 21..22,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Public,
+        ),
+        span: 26..32,
+        raw: "public",
+    },
+    Token {
+        kind: Keyword(
+            Function,
+        ),
+        span: 33..41,
+        raw: "function",
+    },
+    Token {
+        kind: Identifier,
+        span: 42..46,
+        raw: "main",
+    },
+    Token {
+        kind: OpenParen,
+        span: 46..47,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 47..48,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 49..50,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 50..51,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 59..64,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 64..65,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 65..96,
+        raw: "Not actually the main method!",
+    },
+    Token {
+        kind: CloseParen,
+        span: 96..97,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 97..98,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 98..99,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 103..104,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 104..105,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 105..106,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 106..107,
+        raw: "\n",
+    },
+]

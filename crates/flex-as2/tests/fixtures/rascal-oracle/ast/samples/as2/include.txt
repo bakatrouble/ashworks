@@ -1,0 +1,10 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..31,
+            value: Include(
+                "trace_hello_world.as",
+            ),
+        },
+    ],
+}

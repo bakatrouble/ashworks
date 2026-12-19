@@ -1,0 +1,54 @@
+[
+    Token {
+        kind: Keyword(
+            Class,
+        ),
+        span: 0..5,
+        raw: "class",
+    },
+    Token {
+        kind: Identifier,
+        span: 6..10,
+        raw: "path",
+    },
+    Token {
+        kind: Period,
+        span: 10..11,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 11..13,
+        raw: "to",
+    },
+    Token {
+        kind: Period,
+        span: 13..14,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 14..30,
+        raw: "ANestedBaseClass",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 31..32,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 32..33,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 33..34,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 34..35,
+        raw: "\n",
+    },
+]

@@ -1,0 +1,16 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..30,
+            value: Class {
+                name: Spanned {
+                    span: 14..26,
+                    value: "DynamicClass",
+                },
+                extends: None,
+                implements: [],
+                members: [],
+            },
+        },
+    ],
+}

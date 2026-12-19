@@ -1,0 +1,15 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..30,
+            value: Interface {
+                name: Spanned {
+                    span: 10..26,
+                    value: "AnEmptyInterface",
+                },
+                extends: None,
+                body: [],
+            },
+        },
+    ],
+}

@@ -1,0 +1,160 @@
+[
+    Token {
+        kind: Keyword(
+            Function,
+        ),
+        span: 0..8,
+        raw: "function",
+    },
+    Token {
+        kind: Identifier,
+        span: 9..26,
+        raw: "traceThroughPcode",
+    },
+    Token {
+        kind: OpenParen,
+        span: 26..27,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 27..34,
+        raw: "message",
+    },
+    Token {
+        kind: CloseParen,
+        span: 34..35,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 36..37,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 37..38,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 42..47,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 47..48,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 48..87,
+        raw: "-- start of a very special message --",
+    },
+    Token {
+        kind: CloseParen,
+        span: 87..88,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 88..89,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 89..90,
+        raw: "\n",
+    },
+    Token {
+        kind: PCode,
+        span: 102..165,
+        raw: "\n        Push \"message\"\n        GetVariable\n        Trace\n    ",
+    },
+    Token {
+        kind: Newline,
+        span: 165..166,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 170..175,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 175..176,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 176..203,
+        raw: "-- end special message --",
+    },
+    Token {
+        kind: CloseParen,
+        span: 203..204,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 204..205,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 205..206,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 206..207,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 207..208,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 208..209,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 209..226,
+        raw: "traceThroughPcode",
+    },
+    Token {
+        kind: OpenParen,
+        span: 226..227,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 227..242,
+        raw: "Hello, world!",
+    },
+    Token {
+        kind: CloseParen,
+        span: 242..243,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 243..244,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 244..245,
+        raw: "\n",
+    },
+]

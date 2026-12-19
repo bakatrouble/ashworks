@@ -1,0 +1,195 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..37,
+            value: WaitForFrame {
+                frame: Spanned {
+                    span: 14..15,
+                    value: Constant(
+                        Integer(
+                            2,
+                        ),
+                    ),
+                },
+                scene: None,
+                if_loaded: Spanned {
+                    span: 17..37,
+                    value: Expr(
+                        Spanned {
+                            span: 17..37,
+                            value: Call {
+                                name: Spanned {
+                                    span: 17..22,
+                                    value: Constant(
+                                        Identifier(
+                                            "trace",
+                                        ),
+                                    ),
+                                },
+                                args: [
+                                    Spanned {
+                                        span: 23..36,
+                                        value: Constant(
+                                            String(
+                                                "single line",
+                                            ),
+                                        ),
+                                    },
+                                ],
+                            },
+                        },
+                    ),
+                },
+            },
+        },
+        Spanned {
+            span: 40..90,
+            value: WaitForFrame {
+                frame: Spanned {
+                    span: 63..68,
+                    value: Constant(
+                        Identifier(
+                            "frame",
+                        ),
+                    ),
+                },
+                scene: Some(
+                    Spanned {
+                        span: 54..61,
+                        value: Constant(
+                            String(
+                                "scene",
+                            ),
+                        ),
+                    },
+                ),
+                if_loaded: Spanned {
+                    span: 70..90,
+                    value: Block(
+                        [
+                            Spanned {
+                                span: 73..87,
+                                value: Expr(
+                                    Spanned {
+                                        span: 73..87,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 73..78,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "trace",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [
+                                                Spanned {
+                                                    span: 79..86,
+                                                    value: Constant(
+                                                        String(
+                                                            "block",
+                                                        ),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            },
+        },
+        Spanned {
+            span: 92..152,
+            value: WaitForFrame {
+                frame: Spanned {
+                    span: 106..107,
+                    value: Constant(
+                        Integer(
+                            3,
+                        ),
+                    ),
+                },
+                scene: None,
+                if_loaded: Spanned {
+                    span: 109..152,
+                    value: If {
+                        condition: Spanned {
+                            span: 113..117,
+                            value: Constant(
+                                Identifier(
+                                    "this",
+                                ),
+                            ),
+                        },
+                        yes: Spanned {
+                            span: 119..152,
+                            value: Block(
+                                [
+                                    Spanned {
+                                        span: 122..149,
+                                        value: Expr(
+                                            Spanned {
+                                                span: 122..149,
+                                                value: Call {
+                                                    name: Spanned {
+                                                        span: 122..127,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "trace",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    args: [
+                                                        Spanned {
+                                                            span: 128..148,
+                                                            value: Constant(
+                                                                String(
+                                                                    "nested conditions!",
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ],
+                                                },
+                                            },
+                                        ),
+                                    },
+                                ],
+                            ),
+                        },
+                        no: None,
+                    },
+                },
+            },
+        },
+        Spanned {
+            span: 154..167,
+            value: Expr(
+                Spanned {
+                    span: 154..167,
+                    value: Call {
+                        name: Spanned {
+                            span: 154..159,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 160..166,
+                                value: Constant(
+                                    String(
+                                        "end!",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

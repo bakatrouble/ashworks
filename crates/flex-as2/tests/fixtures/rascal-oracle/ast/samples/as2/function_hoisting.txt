@@ -1,0 +1,795 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..16,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 4..16,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 4..12,
+                                value: "firstVar",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 15..16,
+                                    value: Constant(
+                                        Integer(
+                                            1,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 18..33,
+            value: Expr(
+                Spanned {
+                    span: 18..33,
+                    value: Call {
+                        name: Spanned {
+                            span: 18..31,
+                            value: Constant(
+                                Identifier(
+                                    "firstFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 35..51,
+            value: Expr(
+                Spanned {
+                    span: 35..51,
+                    value: Call {
+                        name: Spanned {
+                            span: 35..49,
+                            value: Constant(
+                                Identifier(
+                                    "secondFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 53..283,
+            value: Expr(
+                Spanned {
+                    span: 53..283,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 62..75,
+                                        value: "firstFunction",
+                                    },
+                                ),
+                                args: [],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 81..105,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 81..105,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 81..86,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 87..104,
+                                                        value: Constant(
+                                                            String(
+                                                                "first function!",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 108..133,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 108..133,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 108..131,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "functionWithinAFunction",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [],
+                                            },
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 136..198,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 136..198,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 136..141,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 142..197,
+                                                        value: BinaryOperator(
+                                                            Add,
+                                                            Spanned {
+                                                                span: 142..185,
+                                                                value: BinaryOperator(
+                                                                    Add,
+                                                                    Spanned {
+                                                                        span: 142..166,
+                                                                        value: BinaryOperator(
+                                                                            Add,
+                                                                            Spanned {
+                                                                                span: 142..155,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "firstVar = ",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 158..166,
+                                                                                value: Constant(
+                                                                                    Identifier(
+                                                                                        "firstVar",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 169..185,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                ", secondVar = ",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 188..197,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "secondVar",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 202..281,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 202..281,
+                                            value: Function(
+                                                Function {
+                                                    signature: FunctionSignature {
+                                                        name: Some(
+                                                            Spanned {
+                                                                span: 211..234,
+                                                                value: "functionWithinAFunction",
+                                                            },
+                                                        ),
+                                                        args: [],
+                                                        return_type: None,
+                                                        function_type: Regular,
+                                                    },
+                                                    body: [
+                                                        Spanned {
+                                                            span: 241..277,
+                                                            value: Expr(
+                                                                Spanned {
+                                                                    span: 241..277,
+                                                                    value: Call {
+                                                                        name: Spanned {
+                                                                            span: 241..246,
+                                                                            value: Constant(
+                                                                                Identifier(
+                                                                                    "trace",
+                                                                                ),
+                                                                            ),
+                                                                        },
+                                                                        args: [
+                                                                            Spanned {
+                                                                                span: 247..276,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "function within a function!",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 284..301,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 288..301,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 288..297,
+                                value: "secondVar",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 300..301,
+                                    value: Constant(
+                                        Integer(
+                                            2,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 303..318,
+            value: Expr(
+                Spanned {
+                    span: 303..318,
+                    value: Call {
+                        name: Spanned {
+                            span: 303..316,
+                            value: Constant(
+                                Identifier(
+                                    "firstFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 320..336,
+            value: Expr(
+                Spanned {
+                    span: 320..336,
+                    value: Call {
+                        name: Spanned {
+                            span: 320..334,
+                            value: Constant(
+                                Identifier(
+                                    "secondFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 338..460,
+            value: Expr(
+                Spanned {
+                    span: 338..460,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 347..361,
+                                        value: "secondFunction",
+                                    },
+                                ),
+                                args: [],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 367..392,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 367..392,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 367..372,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 373..391,
+                                                        value: Constant(
+                                                            String(
+                                                                "second function!",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 395..457,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 395..457,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 395..400,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 401..456,
+                                                        value: BinaryOperator(
+                                                            Add,
+                                                            Spanned {
+                                                                span: 401..444,
+                                                                value: BinaryOperator(
+                                                                    Add,
+                                                                    Spanned {
+                                                                        span: 401..425,
+                                                                        value: BinaryOperator(
+                                                                            Add,
+                                                                            Spanned {
+                                                                                span: 401..414,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "firstVar = ",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 417..425,
+                                                                                value: Constant(
+                                                                                    Identifier(
+                                                                                        "firstVar",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 428..444,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                ", secondVar = ",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 447..456,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "secondVar",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 461..476,
+            value: Expr(
+                Spanned {
+                    span: 461..476,
+                    value: Call {
+                        name: Spanned {
+                            span: 461..474,
+                            value: Constant(
+                                Identifier(
+                                    "firstFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 478..494,
+            value: Expr(
+                Spanned {
+                    span: 478..494,
+                    value: Call {
+                        name: Spanned {
+                            span: 478..492,
+                            value: Constant(
+                                Identifier(
+                                    "secondFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 496..635,
+            value: Expr(
+                Spanned {
+                    span: 496..635,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 505..519,
+                                        value: "secondFunction",
+                                    },
+                                ),
+                                args: [],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 525..567,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 525..567,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 525..530,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 531..566,
+                                                        value: Constant(
+                                                            String(
+                                                                "second function! (but redefined!)",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 570..632,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 570..632,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 570..575,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 576..631,
+                                                        value: BinaryOperator(
+                                                            Add,
+                                                            Spanned {
+                                                                span: 576..619,
+                                                                value: BinaryOperator(
+                                                                    Add,
+                                                                    Spanned {
+                                                                        span: 576..600,
+                                                                        value: BinaryOperator(
+                                                                            Add,
+                                                                            Spanned {
+                                                                                span: 576..589,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "firstVar = ",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 592..600,
+                                                                                value: Constant(
+                                                                                    Identifier(
+                                                                                        "firstVar",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 603..619,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                ", secondVar = ",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 622..631,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "secondVar",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 636..651,
+            value: Expr(
+                Spanned {
+                    span: 636..651,
+                    value: Call {
+                        name: Spanned {
+                            span: 636..649,
+                            value: Constant(
+                                Identifier(
+                                    "firstFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 653..669,
+            value: Expr(
+                Spanned {
+                    span: 653..669,
+                    value: Call {
+                        name: Spanned {
+                            span: 653..667,
+                            value: Constant(
+                                Identifier(
+                                    "secondFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 671..696,
+            value: Expr(
+                Spanned {
+                    span: 671..696,
+                    value: Call {
+                        name: Spanned {
+                            span: 671..694,
+                            value: Constant(
+                                Identifier(
+                                    "functionWithinAFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 698..753,
+            value: Expr(
+                Spanned {
+                    span: 698..753,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 707..720,
+                                        value: "thirdFunction",
+                                    },
+                                ),
+                                args: [],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 726..750,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 726..750,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 726..731,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 732..749,
+                                                        value: Constant(
+                                                            String(
+                                                                "third function!",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 754..769,
+            value: Expr(
+                Spanned {
+                    span: 754..769,
+                    value: Call {
+                        name: Spanned {
+                            span: 754..767,
+                            value: Constant(
+                                Identifier(
+                                    "thirdFunction",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 771..828,
+            value: Expr(
+                Spanned {
+                    span: 771..828,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 780..794,
+                                        value: "unusedFunction",
+                                    },
+                                ),
+                                args: [],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 800..825,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 800..825,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 800..805,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 806..824,
+                                                        value: Constant(
+                                                            String(
+                                                                "Unused function!",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+    ],
+}

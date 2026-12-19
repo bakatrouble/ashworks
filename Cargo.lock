@@ -981,6 +981,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-as2"
+version = "0.1.0"
+dependencies = [
+ "chumsky",
+ "indexmap",
+ "logos",
+ "serde",
+ "swf",
+ "thiserror",
+]
+
+[[package]]
 name = "flex-as3"
 version = "0.1.0"
 dependencies = [

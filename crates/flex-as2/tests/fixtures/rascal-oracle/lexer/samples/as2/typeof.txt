@@ -1,0 +1,707 @@
+[
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 0..3,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 4..7,
+        raw: "num",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 8..9,
+        raw: "=",
+    },
+    Token {
+        kind: Integer,
+        span: 10..11,
+        raw: "1",
+    },
+    Token {
+        kind: Semicolon,
+        span: 11..12,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 12..13,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 13..16,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 17..20,
+        raw: "obj",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 21..22,
+        raw: "=",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 23..24,
+        raw: "{",
+    },
+    Token {
+        kind: Identifier,
+        span: 24..27,
+        raw: "num",
+    },
+    Token {
+        kind: Colon,
+        span: 27..28,
+        raw: ":",
+    },
+    Token {
+        kind: Integer,
+        span: 29..30,
+        raw: "1",
+    },
+    Token {
+        kind: Comma,
+        span: 30..31,
+        raw: ",",
+    },
+    Token {
+        kind: Identifier,
+        span: 32..37,
+        raw: "trace",
+    },
+    Token {
+        kind: Colon,
+        span: 37..38,
+        raw: ":",
+    },
+    Token {
+        kind: Identifier,
+        span: 39..44,
+        raw: "trace",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 44..45,
+        raw: "}",
+    },
+    Token {
+        kind: Semicolon,
+        span: 45..46,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 46..47,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 47..52,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 52..53,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 53..67,
+        raw: "typeof num: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 68..69,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 70..71,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 71..77,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 78..81,
+        raw: "num",
+    },
+    Token {
+        kind: CloseParen,
+        span: 81..82,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 82..83,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 83..84,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 95..100,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 100..101,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 101..115,
+        raw: "typeof obj: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 116..117,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 118..119,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 119..125,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 126..129,
+        raw: "obj",
+    },
+    Token {
+        kind: CloseParen,
+        span: 129..130,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 130..131,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 131..132,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 143..148,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 148..149,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 149..167,
+        raw: "typeof obj.num: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 168..169,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 170..171,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 171..177,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 178..181,
+        raw: "obj",
+    },
+    Token {
+        kind: Period,
+        span: 181..182,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 182..185,
+        raw: "num",
+    },
+    Token {
+        kind: CloseParen,
+        span: 185..186,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 186..187,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 187..188,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 199..204,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 204..205,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 205..227,
+        raw: "typeof obj.num + 1: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 228..229,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 230..231,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 231..237,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 238..241,
+        raw: "obj",
+    },
+    Token {
+        kind: Period,
+        span: 241..242,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 242..245,
+        raw: "num",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 246..247,
+        raw: "+",
+    },
+    Token {
+        kind: Integer,
+        span: 248..249,
+        raw: "1",
+    },
+    Token {
+        kind: CloseParen,
+        span: 249..250,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 250..251,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 251..252,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 264..269,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 269..270,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 270..320,
+        raw: "typeof obj.num == \\\"number\\\" ? \\\":)\\\" : \\\":(\\\": ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 321..322,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 323..324,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 324..330,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 331..334,
+        raw: "obj",
+    },
+    Token {
+        kind: Period,
+        span: 334..335,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 335..338,
+        raw: "num",
+    },
+    Token {
+        kind: Operator(
+            Equal,
+        ),
+        span: 339..341,
+        raw: "==",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 342..350,
+        raw: "number",
+    },
+    Token {
+        kind: Question,
+        span: 351..352,
+        raw: "?",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 353..357,
+        raw: ":)",
+    },
+    Token {
+        kind: Colon,
+        span: 358..359,
+        raw: ":",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 360..364,
+        raw: ":(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 364..365,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 365..366,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 366..367,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 374..379,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 379..380,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 380..415,
+        raw: "typeof obj.num + typeof obj.num: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 416..417,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 418..419,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 419..425,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 426..429,
+        raw: "obj",
+    },
+    Token {
+        kind: Period,
+        span: 429..430,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 430..433,
+        raw: "num",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 434..435,
+        raw: "+",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 436..442,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 443..446,
+        raw: "obj",
+    },
+    Token {
+        kind: Period,
+        span: 446..447,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 447..450,
+        raw: "num",
+    },
+    Token {
+        kind: CloseParen,
+        span: 450..451,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 451..452,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 452..453,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 470..475,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 475..476,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 476..496,
+        raw: "typeof obj.trace: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 497..498,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 499..500,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 500..506,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 507..510,
+        raw: "obj",
+    },
+    Token {
+        kind: Period,
+        span: 510..511,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 511..516,
+        raw: "trace",
+    },
+    Token {
+        kind: CloseParen,
+        span: 516..517,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 517..518,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 518..519,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 532..537,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 537..538,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 538..560,
+        raw: "typeof obj.trace(): ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 561..562,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 563..564,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            TypeOf,
+        ),
+        span: 564..570,
+        raw: "typeof",
+    },
+    Token {
+        kind: Identifier,
+        span: 571..574,
+        raw: "obj",
+    },
+    Token {
+        kind: Period,
+        span: 574..575,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 575..580,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 580..581,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 581..582,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 582..583,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 583..584,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 584..585,
+        raw: ";",
+    },
+]

@@ -1,0 +1,334 @@
+[
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 0..3,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 4..5,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 6..7,
+        raw: "=",
+    },
+    Token {
+        kind: Integer,
+        span: 8..9,
+        raw: "1",
+    },
+    Token {
+        kind: Semicolon,
+        span: 9..10,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 10..11,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 11..14,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 15..16,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 17..18,
+        raw: "=",
+    },
+    Token {
+        kind: Integer,
+        span: 19..20,
+        raw: "2",
+    },
+    Token {
+        kind: Semicolon,
+        span: 20..21,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 21..22,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 22..27,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 27..28,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 28..29,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            LessThan,
+        ),
+        span: 30..31,
+        raw: "<",
+    },
+    Token {
+        kind: Identifier,
+        span: 32..33,
+        raw: "b",
+    },
+    Token {
+        kind: Question,
+        span: 34..35,
+        raw: "?",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 36..43,
+        raw: "a < b",
+    },
+    Token {
+        kind: Colon,
+        span: 44..45,
+        raw: ":",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 46..54,
+        raw: "a >= b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 54..55,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 55..56,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 56..57,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 57..62,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 62..63,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 63..64,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            GreaterThan,
+        ),
+        span: 65..66,
+        raw: ">",
+    },
+    Token {
+        kind: Identifier,
+        span: 67..68,
+        raw: "b",
+    },
+    Token {
+        kind: Question,
+        span: 69..70,
+        raw: "?",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 71..78,
+        raw: "a > b",
+    },
+    Token {
+        kind: Colon,
+        span: 79..80,
+        raw: ":",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 81..89,
+        raw: "a <= b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 89..90,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 90..91,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 91..92,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 92..97,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 97..98,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 98..99,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            LessThanEqual,
+        ),
+        span: 100..102,
+        raw: "<=",
+    },
+    Token {
+        kind: Identifier,
+        span: 103..104,
+        raw: "b",
+    },
+    Token {
+        kind: Question,
+        span: 105..106,
+        raw: "?",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 107..115,
+        raw: "a <= b",
+    },
+    Token {
+        kind: Colon,
+        span: 116..117,
+        raw: ":",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 118..125,
+        raw: "b > a",
+    },
+    Token {
+        kind: CloseParen,
+        span: 125..126,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 126..127,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 127..128,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 128..133,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 133..134,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 134..135,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            GreaterThanEqual,
+        ),
+        span: 136..138,
+        raw: ">=",
+    },
+    Token {
+        kind: Identifier,
+        span: 139..140,
+        raw: "b",
+    },
+    Token {
+        kind: Question,
+        span: 141..142,
+        raw: "?",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 143..151,
+        raw: "a >= b",
+    },
+    Token {
+        kind: Colon,
+        span: 152..153,
+        raw: ":",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 154..161,
+        raw: "b < a",
+    },
+    Token {
+        kind: CloseParen,
+        span: 161..162,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 162..163,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 163..164,
+        raw: "\n",
+    },
+]

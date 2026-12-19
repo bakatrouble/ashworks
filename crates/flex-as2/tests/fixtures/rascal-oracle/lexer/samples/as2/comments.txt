@@ -1,0 +1,463 @@
+[
+    Token {
+        kind: Newline,
+        span: 107..108,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 108..111,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 112..113,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 114..115,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 116..119,
+        raw: "1",
+    },
+    Token {
+        kind: Semicolon,
+        span: 119..120,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 157..158,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 207..208,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 240..243,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 244..245,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 246..247,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 248..251,
+        raw: "2",
+    },
+    Token {
+        kind: Semicolon,
+        span: 251..252,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 273..274,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 274..275,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 275..278,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 311..312,
+        raw: "c",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 340..341,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 371..374,
+        raw: "3",
+    },
+    Token {
+        kind: Semicolon,
+        span: 374..375,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 385..386,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 386..387,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 442..443,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 443..446,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 447..448,
+        raw: "d",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 449..450,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 451..454,
+        raw: "4",
+    },
+    Token {
+        kind: Semicolon,
+        span: 454..455,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 504..505,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 505..506,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 506..510,
+        raw: "test",
+    },
+    Token {
+        kind: OpenParen,
+        span: 510..511,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 529..530,
+        raw: "a",
+    },
+    Token {
+        kind: Comma,
+        span: 549..550,
+        raw: ",",
+    },
+    Token {
+        kind: Identifier,
+        span: 575..576,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 577..578,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 578..579,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 609..610,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 648..651,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 652..653,
+        raw: "e",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 654..655,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 656..659,
+        raw: "5",
+    },
+    Token {
+        kind: Semicolon,
+        span: 659..660,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 660..661,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 661..662,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 662..665,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 666..667,
+        raw: "f",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 668..669,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 670..688,
+        raw: "// not a comment",
+    },
+    Token {
+        kind: Semicolon,
+        span: 688..689,
+        raw: ";",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 719..722,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 723..724,
+        raw: "g",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 725..726,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 727..748,
+        raw: "/* not a comment */",
+    },
+    Token {
+        kind: Semicolon,
+        span: 748..749,
+        raw: ";",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 785..788,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 789..790,
+        raw: "h",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 791..792,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 793..824,
+        raw: "\\\"/* still not a comment */\\\"",
+    },
+    Token {
+        kind: Semicolon,
+        span: 824..825,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 865..866,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 890..893,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 894..895,
+        raw: "i",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 896..897,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 898..901,
+        raw: "6",
+    },
+    Token {
+        kind: Semicolon,
+        span: 901..902,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 941..942,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 1034..1037,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 1038..1039,
+        raw: "j",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 1040..1041,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 1042..1045,
+        raw: "7",
+    },
+    Token {
+        kind: Semicolon,
+        span: 1045..1046,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 1046..1047,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 1047..1048,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 1107..1110,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 1111..1112,
+        raw: "k",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 1113..1114,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 1115..1118,
+        raw: "8",
+    },
+    Token {
+        kind: Semicolon,
+        span: 1118..1119,
+        raw: ";",
+    },
+]

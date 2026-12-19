@@ -1,0 +1,1590 @@
+[
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 71..74,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 75..76,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 77..78,
+        raw: "=",
+    },
+    Token {
+        kind: Integer,
+        span: 79..81,
+        raw: "20",
+    },
+    Token {
+        kind: Semicolon,
+        span: 81..82,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 82..83,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 83..86,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 87..88,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 89..90,
+        raw: "=",
+    },
+    Token {
+        kind: Integer,
+        span: 91..92,
+        raw: "6",
+    },
+    Token {
+        kind: Semicolon,
+        span: 92..93,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 93..94,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 94..97,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 98..99,
+        raw: "c",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 100..101,
+        raw: "=",
+    },
+    Token {
+        kind: Integer,
+        span: 102..103,
+        raw: "4",
+    },
+    Token {
+        kind: Semicolon,
+        span: 103..104,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 104..105,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 105..106,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 131..136,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 136..137,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 137..141,
+        raw: "a=",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 142..143,
+        raw: "+",
+    },
+    Token {
+        kind: Identifier,
+        span: 144..145,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 146..147,
+        raw: "+",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 148..154,
+        raw: ", b=",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 155..156,
+        raw: "+",
+    },
+    Token {
+        kind: Identifier,
+        span: 157..158,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 159..160,
+        raw: "+",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 161..167,
+        raw: ", c=",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 168..169,
+        raw: "+",
+    },
+    Token {
+        kind: Identifier,
+        span: 170..171,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 171..172,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 172..173,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 173..174,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 174..179,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 179..180,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 180..186,
+        raw: "----",
+    },
+    Token {
+        kind: CloseParen,
+        span: 186..187,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 187..188,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 188..189,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 189..190,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 244..249,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 249..250,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 250..264,
+        raw: "a * b / c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 265..266,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 267..268,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 268..269,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 270..271,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 272..273,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 274..275,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 276..277,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 277..278,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 278..279,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 279..280,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 287..292,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 292..293,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 293..309,
+        raw: "(a * b) / c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 310..311,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 312..313,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 313..314,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 314..315,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 316..317,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 318..319,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 319..320,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 321..322,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 323..324,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 324..325,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 325..326,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 326..327,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 334..339,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 339..340,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 340..345,
+        raw: "---",
+    },
+    Token {
+        kind: CloseParen,
+        span: 345..346,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 346..347,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 347..348,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 348..349,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 349..354,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 354..355,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 355..369,
+        raw: "a / b * c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 370..371,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 372..373,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 373..374,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 375..376,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 377..378,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 379..380,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 381..382,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 382..383,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 383..384,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 384..385,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 396..401,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 401..402,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 402..418,
+        raw: "(a / b) * c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 419..420,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 421..422,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 422..423,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 423..424,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 425..426,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 427..428,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 428..429,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 430..431,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 432..433,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 433..434,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 434..435,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 435..436,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 447..452,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 452..453,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 453..458,
+        raw: "---",
+    },
+    Token {
+        kind: CloseParen,
+        span: 458..459,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 459..460,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 460..461,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 461..462,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 462..467,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 467..468,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 468..482,
+        raw: "a % b * c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 483..484,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 485..486,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 486..487,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 488..489,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 490..491,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 492..493,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 494..495,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 495..496,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 496..497,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 497..498,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 504..509,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 509..510,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 510..526,
+        raw: "(a % b) * c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 527..528,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 529..530,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 530..531,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 531..532,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 533..534,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 535..536,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 536..537,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 538..539,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 540..541,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 541..542,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 542..543,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 543..544,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 550..555,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 555..556,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 556..561,
+        raw: "---",
+    },
+    Token {
+        kind: CloseParen,
+        span: 561..562,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 562..563,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 563..564,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 564..565,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 565..570,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 570..571,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 571..585,
+        raw: "a * b % c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 586..587,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 588..589,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 589..590,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 591..592,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 593..594,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 595..596,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 597..598,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 598..599,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 599..600,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 600..601,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 607..612,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 612..613,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 613..629,
+        raw: "(a * b) % c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 630..631,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 632..633,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 633..634,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 634..635,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 636..637,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 638..639,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 639..640,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 641..642,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 643..644,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 644..645,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 645..646,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 646..647,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 653..658,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 658..659,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 659..664,
+        raw: "---",
+    },
+    Token {
+        kind: CloseParen,
+        span: 664..665,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 665..666,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 666..667,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 667..668,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 668..673,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 673..674,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 674..688,
+        raw: "a % b / c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 689..690,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 691..692,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 692..693,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 694..695,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 696..697,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 698..699,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 700..701,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 701..702,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 702..703,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 703..704,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 712..717,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 717..718,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 718..734,
+        raw: "(a % b) / c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 735..736,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 737..738,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 738..739,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 739..740,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 741..742,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 743..744,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 744..745,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 746..747,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 748..749,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 749..750,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 750..751,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 751..752,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 760..765,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 765..766,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 766..771,
+        raw: "---",
+    },
+    Token {
+        kind: CloseParen,
+        span: 771..772,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 772..773,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 773..774,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 774..775,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 775..780,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 780..781,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 781..795,
+        raw: "a / b % c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 796..797,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 798..799,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 799..800,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 801..802,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 803..804,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 805..806,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 807..808,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 808..809,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 809..810,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 810..811,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 821..826,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 826..827,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 827..843,
+        raw: "(a / b) % c = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 844..845,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 846..847,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 847..848,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 848..849,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 850..851,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 852..853,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 853..854,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Modulo,
+        ),
+        span: 855..856,
+        raw: "%",
+    },
+    Token {
+        kind: Identifier,
+        span: 857..858,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 858..859,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 859..860,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 860..861,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 871..876,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 876..877,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 877..882,
+        raw: "---",
+    },
+    Token {
+        kind: CloseParen,
+        span: 882..883,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 883..884,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 884..885,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 885..886,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 886..891,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 891..892,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 892..918,
+        raw: "Nested: a * b / c * b = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 919..920,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 921..922,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 922..923,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 924..925,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 926..927,
+        raw: "b",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 928..929,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 930..931,
+        raw: "c",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 932..933,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 934..935,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 935..936,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 936..937,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 937..938,
+        raw: ";",
+    },
+    Token {
+        kind: Identifier,
+        span: 946..951,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 951..952,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 952..994,
+        raw: "Nested reference: (((a * b) / c) * b) = ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 995..996,
+        raw: "+",
+    },
+    Token {
+        kind: OpenParen,
+        span: 997..998,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 998..999,
+        raw: "(",
+    },
+    Token {
+        kind: OpenParen,
+        span: 999..1000,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 1000..1001,
+        raw: "a",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 1002..1003,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 1004..1005,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 1005..1006,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Divide,
+        ),
+        span: 1007..1008,
+        raw: "/",
+    },
+    Token {
+        kind: Identifier,
+        span: 1009..1010,
+        raw: "c",
+    },
+    Token {
+        kind: CloseParen,
+        span: 1010..1011,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Multiply,
+        ),
+        span: 1012..1013,
+        raw: "*",
+    },
+    Token {
+        kind: Identifier,
+        span: 1014..1015,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 1015..1016,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 1016..1017,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 1017..1018,
+        raw: ";",
+    },
+]

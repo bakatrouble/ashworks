@@ -1,0 +1,228 @@
+[
+    Token {
+        kind: Keyword(
+            Function,
+        ),
+        span: 0..8,
+        raw: "function",
+    },
+    Token {
+        kind: Identifier,
+        span: 9..21,
+        raw: "beforeImport",
+    },
+    Token {
+        kind: OpenParen,
+        span: 21..22,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 22..23,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 24..25,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 25..26,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 27..32,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 32..33,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 33..43,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: CloseParen,
+        span: 43..44,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 44..45,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 45..46,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 46..47,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 47..48,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Import,
+        ),
+        span: 48..54,
+        raw: "import",
+    },
+    Token {
+        kind: Identifier,
+        span: 55..60,
+        raw: "flash",
+    },
+    Token {
+        kind: Period,
+        span: 60..61,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 61..68,
+        raw: "display",
+    },
+    Token {
+        kind: Period,
+        span: 68..69,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 69..79,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: Semicolon,
+        span: 79..80,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 80..81,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Function,
+        ),
+        span: 81..89,
+        raw: "function",
+    },
+    Token {
+        kind: Identifier,
+        span: 90..101,
+        raw: "afterImport",
+    },
+    Token {
+        kind: OpenParen,
+        span: 101..102,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 102..103,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 104..105,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 105..106,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 107..112,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 112..113,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 113..123,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: CloseParen,
+        span: 123..124,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 124..125,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 125..126,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 126..127,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 127..128,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 128..140,
+        raw: "beforeImport",
+    },
+    Token {
+        kind: OpenParen,
+        span: 140..141,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 141..142,
+        raw: ")",
+    },
+    Token {
+        kind: Newline,
+        span: 142..143,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 143..154,
+        raw: "afterImport",
+    },
+    Token {
+        kind: OpenParen,
+        span: 154..155,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 155..156,
+        raw: ")",
+    },
+    Token {
+        kind: Newline,
+        span: 156..157,
+        raw: "\n",
+    },
+]

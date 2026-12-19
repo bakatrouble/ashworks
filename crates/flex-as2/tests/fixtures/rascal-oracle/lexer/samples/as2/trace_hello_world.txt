@@ -1,0 +1,34 @@
+[
+    Token {
+        kind: Identifier,
+        span: 0..5,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 5..6,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 6..19,
+        raw: "Hello World",
+    },
+    Token {
+        kind: CloseParen,
+        span: 19..20,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 20..21,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 21..22,
+        raw: "\n",
+    },
+]

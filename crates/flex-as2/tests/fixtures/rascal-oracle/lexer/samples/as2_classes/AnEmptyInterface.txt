@@ -1,0 +1,34 @@
+[
+    Token {
+        kind: Keyword(
+            Interface,
+        ),
+        span: 0..9,
+        raw: "interface",
+    },
+    Token {
+        kind: Identifier,
+        span: 10..26,
+        raw: "AnEmptyInterface",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 27..28,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 28..29,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 29..30,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 30..31,
+        raw: "\n",
+    },
+]

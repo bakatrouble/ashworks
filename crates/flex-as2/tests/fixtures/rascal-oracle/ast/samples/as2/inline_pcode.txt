@@ -1,0 +1,124 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..207,
+            value: Expr(
+                Spanned {
+                    span: 0..207,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 9..26,
+                                        value: "traceThroughPcode",
+                                    },
+                                ),
+                                args: [
+                                    FunctionArgument {
+                                        name: "message",
+                                        type_name: None,
+                                    },
+                                ],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 42..88,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 42..88,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 42..47,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 48..87,
+                                                        value: Constant(
+                                                            String(
+                                                                "-- start of a very special message --",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 102..165,
+                                    value: InlinePCode(
+                                        "\n        Push \"message\"\n        GetVariable\n        Trace\n    ",
+                                    ),
+                                },
+                                Spanned {
+                                    span: 170..204,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 170..204,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 170..175,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 176..203,
+                                                        value: Constant(
+                                                            String(
+                                                                "-- end special message --",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 209..243,
+            value: Expr(
+                Spanned {
+                    span: 209..243,
+                    value: Call {
+                        name: Spanned {
+                            span: 209..226,
+                            value: Constant(
+                                Identifier(
+                                    "traceThroughPcode",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 227..242,
+                                value: Constant(
+                                    String(
+                                        "Hello, world!",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

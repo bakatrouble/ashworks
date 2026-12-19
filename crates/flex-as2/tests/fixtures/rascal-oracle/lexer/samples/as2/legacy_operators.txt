@@ -1,0 +1,375 @@
+[
+    Token {
+        kind: Identifier,
+        span: 0..5,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 5..6,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 6..7,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            Eq,
+        ),
+        span: 8..10,
+        raw: "eq",
+    },
+    Token {
+        kind: Identifier,
+        span: 11..12,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 12..13,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 13..14,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 14..15,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 15..20,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 20..21,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 21..22,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            Gt,
+        ),
+        span: 23..25,
+        raw: "gt",
+    },
+    Token {
+        kind: Identifier,
+        span: 26..27,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 27..28,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 28..29,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 29..30,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 30..35,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 35..36,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 36..37,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            Ge,
+        ),
+        span: 38..40,
+        raw: "ge",
+    },
+    Token {
+        kind: Identifier,
+        span: 41..42,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 42..43,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 43..44,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 44..45,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 45..50,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 50..51,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 51..52,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            Lt,
+        ),
+        span: 53..55,
+        raw: "lt",
+    },
+    Token {
+        kind: Identifier,
+        span: 56..57,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 57..58,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 58..59,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 59..60,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 60..65,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 65..66,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 66..67,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            Le,
+        ),
+        span: 68..70,
+        raw: "le",
+    },
+    Token {
+        kind: Identifier,
+        span: 71..72,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 72..73,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 73..74,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 74..75,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 75..80,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 80..81,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 81..82,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            Ne,
+        ),
+        span: 83..85,
+        raw: "ne",
+    },
+    Token {
+        kind: Identifier,
+        span: 86..87,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 87..88,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 88..89,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 89..90,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 90..95,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 95..96,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 96..97,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            And,
+        ),
+        span: 98..101,
+        raw: "and",
+    },
+    Token {
+        kind: Identifier,
+        span: 102..103,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 103..104,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 104..105,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 105..106,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 106..111,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 111..112,
+        raw: "(",
+    },
+    Token {
+        kind: Keyword(
+            Not,
+        ),
+        span: 112..115,
+        raw: "not",
+    },
+    Token {
+        kind: Identifier,
+        span: 116..117,
+        raw: "a",
+    },
+    Token {
+        kind: CloseParen,
+        span: 117..118,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 118..119,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 119..120,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 120..125,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 125..126,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 126..127,
+        raw: "a",
+    },
+    Token {
+        kind: Keyword(
+            Or,
+        ),
+        span: 128..130,
+        raw: "or",
+    },
+    Token {
+        kind: Identifier,
+        span: 131..132,
+        raw: "b",
+    },
+    Token {
+        kind: CloseParen,
+        span: 132..133,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 133..134,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 134..135,
+        raw: "\n",
+    },
+]

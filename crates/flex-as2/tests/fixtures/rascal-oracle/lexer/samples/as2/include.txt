@@ -1,0 +1,24 @@
+[
+    Token {
+        kind: Hash,
+        span: 0..1,
+        raw: "#",
+    },
+    Token {
+        kind: Identifier,
+        span: 1..8,
+        raw: "include",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 9..31,
+        raw: "trace_hello_world.as",
+    },
+    Token {
+        kind: Newline,
+        span: 31..32,
+        raw: "\n",
+    },
+]

@@ -1,0 +1,337 @@
+Document {
+    statements: [
+        Spanned {
+            span: 108..119,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 112..119,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 112..113,
+                                value: "a",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 116..119,
+                                    value: Constant(
+                                        String(
+                                            "1",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 240..251,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 244..251,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 244..245,
+                                value: "b",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 248..251,
+                                    value: Constant(
+                                        String(
+                                            "2",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 275..374,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 311..374,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 311..312,
+                                value: "c",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 371..374,
+                                    value: Constant(
+                                        String(
+                                            "3",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 443..454,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 447..454,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 447..448,
+                                value: "d",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 451..454,
+                                    value: Constant(
+                                        String(
+                                            "4",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 506..578,
+            value: Expr(
+                Spanned {
+                    span: 506..578,
+                    value: Call {
+                        name: Spanned {
+                            span: 506..510,
+                            value: Constant(
+                                Identifier(
+                                    "test",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 529..530,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 575..576,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 648..659,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 652..659,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 652..653,
+                                value: "e",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 656..659,
+                                    value: Constant(
+                                        String(
+                                            "5",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 662..688,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 666..688,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 666..667,
+                                value: "f",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 670..688,
+                                    value: Constant(
+                                        String(
+                                            "// not a comment",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 719..748,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 723..748,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 723..724,
+                                value: "g",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 727..748,
+                                    value: Constant(
+                                        String(
+                                            "/* not a comment */",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 785..824,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 789..824,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 789..790,
+                                value: "h",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 793..824,
+                                    value: Constant(
+                                        String(
+                                            "\"/* still not a comment */\"",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 890..901,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 894..901,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 894..895,
+                                value: "i",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 898..901,
+                                    value: Constant(
+                                        String(
+                                            "6",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 1034..1045,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 1038..1045,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 1038..1039,
+                                value: "j",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 1042..1045,
+                                    value: Constant(
+                                        String(
+                                            "7",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 1107..1118,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 1111..1118,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 1111..1112,
+                                value: "k",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 1115..1118,
+                                    value: Constant(
+                                        String(
+                                            "8",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+    ],
+}

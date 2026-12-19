@@ -1,0 +1,30 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..59,
+            value: Interface {
+                name: Spanned {
+                    span: 10..34,
+                    value: "path.to.ANestedInterface",
+                },
+                extends: None,
+                body: [
+                    Spanned {
+                        span: 38..56,
+                        value: FunctionSignature {
+                            name: Some(
+                                Spanned {
+                                    span: 47..54,
+                                    value: "success",
+                                },
+                            ),
+                            args: [],
+                            return_type: None,
+                            function_type: Regular,
+                        },
+                    },
+                ],
+            },
+        },
+    ],
+}

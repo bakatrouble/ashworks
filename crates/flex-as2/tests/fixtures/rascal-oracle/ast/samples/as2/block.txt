@@ -1,0 +1,205 @@
+Document {
+    statements: [
+        Spanned {
+            span: 93..116,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 97..116,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 97..104,
+                                value: "outside",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 107..116,
+                                    value: Constant(
+                                        String(
+                                            "visible",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 118..207,
+            value: Block(
+                [
+                    Spanned {
+                        span: 124..146,
+                        value: Declare(
+                            [
+                                Spanned {
+                                    span: 128..146,
+                                    value: Declaration {
+                                        name: Spanned {
+                                            span: 128..134,
+                                            value: "inside",
+                                        },
+                                        value: Some(
+                                            Spanned {
+                                                span: 137..146,
+                                                value: Constant(
+                                                    String(
+                                                        "visible",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        type_name: None,
+                                    },
+                                },
+                            ],
+                        ),
+                    },
+                    Spanned {
+                        span: 152..204,
+                        value: Expr(
+                            Spanned {
+                                span: 152..204,
+                                value: Call {
+                                    name: Spanned {
+                                        span: 152..157,
+                                        value: Constant(
+                                            Identifier(
+                                                "trace",
+                                            ),
+                                        ),
+                                    },
+                                    args: [
+                                        Spanned {
+                                            span: 158..203,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 158..194,
+                                                    value: BinaryOperator(
+                                                        Add,
+                                                        Spanned {
+                                                            span: 158..179,
+                                                            value: BinaryOperator(
+                                                                Add,
+                                                                Spanned {
+                                                                    span: 158..169,
+                                                                    value: Constant(
+                                                                        String(
+                                                                            "outside: ",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                                Spanned {
+                                                                    span: 172..179,
+                                                                    value: Constant(
+                                                                        Identifier(
+                                                                            "outside",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                            ),
+                                                        },
+                                                        Spanned {
+                                                            span: 182..194,
+                                                            value: Constant(
+                                                                String(
+                                                                    ", inside: ",
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 197..203,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "inside",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ],
+                                },
+                            },
+                        ),
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 208..260,
+            value: Expr(
+                Spanned {
+                    span: 208..260,
+                    value: Call {
+                        name: Spanned {
+                            span: 208..213,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 214..259,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 214..250,
+                                        value: BinaryOperator(
+                                            Add,
+                                            Spanned {
+                                                span: 214..235,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 214..225,
+                                                        value: Constant(
+                                                            String(
+                                                                "outside: ",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 228..235,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "outside",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 238..250,
+                                                value: Constant(
+                                                    String(
+                                                        ", inside: ",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 253..259,
+                                        value: Constant(
+                                            Identifier(
+                                                "inside",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

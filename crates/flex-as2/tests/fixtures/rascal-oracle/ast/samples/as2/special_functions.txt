@@ -1,0 +1,2808 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..9,
+            value: Expr(
+                Spanned {
+                    span: 0..9,
+                    value: Call {
+                        name: Spanned {
+                            span: 0..4,
+                            value: Constant(
+                                Identifier(
+                                    "call",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 5..8,
+                                value: Constant(
+                                    Integer(
+                                        123,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 11..17,
+            value: Expr(
+                Spanned {
+                    span: 11..17,
+                    value: Call {
+                        name: Spanned {
+                            span: 11..14,
+                            value: Constant(
+                                Identifier(
+                                    "chr",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 15..16,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 19..26,
+            value: Expr(
+                Spanned {
+                    span: 19..26,
+                    value: Call {
+                        name: Spanned {
+                            span: 19..23,
+                            value: Constant(
+                                Identifier(
+                                    "eval",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 24..25,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 28..37,
+            value: Expr(
+                Spanned {
+                    span: 28..37,
+                    value: Call {
+                        name: Spanned {
+                            span: 28..32,
+                            value: Constant(
+                                Identifier(
+                                    "eval",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 33..36,
+                                value: Constant(
+                                    String(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 39..101,
+            value: Expr(
+                Spanned {
+                    span: 39..101,
+                    value: Call {
+                        name: Spanned {
+                            span: 39..57,
+                            value: Constant(
+                                Identifier(
+                                    "duplicateMovieClip",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 58..61,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 63..72,
+                                value: Constant(
+                                    String(
+                                        "newname",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 78..100,
+                                value: Call {
+                                    name: Spanned {
+                                        span: 78..98,
+                                        value: Field(
+                                            Spanned {
+                                                span: 74..78,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "this",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 79..98,
+                                                value: Constant(
+                                                    String(
+                                                        "getNextHighestDepth",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    args: [],
+                                },
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 103..121,
+            value: Expr(
+                Spanned {
+                    span: 103..121,
+                    value: Call {
+                        name: Spanned {
+                            span: 103..112,
+                            value: Constant(
+                                Identifier(
+                                    "fscommand",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 113..114,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 116..120,
+                                value: Constant(
+                                    Identifier(
+                                        "true",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 123..144,
+            value: Expr(
+                Spanned {
+                    span: 123..144,
+                    value: Call {
+                        name: Spanned {
+                            span: 123..132,
+                            value: Constant(
+                                Identifier(
+                                    "fscommand",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 133..136,
+                                value: Constant(
+                                    String(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 138..143,
+                                value: Constant(
+                                    Identifier(
+                                        "false",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 146..160,
+            value: Expr(
+                Spanned {
+                    span: 146..160,
+                    value: Call {
+                        name: Spanned {
+                            span: 146..155,
+                            value: Constant(
+                                Identifier(
+                                    "fscommand",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 156..159,
+                                value: Constant(
+                                    String(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 162..183,
+            value: Expr(
+                Spanned {
+                    span: 162..183,
+                    value: Call {
+                        name: Spanned {
+                            span: 162..171,
+                            value: Constant(
+                                Identifier(
+                                    "fscommand",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 172..175,
+                                value: Constant(
+                                    String(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 177..182,
+                                value: Constant(
+                                    String(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 185..195,
+            value: Expr(
+                Spanned {
+                    span: 185..195,
+                    value: Call {
+                        name: Spanned {
+                            span: 185..193,
+                            value: Constant(
+                                Identifier(
+                                    "getTimer",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 197..223,
+            value: Expr(
+                Spanned {
+                    span: 197..223,
+                    value: Call {
+                        name: Spanned {
+                            span: 197..203,
+                            value: Constant(
+                                Identifier(
+                                    "getURL",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 204..222,
+                                value: Constant(
+                                    String(
+                                        "http://ruffle.rs",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 225..261,
+            value: Expr(
+                Spanned {
+                    span: 225..261,
+                    value: Call {
+                        name: Spanned {
+                            span: 225..231,
+                            value: Constant(
+                                Identifier(
+                                    "getURL",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 232..250,
+                                value: Constant(
+                                    String(
+                                        "http://ruffle.rs",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 252..260,
+                                value: Constant(
+                                    String(
+                                        "window",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 263..306,
+            value: Expr(
+                Spanned {
+                    span: 263..306,
+                    value: Call {
+                        name: Spanned {
+                            span: 263..269,
+                            value: Constant(
+                                Identifier(
+                                    "GETurl",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 270..288,
+                                value: Constant(
+                                    String(
+                                        "http://ruffle.rs",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 290..298,
+                                value: Constant(
+                                    String(
+                                        "window",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 300..305,
+                                value: Constant(
+                                    String(
+                                        "get",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 308..320,
+            value: Expr(
+                Spanned {
+                    span: 308..320,
+                    value: Call {
+                        name: Spanned {
+                            span: 308..318,
+                            value: Constant(
+                                Identifier(
+                                    "getVersion",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 322..338,
+            value: Expr(
+                Spanned {
+                    span: 322..338,
+                    value: Call {
+                        name: Spanned {
+                            span: 322..333,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 334..337,
+                                value: Constant(
+                                    Integer(
+                                        123,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 340..358,
+            value: Expr(
+                Spanned {
+                    span: 340..358,
+                    value: Call {
+                        name: Spanned {
+                            span: 340..351,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 352..357,
+                                value: Constant(
+                                    String(
+                                        "123",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 360..374,
+            value: Expr(
+                Spanned {
+                    span: 360..374,
+                    value: Call {
+                        name: Spanned {
+                            span: 360..371,
+                            value: Constant(
+                                Identifier(
+                                    "GOTOandPLAY",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 372..373,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 376..401,
+            value: Expr(
+                Spanned {
+                    span: 376..401,
+                    value: Call {
+                        name: Spanned {
+                            span: 376..387,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 388..395,
+                                value: Constant(
+                                    String(
+                                        "scene",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 397..400,
+                                value: Constant(
+                                    Integer(
+                                        123,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 403..430,
+            value: Expr(
+                Spanned {
+                    span: 403..430,
+                    value: Call {
+                        name: Spanned {
+                            span: 403..414,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 415..422,
+                                value: Constant(
+                                    String(
+                                        "scene",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 424..429,
+                                value: Constant(
+                                    String(
+                                        "123",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 432..455,
+            value: Expr(
+                Spanned {
+                    span: 432..455,
+                    value: Call {
+                        name: Spanned {
+                            span: 432..443,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 444..451,
+                                value: Constant(
+                                    String(
+                                        "scene",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 453..454,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 457..471,
+            value: Expr(
+                Spanned {
+                    span: 457..471,
+                    value: Call {
+                        name: Spanned {
+                            span: 457..468,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 469..470,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 473..491,
+            value: Expr(
+                Spanned {
+                    span: 473..491,
+                    value: Call {
+                        name: Spanned {
+                            span: 473..484,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 485..490,
+                                value: Constant(
+                                    Integer(
+                                        65536,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 493..511,
+            value: Expr(
+                Spanned {
+                    span: 493..511,
+                    value: Call {
+                        name: Spanned {
+                            span: 493..504,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 505..510,
+                                value: Constant(
+                                    Integer(
+                                        65537,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 513..531,
+            value: Expr(
+                Spanned {
+                    span: 513..531,
+                    value: Call {
+                        name: Spanned {
+                            span: 513..524,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 525..530,
+                                value: Constant(
+                                    Integer(
+                                        65538,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 533..547,
+            value: Expr(
+                Spanned {
+                    span: 533..547,
+                    value: Call {
+                        name: Spanned {
+                            span: 533..544,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndPlay",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 545..546,
+                                value: Constant(
+                                    Integer(
+                                        0,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 549..565,
+            value: Expr(
+                Spanned {
+                    span: 549..565,
+                    value: Call {
+                        name: Spanned {
+                            span: 549..560,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndStop",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 561..564,
+                                value: Constant(
+                                    Integer(
+                                        123,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 567..585,
+            value: Expr(
+                Spanned {
+                    span: 567..585,
+                    value: Call {
+                        name: Spanned {
+                            span: 567..578,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndStop",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 579..584,
+                                value: Constant(
+                                    String(
+                                        "123",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 587..601,
+            value: Expr(
+                Spanned {
+                    span: 587..601,
+                    value: Call {
+                        name: Spanned {
+                            span: 587..598,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndStop",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 599..600,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 603..628,
+            value: Expr(
+                Spanned {
+                    span: 603..628,
+                    value: Call {
+                        name: Spanned {
+                            span: 603..614,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndStop",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 615..622,
+                                value: Constant(
+                                    String(
+                                        "scene",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 624..627,
+                                value: Constant(
+                                    Integer(
+                                        123,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 630..657,
+            value: Expr(
+                Spanned {
+                    span: 630..657,
+                    value: Call {
+                        name: Spanned {
+                            span: 630..641,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndStop",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 642..649,
+                                value: Constant(
+                                    String(
+                                        "scene",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 651..656,
+                                value: Constant(
+                                    String(
+                                        "123",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 659..682,
+            value: Expr(
+                Spanned {
+                    span: 659..682,
+                    value: Call {
+                        name: Spanned {
+                            span: 659..670,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndStop",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 671..678,
+                                value: Constant(
+                                    String(
+                                        "scene",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 680..681,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 684..698,
+            value: Expr(
+                Spanned {
+                    span: 684..698,
+                    value: Call {
+                        name: Spanned {
+                            span: 684..695,
+                            value: Constant(
+                                Identifier(
+                                    "gotoAndStop",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 696..697,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 700..706,
+            value: Expr(
+                Spanned {
+                    span: 700..706,
+                    value: Call {
+                        name: Spanned {
+                            span: 700..703,
+                            value: Constant(
+                                Identifier(
+                                    "int",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 704..705,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 708..717,
+            value: Expr(
+                Spanned {
+                    span: 708..717,
+                    value: Call {
+                        name: Spanned {
+                            span: 708..714,
+                            value: Constant(
+                                Identifier(
+                                    "length",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 715..716,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 719..745,
+            value: Expr(
+                Spanned {
+                    span: 719..745,
+                    value: Call {
+                        name: Spanned {
+                            span: 719..728,
+                            value: Constant(
+                                Identifier(
+                                    "loadMovie",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 729..734,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 736..744,
+                                value: Constant(
+                                    String(
+                                        "target",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 747..780,
+            value: Expr(
+                Spanned {
+                    span: 747..780,
+                    value: Call {
+                        name: Spanned {
+                            span: 747..756,
+                            value: Constant(
+                                Identifier(
+                                    "loadMovie",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 757..762,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 764..772,
+                                value: Constant(
+                                    String(
+                                        "target",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 774..779,
+                                value: Constant(
+                                    String(
+                                        "get",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 782..805,
+            value: Expr(
+                Spanned {
+                    span: 782..805,
+                    value: Call {
+                        name: Spanned {
+                            span: 782..794,
+                            value: Constant(
+                                Identifier(
+                                    "loadMovieNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 795..800,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 802..804,
+                                value: Constant(
+                                    Integer(
+                                        12,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 807..837,
+            value: Expr(
+                Spanned {
+                    span: 807..837,
+                    value: Call {
+                        name: Spanned {
+                            span: 807..819,
+                            value: Constant(
+                                Identifier(
+                                    "loadMovieNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 820..825,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 827..829,
+                                value: Constant(
+                                    Integer(
+                                        12,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 831..836,
+                                value: Constant(
+                                    String(
+                                        "get",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 839..868,
+            value: Expr(
+                Spanned {
+                    span: 839..868,
+                    value: Call {
+                        name: Spanned {
+                            span: 839..851,
+                            value: Constant(
+                                Identifier(
+                                    "loadMovieNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 852..857,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 859..860,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 862..867,
+                                value: Constant(
+                                    String(
+                                        "get",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 870..900,
+            value: Expr(
+                Spanned {
+                    span: 870..900,
+                    value: Call {
+                        name: Spanned {
+                            span: 870..883,
+                            value: Constant(
+                                Identifier(
+                                    "loadVariables",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 884..889,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 891..899,
+                                value: Constant(
+                                    String(
+                                        "target",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 902..925,
+            value: Expr(
+                Spanned {
+                    span: 902..925,
+                    value: Call {
+                        name: Spanned {
+                            span: 902..915,
+                            value: Constant(
+                                Identifier(
+                                    "loadVariables",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 916..921,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 923..924,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 927..964,
+            value: Expr(
+                Spanned {
+                    span: 927..964,
+                    value: Call {
+                        name: Spanned {
+                            span: 927..940,
+                            value: Constant(
+                                Identifier(
+                                    "loadVariables",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 941..946,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 948..956,
+                                value: Constant(
+                                    String(
+                                        "target",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 958..963,
+                                value: Constant(
+                                    String(
+                                        "get",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 966..993,
+            value: Expr(
+                Spanned {
+                    span: 966..993,
+                    value: Call {
+                        name: Spanned {
+                            span: 966..982,
+                            value: Constant(
+                                Identifier(
+                                    "loadVariablesNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 983..988,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 990..992,
+                                value: Constant(
+                                    Integer(
+                                        12,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 995..1029,
+            value: Expr(
+                Spanned {
+                    span: 995..1029,
+                    value: Call {
+                        name: Spanned {
+                            span: 995..1011,
+                            value: Constant(
+                                Identifier(
+                                    "loadVariablesNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1012..1017,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1019..1021,
+                                value: Constant(
+                                    Integer(
+                                        12,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1023..1028,
+                                value: Constant(
+                                    String(
+                                        "get",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1031..1064,
+            value: Expr(
+                Spanned {
+                    span: 1031..1064,
+                    value: Call {
+                        name: Spanned {
+                            span: 1031..1047,
+                            value: Constant(
+                                Identifier(
+                                    "loadVariablesNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1048..1053,
+                                value: Constant(
+                                    String(
+                                        "url",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1055..1056,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1058..1063,
+                                value: Constant(
+                                    String(
+                                        "get",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1066..1074,
+            value: Expr(
+                Spanned {
+                    span: 1066..1074,
+                    value: Call {
+                        name: Spanned {
+                            span: 1066..1071,
+                            value: Constant(
+                                Identifier(
+                                    "mbchr",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1072..1073,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1076..1087,
+            value: Expr(
+                Spanned {
+                    span: 1076..1087,
+                    value: Call {
+                        name: Spanned {
+                            span: 1076..1084,
+                            value: Constant(
+                                Identifier(
+                                    "mblength",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1085..1086,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1089..1097,
+            value: Expr(
+                Spanned {
+                    span: 1089..1097,
+                    value: Call {
+                        name: Spanned {
+                            span: 1089..1094,
+                            value: Constant(
+                                Identifier(
+                                    "mbord",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1095..1096,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1099..1120,
+            value: Expr(
+                Spanned {
+                    span: 1099..1120,
+                    value: Call {
+                        name: Spanned {
+                            span: 1099..1110,
+                            value: Constant(
+                                Identifier(
+                                    "mbsubstring",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1111..1116,
+                                value: Constant(
+                                    String(
+                                        "abc",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1118..1119,
+                                value: Constant(
+                                    Integer(
+                                        1,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1122..1146,
+            value: Expr(
+                Spanned {
+                    span: 1122..1146,
+                    value: Call {
+                        name: Spanned {
+                            span: 1122..1133,
+                            value: Constant(
+                                Identifier(
+                                    "mbsubstring",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1134..1139,
+                                value: Constant(
+                                    String(
+                                        "abc",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1141..1142,
+                                value: Constant(
+                                    Integer(
+                                        1,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1144..1145,
+                                value: Constant(
+                                    Integer(
+                                        2,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1148..1159,
+            value: Expr(
+                Spanned {
+                    span: 1148..1159,
+                    value: Call {
+                        name: Spanned {
+                            span: 1148..1157,
+                            value: Constant(
+                                Identifier(
+                                    "nextFrame",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1161..1172,
+            value: Expr(
+                Spanned {
+                    span: 1161..1172,
+                    value: Call {
+                        name: Spanned {
+                            span: 1161..1170,
+                            value: Constant(
+                                Identifier(
+                                    "nextScene",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1174..1183,
+            value: Expr(
+                Spanned {
+                    span: 1174..1183,
+                    value: Call {
+                        name: Spanned {
+                            span: 1174..1180,
+                            value: Constant(
+                                Identifier(
+                                    "Number",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1181..1182,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1185..1191,
+            value: Expr(
+                Spanned {
+                    span: 1185..1191,
+                    value: Call {
+                        name: Spanned {
+                            span: 1185..1188,
+                            value: Constant(
+                                Identifier(
+                                    "ord",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1189..1190,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1193..1199,
+            value: Expr(
+                Spanned {
+                    span: 1193..1199,
+                    value: Call {
+                        name: Spanned {
+                            span: 1193..1197,
+                            value: Constant(
+                                Identifier(
+                                    "play",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1201..1212,
+            value: Expr(
+                Spanned {
+                    span: 1201..1212,
+                    value: Call {
+                        name: Spanned {
+                            span: 1201..1210,
+                            value: Constant(
+                                Identifier(
+                                    "prevFrame",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1214..1225,
+            value: Expr(
+                Spanned {
+                    span: 1214..1225,
+                    value: Call {
+                        name: Spanned {
+                            span: 1214..1223,
+                            value: Constant(
+                                Identifier(
+                                    "prevScene",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1227..1247,
+            value: Expr(
+                Spanned {
+                    span: 1227..1247,
+                    value: Call {
+                        name: Spanned {
+                            span: 1227..1232,
+                            value: Constant(
+                                Identifier(
+                                    "print",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1233..1238,
+                                value: Constant(
+                                    String(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1240..1246,
+                                value: Constant(
+                                    String(
+                                        "bmax",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1249..1270,
+            value: Expr(
+                Spanned {
+                    span: 1249..1270,
+                    value: Call {
+                        name: Spanned {
+                            span: 1249..1254,
+                            value: Constant(
+                                Identifier(
+                                    "print",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1255..1259,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1261..1269,
+                                value: Constant(
+                                    String(
+                                        "bframe",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1272..1294,
+            value: Expr(
+                Spanned {
+                    span: 1272..1294,
+                    value: Call {
+                        name: Spanned {
+                            span: 1272..1277,
+                            value: Constant(
+                                Identifier(
+                                    "print",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1278..1283,
+                                value: Constant(
+                                    Identifier(
+                                        "_root",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1285..1293,
+                                value: Constant(
+                                    String(
+                                        "bmovie",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1296..1324,
+            value: Expr(
+                Spanned {
+                    span: 1296..1324,
+                    value: Call {
+                        name: Spanned {
+                            span: 1296..1309,
+                            value: Constant(
+                                Identifier(
+                                    "printAsBitmap",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1310..1315,
+                                value: Constant(
+                                    String(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1317..1323,
+                                value: Constant(
+                                    String(
+                                        "bmax",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1326..1355,
+            value: Expr(
+                Spanned {
+                    span: 1326..1355,
+                    value: Call {
+                        name: Spanned {
+                            span: 1326..1339,
+                            value: Constant(
+                                Identifier(
+                                    "printAsBitmap",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1340..1344,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1346..1354,
+                                value: Constant(
+                                    String(
+                                        "bframe",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1357..1387,
+            value: Expr(
+                Spanned {
+                    span: 1357..1387,
+                    value: Call {
+                        name: Spanned {
+                            span: 1357..1370,
+                            value: Constant(
+                                Identifier(
+                                    "printAsBitmap",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1371..1376,
+                                value: Constant(
+                                    Identifier(
+                                        "_root",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1378..1386,
+                                value: Constant(
+                                    String(
+                                        "bmovie",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1389..1420,
+            value: Expr(
+                Spanned {
+                    span: 1389..1420,
+                    value: Call {
+                        name: Spanned {
+                            span: 1389..1405,
+                            value: Constant(
+                                Identifier(
+                                    "printAsBitmapNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1406..1411,
+                                value: Constant(
+                                    String(
+                                        "123",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1413..1419,
+                                value: Constant(
+                                    String(
+                                        "bmax",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1422..1451,
+            value: Expr(
+                Spanned {
+                    span: 1422..1451,
+                    value: Call {
+                        name: Spanned {
+                            span: 1422..1438,
+                            value: Constant(
+                                Identifier(
+                                    "printAsBitmapNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1439..1440,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1442..1450,
+                                value: Constant(
+                                    String(
+                                        "bframe",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1453..1482,
+            value: Expr(
+                Spanned {
+                    span: 1453..1482,
+                    value: Call {
+                        name: Spanned {
+                            span: 1453..1469,
+                            value: Constant(
+                                Identifier(
+                                    "printAsBitmapNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1470..1471,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1473..1481,
+                                value: Constant(
+                                    String(
+                                        "bmovie",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1484..1507,
+            value: Expr(
+                Spanned {
+                    span: 1484..1507,
+                    value: Call {
+                        name: Spanned {
+                            span: 1484..1492,
+                            value: Constant(
+                                Identifier(
+                                    "printNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1493..1498,
+                                value: Constant(
+                                    String(
+                                        "123",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1500..1506,
+                                value: Constant(
+                                    String(
+                                        "bmax",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1509..1530,
+            value: Expr(
+                Spanned {
+                    span: 1509..1530,
+                    value: Call {
+                        name: Spanned {
+                            span: 1509..1517,
+                            value: Constant(
+                                Identifier(
+                                    "printNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1518..1519,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1521..1529,
+                                value: Constant(
+                                    String(
+                                        "bframe",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1532..1553,
+            value: Expr(
+                Spanned {
+                    span: 1532..1553,
+                    value: Call {
+                        name: Spanned {
+                            span: 1532..1540,
+                            value: Constant(
+                                Identifier(
+                                    "printNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1541..1542,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1544..1552,
+                                value: Constant(
+                                    String(
+                                        "bmovie",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1555..1566,
+            value: Expr(
+                Spanned {
+                    span: 1555..1566,
+                    value: Call {
+                        name: Spanned {
+                            span: 1555..1561,
+                            value: Constant(
+                                Identifier(
+                                    "random",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1562..1565,
+                                value: Constant(
+                                    Integer(
+                                        123,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1568..1586,
+            value: Expr(
+                Spanned {
+                    span: 1568..1586,
+                    value: Call {
+                        name: Spanned {
+                            span: 1568..1583,
+                            value: Constant(
+                                Identifier(
+                                    "removeMovieClip",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1584..1585,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1588..1600,
+            value: Expr(
+                Spanned {
+                    span: 1588..1600,
+                    value: Call {
+                        name: Spanned {
+                            span: 1588..1597,
+                            value: Constant(
+                                Identifier(
+                                    "startDrag",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1598..1599,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1602..1620,
+            value: Expr(
+                Spanned {
+                    span: 1602..1620,
+                    value: Call {
+                        name: Spanned {
+                            span: 1602..1611,
+                            value: Constant(
+                                Identifier(
+                                    "startDrag",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1612..1613,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1615..1619,
+                                value: Constant(
+                                    Identifier(
+                                        "true",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1622..1641,
+            value: Expr(
+                Spanned {
+                    span: 1622..1641,
+                    value: Call {
+                        name: Spanned {
+                            span: 1622..1631,
+                            value: Constant(
+                                Identifier(
+                                    "startDrag",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1632..1633,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1635..1640,
+                                value: Constant(
+                                    Identifier(
+                                        "false",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1643..1673,
+            value: Expr(
+                Spanned {
+                    span: 1643..1673,
+                    value: Call {
+                        name: Spanned {
+                            span: 1643..1652,
+                            value: Constant(
+                                Identifier(
+                                    "startDrag",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1653..1654,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1656..1660,
+                                value: Constant(
+                                    Identifier(
+                                        "true",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1662..1663,
+                                value: Constant(
+                                    Integer(
+                                        1,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1665..1666,
+                                value: Constant(
+                                    Integer(
+                                        2,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1668..1669,
+                                value: Constant(
+                                    Integer(
+                                        3,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1671..1672,
+                                value: Constant(
+                                    Integer(
+                                        4,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1675..1681,
+            value: Expr(
+                Spanned {
+                    span: 1675..1681,
+                    value: Call {
+                        name: Spanned {
+                            span: 1675..1679,
+                            value: Constant(
+                                Identifier(
+                                    "stop",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1683..1698,
+            value: Expr(
+                Spanned {
+                    span: 1683..1698,
+                    value: Call {
+                        name: Spanned {
+                            span: 1683..1696,
+                            value: Constant(
+                                Identifier(
+                                    "stopAllSounds",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1700..1710,
+            value: Expr(
+                Spanned {
+                    span: 1700..1710,
+                    value: Call {
+                        name: Spanned {
+                            span: 1700..1708,
+                            value: Constant(
+                                Identifier(
+                                    "stopDrag",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1712..1721,
+            value: Expr(
+                Spanned {
+                    span: 1712..1721,
+                    value: Call {
+                        name: Spanned {
+                            span: 1712..1718,
+                            value: Constant(
+                                Identifier(
+                                    "String",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1719..1720,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1723..1738,
+            value: Expr(
+                Spanned {
+                    span: 1723..1738,
+                    value: Call {
+                        name: Spanned {
+                            span: 1723..1732,
+                            value: Constant(
+                                Identifier(
+                                    "substring",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1733..1734,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1736..1737,
+                                value: Constant(
+                                    Integer(
+                                        1,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1740..1758,
+            value: Expr(
+                Spanned {
+                    span: 1740..1758,
+                    value: Call {
+                        name: Spanned {
+                            span: 1740..1749,
+                            value: Constant(
+                                Identifier(
+                                    "substring",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1750..1751,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1753..1754,
+                                value: Constant(
+                                    Integer(
+                                        1,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1756..1757,
+                                value: Constant(
+                                    Integer(
+                                        2,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1760..1773,
+            value: Expr(
+                Spanned {
+                    span: 1760..1773,
+                    value: Call {
+                        name: Spanned {
+                            span: 1760..1770,
+                            value: Constant(
+                                Identifier(
+                                    "targetPath",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1771..1772,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1775..1794,
+            value: Expr(
+                Spanned {
+                    span: 1775..1794,
+                    value: Call {
+                        name: Spanned {
+                            span: 1775..1792,
+                            value: Constant(
+                                Identifier(
+                                    "toggleHighQuality",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1796..1812,
+            value: Expr(
+                Spanned {
+                    span: 1796..1812,
+                    value: Call {
+                        name: Spanned {
+                            span: 1796..1801,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1802..1811,
+                                value: Constant(
+                                    String(
+                                        "message",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1814..1828,
+            value: Expr(
+                Spanned {
+                    span: 1814..1828,
+                    value: Call {
+                        name: Spanned {
+                            span: 1814..1825,
+                            value: Constant(
+                                Identifier(
+                                    "unloadMovie",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1826..1827,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1830..1847,
+            value: Expr(
+                Spanned {
+                    span: 1830..1847,
+                    value: Call {
+                        name: Spanned {
+                            span: 1830..1844,
+                            value: Constant(
+                                Identifier(
+                                    "unloadMovieNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1845..1846,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1849..1868,
+            value: Expr(
+                Spanned {
+                    span: 1849..1868,
+                    value: Call {
+                        name: Spanned {
+                            span: 1849..1863,
+                            value: Constant(
+                                Identifier(
+                                    "unloadMovieNum",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 1864..1867,
+                                value: Constant(
+                                    Integer(
+                                        123,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

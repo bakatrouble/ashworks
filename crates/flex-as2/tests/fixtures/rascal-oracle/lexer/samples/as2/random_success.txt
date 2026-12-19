@@ -1,0 +1,292 @@
+[
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 0..3,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 4..11,
+        raw: "success",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 12..13,
+        raw: "=",
+    },
+    Token {
+        kind: Identifier,
+        span: 14..18,
+        raw: "true",
+    },
+    Token {
+        kind: Semicolon,
+        span: 18..19,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 19..20,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            If,
+        ),
+        span: 20..22,
+        raw: "if",
+    },
+    Token {
+        kind: OpenParen,
+        span: 23..24,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 24..30,
+        raw: "random",
+    },
+    Token {
+        kind: OpenParen,
+        span: 30..31,
+        raw: "(",
+    },
+    Token {
+        kind: Integer,
+        span: 31..32,
+        raw: "2",
+    },
+    Token {
+        kind: CloseParen,
+        span: 32..33,
+        raw: ")",
+    },
+    Token {
+        kind: Operator(
+            Equal,
+        ),
+        span: 34..36,
+        raw: "==",
+    },
+    Token {
+        kind: Integer,
+        span: 37..38,
+        raw: "0",
+    },
+    Token {
+        kind: CloseParen,
+        span: 38..39,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 40..41,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 41..42,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 45..52,
+        raw: "success",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 53..54,
+        raw: "=",
+    },
+    Token {
+        kind: Identifier,
+        span: 55..60,
+        raw: "false",
+    },
+    Token {
+        kind: Semicolon,
+        span: 60..61,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 61..62,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 62..63,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 63..64,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            If,
+        ),
+        span: 64..66,
+        raw: "if",
+    },
+    Token {
+        kind: OpenParen,
+        span: 67..68,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 68..75,
+        raw: "success",
+    },
+    Token {
+        kind: CloseParen,
+        span: 75..76,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 77..78,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 78..79,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 82..87,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 87..88,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 88..106,
+        raw: "Success! Hurrah!",
+    },
+    Token {
+        kind: CloseParen,
+        span: 106..107,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 107..108,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 108..109,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 109..110,
+        raw: "}",
+    },
+    Token {
+        kind: Keyword(
+            Else,
+        ),
+        span: 111..115,
+        raw: "else",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 116..117,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 117..118,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 121..126,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 126..127,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 127..138,
+        raw: "Failed :(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 138..139,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 139..140,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 140..141,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 141..142,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 142..143,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 143..148,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 148..149,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 149..160,
+        raw: "-- end --",
+    },
+    Token {
+        kind: CloseParen,
+        span: 160..161,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 161..162,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 162..163,
+        raw: "\n",
+    },
+]

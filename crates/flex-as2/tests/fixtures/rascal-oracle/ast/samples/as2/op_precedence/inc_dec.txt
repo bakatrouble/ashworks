@@ -1,0 +1,242 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..10,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 4..10,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 4..5,
+                                value: "a",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 8..10,
+                                    value: Constant(
+                                        Integer(
+                                            10,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 122..165,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 126..165,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 126..129,
+                                value: "trc",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 132..165,
+                                    value: Function(
+                                        Function {
+                                            signature: FunctionSignature {
+                                                name: None,
+                                                args: [
+                                                    FunctionArgument {
+                                                        name: "msg",
+                                                        type_name: None,
+                                                    },
+                                                ],
+                                                return_type: None,
+                                                function_type: Regular,
+                                            },
+                                            body: [
+                                                Spanned {
+                                                    span: 152..162,
+                                                    value: Expr(
+                                                        Spanned {
+                                                            span: 152..162,
+                                                            value: Call {
+                                                                name: Spanned {
+                                                                    span: 152..157,
+                                                                    value: Constant(
+                                                                        Identifier(
+                                                                            "trace",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                                args: [
+                                                                    Spanned {
+                                                                        span: 158..161,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "msg",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ],
+                                                            },
+                                                        },
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 167..175,
+            value: Expr(
+                Spanned {
+                    span: 167..175,
+                    value: Call {
+                        name: Spanned {
+                            span: 167..170,
+                            value: Constant(
+                                Identifier(
+                                    "trc",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 172..174,
+                                value: UnaryOperator(
+                                    Increment(
+                                        Postfix,
+                                    ),
+                                    Spanned {
+                                        span: 171..172,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 177..185,
+            value: Expr(
+                Spanned {
+                    span: 177..185,
+                    value: Call {
+                        name: Spanned {
+                            span: 177..180,
+                            value: Constant(
+                                Identifier(
+                                    "trc",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 182..184,
+                                value: UnaryOperator(
+                                    Decrement(
+                                        Postfix,
+                                    ),
+                                    Spanned {
+                                        span: 181..182,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 187..195,
+            value: Expr(
+                Spanned {
+                    span: 187..195,
+                    value: Call {
+                        name: Spanned {
+                            span: 187..190,
+                            value: Constant(
+                                Identifier(
+                                    "trc",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 191..194,
+                                value: UnaryOperator(
+                                    Increment(
+                                        Prefix,
+                                    ),
+                                    Spanned {
+                                        span: 193..194,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 197..205,
+            value: Expr(
+                Spanned {
+                    span: 197..205,
+                    value: Call {
+                        name: Spanned {
+                            span: 197..200,
+                            value: Constant(
+                                Identifier(
+                                    "trc",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 201..204,
+                                value: UnaryOperator(
+                                    Decrement(
+                                        Prefix,
+                                    ),
+                                    Spanned {
+                                        span: 203..204,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

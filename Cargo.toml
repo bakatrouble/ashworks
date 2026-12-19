@@ -9,6 +9,7 @@ members = [
     "bin/abc-verify",
     "crates/asc-frontend",
     "crates/asc-parser",
+    "crates/flex-as2",
     "crates/asc-semantics",
     "crates/flex-ids",
     "crates/flex-format",
@@ -123,6 +124,7 @@ genco-as3 = { path = "crates/genco-as3" }
 genco-xml = { path = "crates/genco-xml" }
 asc-frontend = { path = "crates/asc-frontend" }
 asc-parser = { path = "crates/asc-parser" }
+flex-as2 = { path = "crates/flex-as2" }
 asc-semantics = { path = "crates/asc-semantics" }
 flex-as3 = { path = "crates/flex-as3" }
 flex-format = { path = "crates/flex-format" }

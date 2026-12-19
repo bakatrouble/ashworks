@@ -1,0 +1,30 @@
+[package]
+name = "flex-as2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_as2"
+path = "src/lib.rs"
+
+[dependencies]
+# Same lexer/parser stack and versions as asc-parser (FLEX-324 lead
+# decision, docs/workflow/as2-rascal-design.md §12): logos token stream
+# feeding a chumsky grammar. Member-level pins per dep-policy.md
+# (single-member externals stay in the member manifest; promoted to
+# the workspace table only when a second member needs them).
+chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
+logos = "0.16.1"
+indexmap = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+swf = { workspace = true }
+thiserror = { workspace = true }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

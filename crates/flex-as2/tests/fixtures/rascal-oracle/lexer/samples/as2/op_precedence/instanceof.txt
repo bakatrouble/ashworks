@@ -1,0 +1,82 @@
+[
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 0..3,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 4..5,
+        raw: "x",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 6..7,
+        raw: "=",
+    },
+    Token {
+        kind: Identifier,
+        span: 8..17,
+        raw: "toCompare",
+    },
+    Token {
+        kind: Keyword(
+            InstanceOf,
+        ),
+        span: 18..28,
+        raw: "instanceof",
+    },
+    Token {
+        kind: Identifier,
+        span: 29..32,
+        raw: "Foo",
+    },
+    Token {
+        kind: Operator(
+            LogicalAnd,
+        ),
+        span: 33..35,
+        raw: "&&",
+    },
+    Token {
+        kind: Identifier,
+        span: 36..45,
+        raw: "toCompare",
+    },
+    Token {
+        kind: Period,
+        span: 45..46,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 46..47,
+        raw: "x",
+    },
+    Token {
+        kind: Operator(
+            Equal,
+        ),
+        span: 48..50,
+        raw: "==",
+    },
+    Token {
+        kind: Integer,
+        span: 51..54,
+        raw: "123",
+    },
+    Token {
+        kind: Semicolon,
+        span: 54..55,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 55..56,
+        raw: "\n",
+    },
+]

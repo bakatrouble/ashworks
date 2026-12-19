@@ -1,0 +1,160 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..47,
+            value: Expr(
+                Spanned {
+                    span: 0..47,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 9..21,
+                                        value: "beforeImport",
+                                    },
+                                ),
+                                args: [],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 27..44,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 27..44,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 27..32,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 33..43,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "BitmapData",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 48..79,
+            value: Import(
+                Import {
+                    path: [
+                        "flash",
+                        "display",
+                    ],
+                    name: "BitmapData",
+                },
+            ),
+        },
+        Spanned {
+            span: 81..127,
+            value: Expr(
+                Spanned {
+                    span: 81..127,
+                    value: Function(
+                        Function {
+                            signature: FunctionSignature {
+                                name: Some(
+                                    Spanned {
+                                        span: 90..101,
+                                        value: "afterImport",
+                                    },
+                                ),
+                                args: [],
+                                return_type: None,
+                                function_type: Regular,
+                            },
+                            body: [
+                                Spanned {
+                                    span: 107..124,
+                                    value: Expr(
+                                        Spanned {
+                                            span: 107..124,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 107..112,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 113..123,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "BitmapData",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 128..142,
+            value: Expr(
+                Spanned {
+                    span: 128..142,
+                    value: Call {
+                        name: Spanned {
+                            span: 128..140,
+                            value: Constant(
+                                Identifier(
+                                    "beforeImport",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 143..156,
+            value: Expr(
+                Spanned {
+                    span: 143..156,
+                    value: Call {
+                        name: Spanned {
+                            span: 143..154,
+                            value: Constant(
+                                Identifier(
+                                    "afterImport",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+    ],
+}

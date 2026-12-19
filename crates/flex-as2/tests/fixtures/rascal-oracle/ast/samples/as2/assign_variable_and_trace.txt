@@ -1,0 +1,59 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..27,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 4..27,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 4..11,
+                                value: "message",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 14..27,
+                                    value: Constant(
+                                        String(
+                                            "Hello World",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 29..43,
+            value: Expr(
+                Spanned {
+                    span: 29..43,
+                    value: Call {
+                        name: Spanned {
+                            span: 29..34,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 35..42,
+                                value: Constant(
+                                    Identifier(
+                                        "message",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

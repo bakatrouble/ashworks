@@ -1,0 +1,234 @@
+[
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 93..96,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 97..104,
+        raw: "outside",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 105..106,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 107..116,
+        raw: "visible",
+    },
+    Token {
+        kind: Semicolon,
+        span: 116..117,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 117..118,
+        raw: "\n",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 118..119,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 119..120,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 124..127,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 128..134,
+        raw: "inside",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 135..136,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 137..146,
+        raw: "visible",
+    },
+    Token {
+        kind: Semicolon,
+        span: 146..147,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 147..148,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 152..157,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 157..158,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 158..169,
+        raw: "outside: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 170..171,
+        raw: "+",
+    },
+    Token {
+        kind: Identifier,
+        span: 172..179,
+        raw: "outside",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 180..181,
+        raw: "+",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 182..194,
+        raw: ", inside: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 195..196,
+        raw: "+",
+    },
+    Token {
+        kind: Identifier,
+        span: 197..203,
+        raw: "inside",
+    },
+    Token {
+        kind: CloseParen,
+        span: 203..204,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 204..205,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 205..206,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 206..207,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 207..208,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 208..213,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 213..214,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 214..225,
+        raw: "outside: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 226..227,
+        raw: "+",
+    },
+    Token {
+        kind: Identifier,
+        span: 228..235,
+        raw: "outside",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 236..237,
+        raw: "+",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 238..250,
+        raw: ", inside: ",
+    },
+    Token {
+        kind: Operator(
+            Add,
+        ),
+        span: 251..252,
+        raw: "+",
+    },
+    Token {
+        kind: Identifier,
+        span: 253..259,
+        raw: "inside",
+    },
+    Token {
+        kind: CloseParen,
+        span: 259..260,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 260..261,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 261..262,
+        raw: "\n",
+    },
+]

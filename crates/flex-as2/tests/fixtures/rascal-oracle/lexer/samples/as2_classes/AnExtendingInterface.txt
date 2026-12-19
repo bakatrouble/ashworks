@@ -1,0 +1,73 @@
+[
+    Token {
+        kind: Keyword(
+            Interface,
+        ),
+        span: 0..9,
+        raw: "interface",
+    },
+    Token {
+        kind: Identifier,
+        span: 10..30,
+        raw: "AnExtendingInterface",
+    },
+    Token {
+        kind: Keyword(
+            Extends,
+        ),
+        span: 31..38,
+        raw: "extends",
+    },
+    Token {
+        kind: Identifier,
+        span: 39..55,
+        raw: "AnEmptyInterface",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 56..57,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 57..58,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Function,
+        ),
+        span: 62..70,
+        raw: "function",
+    },
+    Token {
+        kind: Identifier,
+        span: 71..75,
+        raw: "test",
+    },
+    Token {
+        kind: OpenParen,
+        span: 75..76,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 76..77,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 77..78,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 78..79,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 79..80,
+        raw: "}",
+    },
+]

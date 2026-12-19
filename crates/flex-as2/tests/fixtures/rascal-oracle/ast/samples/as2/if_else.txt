@@ -1,0 +1,940 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..20,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 4..20,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 4..13,
+                                value: "condition",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 16..20,
+                                    value: Constant(
+                                        Identifier(
+                                            "true",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 22..31,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 26..31,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 26..27,
+                                value: "x",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 30..31,
+                                    value: Constant(
+                                        Integer(
+                                            1,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 33..43,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 37..43,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 37..38,
+                                value: "y",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 41..43,
+                                    value: UnaryOperator(
+                                        Sub,
+                                        Spanned {
+                                            span: 42..43,
+                                            value: Constant(
+                                                Integer(
+                                                    1,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 81..109,
+            value: If {
+                condition: Spanned {
+                    span: 85..94,
+                    value: Constant(
+                        Identifier(
+                            "condition",
+                        ),
+                    ),
+                },
+                yes: Spanned {
+                    span: 96..109,
+                    value: Expr(
+                        Spanned {
+                            span: 96..109,
+                            value: Call {
+                                name: Spanned {
+                                    span: 96..107,
+                                    value: Constant(
+                                        Identifier(
+                                            "doSomething",
+                                        ),
+                                    ),
+                                },
+                                args: [],
+                            },
+                        },
+                    ),
+                },
+                no: None,
+            },
+        },
+        Spanned {
+            span: 111..163,
+            value: If {
+                condition: Spanned {
+                    span: 115..120,
+                    value: BinaryOperator(
+                        GreaterThan,
+                        Spanned {
+                            span: 115..116,
+                            value: Constant(
+                                Identifier(
+                                    "x",
+                                ),
+                            ),
+                        },
+                        Spanned {
+                            span: 119..120,
+                            value: Constant(
+                                Integer(
+                                    0,
+                                ),
+                            ),
+                        },
+                    ),
+                },
+                yes: Spanned {
+                    span: 122..139,
+                    value: Expr(
+                        Spanned {
+                            span: 122..139,
+                            value: Call {
+                                name: Spanned {
+                                    span: 122..127,
+                                    value: Constant(
+                                        Identifier(
+                                            "trace",
+                                        ),
+                                    ),
+                                },
+                                args: [
+                                    Spanned {
+                                        span: 128..138,
+                                        value: Constant(
+                                            String(
+                                                "positive",
+                                            ),
+                                        ),
+                                    },
+                                ],
+                            },
+                        },
+                    ),
+                },
+                no: Some(
+                    Spanned {
+                        span: 146..163,
+                        value: Expr(
+                            Spanned {
+                                span: 146..163,
+                                value: Call {
+                                    name: Spanned {
+                                        span: 146..151,
+                                        value: Constant(
+                                            Identifier(
+                                                "trace",
+                                            ),
+                                        ),
+                                    },
+                                    args: [
+                                        Spanned {
+                                            span: 152..162,
+                                            value: Constant(
+                                                String(
+                                                    "negative",
+                                                ),
+                                            ),
+                                        },
+                                    ],
+                                },
+                            },
+                        ),
+                    },
+                ),
+            },
+        },
+        Spanned {
+            span: 192..345,
+            value: If {
+                condition: Spanned {
+                    span: 196..201,
+                    value: BinaryOperator(
+                        LessThan,
+                        Spanned {
+                            span: 196..197,
+                            value: Constant(
+                                Identifier(
+                                    "x",
+                                ),
+                            ),
+                        },
+                        Spanned {
+                            span: 200..201,
+                            value: Constant(
+                                Integer(
+                                    0,
+                                ),
+                            ),
+                        },
+                    ),
+                },
+                yes: Spanned {
+                    span: 203..229,
+                    value: Block(
+                        [
+                            Spanned {
+                                span: 209..226,
+                                value: Expr(
+                                    Spanned {
+                                        span: 209..226,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 209..214,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "trace",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [
+                                                Spanned {
+                                                    span: 215..225,
+                                                    value: Constant(
+                                                        String(
+                                                            "negative",
+                                                        ),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ),
+                            },
+                        ],
+                    ),
+                },
+                no: Some(
+                    Spanned {
+                        span: 235..345,
+                        value: If {
+                            condition: Spanned {
+                                span: 239..244,
+                                value: BinaryOperator(
+                                    GreaterThan,
+                                    Spanned {
+                                        span: 239..240,
+                                        value: Constant(
+                                            Identifier(
+                                                "x",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 243..244,
+                                        value: Constant(
+                                            Integer(
+                                                0,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            yes: Spanned {
+                                span: 246..272,
+                                value: Block(
+                                    [
+                                        Spanned {
+                                            span: 252..269,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 252..269,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 252..257,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 258..268,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "positive",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ],
+                                ),
+                            },
+                            no: Some(
+                                Spanned {
+                                    span: 278..345,
+                                    value: If {
+                                        condition: Spanned {
+                                            span: 282..288,
+                                            value: BinaryOperator(
+                                                Equal,
+                                                Spanned {
+                                                    span: 282..283,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "x",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 287..288,
+                                                    value: Constant(
+                                                        Integer(
+                                                            0,
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                        yes: Spanned {
+                                            span: 290..312,
+                                            value: Block(
+                                                [
+                                                    Spanned {
+                                                        span: 296..309,
+                                                        value: Expr(
+                                                            Spanned {
+                                                                span: 296..309,
+                                                                value: Call {
+                                                                    name: Spanned {
+                                                                        span: 296..301,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "trace",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    args: [
+                                                                        Spanned {
+                                                                            span: 302..308,
+                                                                            value: Constant(
+                                                                                String(
+                                                                                    "zero",
+                                                                                ),
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                },
+                                                            },
+                                                        ),
+                                                    },
+                                                ],
+                                            ),
+                                        },
+                                        no: Some(
+                                            Spanned {
+                                                span: 318..345,
+                                                value: Block(
+                                                    [
+                                                        Spanned {
+                                                            span: 324..342,
+                                                            value: Expr(
+                                                                Spanned {
+                                                                    span: 324..342,
+                                                                    value: Call {
+                                                                        name: Spanned {
+                                                                            span: 324..329,
+                                                                            value: Constant(
+                                                                                Identifier(
+                                                                                    "trace",
+                                                                                ),
+                                                                            ),
+                                                                        },
+                                                                        args: [
+                                                                            Spanned {
+                                                                                span: 330..341,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "undefined",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                },
+                            ),
+                        },
+                    },
+                ),
+            },
+        },
+        Spanned {
+            span: 385..402,
+            value: If {
+                condition: Spanned {
+                    span: 389..398,
+                    value: Constant(
+                        Identifier(
+                            "condition",
+                        ),
+                    ),
+                },
+                yes: Spanned {
+                    span: 400..402,
+                    value: Block(
+                        [],
+                    ),
+                },
+                no: None,
+            },
+        },
+        Spanned {
+            span: 403..428,
+            value: If {
+                condition: Spanned {
+                    span: 407..416,
+                    value: Constant(
+                        Identifier(
+                            "condition",
+                        ),
+                    ),
+                },
+                yes: Spanned {
+                    span: 418..420,
+                    value: Block(
+                        [],
+                    ),
+                },
+                no: Some(
+                    Spanned {
+                        span: 426..428,
+                        value: Block(
+                            [],
+                        ),
+                    },
+                ),
+            },
+        },
+        Spanned {
+            span: 429..468,
+            value: If {
+                condition: Spanned {
+                    span: 433..442,
+                    value: Constant(
+                        Identifier(
+                            "condition",
+                        ),
+                    ),
+                },
+                yes: Spanned {
+                    span: 444..459,
+                    value: Expr(
+                        Spanned {
+                            span: 444..459,
+                            value: Call {
+                                name: Spanned {
+                                    span: 444..449,
+                                    value: Constant(
+                                        Identifier(
+                                            "trace",
+                                        ),
+                                    ),
+                                },
+                                args: [
+                                    Spanned {
+                                        span: 450..458,
+                                        value: Constant(
+                                            String(
+                                                "single",
+                                            ),
+                                        ),
+                                    },
+                                ],
+                            },
+                        },
+                    ),
+                },
+                no: Some(
+                    Spanned {
+                        span: 466..468,
+                        value: Block(
+                            [],
+                        ),
+                    },
+                ),
+            },
+        },
+        Spanned {
+            span: 506..669,
+            value: If {
+                condition: Spanned {
+                    span: 510..515,
+                    value: BinaryOperator(
+                        GreaterThan,
+                        Spanned {
+                            span: 510..511,
+                            value: Constant(
+                                Identifier(
+                                    "x",
+                                ),
+                            ),
+                        },
+                        Spanned {
+                            span: 514..515,
+                            value: Constant(
+                                Integer(
+                                    0,
+                                ),
+                            ),
+                        },
+                    ),
+                },
+                yes: Spanned {
+                    span: 521..669,
+                    value: If {
+                        condition: Spanned {
+                            span: 525..530,
+                            value: BinaryOperator(
+                                GreaterThan,
+                                Spanned {
+                                    span: 525..526,
+                                    value: Constant(
+                                        Identifier(
+                                            "y",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 529..530,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Spanned {
+                            span: 540..562,
+                            value: Expr(
+                                Spanned {
+                                    span: 540..562,
+                                    value: Call {
+                                        name: Spanned {
+                                            span: 540..545,
+                                            value: Constant(
+                                                Identifier(
+                                                    "trace",
+                                                ),
+                                            ),
+                                        },
+                                        args: [
+                                            Spanned {
+                                                span: 546..561,
+                                                value: Constant(
+                                                    String(
+                                                        "both positive",
+                                                    ),
+                                                ),
+                                            },
+                                        ],
+                                    },
+                                },
+                            ),
+                        },
+                        no: Some(
+                            Spanned {
+                                span: 573..669,
+                                value: If {
+                                    condition: Spanned {
+                                        span: 577..582,
+                                        value: BinaryOperator(
+                                            LessThan,
+                                            Spanned {
+                                                span: 577..578,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "y",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 581..582,
+                                                value: Constant(
+                                                    Integer(
+                                                        0,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    yes: Spanned {
+                                        span: 592..623,
+                                        value: Expr(
+                                            Spanned {
+                                                span: 592..623,
+                                                value: Call {
+                                                    name: Spanned {
+                                                        span: 592..597,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "trace",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    args: [
+                                                        Spanned {
+                                                            span: 598..622,
+                                                            value: Constant(
+                                                                String(
+                                                                    "x positive, y negative",
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ],
+                                                },
+                                            },
+                                        ),
+                                    },
+                                    no: Some(
+                                        Spanned {
+                                            span: 642..669,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 642..669,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 642..647,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 648..668,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "x positive, y zero",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            },
+                        ),
+                    },
+                },
+                no: None,
+            },
+        },
+        Spanned {
+            span: 702..811,
+            value: If {
+                condition: Spanned {
+                    span: 706..715,
+                    value: Constant(
+                        Identifier(
+                            "condition",
+                        ),
+                    ),
+                },
+                yes: Spanned {
+                    span: 717..739,
+                    value: Block(
+                        [
+                            Spanned {
+                                span: 723..736,
+                                value: Expr(
+                                    Spanned {
+                                        span: 723..736,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 723..734,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "doSomething",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [],
+                                        },
+                                    },
+                                ),
+                            },
+                        ],
+                    ),
+                },
+                no: Some(
+                    Spanned {
+                        span: 745..811,
+                        value: If {
+                            condition: Spanned {
+                                span: 749..763,
+                                value: Constant(
+                                    Identifier(
+                                        "otherCondition",
+                                    ),
+                                ),
+                            },
+                            yes: Spanned {
+                                span: 769..786,
+                                value: Expr(
+                                    Spanned {
+                                        span: 769..786,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 769..784,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "doSomethingElse",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [],
+                                        },
+                                    },
+                                ),
+                            },
+                            no: Some(
+                                Spanned {
+                                    span: 793..811,
+                                    value: Block(
+                                        [
+                                            Spanned {
+                                                span: 799..808,
+                                                value: Expr(
+                                                    Spanned {
+                                                        span: 799..808,
+                                                        value: Call {
+                                                            name: Spanned {
+                                                                span: 799..806,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "doFinal",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            args: [],
+                                                        },
+                                                    },
+                                                ),
+                                            },
+                                        ],
+                                    ),
+                                },
+                            ),
+                        },
+                    },
+                ),
+            },
+        },
+        Spanned {
+            span: 898..929,
+            value: If {
+                condition: Spanned {
+                    span: 902..911,
+                    value: Constant(
+                        Identifier(
+                            "condition",
+                        ),
+                    ),
+                },
+                yes: Spanned {
+                    span: 917..929,
+                    value: Expr(
+                        Spanned {
+                            span: 917..929,
+                            value: Call {
+                                name: Spanned {
+                                    span: 917..927,
+                                    value: Constant(
+                                        Identifier(
+                                            "statement1",
+                                        ),
+                                    ),
+                                },
+                                args: [],
+                            },
+                        },
+                    ),
+                },
+                no: None,
+            },
+        },
+        Spanned {
+            span: 935..947,
+            value: Expr(
+                Spanned {
+                    span: 935..947,
+                    value: Call {
+                        name: Spanned {
+                            span: 935..945,
+                            value: Constant(
+                                Identifier(
+                                    "statement2",
+                                ),
+                            ),
+                        },
+                        args: [],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 1003..1073,
+            value: If {
+                condition: Spanned {
+                    span: 1007..1008,
+                    value: Constant(
+                        Identifier(
+                            "x",
+                        ),
+                    ),
+                },
+                yes: Spanned {
+                    span: 1014..1073,
+                    value: If {
+                        condition: Spanned {
+                            span: 1018..1019,
+                            value: Constant(
+                                Identifier(
+                                    "y",
+                                ),
+                            ),
+                        },
+                        yes: Spanned {
+                            span: 1029..1039,
+                            value: Expr(
+                                Spanned {
+                                    span: 1029..1039,
+                                    value: Call {
+                                        name: Spanned {
+                                            span: 1029..1034,
+                                            value: Constant(
+                                                Identifier(
+                                                    "trace",
+                                                ),
+                                            ),
+                                        },
+                                        args: [
+                                            Spanned {
+                                                span: 1035..1038,
+                                                value: Constant(
+                                                    String(
+                                                        "y",
+                                                    ),
+                                                ),
+                                            },
+                                        ],
+                                    },
+                                },
+                            ),
+                        },
+                        no: Some(
+                            Spanned {
+                                span: 1050..1073,
+                                value: Expr(
+                                    Spanned {
+                                        span: 1050..1073,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 1050..1055,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "trace",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [
+                                                Spanned {
+                                                    span: 1056..1072,
+                                                    value: Constant(
+                                                        String(
+                                                            "ambiguous else",
+                                                        ),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                },
+                no: None,
+            },
+        },
+    ],
+}

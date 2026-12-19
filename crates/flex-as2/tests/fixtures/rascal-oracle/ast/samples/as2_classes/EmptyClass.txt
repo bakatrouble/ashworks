@@ -1,0 +1,16 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..20,
+            value: Class {
+                name: Spanned {
+                    span: 6..16,
+                    value: "EmptyClass",
+                },
+                extends: None,
+                implements: [],
+                members: [],
+            },
+        },
+    ],
+}

@@ -1,0 +1,660 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..11,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 4..11,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 4..7,
+                                value: "num",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 10..11,
+                                    value: Constant(
+                                        Integer(
+                                            1,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 13..45,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 17..45,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 17..20,
+                                value: "obj",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 23..45,
+                                    value: InitObject(
+                                        [
+                                            (
+                                                "num",
+                                                Spanned {
+                                                    span: 29..30,
+                                                    value: Constant(
+                                                        Integer(
+                                                            1,
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                            (
+                                                "trace",
+                                                Spanned {
+                                                    span: 39..44,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "trace",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        ],
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 47..83,
+            value: Expr(
+                Spanned {
+                    span: 47..83,
+                    value: Call {
+                        name: Spanned {
+                            span: 47..52,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 53..82,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 53..67,
+                                        value: Constant(
+                                            String(
+                                                "typeof num: ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 70..82,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 71..81,
+                                                value: TypeOf(
+                                                    Spanned {
+                                                        span: 78..81,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "num",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 95..131,
+            value: Expr(
+                Spanned {
+                    span: 95..131,
+                    value: Call {
+                        name: Spanned {
+                            span: 95..100,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 101..130,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 101..115,
+                                        value: Constant(
+                                            String(
+                                                "typeof obj: ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 118..130,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 119..129,
+                                                value: TypeOf(
+                                                    Spanned {
+                                                        span: 126..129,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "obj",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 143..187,
+            value: Expr(
+                Spanned {
+                    span: 143..187,
+                    value: Call {
+                        name: Spanned {
+                            span: 143..148,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 149..186,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 149..167,
+                                        value: Constant(
+                                            String(
+                                                "typeof obj.num: ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 170..186,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 171..185,
+                                                value: TypeOf(
+                                                    Spanned {
+                                                        span: 181..185,
+                                                        value: Field(
+                                                            Spanned {
+                                                                span: 178..181,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "obj",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 182..185,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "num",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 199..251,
+            value: Expr(
+                Spanned {
+                    span: 199..251,
+                    value: Call {
+                        name: Spanned {
+                            span: 199..204,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 205..250,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 205..227,
+                                        value: Constant(
+                                            String(
+                                                "typeof obj.num + 1: ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 230..250,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 231..249,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 231..245,
+                                                        value: TypeOf(
+                                                            Spanned {
+                                                                span: 241..245,
+                                                                value: Field(
+                                                                    Spanned {
+                                                                        span: 238..241,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "obj",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 242..245,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "num",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 248..249,
+                                                        value: Constant(
+                                                            Integer(
+                                                                1,
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 264..366,
+            value: Expr(
+                Spanned {
+                    span: 264..366,
+                    value: Call {
+                        name: Spanned {
+                            span: 264..269,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 270..365,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 270..320,
+                                        value: Constant(
+                                            String(
+                                                "typeof obj.num == \"number\" ? \":)\" : \":(\": ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 323..365,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 324..364,
+                                                value: Ternary {
+                                                    condition: Spanned {
+                                                        span: 334..350,
+                                                        value: BinaryOperator(
+                                                            Equal,
+                                                            Spanned {
+                                                                span: 324..338,
+                                                                value: TypeOf(
+                                                                    Spanned {
+                                                                        span: 334..338,
+                                                                        value: Field(
+                                                                            Spanned {
+                                                                                span: 331..334,
+                                                                                value: Constant(
+                                                                                    Identifier(
+                                                                                        "obj",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 335..338,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "num",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 342..350,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "number",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    yes: Spanned {
+                                                        span: 353..357,
+                                                        value: Constant(
+                                                            String(
+                                                                ":)",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    no: Spanned {
+                                                        span: 360..364,
+                                                        value: Constant(
+                                                            String(
+                                                                ":(",
+                                                            ),
+                                                        ),
+                                                    },
+                                                },
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 374..452,
+            value: Expr(
+                Spanned {
+                    span: 374..452,
+                    value: Call {
+                        name: Spanned {
+                            span: 374..379,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 380..451,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 380..415,
+                                        value: Constant(
+                                            String(
+                                                "typeof obj.num + typeof obj.num: ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 418..451,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 419..450,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 419..433,
+                                                        value: TypeOf(
+                                                            Spanned {
+                                                                span: 429..433,
+                                                                value: Field(
+                                                                    Spanned {
+                                                                        span: 426..429,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "obj",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 430..433,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "num",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 436..450,
+                                                        value: TypeOf(
+                                                            Spanned {
+                                                                span: 446..450,
+                                                                value: Field(
+                                                                    Spanned {
+                                                                        span: 443..446,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "obj",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 447..450,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "num",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 470..518,
+            value: Expr(
+                Spanned {
+                    span: 470..518,
+                    value: Call {
+                        name: Spanned {
+                            span: 470..475,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 476..517,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 476..496,
+                                        value: Constant(
+                                            String(
+                                                "typeof obj.trace: ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 499..517,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 500..516,
+                                                value: TypeOf(
+                                                    Spanned {
+                                                        span: 510..516,
+                                                        value: Field(
+                                                            Spanned {
+                                                                span: 507..510,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "obj",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 511..516,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "trace",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 532..584,
+            value: Expr(
+                Spanned {
+                    span: 532..584,
+                    value: Call {
+                        name: Spanned {
+                            span: 532..537,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 538..583,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 538..560,
+                                        value: Constant(
+                                            String(
+                                                "typeof obj.trace(): ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 563..583,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 564..582,
+                                                value: TypeOf(
+                                                    Spanned {
+                                                        span: 574..582,
+                                                        value: Call {
+                                                            name: Spanned {
+                                                                span: 574..580,
+                                                                value: Field(
+                                                                    Spanned {
+                                                                        span: 571..574,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "obj",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 575..580,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "trace",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            args: [],
+                                                        },
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

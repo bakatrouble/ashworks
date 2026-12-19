@@ -1,0 +1,70 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..106,
+            value: Class {
+                name: Spanned {
+                    span: 6..19,
+                    value: "NotMtascStyle",
+                },
+                extends: None,
+                implements: [],
+                members: [
+                    (
+                        Spanned {
+                            span: 33..104,
+                            value: Function(
+                                Function {
+                                    signature: FunctionSignature {
+                                        name: Some(
+                                            Spanned {
+                                                span: 42..46,
+                                                value: "main",
+                                            },
+                                        ),
+                                        args: [],
+                                        return_type: None,
+                                        function_type: Regular,
+                                    },
+                                    body: [
+                                        Spanned {
+                                            span: 59..97,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 59..97,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 59..64,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 65..96,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "Not actually the main method!",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ],
+                                },
+                            ),
+                        },
+                        {
+                            Public: 26..32,
+                        },
+                    ),
+                ],
+            },
+        },
+    ],
+}

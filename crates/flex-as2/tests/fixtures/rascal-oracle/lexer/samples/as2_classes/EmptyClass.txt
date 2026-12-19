@@ -1,0 +1,34 @@
+[
+    Token {
+        kind: Keyword(
+            Class,
+        ),
+        span: 0..5,
+        raw: "class",
+    },
+    Token {
+        kind: Identifier,
+        span: 6..16,
+        raw: "EmptyClass",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 17..18,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 18..19,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 19..20,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 20..21,
+        raw: "\n",
+    },
+]

@@ -1,0 +1,1497 @@
+Document {
+    statements: [
+        Spanned {
+            span: 71..81,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 75..81,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 75..76,
+                                value: "a",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 79..81,
+                                    value: Constant(
+                                        Integer(
+                                            20,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 83..92,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 87..92,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 87..88,
+                                value: "b",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 91..92,
+                                    value: Constant(
+                                        Integer(
+                                            6,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 94..103,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 98..103,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 98..99,
+                                value: "c",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 102..103,
+                                    value: Constant(
+                                        Integer(
+                                            4,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 131..172,
+            value: Expr(
+                Spanned {
+                    span: 131..172,
+                    value: Call {
+                        name: Spanned {
+                            span: 131..136,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 137..171,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 137..167,
+                                        value: BinaryOperator(
+                                            Add,
+                                            Spanned {
+                                                span: 137..158,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 137..154,
+                                                        value: BinaryOperator(
+                                                            Add,
+                                                            Spanned {
+                                                                span: 137..145,
+                                                                value: BinaryOperator(
+                                                                    Add,
+                                                                    Spanned {
+                                                                        span: 137..141,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "a=",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 144..145,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 148..154,
+                                                                value: Constant(
+                                                                    String(
+                                                                        ", b=",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 157..158,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "b",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 161..167,
+                                                value: Constant(
+                                                    String(
+                                                        ", c=",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 170..171,
+                                        value: Constant(
+                                            Identifier(
+                                                "c",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 174..187,
+            value: Expr(
+                Spanned {
+                    span: 174..187,
+                    value: Call {
+                        name: Spanned {
+                            span: 174..179,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 180..186,
+                                value: Constant(
+                                    String(
+                                        "----",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 244..279,
+            value: Expr(
+                Spanned {
+                    span: 244..279,
+                    value: Call {
+                        name: Spanned {
+                            span: 244..249,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 250..278,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 250..264,
+                                        value: Constant(
+                                            String(
+                                                "a * b / c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 267..278,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 268..277,
+                                                value: BinaryOperator(
+                                                    Divide,
+                                                    Spanned {
+                                                        span: 268..273,
+                                                        value: BinaryOperator(
+                                                            Multiply,
+                                                            Spanned {
+                                                                span: 268..269,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "a",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 272..273,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "b",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 276..277,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 287..326,
+            value: Expr(
+                Spanned {
+                    span: 287..326,
+                    value: Call {
+                        name: Spanned {
+                            span: 287..292,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 293..325,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 293..309,
+                                        value: Constant(
+                                            String(
+                                                "(a * b) / c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 312..325,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 313..324,
+                                                value: BinaryOperator(
+                                                    Divide,
+                                                    Spanned {
+                                                        span: 313..320,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 314..319,
+                                                                value: BinaryOperator(
+                                                                    Multiply,
+                                                                    Spanned {
+                                                                        span: 314..315,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 318..319,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "b",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 323..324,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 334..346,
+            value: Expr(
+                Spanned {
+                    span: 334..346,
+                    value: Call {
+                        name: Spanned {
+                            span: 334..339,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 340..345,
+                                value: Constant(
+                                    String(
+                                        "---",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 349..384,
+            value: Expr(
+                Spanned {
+                    span: 349..384,
+                    value: Call {
+                        name: Spanned {
+                            span: 349..354,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 355..383,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 355..369,
+                                        value: Constant(
+                                            String(
+                                                "a / b * c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 372..383,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 373..382,
+                                                value: BinaryOperator(
+                                                    Multiply,
+                                                    Spanned {
+                                                        span: 373..378,
+                                                        value: BinaryOperator(
+                                                            Divide,
+                                                            Spanned {
+                                                                span: 373..374,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "a",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 377..378,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "b",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 381..382,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 396..435,
+            value: Expr(
+                Spanned {
+                    span: 396..435,
+                    value: Call {
+                        name: Spanned {
+                            span: 396..401,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 402..434,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 402..418,
+                                        value: Constant(
+                                            String(
+                                                "(a / b) * c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 421..434,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 422..433,
+                                                value: BinaryOperator(
+                                                    Multiply,
+                                                    Spanned {
+                                                        span: 422..429,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 423..428,
+                                                                value: BinaryOperator(
+                                                                    Divide,
+                                                                    Spanned {
+                                                                        span: 423..424,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 427..428,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "b",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 432..433,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 447..459,
+            value: Expr(
+                Spanned {
+                    span: 447..459,
+                    value: Call {
+                        name: Spanned {
+                            span: 447..452,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 453..458,
+                                value: Constant(
+                                    String(
+                                        "---",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 462..497,
+            value: Expr(
+                Spanned {
+                    span: 462..497,
+                    value: Call {
+                        name: Spanned {
+                            span: 462..467,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 468..496,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 468..482,
+                                        value: Constant(
+                                            String(
+                                                "a % b * c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 485..496,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 486..495,
+                                                value: BinaryOperator(
+                                                    Multiply,
+                                                    Spanned {
+                                                        span: 486..491,
+                                                        value: BinaryOperator(
+                                                            Modulo,
+                                                            Spanned {
+                                                                span: 486..487,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "a",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 490..491,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "b",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 494..495,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 504..543,
+            value: Expr(
+                Spanned {
+                    span: 504..543,
+                    value: Call {
+                        name: Spanned {
+                            span: 504..509,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 510..542,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 510..526,
+                                        value: Constant(
+                                            String(
+                                                "(a % b) * c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 529..542,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 530..541,
+                                                value: BinaryOperator(
+                                                    Multiply,
+                                                    Spanned {
+                                                        span: 530..537,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 531..536,
+                                                                value: BinaryOperator(
+                                                                    Modulo,
+                                                                    Spanned {
+                                                                        span: 531..532,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 535..536,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "b",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 540..541,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 550..562,
+            value: Expr(
+                Spanned {
+                    span: 550..562,
+                    value: Call {
+                        name: Spanned {
+                            span: 550..555,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 556..561,
+                                value: Constant(
+                                    String(
+                                        "---",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 565..600,
+            value: Expr(
+                Spanned {
+                    span: 565..600,
+                    value: Call {
+                        name: Spanned {
+                            span: 565..570,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 571..599,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 571..585,
+                                        value: Constant(
+                                            String(
+                                                "a * b % c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 588..599,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 589..598,
+                                                value: BinaryOperator(
+                                                    Modulo,
+                                                    Spanned {
+                                                        span: 589..594,
+                                                        value: BinaryOperator(
+                                                            Multiply,
+                                                            Spanned {
+                                                                span: 589..590,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "a",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 593..594,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "b",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 597..598,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 607..646,
+            value: Expr(
+                Spanned {
+                    span: 607..646,
+                    value: Call {
+                        name: Spanned {
+                            span: 607..612,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 613..645,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 613..629,
+                                        value: Constant(
+                                            String(
+                                                "(a * b) % c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 632..645,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 633..644,
+                                                value: BinaryOperator(
+                                                    Modulo,
+                                                    Spanned {
+                                                        span: 633..640,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 634..639,
+                                                                value: BinaryOperator(
+                                                                    Multiply,
+                                                                    Spanned {
+                                                                        span: 634..635,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 638..639,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "b",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 643..644,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 653..665,
+            value: Expr(
+                Spanned {
+                    span: 653..665,
+                    value: Call {
+                        name: Spanned {
+                            span: 653..658,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 659..664,
+                                value: Constant(
+                                    String(
+                                        "---",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 668..703,
+            value: Expr(
+                Spanned {
+                    span: 668..703,
+                    value: Call {
+                        name: Spanned {
+                            span: 668..673,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 674..702,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 674..688,
+                                        value: Constant(
+                                            String(
+                                                "a % b / c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 691..702,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 692..701,
+                                                value: BinaryOperator(
+                                                    Divide,
+                                                    Spanned {
+                                                        span: 692..697,
+                                                        value: BinaryOperator(
+                                                            Modulo,
+                                                            Spanned {
+                                                                span: 692..693,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "a",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 696..697,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "b",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 700..701,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 712..751,
+            value: Expr(
+                Spanned {
+                    span: 712..751,
+                    value: Call {
+                        name: Spanned {
+                            span: 712..717,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 718..750,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 718..734,
+                                        value: Constant(
+                                            String(
+                                                "(a % b) / c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 737..750,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 738..749,
+                                                value: BinaryOperator(
+                                                    Divide,
+                                                    Spanned {
+                                                        span: 738..745,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 739..744,
+                                                                value: BinaryOperator(
+                                                                    Modulo,
+                                                                    Spanned {
+                                                                        span: 739..740,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 743..744,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "b",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 748..749,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 760..772,
+            value: Expr(
+                Spanned {
+                    span: 760..772,
+                    value: Call {
+                        name: Spanned {
+                            span: 760..765,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 766..771,
+                                value: Constant(
+                                    String(
+                                        "---",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 775..810,
+            value: Expr(
+                Spanned {
+                    span: 775..810,
+                    value: Call {
+                        name: Spanned {
+                            span: 775..780,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 781..809,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 781..795,
+                                        value: Constant(
+                                            String(
+                                                "a / b % c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 798..809,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 799..808,
+                                                value: BinaryOperator(
+                                                    Modulo,
+                                                    Spanned {
+                                                        span: 799..804,
+                                                        value: BinaryOperator(
+                                                            Divide,
+                                                            Spanned {
+                                                                span: 799..800,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "a",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 803..804,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "b",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 807..808,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 821..860,
+            value: Expr(
+                Spanned {
+                    span: 821..860,
+                    value: Call {
+                        name: Spanned {
+                            span: 821..826,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 827..859,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 827..843,
+                                        value: Constant(
+                                            String(
+                                                "(a / b) % c = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 846..859,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 847..858,
+                                                value: BinaryOperator(
+                                                    Modulo,
+                                                    Spanned {
+                                                        span: 847..854,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 848..853,
+                                                                value: BinaryOperator(
+                                                                    Divide,
+                                                                    Spanned {
+                                                                        span: 848..849,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 852..853,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "b",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 857..858,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "c",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 871..883,
+            value: Expr(
+                Spanned {
+                    span: 871..883,
+                    value: Call {
+                        name: Spanned {
+                            span: 871..876,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 877..882,
+                                value: Constant(
+                                    String(
+                                        "---",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 886..937,
+            value: Expr(
+                Spanned {
+                    span: 886..937,
+                    value: Call {
+                        name: Spanned {
+                            span: 886..891,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 892..936,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 892..918,
+                                        value: Constant(
+                                            String(
+                                                "Nested: a * b / c * b = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 921..936,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 922..935,
+                                                value: BinaryOperator(
+                                                    Multiply,
+                                                    Spanned {
+                                                        span: 922..931,
+                                                        value: BinaryOperator(
+                                                            Divide,
+                                                            Spanned {
+                                                                span: 922..927,
+                                                                value: BinaryOperator(
+                                                                    Multiply,
+                                                                    Spanned {
+                                                                        span: 922..923,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "a",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 926..927,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "b",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 930..931,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "c",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 934..935,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "b",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 946..1017,
+            value: Expr(
+                Spanned {
+                    span: 946..1017,
+                    value: Call {
+                        name: Spanned {
+                            span: 946..951,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 952..1016,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 952..994,
+                                        value: Constant(
+                                            String(
+                                                "Nested reference: (((a * b) / c) * b) = ",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 997..1016,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 998..1015,
+                                                value: BinaryOperator(
+                                                    Multiply,
+                                                    Spanned {
+                                                        span: 998..1011,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 999..1010,
+                                                                value: BinaryOperator(
+                                                                    Divide,
+                                                                    Spanned {
+                                                                        span: 999..1006,
+                                                                        value: Parenthesis(
+                                                                            Spanned {
+                                                                                span: 1000..1005,
+                                                                                value: BinaryOperator(
+                                                                                    Multiply,
+                                                                                    Spanned {
+                                                                                        span: 1000..1001,
+                                                                                        value: Constant(
+                                                                                            Identifier(
+                                                                                                "a",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                    Spanned {
+                                                                                        span: 1004..1005,
+                                                                                        value: Constant(
+                                                                                            Identifier(
+                                                                                                "b",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 1009..1010,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "c",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 1014..1015,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "b",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

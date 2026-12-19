@@ -1,0 +1,613 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..18,
+            value: Declare(
+                [
+                    Spanned {
+                        span: 4..18,
+                        value: Declaration {
+                            name: Spanned {
+                                span: 4..12,
+                                value: "listener",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 15..18,
+                                    value: New {
+                                        name: Spanned {
+                                            span: 19..25,
+                                            value: Constant(
+                                                Identifier(
+                                                    "Object",
+                                                ),
+                                            ),
+                                        },
+                                        args: [],
+                                    },
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    },
+                ],
+            ),
+        },
+        Spanned {
+            span: 37..130,
+            value: Expr(
+                Spanned {
+                    span: 37..130,
+                    value: BinaryOperator(
+                        Assign,
+                        Spanned {
+                            span: 37..49,
+                            value: Field(
+                                Spanned {
+                                    span: 29..37,
+                                    value: Constant(
+                                        Identifier(
+                                            "listener",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 38..49,
+                                    value: Constant(
+                                        String(
+                                            "onMouseDown",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        Spanned {
+                            span: 52..130,
+                            value: Function(
+                                Function {
+                                    signature: FunctionSignature {
+                                        name: None,
+                                        args: [],
+                                        return_type: None,
+                                        function_type: Regular,
+                                    },
+                                    body: [
+                                        Spanned {
+                                            span: 69..128,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 69..128,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 69..74,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 75..127,
+                                                                value: BinaryOperator(
+                                                                    Add,
+                                                                    Spanned {
+                                                                        span: 75..111,
+                                                                        value: BinaryOperator(
+                                                                            Add,
+                                                                            Spanned {
+                                                                                span: 75..105,
+                                                                                value: BinaryOperator(
+                                                                                    Add,
+                                                                                    Spanned {
+                                                                                        span: 75..89,
+                                                                                        value: Constant(
+                                                                                            String(
+                                                                                                "Mouse down: ",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                    Spanned {
+                                                                                        span: 97..105,
+                                                                                        value: Field(
+                                                                                            Spanned {
+                                                                                                span: 92..97,
+                                                                                                value: Constant(
+                                                                                                    Identifier(
+                                                                                                        "_root",
+                                                                                                    ),
+                                                                                                ),
+                                                                                            },
+                                                                                            Spanned {
+                                                                                                span: 98..105,
+                                                                                                value: Constant(
+                                                                                                    String(
+                                                                                                        "_xmouse",
+                                                                                                    ),
+                                                                                                ),
+                                                                                            },
+                                                                                        ),
+                                                                                    },
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 108..111,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        ",",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 119..127,
+                                                                        value: Field(
+                                                                            Spanned {
+                                                                                span: 114..119,
+                                                                                value: Constant(
+                                                                                    Identifier(
+                                                                                        "_root",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 120..127,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "_ymouse",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ],
+                                },
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 140..346,
+            value: Expr(
+                Spanned {
+                    span: 140..346,
+                    value: BinaryOperator(
+                        Assign,
+                        Spanned {
+                            span: 140..150,
+                            value: Field(
+                                Spanned {
+                                    span: 132..140,
+                                    value: Constant(
+                                        Identifier(
+                                            "listener",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 141..150,
+                                    value: Constant(
+                                        String(
+                                            "onMouseUp",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        Spanned {
+                            span: 153..346,
+                            value: Function(
+                                Function {
+                                    signature: FunctionSignature {
+                                        name: None,
+                                        args: [],
+                                        return_type: None,
+                                        function_type: Regular,
+                                    },
+                                    body: [
+                                        Spanned {
+                                            span: 170..227,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 170..227,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 170..175,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 176..226,
+                                                                value: BinaryOperator(
+                                                                    Add,
+                                                                    Spanned {
+                                                                        span: 176..210,
+                                                                        value: BinaryOperator(
+                                                                            Add,
+                                                                            Spanned {
+                                                                                span: 176..204,
+                                                                                value: BinaryOperator(
+                                                                                    Add,
+                                                                                    Spanned {
+                                                                                        span: 176..188,
+                                                                                        value: Constant(
+                                                                                            String(
+                                                                                                "Mouse up: ",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                    Spanned {
+                                                                                        span: 196..204,
+                                                                                        value: Field(
+                                                                                            Spanned {
+                                                                                                span: 191..196,
+                                                                                                value: Constant(
+                                                                                                    Identifier(
+                                                                                                        "_root",
+                                                                                                    ),
+                                                                                                ),
+                                                                                            },
+                                                                                            Spanned {
+                                                                                                span: 197..204,
+                                                                                                value: Constant(
+                                                                                                    String(
+                                                                                                        "_xmouse",
+                                                                                                    ),
+                                                                                                ),
+                                                                                            },
+                                                                                        ),
+                                                                                    },
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 207..210,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        ",",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 218..226,
+                                                                        value: Field(
+                                                                            Spanned {
+                                                                                span: 213..218,
+                                                                                value: Constant(
+                                                                                    Identifier(
+                                                                                        "_root",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 219..226,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "_ymouse",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 236..262,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 236..262,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 236..247,
+                                                            value: Field(
+                                                                Spanned {
+                                                                    span: 232..236,
+                                                                    value: Constant(
+                                                                        Identifier(
+                                                                            "text",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                                Spanned {
+                                                                    span: 237..247,
+                                                                    value: Constant(
+                                                                        String(
+                                                                            "replaceSel",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 248..261,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "<selection>",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 268..343,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 268..343,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 268..273,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 274..342,
+                                                                value: BinaryOperator(
+                                                                    Add,
+                                                                    Spanned {
+                                                                        span: 274..282,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "Text: ",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 330..342,
+                                                                        value: Call {
+                                                                            name: Spanned {
+                                                                                span: 330..335,
+                                                                                value: Field(
+                                                                                    Spanned {
+                                                                                        span: 318..330,
+                                                                                        value: Call {
+                                                                                            name: Spanned {
+                                                                                                span: 318..324,
+                                                                                                value: Field(
+                                                                                                    Spanned {
+                                                                                                        span: 306..318,
+                                                                                                        value: Call {
+                                                                                                            name: Spanned {
+                                                                                                                span: 306..311,
+                                                                                                                value: Field(
+                                                                                                                    Spanned {
+                                                                                                                        span: 294..306,
+                                                                                                                        value: Call {
+                                                                                                                            name: Spanned {
+                                                                                                                                span: 294..300,
+                                                                                                                                value: Field(
+                                                                                                                                    Spanned {
+                                                                                                                                        span: 289..294,
+                                                                                                                                        value: Field(
+                                                                                                                                            Spanned {
+                                                                                                                                                span: 285..289,
+                                                                                                                                                value: Constant(
+                                                                                                                                                    Identifier(
+                                                                                                                                                        "text",
+                                                                                                                                                    ),
+                                                                                                                                                ),
+                                                                                                                                            },
+                                                                                                                                            Spanned {
+                                                                                                                                                span: 290..294,
+                                                                                                                                                value: Constant(
+                                                                                                                                                    String(
+                                                                                                                                                        "text",
+                                                                                                                                                    ),
+                                                                                                                                                ),
+                                                                                                                                            },
+                                                                                                                                        ),
+                                                                                                                                    },
+                                                                                                                                    Spanned {
+                                                                                                                                        span: 295..300,
+                                                                                                                                        value: Constant(
+                                                                                                                                            String(
+                                                                                                                                                "split",
+                                                                                                                                            ),
+                                                                                                                                        ),
+                                                                                                                                    },
+                                                                                                                                ),
+                                                                                                                            },
+                                                                                                                            args: [
+                                                                                                                                Spanned {
+                                                                                                                                    span: 301..305,
+                                                                                                                                    value: Constant(
+                                                                                                                                        String(
+                                                                                                                                            "\r",
+                                                                                                                                        ),
+                                                                                                                                    ),
+                                                                                                                                },
+                                                                                                                            ],
+                                                                                                                        },
+                                                                                                                    },
+                                                                                                                    Spanned {
+                                                                                                                        span: 307..311,
+                                                                                                                        value: Constant(
+                                                                                                                            String(
+                                                                                                                                "join",
+                                                                                                                            ),
+                                                                                                                        ),
+                                                                                                                    },
+                                                                                                                ),
+                                                                                                            },
+                                                                                                            args: [
+                                                                                                                Spanned {
+                                                                                                                    span: 312..317,
+                                                                                                                    value: Constant(
+                                                                                                                        String(
+                                                                                                                            "\\n",
+                                                                                                                        ),
+                                                                                                                    ),
+                                                                                                                },
+                                                                                                            ],
+                                                                                                        },
+                                                                                                    },
+                                                                                                    Spanned {
+                                                                                                        span: 319..324,
+                                                                                                        value: Constant(
+                                                                                                            String(
+                                                                                                                "split",
+                                                                                                            ),
+                                                                                                        ),
+                                                                                                    },
+                                                                                                ),
+                                                                                            },
+                                                                                            args: [
+                                                                                                Spanned {
+                                                                                                    span: 325..329,
+                                                                                                    value: Constant(
+                                                                                                        String(
+                                                                                                            "\n",
+                                                                                                        ),
+                                                                                                    ),
+                                                                                                },
+                                                                                            ],
+                                                                                        },
+                                                                                    },
+                                                                                    Spanned {
+                                                                                        span: 331..335,
+                                                                                        value: Constant(
+                                                                                            String(
+                                                                                                "join",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                ),
+                                                                            },
+                                                                            args: [
+                                                                                Spanned {
+                                                                                    span: 336..341,
+                                                                                    value: Constant(
+                                                                                        String(
+                                                                                            "\\n",
+                                                                                        ),
+                                                                                    ),
+                                                                                },
+                                                                            ],
+                                                                        },
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ],
+                                },
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+        Spanned {
+            span: 351..373,
+            value: Expr(
+                Spanned {
+                    span: 351..373,
+                    value: Call {
+                        name: Spanned {
+                            span: 351..363,
+                            value: Field(
+                                Spanned {
+                                    span: 348..351,
+                                    value: Constant(
+                                        Identifier(
+                                            "Key",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 352..363,
+                                    value: Constant(
+                                        String(
+                                            "addListener",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 364..372,
+                                value: Constant(
+                                    Identifier(
+                                        "listener",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 380..402,
+            value: Expr(
+                Spanned {
+                    span: 380..402,
+                    value: Call {
+                        name: Spanned {
+                            span: 380..392,
+                            value: Field(
+                                Spanned {
+                                    span: 375..380,
+                                    value: Constant(
+                                        Identifier(
+                                            "Mouse",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 381..392,
+                                    value: Constant(
+                                        String(
+                                            "addListener",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 393..401,
+                                value: Constant(
+                                    Identifier(
+                                        "listener",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

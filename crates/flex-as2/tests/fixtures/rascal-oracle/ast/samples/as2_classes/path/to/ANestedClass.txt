@@ -1,0 +1,172 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..306,
+            value: Class {
+                name: Spanned {
+                    span: 6..26,
+                    value: "path.to.ANestedClass",
+                },
+                extends: Some(
+                    Spanned {
+                        span: 35..59,
+                        value: "path.to.ANestedBaseClass",
+                    },
+                ),
+                implements: [
+                    Spanned {
+                        span: 71..95,
+                        value: "path.to.ANestedInterface",
+                    },
+                ],
+                members: [
+                    (
+                        Spanned {
+                            span: 109..133,
+                            value: Variable(
+                                Declaration {
+                                    name: Spanned {
+                                        span: 113..120,
+                                        value: "message",
+                                    },
+                                    value: Some(
+                                        Spanned {
+                                            span: 123..133,
+                                            value: Constant(
+                                                String(
+                                                    "Success!",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                    type_name: None,
+                                },
+                            ),
+                        },
+                        {
+                            Static: 102..108,
+                        },
+                    ),
+                    (
+                        Spanned {
+                            span: 154..228,
+                            value: Function(
+                                Function {
+                                    signature: FunctionSignature {
+                                        name: Some(
+                                            Spanned {
+                                                span: 163..169,
+                                                value: "create",
+                                            },
+                                        ),
+                                        args: [],
+                                        return_type: Some(
+                                            Spanned {
+                                                span: 173..185,
+                                                value: "ANestedClass",
+                                            },
+                                        ),
+                                        function_type: Regular,
+                                    },
+                                    body: [
+                                        Spanned {
+                                            span: 196..206,
+                                            value: Return(
+                                                [
+                                                    Spanned {
+                                                        span: 203..206,
+                                                        value: New {
+                                                            name: Spanned {
+                                                                span: 207..219,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "ANestedClass",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            args: [],
+                                                        },
+                                                    },
+                                                ],
+                                            ),
+                                        },
+                                    ],
+                                },
+                            ),
+                        },
+                        {
+                            Public: 140..146,
+                            Static: 147..153,
+                        },
+                    ),
+                    (
+                        Spanned {
+                            span: 241..304,
+                            value: Function(
+                                Function {
+                                    signature: FunctionSignature {
+                                        name: Some(
+                                            Spanned {
+                                                span: 250..257,
+                                                value: "success",
+                                            },
+                                        ),
+                                        args: [],
+                                        return_type: None,
+                                        function_type: Regular,
+                                    },
+                                    body: [
+                                        Spanned {
+                                            span: 270..297,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 270..297,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 270..275,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 288..296,
+                                                                value: Field(
+                                                                    Spanned {
+                                                                        span: 276..288,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "ANestedClass",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    Spanned {
+                                                                        span: 289..296,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "message",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ],
+                                },
+                            ),
+                        },
+                        {
+                            Public: 234..240,
+                        },
+                    ),
+                ],
+            },
+        },
+    ],
+}

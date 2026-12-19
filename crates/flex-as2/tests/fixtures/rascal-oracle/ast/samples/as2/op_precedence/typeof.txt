@@ -1,0 +1,341 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..19,
+            value: Expr(
+                Spanned {
+                    span: 0..19,
+                    value: Call {
+                        name: Spanned {
+                            span: 0..5,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 6..18,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 6..14,
+                                        value: TypeOf(
+                                            Spanned {
+                                                span: 13..14,
+                                                value: Constant(
+                                                    Integer(
+                                                        5,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 17..18,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 21..44,
+            value: Expr(
+                Spanned {
+                    span: 21..44,
+                    value: Call {
+                        name: Spanned {
+                            span: 21..26,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 27..43,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 27..37,
+                                        value: TypeOf(
+                                            Spanned {
+                                                span: 34..37,
+                                                value: Parenthesis(
+                                                    Spanned {
+                                                        span: 35..36,
+                                                        value: Constant(
+                                                            Integer(
+                                                                5,
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 40..43,
+                                        value: Constant(
+                                            String(
+                                                "1",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 46..74,
+            value: Expr(
+                Spanned {
+                    span: 46..74,
+                    value: Call {
+                        name: Spanned {
+                            span: 46..51,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 52..73,
+                                value: TypeOf(
+                                    Spanned {
+                                        span: 62..73,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 62..71,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 59..62,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 60..61,
+                                                                value: Constant(
+                                                                    Integer(
+                                                                        5,
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 63..71,
+                                                        value: Constant(
+                                                            String(
+                                                                "toString",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            args: [],
+                                        },
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 76..103,
+            value: Expr(
+                Spanned {
+                    span: 76..103,
+                    value: Call {
+                        name: Spanned {
+                            span: 76..81,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 82..102,
+                                value: TypeOf(
+                                    Spanned {
+                                        span: 92..102,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 92..100,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 89..92,
+                                                        value: Parenthesis(
+                                                            Spanned {
+                                                                span: 90..91,
+                                                                value: Constant(
+                                                                    Integer(
+                                                                        5,
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 93..100,
+                                                        value: Constant(
+                                                            String(
+                                                                "valueOf",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            args: [],
+                                        },
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 105..135,
+            value: Expr(
+                Spanned {
+                    span: 105..135,
+                    value: Call {
+                        name: Spanned {
+                            span: 105..110,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 111..134,
+                                value: TypeOf(
+                                    Spanned {
+                                        span: 118..134,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 122..133,
+                                                value: Call {
+                                                    name: Spanned {
+                                                        span: 122..131,
+                                                        value: Field(
+                                                            Spanned {
+                                                                span: 119..122,
+                                                                value: Parenthesis(
+                                                                    Spanned {
+                                                                        span: 120..121,
+                                                                        value: Constant(
+                                                                            Integer(
+                                                                                5,
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 123..131,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "toString",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    args: [],
+                                                },
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 137..166,
+            value: Expr(
+                Spanned {
+                    span: 137..166,
+                    value: Call {
+                        name: Spanned {
+                            span: 137..142,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 143..165,
+                                value: TypeOf(
+                                    Spanned {
+                                        span: 150..165,
+                                        value: Parenthesis(
+                                            Spanned {
+                                                span: 154..164,
+                                                value: Call {
+                                                    name: Spanned {
+                                                        span: 154..162,
+                                                        value: Field(
+                                                            Spanned {
+                                                                span: 151..154,
+                                                                value: Parenthesis(
+                                                                    Spanned {
+                                                                        span: 152..153,
+                                                                        value: Constant(
+                                                                            Integer(
+                                                                                5,
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 155..162,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "valueOf",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    args: [],
+                                                },
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

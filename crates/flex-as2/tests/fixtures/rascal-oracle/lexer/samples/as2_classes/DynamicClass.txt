@@ -1,0 +1,41 @@
+[
+    Token {
+        kind: Keyword(
+            Dynamic,
+        ),
+        span: 0..7,
+        raw: "dynamic",
+    },
+    Token {
+        kind: Keyword(
+            Class,
+        ),
+        span: 8..13,
+        raw: "class",
+    },
+    Token {
+        kind: Identifier,
+        span: 14..26,
+        raw: "DynamicClass",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 27..28,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 28..29,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 29..30,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 30..31,
+        raw: "\n",
+    },
+]

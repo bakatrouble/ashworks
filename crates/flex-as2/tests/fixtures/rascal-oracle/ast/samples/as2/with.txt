@@ -1,0 +1,157 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..30,
+            value: Expr(
+                Spanned {
+                    span: 0..30,
+                    value: Call {
+                        name: Spanned {
+                            span: 0..20,
+                            value: Constant(
+                                Identifier(
+                                    "createEmptyMovieClip",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 21..26,
+                                value: Constant(
+                                    String(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 28..29,
+                                value: Constant(
+                                    Integer(
+                                        1,
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 32..44,
+            value: Expr(
+                Spanned {
+                    span: 32..44,
+                    value: Call {
+                        name: Spanned {
+                            span: 32..37,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 38..43,
+                                value: Constant(
+                                    Identifier(
+                                        "_name",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 45..74,
+            value: With {
+                target: Spanned {
+                    span: 51..54,
+                    value: Constant(
+                        Identifier(
+                            "foo",
+                        ),
+                    ),
+                },
+                body: Spanned {
+                    span: 56..74,
+                    value: Block(
+                        [
+                            Spanned {
+                                span: 59..71,
+                                value: Expr(
+                                    Spanned {
+                                        span: 59..71,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 59..64,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "trace",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [
+                                                Spanned {
+                                                    span: 65..70,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "_name",
+                                                        ),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            },
+        },
+        Spanned {
+            span: 75..98,
+            value: With {
+                target: Spanned {
+                    span: 81..84,
+                    value: Constant(
+                        Identifier(
+                            "foo",
+                        ),
+                    ),
+                },
+                body: Spanned {
+                    span: 86..98,
+                    value: Expr(
+                        Spanned {
+                            span: 86..98,
+                            value: Call {
+                                name: Spanned {
+                                    span: 86..91,
+                                    value: Constant(
+                                        Identifier(
+                                            "trace",
+                                        ),
+                                    ),
+                                },
+                                args: [
+                                    Spanned {
+                                        span: 92..97,
+                                        value: Constant(
+                                            Identifier(
+                                                "_name",
+                                            ),
+                                        ),
+                                    },
+                                ],
+                            },
+                        },
+                    ),
+                },
+            },
+        },
+    ],
+}

@@ -1,0 +1,561 @@
+[
+    Token {
+        kind: Keyword(
+            Import,
+        ),
+        span: 0..6,
+        raw: "import",
+    },
+    Token {
+        kind: Identifier,
+        span: 7..12,
+        raw: "flash",
+    },
+    Token {
+        kind: Period,
+        span: 12..13,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 13..20,
+        raw: "display",
+    },
+    Token {
+        kind: Period,
+        span: 20..21,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 21..31,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: Semicolon,
+        span: 31..32,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 32..33,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Import,
+        ),
+        span: 33..39,
+        raw: "import",
+    },
+    Token {
+        kind: Identifier,
+        span: 40..45,
+        raw: "flash",
+    },
+    Token {
+        kind: Period,
+        span: 45..46,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 46..50,
+        raw: "geom",
+    },
+    Token {
+        kind: Period,
+        span: 50..51,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 51..56,
+        raw: "Point",
+    },
+    Token {
+        kind: Semicolon,
+        span: 56..57,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 57..58,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 58..59,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 59..64,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 64..65,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 65..75,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: CloseParen,
+        span: 75..76,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 76..77,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 77..78,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 78..83,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 83..84,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 84..89,
+        raw: "Point",
+    },
+    Token {
+        kind: CloseParen,
+        span: 89..90,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 90..91,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 91..92,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 92..93,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 93..96,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 97..105,
+        raw: "myBitmap",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 106..107,
+        raw: "=",
+    },
+    Token {
+        kind: Keyword(
+            New,
+        ),
+        span: 108..111,
+        raw: "new",
+    },
+    Token {
+        kind: Identifier,
+        span: 112..122,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: OpenParen,
+        span: 122..123,
+        raw: "(",
+    },
+    Token {
+        kind: Integer,
+        span: 123..126,
+        raw: "100",
+    },
+    Token {
+        kind: Comma,
+        span: 126..127,
+        raw: ",",
+    },
+    Token {
+        kind: Integer,
+        span: 128..131,
+        raw: "100",
+    },
+    Token {
+        kind: CloseParen,
+        span: 131..132,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 132..133,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 133..134,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 134..139,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 139..140,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 140..148,
+        raw: "myBitmap",
+    },
+    Token {
+        kind: CloseParen,
+        span: 148..149,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 149..150,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 150..151,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 151..152,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 152..155,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 156..163,
+        raw: "myPoint",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 164..165,
+        raw: "=",
+    },
+    Token {
+        kind: Keyword(
+            New,
+        ),
+        span: 166..169,
+        raw: "new",
+    },
+    Token {
+        kind: Identifier,
+        span: 170..175,
+        raw: "Point",
+    },
+    Token {
+        kind: OpenParen,
+        span: 175..176,
+        raw: "(",
+    },
+    Token {
+        kind: Integer,
+        span: 176..178,
+        raw: "10",
+    },
+    Token {
+        kind: Comma,
+        span: 178..179,
+        raw: ",",
+    },
+    Token {
+        kind: Integer,
+        span: 180..182,
+        raw: "20",
+    },
+    Token {
+        kind: CloseParen,
+        span: 182..183,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 183..184,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 184..185,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 185..190,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 190..191,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 191..198,
+        raw: "myPoint",
+    },
+    Token {
+        kind: CloseParen,
+        span: 198..199,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 199..200,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 200..201,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 201..202,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 202..207,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 207..208,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 208..218,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: Operator(
+            Equal,
+        ),
+        span: 219..221,
+        raw: "==",
+    },
+    Token {
+        kind: Identifier,
+        span: 222..227,
+        raw: "flash",
+    },
+    Token {
+        kind: Period,
+        span: 227..228,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 228..235,
+        raw: "display",
+    },
+    Token {
+        kind: Period,
+        span: 235..236,
+        raw: ".",
+    },
+    Token {
+        kind: Identifier,
+        span: 236..246,
+        raw: "BitmapData",
+    },
+    Token {
+        kind: CloseParen,
+        span: 246..247,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 247..248,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 248..249,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 249..250,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Function,
+        ),
+        span: 250..258,
+        raw: "function",
+    },
+    Token {
+        kind: Identifier,
+        span: 259..270,
+        raw: "createPoint",
+    },
+    Token {
+        kind: OpenParen,
+        span: 270..271,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 271..272,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 273..274,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 274..275,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            Return,
+        ),
+        span: 279..285,
+        raw: "return",
+    },
+    Token {
+        kind: Keyword(
+            New,
+        ),
+        span: 286..289,
+        raw: "new",
+    },
+    Token {
+        kind: Identifier,
+        span: 290..295,
+        raw: "Point",
+    },
+    Token {
+        kind: OpenParen,
+        span: 295..296,
+        raw: "(",
+    },
+    Token {
+        kind: Integer,
+        span: 296..297,
+        raw: "5",
+    },
+    Token {
+        kind: Comma,
+        span: 297..298,
+        raw: ",",
+    },
+    Token {
+        kind: Integer,
+        span: 299..300,
+        raw: "5",
+    },
+    Token {
+        kind: CloseParen,
+        span: 300..301,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 301..302,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 302..303,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 303..304,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 304..305,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 305..310,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 310..311,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 311..322,
+        raw: "createPoint",
+    },
+    Token {
+        kind: OpenParen,
+        span: 322..323,
+        raw: "(",
+    },
+    Token {
+        kind: CloseParen,
+        span: 323..324,
+        raw: ")",
+    },
+    Token {
+        kind: CloseParen,
+        span: 324..325,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 325..326,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 326..327,
+        raw: "\n",
+    },
+]

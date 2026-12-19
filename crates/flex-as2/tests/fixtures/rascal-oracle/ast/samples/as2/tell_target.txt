@@ -1,0 +1,348 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..186,
+            value: TellTarget {
+                target: Spanned {
+                    span: 11..12,
+                    value: Constant(
+                        Identifier(
+                            "x",
+                        ),
+                    ),
+                },
+                body: Spanned {
+                    span: 14..186,
+                    value: Block(
+                        [
+                            Spanned {
+                                span: 17..35,
+                                value: Expr(
+                                    Spanned {
+                                        span: 17..35,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 17..22,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "trace",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [
+                                                Spanned {
+                                                    span: 23..34,
+                                                    value: Constant(
+                                                        String(
+                                                            "this is x",
+                                                        ),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ),
+                            },
+                            Spanned {
+                                span: 39..156,
+                                value: TellTarget {
+                                    target: Spanned {
+                                        span: 50..53,
+                                        value: Constant(
+                                            String(
+                                                "y",
+                                            ),
+                                        ),
+                                    },
+                                    body: Spanned {
+                                        span: 55..156,
+                                        value: Block(
+                                            [
+                                                Spanned {
+                                                    span: 59..77,
+                                                    value: Expr(
+                                                        Spanned {
+                                                            span: 59..77,
+                                                            value: Call {
+                                                                name: Spanned {
+                                                                    span: 59..64,
+                                                                    value: Constant(
+                                                                        Identifier(
+                                                                            "trace",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                                args: [
+                                                                    Spanned {
+                                                                        span: 65..76,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "this is y",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ],
+                                                            },
+                                                        },
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 81..125,
+                                                    value: TellTarget {
+                                                        target: Spanned {
+                                                            span: 92..95,
+                                                            value: Constant(
+                                                                String(
+                                                                    "z",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        body: Spanned {
+                                                            span: 97..125,
+                                                            value: Block(
+                                                                [
+                                                                    Spanned {
+                                                                        span: 102..120,
+                                                                        value: Expr(
+                                                                            Spanned {
+                                                                                span: 102..120,
+                                                                                value: Call {
+                                                                                    name: Spanned {
+                                                                                        span: 102..107,
+                                                                                        value: Constant(
+                                                                                            Identifier(
+                                                                                                "trace",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                    args: [
+                                                                                        Spanned {
+                                                                                            span: 108..119,
+                                                                                            value: Constant(
+                                                                                                String(
+                                                                                                    "this is z",
+                                                                                                ),
+                                                                                            ),
+                                                                                        },
+                                                                                    ],
+                                                                                },
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                ],
+                                                            ),
+                                                        },
+                                                    },
+                                                },
+                                                Spanned {
+                                                    span: 128..152,
+                                                    value: Expr(
+                                                        Spanned {
+                                                            span: 128..152,
+                                                            value: Call {
+                                                                name: Spanned {
+                                                                    span: 128..133,
+                                                                    value: Constant(
+                                                                        Identifier(
+                                                                            "trace",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                                args: [
+                                                                    Spanned {
+                                                                        span: 134..151,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "this is still y",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ],
+                                                            },
+                                                        },
+                                                    ),
+                                                },
+                                            ],
+                                        ),
+                                    },
+                                },
+                            },
+                            Spanned {
+                                span: 159..183,
+                                value: Expr(
+                                    Spanned {
+                                        span: 159..183,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 159..164,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "trace",
+                                                    ),
+                                                ),
+                                            },
+                                            args: [
+                                                Spanned {
+                                                    span: 165..182,
+                                                    value: Constant(
+                                                        String(
+                                                            "this is x again",
+                                                        ),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            },
+        },
+        Spanned {
+            span: 187..208,
+            value: Expr(
+                Spanned {
+                    span: 187..208,
+                    value: Call {
+                        name: Spanned {
+                            span: 187..192,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 193..207,
+                                value: Constant(
+                                    String(
+                                        "this is root",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 210..223,
+            value: TellTarget {
+                target: Spanned {
+                    span: 221..222,
+                    value: Constant(
+                        Identifier(
+                            "x",
+                        ),
+                    ),
+                },
+                body: Spanned {
+                    span: 222..223,
+                    value: Block(
+                        [],
+                    ),
+                },
+            },
+        },
+        Spanned {
+            span: 225..252,
+            value: Expr(
+                Spanned {
+                    span: 225..252,
+                    value: Call {
+                        name: Spanned {
+                            span: 225..230,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 231..251,
+                                value: Constant(
+                                    String(
+                                        "this is still root",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+        Spanned {
+            span: 254..286,
+            value: TellTarget {
+                target: Spanned {
+                    span: 265..266,
+                    value: Constant(
+                        Identifier(
+                            "x",
+                        ),
+                    ),
+                },
+                body: Spanned {
+                    span: 268..286,
+                    value: Expr(
+                        Spanned {
+                            span: 268..286,
+                            value: Call {
+                                name: Spanned {
+                                    span: 268..273,
+                                    value: Constant(
+                                        Identifier(
+                                            "trace",
+                                        ),
+                                    ),
+                                },
+                                args: [
+                                    Spanned {
+                                        span: 274..285,
+                                        value: Constant(
+                                            String(
+                                                "this is x",
+                                            ),
+                                        ),
+                                    },
+                                ],
+                            },
+                        },
+                    ),
+                },
+            },
+        },
+        Spanned {
+            span: 288..315,
+            value: Expr(
+                Spanned {
+                    span: 288..315,
+                    value: Call {
+                        name: Spanned {
+                            span: 288..293,
+                            value: Constant(
+                                Identifier(
+                                    "trace",
+                                ),
+                            ),
+                        },
+                        args: [
+                            Spanned {
+                                span: 294..314,
+                                value: Constant(
+                                    String(
+                                        "this is still root",
+                                    ),
+                                ),
+                            },
+                        ],
+                    },
+                },
+            ),
+        },
+    ],
+}

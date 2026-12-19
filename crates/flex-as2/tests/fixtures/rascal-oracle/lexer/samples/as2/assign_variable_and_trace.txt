@@ -1,0 +1,68 @@
+[
+    Token {
+        kind: Keyword(
+            Var,
+        ),
+        span: 0..3,
+        raw: "var",
+    },
+    Token {
+        kind: Identifier,
+        span: 4..11,
+        raw: "message",
+    },
+    Token {
+        kind: Operator(
+            Assign,
+        ),
+        span: 12..13,
+        raw: "=",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 14..27,
+        raw: "Hello World",
+    },
+    Token {
+        kind: Semicolon,
+        span: 27..28,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 28..29,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 29..34,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 34..35,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 35..42,
+        raw: "message",
+    },
+    Token {
+        kind: CloseParen,
+        span: 42..43,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 43..44,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 44..45,
+        raw: "\n",
+    },
+]

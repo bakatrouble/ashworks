@@ -1,0 +1,226 @@
+Document {
+    statements: [
+        Spanned {
+            span: 0..213,
+            value: Class {
+                name: Spanned {
+                    span: 6..16,
+                    value: "MtascStyle",
+                },
+                extends: None,
+                implements: [],
+                members: [
+                    (
+                        Spanned {
+                            span: 37..211,
+                            value: Function(
+                                Function {
+                                    signature: FunctionSignature {
+                                        name: Some(
+                                            Spanned {
+                                                span: 46..50,
+                                                value: "main",
+                                            },
+                                        ),
+                                        args: [],
+                                        return_type: None,
+                                        function_type: Regular,
+                                    },
+                                    body: [
+                                        Spanned {
+                                            span: 63..84,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 63..84,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 63..68,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 69..83,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "Main method!",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 94..122,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 94..122,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 94..99,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 100..121,
+                                                                value: Call {
+                                                                    name: Spanned {
+                                                                        span: 100..116,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "AnEmptyInterface",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    args: [
+                                                                        Spanned {
+                                                                            span: 117..120,
+                                                                            value: Constant(
+                                                                                Identifier(
+                                                                                    "foo",
+                                                                                ),
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                },
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 132..158,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 132..158,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 132..137,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 138..157,
+                                                                value: Call {
+                                                                    name: Spanned {
+                                                                        span: 138..152,
+                                                                        value: Constant(
+                                                                            Identifier(
+                                                                                "NotAnInterface",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                    args: [
+                                                                        Spanned {
+                                                                            span: 153..156,
+                                                                            value: Constant(
+                                                                                Identifier(
+                                                                                    "foo",
+                                                                                ),
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                },
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 168..204,
+                                            value: Expr(
+                                                Spanned {
+                                                    span: 168..204,
+                                                    value: Call {
+                                                        name: Spanned {
+                                                            span: 168..173,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "trace",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        args: [
+                                                            Spanned {
+                                                                span: 181..203,
+                                                                value: Call {
+                                                                    name: Spanned {
+                                                                        span: 181..198,
+                                                                        value: Field(
+                                                                            Spanned {
+                                                                                span: 178..181,
+                                                                                value: Field(
+                                                                                    Spanned {
+                                                                                        span: 174..178,
+                                                                                        value: Constant(
+                                                                                            Identifier(
+                                                                                                "path",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                    Spanned {
+                                                                                        span: 179..181,
+                                                                                        value: Constant(
+                                                                                            String(
+                                                                                                "to",
+                                                                                            ),
+                                                                                        ),
+                                                                                    },
+                                                                                ),
+                                                                            },
+                                                                            Spanned {
+                                                                                span: 182..198,
+                                                                                value: Constant(
+                                                                                    String(
+                                                                                        "ANestedInterface",
+                                                                                    ),
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    },
+                                                                    args: [
+                                                                        Spanned {
+                                                                            span: 199..202,
+                                                                            value: Constant(
+                                                                                Identifier(
+                                                                                    "foo",
+                                                                                ),
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                },
+                                                            },
+                                                        ],
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ],
+                                },
+                            ),
+                        },
+                        {
+                            Public: 23..29,
+                            Static: 30..36,
+                        },
+                    ),
+                ],
+            },
+        },
+    ],
+}

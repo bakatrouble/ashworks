@@ -1,0 +1,484 @@
+[
+    Token {
+        kind: Keyword(
+            TellTarget,
+        ),
+        span: 0..10,
+        raw: "tellTarget",
+    },
+    Token {
+        kind: OpenParen,
+        span: 10..11,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 11..12,
+        raw: "x",
+    },
+    Token {
+        kind: CloseParen,
+        span: 12..13,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 14..15,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 15..16,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 17..22,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 22..23,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 23..34,
+        raw: "this is x",
+    },
+    Token {
+        kind: CloseParen,
+        span: 34..35,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 35..36,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 36..37,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 37..38,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            TellTarget,
+        ),
+        span: 39..49,
+        raw: "tellTarget",
+    },
+    Token {
+        kind: OpenParen,
+        span: 49..50,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 50..53,
+        raw: "y",
+    },
+    Token {
+        kind: CloseParen,
+        span: 53..54,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 55..56,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 56..57,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 59..64,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 64..65,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 65..76,
+        raw: "this is y",
+    },
+    Token {
+        kind: CloseParen,
+        span: 76..77,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 77..78,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 78..79,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            TellTarget,
+        ),
+        span: 81..91,
+        raw: "tellTarget",
+    },
+    Token {
+        kind: OpenParen,
+        span: 91..92,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 92..95,
+        raw: "z",
+    },
+    Token {
+        kind: CloseParen,
+        span: 95..96,
+        raw: ")",
+    },
+    Token {
+        kind: OpenBrace,
+        span: 97..98,
+        raw: "{",
+    },
+    Token {
+        kind: Newline,
+        span: 98..99,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 102..107,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 107..108,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 108..119,
+        raw: "this is z",
+    },
+    Token {
+        kind: CloseParen,
+        span: 119..120,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 120..121,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 121..122,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 124..125,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 125..126,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 128..133,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 133..134,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 134..151,
+        raw: "this is still y",
+    },
+    Token {
+        kind: CloseParen,
+        span: 151..152,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 152..153,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 153..154,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 155..156,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 156..157,
+        raw: "\n",
+    },
+    Token {
+        kind: Newline,
+        span: 157..158,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 159..164,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 164..165,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 165..182,
+        raw: "this is x again",
+    },
+    Token {
+        kind: CloseParen,
+        span: 182..183,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 183..184,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 184..185,
+        raw: "\n",
+    },
+    Token {
+        kind: CloseBrace,
+        span: 185..186,
+        raw: "}",
+    },
+    Token {
+        kind: Newline,
+        span: 186..187,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 187..192,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 192..193,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 193..207,
+        raw: "this is root",
+    },
+    Token {
+        kind: CloseParen,
+        span: 207..208,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 208..209,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 209..210,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            TellTarget,
+        ),
+        span: 210..220,
+        raw: "tellTarget",
+    },
+    Token {
+        kind: OpenParen,
+        span: 220..221,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 221..222,
+        raw: "x",
+    },
+    Token {
+        kind: CloseParen,
+        span: 222..223,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 223..224,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 224..225,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 225..230,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 230..231,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 231..251,
+        raw: "this is still root",
+    },
+    Token {
+        kind: CloseParen,
+        span: 251..252,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 252..253,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 253..254,
+        raw: "\n",
+    },
+    Token {
+        kind: Keyword(
+            TellTarget,
+        ),
+        span: 254..264,
+        raw: "tellTarget",
+    },
+    Token {
+        kind: OpenParen,
+        span: 264..265,
+        raw: "(",
+    },
+    Token {
+        kind: Identifier,
+        span: 265..266,
+        raw: "x",
+    },
+    Token {
+        kind: CloseParen,
+        span: 266..267,
+        raw: ")",
+    },
+    Token {
+        kind: Identifier,
+        span: 268..273,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 273..274,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 274..285,
+        raw: "this is x",
+    },
+    Token {
+        kind: CloseParen,
+        span: 285..286,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 286..287,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 287..288,
+        raw: "\n",
+    },
+    Token {
+        kind: Identifier,
+        span: 288..293,
+        raw: "trace",
+    },
+    Token {
+        kind: OpenParen,
+        span: 293..294,
+        raw: "(",
+    },
+    Token {
+        kind: String(
+            Double,
+        ),
+        span: 294..314,
+        raw: "this is still root",
+    },
+    Token {
+        kind: CloseParen,
+        span: 314..315,
+        raw: ")",
+    },
+    Token {
+        kind: Semicolon,
+        span: 315..316,
+        raw: ";",
+    },
+    Token {
+        kind: Newline,
+        span: 316..317,
+        raw: "\n",
+    },
+]
