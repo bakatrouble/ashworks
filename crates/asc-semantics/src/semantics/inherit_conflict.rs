@@ -27,6 +27,7 @@ use super::inherit_provider::{AccessKind, OpenEntry, Provider, colon_qname};
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::{ClassCatalog, ClassView, NamespaceView, NsKind};
+use asc_parser::ast::NodeId;
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
@@ -135,14 +136,18 @@ impl Resolver {
             return false;
         }
         let records = self.class_vars.clone();
-        // Spans already carrying a collect-time duplicate-function
-        // error (`checks.rs`): the override pass must not re-emit it.
-        let dup_spans: Vec<Span> = self
-            .diagnostics
-            .iter()
-            .filter(|d| d.code == AscCode::DuplicateFunctionDefinition)
-            .map(|d| d.span)
-            .collect();
+        // Nodes already carrying a collect-time duplicate-function
+        // error (`checks.rs`/`flow_checks.rs`): the override pass
+        // must not re-emit it.
+        let dup_nodes: HashSet<(usize, NodeId)> = self.dup_func_nodes.clone();
+        // Binding spans by node, to resolve suppressions (keyed by
+        // node below) against span-addressed diagnostics at retain.
+        let mut var_spans: HashMap<(usize, NodeId), Span> = HashMap::new();
+        for rec in &records {
+            for var in &rec.vars {
+                var_spans.insert((rec.file, var.node), var.span);
+            }
+        }
         let mut provider = Provider {
             resolver: &*self,
             catalog: classes,
@@ -152,7 +157,7 @@ impl Resolver {
             ns_file: None,
         };
         let mut new_diags: Vec<Diagnostic> = Vec::new();
-        let mut suppress_spans: Vec<Span> = Vec::new();
+        let mut suppress_nodes: HashSet<(usize, NodeId)> = HashSet::new();
         let mut flow_emitted = false;
         for rec in &records {
             provider.ns_file = Some(rec.file);
@@ -245,7 +250,7 @@ impl Resolver {
                         severity: Severity::Error,
                         code: AscCode::ConflictingInheritedName,
                     });
-                    suppress_spans.push(var.span);
+                    suppress_nodes.insert((rec.file, var.node));
                     conflicted.insert(var.index);
                     flow_emitted = true;
                     break;
@@ -263,20 +268,31 @@ impl Resolver {
                 rec,
                 &c_view,
                 &path,
-                &dup_spans,
+                &dup_nodes,
                 &mut new_diags,
                 &mut flow_emitted,
             );
         }
         let emitted = flow_emitted;
         drop(provider);
-        if !suppress_spans.is_empty() {
+        if !suppress_nodes.is_empty() {
             // The inherited branch pre-empts the same-scope conflict
             // (`FlowAnalyzer.java:3433` before `:3446`): the slot stays
             // inherited, so a repeated definition conflicts inherited
-            // again instead of with the first definition.
+            // again instead of with the first definition. Suppressions
+            // are keyed by binding node; resolve their spans here to
+            // match the span-addressed diagnostics being retained.
+            let resolved: Vec<(usize, Span)> = suppress_nodes
+                .iter()
+                .filter_map(|key| var_spans.get(key).map(|span| (key.0, *span)))
+                .collect();
+            let files = self.files.clone();
             self.diagnostics.retain(|d| {
-                d.code != AscCode::ConflictingNameInNamespace || !suppress_spans.contains(&d.span)
+                d.code != AscCode::ConflictingNameInNamespace
+                    || !files
+                        .iter()
+                        .position(|p| p == &d.path)
+                        .is_some_and(|file| resolved.contains(&(file, d.span)))
             });
         }
         if !new_diags.is_empty() {

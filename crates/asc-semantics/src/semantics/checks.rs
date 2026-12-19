@@ -85,8 +85,13 @@ impl Resolver {
             f.is_getter,
             f.is_setter,
         );
+        // Node identity, not span: a revisit of this same
+        // `FunctionDef` node (pre-bind + collect) has the same
+        // `(file, NodeId)` and never reports; a distinct declaration
+        // of the same key always does.
+        let identity = (file, f.id);
         if let Some(first) = self.func_decls.get(&key) {
-            if *first != name_span {
+            if *first != identity {
                 self.diagnostics.push(Diagnostic {
                     path: self.files[file].clone(),
                     message: "Duplicate function definition.".to_string(),
@@ -94,9 +99,10 @@ impl Resolver {
                     severity: Severity::Error,
                     code: AscCode::DuplicateFunctionDefinition,
                 });
+                self.dup_func_nodes.insert(identity);
             }
         } else {
-            self.func_decls.insert(key, name_span);
+            self.func_decls.insert(key, identity);
         }
     }
 

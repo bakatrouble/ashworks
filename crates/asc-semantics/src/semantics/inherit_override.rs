@@ -28,12 +28,13 @@ use super::inherit_provider::{
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::{ClassView, NamespaceView, NsKind};
+use asc_parser::ast::NodeId;
 use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use std::collections::HashSet;
 
 impl Resolver {
     /// Function/accessor override checks for one class record
-    /// (see module docs). `dup_spans` carries spans that already
+    /// (see module docs). `dup_nodes` carries the nodes that already
     /// carry a collect-time `Duplicate function definition.`
     #[allow(
         clippy::too_many_arguments,
@@ -46,7 +47,7 @@ impl Resolver {
         rec: &ClassVarRec,
         c_view: &ClassView,
         path: &str,
-        dup_spans: &[Span],
+        dup_nodes: &HashSet<(usize, NodeId)>,
         diags: &mut Vec<Diagnostic>,
         flow_emitted: &mut bool,
     ) {
@@ -83,7 +84,7 @@ impl Resolver {
                 rec,
                 c_view,
                 path,
-                dup_spans,
+                dup_nodes,
                 func,
                 def_kind,
                 search,
@@ -114,7 +115,7 @@ impl Resolver {
         rec: &ClassVarRec,
         c_view: &ClassView,
         path: &str,
-        dup_spans: &[Span],
+        dup_nodes: &HashSet<(usize, NodeId)>,
         func: &ClassFuncBinding,
         def_kind: DefKind,
         search: AccessKind,
@@ -257,7 +258,7 @@ impl Resolver {
         }
         // Own-slot duplicate / not-marked (`:3803-3815`).
         if is_own {
-            if dup_spans.contains(&func.span) {
+            if dup_nodes.contains(&(rec.file, func.node)) {
                 flow = true;
             } else {
                 push_flow(

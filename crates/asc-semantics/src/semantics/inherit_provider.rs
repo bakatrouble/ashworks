@@ -5,7 +5,7 @@
 use super::core::Resolver;
 use super::util::{accessor_name, is_keyword_attr};
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
-use asc_parser::ast::{Stmt, StmtKind};
+use asc_parser::ast::{NodeId, Stmt, StmtKind};
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashMap;
@@ -38,6 +38,8 @@ pub(crate) struct ClassVarRec {
 )]
 pub(crate) struct ClassFuncBinding {
     pub(crate) name: String,
+    /// Declaring `FunctionDef` node (per-file identity).
+    pub(crate) node: NodeId,
     pub(crate) span: Span,
     pub(crate) attrs: Vec<String>,
     pub(crate) is_getter: bool,
@@ -61,6 +63,8 @@ pub(crate) struct ClassFuncBinding {
 #[derive(Clone, Debug)]
 pub(crate) struct ClassVarBinding {
     pub(crate) name: String,
+    /// Declaring `VarBinding` node (per-file identity).
+    pub(crate) node: NodeId,
     pub(crate) span: Span,
     pub(crate) attrs: Vec<String>,
     pub(crate) is_static: bool,

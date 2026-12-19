@@ -171,6 +171,7 @@ impl Resolver {
             severity: Severity::Error,
             code: AscCode::DuplicateFunctionDefinition,
         });
+        self.dup_func_nodes.insert((file, f.id));
     }
 
     /// Error when a `namespace` definition repeats a name already bound

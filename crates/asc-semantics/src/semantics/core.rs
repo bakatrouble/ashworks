@@ -210,10 +210,15 @@ pub struct Resolver {
     /// First-declaration order for the lowering ([`crate::typed::VarType`]).
     pub(crate) var_order: Vec<(usize, ScopeId, String)>,
     /// First function declaration per (scope, name, namespace, getter,
-    /// setter): the name span each duplicate diagnostic compares against.
-    /// Populated by [`Resolver::check_dup_function`]; class member
-    /// pre-binds share the same nodes, so same-span revisits never report.
-    pub(crate) func_decls: HashMap<(ScopeId, String, String, bool, bool), Span>,
+    /// setter) — a name lookup within a scope — keyed to its declaring
+    /// node `(file, NodeId)`. Populated by
+    /// [`Resolver::check_dup_function`]; revisits of the same node
+    /// (class-member pre-binds share nodes) never report.
+    pub(crate) func_decls: HashMap<(ScopeId, String, String, bool, bool), (usize, NodeId)>,
+    /// Function nodes already carrying a collect-time
+    /// `Duplicate function definition.` error (the node-identity form
+    /// of that diagnostic's span), for the inherit-override pass.
+    pub(crate) dup_func_nodes: HashSet<(usize, NodeId)>,
     /// Sloppy-mode globals created by bare assignments (`x = 1` with no
     /// declaration): hoisted references, not duplicates, so
     /// [`Resolver::check_dup_var`] skips them.
@@ -346,6 +351,7 @@ impl Resolver {
             flow_types: HashMap::new(),
             var_order: Vec::new(),
             func_decls: HashMap::new(),
+            dup_func_nodes: HashSet::new(),
             implicit_globals: HashSet::new(),
             strict: false,
             config_cast_types: HashMap::new(),
