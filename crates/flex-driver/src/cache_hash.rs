@@ -131,6 +131,15 @@ fn string_map_hash(hash: &mut Hash64, values: &std::collections::HashMap<String,
     }
 }
 
+/// Hash one string set in sorted order: set iteration is
+/// per-process random, so the raw order would move the fingerprint
+/// between runs for identical views.
+fn sorted_set_hash(hash: &mut Hash64, values: &std::collections::HashSet<String>) {
+    let mut sorted: Vec<&str> = values.iter().map(String::as_str).collect();
+    sorted.sort_unstable();
+    hash.texts(sorted.iter().copied());
+}
+
 /// Sorted hash of one merged component view: every field the MXML
 /// lowering reads (properties, methods, styles, effects, excludes,
 /// events, bindables, deprecation, frame factory), key-sorted where
@@ -143,7 +152,7 @@ fn component_info_hash(hash: &mut Hash64, info: &ComponentInfo) {
         hash.text(name);
         property_hash(hash, property);
     }
-    hash.texts(info.methods.iter().map(String::as_str));
+    sorted_set_hash(hash, &info.methods);
     let mut method_events: Vec<(&String, &Vec<(String, bool)>)> =
         info.method_bindable_events.iter().collect();
     method_events.sort_by(|a, b| a.0.cmp(b.0));
@@ -152,12 +161,12 @@ fn component_info_hash(hash: &mut Hash64, info: &ComponentInfo) {
         hash.text(name);
         bool_events_hash(hash, events);
     }
-    hash.texts(info.style_methods.iter().map(String::as_str));
+    sorted_set_hash(hash, &info.style_methods);
     string_map_hash(hash, &info.method_return_types);
     bool_events_hash(hash, &info.class_bindable_events);
     opt_string_map_hash(hash, &info.styles);
     opt_string_map_hash(hash, &info.style_formats);
-    hash.texts(info.effects.iter().map(String::as_str));
+    sorted_set_hash(hash, &info.effects);
     let mut excludes: Vec<(&str, &str)> = info
         .excludes
         .iter()
@@ -170,8 +179,8 @@ fn component_info_hash(hash: &mut Hash64, info: &ComponentInfo) {
         hash.text(kind);
     }
     hash.opt_text(info.default_property.as_ref());
-    hash.texts(info.ancestors.iter().map(String::as_str));
-    hash.texts(info.events.iter().map(String::as_str));
+    sorted_set_hash(hash, &info.ancestors);
+    sorted_set_hash(hash, &info.events);
     string_map_hash(hash, &info.event_types);
     hash.boolean(info.imxmlobject);
     match &info.deprecated {

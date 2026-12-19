@@ -34,6 +34,11 @@ impl Provider<'_> {
 
     fn resolve_local(&self, candidate: &str, hint_package: &str) -> Option<ClassView> {
         let simple = simple_of(candidate);
+        // Best match wins, ranked (exact, class-before-interface,
+        // fqname): `packages`/`classes` iteration is per-process
+        // random, so a first-match return would pick among rival
+        // matches nondeterministically.
+        let mut best: Option<((bool, bool, String), ClassView)> = None;
         for symbols in self.resolver.packages.values() {
             for (infos, is_interface) in [
                 (symbols.classes.values(), false),
@@ -41,34 +46,45 @@ impl Provider<'_> {
             ] {
                 for info in infos {
                     let fq = info.fqname.replace(':', ".");
-                    if fq == candidate
-                        || (simple_of(&fq) == simple
+                    let exact = fq == candidate;
+                    if !exact
+                        && !(simple_of(&fq) == simple
                             && (package_of(&fq) == hint_package || candidate.contains('.')))
                     {
-                        return Some(ClassView {
-                            qname: fq,
-                            base: info.base.as_ref().map(asc_parser::ast::TypeRef::qualified),
-                            interfaces: if is_interface {
-                                info.bases
-                                    .iter()
-                                    .map(asc_parser::ast::TypeRef::qualified)
-                                    .collect()
-                            } else {
-                                info.interfaces
-                                    .iter()
-                                    .map(asc_parser::ast::TypeRef::qualified)
-                                    .collect()
+                        continue;
+                    }
+                    let rank = (!exact, is_interface, fq.clone());
+                    if best.as_ref().is_none_or(|(held, _)| held > &rank) {
+                        best = Some((
+                            rank,
+                            ClassView {
+                                qname: fq,
+                                base: info.base.as_ref().map(asc_parser::ast::TypeRef::qualified),
+                                interfaces: if is_interface {
+                                    info.bases
+                                        .iter()
+                                        .map(asc_parser::ast::TypeRef::qualified)
+                                        .collect()
+                                } else {
+                                    info.interfaces
+                                        .iter()
+                                        .map(asc_parser::ast::TypeRef::qualified)
+                                        .collect()
+                                },
+                                members: info.sorted_member_names(),
+                                member_details: info.member_details.clone(),
+                                is_interface,
+                                is_final: info.is_final,
+                                is_dynamic: info.is_dynamic,
+                                partial_traits: false,
                             },
-                            members: info.sorted_member_names(),
-                            member_details: info.member_details.clone(),
-                            is_interface,
-                            is_final: info.is_final,
-                            is_dynamic: info.is_dynamic,
-                            partial_traits: false,
-                        });
+                        ));
                     }
                 }
             }
+        }
+        if let Some((_, view)) = best {
+            return Some(view);
         }
         for rec in &self.resolver.class_vars {
             let dotted = qualify(Some(&rec.package), &rec.name);

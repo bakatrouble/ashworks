@@ -217,9 +217,19 @@ impl Resolver {
         {
             return Some(info);
         }
-        self.packages.values().find_map(|symbols| {
-            classes_and_interfaces(symbols, name).filter(|info| info.file == file)
-        })
+        // Any-package fallback: smallest fqname wins (`packages`
+        // iteration order is per-process random, so a first-match
+        // `find_map` would pick among same-file rivals randomly).
+        let mut best: Option<&ItemInfo> = None;
+        for symbols in self.packages.values() {
+            if let Some(info) =
+                classes_and_interfaces(symbols, name).filter(|info| info.file == file)
+                && best.is_none_or(|held| info.fqname < held.fqname)
+            {
+                best = Some(info);
+            }
+        }
+        best
     }
 
     /// Filter predicates (`.(cond)`) evaluate per iterated node, so bare

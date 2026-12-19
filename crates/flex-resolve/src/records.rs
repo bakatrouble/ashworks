@@ -35,13 +35,18 @@ pub fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit) -> Pro
             context_sets.push((key.clone(), value.clone()));
         }
     }
-    let context_removes = snapshot
+    // Sorted: attribute-map iteration is per-process random; the
+    // delta record itself must not depend on it (replay into the
+    // map is order-insensitive, recorded order is not).
+    context_sets.sort();
+    let mut context_removes: Vec<String> = snapshot
         .context
         .attributes
         .keys()
         .filter(|key| !clone.context.attributes.contains_key(*key))
         .cloned()
         .collect();
+    context_removes.sort();
     PrologueDelta {
         deps: clone.deps.list.clone(),
         diags: clone.diags.clone(),

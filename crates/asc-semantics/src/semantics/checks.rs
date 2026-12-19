@@ -151,7 +151,12 @@ impl Resolver {
                 }
             }
         }
-        for (name, getter) in &getters {
+        // Sorted by name: `getters` iteration order is per-process
+        // random and would permute the diagnostics below.
+        let mut names: Vec<&str> = getters.keys().copied().collect();
+        names.sort_unstable();
+        for name in names {
+            let getter = getters[name];
             let Some(setter) = setters.get(name) else {
                 continue;
             };
