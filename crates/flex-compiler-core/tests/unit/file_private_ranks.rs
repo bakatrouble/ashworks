@@ -160,6 +160,99 @@ fn generated_companion_chain_ranks() {
     }
 }
 
+/// Replace the trailing `$<digits>` of a `<prefix>$<digits>` pool
+/// string with `$R` (the file-private namespace naming slot).
+fn normalize_private_name(text: &str) -> String {
+    match text.rsplit_once('$') {
+        Some((prefix, suffix))
+            if !prefix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            format!("{prefix}$R")
+        }
+        _ => text.to_string(),
+    }
+}
+
+/// Decoded constant-pool strings (normalized) + structural counts
+/// via the Ruffle AVM2 reader.
+fn decoded_shape(bytes: &[u8]) -> (Vec<String>, usize, usize, usize) {
+    let file = swf::avm2::read::Reader::new(bytes)
+        .read()
+        .expect("Ruffle AVM2 reader must accept emitted ABC");
+    let strings = file
+        .constant_pool
+        .strings
+        .iter()
+        .map(|s| normalize_private_name(&String::from_utf8_lossy(s)))
+        .collect();
+    let traits: usize = file.instances.iter().map(|i| i.traits.len()).sum::<usize>()
+        + file.classes.iter().map(|c| c.traits.len()).sum::<usize>()
+        + file.scripts.iter().map(|s| s.traits.len()).sum::<usize>();
+    (strings, file.methods.len(), file.instances.len(), traits)
+}
+
+fn unit_bytes<'a>(input: &'a flex_compiler_core::LinkInput, name: &str) -> &'a [u8] {
+    input
+        .units
+        .iter()
+        .find(|unit| unit.source_name == name)
+        .unwrap_or_else(|| panic!("missing unit {name}"))
+        .bytes
+        .as_deref()
+        .expect("unit has ABC bytes")
+}
+
+/// Semantic equivalence across rank assignments (FLEX-283 proof):
+/// the same self-contained unit compiled alone (rank 0) and beside
+/// an unrelated root (rank 1) decodes to the identical structure
+/// once private-namespace names are normalized, and the raw ABC
+/// bytes differ only in that one pool string.
+#[test]
+fn rank_change_is_name_only_difference() {
+    let main_text = "package { public class Main { public function Main() {} \
+                     public function f(o:Object):Object { return o.x; } } }";
+    let mut pre = DependencyPreLink::new(SourcePath::default()).with_swc(SwcLibpath::default());
+    let alone = compile(
+        vec![Source::inline("Main.as", mime::AS, main_text)],
+        &mut pre,
+    );
+    let mut pre = DependencyPreLink::new(SourcePath::default()).with_swc(SwcLibpath::default());
+    let paired = compile(
+        vec![
+            Source::inline("Main.as", mime::AS, main_text),
+            Source::inline(
+                "Helper.as",
+                mime::AS,
+                "package { public class Helper { public function Helper() {} } }",
+            ),
+        ],
+        &mut pre,
+    );
+    assert_eq!(rank_of(&alone, "Main.as"), Some(0));
+    assert_eq!(rank_of(&paired, "Main.as"), Some(1));
+    let alone_bytes = unit_bytes(&alone, "Main.as");
+    let paired_bytes = unit_bytes(&paired, "Main.as");
+    assert_eq!(
+        decoded_shape(alone_bytes),
+        decoded_shape(paired_bytes),
+        "decoded structure identical after private-name normalization"
+    );
+    // Raw bytes: single same-length pool-string substitution.
+    let needle = b"Main.as$0";
+    let positions: Vec<usize> = alone_bytes
+        .windows(needle.len())
+        .enumerate()
+        .filter_map(|(pos, w)| (w == needle).then_some(pos))
+        .collect();
+    assert_eq!(positions.len(), 1, "exactly one file-private pool string");
+    let mut patched = alone_bytes.to_vec();
+    patched[positions[0] + needle.len() - 1] = b'1';
+    assert_eq!(
+        patched, paired_bytes,
+        "ABC bytes differ only in the file-private namespace name"
+    );
+}
+
 /// Two plain AS roots: ranks follow sorted source-name order
 /// (Helper before Main), independent of root input order — the
 /// determinism property that replaced the Java ticket simulation.
