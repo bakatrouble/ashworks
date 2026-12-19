@@ -1,7 +1,6 @@
 //! Program indexing: same-file tables, base chains, script assembly and package emission.
 
 use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
-use super::imports_scan::{bare_imports, explicit_imports, explicit_short, wildcard_imports};
 use super::namespaces::{dotted_qname, qualify_pkg};
 use super::{EmitStats, Result};
 use asc_parser::ast as A;
@@ -114,10 +113,18 @@ impl super::Emitter<'_> {
         }
         if !prog.statements.is_empty() && !absorb {
             let stmts = prog.statements.clone();
-            let explicit = explicit_imports(&stmts);
-            let bare = bare_imports(&stmts);
-            let wildcards = wildcard_imports(&stmts);
-            self.emit_script("", &stmts, explicit, bare, wildcards, None, None, None)?;
+            let (explicit, bare, wildcards, last_import_line) =
+                self.statements_import_tables(&stmts);
+            self.emit_script(
+                "",
+                &stmts,
+                explicit,
+                bare,
+                wildcards,
+                last_import_line,
+                None,
+                None,
+            )?;
         }
         self.chain_src = None;
         self.regions.clear();
@@ -267,50 +274,12 @@ fn emit_package_inner(
     extra_stmts: &[A::Stmt],
 ) -> Result<()> {
     let uri = pkg.name.unwrap_or_default();
-    let mut items: Vec<A::Stmt> = Vec::new();
-    let mut explicit = HashMap::new();
-    let mut bare: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let mut wildcards: Vec<String> = Vec::new();
-    let mut last_import_line: Option<u32> = None;
-    // Outside-`package` imports textually follow the block: scan
-    // them innermost-first so they win name collisions.
-    for stmt in extra_stmts {
-        let A::StmtKind::Import(import) = &stmt.kind else {
-            continue;
-        };
-        if let Some(wpkg) = import.path.wildcard_package() {
-            if !wildcards.iter().any(|p| p == wpkg.as_str()) {
-                wildcards.push(wpkg.as_str().to_string());
-            }
-        } else if let Some(last) = explicit_short(import.path) {
-            explicit
-                .entry(last)
-                .or_insert_with(|| import.path.to_string());
-        } else {
-            bare.insert(import.path.to_string());
-        }
-    }
-    for item in &pkg.items {
-        match item {
-            A::PackageItem::Import(import) => {
-                last_import_line = Some(import.span.line);
-                if let Some(wpkg) = import.path.wildcard_package() {
-                    if !wildcards.iter().any(|p| p == wpkg.as_str()) {
-                        wildcards.push(wpkg.as_str().to_string());
-                    }
-                } else if let Some(last) = explicit_short(import.path) {
-                    explicit
-                        .entry(last)
-                        .or_insert_with(|| import.path.to_string());
-                } else {
-                    bare.insert(import.path.to_string());
-                }
-            }
-            A::PackageItem::Stmt(s) => items.push((**s).clone()),
-        }
-    }
-    // Outside-`package` items follow the package block in source.
-    items.extend(extra_stmts.iter().cloned());
+    // Import tables from semantics facts when supplied, else the
+    // AST scan (outside-`package` imports textually follow the
+    // block but win name collisions in both paths); items are the
+    // package statements followed by the absorbed outside ones.
+    let ((explicit, bare, wildcards, last_import_line), items) =
+        em.package_import_tables(&uri, extra_stmts, pkg);
     em.emit_script(
         &uri,
         &items,

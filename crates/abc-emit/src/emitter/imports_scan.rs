@@ -36,11 +36,15 @@ impl super::Emitter<'_> {
             names.insert(short(name));
         }
         names.extend(self.same_file_interfaces.iter().map(|name| short(name)));
-        for member in &c.members {
-            if let A::StmtKind::Import(import) = &member.kind
-                && let Some(last) = explicit_short(import.path)
-            {
-                names.insert(last);
+        if let Some(fact_names) = self.class_body_explicit_fact_names(c) {
+            names.extend(fact_names);
+        } else {
+            for member in &c.members {
+                if let A::StmtKind::Import(import) = &member.kind
+                    && let Some(last) = explicit_short(import.path)
+                {
+                    names.insert(last);
+                }
             }
         }
         names
@@ -52,6 +56,10 @@ impl super::Emitter<'_> {
     /// packages precede package-level wildcards (innermost first),
     /// undotted imports join the bare set.
     pub(super) fn merge_class_member_imports(&mut self, c: &A::ClassDef) {
+        if self.active_import_facts.is_some() {
+            self.merge_class_member_import_facts(c);
+            return;
+        }
         let mut wildcards: Vec<String> = Vec::new();
         for m in &c.members {
             let A::StmtKind::Import(import) = &m.kind else {

@@ -23,6 +23,7 @@ mod emitter_field_init_closures;
 mod emitter_forms;
 mod emitter_helpers;
 mod emitter_implements_ordinal;
+mod emitter_import_facts;
 mod emitter_incr;
 mod emitter_init_order;
 mod emitter_intsuffix;

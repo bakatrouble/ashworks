@@ -68,6 +68,7 @@ mod flow;
 mod frame;
 mod functions;
 mod iinit_build;
+mod import_facts;
 mod imports_scan;
 mod index;
 mod interfaces;
@@ -390,4 +391,9 @@ pub struct Emitter<'a> {
     /// Per-function `NEED_ARGUMENTS` verdicts precomputed by the
     /// stickiness pre-pass, keyed by clone-stable span identity.
     sticky_arguments: HashMap<(usize, u32, u32, String, bool, bool), bool>,
+    /// Semantics import facts for the next single-program emission
+    /// (`Emitter::set_import_facts`); taken into `active_*` below.
+    import_facts: Option<Vec<asc_semantics::typed::ImportFact>>,
+    /// Facts driving the emission in progress; `None` = AST scan.
+    active_import_facts: Option<Vec<asc_semantics::typed::ImportFact>>,
 }

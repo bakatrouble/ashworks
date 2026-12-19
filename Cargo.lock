@@ -43,6 +43,7 @@ version = "0.1.0"
 dependencies = [
  "abc-core",
  "asc-parser",
+ "asc-semantics",
  "flex-ids",
  "flex-swc",
  "golden-harness",
