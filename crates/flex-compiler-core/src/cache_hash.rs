@@ -354,7 +354,7 @@ pub(crate) fn unit_state_hash(
 pub(crate) fn symbols_hash(symbols: &SymbolTable) -> u64 {
     let mut hash = Hash64::new("flex-symbols-v2");
     let mut defs: Vec<(String, &str)> = symbols
-        .definitions
+        .definitions()
         .iter()
         .map(|(qname, source)| (qname.dotted().to_string(), source.as_str()))
         .collect();

@@ -171,7 +171,11 @@ impl SharedLoads {
                         libpath,
                         link_libraries,
                         link_externs,
-                        seed_pairs: scratch.definitions.into_iter().collect(),
+                        seed_pairs: scratch
+                            .definitions()
+                            .iter()
+                            .map(|(q, s)| (*q, *s))
+                            .collect(),
                         diagnostics,
                     }))
                 }

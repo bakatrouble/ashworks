@@ -157,10 +157,10 @@ pub fn collect_component_model(
         // path, not seeded — the reference cannot resolve it either.
         // Without a seeded definition set (unit tests, no SWC catalog)
         // there is no type information, so the lowering stays silent.
-        if !symbols.definitions.is_empty()
+        if !symbols.definitions().is_empty()
             && !known_package
             && !root_unresolved
-            && !symbols.definitions.keys().any(|def| {
+            && !symbols.definitions().keys().any(|def| {
                 let dotted = def.dotted().to_string();
                 dotted == class || dotted.ends_with(&format!(".{class}"))
             })
@@ -222,8 +222,8 @@ pub fn collect_component_model(
     for (name, info) in views {
         unit.mxml_components.push((QName::parse_any(&name), info));
     }
-    let mut known = Vec::with_capacity(symbols.definitions.len());
-    for name in symbols.definitions.keys() {
+    let mut known = Vec::with_capacity(symbols.definitions().len());
+    for name in symbols.definitions().keys() {
         known.push(*name);
     }
     unit.defs.replace_kind(crate::DefKind::KnownDef, known);

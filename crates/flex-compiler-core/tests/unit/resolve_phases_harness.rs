@@ -55,9 +55,7 @@ impl SubCompiler for PhaseFake {
         if let Some((source, qname)) = &self.remove_at_parse1
             && *source == unit.source_name
         {
-            symbols
-                .definitions
-                .remove(&flex_ids::QName::parse_any(qname));
+            symbols.remove_definition(&flex_ids::QName::parse_any(qname));
         }
         Ok(())
     }

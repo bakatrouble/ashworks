@@ -3,8 +3,8 @@
 //! state per compile, never per unit/stage, with byte-identical
 //! keys. Guards: warm hits at table scale (incl. the within-
 //! compile MXML parse1 seeding mutation), and key drift on any
-//! table mutation (method `define` version bump and direct
-//! field-insert length guard alike).
+//! table mutation (`define` insert and equal-size `set_source`
+//! replacement alike — both bump the registry generation).
 
 use std::path::{Path, PathBuf};
 
@@ -47,14 +47,15 @@ struct Outcome {
 
 /// One compile with a framework-scale seeded table: 3000 synthetic
 /// definitions (the memo path must engage by size, not by count of
-/// units), plus `extra_defines` through `define` (version-bumping)
-/// and `direct_inserts` straight into the pub map (length guard).
+/// units), plus `extra_defines` through `define` (insert) and
+/// `replaced_sources` through `set_source` (equal-size source
+/// replacement of an already-seeded definition).
 fn run(
     cache: Option<&Path>,
     dirs: &[PathBuf],
     roots: Vec<Source>,
     extra_defines: &[&str],
-    direct_inserts: &[&str],
+    replaced_sources: &[&str],
 ) -> Outcome {
     let dir_strings: Vec<String> = dirs
         .iter()
@@ -80,11 +81,8 @@ fn run(
     for name in extra_defines {
         symbols.define_str(name, "framework.swc");
     }
-    for name in direct_inserts {
-        symbols.definitions.insert(
-            flex_ids::QName::parse_any(name),
-            flex_ids::Symbol::intern("framework.swc"),
-        );
+    for name in replaced_sources {
+        symbols.set_source(&flex_ids::QName::parse_any(name), "replaced.swc");
     }
     let mut pre = NoPreLink;
     let link = driver
@@ -168,11 +166,17 @@ fn symbols_memo_hits_and_mutation_misses() {
     let mutated = run(Some(&cache), dirs, roots(), &["pkg.NewThing"], &[]);
     assert_eq!(mutated.parse_hits, 0, "define mutation misses parse");
     assert_eq!(mutated.units, clean.units, "mutated cached == clean");
-    // Mutation via direct pub-map insert (length guard): same drift.
-    let clean_direct = run(None, dirs, roots(), &[], &["pkg.DirectThing"]);
-    let direct = run(Some(&cache), dirs, roots(), &[], &["pkg.DirectThing"]);
-    assert_eq!(direct.parse_hits, 0, "direct insert misses parse");
-    assert_eq!(direct.units, clean_direct.units, "direct cached == clean");
+    // Mutation via equal-size source replacement (generation bump only,
+    // no length change): same drift — `pkg0.Klass0` is seeded by the
+    // 3000-definition loop above, so replacing its source keeps the
+    // map size identical while the symbols hash must move.
+    let clean_replaced = run(None, dirs, roots(), &[], &["pkg0.Klass0"]);
+    let replaced = run(Some(&cache), dirs, roots(), &[], &["pkg0.Klass0"]);
+    assert_eq!(replaced.parse_hits, 0, "replacement misses parse");
+    assert_eq!(
+        replaced.units, clean_replaced.units,
+        "replaced cached == clean"
+    );
     // Back to the original table: original entries hit again.
     let restored = run(Some(&cache), dirs, roots(), &[], &[]);
     assert_eq!(restored.parse_hits, unit_count, "restored table hits");

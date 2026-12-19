@@ -289,7 +289,7 @@ pub(crate) fn collect_import_views(
         let Some(package) = imp.strip_suffix(".*").or_else(|| imp.strip_suffix(":*")) else {
             continue;
         };
-        for def in symbols.definitions.keys() {
+        for def in symbols.definitions().keys() {
             let dotted = def.dotted().to_string();
             let dotted = dotted.trim_start_matches('.');
             let Some(short) = dotted

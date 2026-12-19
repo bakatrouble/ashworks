@@ -80,7 +80,7 @@ fn run(cache: Option<&Path>, dirs: &[PathBuf], roots: Vec<Source>) -> Result<Out
                 units: link.units.iter().map(project).collect(),
                 parse_hits: stats.map_or(0, |s| s.parse_hits),
                 parse_stores: stats.map_or(0, |s| s.parse_stores),
-                definitions: symbols.definitions.clone(),
+                definitions: symbols.definitions().clone(),
             })
         }
         Err(err) => Err(format!("{err}")),

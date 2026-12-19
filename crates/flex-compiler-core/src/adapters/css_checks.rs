@@ -70,7 +70,7 @@ pub(super) fn check_qualified_types(
 /// Whether any defined class has this simple name.
 fn class_defined(symbols: &crate::SymbolTable, name: &str) -> bool {
     symbols
-        .definitions
+        .definitions()
         .keys()
         .any(|def| def.local() == flex_ids::Symbol::intern(name))
 }

@@ -45,7 +45,7 @@ pub(super) fn run_generated_resolver(
     // inherited-conflict diagnostics still surface.
     let augmented = super::super::asc::augmented_symbols(symbols);
     let has_swc_seeds = symbols
-        .definitions
+        .definitions()
         .values()
         .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
     let thin = !has_swc_seeds;

@@ -138,6 +138,7 @@ mod state_override_views;
 mod structdiag;
 mod styles_block_order;
 mod styles_replay;
+mod symbol_table_snapshot;
 mod timeline;
 mod timeline_omit_trace;
 mod transitive_wildcard;

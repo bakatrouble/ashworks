@@ -61,7 +61,7 @@ fn project(
         libpath
             .lookup_def("rb:Shared")
             .map(|owner| owner.swc_location.clone()),
-        symbols.definitions.clone(),
+        symbols.definitions().clone(),
     )
 }
 

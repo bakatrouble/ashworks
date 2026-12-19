@@ -62,7 +62,7 @@ fn run(cache: Option<&Path>, dirs: &[PathBuf], roots: Vec<Source>) -> Outcome {
         units: link.units.iter().map(project).collect(),
         parse_hits: stats.parse_hits,
         parse_stores: stats.parse_stores,
-        definitions: symbols.definitions.clone(),
+        definitions: symbols.definitions().clone(),
     }
 }
 

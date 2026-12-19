@@ -296,7 +296,7 @@ fn swc_version_offenders(
     compat: &str,
 ) -> Vec<(String, String)> {
     let mut locations: Vec<&flex_ids::Symbol> = symbols
-        .definitions
+        .definitions()
         .values()
         .filter(|loc| {
             loc.rsplit('.')

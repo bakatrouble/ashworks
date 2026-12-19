@@ -179,7 +179,7 @@ impl asc_frontend::semantics::DefinitionCatalog for SymbolCatalog<'_> {
             return false;
         }
         let dot_prefix = format!("{package}.");
-        self.symbols.definitions.keys().any(|defn| {
+        self.symbols.definitions().keys().any(|defn| {
             let pkg = defn.package.as_str();
             pkg == package || pkg.starts_with(&dot_prefix)
         })

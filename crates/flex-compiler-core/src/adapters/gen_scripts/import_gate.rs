@@ -12,7 +12,7 @@
 /// actual globals SWCs (production staging) proves absence.
 pub(crate) fn provable_families(symbols: &crate::SymbolTable) -> std::collections::HashSet<String> {
     let mut families = std::collections::HashSet::new();
-    for (qname, source) in &symbols.definitions {
+    for (qname, source) in symbols.definitions() {
         if source.as_str().to_ascii_lowercase().ends_with(".swc")
             && std::path::Path::new(source.as_str()).is_file()
         {

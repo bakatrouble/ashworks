@@ -188,7 +188,7 @@ pub(crate) fn census_origins_hash(
     swc_only: bool,
 ) -> u64 {
     let mut origins: Vec<&str> = symbols
-        .definitions
+        .definitions()
         .values()
         .map(|s| s.as_str())
         .filter(|origin| {

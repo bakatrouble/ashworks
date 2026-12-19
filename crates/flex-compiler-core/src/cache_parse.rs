@@ -68,7 +68,7 @@ impl PersistentCache {
                 content_hash,
                 restored: false,
                 payload: None,
-                pre_definitions: seeds_symbols.then(|| symbols.definitions.clone()),
+                pre_definitions: seeds_symbols.then(|| symbols.definitions().clone()),
             },
         );
         Some(false)
@@ -150,13 +150,13 @@ impl PersistentCache {
         };
         let poisoned = pre
             .iter()
-            .any(|(qname, origin)| symbols.definitions.get(qname) != Some(origin));
+            .any(|(qname, origin)| symbols.definitions().get(qname) != Some(origin));
         if poisoned {
             pending.payload = None;
             return;
         }
         let mut seeded: Vec<(flex_ids::QName, flex_ids::Symbol)> = symbols
-            .definitions
+            .definitions()
             .iter()
             .filter(|(qname, _)| !pre.contains_key(*qname))
             .map(|(qname, origin)| (*qname, *origin))

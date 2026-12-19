@@ -187,7 +187,7 @@ impl AscAdapter {
 /// `.swc` source marker; partial catalogs lack the globals).
 fn catalog_proofs(symbols: &crate::SymbolTable) -> (bool, std::collections::HashSet<String>) {
     let stubbed = !symbols
-        .definitions
+        .definitions()
         .values()
         .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
     let provable = super::super::gen_scripts::provable_families(symbols);
