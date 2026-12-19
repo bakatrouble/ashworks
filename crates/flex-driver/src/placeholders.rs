@@ -54,12 +54,12 @@ use crate::CompilationUnit;
 /// `unit.context` directly by [`placeholder_holders`], so they no longer
 /// need to be folded into `referenced_names`.
 pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
-    unit.defs
-        .replace_defined_classes(abc::emitter::refs::defined_classes(program));
-    unit.deps.referenced = abc::emitter::refs::referenced_names(program);
+    let censuses =
+        flex_resolve::abc_emit::program_censuses_from_program(program, &unit.source_name);
+    unit.defs.replace_defined_classes(censuses.defined_classes);
+    unit.deps.referenced = censuses.referenced_names;
     unit.deps.implements = crate::implements::implements_interfaces(program);
-    unit.class_census =
-        flex_resolve::abc_emit::class_census_from_program(program, &unit.source_name);
+    unit.class_census = censuses.class_census;
 }
 
 /// Config root attributes whose classes the reference stages in the same

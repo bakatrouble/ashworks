@@ -38,10 +38,11 @@ pub fn prepare_finish(
         records.dep(ty);
     }
     // Forward-reference census (mirrors the joint-compile name walk).
-    records.defined_classes = abc::emitter::refs::defined_classes(program);
-    records.referenced_names = abc::emitter::refs::referenced_names(program);
+    let censuses = flex_resolve::abc_emit::program_censuses_from_program(program, &source.name);
+    records.defined_classes = censuses.defined_classes;
+    records.referenced_names = censuses.referenced_names;
     records.implements_interfaces = flex_resolve::implements::implements_interfaces(program);
-    records.class_census = flex_resolve::abc_emit::class_census_from_program(program, &source.name);
+    records.class_census = censuses.class_census;
     // `[Bindable]` machinery dep (`mx.events.PropertyChangeEvent`):
     // only generated setters reference it.
     let bindable_active = state

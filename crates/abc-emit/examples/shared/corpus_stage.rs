@@ -5,7 +5,7 @@
 const CASE_TIMEOUT_SECS: u64 = 180;
 
 use super::corpus_compare::Case;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// Compiled-library ancestor chains for the emitter dance/scopes.
@@ -207,20 +207,30 @@ pub(super) fn read_texts(work: &Path) -> Vec<(String, String)> {
     out
 }
 
+/// Defined/referenced censuses of one program, from semantics facts (FLEX-341).
+fn program_censuses(
+    prog: &asc_parser::ast::Program,
+) -> (Vec<flex_ids::QName>, HashSet<flex_ids::QName>) {
+    let mut resolver = asc_semantics::semantics::Resolver::new();
+    resolver.add_source("", prog);
+    let lowering = resolver.lowering(None, None);
+    (
+        abc_emit::emitter::defined_classes_from_facts(&lowering.classes),
+        lowering.referenced.iter().copied().collect(),
+    )
+}
+
 pub(super) fn reachable_units(
     sources: &[(String, asc_parser::ast::Program)],
     main_stem: &str,
     texts: &[(String, String)],
 ) -> Vec<bool> {
-    use std::collections::HashSet;
-    let defs: Vec<Vec<flex_ids::QName>> = sources
+    let censuses: Vec<_> = sources
         .iter()
-        .map(|(_, prog)| abc_emit::emitter::refs::defined_classes(prog))
+        .map(|(_, prog)| program_censuses(prog))
         .collect();
-    let refs: Vec<HashSet<flex_ids::QName>> = sources
-        .iter()
-        .map(|(_, prog)| abc_emit::emitter::refs::referenced_names(prog))
-        .collect();
+    let defs: Vec<Vec<flex_ids::QName>> = censuses.iter().map(|(d, _)| d.clone()).collect();
+    let refs: Vec<HashSet<flex_ids::QName>> = censuses.iter().map(|(_, r)| r.clone()).collect();
     let mut keep: Vec<bool> = sources.iter().map(|(name, _)| name == main_stem).collect();
     // A file with no class or interface is its own unit (namespace or
     // script-only), unless another source textually `include`s it.
@@ -274,14 +284,9 @@ pub(super) fn emit_ours(
     main_stem: &str,
     keep: &[bool],
 ) -> Vec<(String, Vec<u8>)> {
-    use std::collections::HashSet;
-    let defs: Vec<Vec<flex_ids::QName>> = sources
+    let censuses: Vec<(Vec<flex_ids::QName>, HashSet<flex_ids::QName>)> = sources
         .iter()
-        .map(|(_, prog)| abc_emit::emitter::refs::defined_classes(prog))
-        .collect();
-    let mentions: Vec<HashSet<flex_ids::QName>> = sources
-        .iter()
-        .map(|(_, prog)| abc_emit::emitter::refs::referenced_names(prog))
+        .map(|(_, prog)| program_censuses(prog))
         .collect();
     let mut out = Vec::new();
     for (unit_idx, (name, prog)) in sources.iter().enumerate() {
@@ -298,8 +303,8 @@ pub(super) fn emit_ours(
         // compiled first, before any reference to its classes).
         if name != main_stem {
             let mut holders = HashSet::new();
-            for def in &defs[unit_idx] {
-                let seen = mentions.iter().enumerate().any(|(j, r)| {
+            for def in &censuses[unit_idx].0 {
+                let seen = censuses.iter().enumerate().any(|(j, (_, r))| {
                     j != unit_idx && r.contains(&flex_ids::QName::from_parts("", def.name.as_str()))
                 });
                 if seen {

@@ -134,17 +134,29 @@ fn lowering_facts_for(program: &Program) -> asc_frontend::typed::Lowering {
     resolver.lowering(None, None)
 }
 
-/// Cross-unit class census rows for a program, from its semantics
-/// class facts (FLEX-330, R5 cross_refs slice): packaged
-/// definitions only, replacing the former AST-walk census.
+/// Name censuses for a program, from one fresh semantics
+/// collection over it (FLEX-330 class census; FLEX-341 defined/
+/// referenced censuses): packaged definitions, the referenced-name
+/// set, and the cross-unit class census rows — replacing the
+/// former AST-walk censuses in `abc-emit`'s `refs` module.
+#[derive(Clone, Debug, Default)]
+pub struct ProgramCensuses {
+    pub defined_classes: Vec<flex_ids::QName>,
+    pub referenced_names: std::collections::HashSet<flex_ids::QName>,
+    pub class_census: Vec<abc::emitter::ClassCensus>,
+}
+
+/// [`ProgramCensuses`] for a program from its semantics facts.
 #[must_use]
-pub fn class_census_from_program(
-    program: &Program,
-    source_name: &str,
-) -> Vec<abc::emitter::ClassCensus> {
+pub fn program_censuses_from_program(program: &Program, source_name: &str) -> ProgramCensuses {
     let mut resolver = asc_frontend::semantics::Resolver::new();
     resolver.add_source(source_name, program);
-    abc::emitter::class_census_from_facts(&resolver.lowering(None, None).classes)
+    let lowering = resolver.lowering(None, None);
+    ProgramCensuses {
+        defined_classes: abc::emitter::defined_classes_from_facts(&lowering.classes),
+        referenced_names: lowering.referenced.iter().copied().collect(),
+        class_census: abc::emitter::class_census_from_facts(&lowering.classes),
+    }
 }
 
 impl Default for EmitOptions {

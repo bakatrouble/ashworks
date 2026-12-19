@@ -84,7 +84,6 @@ mod pools;
 mod private_ns;
 mod program;
 mod receiver;
-pub mod refs;
 pub use self::class_chain::ClassChainSource;
 pub use self::cross_refs::{
     ClassCensus, ExternalClasses, class_census_from_facts, defined_classes_from_facts,

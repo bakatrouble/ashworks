@@ -70,10 +70,8 @@ impl AscAdapter {
         for stmt in &program.statements {
             collect_stmt_def(None, stmt, unit);
         }
-        // Forward-reference census for the driver's placeholder fill.
-        unit.defs
-            .replace_defined_classes(abc::emitter::refs::defined_classes(&program));
-        unit.deps.referenced = abc::emitter::refs::referenced_names(&program);
+        // The forward-reference census (defined/referenced) fills
+        // from the harvest lowering below (FLEX-341 facts).
         unit.deps.implements = flex_resolve::implements::implements_interfaces(&program);
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
@@ -91,10 +89,16 @@ impl AscAdapter {
             use asc_frontend::semantics::DepKind;
             let mut harvest = asc_frontend::semantics::Resolver::new();
             harvest.add_source(&source.name, &program);
-            // Cross-unit class census from the same collection
-            // (FLEX-330 facts; packaged definitions only).
-            unit.class_census =
-                abc::emitter::class_census_from_facts(&harvest.lowering(None, None).classes);
+            // Name censuses from the same collection (FLEX-330
+            // class census; FLEX-341 defined/referenced facts;
+            // packaged definitions only).
+            let lowering = harvest.lowering(None, None);
+            unit.defs
+                .replace_defined_classes(abc::emitter::defined_classes_from_facts(
+                    &lowering.classes,
+                ));
+            unit.deps.referenced = lowering.referenced.iter().copied().collect();
+            unit.class_census = abc::emitter::class_census_from_facts(&lowering.classes);
             harvest_multi_names(&harvest, unit, &[DepKind::Inheritance]);
         }
         // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink
