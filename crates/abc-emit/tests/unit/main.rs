@@ -49,6 +49,8 @@ mod emitter_trailing;
 mod emitter_typed;
 mod emitter_vector;
 mod emitter_wildcard_fn;
+mod instr_ir;
+mod instr_ir_corpus;
 mod merge_peephole;
 mod merge_support;
 mod operands;
