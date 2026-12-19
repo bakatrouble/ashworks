@@ -131,6 +131,7 @@ pub(super) fn structure_nested_conditional_tail(
                 body: std::mem::take(&mut prefix_commands),
                 label: None,
                 loop_id: join_id,
+                line: 0,
             };
             let mut body: Vec<Stmt> = vec![join_item];
             body.extend(suffix);
@@ -142,6 +143,7 @@ pub(super) fn structure_nested_conditional_tail(
                 body,
                 label: None,
                 loop_id: skip_id,
+                line: 0,
             };
             return true;
         }

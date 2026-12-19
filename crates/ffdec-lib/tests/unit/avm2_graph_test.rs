@@ -364,10 +364,10 @@ fn translate_via_graph_straight_line() {
         )
     };
     let items = match run(None) {
-        Ok(items) => items,
+        Ok((items, _final_data)) => items,
         Err(second_pass) => {
             let data = second_pass.get_data().clone();
-            run(Some(data)).expect("second pass ok")
+            run(Some(data)).expect("second pass ok").0
         }
     };
     assert!(

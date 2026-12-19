@@ -149,8 +149,11 @@ impl Avm2Code {
             )
         };
         let legacy_items = match translate(None) {
-            Ok(items) => items,
-            Err(second_pass) => translate(Some(second_pass.get_data().clone())).unwrap_or_default(),
+            Ok((items, _final_data)) => items,
+            Err(second_pass) => match translate(Some(second_pass.get_data().clone())) {
+                Ok((items, _final_data)) => items,
+                Err(_) => Vec::new(),
+            },
         };
 
         // Plan D cut: convert to IR with the print-pass

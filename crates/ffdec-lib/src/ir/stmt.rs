@@ -97,6 +97,8 @@ pub enum Stmt {
         body: Vec<Stmt>,
         /// Pre-assigned loop label (`loop<id>`).
         label: Option<i64>,
+        /// Source line (Java `getLine()`; 0 when absent).
+        line: i32,
     },
     /// `while (true)` universal loop from CFG structuring
     /// (`UniversalLoopItem`); kept distinct from `While`
@@ -112,6 +114,8 @@ pub enum Stmt {
         /// Retained loop id (Java `Loop.id`; identity for
         /// break-target checks in tail structuring).
         loop_id: i64,
+        /// Source line (Java `getLine()`; 0 when absent).
+        line: i32,
     },
     /// Do-while loop.
     DoWhile {
@@ -121,6 +125,8 @@ pub enum Stmt {
         cond: Vec<ExprRef>,
         /// Pre-assigned loop label.
         label: Option<i64>,
+        /// Source line (Java `getLine()`; 0 when absent).
+        line: i32,
     },
     /// For loop.
     For {
@@ -134,6 +140,8 @@ pub enum Stmt {
         body: Vec<Stmt>,
         /// Pre-assigned loop label.
         label: Option<i64>,
+        /// Source line (Java `getLine()`; 0 when absent).
+        line: i32,
     },
     /// For-increment loop (`for (expr)`, expr is `in`).
     ForIn {

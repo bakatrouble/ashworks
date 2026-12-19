@@ -87,6 +87,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             label: while_item
                 .label_used()
                 .then_some(while_item.loop_base().loop_id()),
+            line: while_item.get_line(),
         }];
     }
     if let Some(v) = any.downcast_ref::<WithAvm2Item>() {
@@ -104,6 +105,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
                 .label_used()
                 .then_some(while_item.loop_base().loop_id()),
             loop_id: while_item.loop_base().loop_id(),
+            line: while_item.get_line(),
         }];
     }
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
@@ -169,6 +171,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             body: list(ctx, v.commands.as_deref()),
             cond: opt_exprs(ctx, v.expression.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
+            line: v.get_line(),
         }];
     }
     if let Some(v) = any.downcast_ref::<ForItem>() {
@@ -178,6 +181,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             step: opt_exprs(ctx, v.final_commands.as_deref()),
             body: list(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
+            line: v.get_line(),
         }];
     }
     if let Some(v) = any.downcast_ref::<ForInAvm2Item>() {

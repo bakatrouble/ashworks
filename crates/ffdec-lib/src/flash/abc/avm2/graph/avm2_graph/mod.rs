@@ -54,6 +54,7 @@ use crate::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSource;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
+use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::Graph;
 use crate::graph::graph_exception::GraphException;
@@ -180,6 +181,12 @@ impl Avm2Graph {
     }
 }
 
+/// `translate_via_graph` result: legacy items plus the
+/// captured final-process data when `skip_final_process`
+/// was set on the graph (FLEX-282 D3 seam).
+pub type TranslateViaGraphResult =
+    Result<(Vec<Box<dyn GraphTargetItem>>, Option<FinalProcessLocalData>), SecondPassException>;
+
 /// Translates via graph (Java `translateViaGraph`).
 #[allow(
     clippy::too_many_arguments,
@@ -211,7 +218,7 @@ pub fn translate_via_graph(
     static_operation: i32,
     local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
     this_has_default_to_primitive: bool,
-) -> Result<Vec<Box<dyn GraphTargetItem>>, SecondPassException> {
+) -> TranslateViaGraphResult {
     let local_scope_stack = Rc::new(RefCell::new(ScopeStack::new(true)));
     let mut graph = Avm2Graph::make_graph(
         swf_version,
@@ -256,5 +263,8 @@ pub fn translate_via_graph(
 
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
     graph.init(&*cell.borrow());
-    graph.translate(&cell, static_operation, Some(path))
+    match graph.translate(&cell, static_operation, Some(path)) {
+        Ok(items) => Ok((items, graph.captured_final_data.take())),
+        Err(failure) => Err(failure),
+    }
 }

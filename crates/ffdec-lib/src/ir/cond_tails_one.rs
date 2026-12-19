@@ -170,6 +170,7 @@ pub(super) fn structure_one_loop_tail(
                 body,
                 label: None,
                 loop_id,
+                line: 0,
             };
             return;
         }

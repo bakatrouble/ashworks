@@ -235,6 +235,7 @@ fn collection_read_and_serialize() {
                 })),
             ],
             label: None,
+            line: 0,
         },
         Stmt::Expr(Expr::new(ExprKind::Assign {
             target: member(Some(string_expr("target")), None, None),
