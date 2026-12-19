@@ -7,7 +7,6 @@ use crate::dom::{Node, Tag};
 use super::super::exprs::{attr_value, node_kind};
 use super::super::manifest::{is_collection_class, is_object_literal};
 use super::super::names::is_simple_document_source;
-use super::super::values::escape_as3_string;
 use super::super::{Codegen, ContentSibling, FlatChild, GenError, LayerInfo, content_sibling_id};
 
 /// `true` when the default content is exactly one `<fx:Array>`
@@ -74,7 +73,7 @@ impl Codegen<'_> {
         if is_collection_class(class) || class == "Array" {
             // `ArrayCollection` et al take `source` items; a bare `Array`
             // value assigns the literal.
-            let mut items: Vec<String> = Vec::new();
+            let mut items: Vec<genco_as3::Tokens> = Vec::new();
             let mut texts: Vec<String> = Vec::new();
             let single_array = defaults_is_single_array(&defaults);
             for fc in defaults {
@@ -109,16 +108,16 @@ impl Codegen<'_> {
                 // wrapping it again would nest `[ [items] ]`.
                 if !items.is_empty() {
                     if single_array {
-                        let joined = items.join(", ");
+                        let joined = &items[0];
                         lines.push(quote!($target.source = $joined;));
                     } else {
-                        let joined = items.join(", ");
-                        lines.push(quote!($target.source = [$joined];));
+                        let joined = super::super::genco_render::array_tokens(&items);
+                        lines.push(quote!($target.source = $joined;));
                     }
                 }
             } else if !items.is_empty() {
-                let joined = items.join(", ");
-                lines.push(quote!($target = [$joined];));
+                let joined = super::super::genco_render::array_tokens(&items);
+                lines.push(quote!($target = $joined;));
             }
         } else if super::super::names::uses_content_factory(self.component_info_for(class).as_ref())
         {
@@ -128,7 +127,7 @@ impl Codegen<'_> {
             let class_name = self.opts.class_name.clone();
             let fname = format!("_{class_name}_Array{n}_c");
             let mark = self.support.len();
-            let mut sub_items: Vec<String> = Vec::new();
+            let mut sub_items: Vec<genco_as3::Tokens> = Vec::new();
             let mut preceding: Vec<ContentSibling> = Vec::new();
             // Default content was declared (the synthetic `Array`
             // model exists) even if every entry below is filtered
@@ -139,7 +138,7 @@ impl Codegen<'_> {
             for fc in defaults {
                 match fc.node {
                     Node::Text(t) if !t.trim().is_empty() => {
-                        sub_items.push(format!("\"{}\"", escape_as3_string(t.trim())));
+                        sub_items.push(super::super::genco_render::quoted(t.trim()));
                     }
                     Node::Text(_) | Node::State { .. } => {}
                     Node::Component {
@@ -212,13 +211,14 @@ impl Codegen<'_> {
                 // `ComponentBuilder.java:445-447` +
                 // `OkCoerceToArray` at `AbstractBuilder.java:949-955`.)
             } else {
+                let joined = super::super::genco_render::array_tokens(&sub_items);
                 self.support.insert(
                     mark,
                     super::super::SupportEntry::Def(super::super::SupportDef {
                         name: fname.clone(),
                         ret: "Array".to_string(),
                         body: vec![
-                            quote!(var temp : Array = [$(super::super::genco_render::raw(&sub_items.join(", ")))];),
+                            quote!(var temp : Array = $joined;),
                             super::super::genco_render::raw("return temp;"),
                         ],
                         // Nested synthetic content arrays anchor at
@@ -242,7 +242,7 @@ impl Codegen<'_> {
         &mut self,
         node: &Node,
         chain: &[LayerInfo],
-    ) -> Result<String, GenError> {
+    ) -> Result<genco_as3::Tokens, GenError> {
         match node {
             Node::Component {
                 tag,
@@ -304,7 +304,7 @@ impl Codegen<'_> {
                 text,
                 line,
             } => Ok(self.primitive_expr(*kind, text, attributes, *line)),
-            Node::Text(t) => Ok(format!("\"{}\"", escape_as3_string(t.trim()))),
+            Node::Text(t) => Ok(super::super::genco_render::quoted(t.trim())),
             Node::Binding { .. } => Err(GenError::Unsupported {
                 element: "Binding".to_string(),
                 production: "parsePropertyValue",
@@ -327,7 +327,7 @@ impl Codegen<'_> {
             | Node::Private { .. }
             | Node::DesignLayer { .. }
             | Node::Reparent { .. }
-            | Node::InlineComponent { .. } => Ok("null".to_string()),
+            | Node::InlineComponent { .. } => Ok(super::super::genco_render::raw("null")),
             _ => Err(GenError::Unsupported {
                 element: node_kind(node).to_string(),
                 production: "parsePropertyValue",
@@ -340,13 +340,16 @@ impl Codegen<'_> {
     }
 
     /// Inline array literal for `<fx:Array>` (no function).
-    pub(crate) fn array_literal(&mut self, children: &[Node]) -> Result<String, GenError> {
+    pub(crate) fn array_literal(
+        &mut self,
+        children: &[Node],
+    ) -> Result<genco_as3::Tokens, GenError> {
         let mut parts = Vec::new();
         for child in children {
             match child {
                 Node::Text(t) if t.trim().is_empty() => {}
                 Node::Text(t) => {
-                    parts.push(format!("\"{}\"", escape_as3_string(t.trim())));
+                    parts.push(super::super::genco_render::quoted(t.trim()));
                 }
                 // Array entries' immediate parent is the array node,
                 // never a DesignLayer, so their chain is empty
@@ -354,6 +357,6 @@ impl Codegen<'_> {
                 _ => parts.push(self.inline_value(child, &[])?),
             }
         }
-        Ok(format!("[{}]", parts.join(", ")))
+        Ok(super::super::genco_render::array_tokens(&parts))
     }
 }

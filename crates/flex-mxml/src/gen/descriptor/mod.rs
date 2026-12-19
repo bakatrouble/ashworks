@@ -283,7 +283,7 @@ impl Codegen<'_> {
                     continue;
                 }
                 let value = self.descriptor_prop_value(child, class, &fc.chain)?;
-                props.push((tag.local.clone(), super::genco_render::raw(&value)));
+                props.push((tag.local.clone(), value));
             }
         }
         Ok(props)
@@ -297,7 +297,7 @@ impl Codegen<'_> {
         node: &Node,
         class: &str,
         chain: &[super::LayerInfo],
-    ) -> Result<String, GenError> {
+    ) -> Result<genco_as3::Tokens, GenError> {
         match node {
             Node::Component {
                 tag,
@@ -326,7 +326,7 @@ impl Codegen<'_> {
         children: &[Node],
         class: &str,
         owner_line: u32,
-    ) -> Result<String, GenError> {
+    ) -> Result<genco_as3::Tokens, GenError> {
         let info = self.component_info_for(class);
         let elements: Vec<super::FlatChild<'_>> = super::flatten(children)
             .into_iter()
@@ -339,8 +339,8 @@ impl Codegen<'_> {
                     _ => None,
                 });
                 Ok(match text {
-                    Some(t) => format!("\"{}\"", super::values::escape_as3_string(&t)),
-                    None => "null".to_string(),
+                    Some(t) => super::genco_render::quoted(&t),
+                    None => super::genco_render::raw("null"),
                 })
             }
             [single] => {
@@ -353,14 +353,14 @@ impl Codegen<'_> {
                 {
                     if super::names::is_array_prop(local, info.as_ref()) {
                         let _ = self.next_num("Array");
-                        return Ok(format!("[{expr}]"));
+                        return Ok(super::genco_render::array_tokens(&[expr]));
                     }
                     return Ok(expr);
                 }
                 let expr = self.descriptor_prop_value(single.node, class, &single.chain)?;
                 if super::names::is_array_prop(local, info.as_ref()) {
                     let _ = self.next_num("Array");
-                    Ok(format!("[{expr}]"))
+                    Ok(super::genco_render::array_tokens(&[expr]))
                 } else {
                     Ok(expr)
                 }
@@ -371,7 +371,7 @@ impl Codegen<'_> {
                 for child in many {
                     parts.push(self.descriptor_prop_value(child.node, class, &child.chain)?);
                 }
-                Ok(format!("[{}]", parts.join(", ")))
+                Ok(super::genco_render::array_tokens(&parts))
             }
         }
     }

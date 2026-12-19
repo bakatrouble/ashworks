@@ -185,7 +185,13 @@ impl Codegen<'_> {
                     );
                 } else {
                     let (name, value) = prop_assignment(base, &attr.value, info, self.is_fxg);
-                    self.push_state_values(target, &expanded, &name, &value, flags);
+                    self.push_state_values(
+                        target,
+                        &expanded,
+                        &name,
+                        &super::genco_render::render_line(&value),
+                        flags,
+                    );
                 }
             }
         }

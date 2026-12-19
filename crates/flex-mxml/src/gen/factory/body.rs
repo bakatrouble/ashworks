@@ -101,7 +101,7 @@ impl Codegen<'_> {
                     // Frame companion entries in ClassDef.vm.
                     self.metadata.insert(0, metadata);
                 }
-                lines.push(raw(&line));
+                lines.push(line);
             } else {
                 let (prop, expr) = prop_assignment(&name, &attr.value, info, self.is_fxg);
                 lines.push(quote!(temp.$prop = $expr;));
@@ -151,10 +151,13 @@ impl Codegen<'_> {
                 continue;
             }
             let expr = style_value_expr(&name, &attr.value, info, self.is_fxg);
-            if super::super::values::accepts_class_ref(ty) && expr == attr.value.trim() {
-                self.imports.insert(expr.clone());
-                if !self.class_refs.contains(&expr) {
-                    self.class_refs.push(expr.clone());
+            if super::super::values::accepts_class_ref(ty)
+                && super::super::genco_render::render_line(&expr) == attr.value.trim()
+            {
+                let expr_text = super::super::genco_render::render_line(&expr);
+                self.imports.insert(expr_text.clone());
+                if !self.class_refs.contains(&expr_text) {
+                    self.class_refs.push(expr_text);
                 }
             }
             lines.push(quote!(temp.setStyle($(quoted(&name)), $expr);));

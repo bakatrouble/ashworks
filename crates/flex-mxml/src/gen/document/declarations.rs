@@ -31,7 +31,11 @@ impl Codegen<'_> {
                 let mark = self.support.len();
                 let call =
                     self.support_component(tag, attributes, children, id.clone(), false, chain)?;
-                let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
+                let call_text = super::super::genco_render::render_line(&call);
+                let fname = call_text
+                    .strip_suffix("()")
+                    .unwrap_or(&call_text)
+                    .to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), quote!($call;));
                 // Move the just-built definition into the per-id buffer.
@@ -67,7 +71,11 @@ impl Codegen<'_> {
                 let mark = self.support.len();
                 let call =
                     self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
-                let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
+                let call_text = super::super::genco_render::render_line(&call);
+                let fname = call_text
+                    .strip_suffix("()")
+                    .unwrap_or(&call_text)
+                    .to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), quote!($call;));
                 let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
@@ -91,7 +99,11 @@ impl Codegen<'_> {
                 let mark = self.support.len();
                 let call =
                     self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
-                let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
+                let call_text = super::super::genco_render::render_line(&call);
+                let fname = call_text
+                    .strip_suffix("()")
+                    .unwrap_or(&call_text)
+                    .to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), quote!($call;));
                 let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();

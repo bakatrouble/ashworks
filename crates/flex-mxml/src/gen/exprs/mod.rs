@@ -2,6 +2,8 @@
 
 use crate::dom::{Attribute, Node, PrimitiveKind};
 
+mod primitive;
+
 use super::manifest::{EVENT_ATTRS, is_component_ns};
 use super::values::{escape_as3_string, is_binding_value, value_expr};
 use super::{Codegen, GenError};
@@ -12,9 +14,9 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<genco_as3::Tokens>, String), GenError> {
+    ) -> Result<(Vec<genco_as3::Tokens>, genco_as3::Tokens), GenError> {
         let mut stmts = Vec::new();
-        let mut pairs: Vec<(String, String)> = Vec::new();
+        let mut pairs: Vec<(String, genco_as3::Tokens)> = Vec::new();
         for attr in attributes {
             if self.is_id_attr(attr) {
                 continue;
@@ -31,7 +33,10 @@ impl Codegen<'_> {
             // property type is `Object`, `AbstractBuilder.java:420`).
             let expr = self
                 .attr_embed_expr(&attr.value, Some("Object"))
-                .unwrap_or_else(|| value_expr(&attr.value));
+                .map_or_else(
+                    || value_expr(&attr.value),
+                    |prop| super::genco_render::raw(&prop),
+                );
             pairs.push((attr.name.clone(), expr));
         }
         for child in children {
@@ -97,12 +102,21 @@ impl Codegen<'_> {
                 }
             }
         }
-        let lit = pairs
-            .iter()
-            .map(|(k, v)| format!("{k}: {v}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        Ok((stmts, format!("{{{lit}}}")))
+        let mut lit = super::genco_render::raw("{");
+        lit.append(super::genco_render::join_tokens(
+            &pairs
+                .iter()
+                .map(|(k, v)| {
+                    let mut part = super::genco_render::raw(k.as_str());
+                    part.append(": ");
+                    part.append(v.clone());
+                    part
+                })
+                .collect::<Vec<_>>(),
+            ", ",
+        ));
+        lit.append("}");
+        Ok((stmts, lit))
     }
 
     /// Value of one anonymous child: text → string, else nested literal.
@@ -110,7 +124,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<genco_as3::Tokens>, String), GenError> {
+    ) -> Result<(Vec<genco_as3::Tokens>, genco_as3::Tokens), GenError> {
         let elements: Vec<&Node> = children
             .iter()
             .filter(|c| !matches!(c, Node::Text(_)))
@@ -127,7 +141,7 @@ impl Codegen<'_> {
                 // `TextParser.parse`, `TextParser.java:201-208`).
                 let expr = self
                     .attr_embed_expr(t, Some("Object"))
-                    .unwrap_or_else(|| value_expr(t));
+                    .map_or_else(|| value_expr(t), |prop| super::genco_render::raw(&prop));
                 Ok((Vec::new(), expr))
             }
             // A single typed primitive child (`<fx:b><fx:String>2
@@ -152,7 +166,7 @@ impl Codegen<'_> {
                 if elements.len() == 1 && text.is_none() {
                     Ok((Vec::new(), self.inline_value(head, &[])?))
                 } else {
-                    let mut items = Vec::new();
+                    let mut items: Vec<genco_as3::Tokens> = Vec::new();
                     for c in children {
                         match c {
                             Node::Text(t) if !t.trim().is_empty() => {
@@ -162,77 +176,10 @@ impl Codegen<'_> {
                             other => items.push(self.inline_value(other, &[])?),
                         }
                     }
-                    Ok((Vec::new(), format!("[{}]", items.join(", "))))
+                    Ok((Vec::new(), super::genco_render::array_tokens(&items)))
                 }
             }
             _ => self.object_value(attributes, children),
-        }
-    }
-
-    /// `parsePrimitive` leaves → AS3 literals: the typed
-    /// `TextParser.parseValue` dispatch (`PrimitiveBuilder.java:214-230`
-    /// — flags are CDATA-only there, desc is the type name) rendered
-    /// through `ValueInitializer.formatExpr`; failures log the same
-    /// diagnostics and fall back to the legacy literal so emission
-    /// stays total. Empty text keeps the legacy default (Java splits
-    /// `<fx:int/>` InitializerRequired from `<fx:int></fx:int>`
-    /// InvalidTextForType, and the DOM keeps no text-node presence).
-    pub(crate) fn primitive_expr(
-        &mut self,
-        kind: PrimitiveKind,
-        text: &str,
-        attributes: &[Attribute],
-        line: u32,
-    ) -> String {
-        let _ = attributes;
-        let t = text.trim();
-        let ty = primitive_type(kind);
-        match super::values::parse_typed_value(t, ty, super::values::TextFlags::default()) {
-            Ok(parsed) => {
-                // Class-typed values name a class (`ImportGenerator`
-                // picks the import up during DOM processing in Java;
-                // here, directly).
-                if let super::values::ParsedValue::Bare(s) = &parsed
-                    && s.contains('.')
-                {
-                    self.import(s);
-                }
-                parsed.format_for(ty)
-            }
-            Err(diags) => {
-                if !t.is_empty() {
-                    for diag in &diags {
-                        self.validation_errors.push(super::model::ValidationError {
-                            line,
-                            message: diag.message(ty),
-                        });
-                    }
-                }
-                match kind {
-                    PrimitiveKind::String => format!("\"{}\"", escape_as3_string(t)),
-                    PrimitiveKind::Number | PrimitiveKind::Int | PrimitiveKind::UInt => {
-                        if t.is_empty() {
-                            "0".to_string()
-                        } else {
-                            t.to_string()
-                        }
-                    }
-                    PrimitiveKind::Boolean => {
-                        if t.is_empty() {
-                            "false".to_string()
-                        } else {
-                            t.to_string()
-                        }
-                    }
-                    PrimitiveKind::Class => {
-                        if t.contains('.') {
-                            self.import(t);
-                        }
-                        t.to_string()
-                    }
-                    PrimitiveKind::Function => t.to_string(),
-                }
-            }
         }
     }
 }
@@ -246,7 +193,7 @@ pub(crate) struct StateDecl {
     /// StatesModel.java:1194-1211): every attribute except `name`,
     /// `stateGroups`, `overrides`, `id`, and event attributes
     /// (event initializers are a separate iterator, ibid.:1316-1319).
-    pub(crate) props: Vec<(String, String)>,
+    pub(crate) props: Vec<(String, genco_as3::Tokens)>,
     /// `stateGroups=` memberships (`InterfaceCompiler.java:1618-1624`
     /// via `TextParser.parseStringList`).
     pub(crate) groups: Vec<String>,
@@ -385,15 +332,18 @@ pub(crate) fn node_kind(node: &Node) -> &'static str {
     }
 }
 
-fn push_pair(pairs: &mut Vec<(String, String)>, key: String, value: String) {
+fn push_pair(pairs: &mut Vec<(String, genco_as3::Tokens)>, key: String, value: genco_as3::Tokens) {
     if let Some(existing) = pairs.iter_mut().find(|(k, _)| *k == key) {
-        if existing.1.starts_with('[') {
-            let len = existing.1.len();
-            existing.1.insert_str(len - 1, &format!(", {value}"));
+        // Duplicate keys fold into an array literal (text surgery on
+        // the rendered fragment; the common path is a plain push).
+        let old_text = super::genco_render::render_line(&existing.1);
+        let value_text = super::genco_render::render_line(&value);
+        existing.1 = if old_text.starts_with('[') {
+            let len = old_text.len();
+            super::genco_render::raw(&format!("{}, {value_text}]", &old_text[..len - 1]))
         } else {
-            let old = std::mem::take(&mut existing.1);
-            existing.1 = format!("[{old}, {value}]");
-        }
+            super::genco_render::raw(&format!("[{old_text}, {value_text}]"))
+        };
     } else {
         pairs.push((key, value));
     }

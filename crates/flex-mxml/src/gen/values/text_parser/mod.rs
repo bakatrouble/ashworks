@@ -6,8 +6,6 @@
 //! family) and [`strings`] (the token scanners, `parseStringList`,
 //! scoped names) under the crate's 400-line layout cap.
 
-use super::escape_as3_string;
-
 mod numbers;
 mod strings;
 
@@ -143,10 +141,17 @@ impl ParsedValue {
     /// the rvalue rendered for an lvalue of `target` type.
     /// `Array` rvalues render through `asArrayLiteral`
     /// (`ValueInitializer.java:1653-1675`) before the target dispatch.
-    pub(crate) fn format_for(&self, target: &str) -> String {
+    pub(crate) fn format_for(&self, target: &str) -> genco_as3::Tokens {
         if let Self::Array(elements) = self {
-            let items: Vec<String> = elements.iter().map(|e| e.format_for("*")).collect();
-            return format!("[{}]", items.join(", "));
+            let mut tokens = super::super::genco_render::raw("[");
+            for (i, element) in elements.iter().enumerate() {
+                if i > 0 {
+                    tokens.append(", ");
+                }
+                tokens.append(element.format_for("*"));
+            }
+            tokens.append("]");
+            return tokens;
         }
         match target {
             "String" => match self {
@@ -154,19 +159,22 @@ impl ParsedValue {
                 _ => self.format_for("*"),
             },
             "Boolean" => match self {
-                Self::Boolean(b) => b.to_string(),
+                Self::Boolean(b) => super::super::genco_render::raw(&b.to_string()),
                 _ => self.format_for("*"),
             },
-            "Number" | "int" | "uint" => self.number_text().unwrap_or_else(|| self.format_for("*")),
+            "Number" | "int" | "uint" => self.number_text().map_or_else(
+                || self.format_for("*"),
+                |n| super::super::genco_render::raw(&n),
+            ),
             "Class" | "Function" | "RegExp" => match self {
-                Self::Bare(s) => s.clone(),
+                Self::Bare(s) => super::super::genco_render::raw(s),
                 _ => self.format_for("*"),
             },
             _ => match self {
                 Self::Text(s) => quoted_string(s),
-                Self::Boolean(b) => b.to_string(),
-                Self::Bare(s) => s.clone(),
-                _ => self.number_text().unwrap_or_default(),
+                Self::Boolean(b) => super::super::genco_render::raw(&b.to_string()),
+                Self::Bare(s) => super::super::genco_render::raw(s),
+                _ => super::super::genco_render::raw(&self.number_text().unwrap_or_default()),
             },
         }
     }
@@ -174,8 +182,8 @@ impl ParsedValue {
 
 /// `literalString(StringUtils.unformatString(value))`
 /// (`ValueInitializer.java:1548-1551,1565`).
-fn quoted_string(s: &str) -> String {
-    format!("\"{}\"", escape_as3_string(&unformat_string(s)))
+fn quoted_string(s: &str) -> genco_as3::Tokens {
+    super::super::genco_render::quoted(&unformat_string(s))
 }
 
 /// `TextParser.parseArray` (`TextParser.java:514-606`): bracketed,

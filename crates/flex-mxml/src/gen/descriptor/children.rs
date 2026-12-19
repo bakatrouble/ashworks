@@ -83,7 +83,7 @@ impl Codegen<'_> {
         let flat = super::super::flatten(children);
         let promoted = super::promoted::promoted_siblings(self, &flat, halo_container);
         let mut child_descs: Vec<Vec<genco_as3::Tokens>> = Vec::new();
-        let mut default_items: Vec<String> = Vec::new();
+        let mut default_items: Vec<genco_as3::Tokens> = Vec::new();
         // Character-data runs, resolved after the walk (`text_runs`).
         let mut texts: Vec<String> = Vec::new();
         let mut array_def: Option<(String, usize)> = None;
@@ -324,13 +324,14 @@ impl Codegen<'_> {
         let default_prop = if default_items.is_empty() {
             None
         } else if let Some((fname, mark)) = array_def {
+            let joined_items = super::super::genco_render::array_tokens(&default_items);
             self.support.insert(
                 mark,
                 super::super::SupportEntry::Def(super::super::SupportDef {
                     name: fname.clone(),
                     ret: "Array".to_string(),
                     body: vec![
-                        quote!(var temp : Array = [$(super::super::genco_render::raw(&default_items.join(", ")))];),
+                        quote!(var temp : Array = $joined_items;),
                         super::super::genco_render::raw("return temp;"),
                     ],
                     line,
@@ -343,10 +344,8 @@ impl Codegen<'_> {
                 // destructor (`:671-698`) nulls every declared id in
                 // the subtree right after the creator definition.
                 let rname = format!("{}_r", fname.strip_suffix("_c").unwrap_or(&fname));
-                let body: Vec<genco_as3::Tokens> = declared_ids
-                    .iter()
-                    .map(|id| quote!($id = null;))
-                    .collect();
+                let body: Vec<genco_as3::Tokens> =
+                    declared_ids.iter().map(|id| quote!($id = null;)).collect();
                 self.support.insert(
                     mark + 1,
                     super::super::SupportEntry::Def(super::super::SupportDef {
@@ -363,11 +362,14 @@ impl Codegen<'_> {
             };
             let prop = property_name.as_deref().unwrap_or("mxmlContent");
             let call = format!("{fname}{extra}");
-            Some((prop.to_string(), quote!(new mx.core.DeferredInstanceFromFunction($call))))
+            Some((
+                prop.to_string(),
+                quote!(new mx.core.DeferredInstanceFromFunction($call)),
+            ))
         } else {
             let prop = property_name.as_deref().unwrap_or("mxmlContent");
-            let joined = default_items.join(", ");
-            Some((prop.to_string(), super::super::genco_render::raw(&format!("[{joined}]"))))
+            let joined = super::super::genco_render::array_tokens(&default_items);
+            Some((prop.to_string(), joined))
         }
         .or(text_scalar);
         Ok((child_descs, default_prop))

@@ -6,7 +6,6 @@ use genco::quote;
 use crate::dom::{Attribute, Node, Tag};
 
 use super::super::GenError;
-use super::super::values::escape_as3_string;
 
 impl super::super::Codegen<'_> {
     /// `fx:Vector` value: a `__AS3__.vec.Vector.<T>` supporting
@@ -20,7 +19,7 @@ impl super::super::Codegen<'_> {
         children: &[Node],
         id: Option<String>,
         state_filtered: bool,
-    ) -> Result<String, GenError> {
+    ) -> Result<genco_as3::Tokens, GenError> {
         let elem_ty = super::super::exprs::attr_value(attributes, "type")
             .unwrap_or_else(|| "Object".to_string());
         let elem_short = elem_ty.rsplit('.').next().unwrap_or("Object").to_string();
@@ -39,12 +38,12 @@ impl super::super::Codegen<'_> {
             // (`StatesModel.java:227-231`); see factory/mod.rs.
             self.declare(name, &ty, auto, auto && state_filtered, tag.line)?;
         }
-        let mut values: Vec<String> = Vec::new();
+        let mut values: Vec<genco_as3::Tokens> = Vec::new();
         for fc in super::super::flatten(children) {
             match fc.node {
                 Node::Text(t) if t.trim().is_empty() => {}
                 Node::Text(t) => {
-                    values.push(format!("\"{}\"", escape_as3_string(t.trim())));
+                    values.push(super::super::genco_render::quoted(t.trim()));
                 }
                 _ => values.push(self.inline_value(fc.node, &fc.chain)?),
             }
@@ -58,8 +57,10 @@ impl super::super::Codegen<'_> {
                 lines.push(quote!(temp[$index] = $value;));
             }
         } else {
-            let joined = values.join(", ");
-            lines.push(quote!(var temp : $ty_ref = new <$elem_short>[$joined];));
+            let mut line = quote!(var temp : $ty_ref = new <$elem_short>);
+            line.append(super::super::genco_render::array_tokens(&values));
+            line.append(";");
+            lines.push(line);
         }
         if let Some(name) = &member {
             lines.push(quote!($name = temp;));
@@ -74,6 +75,6 @@ impl super::super::Codegen<'_> {
                 line: tag.line,
                 body_lines: Vec::new(),
             }));
-        Ok(format!("{fname}()"))
+        Ok(quote!($fname()))
     }
 }

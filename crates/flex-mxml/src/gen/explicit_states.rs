@@ -97,7 +97,9 @@ impl Codegen<'_> {
             };
             let tag = state_tag(*line);
             let call = self.support_component(&tag, attributes, children, None, false, &[])?;
-            self.explicit_states.get_or_insert_with(Vec::new).push(call);
+            self.explicit_states
+                .get_or_insert_with(Vec::new)
+                .push(super::genco_render::render_line(&call));
         }
         Ok(())
     }
@@ -228,7 +230,7 @@ impl Codegen<'_> {
             .and_then(|i| i.default_property.as_deref())
             .or_else(|| framework_default_property(class))
             .unwrap_or("mxmlContent");
-        let mut items: Vec<String> = Vec::new();
+        let mut items: Vec<genco_as3::Tokens> = Vec::new();
         let mut texts: Vec<String> = Vec::new();
         let mut preceding: Vec<ContentSibling> = Vec::new();
         // Default content was declared (the synthetic `Array` model
@@ -322,7 +324,8 @@ impl Codegen<'_> {
                 // `DeferredInstanceFromFunction` passed the function
                 // itself, not the result of calling it.
                 self.import("mx.core.DeferredInstanceFromFunction");
-                let factory = items[0].strip_suffix("()").unwrap_or(&items[0]);
+                let factory_text = super::genco_render::render_line(&items[0]);
+                let factory = factory_text.strip_suffix("()").unwrap_or(&factory_text);
                 lines.push(genco::quote!($target.targetFactory = new mx.core.DeferredInstanceFromFunction($factory);));
             } else if prop == "mxmlContent"
                 || items.len() != 1
@@ -334,8 +337,8 @@ impl Codegen<'_> {
                 // 807-835) whether or not a creator function is
                 // materialized for it.
                 let _ = self.next_num("Array");
-                let joined = items.join(", ");
-                lines.push(genco::quote!($target.$prop = [$joined];));
+                let joined = super::genco_render::array_tokens(&items);
+                lines.push(genco::quote!($target.$prop = $joined;));
             } else {
                 let item0 = &items[0];
                 lines.push(genco::quote!($target.$prop = $item0;));

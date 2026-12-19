@@ -103,7 +103,7 @@ impl Codegen<'_> {
         } else {
             None
         };
-        let mut content: Vec<String> = Vec::new();
+        let mut content: Vec<genco_as3::Tokens> = Vec::new();
         // Default-content siblings built so far, for `AddItems`
         // relative placement of root-level filtered children.
         let mut preceding: Vec<super::super::ContentSibling> = Vec::new();
@@ -207,15 +207,15 @@ impl Codegen<'_> {
                 .push(super::super::SupportEntry::Method(method));
         }
         if let Some((fname, mark)) = array_mark {
-            let call = content.join(", ");
-            if !call.is_empty() {
+            let call = super::super::genco_render::array_tokens(&content);
+            if !content.is_empty() {
                 self.support.insert(
                     mark,
                     super::super::SupportEntry::Def(super::super::SupportDef {
                         name: fname.clone(),
                         ret: "Array".to_string(),
                         body: vec![
-                            quote!(var temp : Array = [$call];),
+                            quote!(var temp : Array = $call;),
                             super::super::genco_render::raw("return temp;"),
                         ],
                         // The synthetic root-content array anchors
@@ -238,8 +238,8 @@ impl Codegen<'_> {
                 self.root_props_push(quote!($call;));
             }
         } else if !content.is_empty() {
-            let joined = content.join(", ");
-            self.root_props_push(quote!(this.mxmlContent = [$joined];));
+            let joined = super::super::genco_render::array_tokens(&content);
+            self.root_props_push(quote!(this.mxmlContent = $joined;));
         }
         Ok(())
     }

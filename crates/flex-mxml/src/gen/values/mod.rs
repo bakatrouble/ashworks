@@ -42,12 +42,12 @@ pub(crate) fn escape_as3_string(s: &str) -> String {
 /// rejection at `TextParser.java:611-719`), else the raw text as a
 /// string; `#RRGGBB` reads as a hex integer through
 /// `Integer.decode`).
-pub(crate) fn value_expr(value: &str) -> String {
+pub(crate) fn value_expr(value: &str) -> genco_as3::Tokens {
     match parse_typed_value(value, "*", TextFlags::default()) {
         Ok(parsed) => parsed.format_for("*"),
         // `parseObject` always yields a value (its fallthrough is
         // the raw text), so this only guards future dispatch edits.
-        Err(_) => format!("\"{}\"", escape_as3_string(value)),
+        Err(_) => super::genco_render::quoted(value),
     }
 }
 
@@ -116,7 +116,7 @@ fn dispatch_render(
     ty: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> Option<(Option<String>, String)> {
+) -> Option<(Option<String>, genco_as3::Tokens)> {
     let (percent_name, allow_pct) = match info.and_then(|i| i.properties.get(name)) {
         Some(prop) if prop.percent_proxy => (
             prop.percent_proxy_name.clone(),
@@ -133,7 +133,10 @@ fn dispatch_render(
     match parse_typed_value(value, ty, flags) {
         // `AbstractBuilder.processPropertyText` swaps to the
         // `[PercentProxy]` property (`AbstractBuilder.java:380-383`).
-        Ok(ParsedValue::Percentage(f)) => Some((percent_name, java_double_to_string(f))),
+        Ok(ParsedValue::Percentage(f)) => Some((
+            percent_name,
+            super::genco_render::raw(&java_double_to_string(f)),
+        )),
         Ok(parsed) => Some((None, parsed.format_for(ty))),
         Err(_) => None,
     }
@@ -149,7 +152,7 @@ pub(crate) fn style_value_expr(
     value: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> String {
+) -> genco_as3::Tokens {
     if let Some(ty) = info
         .and_then(|info| info.styles.get(name))
         .cloned()
@@ -159,7 +162,7 @@ pub(crate) fn style_value_expr(
         return expr;
     }
     if is_bare_ref_attr(name, info) && !value.trim().is_empty() {
-        return value.trim().to_string();
+        return super::genco_render::raw(value.trim());
     }
     value_expr(value)
 }
@@ -173,14 +176,14 @@ pub(crate) fn prop_assignment(
     value: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> (String, String) {
+) -> (String, genco_as3::Tokens) {
     if let Some((target, expr)) = percent_prop(prop, value, info) {
-        return (target, expr);
+        return (target, super::genco_render::raw(&expr));
     }
     if is_color_prop(prop, info)
         && let Some(n) = color_value(value)
     {
-        return (prop.to_string(), n);
+        return (prop.to_string(), super::genco_render::raw(&n));
     }
     if let Some(ty) = resolved_value_type(prop, info)
         && let Some((target, expr)) = dispatch_render(prop, value, &ty, info, fxg)
@@ -211,10 +214,13 @@ pub(crate) fn resource_bundle_key(value: &str) -> Option<(String, String)> {
 
 /// Lower one `@Resource` property into its assignment line, import and
 /// document-level metadata entry (in that order).
-pub(crate) fn resource_assignment(prop: &str, value: &str) -> Option<(String, String, String)> {
+pub(crate) fn resource_assignment(
+    prop: &str,
+    value: &str,
+) -> Option<(genco_as3::Tokens, String, String)> {
     let (bundle, key) = resource_bundle_key(value)?;
     Some((
-        format!("temp.{prop} = ResourceManager.getInstance().getString(\"{bundle}\", \"{key}\");"),
+        genco::quote!(temp.$prop = ResourceManager.getInstance().getString($(super::genco_render::quoted(&bundle)), $(super::genco_render::quoted(&key)));),
         "mx.resources.ResourceManager".to_string(),
         format!("[ResourceBundle(\"{bundle}\")]"),
     ))

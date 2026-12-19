@@ -41,7 +41,7 @@ impl Codegen<'_> {
         id: Option<String>,
         state_filtered: bool,
         chain: &[LayerInfo],
-    ) -> Result<String, GenError> {
+    ) -> Result<genco_as3::Tokens, GenError> {
         if tag.local == "Vector" {
             let call = self.support_vector(tag, attributes, children, id, state_filtered)?;
             // `analyze(LayeredNode)` still resolves the layer parent
@@ -214,6 +214,6 @@ impl Codegen<'_> {
         for method in methods {
             self.support.push(super::SupportEntry::Method(method));
         }
-        Ok(format!("{fname}()"))
+        Ok(quote!($fname()))
     }
 }
