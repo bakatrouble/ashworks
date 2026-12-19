@@ -195,42 +195,46 @@ fn collect_embed_images(
     }
 }
 
-/// Root wrapper source (`FlexFXG2SWFTranscoder.java:140-180`).
+/// Root wrapper source (`FlexFXG2SWFTranscoder.java:140-180`),
+/// built with genco-as3 items (FLEX-284; sibling `text.rs` pattern).
 fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> String {
-    let mut buf = String::from("package ");
-    buf.push_str(package);
-    buf.push_str("\n{\n\n");
-    if let Some(base) = root.attr("baseClassName") {
-        buf.push_str("import ");
-        buf.push_str(base);
-        buf.push_str(";\n\npublic class ");
-        buf.push_str(class_name);
-        buf.push_str(" extends ");
-        buf.push_str(base);
-        buf.push('\n');
-    } else {
-        buf.push_str("import spark.core.SpriteVisualElement;\n\npublic class ");
-        buf.push_str(class_name);
-        buf.push_str(" extends SpriteVisualElement\n");
+    use genco::quote;
+    use genco_as3::{ClassItem, FormatOptions, FunctionItem, PackageItem, SequenceItem, Tokens};
+
+    // Default arm extends the short imported name; an explicit
+    // `baseClassName` is imported and extended verbatim (reference
+    // template shape preserved).
+    let (import, base) = match root.attr("baseClassName") {
+        Some(base) => (base, base),
+        None => ("spark.core.SpriteVisualElement", "SpriteVisualElement"),
+    };
+    let mut ctor_stmts: Vec<Tokens> = vec![quote!(super();)];
+    for attr in ["viewWidth", "viewHeight"] {
+        if let Some(stmt) = view_size_stmt(root, attr) {
+            ctor_stmts.push(stmt);
+        }
     }
-    buf.push_str("{\n    public function ");
-    buf.push_str(class_name);
-    buf.push_str("()\n    {\n        super();\n");
-    push_view_size(&mut buf, root, "viewWidth");
-    push_view_size(&mut buf, root, "viewHeight");
-    buf.push_str("    }\n}\n}\n");
-    buf
+    let ctor = FunctionItem::tokens(
+        "public",
+        class_name,
+        &[],
+        None,
+        &SequenceItem::tokens(&ctor_stmts),
+    );
+    let class = ClassItem::tokens("public", class_name, Some(base), &[], &ctor);
+    let tokens = PackageItem::tokens(package, &[import], &class);
+    FormatOptions::default()
+        .format_file(&tokens)
+        .unwrap_or_default()
 }
 
-fn push_view_size(buf: &mut String, root: &FxgNode, attr: &str) {
-    if let Some(value) = root.attr(attr)
-        && let Ok(parsed) = value.trim().parse::<f64>()
-        && parsed.is_finite()
-    {
-        buf.push_str("        ");
-        buf.push_str(attr);
-        buf.push_str(" = ");
-        buf.push_str(&parsed.to_string());
-        buf.push_str(";\n");
+fn view_size_stmt(root: &FxgNode, attr: &str) -> Option<genco_as3::Tokens> {
+    use genco::quote;
+    let value = root.attr(attr)?;
+    let parsed: f64 = value.trim().parse().ok()?;
+    if !parsed.is_finite() {
+        return None;
     }
+    let rendered = parsed.to_string();
+    Some(quote!($attr = $rendered;))
 }
