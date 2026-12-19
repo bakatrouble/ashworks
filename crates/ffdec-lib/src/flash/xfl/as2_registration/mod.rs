@@ -148,7 +148,83 @@ pub(super) fn tree_for(
         register_usage: None,
         complete_code: None,
     };
-    actions_to_tree(&params).ok().map(|(tree, _captured)| tree)
+    actions_to_tree(&params).ok().map(|(mut tree, captured)| {
+        // FLEX-282 step 6b: `processScriptEnd` and the
+        // single-use label un-naming moved to the IR
+        // conversion boundaries; this legacy-tree
+        // consumer re-applies them so the analysis
+        // sees the same tree shape as before the cut.
+        process_script_end_legacy(&mut tree);
+        if let Some(data) = &captured {
+            null_single_use_labels_legacy(&mut tree, &data.goto_single_use_labels);
+        }
+        tree
+    })
+}
+
+/// Legacy-tree `processScriptEnd` (Java
+/// `Graph.processScriptEnd`; consumer-side copy for
+/// the legacy-tree analysis consumer).
+fn process_script_end_legacy(ret: &mut Vec<Box<dyn GraphTargetItem>>) {
+    use crate::graph::block::{block_subs_mut, is_block_item};
+    use crate::graph::model::loop_item::as_loop_item;
+    use crate::graph::model::script_end_item::ScriptEndItem;
+    use crate::graph::model::switch_item::SwitchItem;
+    if ret
+        .last()
+        .is_some_and(|last| last.as_any().downcast_ref::<ScriptEndItem>().is_some())
+    {
+        ret.pop();
+        process_script_end_legacy(ret);
+        return;
+    }
+    let last_is_block = ret.last().is_some_and(|last| is_block_item(last.as_ref()));
+    if !last_is_block {
+        return;
+    }
+    let last_idx = ret.len() - 1;
+    if ret[last_idx]
+        .as_any()
+        .downcast_ref::<SwitchItem>()
+        .is_some()
+    {
+        return;
+    }
+    if as_loop_item(ret[last_idx].as_ref()).is_some() {
+        return;
+    }
+    if let Some(subs) = block_subs_mut(&mut ret[last_idx]) {
+        for sub in subs {
+            process_script_end_legacy(sub);
+        }
+    }
+}
+
+/// Legacy-tree single-use label un-naming (Java
+/// shared-goto mutation; consumer-side copy).
+fn null_single_use_labels_legacy(
+    list: &mut Vec<Box<dyn GraphTargetItem>>,
+    single_use: &HashSet<String>,
+) {
+    use crate::graph::block::{block_subs_mut, is_block_item};
+    use crate::graph::model::goto_item::GotoItem;
+    for item in list.iter_mut() {
+        if let Some(gi) = item.as_any_mut().downcast_mut::<GotoItem>()
+            && gi
+                .label_name
+                .as_ref()
+                .is_some_and(|label| single_use.contains(label))
+        {
+            gi.label_name = None;
+        }
+        if is_block_item(item.as_ref())
+            && let Some(subs) = block_subs_mut(item)
+        {
+            for sub in subs {
+                null_single_use_labels_legacy(sub, single_use);
+            }
+        }
+    }
 }
 
 /// Place-object shape (Java

@@ -5,6 +5,8 @@
 //! (Graph.java:6443-6445, TranslateStack.java:383)
 //! over the captured leftover stack.
 
+use std::collections::HashSet;
+
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::pop_item::PopItem;
@@ -110,8 +112,11 @@ pub fn finish_boundary(
     data: &mut Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
 ) {
     let skip = data.as_ref().is_some_and(|data| data.do_not_process_ifs);
+    let single_use = data
+        .as_ref()
+        .map_or_else(HashSet::new, |data| data.goto_single_use_labels.clone());
     let snap = data.as_mut().and_then(|data| data.stack_snapshot.take());
-    finish_boundary_inner(ctx, stmts, snap, skip);
+    finish_boundary_inner(ctx, stmts, snap, skip, &single_use);
 }
 
 /// [`finish_boundary`] over borrowed captured
@@ -123,7 +128,8 @@ pub fn finish_boundary_ref(
 ) {
     let snap = data.and_then(|data| data.stack_snapshot.clone());
     let skip = data.is_some_and(|data| data.do_not_process_ifs);
-    finish_boundary_inner(ctx, stmts, snap, skip);
+    let single_use = data.map_or_else(HashSet::new, |data| data.goto_single_use_labels.clone());
+    finish_boundary_inner(ctx, stmts, snap, skip, &single_use);
 }
 
 fn finish_boundary_inner(
@@ -131,8 +137,11 @@ fn finish_boundary_inner(
     stmts: &mut Vec<Stmt>,
     snap: Option<StackSnapshot>,
     do_not_process_ifs: bool,
+    single_use_labels: &HashSet<String>,
 ) {
     let converted = convert_optional(ctx, snap);
+    super::goto_expand::process_script_end(stmts);
+    super::goto_expand::null_single_use_labels(stmts, single_use_labels);
     super::goto_expand::expand_gotos(stmts);
     let root_snapshot = stmts.clone();
     super::merge_conditionals::merge_duplicated_conditionals(stmts, &root_snapshot);

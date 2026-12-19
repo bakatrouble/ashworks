@@ -14,7 +14,6 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::block::block_subs_mut;
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::{CmdList, cmd_list_new, cmd_take_items};
 use crate::graph::graph::populate::populate_parts;
@@ -127,10 +126,11 @@ impl Graph {
 
         Self::process_if_gotos2(&mut Vec::new(), &mut gotos, &mut ret);
         Self::process_if_gotos(&mut gotos, &mut ret);
-        Self::process_script_end(&mut ret);
-
-        // Single-use labels are un-named (Java mutates the
-        // shared GotoItem objects; the port walks the tree).
+        // FLEX-282 step 6b: `processScriptEnd` and the
+        // single-use label un-naming run on the IR at
+        // the conversion boundaries; the label counts
+        // are still computed here over the print-phase
+        // gotos and carried in the captured data.
         let mut label_counts: std::collections::HashMap<String, i32> =
             std::collections::HashMap::new();
         for goto in &gotos {
@@ -142,9 +142,6 @@ impl Graph {
             .into_iter()
             .filter_map(|(label, count)| (count == 1).then_some(label))
             .collect();
-        if !single_use.is_empty() {
-            null_single_use_labels(&mut ret, &single_use);
-        }
 
         // FLEX-282 step 6a: `expandGotos` runs on the
         // IR at the conversion boundaries.
@@ -172,6 +169,7 @@ impl Graph {
         // FLEX-282: the IR final process at the
         // conversion boundary consumes this data.
         final_data.do_not_process_ifs = self.do_not_process_ifs;
+        final_data.goto_single_use_labels = single_use;
         final_data.stack_snapshot = Some(stack.take_snapshot());
         self.captured_final_data = Some(final_data);
         // FLEX-282: `structureSharedConditionalTails` and
@@ -337,27 +335,5 @@ impl Graph {
             el.borrow_mut().phase = 1;
         }
         Self::clear_loops(loops);
-    }
-}
-
-/// Un-names single-use goto labels in the tree (Java
-/// mutates the shared goto objects recorded in `gotos`).
-fn null_single_use_labels(list: &mut Vec<Box<dyn GraphTargetItem>>, single_use: &HashSet<String>) {
-    for item in list.iter_mut() {
-        if let Some(gi) = item.as_any_mut().downcast_mut::<GotoItem>()
-            && gi
-                .label_name
-                .as_ref()
-                .is_some_and(|label| single_use.contains(label))
-        {
-            gi.label_name = None;
-        }
-        if crate::graph::block::is_block_item(item.as_ref())
-            && let Some(subs) = block_subs_mut(item)
-        {
-            for sub in subs {
-                null_single_use_labels(sub, single_use);
-            }
-        }
     }
 }
