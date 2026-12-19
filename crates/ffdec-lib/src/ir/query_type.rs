@@ -71,6 +71,8 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
             | BinOp::Ge
             | BinOp::And
             | BinOp::Or
+            | BinOp::As2And
+            | BinOp::As2Or
             | BinOp::In
             | BinOp::InstanceOf
             | BinOp::Is => Some("Boolean".to_string()),
@@ -143,7 +145,13 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
         | ExprKind::Swap
         | ExprKind::Default
         | ExprKind::Empty
-        | ExprKind::Opaque { .. } => None,
+        | ExprKind::Opaque { .. }
+        | ExprKind::As2Store { .. }
+        | ExprKind::As2VarDecl { .. }
+        | ExprKind::As2Function { .. }
+        | ExprKind::As2Class { .. }
+        | ExprKind::As2Interface { .. }
+        | ExprKind::As2StrictMode { .. } => None,
     }
 }
 

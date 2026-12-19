@@ -48,6 +48,10 @@ pub enum BinOp {
     And,
     /// `||`.
     Or,
+    /// AS2 `and` (SWF4 `ActionAnd` spelling).
+    As2And,
+    /// AS2 `or` (SWF4 `ActionOr` spelling).
+    As2Or,
     /// `??`.
     NullCoalesce,
     /// `in`.
@@ -88,7 +92,8 @@ impl BinOp {
     #[must_use]
     pub fn text(self) -> &'static str {
         match self {
-            Self::Add | Self::StringAdd => "+",
+            Self::Add => "+",
+            Self::StringAdd => "add",
             Self::Sub => "-",
             Self::Mul => "*",
             Self::Div => "/",
@@ -109,6 +114,8 @@ impl BinOp {
             Self::Ge => ">=",
             Self::And => "&&",
             Self::Or => "||",
+            Self::As2And => "and",
+            Self::As2Or => "or",
             Self::NullCoalesce => "??",
             Self::In => "in",
             Self::InstanceOf => "instanceof",

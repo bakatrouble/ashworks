@@ -60,6 +60,14 @@ pub fn write_body(writer: &mut GraphTextWriter, ctx: &PrintCtx, body: &Body) {
     write_tokens(writer, &body_tokens(ctx, body));
 }
 
+/// Renders AS2 tokens with genco-as2 defaults into a string.
+#[must_use]
+pub fn as2_tokens_to_string(tokens: &genco_as2::Tokens) -> String {
+    genco_as2::FormatOptions::default()
+        .format(tokens)
+        .unwrap_or_else(|_| String::new())
+}
+
 /// Renders tokens with genco-as3 defaults into a string.
 #[must_use]
 pub fn tokens_to_string(tokens: &Tokens) -> String {

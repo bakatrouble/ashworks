@@ -267,6 +267,8 @@ fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) ->
     match op {
         BinOp::And
         | BinOp::Or
+        | BinOp::As2And
+        | BinOp::As2Or
         | BinOp::In
         | BinOp::As
         | BinOp::Is
@@ -373,6 +375,8 @@ fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) ->
         BinOp::StringAdd
         | BinOp::And
         | BinOp::Or
+        | BinOp::As2And
+        | BinOp::As2Or
         | BinOp::NullCoalesce
         | BinOp::In
         | BinOp::InstanceOf

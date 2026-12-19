@@ -129,7 +129,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<SetSlotAvm2Item>() {
         let scope = Some(convert_expr(ctx, v.scope.as_ref()));
         let target = Expr::new(ExprKind::Slot {
-            display: Rc::from(v.get_name_as_str(ctx.ld).as_str()),
+            display: Rc::from(v.get_name_as_str(ctx.ld()).as_str()),
             scope,
             ty: None,
         });
@@ -252,11 +252,11 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         let display_downcast = inner.is_some_and(|x| {
             let ret = x.return_type();
             crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast(
-                ctx.ld.abc_index.as_deref(),
+                ctx.ld().abc_index.as_deref(),
                 x,
                 ret.as_ref(),
                 v.type_obj.as_ref(),
-                ctx.ld.abc.as_ref(),
+                ctx.ld().abc.as_ref(),
             )
         });
         return Some((

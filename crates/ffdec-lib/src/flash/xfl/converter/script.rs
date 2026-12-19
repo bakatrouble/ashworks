@@ -41,10 +41,12 @@ use crate::flash::action::deobfuscation::ActionDeobfuscator;
 use crate::flash::action::reader::entry::{
     read_action_list_from_bytes, read_action_list_from_bytes_with_mode,
 };
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::tags::do_action_tag::DoActionTag;
-use crate::graph::graph::Graph;
 use crate::graph::model::local_data::LocalData;
+use crate::ir::names::PrintCtx;
+use crate::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
+use genco::quote;
+use genco_as2::Tokens;
 
 /// AS1/2 frame action tags -> source text
 /// (Java `convertActionScript12(da)` per
@@ -116,20 +118,15 @@ pub fn actions_to_script(
     path: &str,
     deobfuscation_mode: i32,
 ) -> Option<String> {
-    let mut writer = GraphTextWriter::new();
-    if append_actions(
-        &mut writer,
+    let tokens = append_actions(
         bytes,
         version,
         inside_do_init_action,
         needs_detection,
         path,
         deobfuscation_mode,
-    ) {
-        Some(writer.as_str().to_string())
-    } else {
-        None
-    }
+    )?;
+    Some(as2_tokens_to_string(&tokens))
 }
 
 /// Parses, cleans, translates and renders action
@@ -137,14 +134,13 @@ pub fn actions_to_script(
 /// `actionsToSource` render step); `false` on
 /// conversion failure.
 fn append_actions(
-    writer: &mut GraphTextWriter,
     bytes: &[u8],
     version: i32,
     inside_do_init_action: bool,
     needs_detection: bool,
     path: &str,
     deobfuscation_mode: i32,
-) -> bool {
+) -> Option<Tokens> {
     // Java: SWF.getCachedActionList feeds
     // `deobfuscationMode` (1 under
     // autoDeobfuscate) into the reader, which
@@ -183,7 +179,7 @@ fn append_actions(
             retry.second_pass_data = Some(failure.data);
             match crate::flash::action::action_graph::translate::translate_via_graph(&retry) {
                 Ok(tree) => tree,
-                Err(_) => return false,
+                Err(_) => return None,
             }
         }
     };
@@ -200,8 +196,9 @@ fn append_actions(
     local_data
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    Graph::graph_to_string(&tree, writer, &local_data);
-    true
+    let body = crate::ir::convert::convert_actions_body(&tree, &local_data);
+    let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As2);
+    Some(as2_body_tokens(&print_ctx, &body))
 }
 
 /// `header { ... }` wrapped conversion (Java
@@ -215,24 +212,14 @@ pub(super) fn wrapped_actions_to_script(
     header: &str,
     deobfuscation_mode: i32,
 ) -> Option<String> {
-    let mut writer = GraphTextWriter::new();
-    writer.append(header);
-    writer.append("{");
-    writer.new_line();
-    writer.indent();
-    if !append_actions(
-        &mut writer,
-        bytes,
-        version,
-        false,
-        false,
-        "-",
-        deobfuscation_mode,
-    ) {
-        return None;
-    }
-    writer.unindent();
-    writer.append("}");
-    writer.new_line();
-    Some(writer.as_str().to_string())
+    let body = append_actions(bytes, version, false, false, "-", deobfuscation_mode)?;
+    let mut out = Tokens::new();
+    out.append(quote!($header));
+    out.append("{");
+    out.indent();
+    out.append(body);
+    out.unindent();
+    out.append("}");
+    out.push();
+    Some(as2_tokens_to_string(&out))
 }

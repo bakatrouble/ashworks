@@ -1,30 +1,88 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco-as3 token printing for the closed IR (FLEX-275 S3).
-//! Production AVM2 body printing emits tokens here and streams
-//! them through genco-as3 defaults (`write_body`). Every printer
-//! is a pure function `IR node -> Tokens` composed with `quote!`
-//! and the genco-as3 items; layout comes from genco.
+//! Genco token printing for the closed IR (FLEX-275 S3).
+//!
+//! Every printer is a method of [`Printer`] returning the tokens of
+//! one dialect (`genco-as3` or `genco-as2`, see [`Syntax`]),
+//! composed with `quote!` and the genco item constructors; layout
+//! comes from genco. The free functions below are the AS3 entry
+//! points used by the exporters; `as2_*` mirror them for AS2.
 
+mod as2;
+mod as3;
 mod call;
 mod coerce;
 mod expr;
 mod ops;
+mod printer;
 mod render;
 mod stmt;
 mod stmt_flow;
 mod supports;
+mod syntax;
 
-use genco_as3::{GroupItem, Tokens};
+use genco_as2::As2;
+use genco_as3::{As3, Tokens};
 
-pub use expr::{expr_bool_tokens, expr_tokens, supports, try_tokens};
-pub use render::{tokens_to_string, tokens_to_string_indented, write_body, write_tokens};
-pub use stmt::{block_tokens, body_tokens, needs_semicolon, stmt_semicoloned_tokens, stmt_tokens};
+use super::names::PrintCtx;
+use super::{Body, ExprRef, Stmt};
 
-/// `inner` in parentheses when `wrap`, else unchanged.
-fn group_if(wrap: bool, inner: Tokens) -> Tokens {
-    if wrap {
-        GroupItem::tokens(&inner)
-    } else {
-        inner
-    }
+pub use printer::Printer;
+pub use render::{
+    as2_tokens_to_string, tokens_to_string, tokens_to_string_indented, write_body, write_tokens,
+};
+pub use stmt::needs_semicolon;
+pub use supports::supports;
+pub use syntax::{CatchClause, Syntax, Toks};
+
+/// Tokens of an expression (AS3).
+#[must_use]
+pub fn expr_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
+    Printer::<As3>::new(ctx).expr(expr)
+}
+
+/// Java `appendTry` funnel (AS3).
+#[must_use]
+pub fn try_tokens(
+    ctx: &PrintCtx,
+    expr: &ExprRef,
+    implicit_coerce: &str,
+    no_parenthesis: bool,
+) -> Tokens {
+    Printer::<As3>::new(ctx).try_expr(expr, implicit_coerce, no_parenthesis)
+}
+
+/// Java `toStringBoolean` (AS3).
+#[must_use]
+pub fn expr_bool_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
+    Printer::<As3>::new(ctx).bool_expr(expr)
+}
+
+/// Tokens of a whole converted method body (AS3).
+#[must_use]
+pub fn body_tokens(ctx: &PrintCtx, body: &Body) -> Tokens {
+    Printer::<As3>::new(ctx).body(body)
+}
+
+/// A `{ ... }` block of statements (AS3).
+#[must_use]
+pub fn block_tokens(ctx: &PrintCtx, stmts: &[Stmt]) -> Tokens {
+    Printer::<As3>::new(ctx).block(stmts)
+}
+
+/// One statement with its `;` where needed (AS3).
+#[must_use]
+pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
+    Printer::<As3>::new(ctx).stmt(stmt)
+}
+
+/// One statement with its `;` where needed (AS3).
+#[must_use]
+pub fn stmt_semicoloned_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
+    stmt_tokens(ctx, stmt)
+}
+
+/// Tokens of a whole converted AS2 body.
+#[must_use]
+pub fn as2_body_tokens(ctx: &PrintCtx, body: &Body) -> genco_as2::Tokens {
+    Printer::<As2>::new(ctx).body(body)
 }

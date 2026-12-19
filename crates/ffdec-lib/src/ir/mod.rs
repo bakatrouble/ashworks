@@ -32,6 +32,7 @@ pub mod eval;
 pub mod eval_ctx;
 pub mod eval_time;
 pub mod expr;
+pub mod expr_types;
 pub mod names;
 pub mod node;
 pub mod ops;
@@ -42,7 +43,7 @@ pub mod simplify;
 pub mod stmt;
 pub mod tokens;
 
-pub use expr::{ExprKind, Lit, ObjectPair, TypeExpr};
+pub use expr::{As2ClassMember, As2ClassMemberKind, ExprKind, Lit, ObjectPair, TypeExpr};
 pub use ops::{BinOp, UnOp};
 pub use stmt::{Catch, Stmt, SwitchCase};
 

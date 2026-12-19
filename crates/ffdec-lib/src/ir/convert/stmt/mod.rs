@@ -19,6 +19,25 @@ use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use crate::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
 use crate::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
+use crate::flash::action::model::action_item::{is_valid_name, print_identifier};
+use crate::flash::action::model::clauses::for_in_action_item::ForInActionItem;
+use crate::flash::action::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem;
+use crate::flash::action::model::clauses::tell_target_action_item::TellTargetActionItem;
+use crate::flash::action::model::clauses::try_action_item::TryActionItem;
+use crate::flash::action::model::clauses::with_action_item::WithActionItem;
+use crate::flash::action::model::define_local_action_item::DefineLocalActionItem;
+use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
+use crate::flash::action::model::exit_items::{ReturnActionItem, ThrowActionItem};
+use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
+use crate::flash::action::model::post_increment_action_item::{
+    PostDecrementActionItem, PostIncrementActionItem,
+};
+use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
+use crate::flash::action::model::set_property_action_item::SetPropertyActionItem;
+use crate::flash::action::model::set_type_action_item::SetTypeActionItem;
+use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
+use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
+use crate::flash::action::model::temporary_register_mark::TemporaryRegisterMark;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::block_item::BlockItem;
 use crate::graph::model::break_item::BreakItem;
@@ -44,97 +63,9 @@ use super::{ConvertCtx, convert_expr, has_children};
 use crate::ir::expr::ExprKind;
 use crate::ir::{Catch, Dialect, ExprRef, Stmt, SwitchCase};
 
-fn exprs(ctx: &mut ConvertCtx<'_>, items: &[Box<dyn GraphTargetItem>]) -> Vec<ExprRef> {
-    items
-        .iter()
-        .map(|i| convert_expr(ctx, i.as_ref()))
-        .collect()
-}
-
-fn opt_exprs(ctx: &mut ConvertCtx<'_>, items: Option<&[Box<dyn GraphTargetItem>]>) -> Vec<ExprRef> {
-    items.map_or_else(Vec::new, |v| exprs(ctx, v))
-}
-
-fn list(ctx: &mut ConvertCtx<'_>, items: Option<&[Box<dyn GraphTargetItem>]>) -> Vec<Stmt> {
-    items.map_or_else(Vec::new, |v| convert_list(ctx, v))
-}
-
-/// Counted captured-text statement fallback.
-fn text_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, label: &str) -> Stmt {
-    let rendered = ctx.render_text(item);
-    ctx.report.fallback_renders += 1;
-    if has_children(item) {
-        *ctx.report
-            .opaque_with_children
-            .entry(label.to_string())
-            .or_default() += 1;
-    } else {
-        *ctx.report
-            .opaque_childless
-            .entry(label.to_string())
-            .or_default() += 1;
-    }
-    Stmt::Text(Rc::from(rendered.as_str()), item.needs_semicolon())
-}
-
-/// Converts a command list, collecting `with` bodies from
-/// the item stream (`WithAvm2Item` opens, `WithEndAvm2Item`
-/// closes), and attaching trailing command comments.
-pub(super) fn convert_list(
-    ctx: &mut ConvertCtx<'_>,
-    items: &[Box<dyn GraphTargetItem>],
-) -> Vec<Stmt> {
-    let mut out: Vec<Stmt> = Vec::new();
-    let mut i = 0;
-    while i < items.len() {
-        let item = items[i].as_ref();
-        if let Some(with_item) = item.as_any().downcast_ref::<WithAvm2Item>() {
-            let mut body: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-            let mut depth = 1usize;
-            let mut j = i + 1;
-            while j < items.len() {
-                let next = items[j].as_ref();
-                if next.as_any().downcast_ref::<WithAvm2Item>().is_some() {
-                    depth += 1;
-                } else if next.as_any().downcast_ref::<WithEndAvm2Item>().is_some() {
-                    depth -= 1;
-                    if depth == 0 {
-                        break;
-                    }
-                }
-                body.push(items[j].clone_box());
-                j += 1;
-            }
-            let mut body_stmts = convert_list(ctx, &with_item.items);
-            body_stmts.extend(convert_list(ctx, &body));
-            out.push(Stmt::With {
-                target: convert_expr(ctx, with_item.scope.as_ref()),
-                body: body_stmts,
-            });
-            ctx.report.converted_stmts += 1;
-            push_comment(ctx, &mut out, item);
-            i = if j < items.len() { j + 1 } else { j };
-            continue;
-        }
-        if item.as_any().downcast_ref::<WithEndAvm2Item>().is_some() {
-            i += 1;
-            continue;
-        }
-        let stmts = convert_stmt(ctx, item);
-        ctx.report.converted_stmts += stmts.len();
-        out.extend(stmts);
-        push_comment(ctx, &mut out, item);
-        i += 1;
-    }
-    out
-}
-
-fn push_comment(ctx: &mut ConvertCtx<'_>, out: &mut Vec<Stmt>, item: &dyn GraphTargetItem) {
-    let _ = ctx;
-    if !item.base().comment.is_empty() {
-        out.push(Stmt::Comment(Rc::from(item.base().comment.as_str())));
-    }
-}
+mod helpers;
+pub(in crate::ir::convert) use helpers::{convert_list, convert_trimmed};
+use helpers::{convert_try, list, opt_exprs, set_type_object, strip_quotes_expr, text_stmt};
 
 #[allow(
     clippy::too_many_lines,
@@ -163,6 +94,61 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     }
     if let Some(v) = any.downcast_ref::<UniversalLoopItem>() {
         return convert_stmt(ctx, v.while_item());
+    }
+    if let Some(v) = any.downcast_ref::<WithActionItem>() {
+        let target = convert_expr(ctx, v.scope.as_ref());
+        let mut scoped = ctx.ld().clone();
+        scoped.as2_class_member_scope = None;
+        let previous = ctx.set_scoped_ld(scoped);
+        let body = convert_list(ctx, &v.items);
+        ctx.restore_ld(previous);
+        return vec![Stmt::With { target, body }];
+    }
+    if let Some(v) = any.downcast_ref::<ForInActionItem>() {
+        let define = v
+            .variable_name
+            .as_any()
+            .downcast_ref::<StoreRegisterActionItem>()
+            .is_some_and(|item| item.define);
+        let variable = set_type_object(v.variable_name.as_ref()).map(|mut object| {
+            if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
+                var.print_obfuscated_name = true;
+            }
+            strip_quotes_expr(ctx, object.as_ref())
+        });
+        let obj = convert_expr(ctx, v.enum_variable.as_ref());
+        let body = convert_list(ctx, &v.commands);
+        return vec![Stmt::As2ForIn {
+            define,
+            variable,
+            obj,
+            body,
+            label: v.label_used().then_some(v.loop_id()),
+        }];
+    }
+    if let Some(v) = any.downcast_ref::<IfFrameLoadedActionItem>() {
+        return vec![Stmt::As2IfFrameLoaded {
+            frame: convert_expr(ctx, v.get_frame()),
+            body: convert_trimmed(ctx, v.get_actions()),
+        }];
+    }
+    if let Some(v) = any.downcast_ref::<TellTargetActionItem>() {
+        return vec![Stmt::As2TellTarget {
+            target: convert_expr(ctx, v.target.as_ref()),
+            body: convert_list(ctx, &v.commands),
+        }];
+    }
+    if let Some(v) = any.downcast_ref::<TryActionItem>() {
+        return convert_try(ctx, v);
+    }
+    if any.downcast_ref::<TemporaryRegisterMark>().is_some() {
+        return vec![Stmt::Empty];
+    }
+    if let Some(v) = any.downcast_ref::<ReturnActionItem>() {
+        return vec![Stmt::Return(v.value().map(|x| convert_expr(ctx, x)))];
+    }
+    if let Some(v) = any.downcast_ref::<ThrowActionItem>() {
+        return vec![Stmt::Throw(convert_expr(ctx, v.value()))];
     }
     if let Some(v) = any.downcast_ref::<IfItem>() {
         return vec![super::stmt_if::convert_if(ctx, v)];
@@ -226,13 +212,13 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             .iter()
             .enumerate()
             .map(|(index, exception)| {
-                let mut var = exception_var_name(exception, ctx.ld);
+                let mut var = exception_var_name(exception, ctx.ld());
                 if var.is_empty() {
                     var.clone_from(&v.fin_catch_name);
                 }
                 Catch {
                     var,
-                    ty: exception_type_name(exception, ctx.ld),
+                    ty: exception_type_name(exception, ctx.ld()),
                     body: v
                         .catch_commands
                         .get(index)

@@ -6,88 +6,7 @@ use std::rc::Rc;
 use super::ExprRef;
 use super::ops::{BinOp, UnOp};
 
-/// Literal values, pre-parsed at conversion (Java items
-/// re-parsed numbers on every `getResult`).
-#[derive(Debug, Clone)]
-pub enum Lit {
-    /// `null`.
-    Null,
-    /// `undefined`.
-    Undefined,
-    /// Boolean literal.
-    Bool(bool),
-    /// Integer literal (Java formatted text; bool =
-    /// smart-format MULTIPLICATIVE precedence).
-    Int(i32, Rc<str>, bool),
-    /// Double literal (display via `number_to_string`).
-    Number(f64),
-    /// Float literal (`f` suffix when finite).
-    Float(f32),
-    /// Decimal literal (display pre-rendered).
-    Decimal(Rc<str>),
-    /// String literal (raw value; escaping at print).
-    Str(Rc<str>),
-    /// `NaN` (Number flavour).
-    NaN,
-    /// `NaN` (Decimal flavour, prints `NaN`).
-    DecimalNaN,
-    /// `float4(a,b,c,d)`.
-    Float4([f32; 4]),
-}
-
-/// Rendered type name (`None` = unbounded); `is_type_item`
-/// mirrors the Java `TypeItem` downcast (set_type_ins.rs).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct TypeExpr {
-    /// Rendered type name.
-    pub name: Rc<str>,
-    /// Backed by a Java `TypeItem` (vs other type items).
-    pub is_type_item: bool,
-    /// `TypeItem` identity key (`type_eq`: ns + chain);
-    /// `Some` iff `is_type_item` (rendered names alone
-    /// are not equality).
-    pub key: Option<Rc<str>>,
-}
-
-impl TypeExpr {
-    /// Wraps a rendered type name (non-`TypeItem` source).
-    #[must_use]
-    pub fn new(name: &str) -> Self {
-        Self {
-            name: Rc::from(name),
-            is_type_item: false,
-            key: None,
-        }
-    }
-
-    /// Wraps a `TypeItem`-backed type name with its
-    /// identity key.
-    #[must_use]
-    pub fn type_item(name: &str, key: Rc<str>) -> Self {
-        Self {
-            name: Rc::from(name),
-            is_type_item: true,
-            key: Some(key),
-        }
-    }
-
-    /// The rendered name.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.name
-    }
-}
-
-/// Object-literal pair.
-#[derive(Debug)]
-pub struct ObjectPair {
-    /// Name expression.
-    pub name: ExprRef,
-    /// Parenthesize the name (Java `NameValuePair` rule).
-    pub name_paren: bool,
-    /// Value expression.
-    pub value: ExprRef,
-}
+pub use super::expr_types::{As2ClassMember, As2ClassMemberKind, Lit, ObjectPair, TypeExpr};
 
 /// Expression kinds.
 #[derive(Debug)]
@@ -393,5 +312,71 @@ pub enum ExprKind {
         rendered: Rc<str>,
         /// Old item precedence (Java `getPrecedence`).
         prec: i32,
+    },
+    /// AS2 register store / definition (Java
+    /// `StoreRegisterActionItem`).
+    As2Store {
+        /// Register name (already identifier-printed).
+        name: Rc<str>,
+        /// `var ` prefix.
+        define: bool,
+        /// Temporary form prints the value only.
+        temporary: bool,
+        /// Value hidden (undefined direct literal).
+        hide_value: bool,
+        /// Assigned value (or temporary value).
+        value: Option<ExprRef>,
+        /// Compound operator text.
+        compound: Option<Rc<str>>,
+        /// Compound right side.
+        compound_value: Option<ExprRef>,
+    },
+    /// AS2 `var Name [= value]` (Java
+    /// `DefineLocalActionItem`).
+    As2VarDecl {
+        /// Name expression (raw identifier or expression).
+        name: ExprRef,
+        /// Optional initializer.
+        value: Option<ExprRef>,
+    },
+    /// AS2 function definition (Java `FunctionActionItem`).
+    As2Function {
+        /// Printed function name (`None` anonymous).
+        name: Option<Rc<str>>,
+        /// Getter form.
+        getter: bool,
+        /// Setter form.
+        setter: bool,
+        /// Parameter names.
+        params: Vec<Rc<str>>,
+        /// Body statements.
+        body: Vec<super::Stmt>,
+    },
+    /// AS2 class definition (Java `ClassActionItem`).
+    As2Class {
+        /// Class name expression.
+        name: ExprRef,
+        /// Extends clause.
+        extends: Option<ExprRef>,
+        /// Implements list.
+        implements: Vec<ExprRef>,
+        /// Members in print order.
+        members: Vec<As2ClassMember>,
+        /// Uninitialized var lines.
+        uninitialized: Vec<Rc<str>>,
+    },
+    /// AS2 interface definition (Java
+    /// `InterfaceActionItem`).
+    As2Interface {
+        /// Interface name expression.
+        name: ExprRef,
+        /// Super-interface list.
+        supers: Vec<ExprRef>,
+    },
+    /// AS2 strict mode marker (Java
+    /// `StrictModeActionItem`).
+    As2StrictMode {
+        /// Mode flag.
+        mode: i32,
     },
 }

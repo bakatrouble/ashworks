@@ -75,7 +75,7 @@ impl SubtractActionItem {
     clippy::float_cmp,
     reason = "Java == 0f / == 0.0 exact-zero checks on the literal"
 )]
-fn left_is_zero(left: &dyn GraphTargetItem) -> bool {
+pub(crate) fn left_is_zero(left: &dyn GraphTargetItem) -> bool {
     let Some(item) = left.as_any().downcast_ref::<DirectValueActionItem>() else {
         return false;
     };
