@@ -18,6 +18,10 @@ use asc_parser::visit::Visit;
 /// Formerly the hand `collect_stmt`/`collect_expr` recursion with
 /// `depth`/`extra` threaded as parameters; now a `Visit` (FLEX-291 S1)
 /// with both as fields, saved/restored at the old parameter boundaries.
+#[expect(
+    clippy::too_many_lines,
+    reason = "visitor struct + impls nested in the entry fn, mirroring the scan-family layout"
+)]
 pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, bool, u32)> {
     struct NestedScan {
         out: Vec<(A::FunctionDef, bool, u32)>,
