@@ -71,6 +71,8 @@ impl<'a> super::Emitter<'a> {
             sticky_arguments: HashMap::new(),
             facts: None,
             active_facts: None,
+            trace_lookups: std::cell::Cell::new(false),
+            lookup_log: std::cell::RefCell::new(Vec::new()),
         }
     }
 

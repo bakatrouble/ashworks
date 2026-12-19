@@ -42,8 +42,8 @@ pub(crate) struct ClassInfo {
     pub(crate) pkg: String,
 }
 
-pub(crate) fn declared_ty(ty: &Option<A::TypeRef>) -> Option<A::TypeRef> {
-    ty.clone().filter(|t| !t.is_star())
+pub(crate) fn declared_ty(ty: Option<&A::TypeRef>) -> Option<A::TypeRef> {
+    ty.cloned().filter(|t| !t.is_star())
 }
 
 pub(crate) fn class_info(c: &A::ClassDef, pkg: &str) -> ClassInfo {
@@ -98,8 +98,7 @@ pub(crate) fn class_info(c: &A::ClassDef, pkg: &str) -> ClassInfo {
         bases: c
             .base
             .as_ref()
-            .map(|t| vec![normalize_head(&t.head())])
-            .unwrap_or_default(),
+            .map_or_else(Vec::new, |t| vec![normalize_head(&t.head())]),
         pkg: pkg.to_string(),
     }
 }
@@ -217,7 +216,10 @@ pub(crate) struct Walker {
 
 impl Walker {
     fn frame_mut(&mut self) -> &mut Frame {
-        self.frames.last_mut().expect("frame stack non-empty")
+        match self.frames.last_mut() {
+            Some(frame) => frame,
+            None => unreachable!("frame stack non-empty"),
+        }
     }
 
     pub(crate) fn var_site(&self) -> IdentSite {
@@ -247,7 +249,12 @@ impl Walker {
 
     pub(crate) fn insert_var(&mut self, b: &A::VarBinding) {
         let site = self.var_site();
-        self.insert(b.name.as_str(), Some(b.id), declared_ty(&b.ty), site);
+        self.insert(
+            b.name.as_str(),
+            Some(b.id),
+            declared_ty(b.ty.as_ref()),
+            site,
+        );
     }
 
     fn resolve_head(&self, from_pkg: &str, head: &str) -> Option<ClassInfo> {
@@ -327,7 +334,7 @@ impl Walker {
         if let Some(member) = self.lookup_member(name) {
             return (
                 member.node,
-                declared_ty(&member.value_ty),
+                declared_ty(member.value_ty.as_ref()),
                 IdentSite::Member,
             );
         }

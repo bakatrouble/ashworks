@@ -49,7 +49,7 @@ impl super::super::Emitter<'_> {
     ) -> Result<()> {
         let common = match fr.expected_ty.take() {
             Some(ty) => ty,
-            None => Self::conditional_result_type(fr, then_branch, else_branch, cond.span),
+            None => self.conditional_result_type(fr, then_branch, else_branch, cond.span),
         };
         let l_else = fr.asm.label();
         let l_end = fr.asm.label();
@@ -93,7 +93,7 @@ impl super::super::Emitter<'_> {
             else_branch,
         } = &branch.kind
         {
-            let inner = Self::conditional_result_type(fr, then_branch, else_branch, cond.span);
+            let inner = self.conditional_result_type(fr, then_branch, else_branch, cond.span);
             if inner.same_head_args(common) {
                 return;
             }
@@ -106,13 +106,14 @@ impl super::super::Emitter<'_> {
     /// mixed numerics (`int`/`uint`/`Number`) promote to `Number`,
     /// `null` takes the other branch, anything else (or unknown) is `*`.
     fn conditional_result_type(
+        &self,
         fr: &Frame,
         then_branch: &A::Expr,
         else_branch: &A::Expr,
         span: Span,
     ) -> A::TypeRef {
-        let t = Self::branch_type_name(fr, then_branch);
-        let e = Self::branch_type_name(fr, else_branch);
+        let t = self.branch_type_name(fr, then_branch);
+        let e = self.branch_type_name(fr, else_branch);
         let base = match (t.as_deref(), e.as_deref()) {
             (Some(a), Some(b)) if a == b => a.to_string(),
             (Some("Null"), Some(b)) | (Some(b), Some("Null")) => b.to_string(),
@@ -127,7 +128,7 @@ impl super::super::Emitter<'_> {
     /// Syntactic value type of one ternary branch: literals by shape
     /// (integral numbers are `int`, floats `Number`), declared locals by
     /// their `local_types` entry, anything else unknown (`None` → `*`).
-    pub(in crate::emitter) fn branch_type_name(fr: &Frame, e: &A::Expr) -> Option<String> {
+    pub(in crate::emitter) fn branch_type_name(&self, fr: &Frame, e: &A::Expr) -> Option<String> {
         match &e.kind {
             A::ExprKind::Null => Some("Null".to_string()),
             A::ExprKind::Bool(_) => Some("Boolean".to_string()),
@@ -169,7 +170,17 @@ impl super::super::Emitter<'_> {
                 }
                 _ => None,
             },
-            A::ExprKind::Ident(name) => fr.local_types.get(name).map(A::TypeRef::head),
+            A::ExprKind::Ident(name) => {
+                let head = fr.local_types.get(name).map(A::TypeRef::head);
+                self.trace_recv(super::super::RecvLookup {
+                    node: e.id,
+                    name: name.as_str().to_string(),
+                    kind: super::super::RecvKind::Branch,
+                    declared: head.clone(),
+                    is_function: false,
+                });
+                head
+            }
             A::ExprKind::Conditional {
                 cond: _,
                 then_branch,
@@ -177,8 +188,8 @@ impl super::super::Emitter<'_> {
             } => {
                 // Nested ternaries: reuse the inner common type when both
                 // sides agree, else `*` (avoids deep recursion).
-                let t = Self::branch_type_name(fr, then_branch);
-                let e = Self::branch_type_name(fr, else_branch);
+                let t = self.branch_type_name(fr, then_branch);
+                let e = self.branch_type_name(fr, else_branch);
                 match (t, e) {
                     (Some(a), Some(b)) if a == b => Some(a),
                     _ => None,

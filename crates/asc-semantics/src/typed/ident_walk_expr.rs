@@ -43,8 +43,8 @@ impl Walker {
     }
 
     #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive expression walk mirroring the source-order traversal"
+        clippy::match_same_arms,
+        reason = "per-kind child iteration; arms differ in destructure only"
     )]
     pub(crate) fn walk_expr(&mut self, e: &A::Expr) {
         match &e.kind {

@@ -89,6 +89,7 @@ pub use self::cross_refs::{
     ClassCensus, ExternalClasses, class_census_from_facts, defined_classes_from_facts,
 };
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
+pub use self::receiver::{RecvKind, RecvLookup};
 mod scan;
 mod scripts;
 mod statements;
@@ -339,11 +340,8 @@ pub struct Emitter<'a> {
     /// self-`Multiname` lookup instead of `getscopeobject 0`. The driver
     /// registers every class first type-referenced by an earlier unit.
     placeholders: HashSet<String>,
-    /// This unit is a generated CSS embed asset carrier (driver-set
-    /// from the source's creation-site kind, see
-    /// [`Emitter::set_embed_css_asset`]): a placeholder class in
-    /// such a unit publishes via a plain QName self-lookup instead
-    /// of the Multiname-over-package-set form.
+    /// Generated CSS embed asset carrier (driver-set; see
+    /// [`Emitter::set_embed_css_asset`]).
     embed_css_asset: bool,
     /// The script under emission contains slot-allocated traits
     /// beside its interfaces (set per `emit_script`): an ordinary
@@ -390,9 +388,11 @@ pub struct Emitter<'a> {
     /// Per-function `NEED_ARGUMENTS` verdicts precomputed by the
     /// stickiness pre-pass, keyed by clone-stable span identity.
     sticky_arguments: HashMap<(usize, u32, u32, String, bool, bool), bool>,
-    /// Semantics facts for the next emission
-    /// (`Emitter::set_import_facts`/`set_class_facts`).
+    /// Semantics facts for the next emission; `active_facts` drives
+    /// the emission in progress (`None` = AST scan).
     facts: Option<import_facts::EmitFacts>,
-    /// Facts driving the emission in progress; `None` = AST scan.
     active_facts: Option<import_facts::EmitFacts>,
+    /// Test-only receiver-lookup trace (FLEX-341 S1 dual-run); off by default.
+    trace_lookups: std::cell::Cell<bool>,
+    lookup_log: std::cell::RefCell<Vec<receiver::RecvLookup>>,
 }

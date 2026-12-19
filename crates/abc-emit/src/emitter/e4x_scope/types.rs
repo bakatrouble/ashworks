@@ -97,8 +97,8 @@ impl super::super::Emitter<'_> {
                 else_branch,
                 ..
             } => {
-                let t = Self::branch_type_name(fr, then_branch);
-                let el = Self::branch_type_name(fr, else_branch);
+                let t = self.branch_type_name(fr, then_branch);
+                let el = self.branch_type_name(fr, else_branch);
                 match (t, el) {
                     (Some(a), Some(b)) if a == b && a != "Null" => simple(&a),
                     _ => None,

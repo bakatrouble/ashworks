@@ -7,6 +7,51 @@ use super::{MemberDecl, TRAIT_GETTER, TRAIT_METHOD};
 use abc_core::constant_pool::{C_NAMESPACE, Multiname};
 use asc_parser::ast as A;
 
+/// Which receiver lookup produced a [`RecvLookup`] (test-only
+/// dual-run trace, FLEX-341 S1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecvKind {
+    /// `receiver_declared_type` result (normalized qualified print;
+    /// `None` = unknown or `*`).
+    Declared,
+    /// `receiver_is_function` result (`is_function` field).
+    IsFunction,
+    /// `branch_type_name` ident arm result (head print in
+    /// `declared`; `None` = unknown).
+    Branch,
+}
+
+/// One traced receiver lookup on an `Ident` expression.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecvLookup {
+    pub node: A::NodeId,
+    pub name: String,
+    pub kind: RecvKind,
+    pub declared: Option<String>,
+    pub is_function: bool,
+}
+
+impl super::Emitter<'_> {
+    /// Record one receiver lookup when the trace is on (test-only
+    /// dual-run infrastructure; behavior-neutral when off).
+    pub(super) fn trace_recv(&self, rec: RecvLookup) {
+        if self.trace_lookups.get() {
+            self.lookup_log.borrow_mut().push(rec);
+        }
+    }
+
+    /// Enable or disable the receiver-lookup trace (see
+    /// [`Emitter::take_lookup_log`]).
+    pub fn set_trace_lookups(&mut self, on: bool) {
+        self.trace_lookups.set(on);
+    }
+
+    /// Drain the receiver-lookup trace recorded so far.
+    pub fn take_lookup_log(&mut self) -> Vec<RecvLookup> {
+        std::mem::take(&mut *self.lookup_log.borrow_mut())
+    }
+}
+
 impl super::Emitter<'_> {
     /// Scope-set multiname for a bare `Vector` lookup: the scope set
     /// with `Package("__AS3__.vec")` appended last (the reference's
@@ -45,7 +90,7 @@ impl super::Emitter<'_> {
                 || m.kind == TRAIT_GETTER
                 || m.ty.as_ref().is_some_and(|t| t.is_name("Function"))
         }
-        match &base.kind {
+        let result = match &base.kind {
             A::ExprKind::Function(_) => true,
             A::ExprKind::Coerce { target, .. } => target.is_name("Function"),
             A::ExprKind::Ident(id) => {
@@ -54,17 +99,17 @@ impl super::Emitter<'_> {
                     .get(id)
                     .is_some_and(|t| t.is_name("Function"))
                 {
-                    return true;
-                }
-                if fr.locals.contains_key(id) || fr.act_slot_map.contains_key(id) {
-                    return false;
-                }
-                match self
-                    .own_member(id)
-                    .or_else(|| self.chain_member(id).map(|(_, m)| m))
-                {
-                    Some(m) => member_is_fn(&m),
-                    None => false,
+                    true
+                } else if fr.locals.contains_key(id) || fr.act_slot_map.contains_key(id) {
+                    false
+                } else {
+                    match self
+                        .own_member(id)
+                        .or_else(|| self.chain_member(id).map(|(_, m)| m))
+                    {
+                        Some(m) => member_is_fn(&m),
+                        None => false,
+                    }
                 }
             }
             A::ExprKind::Member {
@@ -93,7 +138,17 @@ impl super::Emitter<'_> {
                 }
             }
             _ => false,
+        };
+        if let A::ExprKind::Ident(id) = &base.kind {
+            self.trace_recv(RecvLookup {
+                node: base.id,
+                name: id.as_str().to_string(),
+                kind: RecvKind::IsFunction,
+                declared: None,
+                is_function: result,
+            });
         }
+        result
     }
 }
 
@@ -108,7 +163,8 @@ impl super::Emitter<'_> {
         let A::ExprKind::Ident(id) = &base.kind else {
             return None;
         };
-        fr.local_types
+        let result = fr
+            .local_types
             .get(id)
             .cloned()
             .or_else(|| {
@@ -126,7 +182,18 @@ impl super::Emitter<'_> {
             // `Vector.<Array>` field, `_m.moduleFactory` on an
             // interface-typed field, `styleManager.initProtoChainRoots()`
             // on an inherited getter).
-            .or_else(|| self.member_value_type(id, base.span))
+            .or_else(|| self.member_value_type(id, base.span));
+        self.trace_recv(RecvLookup {
+            node: base.id,
+            name: id.as_str().to_string(),
+            kind: RecvKind::Declared,
+            declared: result
+                .as_ref()
+                .filter(|t| !t.is_star())
+                .map(A::TypeRef::qualified),
+            is_function: false,
+        });
+        result
     }
 
     /// Receiver type of a static call `Class.method(…)`: the class name

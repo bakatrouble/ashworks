@@ -240,8 +240,8 @@ impl super::super::Emitter<'_> {
                 ..
             } => {
                 let (t, x) = (
-                    Self::branch_type_name(fr, then_branch),
-                    Self::branch_type_name(fr, else_branch),
+                    self.branch_type_name(fr, then_branch),
+                    self.branch_type_name(fr, else_branch),
                 );
                 match (t.as_deref(), x.as_deref()) {
                     (Some("Boolean"), Some("Boolean")) => LogicalTy::Boolean,

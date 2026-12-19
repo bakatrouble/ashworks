@@ -22,7 +22,9 @@ fn uses_named<'a>(lowering: &'a Lowering, name: &str) -> Vec<&'a IdentUse> {
 }
 
 fn declared_head(use_: &IdentUse) -> Option<String> {
-    use_.declared.as_ref().map(|t| t.qualified())
+    use_.declared
+        .as_ref()
+        .map(asc_parser::ast::TypeRef::qualified)
 }
 
 #[test]

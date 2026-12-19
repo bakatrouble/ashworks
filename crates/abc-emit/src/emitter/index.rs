@@ -182,24 +182,22 @@ impl super::Emitter<'_> {
             .active_facts
             .as_mut()
             .and_then(|facts| facts.namespaces.take());
-        match classes {
-            Some(classes) => {
-                self.index_class_facts(&classes);
-                match &namespaces {
-                    Some(ns_facts) => self.index_namespace_facts(ns_facts, &classes),
-                    None => self.index_namespace_tables(prog),
-                }
-                if let Some(active) = &mut self.active_facts {
-                    active.classes = Some(classes);
-                    active.namespaces = namespaces;
-                }
+        if let Some(classes) = classes {
+            self.index_class_facts(&classes);
+            if let Some(ns_facts) = &namespaces {
+                self.index_namespace_facts(ns_facts, &classes);
+            } else {
+                self.index_namespace_tables(prog);
             }
-            None => {
-                if let Some(active) = &mut self.active_facts {
-                    active.namespaces = namespaces;
-                }
-                self.index_program(prog)
+            if let Some(active) = &mut self.active_facts {
+                active.classes = Some(classes);
+                active.namespaces = namespaces;
             }
+        } else {
+            if let Some(active) = &mut self.active_facts {
+                active.namespaces = namespaces;
+            }
+            self.index_program(prog);
         }
     }
 

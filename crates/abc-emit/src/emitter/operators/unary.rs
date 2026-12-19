@@ -154,7 +154,7 @@ impl super::super::Emitter<'_> {
                 false
             }
             A::ExprKind::Conditional { .. } => {
-                Self::branch_type_name(fr, operand).as_deref() == Some("int")
+                self.branch_type_name(fr, operand).as_deref() == Some("int")
             }
             _ => false,
         }

@@ -28,7 +28,7 @@ impl Walker {
             self.insert(
                 p.name.as_str(),
                 Some(p.id),
-                declared_ty(&p.ty),
+                declared_ty(p.ty.as_ref()),
                 IdentSite::Param,
             );
         }
@@ -118,6 +118,14 @@ impl Walker {
         self.classes.pop();
     }
 
+    #[expect(
+        clippy::cognitive_complexity,
+        reason = "one match arm per statement shape mirroring the source-order traversal"
+    )]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive single-function walk keeps declaration order obvious"
+    )]
     pub(crate) fn walk_stmt(&mut self, s: &A::Stmt) {
         match &s.kind {
             A::StmtKind::Block(ss) => {
@@ -135,7 +143,7 @@ impl Walker {
             | A::StmtKind::Continue { .. }
             | A::StmtKind::Error(_) => {}
             A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
-                self.walk_expr(e)
+                self.walk_expr(e);
             }
             A::StmtKind::Return { expr, .. } => {
                 if let Some(e) = expr {
@@ -243,7 +251,7 @@ impl Walker {
                     self.insert(
                         p.name.as_str(),
                         Some(p.id),
-                        declared_ty(&p.ty),
+                        declared_ty(p.ty.as_ref()),
                         IdentSite::Catch,
                     );
                     self.walk_stmt(&catch.body);
