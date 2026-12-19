@@ -30,7 +30,7 @@ pub fn base_final_process_after(list: &mut Vec<Stmt>, level: i32) {
             is_exit_stmt(tail_item)
                 && match tail_item {
                     Stmt::Return(Some(value)) | Stmt::Throw(value) => {
-                        matches!(value.kind, ExprKind::Pop(_))
+                        matches!(value.kind, ExprKind::Pop(_, _))
                     }
                     _ => false,
                 }

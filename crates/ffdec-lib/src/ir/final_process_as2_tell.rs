@@ -151,7 +151,7 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
                 }
             }
             if !break_scan && let Some(target_expr) = tell_target_expr(&list[t]) {
-                if matches!(target_expr.kind, ExprKind::Pop(_))
+                if matches!(target_expr.kind, ExprKind::Pop(_, _))
                     || matches!(
                         target_expr.kind,
                         ExprKind::Temp {

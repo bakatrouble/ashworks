@@ -219,8 +219,9 @@ pub fn convert_actions_body(
     let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
     let conversion_expr_positions = std::mem::take(&mut ctx.report.expr_positions);
     drop(ctx);
-    // `finalProcessAll` runs on the IR tree here.
+    // Promote unpopped pushes, then `finalProcessAll` on the IR.
     if let Some(data) = captured_final_data {
+        crate::ir::resolve_pops::promote_unpopped_pushes(&mut stmts, data.as2_shared_operand_stack);
         crate::ir::final_process_as2::run_boundary(
             &mut stmts,
             data,

@@ -256,7 +256,7 @@ fn find_and_mark_next_expr(
                 None => None,
             }
         }
-        ExprKind::Pop(Some(resolved)) => find_and_mark_next_expr(resolved, hn_obj, hn_index),
+        ExprKind::Pop(Some(resolved), _) => find_and_mark_next_expr(resolved, hn_obj, hn_index),
         ExprKind::Temp { value: Some(v), .. } => find_and_mark_next_expr(v, hn_obj, hn_index),
         ExprKind::HasNext { obj, index } => {
             if let Some(found) = obj

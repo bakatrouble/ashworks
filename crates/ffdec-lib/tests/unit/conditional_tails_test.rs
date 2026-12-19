@@ -4,23 +4,7 @@
 //! and the one-loop `structureSharedConditionalTails` form,
 //! over hand-built item lists.
 
-use ffdec_lib::graph::graph::Graph;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::model::false_item::FalseItem;
-use ffdec_lib::graph::model::if_item::IfItem;
-use ffdec_lib::graph::model::pop_item::PopItem;
-use ffdec_lib::graph::model::push_item::PushItem;
-use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
-use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
-
-fn true_box() -> Box<dyn GraphTargetItem> {
-    Box::new(TrueItem::new(None, None, None))
-}
-
-fn false_box() -> Box<dyn GraphTargetItem> {
-    Box::new(FalseItem::new(None, None, None))
-}
 
 fn lit_bool(v: bool) -> ffdec_lib::ir::ExprRef {
     Expr::new(ExprKind::Lit(Lit::Bool(v)))
@@ -49,29 +33,32 @@ fn remove_unreachable_keeps_label_entries() {
 
 #[test]
 fn resolve_pops_after_exit_if_assigns_push_values() {
-    let exit_if = IfItem::new(
-        None,
-        None,
-        None,
-        true_box(),
-        vec![Box::new(ScriptEndItem::new(None))],
-        Vec::new(),
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![
-        Box::new(PushItem::new(true_box())),
-        Box::new(PushItem::new(false_box())),
-        Box::new(exit_if),
-        Box::new(PopItem::new(None, None, None)),
+    // FLEX-282: the pass runs on the IR tree
+    // (`ir::resolve_pops::resolve_pops_after_exit_ifs`).
+    let mut list: Vec<Stmt> = vec![
+        Stmt::Push {
+            value: Some(lit_bool(true)),
+            as_comment: false,
+        },
+        Stmt::Push {
+            value: Some(lit_bool(false)),
+            as_comment: false,
+        },
+        Stmt::If {
+            cond: lit_bool(true),
+            then_: vec![Stmt::ScriptEnd("".into())],
+            els: Vec::new(),
+        },
+        Stmt::Pop(None, -1),
     ];
-    Graph::resolve_pops_after_exit_ifs(&mut list);
+    ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut list);
     assert_eq!(list.len(), 3, "push removed: {list:?}");
-    let pop = list[2]
-        .as_any()
-        .downcast_ref::<PopItem>()
-        .expect("pop kept");
-    let resolved = pop.resolved_value.as_ref().expect("pop resolved");
     assert!(
-        resolved.as_any().downcast_ref::<FalseItem>().is_some(),
+        matches!(
+            &list[2],
+            Stmt::Pop(Some(resolved), _)
+                if matches!(resolved.kind, ExprKind::Lit(Lit::Bool(false)))
+        ),
         "single pop reads the last push (Java pops.assign reversed push order)"
     );
 }

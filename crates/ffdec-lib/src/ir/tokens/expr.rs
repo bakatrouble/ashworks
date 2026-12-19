@@ -169,7 +169,7 @@ impl<S: Syntax> Printer<'_, S> {
             ExprKind::ObjectLit(pairs) => self.object(pairs),
             ExprKind::Temp { .. } => self.temp(expr),
             ExprKind::GetVariable { name, .. } => self.expr(name),
-            ExprKind::Pop(resolved) => self.pop(resolved.as_ref()),
+            ExprKind::Pop(resolved, _) => self.pop(resolved.as_ref()),
             ExprKind::IncAmt {
                 value,
                 increment,

@@ -32,7 +32,7 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
         | ExprKind::GetLex { .. }
         | ExprKind::FunctionRef { .. } => {}
         ExprKind::Paren(inner) => push(inner),
-        ExprKind::Pop(resolved) => {
+        ExprKind::Pop(resolved, _) => {
             if let Some(r) = resolved {
                 push(r);
             }
@@ -292,7 +292,7 @@ pub fn has_side_effect(expr: &Expr) -> bool {
         | ExprKind::Slot { .. }
         | ExprKind::FunctionRef { .. }
         | ExprKind::Swap
-        | ExprKind::Pop(_)
+        | ExprKind::Pop(_, _)
         | ExprKind::FindProperty { .. }
         | ExprKind::Default
         | ExprKind::Empty

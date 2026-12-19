@@ -241,14 +241,14 @@ pub fn has_side_effect_memo<S: std::hash::BuildHasher>(
         | ExprKind::Assign { .. }
         | ExprKind::AssignLocal { .. }
         | ExprKind::Swap
-        | ExprKind::Pop(None)
+        | ExprKind::Pop(None, _)
         | ExprKind::Unary {
             op:
                 super::UnOp::PreInc | super::UnOp::PreDec | super::UnOp::PostInc | super::UnOp::PostDec,
             ..
         } => true,
         // `PopItem`: resolved pops delegate to the value.
-        ExprKind::Pop(Some(value)) => has_side_effect_memo(value, memo),
+        ExprKind::Pop(Some(value), _) => has_side_effect_memo(value, memo),
         // Default-`false` legacy families (no override).
         // Port quirks mirrored for pass parity: `NotItem`
         // and `AndItem`/`OrItem` wrap their bases without a

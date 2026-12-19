@@ -193,7 +193,7 @@ fn final_process_switch_merge() {
         additional_default_values: Vec::new(),
     };
     let this = Stmt::Switch {
-        scrutinee: Expr::new(ExprKind::Pop(None)),
+        scrutinee: Expr::new(ExprKind::Pop(None, -1)),
         cases: vec![
             SwitchCase {
                 values: vec![int_expr(1)],

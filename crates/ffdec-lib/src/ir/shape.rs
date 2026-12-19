@@ -165,7 +165,7 @@ pub fn precedence(expr: &Expr) -> Prec {
         | ExprKind::GetVariable { .. }
         | ExprKind::Swap
         | ExprKind::Paren(_)
-        | ExprKind::Pop(_)
+        | ExprKind::Pop(_, _)
         | ExprKind::Default
         | ExprKind::As2Function { .. }
         | ExprKind::As2VarDecl { .. }

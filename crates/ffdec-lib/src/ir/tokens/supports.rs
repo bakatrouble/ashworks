@@ -93,7 +93,7 @@ pub fn supports(expr: &Expr) -> bool {
             obj.as_ref().is_none_or(|o| supports(o)) && index.as_ref().is_none_or(|i| supports(i))
         }
         ExprKind::CheckFilter { object } => supports(object),
-        ExprKind::Pop(resolved) => resolved.as_ref().is_none_or(|v| supports(v)),
+        ExprKind::Pop(resolved, _) => resolved.as_ref().is_none_or(|v| supports(v)),
         ExprKind::As2Store { .. }
         | ExprKind::As2VarDecl { .. }
         | ExprKind::As2Class { .. }

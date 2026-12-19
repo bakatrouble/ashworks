@@ -309,8 +309,8 @@ pub enum ExprKind {
     Paren(ExprRef),
     /// `§§swap()` (eval yields `null`, SwapItem.java).
     Swap,
-    /// `§§pop()` / resolved pop value (PopItem.java).
-    Pop(Option<ExprRef>),
+    /// `§§pop()`/resolved (PopItem.java; `order` = retained creation order).
+    Pop(Option<ExprRef>, i64),
     /// Increment/decrement amount (`value + 1` print form, IncrementAvm2Item/DecrementAvm2Item.java).
     IncAmt {
         /// Base value.

@@ -262,7 +262,7 @@ fn matches_frame_loaded_triple(version: i32, list: &[Stmt], i: usize) -> bool {
     if body.len() != 2 {
         return false;
     }
-    if !matches!(body[0], Stmt::Pop(None)) {
+    if !matches!(body[0], Stmt::Pop(None, _)) {
         return false;
     }
     let Some(second_value) = push_value_or_stmt(&body[1]) else {
@@ -271,5 +271,5 @@ fn matches_frame_loaded_triple(version: i32, list: &[Stmt], i: usize) -> bool {
     if !has_bool_value(version, &second_value, true) {
         return false;
     }
-    matches!(condition.kind, ExprKind::Pop(None))
+    matches!(condition.kind, ExprKind::Pop(None, _))
 }

@@ -113,9 +113,9 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         Stmt::TempDecl { value, .. } | Stmt::Return(Some(value)) | Stmt::Throw(value) => {
             supports(value)
         }
-        Stmt::TempAssign { value, .. } | Stmt::Pop(value) | Stmt::TraitSlotConst { value, .. } => {
-            value.as_ref().is_none_or(|v| supports(v))
-        }
+        Stmt::TempAssign { value, .. }
+        | Stmt::Pop(value, _)
+        | Stmt::TraitSlotConst { value, .. } => value.as_ref().is_none_or(|v| supports(v)),
         Stmt::If { cond, then_, els } => {
             supports(cond) && stmts_supported(then_) && stmts_supported(els)
         }
