@@ -107,7 +107,7 @@ impl Codegen<'_> {
         children: &[Node],
         member: Option<&str>,
         line: u32,
-    ) -> Result<Vec<String>, GenError> {
+    ) -> Result<Vec<genco_as3::Tokens>, GenError> {
         let (child_descs, default_items) =
             self.build_descriptor_children(class, attributes, children, "\t  ", member, line)?;
         // The eligibility gate guarantees the halo-container branch
@@ -115,28 +115,35 @@ impl Codegen<'_> {
         // changes instead of dropping items.
         debug_assert!(default_items.is_none() && !child_descs.is_empty());
         let mut lines = vec![
-            "temp.mx_internal::_documentDescriptor = ".to_string(),
-            "\tnew mx.core.UIComponentDescriptor({".to_string(),
-            format!("\t  type: {class}"),
+            super::super::genco_render::raw("temp.mx_internal::_documentDescriptor = "),
+            super::super::genco_render::raw("\tnew mx.core.UIComponentDescriptor({"),
+            super::super::genco_render::indented("\t  ", genco::quote!(type: $class)),
         ];
         if let Some(id) = member {
-            lines.push("\t  ,".to_string());
-            lines.push(format!("\t  id: \"{id}\""));
+            lines.push(super::super::genco_render::raw("\t  ,"));
+            lines.push(super::super::genco_render::indented(
+                "\t  ",
+                genco::quote!(id: $(super::super::genco_render::quoted(id))),
+            ));
         }
-        lines.push("\t  ,".to_string());
-        lines.push("\t  propertiesFactory: function():Object { return {".to_string());
-        lines.push("\t    childDescriptors: [".to_string());
+        lines.push(super::super::genco_render::raw("\t  ,"));
+        lines.push(super::super::genco_render::raw(
+            "\t  propertiesFactory: function():Object { return {",
+        ));
+        lines.push(super::super::genco_render::raw("\t    childDescriptors: ["));
         for (i, desc) in child_descs.iter().enumerate() {
             if i > 0 {
-                lines.push("\t    ,".to_string());
+                lines.push(super::super::genco_render::raw("\t    ,"));
             }
             lines.extend(desc.iter().cloned());
         }
-        lines.push("\t    ]".to_string());
-        lines.push("\t  }}".to_string());
-        lines.push("\t})".to_string());
-        lines.push(";".to_string());
-        lines.push("temp.mx_internal::_documentDescriptor.document = this;".to_string());
+        lines.push(super::super::genco_render::raw("\t    ]"));
+        lines.push(super::super::genco_render::raw("\t  }}"));
+        lines.push(super::super::genco_render::raw("\t})"));
+        lines.push(super::super::genco_render::raw(";"));
+        lines.push(super::super::genco_render::raw(
+            "temp.mx_internal::_documentDescriptor.document = this;",
+        ));
         Ok(lines)
     }
 }

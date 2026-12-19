@@ -27,6 +27,7 @@ impl Codegen<'_> {
     #[allow(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
+        clippy::type_complexity,
         reason = "one branch per child shape (filtered, descriptor, default property, Binding), mirroring the reference content walk"
     )]
     pub(crate) fn build_descriptor_children(
@@ -37,7 +38,13 @@ impl Codegen<'_> {
         indent: &str,
         destination: Option<&str>,
         line: u32,
-    ) -> Result<(Vec<Vec<String>>, Option<String>), GenError> {
+    ) -> Result<
+        (
+            Vec<Vec<genco_as3::Tokens>>,
+            Option<(String, genco_as3::Tokens)>,
+        ),
+        GenError,
+    > {
         let halo_container = self.is_descriptor_container(class);
         // Default-property name for non-MovieClip parents (the
         // array-context `parentProperty`, StatesModel.java:216-222).
@@ -75,7 +82,7 @@ impl Codegen<'_> {
         // SyntaxAnalyzer.java:497-518).
         let flat = super::super::flatten(children);
         let promoted = super::promoted::promoted_siblings(self, &flat, halo_container);
-        let mut child_descs: Vec<Vec<String>> = Vec::new();
+        let mut child_descs: Vec<Vec<genco_as3::Tokens>> = Vec::new();
         let mut default_items: Vec<String> = Vec::new();
         // Character-data runs, resolved after the walk (`text_runs`).
         let mut texts: Vec<String> = Vec::new();
@@ -192,7 +199,10 @@ impl Codegen<'_> {
                     }
                     if halo_container {
                         let sub = format!("{indent}    ");
-                        let mut desc = vec![format!("{sub}new mx.core.UIComponentDescriptor({{")];
+                        let mut desc = vec![super::super::genco_render::indented(
+                            &sub,
+                            super::super::genco_render::raw("new mx.core.UIComponentDescriptor({"),
+                        )];
                         let (entries, sibling_id) = self.descriptor_entries(
                             &child_class,
                             attributes,
@@ -204,7 +214,10 @@ impl Codegen<'_> {
                             &fc.chain,
                         )?;
                         desc.extend(entries);
-                        desc.push(format!("{sub}}})"));
+                        desc.push(super::super::genco_render::indented(
+                            &sub,
+                            super::super::genco_render::raw("})"),
+                        ));
                         child_descs.push(desc);
                         preceding.push(super::super::ContentSibling {
                             id: sibling_id.unwrap_or_default(),
@@ -349,12 +362,12 @@ impl Codegen<'_> {
                 String::new()
             };
             let prop = property_name.as_deref().unwrap_or("mxmlContent");
-            Some(format!(
-                "{prop}: new mx.core.DeferredInstanceFromFunction({fname}{extra})"
-            ))
+            let call = format!("{fname}{extra}");
+            Some((prop.to_string(), quote!(new mx.core.DeferredInstanceFromFunction($call))))
         } else {
             let prop = property_name.as_deref().unwrap_or("mxmlContent");
-            Some(format!("{prop}: [{}]", default_items.join(", ")))
+            let joined = default_items.join(", ");
+            Some((prop.to_string(), super::super::genco_render::raw(&format!("[{joined}]"))))
         }
         .or(text_scalar);
         Ok((child_descs, default_prop))
