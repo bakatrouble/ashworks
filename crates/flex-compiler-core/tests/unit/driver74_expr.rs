@@ -123,7 +123,7 @@ impl SubCompiler for ExprFake {
         for name in &self.at_generate {
             unit.resolve_state.add_expression(name.clone());
         }
-        unit.bytes = Some(vec![0xAB]);
+        unit.generated.set_bytes(vec![0xAB]);
         Ok(())
     }
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

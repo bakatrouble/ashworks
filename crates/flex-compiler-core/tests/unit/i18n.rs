@@ -207,11 +207,11 @@ fn adapter_compiles_bundle_to_real_abc() {
             .resource_bundle_history
             .contains(&flex_ids::QName::from_parts("", "core"))
     );
-    let code = unit.generated_text.as_ref().expect("generated text");
+    let code = unit.generated.text().expect("generated text");
     asc_frontend::parser::parse(code).expect("generated parses");
     // ABC wire header retained (format); bundle content checked in
     // the decoded pool (key and value strings).
-    let bytes = unit.bytes.as_ref().expect("ABC bytes");
+    let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     for want in ["title", "Hello"] {

@@ -6,6 +6,8 @@ pub mod assets;
 pub use assets::{Assets, LicensedClassReq, UnitAsset, UnitEmbed, UnitEmbedClass, UnitImage};
 pub mod defs;
 pub use defs::{DefKind, Definition, Defs};
+pub mod generated;
+pub use generated::GeneratedArtifact;
 pub mod deps;
 pub(crate) use deps::mark_first_interface_dep;
 pub use deps::{Dependency, Deps};
@@ -17,7 +19,7 @@ pub use diags::{Diagnostic, Diags};
 pub use crate::resolve_state::SymbolTable;
 use flex_ids::{QName, UnitId};
 
-use crate::{GeneratedKind, Source, Workflow};
+use crate::{Source, Workflow};
 
 /// Per-unit compiler state. Mirrors `flex2.compiler.CompilationUnit`:
 /// one `Source` + syntax tree placeholder + [`CompilerContext`] +
@@ -30,8 +32,6 @@ pub struct CompilationUnit {
     pub unit_id: Option<UnitId>,
     pub workflow: Workflow,
     pub context: CompilerContext,
-    /// ABC image bytes (`None` until `generate` runs).
-    pub bytes: Option<Vec<u8>>,
     /// Definition metadata (top-level definitions, defined-class
     /// census, SWC seeds, frame extras, mixins; see [`Defs`]).
     pub defs: Defs,
@@ -48,9 +48,9 @@ pub struct CompilationUnit {
     /// Adapters populate them at the `As3Compiler` transfer points; empty
     /// for adapters that record already-qualified QName dependencies.
     pub resolve_state: UnitResolveState,
-    /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
-    /// Diagnostic copy only — link input is [`CompilationUnit::bytes`].
-    pub generated_text: Option<String>,
+    /// Generated output state (creation-site role, generated text,
+    /// compiled bytes; see [`GeneratedArtifact`]).
+    pub generated: GeneratedArtifact,
     /// Non-fatal diagnostics collected by sub-compiler passes.
     pub diags: Diags,
 
@@ -66,10 +66,6 @@ pub struct CompilationUnit {
     /// `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`): part
     /// of this unit, never staged as units of their own.
     pub file_includes: Vec<std::path::PathBuf>,
-    /// Creation-site role copied from the unit's `Source`
-    /// ([`GeneratedKind`]): post-compile consumers (version check,
-    /// styles dep wiring) branch on this, never on `source_name`.
-    pub generated_kind: GeneratedKind,
     /// File-private namespace rank (driver-assigned before
     /// `generate`): index in sorted source-name order, stamp
     /// excluded; see `docs/workflow/file-private-namespaces.md`.
@@ -86,18 +82,16 @@ impl CompilationUnit {
             resolve_state: crate::UnitResolveState::default(),
             workflow: Workflow::default(),
             context: CompilerContext::default(),
-            bytes: None,
             defs: Defs::new(),
             deps: Deps::new(),
             class_census: Vec::new(),
             external_classes: std::sync::Arc::default(),
-            generated_text: None,
             diags: Diags::new(),
             assets: Assets::new(),
             mxml_components: Vec::new(),
             parse_probes: Vec::new(),
             file_includes: Vec::new(),
-            generated_kind: source.generated_kind,
+            generated: GeneratedArtifact::new(source.generated_kind),
             file_private_rank: None,
         }
     }

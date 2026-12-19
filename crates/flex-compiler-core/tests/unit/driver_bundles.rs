@@ -62,7 +62,7 @@ impl SubCompiler for BundleFakeCompiler {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.bytes = Some(vec![0xAB, 0xCD]);
+        unit.generated.set_bytes(vec![0xAB, 0xCD]);
         Ok(())
     }
     fn postprocess(

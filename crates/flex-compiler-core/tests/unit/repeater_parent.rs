@@ -63,7 +63,7 @@ fn compile_with_views(source: &str) -> Result<String, (usize, String)> {
         Ok(input) => Ok(input
             .units
             .iter()
-            .filter_map(|unit| unit.generated_text.as_deref())
+            .filter_map(|unit| unit.generated.text())
             .collect::<Vec<_>>()
             .join("\n")),
         Err(CompileError::ReportedDiagnostics { body, errors, .. }) => Err((errors, body)),

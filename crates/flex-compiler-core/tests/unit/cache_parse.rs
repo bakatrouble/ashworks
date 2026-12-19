@@ -1,7 +1,5 @@
-//! Slice-4 parse-cache regressions: warm builds skip
-//! `parse1`/`parse2` for eligible adapters with identical
-//! downstream state. The fake's parse stages record exactly
-//! the delta the parsed payload captures.
+//! Slice-4 parse-cache regressions: warm builds skip `parse1`/`parse2` for eligible adapters with identical
+//! downstream state. The fake's parse stages record exactly the delta the parsed payload captures.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -108,14 +106,15 @@ impl SubCompiler for Fake {
         let mut calls = self.calls.lock().unwrap();
         calls.generate.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
-        let dep_names: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
-        unit.bytes = Some(format!("{text}|deps={}", dep_names.join(",")).into_bytes());
-        unit.generated_text = Some("generated".to_string());
+        let n: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
+        unit.generated
+            .set_bytes(format!("{text}|deps={}", n.join(",")).into_bytes());
+        unit.generated.set_text("generated".to_string());
         Ok(())
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        if unit.bytes.is_none() {
+        if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
                 stage: flex_compiler_core::Stage::Postprocess,
                 source: source.name.clone(),
@@ -169,7 +168,7 @@ fn project(unit: &CompilationUnit) -> Projection {
     census.sort();
     let rs = &unit.resolve_state;
     Projection {
-        bytes: unit.bytes.clone().expect("bytes"),
+        bytes: unit.generated.bytes().expect("bytes").to_vec(),
         definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         context,
@@ -359,7 +358,7 @@ fn timing_note_real_asc_parse_share() {
         let bytes: Vec<Vec<u8>> = link
             .units
             .iter()
-            .map(|u| u.bytes.clone().expect("bytes"))
+            .map(|u| u.generated.bytes().expect("bytes").to_vec())
             .collect();
         (elapsed, bytes, driver.cache_stats())
     };

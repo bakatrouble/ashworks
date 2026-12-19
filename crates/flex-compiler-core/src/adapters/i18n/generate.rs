@@ -94,7 +94,7 @@ impl I18nAdapter {
         }
         let program = asc_frontend::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
-        unit.generated_text = Some(code.clone());
+        unit.generated.set_text(code.clone());
         Ok((program, code))
     }
 

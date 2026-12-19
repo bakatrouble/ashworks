@@ -112,7 +112,7 @@ impl SubCompiler for Fake {
             .unwrap()
             .generate
             .push(source.name.clone());
-        unit.bytes = Some(
+        unit.generated.set_bytes(
             format!(
                 "defs={}",
                 unit.defs
@@ -169,7 +169,7 @@ fn run(dir: &std::path::Path, cache: Option<&std::path::Path>) -> (Calls, Vec<Ve
     let bytes = link
         .units
         .iter()
-        .map(|u| u.bytes.clone().expect("bytes"))
+        .map(|u| u.generated.bytes().expect("bytes").to_vec())
         .collect();
     (std::mem::take(&mut *calls.lock().unwrap()), bytes)
 }

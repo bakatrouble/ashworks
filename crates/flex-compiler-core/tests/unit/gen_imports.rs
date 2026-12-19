@@ -30,7 +30,7 @@ fn compile_root(source: Source) -> Vec<u8> {
     let link = driver
         .compile(vec![source], &mut symbols, &mut pre)
         .expect("compile");
-    link.units[0].bytes.clone().expect("ABC bytes")
+    link.units[0].generated.bytes().expect("ABC bytes").to_vec()
 }
 
 fn get_definition_by_name_ns_uris(bytes: &[u8]) -> Vec<String> {

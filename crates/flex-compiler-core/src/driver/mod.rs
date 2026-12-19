@@ -369,7 +369,7 @@ impl<'a> Driver<'a> {
         // `CompilationUnit::bytes`; units that never generated stay
         // un-done and eligible for the next batch, as in Java.
         for u in units.iter_mut() {
-            if u.bytes.is_some() {
+            if u.generated.bytes().is_some() {
                 u.workflow.mark_done();
             }
         }

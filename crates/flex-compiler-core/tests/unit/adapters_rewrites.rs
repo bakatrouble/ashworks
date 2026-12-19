@@ -35,7 +35,7 @@ fn abc_counts_of(source: &str) -> abc::SectionCounts {
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
-    let bytes = link.units[0].bytes.as_ref().expect("ABC bytes");
+    let bytes = link.units[0].generated.bytes().expect("ABC bytes");
     abc::UnifiedAbc::round_trip(bytes)
         .expect("ABC round-trips")
         .counts()

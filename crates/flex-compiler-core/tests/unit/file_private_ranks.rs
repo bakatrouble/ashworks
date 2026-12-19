@@ -73,7 +73,7 @@ fn abc_carries_rank(input: &flex_compiler_core::LinkInput, name: &str) {
         .unwrap_or_else(|| panic!("missing unit {name}"));
     let rank = unit.file_private_rank.expect("unit rank assigned");
     let needle = format!("{name}${rank}");
-    let bytes = unit.bytes.as_ref().expect("unit has ABC bytes");
+    let bytes = unit.generated.bytes().expect("unit has ABC bytes");
     let text = String::from_utf8_lossy(bytes);
     assert!(text.contains(&needle), "{name} ABC carries {needle}");
 }
@@ -85,7 +85,7 @@ fn sorted_names(input: &flex_compiler_core::LinkInput) -> Vec<String> {
     let mut names: Vec<String> = input
         .units
         .iter()
-        .filter(|unit| unit.generated_kind != GeneratedKind::FrameworkVersion)
+        .filter(|unit| unit.generated.kind() != GeneratedKind::FrameworkVersion)
         .map(|unit| unit.source_name.clone())
         .collect();
     names.sort_unstable();
@@ -113,7 +113,7 @@ fn generated_companion_chain_ranks() {
     let names = sorted_names(&input);
     let mut ranks: Vec<u32> = Vec::new();
     for unit in &input.units {
-        if unit.generated_kind == GeneratedKind::FrameworkVersion {
+        if unit.generated.kind() == GeneratedKind::FrameworkVersion {
             assert_eq!(unit.file_private_rank, None, "stamp never ranks");
             continue;
         }
@@ -197,8 +197,8 @@ fn unit_bytes<'a>(input: &'a flex_compiler_core::LinkInput, name: &str) -> &'a [
         .iter()
         .find(|unit| unit.source_name == name)
         .unwrap_or_else(|| panic!("missing unit {name}"))
-        .bytes
-        .as_deref()
+        .generated
+        .bytes()
         .expect("unit has ABC bytes")
 }
 

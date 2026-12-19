@@ -66,7 +66,7 @@ impl SubCompiler for SwcAdapter {
         _symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
         let bytes = load_bytes(source).map_err(|message| fail(source, Stage::Parse1, message))?;
-        unit.bytes = Some(bytes);
+        unit.generated.set_bytes(bytes);
         unit.defs
             .add_top_level(flex_ids::QName::parse_any(&file_stem(&source.name)));
         Ok(())
@@ -109,10 +109,10 @@ impl SubCompiler for SwcAdapter {
     ) -> Result<(), CompileError> {
         // Passthrough: bytes were captured in `parse1` (mirrors `AbcCompiler`
         // emitting the loaded ABC unchanged).
-        if unit.bytes.is_none() {
+        if unit.generated.bytes().is_none() {
             let bytes =
                 load_bytes(source).map_err(|message| fail(source, Stage::Generate, message))?;
-            unit.bytes = Some(bytes);
+            unit.generated.set_bytes(bytes);
         }
         Ok(())
     }
@@ -132,11 +132,12 @@ impl SubCompiler for SwcAdapter {
         unit: &CompilationUnit,
         _symbols: &crate::SymbolTable,
     ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
-        let payload = match &unit.bytes {
-            Some(_) => None,
-            None => Some(std::sync::Arc::new(
+        let payload = if unit.generated.has_bytes() {
+            None
+        } else {
+            Some(std::sync::Arc::new(
                 load_bytes(source).map_err(|message| fail(source, Stage::Generate, message))?,
-            )),
+            ))
         };
         Ok(crate::adapters::asc_lower::PreparedGenerate::payload_only(
             payload,
@@ -162,7 +163,7 @@ impl SubCompiler for SwcAdapter {
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         if let Some(bytes) = prepared.payload() {
-            unit.bytes = Some((**bytes).clone());
+            unit.generated.set_bytes((**bytes).clone());
         }
         Ok(())
     }
@@ -197,7 +198,7 @@ impl SubCompiler for SwcAdapter {
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         if let Some(bytes) = prepared.payload() {
-            unit.bytes = Some((**bytes).clone());
+            unit.generated.set_bytes((**bytes).clone());
         }
         Ok(())
     }
@@ -213,7 +214,7 @@ impl SubCompiler for SwcAdapter {
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        if unit.bytes.is_none() {
+        if unit.generated.bytes().is_none() {
             return Err(fail(
                 source,
                 Stage::Postprocess,

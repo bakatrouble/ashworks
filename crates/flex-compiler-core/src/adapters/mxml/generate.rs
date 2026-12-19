@@ -152,7 +152,7 @@ impl MxmlAdapter {
             ));
         }
         super::record_generated_context(unit, &generated);
-        unit.generated_text = Some(generated.code.clone());
+        unit.generated.set_text(generated.code.clone());
         // `@Resource` directives lower to `[ResourceBundle("B")]` metadata on
         // the generated document class (`ImplementationGenerator.generateAtResources`,
         // `ImplementationGenerator.java:558-566`; `ClassDef.vm:50-53`). The

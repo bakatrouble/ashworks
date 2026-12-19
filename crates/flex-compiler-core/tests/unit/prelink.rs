@@ -61,7 +61,7 @@ impl SubCompiler for DepCompiler {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.bytes = Some(vec![1]);
+        unit.generated.set_bytes(vec![1]);
         Ok(())
     }
     fn postprocess(
@@ -104,7 +104,7 @@ fn dependency_prelink_injects_source_path_hit() {
             .iter()
             .any(|u| u.source_name == "_framework_version")
     );
-    assert!(link.units.iter().all(|u| u.bytes.is_some()));
+    assert!(link.units.iter().all(|u| u.generated.bytes().is_some()));
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -127,7 +127,7 @@ fn post_run_stamps_exactly_once() {
     assert!(units[0].workflow.is_done());
     // The stamp carries real ABC (wire header retained as format),
     // never placeholder text; the version class is in the pool.
-    let bytes = units[0].bytes.as_ref().expect("stamp ABC");
+    let bytes = units[0].generated.bytes().expect("stamp ABC");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     abc::UnifiedAbc::round_trip(bytes).expect("stamp ABC round-trips");
     let decoded = abc::structured::decode_abc(bytes).expect("structured decode");
@@ -154,7 +154,6 @@ fn run_is_quiet_without_source_path_hits() {
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        bytes: None,
         assets: flex_compiler_core::Assets::default(),
         defs: flex_compiler_core::Defs {
             list: vec![flex_compiler_core::Definition::new(
@@ -173,13 +172,14 @@ fn run_is_quiet_without_source_path_hits() {
         },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated_kind: flex_compiler_core::GeneratedKind::None,
+        generated: flex_compiler_core::GeneratedArtifact::new(
+            flex_compiler_core::GeneratedKind::None,
+        ),
     }];
     let mut pre = DependencyPreLink::new(SourcePath::default());
     assert!(!pre.run(&mut sources, &mut units));
@@ -209,19 +209,19 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context,
-        bytes: None,
         assets: flex_compiler_core::Assets::default(),
         defs: flex_compiler_core::Defs::default(),
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated_kind: flex_compiler_core::GeneratedKind::None,
+        generated: flex_compiler_core::GeneratedArtifact::new(
+            flex_compiler_core::GeneratedKind::None,
+        ),
     }
 }
 

@@ -123,7 +123,7 @@ fn mxml_script_source_with_inline_body_warns_and_includes() {
         diags.contains("Ignoring inline script because a source was specified."),
         "{diags}"
     );
-    let code = unit.generated_text.as_ref().expect("generated text");
+    let code = unit.generated.text().expect("generated text");
     assert!(code.contains("include \"ext.as\";"), "{code}");
     std::fs::remove_dir_all(&dir).ok();
 }

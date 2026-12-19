@@ -18,7 +18,7 @@ use super::framework;
 #[must_use]
 pub fn is_prelink_generated_loader_unit(unit: &CompilationUnit) -> bool {
     matches!(
-        unit.generated_kind,
+        unit.generated.kind(),
         GeneratedKind::FlexInit
             | GeneratedKind::SystemManagerLoader
             | GeneratedKind::ModuleFactoryLoader

@@ -47,7 +47,7 @@ pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit)
     PrologueDelta {
         deps: clone.deps.list.clone(),
         diags: clone.diags.clone(),
-        generated_text: clone.generated_text.clone(),
+        generated_text: clone.generated.text().map(str::to_string),
         extra_classes: clone.defs.extra_classes().collect(),
         resource_bundle_history: clone.assets.resource_bundle_history.clone(),
         context_sets,
@@ -95,7 +95,10 @@ impl GenerateRecords {
         if let Some(prologue) = &self.prologue {
             unit.deps.list.clone_from(&prologue.deps);
             unit.diags.clone_from(&prologue.diags);
-            unit.generated_text.clone_from(&prologue.generated_text);
+            match &prologue.generated_text {
+                Some(text) => unit.generated.set_text(text.clone()),
+                None => unit.generated.clear_text(),
+            }
             unit.defs
                 .replace_kind(DefKind::ExtraClass, prologue.extra_classes.clone());
             unit.assets
@@ -127,7 +130,7 @@ impl GenerateRecords {
             unit.context.set("frame.loader_class", loader.clone());
         }
         if let Some(text) = &self.generated_text {
-            unit.generated_text = Some(text.clone());
+            unit.generated.set_text(text.clone());
         }
     }
 }

@@ -99,7 +99,7 @@ impl SubCompiler for PhaseFake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.bytes = Some(vec![0xAB]);
+        unit.generated.set_bytes(vec![0xAB]);
         Ok(())
     }
     fn postprocess(

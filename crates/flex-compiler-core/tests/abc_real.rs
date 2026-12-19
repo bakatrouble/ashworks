@@ -157,19 +157,19 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             resolve_state: flex_compiler_core::UnitResolveState::default(),
             workflow: flex_compiler_core::Workflow::default(),
             context: flex_compiler_core::CompilerContext::default(),
-            bytes: None,
             class_census: Vec::new(),
             external_classes: std::sync::Arc::default(),
             assets: flex_compiler_core::Assets::default(),
             defs: flex_compiler_core::Defs::default(),
             deps: flex_compiler_core::Deps::default(),
-            generated_text: None,
             diags: flex_compiler_core::Diags::default(),
             mxml_components: Vec::new(),
             parse_probes: Vec::new(),
             file_private_rank: None,
             file_includes: Vec::new(),
-            generated_kind: flex_compiler_core::GeneratedKind::None,
+            generated: flex_compiler_core::GeneratedArtifact::new(
+                flex_compiler_core::GeneratedKind::None,
+            ),
         };
         // The 4 `.mxml` samples use custom component tags (`<UnitTester>`)
         // that `flex-mxml` codegen cannot resolve yet (sibling gap: no
@@ -193,7 +193,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
                 .generate(&source, &mut unit, &mut symbols)
                 .unwrap_or_else(|err| panic!("generate {}: {err}", path.display()));
         }
-        let bytes = unit.bytes.as_ref().expect("ABC bytes");
+        let bytes = unit.generated.bytes().expect("ABC bytes");
         assert_real_abc(bytes);
         ok += 1;
     }
@@ -241,7 +241,7 @@ fn blessed_cases_emit_ruffle_clean_abc_with_diff_report() {
     for (case, rel, mime) in cases {
         let staged = stage_sdk_case(rel);
         let input = compile_one(&staged, mime);
-        let bytes = input.units[0].bytes.as_ref().expect("ABC bytes");
+        let bytes = input.units[0].generated.bytes().expect("ABC bytes");
         let (methods, classes, traits) = assert_real_abc(bytes);
         let swf_path = blessed_cases().join(case).join("output.swf");
         let (tags, b_methods, b_classes, b_traits) = blessed_counts(&swf_path);
@@ -261,7 +261,7 @@ fn blessed_cases_emit_ruffle_clean_abc_with_diff_report() {
 fn basic_loader_pool_strings_subset_of_blessed() {
     let staged = stage_sdk_case("frameworks/tests/basicTests/basicLoader.as");
     let input = compile_one(&staged, flex_compiler_core::mime::AS);
-    let ours = input.units[0].bytes.as_ref().expect("ABC bytes");
+    let ours = input.units[0].generated.bytes().expect("ABC bytes");
     let our_file = abc::UnifiedAbc::decode(ours).expect("decode ours");
     let mut our_strings: Vec<String> = our_file
         .pool

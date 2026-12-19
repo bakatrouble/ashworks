@@ -76,7 +76,7 @@ pub(crate) fn build_local_scripts(
         };
         // Real unit ABC bytes (`CompilationUnit.bytes` is the `abc_emit`
         // image, the same bytes `unit.bytes.size()` measures in Java).
-        let size = unit.bytes.as_ref().map_or(0, Vec::len) as u64;
+        let size = unit.generated.bytes().map_or(0, |b: &[u8]| b.len()) as u64;
         // Reference `CULinkable` defs; the driver sometimes qualifies what
         // the reference leaves bare — see `report_def_name` (report surface
         // only).
@@ -101,12 +101,12 @@ pub(crate) fn build_local_scripts(
         // script with debug info and every metadata entry stripped plus
         // the PostLink peephole — exactly the single-input frame merge,
         // so the merge doubles as the optimizer here.
-        if let Some(bytes) = unit.bytes.as_ref() {
+        if let Some(bytes) = unit.generated.bytes() {
             script.optimized_size = super::report_externs::optimized_size(bytes);
         }
         // Inheritance split needs the full linked-def set; recovered
         // below once framework scripts are built.
-        local_abcs.push(unit.bytes.clone());
+        local_abcs.push(unit.generated.bytes().map(<[u8]>::to_vec));
         local_kinds.push(unit.deps.list.iter().map(|dep| dep.kind).collect());
         // Cross-unit base chains (same-compilation classes staged as
         // separate units) whose names the emitter interns for scope

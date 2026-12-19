@@ -58,7 +58,7 @@ impl SubCompiler for GenFakeCompiler {
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         if self.emit_bytes {
-            unit.bytes = Some(vec![0xAB]);
+            unit.generated.set_bytes(vec![0xAB]);
         }
         Ok(())
     }
@@ -228,7 +228,7 @@ impl SubCompiler for FrameFakeCompiler {
         unit: &mut CompilationUnit,
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.bytes = Some(vec![0xAB]);
+        unit.generated.set_bytes(vec![0xAB]);
         Ok(())
     }
     fn postprocess(&self, _: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {

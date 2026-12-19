@@ -123,7 +123,7 @@ impl SubCompiler for FakeCompiler {
         self.maybe_fail(Stage::Generate, &unit.source_name)?;
         let name = unit.source_name.clone();
         self.record(Stage::Generate, &name);
-        unit.bytes = Some(vec![0xAB, 0xCD]);
+        unit.generated.set_bytes(vec![0xAB, 0xCD]);
         Ok(())
     }
     fn postprocess(
@@ -192,7 +192,7 @@ fn batch1_runs_full_stage_order_per_source() {
         .expect("compile");
     assert_eq!(link.unit_count(), 1);
     assert!(link.units[0].workflow.is_done());
-    assert!(link.units[0].bytes.is_some());
+    assert!(link.units[0].generated.bytes().is_some());
     let borrowed = log.lock().unwrap();
     let kinds: Vec<&str> = borrowed
         .iter()
@@ -269,7 +269,7 @@ fn prelink_injected_sources_are_compiled_before_handoff() {
         .expect("compile");
     assert_eq!(pre.post_runs, 1);
     assert_eq!(link.unit_count(), 2);
-    assert!(link.units.iter().all(|u| u.bytes.is_some()));
+    assert!(link.units.iter().all(|u| u.generated.bytes().is_some()));
 }
 
 #[test]

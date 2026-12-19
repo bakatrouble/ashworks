@@ -1,5 +1,4 @@
-//! Slice-5 analyze-cache regressions: warm builds skip all
-//! four analyze passes with identical downstream state.
+//! Slice-5 analyze-cache regressions: warm builds skip all four analyze passes with identical downstream state.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -151,14 +150,15 @@ impl SubCompiler for Fake {
         let mut calls = self.calls.lock().unwrap();
         calls.generate.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
-        let dep_names: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
-        unit.bytes = Some(format!("{text}|deps={}", dep_names.join(",")).into_bytes());
-        unit.generated_text = Some("generated".to_string());
+        let n: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
+        unit.generated
+            .set_bytes(format!("{text}|deps={}", n.join(",")).into_bytes());
+        unit.generated.set_text("generated".to_string());
         Ok(())
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        if unit.bytes.is_none() {
+        if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
                 stage: flex_compiler_core::Stage::Postprocess,
                 source: source.name.clone(),
@@ -206,7 +206,7 @@ fn project(unit: &CompilationUnit) -> Projection {
     context.sort();
     let rs = &unit.resolve_state;
     Projection {
-        bytes: unit.bytes.clone().expect("bytes"),
+        bytes: unit.generated.bytes().expect("bytes").to_vec(),
         definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         kinds: unit.deps.iter().map(|d| d.kind).collect(),

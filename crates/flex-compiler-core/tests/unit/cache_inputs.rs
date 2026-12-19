@@ -160,13 +160,13 @@ impl SubCompiler for Fake {
                 None => out.push_str("|rend=absent"),
             }
         }
-        unit.bytes = Some(out.into_bytes());
-        unit.generated_text = Some("generated".to_string());
+        unit.generated.set_bytes(out.into_bytes());
+        unit.generated.set_text("generated".to_string());
         Ok(())
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        if unit.bytes.is_none() {
+        if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
                 stage: flex_compiler_core::Stage::Postprocess,
                 source: source.name.clone(),
@@ -228,7 +228,7 @@ impl Fixture {
             .compile(vec![Source::file(root, mime::AS)], &mut symbols, &mut pre)
             .expect("compile");
         Outcome {
-            bytes: link.units[0].bytes.clone().expect("bytes"),
+            bytes: link.units[0].generated.bytes().expect("bytes").to_vec(),
             calls: log.lock().unwrap().len(),
         }
     }
@@ -362,7 +362,10 @@ fn manifest_fingerprint_keys_css_generate() {
             .expect("compile");
         let unit = &link.units[0];
         (
-            unit.generated_text.clone().expect("generated text"),
+            unit.generated
+                .text()
+                .map(str::to_string)
+                .expect("generated text"),
             driver.cache_stats(),
         )
     };

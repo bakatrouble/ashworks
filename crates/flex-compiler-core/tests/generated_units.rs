@@ -86,7 +86,10 @@ fn abc_ok(input: &flex_compiler_core::LinkInput, name: &str) {
         .iter()
         .find(|u| u.source_name == name)
         .unwrap_or_else(|| panic!("missing unit {name} in {:?}", script_names(input)));
-    let bytes = unit.bytes.as_ref().expect("generated unit has ABC bytes");
+    let bytes = unit
+        .generated
+        .bytes()
+        .expect("generated unit has ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header for {name}");
     abc::UnifiedAbc::round_trip(bytes).expect("generated ABC round-trips");
 }
@@ -157,11 +160,8 @@ fn app_root_gains_flexinit_styles_and_system_manager() {
         .iter()
         .find(|u| u.source_name == "_HelloWorld_mx_managers_SystemManager.as")
         .unwrap();
-    assert!(
-        defines(loader, "_HelloWorld_mx_managers_SystemManager"),
-        "{:?}",
-        def_names(loader)
-    );
+    let has = defines(loader, "_HelloWorld_mx_managers_SystemManager");
+    assert!(has, "{:?}", def_names(loader));
     for (name, def) in [
         ("_HelloWorld_FlexInit-generated.as", "_HelloWorld_FlexInit"),
         ("_HelloWorld_Styles.as", "_HelloWorld_Styles"),
@@ -234,11 +234,8 @@ fn css_root_gains_factory_and_styles() {
         .iter()
         .find(|u| u.source_name == "BasicTests_mx_core_FlexModuleFactory.as")
         .unwrap();
-    assert!(
-        defines(factory, "BasicTests_mx_core_FlexModuleFactory"),
-        "{:?}",
-        def_names(factory)
-    );
+    let has = defines(factory, "BasicTests_mx_core_FlexModuleFactory");
+    assert!(has, "{:?}", def_names(factory));
 }
 
 #[test]
@@ -309,11 +306,8 @@ fn frames_config_surfaces_in_loader_info() {
     // Content shape (the `frames` map) is covered by `codegen::tests`;
     // here the unit must exist with real ABC.
     abc_ok(&input, "_HelloWorld_mx_managers_SystemManager.as");
-    assert!(
-        defines(loader, "_HelloWorld_mx_managers_SystemManager"),
-        "{:?}",
-        def_names(loader)
-    );
+    let has = defines(loader, "_HelloWorld_mx_managers_SystemManager");
+    assert!(has, "{:?}", def_names(loader));
 }
 
 #[test]

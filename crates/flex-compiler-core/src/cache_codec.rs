@@ -26,8 +26,9 @@ use crate::cache_payload::{ParsedPayload, UnitPayload};
 /// typed unit metadata — `Dependency`/`QName`/`Symbol` payloads
 /// replace the parallel string vectors. v3: `Definition` list
 /// payloads replace the per-list definition vectors. v4:
-/// `LicensedClassReq`/`QName` asset payloads.)
-const FORMAT_VERSION: u32 = 4;
+/// `LicensedClassReq`/`QName` asset payloads. v5:
+/// `GeneratedArtifact` state replaces bytes/text/kind fields.)
+const FORMAT_VERSION: u32 = 5;
 
 /// Generate-entry magic (post-`generate` payloads).
 const GENERATE_MAGIC: &[u8; 8] = b"FLXGEN01";

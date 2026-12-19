@@ -88,7 +88,7 @@ pub use source::{
 };
 pub use unit::{
     Assets, CompilationUnit, CompilerContext, DefKind, Definition, Defs, Dependency, Deps,
-    Diagnostic, Diags, LicensedClassReq, SymbolTable, UnitAsset, UnitEmbed, UnitEmbedClass,
-    UnitImage,
+    Diagnostic, Diags, GeneratedArtifact, LicensedClassReq, SymbolTable, UnitAsset, UnitEmbed,
+    UnitEmbedClass, UnitImage,
 };
 pub use workflow::Workflow;

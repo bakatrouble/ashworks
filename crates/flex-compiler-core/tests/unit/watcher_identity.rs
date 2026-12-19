@@ -79,14 +79,14 @@ fn framework_stamp_identity_is_kind_not_name() {
     let stamp = input
         .units
         .iter()
-        .find(|unit| unit.generated_kind == GeneratedKind::FrameworkVersion)
+        .find(|unit| unit.generated.kind() == GeneratedKind::FrameworkVersion)
         .expect("postRun stamp unit");
     assert_eq!(stamp.source_name, "_framework_version");
     assert_eq!(stamp.file_private_rank, None, "stamp never ranks");
     let watcher = input
         .units
         .iter()
-        .find(|unit| unit.generated_kind == GeneratedKind::WatcherSetup)
+        .find(|unit| unit.generated.kind() == GeneratedKind::WatcherSetup)
         .expect("watcher companion unit");
     assert_eq!(watcher.source_name, "_MainWatcherSetupUtil.as");
     // Control: the watcher's rank is its source name's index in the
@@ -94,7 +94,7 @@ fn framework_stamp_identity_is_kind_not_name() {
     let mut names: Vec<String> = input
         .units
         .iter()
-        .filter(|unit| unit.generated_kind != GeneratedKind::FrameworkVersion)
+        .filter(|unit| unit.generated.kind() != GeneratedKind::FrameworkVersion)
         .map(|unit| unit.source_name.clone())
         .collect();
     names.sort_unstable();
@@ -123,7 +123,7 @@ fn framework_stamp_identity_is_kind_not_name() {
         .iter()
         .find(|unit| unit.source_name == "_framework_version")
         .expect("plain root unit");
-    assert_eq!(plain.generated_kind, GeneratedKind::None);
+    assert_eq!(plain.generated.kind(), GeneratedKind::None);
     assert_eq!(
         plain.file_private_rank,
         Some(0),

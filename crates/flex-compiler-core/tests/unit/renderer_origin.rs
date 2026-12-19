@@ -140,7 +140,7 @@ fn named_renderer_carries_real_mxml_source_identity() {
         source.ends_with("Rend.mxml"),
         "named renderer source is the real .mxml file: {source}"
     );
-    let names = private_ns_names(rend.bytes.as_ref().expect("Rend ABC"));
+    let names = private_ns_names(rend.generated.bytes().expect("Rend ABC"));
     assert!(
         names.iter().any(|name| name.starts_with("Rend.mxml$")),
         "file-private namespace derives from the real file: {names:?}"
@@ -172,7 +172,7 @@ fn named_renderer_qname_generates_simple_class_name() {
         .iter()
         .find(|u| u.source_name == "pkg.Rend-generated.as")
         .expect("synthetic Rend unit");
-    let names = private_ns_names(rend.bytes.as_ref().expect("Rend ABC"));
+    let names = private_ns_names(rend.generated.bytes().expect("Rend ABC"));
     assert!(
         names.iter().any(|name| name.starts_with("Rend.mxml$")),
         "file-private namespace derives from the real file: {names:?}"
@@ -207,7 +207,7 @@ fn inline_renderer_carries_host_source_identity() {
         emit.ends_with("Main.mxml") && !emit.contains('$'),
         "emit origin is the host .mxml name: {emit}"
     );
-    let names = private_ns_names(inner.bytes.as_ref().expect("inline ABC"));
+    let names = private_ns_names(inner.generated.bytes().expect("inline ABC"));
     assert!(
         names.iter().any(|name| name.starts_with("Main.mxml$")),
         "file-private namespace derives from the host file: {names:?}"

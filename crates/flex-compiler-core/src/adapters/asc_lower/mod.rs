@@ -331,7 +331,7 @@ pub(super) fn emit_prepared(
     )
     .map_err(|message| fail(source, Stage::Generate, message))?;
     unit.context.set("abc.bytes", bytes.len().to_string());
-    unit.bytes = Some(bytes);
+    unit.generated.set_bytes(bytes);
     Ok(())
 }
 
