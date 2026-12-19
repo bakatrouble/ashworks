@@ -183,3 +183,106 @@ fn derive_class_from_source_path_matches_qname_from_source() {
     let (package, class) = derive_mxml_class_in("NF.as", &[]);
     assert_eq!((package.as_str(), class.as_str()), ("", "NF"));
 }
+
+#[test]
+fn derive_class_normalizes_dot_segments_in_root_and_source() {
+    // FLEX-313: Java compares canonical paths on both sides
+    // (`LocalFile.getName` → `FileUtil.getCanonicalPath`,
+    // `LocalFile.java:54-63`, `FileUtil.java:334-344`; directories
+    // enter `addPathElements` by that name, `SourcePath.java:290-323`),
+    // then `SourceList.calculatePathRoot` prefix-matches them
+    // (`SourceList.java:107-118`). A root carrying a dot segment
+    // (`/sdk/src/.`, the absolutized form of `sourcepath:.`) must
+    // match a clean absolute source, and vice versa — a verbatim
+    // string prefix fell back to full-path packages (`sdk.src.…`).
+    for root in [
+        "/sdk/src/.",
+        "/sdk/./src",
+        "/sdk/x/../src",
+        "/sdk/src//",
+        "/sdk/src/./",
+    ] {
+        let (package, class) =
+            derive_mxml_class_in("/sdk/src/com/example/Foo.mxml", &[root.to_string()]);
+        assert_eq!(
+            (package.as_str(), class.as_str()),
+            ("com.example", "Foo"),
+            "root {root:?}"
+        );
+    }
+    for source in [
+        "/sdk/src/./com/example/Foo.mxml",
+        "/sdk/src/com/../com/example/Foo.mxml",
+        "//sdk//src/com/example/Foo.mxml",
+        "/sdk/src/com/./example/Foo.mxml",
+    ] {
+        let (package, class) = derive_mxml_class_in(source, &["/sdk/src".to_string()]);
+        assert_eq!(
+            (package.as_str(), class.as_str()),
+            ("com.example", "Foo"),
+            "source {source:?}"
+        );
+    }
+    // Segment boundary: `/sdk/src` must not prefix-match the
+    // sibling `/sdk/src-other` (Java tacks the separator on for
+    // exactly this, `SourceList.java:130` / SDK-24084); the
+    // unmatched fallback keeps the full normalized path.
+    let (package, class) =
+        derive_mxml_class_in("/sdk/src-other/Foo.mxml", &["/sdk/src".to_string()]);
+    assert_eq!((package.as_str(), class.as_str()), ("sdk.src_other", "Foo"));
+    // No-root fallback also normalizes: dot segments never reach
+    // the package as sanitized `_` segments.
+    let (package, class) = derive_mxml_class_in("/sdk/./src/com/Foo.mxml", &[]);
+    assert_eq!((package.as_str(), class.as_str()), ("sdk.src.com", "Foo"));
+    let (package, class) = derive_mxml_class_in("./com/Foo.mxml", &[]);
+    assert_eq!((package.as_str(), class.as_str()), ("com", "Foo"));
+}
+
+#[test]
+fn derive_class_dot_root_matches_absolute_source_under_cwd() {
+    // `sourcepath:.` canonicalizes to the working directory in
+    // Java, so an absolute target under it relativizes like the
+    // relative form (FLEX-313 CLI divergence: absolute target fell
+    // back to full-path package names). Relative roots absolutize
+    // against the same cwd on both sides, so relative/relative
+    // matching is unchanged.
+    let cwd = std::env::current_dir().expect("cwd");
+    let abs_source = cwd
+        .join("com/example/Foo.mxml")
+        .to_string_lossy()
+        .into_owned();
+    let dotted_cwd = format!("{}/.", cwd.display());
+    for root in [".".to_string(), "./".to_string(), dotted_cwd] {
+        let (package, class) = derive_mxml_class_in(&abs_source, std::slice::from_ref(&root));
+        assert_eq!(
+            (package.as_str(), class.as_str()),
+            ("com.example", "Foo"),
+            "root {root:?} vs absolute source"
+        );
+    }
+    // Relative source against the same roots: unchanged.
+    let (package, class) = derive_mxml_class_in("com/example/Foo.mxml", &[".".to_string()]);
+    assert_eq!((package.as_str(), class.as_str()), ("com.example", "Foo"));
+    // Relative root with a dot segment against an absolute source
+    // under it.
+    let abs_nested = cwd.join("src/com/Foo.mxml").to_string_lossy().into_owned();
+    for root in ["src", "./src", "src/.", "src/./", "./x/../src"] {
+        let (package, class) = derive_mxml_class_in(&abs_nested, &[root.to_string()]);
+        assert_eq!(
+            (package.as_str(), class.as_str()),
+            ("com", "Foo"),
+            "relative root {root:?} vs absolute source"
+        );
+    }
+    // Relative root against a relative source still relativizes.
+    let (package, class) = derive_mxml_class_in("src/com/Foo.mxml", &["src".to_string()]);
+    assert_eq!((package.as_str(), class.as_str()), ("com", "Foo"));
+    // An absolute source outside the cwd is not matched by `.`:
+    // the full-path fallback applies, as before.
+    let (package, class) =
+        derive_mxml_class_in("/flex313-outside/com/Foo.mxml", &[".".to_string()]);
+    assert_eq!(
+        (package.as_str(), class.as_str()),
+        ("flex313_outside.com", "Foo")
+    );
+}
