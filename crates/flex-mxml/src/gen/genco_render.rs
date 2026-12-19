@@ -94,6 +94,39 @@ pub(crate) fn array_tokens(parts: &[Tokens]) -> Tokens {
     tokens
 }
 
+/// Opening-brace line token (composed token append, the
+/// compiler-core `braced()` precedent; a lone `{` cannot be a
+/// `quote!` template).
+pub(crate) fn open_brace(indent: &str) -> Tokens {
+    indented(indent, raw("{"))
+}
+
+/// Closing-brace line token (see [`open_brace`]).
+pub(crate) fn close_brace(indent: &str) -> Tokens {
+    indented(indent, raw("}"))
+}
+
+/// Punctuation-only line token (`},`, `};`, `)`, `];`, …) at the
+/// given manual indent (see [`open_brace`]).
+pub(crate) fn punct_line(indent: &str, text: &str) -> Tokens {
+    indented(indent, raw(text))
+}
+
+/// Doc-comment block tokens: the exact literal lines joined by
+/// line pushes (byte-identical to the manual `/** … **/` line
+/// streams; multi-line item counted by the Emitter's rendered
+/// line counting).
+pub(crate) fn doc_block(lines: &[&str]) -> Tokens {
+    let mut tokens = Tokens::new();
+    for (i, line) in lines.iter().enumerate() {
+        if i > 0 {
+            tokens.push();
+        }
+        tokens.append(line.to_string());
+    }
+    tokens
+}
+
 /// `item` prefixed with its manual leading indentation (quote
 /// templates carry none; rendering runs at indent level zero).
 pub(crate) fn indented(indent: &str, item: Tokens) -> Tokens {
