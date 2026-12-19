@@ -54,8 +54,6 @@
 mod emit;
 mod intern;
 mod lookup;
-// Shared with `crate::verify` (full-file decode for `verify_abc`).
-pub(crate) mod model;
 mod operands;
 mod parse;
 mod peephole;
@@ -80,8 +78,6 @@ pub(crate) const NS_KINDS: [u8; 7] = [
 // Method flags (`ActionBlockConstants`).
 pub(crate) const METHOD_HAS_OPTIONAL: u8 = 0x08;
 pub(crate) const METHOD_HAS_PARAM_NAMES: u8 = 0x80;
-// Instance flags.
-pub(crate) const CLASS_FLAG_PROTECTED: u8 = 0x08;
 // Trait metadata flag (high nibble).
 pub(crate) const TRAIT_FLAG_METADATA: u8 = 0x04;
 
@@ -138,7 +134,7 @@ impl Default for MergeOptions {
 }
 
 /// One remapped method body (slice 15 parallel merge).
-pub(crate) type RemappedBody = Result<(Vec<u8>, Vec<model::Exc>), MergeError>;
+pub(crate) type RemappedBody = Result<(Vec<u8>, Vec<crate::model::Exception>), MergeError>;
 
 /// Merge failure.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
@@ -184,7 +180,7 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     }
     let mut files = Vec::with_capacity(inputs.len());
     for bytes in inputs {
-        files.push(model::decode_one(bytes)?);
+        files.push(crate::model::decode(bytes).map_err(|e| MergeError::Decode(e.to_string()))?);
     }
     // Last file wins for the version (mirrors the `PostLink.merge`
     // decoder loop overwriting `majorVersion`/`minorVersion`).

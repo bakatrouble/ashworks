@@ -49,8 +49,8 @@ pub(crate) fn remap_code(
     code: &[u8],
     method_base: u32,
     class_base: u32,
-    exceptions: &[super::model::Exc],
-) -> Result<(Vec<u8>, Vec<super::model::Exc>), MergeError> {
+    exceptions: &[crate::model::Exception],
+) -> Result<(Vec<u8>, Vec<crate::model::Exception>), MergeError> {
     let debug = merger.debug;
     let instrs = parse_code(code, debug)?;
     let mut resolved = Vec::with_capacity(instrs.len());
@@ -66,7 +66,13 @@ pub(crate) fn remap_code(
     // Pass 1: peephole rewrites and target positions.
     let exception_points: Vec<usize> = exceptions
         .iter()
-        .flat_map(|ex| [ex.start as usize, ex.end as usize, ex.target as usize])
+        .flat_map(|ex| {
+            [
+                ex.from_offset as usize,
+                ex.to_offset as usize,
+                ex.target_offset as usize,
+            ]
+        })
         .collect();
     let peep = peephole::run(&instrs, &resolved, &exception_points, merger.peephole)?;
     // Pass 2: operands, with branch offsets from the recorded positions.
@@ -91,18 +97,18 @@ pub(crate) fn remap_code(
     let at = |old: u32| peep.maps.get(&(old as usize)).copied().unwrap_or(0) as u32;
     let mut new_exceptions = Vec::with_capacity(exceptions.len());
     for ex in exceptions {
-        let type_name = lookup_pool(merger, file, ex.type_name, CpKind::Mn)?;
-        let name = if ex.name != 0 {
-            lookup_pool(merger, file, ex.name, CpKind::Mn)?
-        } else {
+        let type_name = lookup_pool(merger, file, ex.type_name.raw(), CpKind::Mn)?;
+        let name = if ex.variable_name.is_zero() {
             0
+        } else {
+            lookup_pool(merger, file, ex.variable_name.raw(), CpKind::Mn)?
         };
-        new_exceptions.push(super::model::Exc {
-            start: at(ex.start),
-            end: at(ex.end),
-            target: at(ex.target),
-            type_name,
-            name,
+        new_exceptions.push(crate::model::Exception {
+            from_offset: at(ex.from_offset),
+            to_offset: at(ex.to_offset),
+            target_offset: at(ex.target_offset),
+            type_name: crate::model::MultinameIdx(type_name),
+            variable_name: crate::model::MultinameIdx(name),
         });
     }
     Ok((out, new_exceptions))
