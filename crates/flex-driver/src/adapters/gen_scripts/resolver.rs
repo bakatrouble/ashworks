@@ -35,7 +35,7 @@ pub(super) fn run_generated_resolver(
     // of the open-world wildcard shortcut.
     resolver.set_wildcard_strict(true);
     resolver.set_generated(true);
-    let scoped = super::super::asc_lower::host_scope_program(program);
+    let scoped = flex_as3::asc_lower::host_scope_program(program);
     resolver.add_source(&source.name, &scoped);
     // Thin configs (no SWC seeds, hermetic driver tests) provision
     // the same factory stubs as the ASC adapter (`adapters/asc/

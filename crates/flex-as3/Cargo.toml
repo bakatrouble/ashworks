@@ -13,6 +13,8 @@ path = "src/lib.rs"
 asc-frontend = { workspace = true }
 flex-css = { workspace = true }
 flex-ids = { workspace = true }
+flex-resolve = { workspace = true }
+flex-swc = { workspace = true }
 flex-mxml = { workspace = true }
 
 [lints]

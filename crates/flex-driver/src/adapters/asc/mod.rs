@@ -18,9 +18,9 @@ pub(crate) use symbols::augmented_symbols;
 use symbols::harvest_multi_names;
 pub use symbols::seed_factory_stubs;
 
-use super::asc_lower::{as3_phase, lower_asc_program, run_as3_extensions};
 use super::{fail, parse_asc_with};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use flex_as3::asc_lower::{as3_phase, lower_asc_program, run_as3_extensions};
 
 mod constructors;
 pub use constructors::AscAdapter;

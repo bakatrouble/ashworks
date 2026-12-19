@@ -6,6 +6,7 @@
 //! first, the remaining six land here. Pass order mirrors
 //! `ImplementationCompiler`'s `addCompilerExtension` sequence.
 
+pub mod asc_lower;
 pub mod ast;
 pub mod binding;
 pub mod codegen;

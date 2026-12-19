@@ -84,7 +84,7 @@ impl AscAdapter {
         resolver.set_strict(self.strict);
         resolver.set_config_defines(&self.defines);
         resolver.set_generated_source(source.is_generated());
-        let scoped = super::super::asc_lower::host_scope_program(program);
+        let scoped = flex_as3::asc_lower::host_scope_program(program);
         resolver.add_source(&source.name, &scoped);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve here.

@@ -962,6 +962,8 @@ dependencies = [
  "flex-css",
  "flex-ids",
  "flex-mxml",
+ "flex-resolve",
+ "flex-swc",
 ]
 
 [[package]]

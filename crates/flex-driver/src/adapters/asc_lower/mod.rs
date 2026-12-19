@@ -1,170 +1,10 @@
-//! ASC lowering onto the `flex-as3` mini AST plus the shared `generate` tail.
+//! Shared `generate` tail over the `flex-as3` lowering: record
+//! phase (`prepare_finish`), ABC emission (`emit_prepared`),
+//! and the serial wrapper (`finish_generate_with`). The
+//! lowering itself lives in `flex_as3::asc_lower` (FLEX-289).
 
-pub mod host_scope;
-pub use host_scope::host_scope_program;
-
-use super::external_chains::augmented_types;
 use super::fail;
 use crate::{CompilationUnit, CompileError, Source, Stage};
-
-/// Map a driver [`Stage`] onto the `flex-as3` extension phase.
-/// Driver-only stages (`Preprocess`, `Postprocess`, resolve steps) need no
-/// extension call and map to `None`.
-pub(super) fn as3_phase(stage: Stage) -> Option<flex_as3::passes::Phase> {
-    use flex_as3::passes::Phase as P;
-    match stage {
-        Stage::Parse1 => Some(P::Parse1),
-        Stage::Parse2 => Some(P::Parse2),
-        Stage::Analyze1 => Some(P::Analyze1),
-        Stage::Analyze2 => Some(P::Analyze2),
-        Stage::Analyze3 => Some(P::Analyze3),
-        Stage::Analyze4 => Some(P::Analyze4),
-        Stage::Generate => Some(P::Generate),
-        _ => None,
-    }
-}
-
-/// Lower an `asc-frontend` program onto the `flex-as3` mini AST so the real
-/// extension passes can run over real declarations.
-///
-/// Covers packages, top-level classes/interfaces, superclasses, implemented
-/// interfaces, package imports, and class-level metadata names. Member bodies
-/// stay opaque — [`lower_full`] is the real lowering (members, types,
-/// metadata, initializers) the `generate` tail runs on.
-#[must_use]
-pub fn lower_asc_program(program: &asc_frontend::ast::Program) -> flex_as3::ast::Program {
-    use asc_frontend::ast::PackageItem;
-    let mut out = flex_as3::ast::Program {
-        classes: Vec::new(),
-    };
-    for pkg in &program.packages {
-        let package = pkg.name.unwrap_or_default();
-        let imports: Vec<String> = pkg
-            .items
-            .iter()
-            .filter_map(|item| match item {
-                PackageItem::Import(import) => Some(import.path.to_string()),
-                PackageItem::Stmt(_) => None,
-            })
-            .collect();
-        for item in &pkg.items {
-            let PackageItem::Stmt(stmt) = item else {
-                continue;
-            };
-            lower_stmt(stmt, &package, &imports, &mut out);
-        }
-    }
-    for stmt in &program.statements {
-        lower_stmt(stmt, "", &[], &mut out);
-    }
-    out
-}
-
-fn lower_stmt(
-    stmt: &asc_frontend::ast::Stmt,
-    package: &str,
-    imports: &[String],
-    out: &mut flex_as3::ast::Program,
-) {
-    use asc_frontend::ast::StmtKind;
-    match &stmt.kind {
-        StmtKind::Class(class) => {
-            let mut def = flex_as3::ast::ClassDef::new(&class.name);
-            def.package = package.to_string();
-            def.super_class = class
-                .base
-                .as_ref()
-                .map(asc_frontend::ast::TypeRef::qualified);
-            def.interfaces = class
-                .interfaces
-                .iter()
-                .map(asc_frontend::ast::TypeRef::qualified)
-                .collect();
-            def.imports = imports.to_vec();
-            def.metadata = class
-                .attrs
-                .words()
-                .map(|attr| flex_as3::ast::Metadata::plain(attr.as_str()))
-                .collect();
-            out.classes.push(def);
-        }
-        StmtKind::Interface(iface) => {
-            let mut def = flex_as3::ast::ClassDef::new(&iface.name);
-            def.package = package.to_string();
-            def.interfaces = iface
-                .bases
-                .iter()
-                .map(asc_frontend::ast::TypeRef::qualified)
-                .collect();
-            def.imports = imports.to_vec();
-            out.classes.push(def);
-        }
-        _ => {}
-    }
-}
-
-/// Real lowering for the `generate` tail: every member with its type,
-/// modifiers, re-collected metadata and initializer (the parser drops
-/// `[...]` blocks, so the source text goes along for the rescrape).
-/// See `flex-as3::lowering::lower_typed`.
-#[must_use]
-pub fn lower_full(
-    program: &asc_frontend::ast::Program,
-    source_text: &str,
-) -> flex_as3::ast::Program {
-    flex_as3::lowering::lower_typed(program, source_text)
-}
-
-/// Mirror mini-program rewrites onto a cloned real tree so generated
-/// method bodies reach the ABC emitter. `program` is the parsed unit,
-/// `mini` the post-pass lowered program, `plans` the finished extension
-/// state. Pure tree surgery: untouched members keep their exact nodes.
-pub fn rewrite_program(
-    program: &mut asc_frontend::ast::Program,
-    mini: &flex_as3::ast::Program,
-    plans: &flex_as3::rewrite::Plans<'_>,
-) -> Result<(), String> {
-    flex_as3::rewrite::apply(program, mini, plans).map_err(|e| e.to_string())
-}
-
-/// Run the eight real `flex-as3` extension passes for one phase over a
-/// lowered program. `Level::Error` diagnostics become the returned `Err`.
-pub(super) fn run_as3_extensions(
-    phase: flex_as3::passes::Phase,
-    program: &mut flex_as3::ast::Program,
-) -> Result<(), String> {
-    use flex_as3::passes::Extension;
-    let mut signature = flex_as3::signature::SignatureExtension::default();
-    let mut embed = flex_as3::embed::EmbedExtension::new();
-    let mut style = flex_as3::style::StyleExtension::new();
-    let mut host = flex_as3::host_component::HostComponentExtension::default();
-    let mut skin_part = flex_as3::skin_part::SkinPartExtension::new();
-    let mut bindable = flex_as3::binding::BindableExtension::new();
-    let mut databinding = flex_as3::databinding::DataBindingExtension::new();
-    let mut managed = flex_as3::managed::ManagedExtension::new();
-    let mut refs: [&mut dyn Extension; 8] = [
-        &mut signature,
-        &mut embed,
-        &mut style,
-        &mut host,
-        &mut skin_part,
-        &mut bindable,
-        &mut databinding,
-        &mut managed,
-    ];
-    let types = augmented_types(program);
-    let diags = flex_as3::passes::run_phase(&mut refs, phase, program, &types);
-    let errors: Vec<String> = diags
-        .iter()
-        .filter(|diag| diag.level == flex_as3::passes::Level::Error)
-        .map(|diag| diag.msg.clone())
-        .collect();
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(errors.join("; "))
-    }
-}
 
 mod collect;
 
@@ -185,8 +25,8 @@ pub(super) fn prepare_finish(
     let source_eof_line = source_eof_line.unwrap_or_else(|| {
         u32::try_from(program_text.matches('\n').count() + 1).unwrap_or(u32::MAX)
     });
-    let mut lowered = lower_full(program, program_text);
-    let types = augmented_types(&lowered);
+    let mut lowered = flex_as3::asc_lower::lower_full(program, program_text);
+    let types = flex_as3::asc_lower::external_chains::augmented_types(&lowered);
     let (state, diags) = flex_as3::run_all_phases(&mut lowered, &types);
     let errors: Vec<String> = diags
         .iter()
@@ -248,7 +88,7 @@ pub(super) fn prepare_finish(
         }
     }
     let mut patched = program.clone();
-    rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
+    flex_as3::asc_lower::rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
     let generated: std::collections::HashSet<String> = unit
         .assets

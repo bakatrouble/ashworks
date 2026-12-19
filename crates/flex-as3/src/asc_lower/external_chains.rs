@@ -11,7 +11,7 @@ type SkinPartMap = HashMap<String, Vec<(String, bool)>>;
 /// Dotted name → dotted names (implements / interface-base edges).
 type StringVecMap = HashMap<String, Vec<String>>;
 
-/// [`build_class_infos`](flex_as3::lowering::build_class_infos) plus
+/// [`build_class_infos`](crate::lowering::build_class_infos) plus
 /// external-superclass interface knowledge: a class whose superclass
 /// chain (in-program links and library links mixed, mirroring Java
 /// `ClassInfo.implementsInterface`'s base-class recursion,
@@ -24,10 +24,9 @@ type StringVecMap = HashMap<String, Vec<String>>;
 /// classes extending `spark.components.Application`. Chains come
 /// from the compiled library maps (framework + playerglobal),
 /// cached once.
-pub(super) fn augmented_types(
-    mini: &flex_as3::ast::Program,
-) -> HashMap<String, flex_as3::passes::ClassInfo> {
-    let mut types = flex_as3::lowering::build_class_infos(mini);
+#[must_use]
+pub fn augmented_types(mini: &crate::ast::Program) -> HashMap<String, crate::passes::ClassInfo> {
+    let mut types = crate::lowering::build_class_infos(mini);
     let Some(map) = external_superclass_map() else {
         return types;
     };
@@ -112,8 +111,8 @@ fn resolve_in(name: &str, imports: &[String], map: &StringVecMap) -> Option<Stri
 /// `flash.events.EventDispatcher` itself or a library class whose
 /// direct interfaces reach `IEventDispatcher`.
 fn super_chain_reaches_iedispatcher(
-    class: &flex_as3::ast::ClassDef,
-    mini: &flex_as3::ast::Program,
+    class: &crate::ast::ClassDef,
+    mini: &crate::ast::Program,
     supers: &HashMap<String, String>,
     implements: &StringVecMap,
     bases: &StringVecMap,
@@ -154,9 +153,9 @@ fn super_chain_reaches_iedispatcher(
 /// superclass chain (in-program links skipped — `collect_inherited`
 /// already covers them), nearest superclass first.
 fn append_external_skin_parts(
-    info: &mut flex_as3::passes::ClassInfo,
-    class: &flex_as3::ast::ClassDef,
-    mini: &flex_as3::ast::Program,
+    info: &mut crate::passes::ClassInfo,
+    class: &crate::ast::ClassDef,
+    mini: &crate::ast::Program,
     supers: &HashMap<String, String>,
 ) {
     let Some(parts_map) = external_skin_part_map() else {
@@ -184,7 +183,7 @@ fn append_external_skin_parts(
         if let Some(parts) = parts_map.get(&dotted) {
             for (part_name, required) in parts {
                 if !info.skin_parts.iter().any(|p| &p.name == part_name) {
-                    info.skin_parts.push(flex_as3::skin_part::SkinPart {
+                    info.skin_parts.push(crate::skin_part::SkinPart {
                         name: part_name.clone(),
                         required: *required,
                         ty: "*".to_string(),
@@ -196,7 +195,7 @@ fn append_external_skin_parts(
     }
 }
 
-fn dotted_of(class: &flex_as3::ast::ClassDef) -> String {
+fn dotted_of(class: &crate::ast::ClassDef) -> String {
     if class.package.is_empty() {
         class.name.clone()
     } else {

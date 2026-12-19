@@ -44,7 +44,6 @@ mod css_generate;
 mod css_parse1;
 mod embed;
 mod embed_source;
-mod external_chains;
 mod external_xml;
 mod fxg;
 mod fxg_generate;
@@ -76,9 +75,9 @@ mod swc;
 pub mod xfl;
 
 pub use asc::{AscAdapter, included_file_paths, seed_factory_stubs};
-pub use asc_lower::{lower_asc_program, lower_full, rewrite_program};
 pub use css::{CssAdapter, STANDARD_EXTERNS};
 pub use embed_source::top_level_swf_loader_source;
+pub use flex_as3::asc_lower::{lower_asc_program, lower_full, rewrite_program};
 pub use fxg::FxgAdapter;
 pub use i18n::{
     I18nAdapter, PropEntry, PropValue, bundle_class_name, bundle_package, bundle_short_name,
