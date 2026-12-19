@@ -11,15 +11,13 @@ path = "src/lib.rs"
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
-# Cache entry codec (FLEX-298): bincode 2's serde impl with the
-# standard (little-endian varint) config gives a compact binary
-# form at postcard-comparable size (measured within 0.01% on a
-# payload-shaped fixture) and a consumed-length result, so
-# trailing bytes are detected exactly. Version "2" is the latest
-# functional release (3.0.0 is a compile_error placeholder; see
-# docs/workflow/dep-policy.md deliberate table). Only the serde
-# path is used; bincode's own derive feature stays off.
-bincode = { version = "2", default-features = false, features = ["std", "serde"] }
+# Cache entry codec (FLEX-298): postcard's serde impl (varint,
+# compact) behind the header+checksum gate in cache_codec.
+# default-features off drops the heapless (embedded) surface;
+# use-std carries the owned Vec/String decode paths (serde/std
+# + alloc). See the workspace-table comment and the deliberate
+# row in docs/workflow/dep-policy.md.
+postcard = { workspace = true, default-features = false, features = ["use-std"] }
 rayon = { workspace = true }
 genco = { workspace = true }
 genco-as3 = { workspace = true }
