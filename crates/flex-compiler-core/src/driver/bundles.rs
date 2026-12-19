@@ -57,10 +57,13 @@ pub(super) fn register_resource_bundles(units: &[CompilationUnit], symbols: &mut
 /// `SymbolTable` bundle registry and record the provider units'
 /// top-level definitions in `resource_bundles`.
 pub(super) fn check_resource_bundles(units: &mut [CompilationUnit], symbols: &SymbolTable) {
-    let mut by_source: std::collections::HashMap<&str, &[String]> =
+    let mut by_source: std::collections::HashMap<&str, Vec<String>> =
         std::collections::HashMap::new();
     for unit in units.iter() {
-        by_source.insert(unit.source_name.as_str(), &unit.definitions);
+        by_source.insert(
+            unit.source_name.as_str(),
+            unit.defs.definitions().map(|q| q.to_string()).collect(),
+        );
     }
     let resolved_per_unit: Vec<Vec<String>> = units
         .iter()
@@ -71,9 +74,9 @@ pub(super) fn check_resource_bundles(units: &mut [CompilationUnit], symbols: &Sy
                     && source != unit.source_name
                     && let Some(defs) = by_source.get(source)
                 {
-                    for def in *defs {
+                    for def in defs {
                         if !resolved.contains(def) {
-                            resolved.push((*def).clone());
+                            resolved.push(def.clone());
                         }
                     }
                 }
@@ -159,10 +162,9 @@ pub(super) fn get_extra_sources(
     // both folds (`resolve/sources.rs:141-154`).
     let mut census: HashSet<String> = HashSet::new();
     for unit in units.iter() {
-        for def in &unit.definitions {
-            census.insert(def.clone());
-            census.insert(def.replace(':', "."));
-            census.insert(def.replace('.', ":"));
+        for def in unit.defs.definitions() {
+            census.insert(def.to_string());
+            census.insert(def.colon().to_string());
         }
     }
     let mut errors: Vec<CompileError> = Vec::new();
@@ -194,7 +196,8 @@ pub(super) fn get_extra_sources(
                 ));
             }
         }
-        for class in unit.extra_classes.clone() {
+        for class in unit.defs.extra_classes().collect::<Vec<_>>() {
+            let class = class.to_string();
             if !class_resolves(&census, symbols, &class) && !is_generated_companion(unit, &class) {
                 errors.push(unresolved(
                     &unit.source_name,

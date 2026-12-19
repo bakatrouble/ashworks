@@ -51,7 +51,8 @@ impl SubCompiler for SortFake {
     ) -> Result<(), CompileError> {
         self.record(Stage::Parse1, source);
         if let Some(def) = self.defs.get(&source.name) {
-            unit.add_definition(def.clone());
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any(&(def.clone())));
         }
         if let Some(parents) = self.parents.get(&source.name) {
             for parent in parents {

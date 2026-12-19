@@ -134,7 +134,7 @@ impl PlayerglobalChains {
     /// `library.swf` catalog build, every map projected from it
     /// (FLEX-296; previously seven independent parses).
     pub fn from_swc(path: &Path) -> Result<Self, String> {
-        let archive = flex_swc::SwcArchive::open(path).map_err(|err| err.to_string())?;
+        let archive = flex_swc::SwcArchive::open(path).map_err(|e| e.to_string())?;
         let bytes = archive
             .library_bytes(flex_swc::LIBRARY_SWF)
             .ok_or_else(|| format!("{}: no library.swf", path.display()))?;

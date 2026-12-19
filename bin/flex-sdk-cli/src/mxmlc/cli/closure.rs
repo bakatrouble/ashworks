@@ -57,11 +57,7 @@ pub(crate) fn collect_closure_roots(
             {
                 roots.push("flashx.textLayout.compose.ISWFContext".to_string());
             }
-            roots.extend(
-                unit.references
-                    .iter()
-                    .map(|qname| qname.dotted().to_string()),
-            );
+            roots.extend(unit.references.iter().map(std::string::ToString::to_string));
         }
     }
     roots.extend(extra_roots.iter().cloned());
@@ -90,7 +86,7 @@ pub(crate) fn expand_closure_roots(
         match package {
             None => expanded.push(root.clone()),
             Some(package) => {
-                let dotted = flex_ids::QName::parse_any(&package).dotted().to_string();
+                let dotted = flex_ids::QName::parse_any(&package).to_string();
                 let mut hits = 0;
                 for (def, _) in inputs.group.iter_defs() {
                     let pkg = flex_ids::QName::parse_any(def).package().as_str();
@@ -205,12 +201,8 @@ pub(crate) fn resolve_framework_closure(
                 {
                     continue;
                 }
-                loader_roots.extend(unit.inherits.iter().map(|qname| qname.dotted().to_string()));
-                loader_roots.extend(
-                    unit.references
-                        .iter()
-                        .map(|qname| qname.dotted().to_string()),
-                );
+                loader_roots.extend(unit.inherits.iter().map(std::string::ToString::to_string));
+                loader_roots.extend(unit.references.iter().map(std::string::ToString::to_string));
             }
             if !loader_roots.is_empty() {
                 loader_roots.push("flashx.textLayout.compose.ISWFContext".to_string());
@@ -262,7 +254,11 @@ pub(crate) fn resolve_framework_closure(
 /// `-includes` entry.
 pub(crate) fn forced_generated_roots(units: &[flex_compiler_core::CompilationUnit]) -> Vec<String> {
     let def = flex_compiler_core::codegen::BUNDLE_INFO_CLASS;
-    if units.iter().any(|u| u.definitions.iter().any(|d| d == def)) {
+    if units.iter().any(|u| {
+        u.defs
+            .definitions()
+            .any(|d| d == flex_ids::QName::parse_any(def))
+    }) {
         vec![def.to_string()]
     } else {
         Vec::new()
@@ -304,7 +300,8 @@ fn merge_loader_closure(
 pub(crate) fn user_bundle_roots(driven: &super::drive::Driven) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for unit in &driven.link_input.units {
-        if !unit.definitions.is_empty() && unit.definitions.iter().all(|name| name.contains('$')) {
+        let all_defs: Vec<flex_ids::QName> = unit.defs.definitions().collect();
+        if !all_defs.is_empty() && all_defs.iter().all(|name| name.to_string().contains('$')) {
             continue;
         }
         for name in &unit.resource_bundle_history {

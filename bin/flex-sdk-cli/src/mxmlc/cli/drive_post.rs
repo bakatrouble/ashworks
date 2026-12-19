@@ -72,7 +72,7 @@ pub(crate) fn check_post_diagnostics(
             }
             let display = unit_display_path(&unit.source_name, target);
             for dep in &unit.deps.list {
-                let dotted = dep.name.dotted().to_string();
+                let dotted = dep.name.to_string();
                 let colon = dep.name.colon().to_string();
                 let loc = symbols.lookup(&dotted).or_else(|| symbols.lookup(&colon));
                 let Some(loc) = loc else {
@@ -99,12 +99,12 @@ pub(crate) fn check_post_diagnostics(
             .deps
             .list
             .iter()
-            .map(|dep| dep.name.dotted().to_string())
+            .map(|dep| dep.name.to_string())
             .filter(|dep| dep.contains('.'))
             .collect();
         let imports: Vec<&str> = import_names.iter().map(String::as_str).collect();
         for dep in &unit.deps.list {
-            let dotted = dep.name.dotted().to_string();
+            let dotted = dep.name.to_string();
             if !framework::dep_satisfied(&dotted, &imports, symbols, &link_input.units) {
                 errors.push(format!(
                     "{target}: Error: Definition {dotted} could not be found."

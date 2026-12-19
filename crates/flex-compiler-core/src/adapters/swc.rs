@@ -67,7 +67,8 @@ impl SubCompiler for SwcAdapter {
     ) -> Result<(), CompileError> {
         let bytes = load_bytes(source).map_err(|message| fail(source, Stage::Parse1, message))?;
         unit.bytes = Some(bytes);
-        unit.add_definition(file_stem(&source.name));
+        unit.defs
+            .add_top_level(flex_ids::QName::parse_any(&file_stem(&source.name)));
         Ok(())
     }
 

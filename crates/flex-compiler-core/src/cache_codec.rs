@@ -24,8 +24,9 @@ use crate::cache_payload::{ParsedPayload, UnitPayload};
 /// Format version in the entry header; bump on any layout or
 /// envelope change. Mismatches decode to a miss. (v2: FLEX-295 S5
 /// typed unit metadata — `Dependency`/`QName`/`Symbol` payloads
-/// replace the parallel string vectors.)
-const FORMAT_VERSION: u32 = 2;
+/// replace the parallel string vectors. v3: `Definition` list
+/// payloads replace the per-list definition vectors.)
+const FORMAT_VERSION: u32 = 3;
 
 /// Generate-entry magic (post-`generate` payloads).
 const GENERATE_MAGIC: &[u8; 8] = b"FLXGEN01";

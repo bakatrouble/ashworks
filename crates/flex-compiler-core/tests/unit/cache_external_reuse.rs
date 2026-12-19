@@ -46,7 +46,7 @@ impl SubCompiler for Fake {
             let fields: Vec<&str> = line.split_whitespace().collect();
             match fields.as_slice() {
                 ["class", qname, "members", members] => {
-                    unit.add_definition((*qname).to_string());
+                    unit.defs.add_top_level(flex_ids::QName::parse_any(qname));
                     unit.class_census.push(abc::emitter::ClassCensus {
                         dotted: (*qname).to_string(),
                         dynamic: false,
@@ -60,7 +60,7 @@ impl SubCompiler for Fake {
                         iface_bases: Vec::new(),
                     });
                 }
-                ["def", qname] => unit.add_definition((*qname).to_string()),
+                ["def", qname] => unit.defs.add_top_level(flex_ids::QName::parse_any(qname)),
                 ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
                 _ => {}
             }
@@ -257,7 +257,12 @@ fn real_compile(dir: &Path, cache: Option<&Path>, jobs: usize) -> RealOutcome {
         definitions: link
             .units
             .iter()
-            .map(|unit| unit.definitions.clone())
+            .map(|unit| {
+                unit.defs
+                    .definitions()
+                    .map(|q| q.to_string())
+                    .collect::<Vec<_>>()
+            })
             .collect(),
         stats: driver.cache_stats(),
     }

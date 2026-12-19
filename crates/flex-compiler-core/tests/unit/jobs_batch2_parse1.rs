@@ -11,8 +11,9 @@ use flex_compiler_core::{AscAdapter, CompilationUnit, Source, SubCompiler, Symbo
 /// schedule simulation below.
 fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable) {
     for unit in units.iter() {
-        for definition in &unit.definitions.clone() {
-            symbols.define(definition, &unit.source_name.clone());
+        for definition in unit.defs.definitions().collect::<Vec<_>>() {
+            let dotted = definition.to_string();
+            symbols.define(&dotted, &unit.source_name.clone());
         }
     }
     for unit in units.iter_mut() {
@@ -218,7 +219,7 @@ fn parse1_reads_sibling_definitions() {
         serial_beta
             .deps
             .names()
-            .map(|qname| qname.dotted().to_string())
+            .map(|q| q.to_string())
             .collect::<Vec<_>>(),
         ["pkg.Alpha"]
     );

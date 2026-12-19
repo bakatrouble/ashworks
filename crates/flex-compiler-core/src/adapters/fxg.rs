@@ -179,7 +179,7 @@ impl SubCompiler for FxgAdapter {
             bytes: text.as_bytes().to_vec(),
             images: super::fxg_images::bitmap_images(&text, source),
         });
-        unit.add_definition(qname);
+        unit.defs.add_top_level(flex_ids::QName::parse_any(&qname));
         unit.deps
             .add(flex_ids::QName::parse_any(SPRITE_VISUAL_ELEMENT));
         unit.context.set("fxg.class", class);

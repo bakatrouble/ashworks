@@ -8,19 +8,29 @@ use flex_compiler_core::{CompilationUnit, CompilerContext, Workflow, codegen};
 fn unit(name: &str, definitions: &[&str]) -> CompilationUnit {
     CompilationUnit {
         source_name: name.into(),
+        unit_id: None,
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
-        definitions: definitions.iter().map(|d| (*d).to_string()).collect(),
-        defined_classes: Vec::new(),
+        defs: flex_compiler_core::Defs {
+            list: definitions
+                .iter()
+                .map(|d| {
+                    flex_compiler_core::Definition::new(
+                        flex_ids::QName::parse_any(d),
+                        flex_compiler_core::DefKind::TopLevel,
+                        None,
+                    )
+                })
+                .collect(),
+            ..flex_compiler_core::Defs::default()
+        },
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -28,7 +38,6 @@ fn unit(name: &str, definitions: &[&str]) -> CompilationUnit {
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
@@ -46,10 +55,7 @@ fn own_watcher_reference_records_expression_dep() {
                 getDefinitionByName(\"_MainInnerClass0WatcherSetupUtil\");";
     codegen::record_watcher_dependency(&mut unit, text);
     assert_eq!(
-        unit.deps
-            .names()
-            .map(|qname| qname.dotted().to_string())
-            .collect::<Vec<_>>(),
+        unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
         ["_MainInnerClass0WatcherSetupUtil"]
     );
     assert_eq!(
@@ -79,10 +85,7 @@ fn packaged_class_watcher_name_is_sanitized() {
     let text = "var c:Object = getDefinitionByName(\"_com_example_FooWatcherSetupUtil\");";
     codegen::record_watcher_dependency(&mut unit, text);
     assert_eq!(
-        unit.deps
-            .names()
-            .map(|qname| qname.dotted().to_string())
-            .collect::<Vec<_>>(),
+        unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
         ["_com_example_FooWatcherSetupUtil"]
     );
 }

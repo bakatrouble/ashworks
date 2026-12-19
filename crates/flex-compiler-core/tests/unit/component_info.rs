@@ -123,7 +123,7 @@ fn layered_component_tags_collect_views() {
     let button = unit
         .mxml_components
         .iter()
-        .find(|(qname, _)| qname == "spark.components.Button")
+        .find(|(qname, _)| *qname == flex_ids::QName::parse_any("spark.components.Button"))
         .unwrap_or_else(|| {
             panic!(
                 "layered Button view missing: {:?}",

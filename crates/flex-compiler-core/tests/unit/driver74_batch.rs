@@ -61,7 +61,8 @@ impl SubCompiler for FailFake {
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         self.record(Stage::Parse1, source)?;
-        unit.add_definition(source.name.clone());
+        unit.defs
+            .add_top_level(flex_ids::QName::parse_any(&(source.name.clone())));
         Ok(())
     }
     fn parse2(&self, source: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {

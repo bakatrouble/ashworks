@@ -108,7 +108,7 @@ impl Graph {
                 || is_version_stamp(&unit.name, &unit.definitions);
             let mut pre: Vec<String> = Vec::new();
             if !skipped {
-                pre.extend(unit.inherits.iter().map(|qname| qname.dotted().to_string()));
+                pre.extend(unit.inherits.iter().map(std::string::ToString::to_string));
                 for id in crate::unit_inheritance(&unit.abc) {
                     if !pre.iter().any(|p| dotted(p) == dotted(&id)) {
                         pre.push(id);
@@ -248,7 +248,7 @@ fn local_dep_insertion(
 ) -> Vec<String> {
     let mut grouped: [Vec<String>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
     for (index, r) in unit.references.iter().enumerate() {
-        let dotted = r.dotted().to_string();
+        let dotted = r.to_string();
         if pre_keys.contains(&dotted) || own.contains(&dotted) {
             continue;
         }

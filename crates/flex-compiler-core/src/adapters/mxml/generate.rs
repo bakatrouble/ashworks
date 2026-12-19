@@ -185,7 +185,10 @@ impl MxmlAdapter {
                 .add(flex_ids::QName::parse_any(&crate::codegen::styles_class(
                     &root_class,
                 )));
-            unit.add_extra_class(crate::codegen::styles_class(&root_class));
+            unit.defs
+                .add_extra_class(flex_ids::QName::parse_any(&crate::codegen::styles_class(
+                    &root_class,
+                )));
             unit.deps.add(flex_ids::QName::parse_any(
                 &crate::codegen::flex_init_class(&root_class),
             ));

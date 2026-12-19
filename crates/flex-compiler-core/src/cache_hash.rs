@@ -72,6 +72,11 @@ impl Hash64 {
     }
 }
 
+fn hash_qnames(hash: &mut Hash64, names: impl Iterator<Item = flex_ids::QName>) {
+    let texts: Vec<String> = names.map(|q| q.to_string()).collect();
+    hash.texts(texts.iter().map(String::as_str));
+}
+
 fn census_hash(hash: &mut Hash64, unit: &CompilationUnit) {
     hash.count(u64::try_from(unit.class_census.len()).unwrap_or(u64::MAX));
     for row in &unit.class_census {
@@ -92,11 +97,12 @@ fn census_hash(hash: &mut Hash64, unit: &CompilationUnit) {
 /// `CompilerAPI.java:2608`, gated at `:2035-2061`).
 pub(crate) fn signature_hash(unit: &CompilationUnit) -> u64 {
     let mut hash = Hash64::new("flex-unit-signature-v1");
-    hash.texts(unit.definitions.iter().map(String::as_str));
-    hash.count(u64::try_from(unit.defined_classes.len()).unwrap_or(u64::MAX));
-    for (package, short) in &unit.defined_classes {
-        hash.text(package);
-        hash.text(short);
+    hash_qnames(&mut hash, unit.defs.definitions());
+    let defined: Vec<flex_ids::QName> = unit.defs.defined_classes().collect();
+    hash.count(u64::try_from(defined.len()).unwrap_or(u64::MAX));
+    for def in &defined {
+        hash.text(def.package.as_str());
+        hash.text(def.name.as_str());
     }
     census_hash(&mut hash, unit);
     hash.texts(unit.deps.implements.iter().map(|name| name.as_str()));
@@ -245,15 +251,15 @@ fn component_info_hash(hash: &mut Hash64, info: &ComponentInfo) {
 }
 
 fn components_hash(hash: &mut Hash64, unit: &CompilationUnit) {
-    let mut rows: Vec<(&String, &ComponentInfo)> = unit
+    let mut rows: Vec<(&flex_ids::QName, &ComponentInfo)> = unit
         .mxml_components
         .iter()
         .map(|(qname, info)| (qname, info))
         .collect();
-    rows.sort_by(|a, b| a.0.cmp(b.0));
+    rows.sort_by_key(|row| row.0.to_string());
     hash.count(u64::try_from(rows.len()).unwrap_or(u64::MAX));
     for (qname, info) in rows {
-        hash.text(qname);
+        hash.text(&qname.to_string());
         component_info_hash(hash, info);
     }
 }
@@ -268,19 +274,19 @@ pub(crate) fn unit_state_hash(
     external: &crate::cache_external::SortedExternal,
 ) -> u64 {
     let mut hash = Hash64::new("flex-unit-state-v1");
-    hash.texts(unit.definitions.iter().map(String::as_str));
+    hash_qnames(&mut hash, unit.defs.definitions());
     hash.texts(
         unit.deps
             .placeholders
             .iter()
-            .map(|qname| qname.dotted().to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>()
             .iter()
             .map(String::as_str),
     );
     hash.count(u64::try_from(unit.deps.list.len()).unwrap_or(u64::MAX));
     for dependency in &unit.deps.list {
-        hash.text(&dependency.name.dotted().to_string());
+        hash.text(&dependency.name.to_string());
         hash.text(&dependency.kind.to_code_string());
     }
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
@@ -303,11 +309,11 @@ pub(crate) fn unit_state_hash(
     }
     hash.text(&format!("{:?}", unit.generated_kind));
     hash.texts(unit.diags.texts());
-    hash.texts(unit.mixins.iter().map(String::as_str));
-    hash.texts(unit.extra_classes.iter().map(String::as_str));
+    hash_qnames(&mut hash, unit.defs.mixins());
+    hash_qnames(&mut hash, unit.defs.extra_classes());
     hash.texts(unit.resource_bundle_history.iter().map(String::as_str));
     hash.texts(unit.resource_bundles.iter().map(String::as_str));
-    hash.texts(unit.mxml_known_defs.iter().map(String::as_str));
+    hash_qnames(&mut hash, unit.defs.known_defs());
     // Component-view contents (slice 2): a view-only SWC/manifest
     // change must still miss the cache.
     components_hash(&mut hash, unit);

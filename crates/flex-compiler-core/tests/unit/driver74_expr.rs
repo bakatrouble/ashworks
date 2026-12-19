@@ -87,7 +87,9 @@ impl SubCompiler for ExprFake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.add_definition(source.name.trim_end_matches(".as").to_string());
+        unit.defs.add_top_level(flex_ids::QName::parse_any(
+            source.name.trim_end_matches(".as"),
+        ));
         Ok(())
     }
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {

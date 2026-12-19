@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use flex_ids::{DepKinds, QName, Symbol};
 
-use crate::{CompilationUnit, Dependency, GeneratedKind, UnitEmbed, UnitEmbedClass};
+use crate::{CompilationUnit, DefKind, Dependency, GeneratedKind, UnitEmbed, UnitEmbedClass};
 
 use super::{class_qnames, qualified};
 
@@ -22,7 +22,7 @@ pub(super) struct PrologueDelta {
     pub(super) deps: Vec<Dependency>,
     pub(super) diags: crate::Diags,
     pub(super) generated_text: Option<String>,
-    pub(super) extra_classes: Vec<String>,
+    pub(super) extra_classes: Vec<QName>,
     pub(super) resource_bundle_history: Vec<String>,
     pub(super) context_sets: Vec<(String, String)>,
     pub(super) context_removes: Vec<String>,
@@ -48,7 +48,7 @@ pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit)
         deps: clone.deps.list.clone(),
         diags: clone.diags.clone(),
         generated_text: clone.generated_text.clone(),
-        extra_classes: clone.extra_classes.clone(),
+        extra_classes: clone.defs.extra_classes().collect(),
         resource_bundle_history: clone.resource_bundle_history.clone(),
         context_sets,
         context_removes,
@@ -66,11 +66,11 @@ pub struct GenerateRecords {
     pub(crate) deps: Vec<Dependency>,
     pub(super) embeds: Vec<UnitEmbed>,
     pub(crate) embed_classes: Vec<UnitEmbedClass>,
-    pub(super) defined_classes: Vec<(String, String)>,
+    pub(super) defined_classes: Vec<QName>,
     pub(super) referenced_names: HashSet<QName>,
     pub(super) implements_interfaces: Vec<Symbol>,
     pub(super) class_census: Vec<abc::emitter::ClassCensus>,
-    pub(super) extra_classes: Vec<String>,
+    pub(super) extra_classes: Vec<QName>,
     pub(super) frame_loader_class: Option<String>,
     pub(super) generated_text: Option<String>,
 }
@@ -96,7 +96,8 @@ impl GenerateRecords {
             unit.deps.list.clone_from(&prologue.deps);
             unit.diags.clone_from(&prologue.diags);
             unit.generated_text.clone_from(&prologue.generated_text);
-            unit.extra_classes.clone_from(&prologue.extra_classes);
+            unit.defs
+                .replace_kind(DefKind::ExtraClass, prologue.extra_classes.clone());
             unit.resource_bundle_history
                 .clone_from(&prologue.resource_bundle_history);
             for key in &prologue.context_removes {
@@ -112,12 +113,13 @@ impl GenerateRecords {
         unit.embeds.extend(self.embeds.iter().cloned());
         unit.embed_classes
             .extend(self.embed_classes.iter().cloned());
-        unit.defined_classes.clone_from(&self.defined_classes);
+        unit.defs
+            .replace_defined_classes(self.defined_classes.clone());
         unit.deps.referenced.clone_from(&self.referenced_names);
         unit.deps.implements.clone_from(&self.implements_interfaces);
         unit.class_census.clone_from(&self.class_census);
         for class in &self.extra_classes {
-            unit.add_extra_class(class.clone());
+            unit.defs.add_extra_class(*class);
         }
         if let Some(loader) = &self.frame_loader_class {
             unit.context.set("frame.loader_class", loader.clone());

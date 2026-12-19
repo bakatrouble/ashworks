@@ -106,9 +106,11 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
     assert_eq!(input.units.len(), 1);
     let unit = &input.units[0];
     assert!(
-        unit.definitions.contains(&"fxg.views.x0".to_string()),
+        unit.defs
+            .definitions()
+            .any(|def| def == flex_ids::QName::parse_any("fxg.views.x0")),
         "{:?}",
-        unit.definitions
+        unit.defs.definitions().collect::<Vec<_>>()
     );
     assert!(
         unit.deps.list.iter().any(|dep| dep
@@ -213,11 +215,7 @@ fn css_adapter_generate_records_style_module_deps() {
         )
         .expect("css compiles");
     assert_eq!(input.units.len(), 1);
-    let deps: Vec<String> = input.units[0]
-        .deps
-        .names()
-        .map(|qname| qname.dotted().to_string())
-        .collect();
+    let deps: Vec<String> = input.units[0].deps.names().map(|q| q.to_string()).collect();
     let deps = &deps;
     for want in [
         "mx.modules.ModuleBase",

@@ -68,7 +68,8 @@ impl CssAdapter {
             unit.deps.add(flex_ids::QName::parse_any(&import.path));
         }
         let stem = file_stem(&source.name);
-        unit.add_definition(format!("{stem}_StyleModule"));
+        unit.defs
+            .add_top_level(flex_ids::QName::parse_any(&format!("{stem}_StyleModule")));
         for warning in &sheet.warnings {
             unit.diags
                 .push_text(format!("{}: {}", warning.line, warning.message));

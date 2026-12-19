@@ -111,9 +111,8 @@ pub(super) fn refresh_dependencies(
             .iter()
             .map(|extra| flex_ids::QName::parse_any(extra)),
     );
-    unit.deps.retain(|dep| {
-        !crate::resolve::is_wildcard_spec(&dep.dotted().to_string()) && keep.contains(dep)
-    });
+    unit.deps
+        .retain(|dep| !crate::resolve::is_wildcard_spec(&dep.to_string()) && keep.contains(dep));
     for dep in used_deps {
         unit.deps.add_kinded(
             flex_ids::QName::parse_any(&dep.qname),

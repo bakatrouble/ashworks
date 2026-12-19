@@ -92,8 +92,9 @@ fn properties_translation_set_reads_entries_and_missing_file_fails() {
         .parse1(&source, &mut unit, &mut symbols)
         .expect("bundle parses");
     assert!(
-        unit.definitions
-            .contains(&"en_US$bundle_properties".to_string())
+        unit.defs
+            .definitions()
+            .any(|q| q == flex_ids::QName::parse_any("en_US$bundle_properties"))
     );
     assert_eq!(unit.context.get("i18n.entries"), Some("2"));
 

@@ -26,7 +26,7 @@ struct Projection {
 }
 
 fn project(unit: &CompilationUnit) -> Projection {
-    let mut definitions = unit.definitions.clone();
+    let mut definitions: Vec<String> = unit.defs.definitions().map(|q| q.to_string()).collect();
     definitions.sort();
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),

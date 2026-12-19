@@ -10,7 +10,9 @@ use std::collections::{HashMap, HashSet};
 use flex_ids::{QName, Symbol};
 
 use crate::resolve_state::UnitResolveState;
-use crate::{CompilationUnit, Dependency, Diagnostic, UnitAsset, UnitEmbed, UnitEmbedClass};
+use crate::{
+    CompilationUnit, Definition, Dependency, Diagnostic, UnitAsset, UnitEmbed, UnitEmbedClass,
+};
 
 /// The persisted effects of one unit's `generate` (see module docs).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -20,16 +22,13 @@ pub(crate) struct UnitPayload {
     pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) context_attrs: Vec<(String, String)>,
     pub(crate) has_asc_context: bool,
-    pub(crate) definitions: Vec<String>,
-    pub(crate) defined_classes: Vec<(String, String)>,
+    pub(crate) defs: Vec<Definition>,
     pub(crate) deps: Vec<Dependency>,
     pub(crate) referenced_names: Vec<QName>,
     pub(crate) placeholders: Vec<QName>,
     pub(crate) interface_first_dep: bool,
     pub(crate) implements_interfaces: Vec<Symbol>,
     pub(crate) implements_entry_ordinal: u64,
-    pub(crate) mixins: Vec<String>,
-    pub(crate) extra_classes: Vec<String>,
     pub(crate) licensed_class_reqs: Vec<(String, String)>,
     pub(crate) resource_bundle_history: Vec<String>,
     pub(crate) resource_bundles: Vec<String>,
@@ -61,15 +60,14 @@ impl UnitPayload {
             .collect();
         attrs.sort();
         let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
-        referenced.sort_by_key(|qname| qname.dotted().to_string());
+        referenced.sort_by_key(std::string::ToString::to_string);
         Some(UnitPayload {
             bytes: unit.bytes.clone()?,
             generated_text: unit.generated_text.clone(),
             diagnostics: unit.diags.list.clone(),
             context_attrs: attrs,
             has_asc_context: unit.context.has_asc_context,
-            definitions: unit.definitions.clone(),
-            defined_classes: unit.defined_classes.clone(),
+            defs: unit.defs.list.clone(),
             deps: unit.deps.list.clone(),
             referenced_names: referenced,
             placeholders: unit.deps.placeholders.clone(),
@@ -77,8 +75,6 @@ impl UnitPayload {
             implements_interfaces: unit.deps.implements.clone(),
             implements_entry_ordinal: u64::try_from(unit.deps.implements_entry_ordinal)
                 .unwrap_or(0),
-            mixins: unit.mixins.clone(),
-            extra_classes: unit.extra_classes.clone(),
             licensed_class_reqs: unit.licensed_class_reqs.clone(),
             resource_bundle_history: unit.resource_bundle_history.clone(),
             resource_bundles: unit.resource_bundles.clone(),
@@ -110,8 +106,7 @@ impl UnitPayload {
             .cloned()
             .collect::<HashMap<_, _>>();
         unit.context.has_asc_context = self.has_asc_context;
-        unit.definitions.clone_from(&self.definitions);
-        unit.defined_classes.clone_from(&self.defined_classes);
+        unit.defs.list.clone_from(&self.defs);
         unit.deps.list.clone_from(&self.deps);
         unit.deps.referenced = self
             .referenced_names
@@ -123,8 +118,6 @@ impl UnitPayload {
         unit.deps.implements.clone_from(&self.implements_interfaces);
         unit.deps.implements_entry_ordinal =
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
-        unit.mixins.clone_from(&self.mixins);
-        unit.extra_classes.clone_from(&self.extra_classes);
         unit.licensed_class_reqs
             .clone_from(&self.licensed_class_reqs);
         unit.resource_bundle_history
@@ -154,14 +147,11 @@ pub(crate) struct ParsedPayload {
     pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) context_attrs: Vec<(String, String)>,
     pub(crate) has_asc_context: bool,
-    pub(crate) definitions: Vec<String>,
-    pub(crate) defined_classes: Vec<(String, String)>,
+    pub(crate) defs: Vec<Definition>,
     pub(crate) deps: Vec<Dependency>,
     pub(crate) referenced_names: Vec<QName>,
     pub(crate) implements_interfaces: Vec<Symbol>,
     pub(crate) implements_entry_ordinal: u64,
-    pub(crate) mixins: Vec<String>,
-    pub(crate) extra_classes: Vec<String>,
     pub(crate) licensed_class_reqs: Vec<(String, String)>,
     pub(crate) resource_bundle_history: Vec<String>,
     pub(crate) resource_bundles: Vec<String>,
@@ -172,9 +162,7 @@ pub(crate) struct ParsedPayload {
     /// MXML component-model harvest (`mxml_components`, slice 8):
     /// merged views `parse1` collected into the unit. Empty for
     /// adapters that do not harvest.
-    pub(crate) mxml_components: Vec<(String, flex_mxml::r#gen::ComponentInfo)>,
-    /// Census snapshot the harvest recorded (`mxml_known_defs`).
-    pub(crate) mxml_known_defs: Vec<String>,
+    pub(crate) mxml_components: Vec<(flex_ids::QName, flex_mxml::r#gen::ComponentInfo)>,
     /// Definitions `parse1` itself registered into the symbol
     /// table (slice 8 seeding capture; driver-diffed at
     /// `finish_parse1`), replayed define-if-absent on restore.
@@ -265,21 +253,18 @@ impl ParsedPayload {
     /// Snapshot `unit` right after a successful `parse1`.
     pub(crate) fn capture(unit: &CompilationUnit) -> Self {
         let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
-        referenced.sort_by_key(|qname| qname.dotted().to_string());
+        referenced.sort_by_key(std::string::ToString::to_string);
         Self {
             bytes: unit.bytes.clone(),
             diagnostics: unit.diags.list.clone(),
             context_attrs: sorted_attrs(unit),
             has_asc_context: unit.context.has_asc_context,
-            definitions: unit.definitions.clone(),
-            defined_classes: unit.defined_classes.clone(),
+            defs: unit.defs.list.clone(),
             deps: unit.deps.list.clone(),
             referenced_names: referenced,
             implements_interfaces: unit.deps.implements.clone(),
             implements_entry_ordinal: u64::try_from(unit.deps.implements_entry_ordinal)
                 .unwrap_or(u64::MAX),
-            mixins: unit.mixins.clone(),
-            extra_classes: unit.extra_classes.clone(),
             licensed_class_reqs: unit.licensed_class_reqs.clone(),
             resource_bundle_history: unit.resource_bundle_history.clone(),
             resource_bundles: unit.resource_bundles.clone(),
@@ -288,7 +273,6 @@ impl ParsedPayload {
             census: unit.class_census.clone(),
             resolve_state: unit.resolve_state.clone(),
             mxml_components: unit.mxml_components.clone(),
-            mxml_known_defs: unit.mxml_known_defs.clone(),
             seeded_symbols: Vec::new(),
             probes: unit
                 .parse_probes
@@ -318,8 +302,7 @@ impl ParsedPayload {
             .cloned()
             .collect::<HashMap<_, _>>();
         unit.context.has_asc_context = self.has_asc_context;
-        unit.definitions.clone_from(&self.definitions);
-        unit.defined_classes.clone_from(&self.defined_classes);
+        unit.defs.list.clone_from(&self.defs);
         unit.deps.list.clone_from(&self.deps);
         unit.deps.referenced = self
             .referenced_names
@@ -329,8 +312,6 @@ impl ParsedPayload {
         unit.deps.implements.clone_from(&self.implements_interfaces);
         unit.deps.implements_entry_ordinal =
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
-        unit.mixins.clone_from(&self.mixins);
-        unit.extra_classes.clone_from(&self.extra_classes);
         unit.licensed_class_reqs
             .clone_from(&self.licensed_class_reqs);
         unit.resource_bundle_history
@@ -341,7 +322,6 @@ impl ParsedPayload {
         unit.class_census.clone_from(&self.census);
         unit.resolve_state = self.resolve_state.clone();
         unit.mxml_components.clone_from(&self.mxml_components);
-        unit.mxml_known_defs.clone_from(&self.mxml_known_defs);
         unit.parse_probes = self.probes.iter().map(StoredProbe::to_record).collect();
     }
 

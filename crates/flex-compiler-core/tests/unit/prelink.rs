@@ -39,7 +39,7 @@ impl SubCompiler for DepCompiler {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.add_definition("Main".to_string());
+        unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
         unit.deps.add(flex_ids::QName::parse_any("com.example.Foo"));
         Ok(())
     }
@@ -116,7 +116,14 @@ fn post_run_stamps_exactly_once() {
     pre.post_run(&mut units);
     pre.post_run(&mut units);
     assert_eq!(units.len(), 1, "repeated post_run must not re-stamp");
-    assert_eq!(units[0].definitions, vec!["_FrameworkVersion".to_string()]);
+    assert_eq!(
+        units[0]
+            .defs
+            .definitions()
+            .map(|q| q.to_string())
+            .collect::<Vec<_>>(),
+        vec!["_FrameworkVersion".to_string()]
+    );
     assert!(units[0].workflow.is_done());
     // The stamp carries real ABC (wire header retained as format),
     // never placeholder text; the version class is in the pool.
@@ -143,12 +150,19 @@ fn run_is_quiet_without_source_path_hits() {
     let mut sources = vec![Source::inline("Main.as", mime::AS, "x")];
     let mut units = vec![CompilationUnit {
         source_name: "Main.as".into(),
+        unit_id: None,
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
-        definitions: vec!["Main".into()],
-        defined_classes: Vec::new(),
+        defs: flex_compiler_core::Defs {
+            list: vec![flex_compiler_core::Definition::new(
+                flex_ids::QName::parse_any("Main"),
+                flex_compiler_core::DefKind::TopLevel,
+                None,
+            )],
+            ..flex_compiler_core::Defs::default()
+        },
         deps: flex_compiler_core::Deps {
             list: vec![flex_compiler_core::Dependency::new(
                 flex_ids::QName::parse_any("flash.display.Sprite"),
@@ -160,8 +174,6 @@ fn run_is_quiet_without_source_path_hits() {
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -169,7 +181,6 @@ fn run_is_quiet_without_source_path_hits() {
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
@@ -199,19 +210,17 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
     }
     CompilationUnit {
         source_name: name.into(),
+        unit_id: None,
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context,
         bytes: None,
-        definitions: vec![],
-        defined_classes: Vec::new(),
+        defs: flex_compiler_core::Defs::default(),
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -219,7 +228,6 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),

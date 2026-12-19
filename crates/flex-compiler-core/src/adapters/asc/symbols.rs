@@ -53,7 +53,7 @@ pub(super) fn collect_stmt_def(
             Some(pkg) => dotted(pkg, &name),
             None => name,
         };
-        unit.add_definition(qname);
+        unit.defs.add_top_level(flex_ids::QName::parse_any(&qname));
     }
 }
 

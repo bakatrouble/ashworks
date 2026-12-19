@@ -38,7 +38,7 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
     let comments = crate::asdoc::comment::scan_doc_comments(src);
     let mut doc = Document::default();
     for package in &program.packages {
-        let name = package.name.map_or_default(|n| n.to_string());
+        let name = package.name.map_or_default(|s| s.to_string());
         let pkg_doc = doc_for_offset(src, &comments, package.span.offset).unwrap_or_default();
         let mut pkg = PackageDef {
             name: name.clone(),
@@ -361,7 +361,7 @@ fn metadata_of(metadata: &[MetaData]) -> Vec<Metadata> {
                 .items
                 .iter()
                 .map(|item| MetaArg {
-                    key: item.key.map(|k| k.to_string()),
+                    key: item.key.map(|q| q.to_string()),
                     value: item.value.clone(),
                 })
                 .collect(),

@@ -9,6 +9,10 @@ use crate::compc::roots::Roots;
 
 use super::Unit;
 
+fn norm_defs(unit: &flex_compiler_core::CompilationUnit) -> Vec<String> {
+    unit.defs.definitions().map(|q| q.to_string()).collect()
+}
+
 /// Compile the root sources (plus the generated root class) through
 /// the real driver and attach each unit's ABC payload, matched by
 /// definition overlap. Any failure leaves payloads unset (the export
@@ -145,7 +149,7 @@ pub(super) fn compile_payloads(
             .units
             .iter()
             .filter(|cu| cu.bytes.is_some())
-            .find(|cu| norm(&cu.definitions).iter().any(|d| want.contains(d)))
+            .find(|cu| norm(&norm_defs(cu)).iter().any(|d| want.contains(d)))
             .and_then(|cu| cu.bytes.clone());
     }
 }

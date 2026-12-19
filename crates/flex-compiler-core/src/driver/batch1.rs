@@ -204,9 +204,9 @@ impl Driver<'_> {
         let mut def_source: HashMap<String, usize> = HashMap::new();
         for (pos, source) in sources.iter().enumerate() {
             let unit = &units[unit_setup::unit_index(&positions, &source.name)];
-            for def in &unit.definitions {
+            for def in unit.defs.definitions() {
                 def_source
-                    .entry(normalized(def).into_owned())
+                    .entry(normalized(&def.to_string()).into_owned())
                     .or_insert(pos);
             }
         }
@@ -218,7 +218,7 @@ impl Driver<'_> {
                 if !dep.kind.contains(flex_ids::DepKinds::INHERITANCE) {
                     continue;
                 }
-                let dep_dotted = dep.name.dotted().to_string();
+                let dep_dotted = dep.name.to_string();
                 let Some(&base) = def_source.get(normalized(&dep_dotted).as_ref()) else {
                     continue;
                 };
@@ -276,9 +276,11 @@ impl Driver<'_> {
         *units = tsort
             .iter()
             .map(|&i| {
-                by_name
-                    .remove(&old_sources[i].name)
-                    .unwrap_or_else(|| CompilationUnit::for_source(&old_sources[i]))
+                by_name.remove(&old_sources[i].name).unwrap_or_else(|| {
+                    let mut unit = CompilationUnit::for_source(&old_sources[i]);
+                    unit.stamp_unit_id(flex_ids::UnitId::new(u32::try_from(i).unwrap_or(u32::MAX)));
+                    unit
+                })
             })
             .collect();
         units.extend(unsourced);

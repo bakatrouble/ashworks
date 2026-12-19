@@ -29,8 +29,8 @@ pub(crate) fn dep_satisfied(
     // Defined by another unit in this compile.
     if units
         .iter()
-        .flat_map(|other| other.definitions.iter())
-        .any(|def| def == dep || def.replace(':', ".") == dotted)
+        .flat_map(|other| other.defs.definitions())
+        .any(|def| def == flex_ids::QName::parse_any(dep))
     {
         return true;
     }

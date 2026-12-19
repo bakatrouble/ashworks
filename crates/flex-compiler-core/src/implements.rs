@@ -60,9 +60,9 @@ pub fn fill_implements_entry_ordinals(units: &mut [CompilationUnit]) {
     let ordinals = implements_entry_ordinals(units);
     for unit in units.iter_mut() {
         unit.deps.implements_entry_ordinal = unit
-            .defined_classes
-            .iter()
-            .find_map(|(_, short)| ordinals.get(&Symbol::intern(short)).copied())
+            .defs
+            .defined_classes()
+            .find_map(|def| ordinals.get(&def.local()).copied())
             .unwrap_or(0);
     }
 }

@@ -42,7 +42,7 @@ fn compile_main(dir: &std::path::Path) -> Result<LinkInput, String> {
     );
     driver
         .compile(vec![source], &mut symbols, &mut prelink)
-        .map_err(|err| err.to_string())
+        .map_err(|e| e.to_string())
 }
 
 #[test]
@@ -58,9 +58,9 @@ fn include_expands_for_resolution() {
     write_main(&dir, "include \"inc.as\"\n trace(INCV + \":\" + incFn());");
     let input = compile_main(&dir).expect("driver compiles");
     assert!(input.units.iter().any(|unit| {
-        unit.definitions
-            .iter()
-            .any(|definition| definition == "Main")
+        unit.defs
+            .definitions()
+            .any(|q| q == flex_ids::QName::parse_any("Main"))
     }));
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -224,7 +224,7 @@ fn compile_main_staged(dir: &std::path::Path) -> Result<LinkInput, String> {
     );
     driver
         .compile(vec![source], &mut symbols, &mut prelink)
-        .map_err(|err| err.to_string())
+        .map_err(|e| e.to_string())
 }
 
 #[test]
@@ -259,9 +259,9 @@ fn included_secondary_class_is_not_staged_as_unit() {
             .collect::<Vec<_>>()
     );
     assert!(input.units.iter().any(|unit| {
-        unit.definitions
-            .iter()
-            .any(|definition| definition == "Main")
+        unit.defs
+            .definitions()
+            .any(|q| q == flex_ids::QName::parse_any("Main"))
     }));
     std::fs::remove_dir_all(&dir).ok();
 }

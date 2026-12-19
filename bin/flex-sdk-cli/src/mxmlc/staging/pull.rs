@@ -58,7 +58,7 @@ pub fn stage_sibling_sources(roots: &[Source], source_path: &SourcePath) -> Vec<
             // the ASC parser inlines them, `Parser.java:4756`), so a
             // hint naming one of their definitions must not stage the
             // included file as a unit of its own.
-            let included: HashSet<String> =
+            let included: HashSet<std::path::PathBuf> =
                 included_file_paths(&source, &text).into_iter().collect();
             pull_as_text(
                 &text,
@@ -136,7 +136,7 @@ fn canonical_key(source: &Source) -> String {
 fn pull_as_text(
     text: &str,
     source_path: &SourcePath,
-    included: &HashSet<String>,
+    included: &HashSet<std::path::PathBuf>,
     known: &mut HashSet<String>,
     pulled: &mut Vec<Source>,
     queue: &mut Vec<Source>,
@@ -168,7 +168,7 @@ fn pull_as_text(
             continue;
         };
         let key = canonical_key(&resolved);
-        if included.contains(&key) {
+        if included.contains(std::path::Path::new(&key)) {
             continue;
         }
         if known.insert(key) {

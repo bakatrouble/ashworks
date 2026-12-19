@@ -86,7 +86,8 @@ impl SubCompiler for FakeCompiler {
         self.maybe_fail(Stage::Parse1, &unit.source_name)?;
         let name = unit.source_name.clone();
         self.record(Stage::Parse1, &name);
-        unit.definitions.push(format!("QName({name})"));
+        unit.defs
+            .add_top_level(flex_ids::QName::parse_any(&format!("QName({name})")));
         Ok(())
     }
     fn parse2(&self, _source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

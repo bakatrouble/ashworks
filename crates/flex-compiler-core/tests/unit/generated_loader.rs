@@ -14,10 +14,10 @@ fn loader_flex_version_import_gated_on_compat_version() {
     // Java emits `import mx.core.FlexVersion;` only when a
     // compatibility version string is set.
     let mut data = LoaderData {
+        mixins: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
         kind: LoaderKind::SystemManager,
         main_class: "Main".into(),
-        mixins: Vec::new(),
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
         fonts: Vec::new(),
@@ -53,10 +53,10 @@ fn loader_unqualified_selectors_import_style_manager() {
     // StyleManager + mx_internal between FlexVersion and the base
     // import (ref compat30 SystemManager header).
     let data = LoaderData {
+        mixins: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
         kind: LoaderKind::SystemManager,
         main_class: "Main".into(),
-        mixins: Vec::new(),
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
         fonts: Vec::new(),
@@ -92,10 +92,10 @@ fn sprite_factory_shape_matches_library_ref() {
     // interface methods, Event.COMPLETE font registration, minimal
     // info() (currentDomain + fonts only), no override keywords.
     let data = LoaderData {
+        mixins: Vec::new(),
         class_name: "_bfd95014315f055ac21d28977b3861acefffa1fb60d6f2872258577f096a8eb8_mx_core_FlexModuleFactory".into(),
         kind: LoaderKind::SpriteFactory,
         main_class: "Main".into(),
-        mixins: Vec::new(),
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
         fonts: vec![flex_mxml::r#gen::FontFaceInfo {
@@ -161,10 +161,10 @@ fn loader_event_import_library_with_fonts_only() {
     // leading `import flash.events.Event` (no semicolon) before the
     // fixed imports; app compiles and font-less libraries do not.
     let make = |is_library: bool, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>| LoaderData {
+        mixins: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
         kind: LoaderKind::SystemManager,
         main_class: "Main".into(),
-        mixins: Vec::new(),
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
         fonts,
@@ -323,10 +323,10 @@ fn rsl_domain_override_matches_swc_path_else_default() {
 #[test]
 fn emitted_rsldata_uses_resolved_application_domain() {
     let loader = emit_loader(&LoaderData {
+        mixins: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
         kind: LoaderKind::SystemManager,
         main_class: "Main".into(),
-        mixins: Vec::new(),
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
         fonts: Vec::new(),

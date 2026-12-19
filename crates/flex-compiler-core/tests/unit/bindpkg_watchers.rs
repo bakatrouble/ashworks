@@ -118,9 +118,11 @@ fn assert_watcher(input: &flex_compiler_core::LinkInput, source: &str, class: &s
             )
         });
     assert!(
-        unit.definitions.iter().any(|def| def == class),
+        unit.defs
+            .definitions()
+            .any(|def| def == flex_ids::QName::parse_any(class)),
         "{source} defines {class}: {:?}",
-        unit.definitions
+        unit.defs.definitions().collect::<Vec<_>>()
     );
 }
 
@@ -149,7 +151,11 @@ fn packaged_comp_bindings_link_own_watcher() {
     let comp = input
         .units
         .iter()
-        .find(|unit| unit.definitions.iter().any(|def| def == "comps.Comp"))
+        .find(|unit| {
+            unit.defs
+                .definitions()
+                .any(|q| q == flex_ids::QName::parse_any("comps.Comp"))
+        })
         .expect("comps.Comp unit linked");
     let code = comp.generated_text.as_deref().unwrap_or_default();
     assert!(
@@ -251,7 +257,11 @@ fn inline_renderer_outer_document_bindings_link_watcher() {
     let host = input
         .units
         .iter()
-        .find(|unit| unit.definitions.iter().any(|def| def == "Main"))
+        .find(|unit| {
+            unit.defs
+                .definitions()
+                .any(|q| q == flex_ids::QName::parse_any("Main"))
+        })
         .expect("host unit linked");
     let encoded = host
         .context

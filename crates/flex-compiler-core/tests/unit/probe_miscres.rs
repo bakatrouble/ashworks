@@ -32,10 +32,7 @@ fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
     unit.deps.add(flex_ids::QName::parse_any("some.Dep"));
     unit.deps.add(flex_ids::QName::parse_any("some.Dep"));
     assert_eq!(
-        unit.deps
-            .names()
-            .map(|qname| qname.dotted().to_string())
-            .collect::<Vec<_>>(),
+        unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
         ["some.Dep"]
     );
     assert_eq!(
@@ -59,10 +56,7 @@ fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
         flex_ids::DepKinds::from_codes("e"),
     );
     assert_eq!(
-        unit.deps
-            .names()
-            .map(|qname| qname.dotted().to_string())
-            .collect::<Vec<_>>(),
+        unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
         ["some.Dep"]
     );
     assert_eq!(
@@ -78,10 +72,7 @@ fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
         flex_ids::DepKinds::from_codes("n"),
     );
     assert_eq!(
-        unit.deps
-            .names()
-            .map(|qname| qname.dotted().to_string())
-            .collect::<Vec<_>>(),
+        unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
         ["some.Dep", "other.Dep"]
     );
     assert_eq!(

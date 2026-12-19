@@ -195,7 +195,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_embed_css_asset(opts.embed_css_asset);
     emitter
         .emit_program_with(program, chains)
-        .map_err(|err| err.to_string())?;
+        .map_err(|e| e.to_string())?;
     Ok(emitter.finish())
 }
 
@@ -252,13 +252,13 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
             program,
             chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
         )
-        .map_err(|err| err.to_string())?;
+        .map_err(|e| e.to_string())?;
     Ok(emitter.finish())
 }
 
 /// Parse AS3 text (adapter-generated code) and emit one ABC image.
 pub fn emit_source_abc(text: &str) -> Result<Vec<u8>, String> {
-    let program = asc_frontend::parser::parse(text).map_err(|err| err.to_string())?;
+    let program = asc_frontend::parser::parse(text).map_err(|e| e.to_string())?;
     emit_program_abc(&program)
 }
 

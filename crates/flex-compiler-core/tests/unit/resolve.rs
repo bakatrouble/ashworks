@@ -114,12 +114,12 @@ fn swc_libpath_seeds_symbols_and_lookup() {
 fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
     CompilationUnit {
         source_name: "Main.as".into(),
+        unit_id: None,
+        defs: flex_compiler_core::Defs::default(),
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
-        definitions: vec![],
-        defined_classes: Vec::new(),
         deps: flex_compiler_core::Deps {
             list: dependencies
                 .iter()
@@ -133,8 +133,6 @@ fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -142,7 +140,6 @@ fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),

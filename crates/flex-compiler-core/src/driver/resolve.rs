@@ -164,11 +164,12 @@ impl Driver<'_> {
             if idx >= self.registered_defs.len() {
                 self.registered_defs.resize(idx + 1, 0);
             }
-            let start = self.registered_defs[idx].min(unit.definitions.len());
-            for definition in &unit.definitions[start..] {
-                symbols.define(definition, &unit.source_name);
+            let definitions: Vec<QName> = unit.defs.definitions().collect();
+            let start = self.registered_defs[idx].min(definitions.len());
+            for definition in &definitions[start..] {
+                symbols.define(&definition.to_string(), &unit.source_name);
             }
-            self.registered_defs[idx] = unit.definitions.len();
+            self.registered_defs[idx] = definitions.len();
         }
         // Port provisioning (thin configs only): minimal stubs for the
         // generated factory's bare framework references; see

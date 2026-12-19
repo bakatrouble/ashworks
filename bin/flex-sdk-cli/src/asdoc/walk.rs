@@ -15,7 +15,7 @@ use crate::asdoc::surface::{ClassInfo, Surface};
 pub fn analyze_surface(src: &str, program: &Program) -> Surface {
     let mut surface = Surface::default();
     for package in &program.packages {
-        let name = package.name.map_or_default(|n| n.to_string());
+        let name = package.name.map_or_default(|s| s.to_string());
         let imports = crate::asdoc::extract_as::collect_imports(package);
         for item in &package.items {
             let PackageItem::Stmt(stmt) = item else {

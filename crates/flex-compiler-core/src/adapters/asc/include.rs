@@ -49,13 +49,13 @@ pub(crate) fn expand_includes_mapped(
 /// including unit, so staging must never re-stage these files as
 /// compilation units of their own.
 #[must_use]
-pub fn included_file_paths(source: &Source, text: &str) -> Vec<String> {
+pub fn included_file_paths(source: &Source, text: &str) -> Vec<std::path::PathBuf> {
     let (_, segments, _) = expand_includes_mapped(source, text);
-    let mut out: Vec<String> = Vec::new();
+    let mut out: Vec<std::path::PathBuf> = Vec::new();
     for seg in &segments {
         let key = Path::new(&seg.file)
             .canonicalize()
-            .map_or_else(|_| seg.file.clone(), |p| p.to_string_lossy().into_owned());
+            .unwrap_or_else(|_| Path::new(&seg.file).to_path_buf());
         if !out.contains(&key) {
             out.push(key);
         }

@@ -15,10 +15,10 @@ fn parses(code: &str) -> bool {
 
 fn loader_data(kind: LoaderKind, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>) -> LoaderData {
     LoaderData {
+        mixins: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
         kind,
         main_class: "Main".into(),
-        mixins: Vec::new(),
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
         fonts,
@@ -218,19 +218,29 @@ fn select_defaults_css_prefers_versioned_entry() {
 fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::CompilationUnit {
     flex_compiler_core::CompilationUnit {
         source_name: "Synthetic.as".into(),
+        unit_id: None,
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: flex_compiler_core::Workflow::default(),
         context: flex_compiler_core::CompilerContext::default(),
         bytes: None,
-        definitions: definitions.iter().map(|d| (*d).to_string()).collect(),
-        defined_classes: Vec::new(),
+        defs: flex_compiler_core::Defs {
+            list: definitions
+                .iter()
+                .map(|d| {
+                    flex_compiler_core::Definition::new(
+                        flex_ids::QName::parse_any(d),
+                        flex_compiler_core::DefKind::TopLevel,
+                        None,
+                    )
+                })
+                .collect(),
+            ..flex_compiler_core::Defs::default()
+        },
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: history.iter().map(|h| (*h).to_string()).collect(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -238,7 +248,6 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         generated_kind: flex_compiler_core::GeneratedKind::None,
         file_private_rank: None,

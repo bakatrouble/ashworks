@@ -147,7 +147,7 @@ fn resolve_group(entry: &str) -> Vec<PathBuf> {
 /// Real catalogs carry colon-form def ids (`mx.core:UIComponent`);
 /// resolution candidates are dotted — index both forms.
 fn insert_class_name(set: &mut HashSet<String>, name: &str) {
-    set.insert(flex_ids::QName::parse_any(name).dotted().to_string());
+    set.insert(flex_ids::QName::parse_any(name).to_string());
     set.insert(flex_ids::QName::parse_any(name).colon().to_string());
 }
 

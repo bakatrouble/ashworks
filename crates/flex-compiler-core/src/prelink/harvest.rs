@@ -45,7 +45,11 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
     // counts bundles whose classes the closure references, so generated
     // bundle units never contribute.
     let is_bundle_unit = |unit: &CompilationUnit| {
-        !unit.definitions.is_empty() && unit.definitions.iter().all(|def| def.contains('$'))
+        unit.defs.definitions().count() > 0
+            && unit
+                .defs
+                .definitions()
+                .all(|def| def.to_string().contains('$'))
     };
     let mut names: Vec<String> = units
         .iter()
@@ -114,7 +118,7 @@ pub(super) fn harvested_metadata(
         .chain(
             units
                 .iter()
-                .flat_map(|unit| unit.definitions.iter().cloned()),
+                .flat_map(|unit| unit.defs.definitions().map(|q| q.to_string())),
         )
         .chain(extra_roots.iter().cloned())
         .filter(|name| !name.contains('$'))
@@ -249,7 +253,7 @@ pub(super) fn as_window(unit: Option<&CompilationUnit>) -> Option<String> {
             && dep.name == flex_ids::QName::from_parts("mx.modules", "ModuleBase")
     });
     if has_base {
-        unit.definitions.last().cloned()
+        unit.defs.definitions().last().map(|q| q.to_string())
     } else {
         None
     }

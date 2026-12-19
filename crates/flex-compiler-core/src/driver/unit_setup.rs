@@ -44,7 +44,11 @@ pub(super) fn ensure_fresh_units(
                 errors.push(error.clone());
                 return Err(error);
             }
-            units.push(CompilationUnit::for_source(s));
+            let mut unit = CompilationUnit::for_source(s);
+            unit.stamp_unit_id(flex_ids::UnitId::new(
+                u32::try_from(units.len()).unwrap_or(u32::MAX),
+            ));
+            units.push(unit);
         }
     }
     Ok(())

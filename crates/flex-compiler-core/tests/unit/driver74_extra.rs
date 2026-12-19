@@ -37,12 +37,13 @@ impl SubCompiler for FrameFake {
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         if unit.source_name == "Main.as" {
-            unit.add_definition("Main".to_string());
+            unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
             if let Some(loader) = &self.loader {
                 unit.context.set("frame.loader_class", loader.clone());
             }
             for extra in &self.extras {
-                unit.add_extra_class(extra.clone());
+                unit.defs
+                    .add_extra_class(flex_ids::QName::parse_any(&(extra.clone())));
             }
             if let Some(handler) = &self.license_handler {
                 unit.add_license_req("premium".to_string(), handler.clone());
@@ -51,11 +52,14 @@ impl SubCompiler for FrameFake {
                 unit.context.set("mxml.class", main.clone());
             }
         } else if unit.source_name.ends_with("Loader.as") {
-            unit.add_definition("app.Loader".to_string());
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any("app.Loader"));
         } else if unit.source_name.ends_with("LicenseHandler.as") {
-            unit.add_definition("missing.LicenseHandler".to_string());
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any("missing.LicenseHandler"));
         } else {
-            unit.add_definition(unit.source_name.clone());
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any(&(unit.source_name.clone())));
         }
         Ok(())
     }

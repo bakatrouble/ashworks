@@ -10,7 +10,8 @@ use super::prelink::unit_for;
 fn run_module_base(kind: &str, class_text: &str) -> (bool, Vec<Source>) {
     let mut sources = vec![Source::inline("MyModule.as", mime::AS, class_text)];
     let mut unit = unit_for("MyModule.as", "as", "", false);
-    unit.definitions = vec!["MyModule".into()];
+    unit.defs
+        .add_top_level(flex_ids::QName::parse_any("MyModule"));
     unit.deps.list = vec![flex_compiler_core::Dependency::new(
         flex_ids::QName::parse_any("mx.modules.ModuleBase"),
         flex_ids::DepKinds::from_codes(kind),

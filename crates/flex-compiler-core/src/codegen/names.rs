@@ -120,7 +120,7 @@ pub fn watcher_setup_source(class: &str) -> String {
 /// `X` — for a generated renderer AS unit, that unit itself, not
 /// the enclosing MXML document.
 pub fn record_watcher_dependency(unit: &mut crate::CompilationUnit, text: &str) {
-    for watcher in watcher_dependency_names(&unit.definitions, text) {
+    for watcher in watcher_dependency_names(&unit.defs.definitions().collect::<Vec<_>>(), text) {
         unit.deps.add_kinded(
             flex_ids::QName::parse_any(&watcher),
             flex_ids::DepKinds::EXPRESSION,
@@ -132,13 +132,10 @@ pub fn record_watcher_dependency(unit: &mut crate::CompilationUnit, text: &str) 
 /// records for `definitions` against `text` (slice-6 record
 /// phase: same names, collected without mutating a unit).
 #[must_use]
-pub fn watcher_dependency_names(definitions: &[String], text: &str) -> Vec<String> {
+pub fn watcher_dependency_names(definitions: &[flex_ids::QName], text: &str) -> Vec<String> {
     let mut names = Vec::new();
     for def in definitions {
-        let (package, class) = match def.rsplit_once('.') {
-            Some((pkg, cls)) => (pkg, cls),
-            None => ("", def.as_str()),
-        };
+        let (package, class) = (def.package.as_str(), def.name.as_str());
         let watcher = watcher_setup_class(package, class);
         let double_quoted = format!("getDefinitionByName(\"{watcher}\")");
         let single_quoted = format!("getDefinitionByName('{watcher}')");

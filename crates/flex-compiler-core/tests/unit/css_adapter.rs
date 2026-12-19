@@ -52,7 +52,11 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
     // The driver-side definition keeps the `<Base>_StyleModule` name
     // (the linker link-report normalizes it to `<Base>`); renaming the
     // definition itself flips linker reachability for theme units.
-    assert!(unit.definitions.contains(&"Main_StyleModule".to_string()));
+    assert!(
+        unit.defs
+            .definitions()
+            .any(|def| def == flex_ids::QName::parse_any("Main_StyleModule"))
+    );
     // The generated class's bases are inheritance edges of the CSS
     // unit (`Source.transferInheritance`, CssCompiler.java:349).
     for base in ["mx.modules.ModuleBase", "mx.styles.IStyleModule"] {

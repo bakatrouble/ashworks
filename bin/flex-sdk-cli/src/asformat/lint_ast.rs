@@ -103,7 +103,7 @@ pub(crate) fn lint_ast(
         semi_explicit,
     };
     for package in &program.packages {
-        linter.package_name = package.name.map(|n| n.to_string());
+        linter.package_name = package.name.map(|q| q.to_string());
         if let Some(open) = linter.first_open_brace_from(package.span.offset) {
             linter.consume_pair(open);
         }
@@ -229,7 +229,7 @@ impl AstLinter<'_> {
         }
         let was_ctor_name = self.ctor_name.take();
         if is_constructor {
-            self.ctor_name = def.name.map(|n| n.to_string());
+            self.ctor_name = def.name.map(|q| q.to_string());
         }
         self.function_depth += 1;
         let was_in_class = self.in_class;

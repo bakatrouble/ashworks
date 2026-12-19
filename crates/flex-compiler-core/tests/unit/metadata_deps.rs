@@ -53,10 +53,7 @@ fn deps_of(link: &LinkInput, source_name: &str) -> Vec<String> {
         .iter()
         .find(|u| u.source_name.ends_with(source_name))
         .expect("unit present");
-    unit.deps
-        .names()
-        .map(|qname| qname.dotted().to_string())
-        .collect()
+    unit.deps.names().map(|q| q.to_string()).collect()
 }
 
 const EV: &str = "package {\n\
