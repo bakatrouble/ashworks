@@ -6,7 +6,7 @@
 //! working unchanged.
 
 pub use abc_core::{
-    constant_pool, merge, model, op, operands, optimizer, reader, structured, verify,
+    catalog, constant_pool, merge, model, op, operands, optimizer, reader, structured, verify,
 };
 pub use abc_emit::emitter;
 
