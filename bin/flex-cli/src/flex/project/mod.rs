@@ -56,8 +56,9 @@
 //! mapping and its limits.
 
 pub mod argv;
-pub mod compc;
 pub mod exec;
+pub(crate) mod exec_targets;
+pub(crate) mod groups;
 pub mod resolve;
 pub mod schema;
 pub mod types;
