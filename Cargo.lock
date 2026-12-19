@@ -1080,6 +1080,7 @@ dependencies = [
  "abc",
  "asc-frontend",
  "clap",
+ "flex-as2",
  "flex-as3",
  "flex-cli-kit",
  "flex-config",
@@ -1283,6 +1284,7 @@ name = "flex-lsp"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
+ "flex-as2",
  "flex-compiler",
  "flex-driver",
  "flex-format",

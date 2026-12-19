@@ -14,6 +14,11 @@
 //!   encoded in the negotiated encoding.
 //! * Unpositioned records pin to the start of the file.
 //!
+//! Documents carrying AS2-only markers (`onClipEvent(`,
+//! `tellTarget(`, `ifFrameLoaded(`, `#include`, `intrinsic
+//! class/function`) are diagnosed through the `flex-as2`
+//! frontend instead (syntax level; FLEX-324).
+//!
 //! ActionScript semantic checks run through
 //! `asc-frontend::semantics::validate::check_sources_both` over
 //! every open `.as` document (URI order), filtered to the document
@@ -70,9 +75,9 @@ impl LspDiagnostic {
 
 /// A record plus the byte offset it was anchored at, when the
 /// source diagnostic carried one (AS parse errors).
-struct Anchored {
-    record: DiagnosticRecord,
-    offset: Option<usize>,
+pub(crate) struct Anchored {
+    pub(crate) record: DiagnosticRecord,
+    pub(crate) offset: Option<usize>,
 }
 
 /// Compute the diagnostics to publish for `doc` given every open
@@ -138,6 +143,9 @@ fn to_lsp_diagnostic(text: &str, item: &Anchored, encoding: PositionEncoding) ->
 }
 
 fn as_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
+    if crate::as2_diag::looks_like_as2(&doc.text) {
+        return crate::as2_diag::as2_records(doc);
+    }
     match asc_frontend::parser::parse_all(&doc.text) {
         Ok(_) => check_records(doc, docs),
         Err(errors) => errors

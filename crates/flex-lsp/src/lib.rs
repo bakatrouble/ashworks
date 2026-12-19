@@ -33,6 +33,7 @@ pub mod project_check;
 pub mod server;
 pub mod swc;
 
+mod as2_diag;
 mod diagnostics;
 mod formatting;
 

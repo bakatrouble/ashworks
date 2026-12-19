@@ -21,11 +21,18 @@ use crate::span::Span;
 pub struct ParsingError {
     pub error: String,
     pub span: Span,
+    /// Stable rule id carried from the originating diagnostic
+    /// (parse stage); `None` for resolver-stage errors.
+    pub code: Option<String>,
 }
 
 impl ParsingError {
     pub(crate) fn new(error: String, span: Span) -> Self {
-        Self { error, span }
+        Self {
+            error,
+            span,
+            code: None,
+        }
     }
 }
 
@@ -34,6 +41,7 @@ impl From<crate::diag::Diagnostic> for ParsingError {
         Self {
             error: diag.message,
             span: diag.span.unwrap_or_default(),
+            code: diag.code,
         }
     }
 }

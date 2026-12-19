@@ -72,7 +72,7 @@ impl ErrorSet {
                         error.span,
                         Severity::Error,
                         error.error.clone(),
-                        Some("flex-as2.resolve"),
+                        error.code.as_deref().or(Some("flex-as2.resolve")),
                     ),
                     None => Diagnostic {
                         file: None,
@@ -80,7 +80,10 @@ impl ErrorSet {
                         column: None,
                         severity: Severity::Error,
                         message: error.error.clone(),
-                        code: Some("flex-as2.resolve".to_string()),
+                        code: error
+                            .code
+                            .clone()
+                            .or_else(|| Some("flex-as2.resolve".to_string())),
                         span: Some(error.span),
                     },
                 };

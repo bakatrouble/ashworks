@@ -25,6 +25,7 @@ path = "tests/compc/unit/main.rs"
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
+flex-as2 = { workspace = true }
 flex-as3 = { workspace = true }
 flex-cli-kit = { workspace = true }
 flex-driver = { workspace = true }

@@ -29,3 +29,15 @@ raw-tag container passthrough). It is the only LGPL crate in
 this workspace: it depends on the Apache-2.0 crates (abc, flex-swf,
 swf-inspect); no Apache-2.0 crate depends on it. Its
 sources carry SPDX-License-Identifier: LGPL-3.0-or-later headers.
+
+This product includes derivative work from Rascal 0.3.6
+(github.com/Dinnerbone/rascal, commit
+3f1a80c85dcc657cf4a67b72754b9c7869a6d9c5), Copyright (c) 2025
+Nathan Adams, licensed under the Apache License, Version 2.0.
+The `flex-as2` crate (parser, resolver, HIR, AVM1 codegen and
+SWF emission) is derived from that work — see the per-file
+headers in `crates/flex-as2/src/` and
+`crates/flex-as2/tests/fixtures/README.md` for provenance,
+including upstream test fixtures copied from various places
+(likely Ruffle, per upstream's own note) under
+`crates/flex-as2/tests/fixtures/samples/as2/regressions/`.

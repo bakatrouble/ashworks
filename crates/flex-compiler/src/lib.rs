@@ -13,8 +13,11 @@
 //! decisions (LSP full-compile context, watch seam, typed codes on
 //! the text path) live in `docs/workflow/flex13-library-api.md`.
 
+pub mod as2;
 pub mod compc;
 pub mod mxmlc;
+
+pub use as2::{As2Project, compile_as2};
 
 mod compile;
 mod compile_api;

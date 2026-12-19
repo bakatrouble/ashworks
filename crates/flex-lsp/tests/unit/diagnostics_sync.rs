@@ -262,3 +262,39 @@ fn diagnostics_output_is_byte_identical_across_runs() {
     sorted.sort_unstable();
     assert_eq!(starts, sorted, "diagnostics published in position order");
 }
+
+#[test]
+fn as2_document_with_legacy_operator_is_clean() {
+    // `eq` is AS2-only surface (AS3 parse would reject it as two
+    // adjacent identifiers); the marker routes the document to
+    // the flex-as2 frontend, which parses it cleanly.
+    let uri = "file:///w/Legacy.as";
+    let text = "onClipEvent(enterFrame) { var ok = (1 eq 1); }\n";
+    let mut messages = opening();
+    messages.push(did_open(uri, "actionscript3", text, 1));
+    messages.extend(shutdown_exit());
+    let (code, output) = run_messages(&messages);
+    assert_eq!(code, 0);
+    assert!(
+        last_diagnostics(&output, uri).is_empty(),
+        "AS2 document must publish no diagnostics: {:?}",
+        last_diagnostics(&output, uri)
+    );
+}
+
+#[test]
+fn as2_document_syntax_error_carries_flex_as2_code() {
+    let uri = "file:///w/Broken.as";
+    let text = "onClipEvent(enterFrame) { var x = ; }\n";
+    let mut messages = opening();
+    messages.push(did_open(uri, "actionscript3", text, 1));
+    messages.extend(shutdown_exit());
+    let (code, output) = run_messages(&messages);
+    assert_eq!(code, 0);
+    let diags = last_diagnostics(&output, uri);
+    assert!(!diags.is_empty(), "expected AS2 parse diagnostics");
+    assert!(
+        diags.iter().any(|d| d["code"] == "flex-as2.parse"),
+        "expected flex-as2.parse diagnostic code: {diags:?}"
+    );
+}
