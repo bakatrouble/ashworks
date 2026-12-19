@@ -1,0 +1,27 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+16 Ident(Symbol("MuLxCatchNoparam"))
+@40 2:31+1 LBrace
+@46 3:5+6 KwPublic NL
+@53 3:12+8 KwFunction
+@62 3:21+3 Ident(Symbol("run"))
+@65 3:24+1 LParen
+@66 3:25+1 RParen
+@67 3:26+1 Colon
+@68 3:27+6 Ident(Symbol("String"))
+@75 3:34+1 LBrace
+@85 4:9+3 KwTry NL
+@89 4:13+1 LBrace
+@90 4:14+1 RBrace
+@92 4:16+5 KwCatch
+@98 4:22+1 LBrace
+@99 4:23+1 RBrace
+@109 5:9+6 KwReturn NL
+@116 5:16+4 Str("ok")
+@120 5:20+1 Semi
+@126 6:5+1 RBrace NL
+@128 7:1+1 RBrace NL
+@130 8:1+1 RBrace NL
+@132 9:1+0 Eof NL

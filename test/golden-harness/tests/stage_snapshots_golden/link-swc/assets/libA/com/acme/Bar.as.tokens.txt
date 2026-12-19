@@ -1,0 +1,59 @@
+@0 1:1+7 KwPackage
+@8 1:9+3 Ident(Symbol("com"))
+@11 1:12+1 Dot
+@12 1:13+4 Ident(Symbol("acme"))
+@17 1:18+1 LBrace
+@21 2:3+6 KwPublic NL
+@28 2:10+5 KwClass
+@34 2:16+3 Ident(Symbol("Bar"))
+@38 2:20+1 LBrace
+@44 3:5+6 KwPublic NL
+@51 3:12+3 KwVar
+@55 3:16+3 Ident(Symbol("foo"))
+@58 3:19+1 Colon
+@59 3:20+3 Ident(Symbol("Foo"))
+@62 3:23+1 Semi
+@68 4:5+6 KwPublic NL
+@75 4:12+8 KwFunction
+@84 4:21+3 Ident(Symbol("Bar"))
+@87 4:24+1 LParen
+@88 4:25+1 RParen
+@90 4:27+1 LBrace
+@92 4:29+3 Ident(Symbol("foo"))
+@96 4:33+1 Assign
+@98 4:35+3 KwNew
+@102 4:39+3 Ident(Symbol("Foo"))
+@105 4:42+1 LParen
+@106 4:43+1 RParen
+@107 4:44+1 Semi
+@109 4:46+1 RBrace
+@115 5:5+6 KwPublic NL
+@122 5:12+8 KwFunction
+@131 5:21+5 Ident(Symbol("twice"))
+@136 5:26+1 LParen
+@137 5:27+1 Ident(Symbol("s"))
+@138 5:28+1 Colon
+@139 5:29+6 Ident(Symbol("String"))
+@145 5:35+1 RParen
+@146 5:36+1 Colon
+@147 5:37+6 Ident(Symbol("String"))
+@154 5:44+1 LBrace
+@156 5:46+6 KwReturn
+@163 5:53+3 Ident(Symbol("foo"))
+@166 5:56+1 Dot
+@167 5:57+5 Ident(Symbol("hello"))
+@172 5:62+1 LParen
+@173 5:63+1 Ident(Symbol("s"))
+@174 5:64+1 RParen
+@176 5:66+1 Plus
+@178 5:68+3 Ident(Symbol("foo"))
+@181 5:71+1 Dot
+@182 5:72+5 Ident(Symbol("hello"))
+@187 5:77+1 LParen
+@188 5:78+1 Ident(Symbol("s"))
+@189 5:79+1 RParen
+@190 5:80+1 Semi
+@192 5:82+1 RBrace
+@196 6:3+1 RBrace NL
+@198 7:1+1 RBrace NL
+@200 8:1+0 Eof NL

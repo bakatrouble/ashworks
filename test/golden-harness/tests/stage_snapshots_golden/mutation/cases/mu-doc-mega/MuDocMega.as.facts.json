@@ -1,0 +1,131 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "mutation/cases/mu-doc-mega/MuDocMega.as",
+      "name": "count",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 629,
+          "len": 4,
+          "line": 20,
+          "column": 22
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 629,
+          "len": 4,
+          "line": 20,
+          "column": 22
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-doc-mega/MuDocMega.as",
+      "name": "v",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 834,
+          "len": 6,
+          "line": 28,
+          "column": 33
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 834,
+          "len": 6,
+          "line": 28,
+          "column": 33
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-doc-mega/MuDocMega.as",
+      "name": "input",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1144,
+          "len": 6,
+          "line": 38,
+          "column": 30
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1144,
+          "len": 6,
+          "line": 38,
+          "column": 30
+        }
+      }
+    }
+  ]
+}

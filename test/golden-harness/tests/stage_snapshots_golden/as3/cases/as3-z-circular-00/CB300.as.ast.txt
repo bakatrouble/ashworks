@@ -1,0 +1,28 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("CB300"),
+                                name_span: Some(Span { offset: 23, len: 5, line: 2, column: 14 }),
+                                base: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("CA300"))] }), nullable: false, span: Span { offset: 37, len: 6, line: 2, column: 28 } }),
+                                interfaces: [],
+                                members: [],
+                                span: Span { offset: 17, len: 5, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

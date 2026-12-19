@@ -1,0 +1,2 @@
+parse-errors:
+! 8:1: Syntax error: expecting rightbrace before end of program. Uncoded

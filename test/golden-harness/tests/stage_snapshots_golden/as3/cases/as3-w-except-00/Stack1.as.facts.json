@@ -1,0 +1,63 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-w-except-00/Stack1.as",
+      "name": "Error",
+      "span": {
+        "offset": 86,
+        "len": 5,
+        "line": 5,
+        "column": 11
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-w-except-00/Stack1.as",
+      "name": "e",
+      "declared": "Error",
+      "flow": "Error",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 109,
+          "len": 5,
+          "line": 6,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 109,
+          "len": 5,
+          "line": 6,
+          "column": 12
+        }
+      }
+    }
+  ]
+}

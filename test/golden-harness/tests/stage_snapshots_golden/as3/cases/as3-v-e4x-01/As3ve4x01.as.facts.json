@@ -1,0 +1,152 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-e4x-01/As3ve4x01.as",
+      "name": "text",
+      "span": {
+        "offset": 167,
+        "len": 4,
+        "line": 6,
+        "column": 22
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-e4x-01/As3ve4x01.as",
+      "name": "trace",
+      "span": {
+        "offset": 183,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-e4x-01/As3ve4x01.as",
+      "name": "length",
+      "span": {
+        "offset": 191,
+        "len": 6,
+        "line": 7,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 152,
+          "len": 8,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "receiver_static": "XMLList",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-e4x-01/As3ve4x01.as",
+      "name": "x",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 115,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 115,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-e4x-01/As3ve4x01.as",
+      "name": "f",
+      "declared": "XMLList",
+      "flow": "XMLList",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 152,
+          "len": 8,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 152,
+          "len": 8,
+          "line": 6,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

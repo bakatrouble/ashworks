@@ -1,0 +1,49 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+9 Ident(Symbol("As3ve4x02"))
+@62 3:24+7 KwExtends
+@70 3:32+6 Ident(Symbol("Sprite"))
+@77 3:39+1 LBrace
+@79 4:1+6 KwPublic NL
+@86 4:8+8 KwFunction
+@95 4:17+9 Ident(Symbol("As3ve4x02"))
+@104 4:26+1 LParen
+@105 4:27+1 RParen
+@107 4:29+1 LBrace
+@109 5:1+7 KwDefault NL
+@117 5:9+3 Ident(Symbol("xml"))
+@121 5:13+9 KwNamespace
+@131 5:23+1 Assign
+@133 5:25+12 Str("http://e/x")
+@145 5:37+1 Semi
+@147 6:1+3 KwVar NL
+@151 6:5+1 Ident(Symbol("x"))
+@152 6:6+1 Colon
+@153 6:7+3 Ident(Symbol("XML"))
+@157 6:11+1 Assign
+@159 6:13+34 Xml { segs: [Text("<a xmlns=\"http://e/x\"><b>1</b></a>")], is_list: false, no_match: None }
+@193 6:47+1 Semi
+@195 7:1+5 Ident(Symbol("trace")) NL
+@200 7:6+1 LParen
+@201 7:7+1 Ident(Symbol("x"))
+@202 7:8+1 Dot
+@203 7:9+1 Ident(Symbol("b"))
+@204 7:10+1 Dot
+@205 7:11+6 Ident(Symbol("length"))
+@211 7:17+1 LParen
+@212 7:18+1 RParen
+@213 7:19+1 RParen
+@214 7:20+1 Semi
+@216 8:1+1 RBrace NL
+@218 9:1+1 RBrace NL
+@220 10:1+1 RBrace NL
+@222 11:1+0 Eof NL

@@ -1,0 +1,62 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-try-01/As3vtry01.as",
+      "name": "trace",
+      "span": {
+        "offset": 142,
+        "len": 5,
+        "line": 6,
+        "column": 28
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-try-01/As3vtry01.as",
+      "name": "trace",
+      "span": {
+        "offset": 173,
+        "len": 5,
+        "line": 7,
+        "column": 17
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-try-01/As3vtry01.as",
+      "name": "e",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 168,
+          "len": 1,
+          "line": 7,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 168,
+          "len": 1,
+          "line": 7,
+          "column": 12
+        }
+      }
+    }
+  ]
+}

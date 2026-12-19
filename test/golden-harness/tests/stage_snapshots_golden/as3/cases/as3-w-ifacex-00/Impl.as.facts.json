@@ -1,0 +1,173 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "name": "_n",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 69,
+          "len": 6,
+          "line": 3,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 69,
+          "len": 6,
+          "line": 3,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "name": "_p",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 92,
+          "len": 3,
+          "line": 4,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 92,
+          "len": 3,
+          "line": 4,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "name": "v",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 220,
+          "len": 3,
+          "line": 7,
+          "column": 30
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 220,
+          "len": 3,
+          "line": 7,
+          "column": 30
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 316,
+          "len": 6,
+          "line": 9,
+          "column": 27
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 316,
+          "len": 6,
+          "line": 9,
+          "column": 27
+        }
+      }
+    }
+  ]
+}

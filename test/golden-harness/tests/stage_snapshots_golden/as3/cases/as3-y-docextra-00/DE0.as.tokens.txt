@@ -1,0 +1,26 @@
+@52 2:1+7 KwPackage NL
+@60 2:9+1 LBrace
+@87 4:1+6 KwPublic NL
+@94 4:8+5 KwClass
+@100 4:14+3 Ident(Symbol("DE0"))
+@104 4:18+1 LBrace
+@160 9:1+6 KwPublic NL
+@167 9:8+8 KwFunction
+@176 9:17+3 Ident(Symbol("run"))
+@179 9:20+1 LParen
+@180 9:21+1 Ident(Symbol("s"))
+@181 9:22+1 Colon
+@182 9:23+6 Ident(Symbol("String"))
+@188 9:29+1 RParen
+@189 9:30+1 Colon
+@190 9:31+6 Ident(Symbol("String"))
+@197 9:38+1 LBrace
+@199 9:40+6 KwReturn
+@206 9:47+1 Ident(Symbol("s"))
+@208 9:49+1 Plus
+@210 9:51+1 Ident(Symbol("s"))
+@211 9:52+1 Semi
+@213 9:54+1 RBrace
+@215 10:1+1 RBrace NL
+@217 11:1+1 RBrace NL
+@219 12:1+0 Eof NL

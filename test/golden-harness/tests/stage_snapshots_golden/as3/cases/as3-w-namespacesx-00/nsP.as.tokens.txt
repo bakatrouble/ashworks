@@ -1,0 +1,8 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+9 KwNamespace
+@27 2:18+3 Ident(Symbol("nsP"))
+@30 2:21+1 Semi
+@32 3:1+1 RBrace NL
+@34 4:1+0 Eof NL

@@ -1,0 +1,84 @@
+Program {
+    packages: [
+        Package {
+            name: Some(Symbol("helpers")),
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("Util"),
+                                name_span: Some(Span { offset: 31, len: 4, line: 2, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(17), namespace: None, other: [], words: [Symbol("public"), Symbol("static")] },
+                                                metadata: [],
+                                                name: Some(Symbol("run")),
+                                                name_span: Some(Span { offset: 61, len: 3, line: 3, column: 24 }),
+                                                sig: FunctionSig {
+                                                    params: [
+                                                        Param {
+                                                            name: Symbol("f"),
+                                                            span: Span { offset: 65, len: 1, line: 3, column: 28 },
+                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Function"))] }), nullable: false, span: Span { offset: 67, len: 8, line: 3, column: 30 } }),
+                                                            default: None,
+                                                            rest: false,
+                                                        },
+                                                        Param {
+                                                            name: Symbol("a"),
+                                                            span: Span { offset: 77, len: 1, line: 3, column: 40 },
+                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Array"))] }), nullable: false, span: Span { offset: 79, len: 5, line: 3, column: 42 } }),
+                                                            default: None,
+                                                            rest: false,
+                                                        },
+                                                    ],
+                                                    return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 86, len: 4, line: 3, column: 49 } }),
+                                                    no_return_span: None,
+                                                },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Return {
+                                                                expr: Some(
+                                                                    Expr {
+                                                                        kind: Call {
+                                                                            callee: Expr {
+                                                                                kind: Member { base: Expr { kind: Ident(Symbol("f")), span: Span { offset: 99, len: 1, line: 3, column: 62 } }, selector: Selector { kind: Name(Symbol("apply")), span: Span { offset: 100, len: 6, line: 3, column: 63 } } },
+                                                                                span: Span { offset: 99, len: 7, line: 3, column: 62 },
+                                                                            },
+                                                                            args: [Expr { kind: Null, span: Span { offset: 107, len: 4, line: 3, column: 70 } }, Expr { kind: Ident(Symbol("a")), span: Span { offset: 113, len: 1, line: 3, column: 76 } }],
+                                                                        },
+                                                                        span: Span { offset: 99, len: 16, line: 3, column: 62 },
+                                                                    },
+                                                                ),
+                                                                span: Span { offset: 98, len: 0, line: 3, column: 61 },
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 117, len: 1, line: 3, column: 80 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 52, len: 8, line: 3, column: 15 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 25, len: 5, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

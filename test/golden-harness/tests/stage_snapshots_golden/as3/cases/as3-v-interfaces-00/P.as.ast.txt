@@ -1,0 +1,35 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Interface(
+                            InterfaceDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("P"),
+                                name_span: Some(Span { offset: 27, len: 1, line: 2, column: 18 }),
+                                bases: [],
+                                members: [
+                                    Method {
+                                        attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                        metadata: [],
+                                        name: Some(Symbol("name")),
+                                        name_span: Some(Span { offset: 40, len: 4, line: 3, column: 10 }),
+                                        sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 47, len: 6, line: 3, column: 17 } }), no_return_span: None },
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 9, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

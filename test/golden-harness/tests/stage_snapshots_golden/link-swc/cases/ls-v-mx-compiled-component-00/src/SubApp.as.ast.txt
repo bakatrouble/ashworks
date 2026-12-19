@@ -1,0 +1,46 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Import(Import { path: Named(QName { package: "spark.components", name: "Application" }), span: Span { offset: 19, len: 5, line: 2, column: 10 }, last_dot: Some(Span { offset: 35, len: 1, line: 2, column: 26 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("SubApp"),
+                                name_span: Some(Span { offset: 64, len: 6, line: 3, column: 16 }),
+                                base: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Application"))] }), nullable: false, span: Span { offset: 79, len: 12, line: 3, column: 31 } }),
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("SubApp")),
+                                                name_span: Some(Span { offset: 113, len: 6, line: 4, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 120, len: 0, line: 4, column: 28 }) },
+                                                body: Some([Stmt { kind: SuperCall { args: [], span: Span { offset: 124, len: 5, line: 4, column: 32 } } }]),
+                                                close_span: Some(Span { offset: 133, len: 1, line: 4, column: 41 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 104, len: 8, line: 4, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 58, len: 5, line: 3, column: 10 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

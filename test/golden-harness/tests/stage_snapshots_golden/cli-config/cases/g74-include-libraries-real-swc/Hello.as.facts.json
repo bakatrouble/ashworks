@@ -1,0 +1,47 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "cli-config/cases/g74-include-libraries-real-swc/Hello.as",
+      "name": "c",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 124,
+          "len": 6,
+          "line": 5,
+          "column": 42
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 124,
+          "len": 6,
+          "line": 5,
+          "column": 42
+        }
+      }
+    }
+  ]
+}

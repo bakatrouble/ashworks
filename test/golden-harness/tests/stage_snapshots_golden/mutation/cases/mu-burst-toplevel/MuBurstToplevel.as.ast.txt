@@ -1,0 +1,10 @@
+parse-errors:
+! 2:2: Syntax error: expecting identifier before atsign. Uncoded
+! 5:5: Syntax error: expecting identifier before 123. Uncoded
+! 6:10: Syntax error: expecting identifier before leftparen. Uncoded
+! 6:12: Syntax error: expecting leftparen before leftbrace. Uncoded
+! 6:12: Syntax error: expecting identifier before leftbrace. Uncoded
+! 6:12: Syntax error: expecting rightparen before leftbrace. Uncoded
+! 7:1: Syntax error: A string literal must be terminated before the line break. LineTerminatorInStringLiteral
+! 8:2: Syntax error: expecting rightbrace before unclosed. Uncoded
+! 9:1: /* found without matching */ . Uncoded

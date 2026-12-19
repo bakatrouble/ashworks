@@ -1,0 +1,23 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+1 Ident(Symbol("Q"))
+@25 2:16+10 KwImplements
+@36 2:27+1 Ident(Symbol("P"))
+@38 2:29+1 LBrace
+@40 3:1+6 KwPublic NL
+@47 3:8+8 KwFunction
+@56 3:17+4 Ident(Symbol("name"))
+@60 3:21+1 LParen
+@61 3:22+1 RParen
+@62 3:23+1 Colon
+@63 3:24+6 Ident(Symbol("String"))
+@70 3:31+1 LBrace
+@72 3:33+6 KwReturn
+@79 3:40+3 Str("q")
+@82 3:43+1 Semi
+@84 3:45+1 RBrace
+@86 4:1+1 RBrace NL
+@88 5:1+1 RBrace NL
+@90 6:1+0 Eof NL

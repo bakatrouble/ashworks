@@ -1,0 +1,129 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+5 Ident(Symbol("utils"))
+@28 2:19+1 Dot
+@29 2:20+8 Ident(Symbol("getTimer"))
+@37 2:28+1 Semi
+@59 4:1+1 LBracket NL
+@60 4:2+8 Ident(Symbol("Bindable"))
+@68 4:10+1 LParen
+@70 5:1+6 KwPublic NL
+@77 5:8+5 KwClass
+@83 5:14+14 Ident(Symbol("MuAsMetaBroken"))
+@98 5:29+1 LBrace
+@104 6:5+6 KwPublic NL
+@111 6:12+9 KwNamespace
+@121 6:22+3 Ident(Symbol("NS1"))
+@124 6:25+1 Semi
+@130 7:5+7 KwPrivate NL
+@138 7:13+3 KwVar
+@142 7:17+2 Ident(Symbol("rx"))
+@144 7:19+1 Colon
+@145 7:20+6 Ident(Symbol("RegExp"))
+@152 7:27+1 Assign
+@154 7:29+13 Regex { pattern: "fo+(bar)?", flags: "gi" }
+@167 7:42+1 Semi
+@173 8:5+7 KwPrivate NL
+@181 8:13+3 KwVar
+@185 8:17+3 Ident(Symbol("doc"))
+@188 8:20+1 Colon
+@189 8:21+3 Ident(Symbol("XML"))
+@193 8:25+1 Assign
+@195 8:27+37 Xml { segs: [Text("<root><item id=\"1\">text</item></root>")], is_list: false, no_match: None }
+@232 8:64+1 Semi
+@238 9:5+1 LBracket NL
+@239 9:6+11 Ident(Symbol("Inspectable"))
+@250 9:17+1 LParen
+@251 9:18+12 Ident(Symbol("defaultValue"))
+@263 9:30+1 Assign
+@264 9:31+3 Str("x")
+@267 9:34+1 RParen
+@268 9:35+1 RBracket
+@274 10:5+6 KwPublic NL
+@281 10:12+3 KwVar
+@285 10:16+4 Ident(Symbol("name"))
+@289 10:20+1 Colon
+@290 10:21+6 Ident(Symbol("String"))
+@297 10:28+1 Assign
+@299 10:30+11 Str("café")
+@310 10:41+1 Semi
+@316 11:5+6 KwPublic NL
+@323 11:12+8 KwFunction
+@332 11:21+14 Ident(Symbol("MuAsMetaBroken"))
+@346 11:35+1 LParen
+@347 11:36+1 RParen
+@349 11:38+1 LBrace
+@351 11:40+5 KwSuper
+@356 11:45+1 LParen
+@357 11:46+1 RParen
+@358 11:47+1 Semi
+@360 11:49+1 RBrace
+@366 12:5+6 KwPublic NL
+@373 12:12+8 KwFunction
+@382 12:21+2 Ident(Symbol("go"))
+@384 12:23+1 LParen
+@385 12:24+5 Ident(Symbol("input"))
+@390 12:29+1 Colon
+@391 12:30+6 Ident(Symbol("String"))
+@397 12:36+1 RParen
+@398 12:37+1 Colon
+@399 12:38+7 Ident(Symbol("XMLList"))
+@407 12:46+1 LBrace
+@417 13:9+3 KwVar NL
+@421 13:13+3 Ident(Symbol("out"))
+@424 13:16+1 Colon
+@425 13:17+7 Ident(Symbol("XMLList"))
+@433 13:25+1 Assign
+@435 13:27+3 Ident(Symbol("doc"))
+@438 13:30+2 DotDot
+@440 13:32+4 Ident(Symbol("item"))
+@444 13:36+1 Dot
+@445 13:37+1 LParen
+@446 13:38+1 At
+@447 13:39+2 Ident(Symbol("id"))
+@450 13:42+2 EqEq
+@453 13:45+3 Str("1")
+@456 13:48+1 RParen
+@457 13:49+1 Semi
+@467 14:9+3 KwTry NL
+@471 14:13+1 LBrace
+@473 14:15+6 KwReturn
+@480 14:22+3 Ident(Symbol("out"))
+@483 14:25+1 Semi
+@485 14:27+1 RBrace
+@487 14:29+5 KwCatch
+@493 14:35+1 LParen
+@494 14:36+1 Ident(Symbol("e"))
+@495 14:37+1 Colon
+@496 14:38+5 Ident(Symbol("Error"))
+@501 14:43+1 RParen
+@503 14:45+1 LBrace
+@505 14:47+5 Ident(Symbol("trace"))
+@510 14:52+1 LParen
+@511 14:53+8 Ident(Symbol("getTimer"))
+@519 14:61+1 LParen
+@520 14:62+1 RParen
+@521 14:63+1 RParen
+@522 14:64+1 Semi
+@524 14:66+6 KwReturn
+@531 14:73+4 KwNull
+@535 14:77+1 Semi
+@537 14:79+1 RBrace
+@547 15:9+7 KwFinally NL
+@555 15:17+1 LBrace
+@557 15:19+5 Ident(Symbol("trace"))
+@562 15:24+1 LParen
+@563 15:25+6 Str("done")
+@569 15:31+1 RParen
+@570 15:32+1 Semi
+@572 15:34+1 RBrace
+@582 16:9+6 KwReturn NL
+@589 16:16+4 KwNull
+@593 16:20+1 Semi
+@599 17:5+1 RBrace NL
+@601 18:1+1 RBrace NL
+@603 19:1+1 RBrace NL
+@605 20:1+0 Eof NL

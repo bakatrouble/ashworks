@@ -1,0 +1,102 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+13 Ident(Symbol("As3wnumbers00"))
+@66 3:28+7 KwExtends
+@74 3:36+6 Ident(Symbol("Sprite"))
+@81 3:43+1 LBrace
+@83 4:1+6 KwPublic NL
+@90 4:8+8 KwFunction
+@99 4:17+13 Ident(Symbol("As3wnumbers00"))
+@112 4:30+1 LParen
+@113 4:31+1 RParen
+@115 4:33+1 LBrace
+@117 5:1+3 KwVar NL
+@121 5:5+1 Ident(Symbol("h"))
+@122 5:6+1 Colon
+@123 5:7+3 Ident(Symbol("int"))
+@127 5:11+1 Assign
+@129 5:13+4 Number("0xFF")
+@133 5:17+1 Semi
+@135 6:1+3 KwVar NL
+@139 6:5+1 Ident(Symbol("o"))
+@140 6:6+1 Colon
+@141 6:7+3 Ident(Symbol("int"))
+@145 6:11+1 Assign
+@147 6:13+4 Number("0777")
+@151 6:17+1 Semi
+@153 7:1+3 KwVar NL
+@157 7:5+1 Ident(Symbol("e"))
+@158 7:6+1 Colon
+@159 7:7+6 Ident(Symbol("Number"))
+@166 7:14+1 Assign
+@168 7:16+6 Number("1.5e-3")
+@174 7:22+1 Semi
+@176 8:1+3 KwVar NL
+@180 8:5+3 Ident(Symbol("big"))
+@183 8:8+1 Colon
+@184 8:9+6 Ident(Symbol("Number"))
+@191 8:16+1 Assign
+@193 8:18+4 Number("1e21")
+@197 8:22+1 Semi
+@199 9:1+3 KwVar NL
+@203 9:5+3 Ident(Symbol("neg"))
+@206 9:8+1 Colon
+@208 9:10+6 Ident(Symbol("Number"))
+@215 9:17+1 Assign
+@217 9:19+1 Minus
+@218 9:20+3 Number("0.0")
+@221 9:23+1 Semi
+@223 10:1+5 Ident(Symbol("trace")) NL
+@228 10:6+1 LParen
+@229 10:7+1 Ident(Symbol("h"))
+@231 10:9+1 Plus
+@233 10:11+3 Str(":")
+@237 10:15+1 Plus
+@239 10:17+1 Ident(Symbol("o"))
+@241 10:19+1 Plus
+@243 10:21+3 Str(":")
+@247 10:25+1 Plus
+@249 10:27+1 Ident(Symbol("e"))
+@251 10:29+1 Plus
+@253 10:31+3 Str(":")
+@257 10:35+1 Plus
+@259 10:37+3 Ident(Symbol("big"))
+@263 10:41+1 Plus
+@265 10:43+3 Str(":")
+@269 10:47+1 Plus
+@271 10:49+1 LParen
+@272 10:50+1 Number("1")
+@273 10:51+1 Slash
+@274 10:52+1 Number("3")
+@275 10:53+1 RParen
+@277 10:55+1 Plus
+@279 10:57+3 Str(":")
+@283 10:61+1 Plus
+@285 10:63+1 LParen
+@286 10:64+1 Number("0")
+@287 10:65+1 Slash
+@288 10:66+1 Number("0")
+@289 10:67+1 RParen
+@291 10:69+1 Plus
+@293 10:71+3 Str(":")
+@297 10:75+1 Plus
+@299 10:77+1 LParen
+@300 10:78+1 Number("1")
+@301 10:79+1 Slash
+@302 10:80+1 Number("0")
+@303 10:81+1 RParen
+@304 10:82+1 RParen
+@305 10:83+1 Semi
+@307 11:1+1 RBrace NL
+@309 12:1+1 RBrace NL
+@311 13:1+1 RBrace NL
+@313 14:1+0 Eof NL

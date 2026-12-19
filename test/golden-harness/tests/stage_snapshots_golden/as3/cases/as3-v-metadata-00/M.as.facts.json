@@ -1,0 +1,47 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-metadata-00/M.as",
+      "name": "x",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 62,
+          "len": 4,
+          "line": 5,
+          "column": 14
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 62,
+          "len": 4,
+          "line": 5,
+          "column": 14
+        }
+      }
+    }
+  ]
+}

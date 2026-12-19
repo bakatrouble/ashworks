@@ -1,0 +1,137 @@
+{
+  "calls": [
+    {
+      "file": "link-swc/cases/ls-c-c-linkreport-00/com/beta/Baz.as",
+      "name": "Foo",
+      "span": {
+        "offset": 125,
+        "len": 3,
+        "line": 5,
+        "column": 39
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-linkreport-00/com/beta/Baz.as",
+      "name": "hello",
+      "span": {
+        "offset": 190,
+        "len": 5,
+        "line": 6,
+        "column": 57
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 20
+        }
+      },
+      "receiver_static": "Foo",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "link-swc/cases/ls-c-c-linkreport-00/com/beta/Baz.as",
+      "name": "foo",
+      "declared": "Foo",
+      "flow": "Foo",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 20
+        }
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-linkreport-00/com/beta/Baz.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 162,
+          "len": 6,
+          "line": 6,
+          "column": 29
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 162,
+          "len": 6,
+          "line": 6,
+          "column": 29
+        }
+      }
+    }
+  ]
+}

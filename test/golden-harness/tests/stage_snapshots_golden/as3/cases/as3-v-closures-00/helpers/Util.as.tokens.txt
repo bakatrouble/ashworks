@@ -1,0 +1,37 @@
+@0 1:1+7 KwPackage
+@8 1:9+7 Ident(Symbol("helpers"))
+@16 1:17+1 LBrace
+@18 2:1+6 KwPublic NL
+@25 2:8+5 KwClass
+@31 2:14+4 Ident(Symbol("Util"))
+@36 2:19+1 LBrace
+@38 3:1+6 KwPublic NL
+@45 3:8+6 KwStatic
+@52 3:15+8 KwFunction
+@61 3:24+3 Ident(Symbol("run"))
+@64 3:27+1 LParen
+@65 3:28+1 Ident(Symbol("f"))
+@66 3:29+1 Colon
+@67 3:30+8 Ident(Symbol("Function"))
+@75 3:38+1 Comma
+@77 3:40+1 Ident(Symbol("a"))
+@78 3:41+1 Colon
+@79 3:42+5 Ident(Symbol("Array"))
+@84 3:47+1 RParen
+@85 3:48+1 Colon
+@86 3:49+3 Ident(Symbol("int"))
+@90 3:53+1 LBrace
+@92 3:55+6 KwReturn
+@99 3:62+1 Ident(Symbol("f"))
+@100 3:63+1 Dot
+@101 3:64+5 Ident(Symbol("apply"))
+@106 3:69+1 LParen
+@107 3:70+4 KwNull
+@111 3:74+1 Comma
+@113 3:76+1 Ident(Symbol("a"))
+@114 3:77+1 RParen
+@115 3:78+1 Semi
+@117 3:80+1 RBrace
+@119 4:1+1 RBrace NL
+@121 5:1+1 RBrace NL
+@123 6:1+0 Eof NL

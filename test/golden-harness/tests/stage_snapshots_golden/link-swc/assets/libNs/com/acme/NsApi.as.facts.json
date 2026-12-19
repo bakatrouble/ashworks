@@ -1,0 +1,89 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "link-swc/assets/libNs/com/acme/NsApi.as",
+      "name": "tag",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 61,
+          "len": 7,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 61,
+          "len": 7,
+          "line": 3,
+          "column": 20
+        }
+      }
+    },
+    {
+      "file": "link-swc/assets/libNs/com/acme/NsApi.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 132,
+          "len": 6,
+          "line": 5,
+          "column": 26
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 132,
+          "len": 6,
+          "line": 5,
+          "column": 26
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+4 Ident(Symbol("Impl"))
+@28 2:19+10 KwImplements
+@39 2:30+4 Ident(Symbol("IMid"))
+@43 2:34+1 Comma
+@45 2:36+6 Ident(Symbol("IExtra"))
+@52 2:43+1 LBrace
+@54 3:1+7 KwPrivate NL
+@62 3:9+3 KwVar
+@66 3:13+2 Ident(Symbol("_n"))
+@68 3:15+1 Colon
+@69 3:16+6 Ident(Symbol("String"))
+@75 3:22+1 Semi
+@77 4:1+7 KwPrivate NL
+@85 4:9+3 KwVar
+@89 4:13+2 Ident(Symbol("_p"))
+@91 4:15+1 Colon
+@92 4:16+3 Ident(Symbol("int"))
+@95 4:19+1 Semi
+@97 5:1+6 KwPublic NL
+@104 5:8+8 KwFunction
+@113 5:17+4 Ident(Symbol("base"))
+@117 5:21+1 LParen
+@118 5:22+1 RParen
+@119 5:23+1 Colon
+@120 5:24+6 Ident(Symbol("String"))
+@127 5:31+1 LBrace
+@129 5:33+6 KwReturn
+@136 5:40+3 Str("b")
+@139 5:43+1 Semi
+@141 5:45+1 RBrace
+@143 6:1+6 KwPublic NL
+@150 6:8+8 KwFunction
+@159 6:17+3 KwGet
+@163 6:21+6 Ident(Symbol("myProp"))
+@169 6:27+1 LParen
+@170 6:28+1 RParen
+@171 6:29+1 Colon
+@172 6:30+3 Ident(Symbol("int"))
+@176 6:34+1 LBrace
+@178 6:36+6 KwReturn
+@185 6:43+2 Ident(Symbol("_p"))
+@187 6:45+1 Semi
+@189 6:47+1 RBrace
+@191 7:1+6 KwPublic NL
+@198 7:8+8 KwFunction
+@207 7:17+3 KwSet
+@211 7:21+6 Ident(Symbol("myProp"))
+@217 7:27+1 LParen
+@218 7:28+1 Ident(Symbol("v"))
+@219 7:29+1 Colon
+@220 7:30+3 Ident(Symbol("int"))
+@223 7:33+1 RParen
+@224 7:34+1 Colon
+@225 7:35+4 KwVoid
+@230 7:40+1 LBrace
+@232 7:42+2 Ident(Symbol("_p"))
+@235 7:45+1 Assign
+@237 7:47+1 Ident(Symbol("v"))
+@238 7:48+1 Semi
+@240 7:50+1 RBrace
+@242 8:1+6 KwPublic NL
+@249 8:8+8 KwFunction
+@258 8:17+7 Ident(Symbol("getName"))
+@265 8:24+1 LParen
+@266 8:25+1 RParen
+@267 8:26+1 Colon
+@268 8:27+6 Ident(Symbol("String"))
+@275 8:34+1 LBrace
+@277 8:36+6 KwReturn
+@284 8:43+2 Ident(Symbol("_n"))
+@286 8:45+1 Semi
+@288 8:47+1 RBrace
+@290 9:1+6 KwPublic NL
+@297 9:8+8 KwFunction
+@306 9:17+7 Ident(Symbol("setName"))
+@313 9:24+1 LParen
+@314 9:25+1 Ident(Symbol("s"))
+@315 9:26+1 Colon
+@316 9:27+6 Ident(Symbol("String"))
+@322 9:33+1 RParen
+@323 9:34+1 Colon
+@324 9:35+4 KwVoid
+@329 9:40+1 LBrace
+@331 9:42+2 Ident(Symbol("_n"))
+@334 9:45+1 Assign
+@336 9:47+1 Ident(Symbol("s"))
+@337 9:48+1 Semi
+@339 9:50+1 RBrace
+@341 10:1+6 KwPublic NL
+@348 10:8+8 KwFunction
+@357 10:17+5 Ident(Symbol("extra"))
+@362 10:22+1 LParen
+@363 10:23+1 RParen
+@364 10:24+1 Colon
+@365 10:25+3 Ident(Symbol("int"))
+@369 10:29+1 LBrace
+@371 10:31+6 KwReturn
+@378 10:38+1 Number("1")
+@379 10:39+1 Semi
+@381 10:41+1 RBrace
+@383 11:1+1 RBrace NL
+@385 12:1+1 RBrace NL
+@387 13:1+0 Eof NL

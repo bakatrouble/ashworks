@@ -1,0 +1,21 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+4 Ident(Symbol("G100"))
+@28 2:19+7 KwExtends
+@36 2:27+4 Ident(Symbol("F100"))
+@41 2:32+1 LBrace
+@43 3:1+8 KwOverride NL
+@52 3:10+6 KwPublic
+@59 3:17+8 KwFunction
+@68 3:26+1 Ident(Symbol("f"))
+@69 3:27+1 LParen
+@70 3:28+1 RParen
+@71 3:29+1 Colon
+@72 3:30+4 KwVoid
+@77 3:35+1 LBrace
+@78 3:36+1 RBrace
+@80 4:1+1 RBrace NL
+@82 5:1+1 RBrace NL
+@84 6:1+0 Eof NL

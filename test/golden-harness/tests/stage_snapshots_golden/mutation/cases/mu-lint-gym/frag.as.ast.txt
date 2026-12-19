@@ -1,0 +1,14 @@
+Program {
+    packages: [],
+    statements: [
+        Stmt {
+            kind: Expr(
+                Expr {
+                    kind: Assign { op: Plus, target: Expr { kind: Ident(Symbol("s")), span: Span { offset: 0, len: 2, line: 1, column: 1 } }, value: Expr { kind: Str("-inc"), span: Span { offset: 5, len: 6, line: 1, column: 6 } } },
+                    span: Span { offset: 0, len: 11, line: 1, column: 1 },
+                },
+            ),
+        },
+    ],
+    span: Span { offset: 0, len: 1, line: 1, column: 1 },
+}

@@ -1,0 +1,10 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwFinal
+@23 2:14+5 KwClass
+@29 2:20+5 Ident(Symbol("F1300"))
+@35 2:26+1 LBrace
+@37 3:1+1 RBrace NL
+@39 4:1+1 RBrace NL
+@41 5:1+0 Eof NL

@@ -1,0 +1,19 @@
+@0 1:1+7 KwPackage
+@8 1:9+3 Ident(Symbol("com"))
+@11 1:12+1 Dot
+@12 1:13+3 Ident(Symbol("rsl"))
+@16 1:17+1 LBrace
+@18 1:19+6 KwPublic
+@25 1:26+5 KwClass
+@31 1:32+9 Ident(Symbol("MyFactory"))
+@41 1:42+1 LBrace
+@43 1:44+6 KwPublic
+@50 1:51+8 KwFunction
+@59 1:60+9 Ident(Symbol("MyFactory"))
+@68 1:69+1 LParen
+@69 1:70+1 RParen
+@71 1:72+1 LBrace
+@72 1:73+1 RBrace
+@74 1:75+1 RBrace
+@76 1:77+1 RBrace
+@78 2:1+0 Eof NL

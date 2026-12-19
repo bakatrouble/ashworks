@@ -1,0 +1,3825 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "Date",
+      "span": {
+        "offset": 365,
+        "len": 4,
+        "line": 13,
+        "column": 18
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "split",
+      "span": {
+        "offset": 487,
+        "len": 5,
+        "line": 17,
+        "column": 47
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 448,
+          "len": 7,
+          "line": 17,
+          "column": 8
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "join",
+      "span": {
+        "offset": 510,
+        "len": 4,
+        "line": 17,
+        "column": 70
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 476,
+          "len": 6,
+          "line": 17,
+          "column": 36
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "indexOf",
+      "span": {
+        "offset": 605,
+        "len": 7,
+        "line": 19,
+        "column": 18
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "cl",
+      "span": {
+        "offset": 752,
+        "len": 2,
+        "line": 20,
+        "column": 127
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "max",
+      "span": {
+        "offset": 973,
+        "len": 3,
+        "line": 23,
+        "column": 22
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "min",
+      "span": {
+        "offset": 1008,
+        "len": 3,
+        "line": 23,
+        "column": 57
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "fromCharCode",
+      "span": {
+        "offset": 1100,
+        "len": 12,
+        "line": 25,
+        "column": 25
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "text",
+      "span": {
+        "offset": 1215,
+        "len": 4,
+        "line": 27,
+        "column": 40
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1193,
+          "len": 4,
+          "line": 27,
+          "column": 18
+        }
+      },
+      "receiver_static": "XML",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "length",
+      "span": {
+        "offset": 1222,
+        "len": 6,
+        "line": 27,
+        "column": 47
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "Error",
+      "span": {
+        "offset": 1254,
+        "len": 5,
+        "line": 28,
+        "column": 21
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "abs",
+      "span": {
+        "offset": 1455,
+        "len": 3,
+        "line": 33,
+        "column": 11
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ceil",
+      "span": {
+        "offset": 1470,
+        "len": 4,
+        "line": 33,
+        "column": 26
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "floor",
+      "span": {
+        "offset": 1485,
+        "len": 5,
+        "line": 33,
+        "column": 41
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "pow",
+      "span": {
+        "offset": 1501,
+        "len": 3,
+        "line": 33,
+        "column": 57
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "dbl",
+      "span": {
+        "offset": 1559,
+        "len": 3,
+        "line": 34,
+        "column": 48
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "XMLList",
+      "span": {
+        "offset": 1719,
+        "len": 7,
+        "line": 39,
+        "column": 22
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": [
+        "",
+        "XMLList"
+      ],
+      "resolved_qname": "XMLList"
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "length",
+      "span": {
+        "offset": 1756,
+        "len": 6,
+        "line": 39,
+        "column": 59
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1705,
+          "len": 8,
+          "line": 39,
+          "column": 8
+        }
+      },
+      "receiver_static": "XMLList",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "round",
+      "span": {
+        "offset": 1830,
+        "len": 5,
+        "line": 41,
+        "column": 11
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ceil",
+      "span": {
+        "offset": 1851,
+        "len": 4,
+        "line": 41,
+        "column": 32
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "abs",
+      "span": {
+        "offset": 1868,
+        "len": 3,
+        "line": 41,
+        "column": 49
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "split",
+      "span": {
+        "offset": 1902,
+        "len": 5,
+        "line": 42,
+        "column": 26
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "inner2",
+      "span": {
+        "offset": 2178,
+        "len": 6,
+        "line": 46,
+        "column": 61
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "isNaN",
+      "span": {
+        "offset": 2290,
+        "len": 5,
+        "line": 48,
+        "column": 20
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "sqrt",
+      "span": {
+        "offset": 2344,
+        "len": 4,
+        "line": 49,
+        "column": 22
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "slice",
+      "span": {
+        "offset": 2425,
+        "len": 5,
+        "line": 51,
+        "column": 20
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "push",
+      "span": {
+        "offset": 2507,
+        "len": 4,
+        "line": 52,
+        "column": 54
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 2462,
+                "len": 6,
+                "line": 52,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 2470,
+                  "len": 6,
+                  "line": 52,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2462,
+          "len": 16,
+          "line": 52,
+          "column": 9
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "split",
+      "span": {
+        "offset": 2545,
+        "len": 5,
+        "line": 53,
+        "column": 17
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "join",
+      "span": {
+        "offset": 2556,
+        "len": 4,
+        "line": 53,
+        "column": 28
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "charCodeAt",
+      "span": {
+        "offset": 2573,
+        "len": 10,
+        "line": 53,
+        "column": 45
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "af2",
+      "span": {
+        "offset": 2658,
+        "len": 3,
+        "line": 54,
+        "column": 71
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "fn2",
+      "span": {
+        "offset": 2858,
+        "len": 3,
+        "line": 59,
+        "column": 30
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "length",
+      "span": {
+        "offset": 2875,
+        "len": 6,
+        "line": 60,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "length",
+      "span": {
+        "offset": 2894,
+        "len": 6,
+        "line": 60,
+        "column": 28
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "text",
+      "span": {
+        "offset": 2913,
+        "len": 4,
+        "line": 60,
+        "column": 47
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "length",
+      "span": {
+        "offset": 2929,
+        "len": 6,
+        "line": 60,
+        "column": 63
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "exec",
+      "span": {
+        "offset": 2975,
+        "len": 4,
+        "line": 61,
+        "column": 37
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "receiver_static": "RegExp",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "length",
+      "span": {
+        "offset": 3058,
+        "len": 6,
+        "line": 62,
+        "column": 35
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3031,
+          "len": 8,
+          "line": 62,
+          "column": 8
+        }
+      },
+      "receiver_static": "XMLList",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "toXMLString",
+      "span": {
+        "offset": 3086,
+        "len": 11,
+        "line": 63,
+        "column": 19
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "receiver_static": "XML",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "length",
+      "span": {
+        "offset": 3147,
+        "len": 6,
+        "line": 64,
+        "column": 31
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3124,
+          "len": 8,
+          "line": 64,
+          "column": 8
+        }
+      },
+      "receiver_static": "XMLList",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "RegExp",
+      "span": {
+        "offset": 3233,
+        "len": 6,
+        "line": 66,
+        "column": 22
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "exec",
+      "span": {
+        "offset": 3273,
+        "len": 4,
+        "line": 66,
+        "column": 62
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3220,
+          "len": 7,
+          "line": 66,
+          "column": 9
+        }
+      },
+      "receiver_static": "RegExp",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "join",
+      "span": {
+        "offset": 3490,
+        "len": 4,
+        "line": 70,
+        "column": 20
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "replace",
+      "span": {
+        "offset": 3540,
+        "len": 7,
+        "line": 71,
+        "column": 23
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "reverse",
+      "span": {
+        "offset": 3754,
+        "len": 7,
+        "line": 75,
+        "column": 5
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "trace",
+      "span": {
+        "offset": 3855,
+        "len": 5,
+        "line": 77,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "a",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "b",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "o",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "arr",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "v",
+      "declared": "Vector",
+      "flow": "Vector",
+      "declared_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "x",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "re",
+      "declared": "RegExp",
+      "flow": "RegExp",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "d",
+      "declared": "Date",
+      "flow": "Date",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 354,
+          "len": 5,
+          "line": 13,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 354,
+          "len": 5,
+          "line": 13,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "n",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "t",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 404,
+          "len": 2,
+          "line": 15,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "sp",
+      "declared": "Sprite",
+      "flow": "Sprite",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Sprite"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 426,
+          "len": 7,
+          "line": 16,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Sprite"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 426,
+          "len": 7,
+          "line": 16,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "s2",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 448,
+          "len": 7,
+          "line": 17,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 448,
+          "len": 7,
+          "line": 17,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "parts",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 476,
+          "len": 6,
+          "line": 17,
+          "column": 36
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 476,
+          "len": 6,
+          "line": 17,
+          "column": 36
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "asv2",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 537,
+          "len": 7,
+          "line": 18,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 537,
+          "len": 7,
+          "line": 18,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ix",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 595,
+          "len": 4,
+          "line": 19,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 595,
+          "len": 4,
+          "line": 19,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "cl",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 633,
+          "len": 9,
+          "line": 20,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 633,
+          "len": 9,
+          "line": 20,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "p1",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 656,
+          "len": 3,
+          "line": 20,
+          "column": 31
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 656,
+          "len": 3,
+          "line": 20,
+          "column": 31
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "r",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 666,
+          "len": 5,
+          "line": 20,
+          "column": 41
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 666,
+          "len": 5,
+          "line": 20,
+          "column": 41
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "tt",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 20,
+          "column": 61
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 20,
+          "column": 61
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ri",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 713,
+          "len": 4,
+          "line": 20,
+          "column": 88
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 713,
+          "len": 4,
+          "line": 20,
+          "column": 88
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "o2",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 772,
+          "len": 7,
+          "line": 21,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 772,
+          "len": 7,
+          "line": 21,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "kk",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 833,
+          "len": 7,
+          "line": 21,
+          "column": 69
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 833,
+          "len": 7,
+          "line": 21,
+          "column": 69
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "mx",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 959,
+          "len": 7,
+          "line": 23,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 959,
+          "len": 7,
+          "line": 23,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "mn",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 994,
+          "len": 7,
+          "line": 23,
+          "column": 43
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 994,
+          "len": 7,
+          "line": 23,
+          "column": 43
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "z",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1049,
+          "len": 3,
+          "line": 24,
+          "column": 13
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1049,
+          "len": 3,
+          "line": 24,
+          "column": 13
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ch2",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1084,
+          "len": 7,
+          "line": 25,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1084,
+          "len": 7,
+          "line": 25,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "xv",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1193,
+          "len": 4,
+          "line": 27,
+          "column": 18
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1193,
+          "len": 4,
+          "line": 27,
+          "column": 18
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "er2",
+      "declared": "Error",
+      "flow": "Error",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1242,
+          "len": 6,
+          "line": 28,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1242,
+          "len": 6,
+          "line": 28,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "k",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1338,
+          "len": 7,
+          "line": 30,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1338,
+          "len": 7,
+          "line": 30,
+          "column": 12
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ex2",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1414,
+          "len": 7,
+          "line": 32,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1414,
+          "len": 7,
+          "line": 32,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "z",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1527,
+          "len": 3,
+          "line": 34,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1527,
+          "len": 3,
+          "line": 34,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "u2",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 1574,
+          "len": 2,
+          "line": 35,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "hx",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1649,
+          "len": 4,
+          "line": 37,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1649,
+          "len": 4,
+          "line": 37,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "xl",
+      "declared": "XMLList",
+      "flow": "XMLList",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1705,
+          "len": 8,
+          "line": 39,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1705,
+          "len": 8,
+          "line": 39,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "sp2",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1885,
+          "len": 6,
+          "line": 42,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1885,
+          "len": 6,
+          "line": 42,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "oc2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1940,
+          "len": 4,
+          "line": 43,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1940,
+          "len": 4,
+          "line": 43,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "i2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1986,
+          "len": 4,
+          "line": 44,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1986,
+          "len": 4,
+          "line": 44,
+          "column": 20
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "j",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2022,
+          "len": 4,
+          "line": 44,
+          "column": 56
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2022,
+          "len": 4,
+          "line": 44,
+          "column": 56
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "r2",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2140,
+          "len": 5,
+          "line": 46,
+          "column": 23
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2140,
+          "len": 5,
+          "line": 46,
+          "column": 23
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "nan2",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2280,
+          "len": 8,
+          "line": 48,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2280,
+          "len": 8,
+          "line": 48,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "sq",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2330,
+          "len": 7,
+          "line": 49,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2330,
+          "len": 7,
+          "line": 49,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "bw2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2371,
+          "len": 4,
+          "line": 50,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2371,
+          "len": 4,
+          "line": 50,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "sl",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2413,
+          "len": 6,
+          "line": 51,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2413,
+          "len": 6,
+          "line": 51,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "vv2",
+      "declared": "Vector",
+      "flow": "Vector",
+      "declared_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 2462,
+                "len": 6,
+                "line": 52,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 2470,
+                  "len": 6,
+                  "line": 52,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2462,
+          "len": 16,
+          "line": 52,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 2462,
+                "len": 6,
+                "line": 52,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 2470,
+                  "len": 6,
+                  "line": 52,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2462,
+          "len": 16,
+          "line": 52,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "af2",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2596,
+          "len": 9,
+          "line": 54,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2596,
+          "len": 9,
+          "line": 54,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "z",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2625,
+          "len": 3,
+          "line": 54,
+          "column": 38
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2625,
+          "len": 3,
+          "line": 54,
+          "column": 38
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "sh2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2674,
+          "len": 4,
+          "line": 55,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2674,
+          "len": 4,
+          "line": 55,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "cm2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2717,
+          "len": 4,
+          "line": 56,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2717,
+          "len": 4,
+          "line": 56,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "e",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2805,
+          "len": 4,
+          "line": 58,
+          "column": 17
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2805,
+          "len": 4,
+          "line": 58,
+          "column": 17
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "fn2",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2837,
+          "len": 9,
+          "line": 59,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2837,
+          "len": 9,
+          "line": 59,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "m",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2963,
+          "len": 7,
+          "line": 61,
+          "column": 25
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2963,
+          "len": 7,
+          "line": 61,
+          "column": 25
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "at",
+      "declared": "XMLList",
+      "flow": "XMLList",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3031,
+          "len": 8,
+          "line": 62,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3031,
+          "len": 8,
+          "line": 62,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "st",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3075,
+          "len": 7,
+          "line": 63,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3075,
+          "len": 7,
+          "line": 63,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "al",
+      "declared": "XMLList",
+      "flow": "XMLList",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3124,
+          "len": 8,
+          "line": 64,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3124,
+          "len": 8,
+          "line": 64,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "re2",
+      "declared": "RegExp",
+      "flow": "RegExp",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3220,
+          "len": 7,
+          "line": 66,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3220,
+          "len": 7,
+          "line": 66,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "mm2",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3260,
+          "len": 7,
+          "line": 66,
+          "column": 49
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3260,
+          "len": 7,
+          "line": 66,
+          "column": 49
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "iife",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3323,
+          "len": 4,
+          "line": 67,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3323,
+          "len": 4,
+          "line": 67,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ag2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3383,
+          "len": 4,
+          "line": 68,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3383,
+          "len": 4,
+          "line": 68,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "w2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3424,
+          "len": 4,
+          "line": 69,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3424,
+          "len": 4,
+          "line": 69,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "vvs",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3479,
+          "len": 7,
+          "line": 70,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3479,
+          "len": 7,
+          "line": 70,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "rp",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3525,
+          "len": 7,
+          "line": 71,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3525,
+          "len": 7,
+          "line": 71,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "ins",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3583,
+          "len": 8,
+          "line": 72,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3583,
+          "len": 8,
+          "line": 72,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-01/As3ybigsink01.as",
+      "name": "cond",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3632,
+          "len": 8,
+          "line": 73,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3632,
+          "len": 8,
+          "line": 73,
+          "column": 10
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-include-00/inc.as",
+      "name": "INCV",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 9,
+          "len": 4,
+          "line": 1,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 9,
+          "len": 4,
+          "line": 1,
+          "column": 10
+        }
+      }
+    }
+  ]
+}

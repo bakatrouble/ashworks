@@ -1,0 +1,110 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-y-dbg-00/As3ydbg00.as",
+      "name": "DH5",
+      "span": {
+        "offset": 125,
+        "len": 3,
+        "line": 5,
+        "column": 17
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/As3ydbg00.as",
+      "name": "trace",
+      "span": {
+        "offset": 133,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/As3ydbg00.as",
+      "name": "go",
+      "span": {
+        "offset": 141,
+        "len": 2,
+        "line": 6,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "DH5"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 115,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "receiver_static": "DH5",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-dbg-00/As3ydbg00.as",
+      "name": "h",
+      "declared": "DH5",
+      "flow": "DH5",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "DH5"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 115,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "DH5"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 115,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

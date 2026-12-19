@@ -1,0 +1,43 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+4 Ident(Symbol("Main"))
+@57 3:19+7 KwExtends
+@65 3:27+6 Ident(Symbol("Sprite"))
+@72 3:34+1 LBrace
+@74 4:1+1 LBracket NL
+@75 4:2+5 Ident(Symbol("Embed"))
+@80 4:7+1 LParen
+@81 4:8+6 Ident(Symbol("source"))
+@87 4:14+1 Assign
+@88 4:15+7 Str("s.swf")
+@95 4:22+1 Comma
+@97 4:24+8 Ident(Symbol("fontName"))
+@105 4:32+1 Assign
+@106 4:33+6 Str("Nope")
+@112 4:39+1 RParen
+@113 4:40+1 RBracket
+@115 5:1+6 KwPublic NL
+@122 5:8+3 KwVar
+@126 5:12+1 Ident(Symbol("A"))
+@127 5:13+1 Colon
+@128 5:14+5 Ident(Symbol("Class"))
+@133 5:19+1 Semi
+@135 6:1+6 KwPublic NL
+@142 6:8+8 KwFunction
+@151 6:17+4 Ident(Symbol("Main"))
+@155 6:21+1 LParen
+@156 6:22+1 RParen
+@158 6:24+1 LBrace
+@159 6:25+1 RBrace
+@161 7:1+1 RBrace NL
+@163 8:1+1 RBrace NL
+@165 9:1+0 Eof NL

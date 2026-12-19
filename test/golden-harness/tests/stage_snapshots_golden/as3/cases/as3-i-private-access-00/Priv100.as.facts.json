@@ -1,0 +1,47 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "as3/cases/as3-i-private-access-00/Priv100.as",
+      "name": "s",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 47,
+          "len": 4,
+          "line": 3,
+          "column": 15
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 47,
+          "len": 4,
+          "line": 3,
+          "column": 15
+        }
+      }
+    }
+  ]
+}

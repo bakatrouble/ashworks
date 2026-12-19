@@ -1,0 +1,50 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+5 Ident(Symbol("GS300"))
+@29 2:20+1 LBrace
+@31 3:1+7 KwPrivate NL
+@39 3:9+3 KwVar
+@43 3:13+2 Ident(Symbol("_v"))
+@45 3:15+1 Colon
+@46 3:16+3 Ident(Symbol("int"))
+@50 3:20+1 Assign
+@52 3:22+1 Number("0")
+@53 3:23+1 Semi
+@55 4:1+6 KwPublic NL
+@62 4:8+8 KwFunction
+@71 4:17+3 KwGet
+@75 4:21+1 Ident(Symbol("v"))
+@76 4:22+1 LParen
+@77 4:23+1 RParen
+@78 4:24+1 Colon
+@79 4:25+3 Ident(Symbol("int"))
+@83 4:29+1 LBrace
+@85 4:31+6 KwReturn
+@92 4:38+2 Ident(Symbol("_v"))
+@94 4:40+1 Semi
+@96 4:42+1 RBrace
+@98 5:1+6 KwPublic NL
+@105 5:8+8 KwFunction
+@114 5:17+3 KwSet
+@118 5:21+1 Ident(Symbol("v"))
+@119 5:22+1 LParen
+@120 5:23+1 Ident(Symbol("x"))
+@121 5:24+1 Colon
+@122 5:25+6 Ident(Symbol("String"))
+@128 5:31+1 RParen
+@129 5:32+1 Colon
+@130 5:33+4 KwVoid
+@135 5:38+1 LBrace
+@137 5:40+2 Ident(Symbol("_v"))
+@140 5:43+1 Assign
+@142 5:45+3 Ident(Symbol("int"))
+@145 5:48+1 LParen
+@146 5:49+1 Ident(Symbol("x"))
+@147 5:50+1 RParen
+@148 5:51+1 Semi
+@150 5:53+1 RBrace
+@152 6:1+1 RBrace NL
+@154 7:1+1 RBrace NL
+@156 8:1+0 Eof NL

@@ -1,0 +1,36 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+5 Ident(Symbol("utils"))
+@28 2:19+1 Dot
+@29 2:20+8 Ident(Symbol("getTimer"))
+@37 2:28+1 Semi
+@59 4:1+1 LBracket NL
+@60 4:2+8 Ident(Symbol("Bindable"))
+@68 4:10+1 RBracket
+@70 5:1+6 KwPublic NL
+@77 5:8+5 KwClass
+@83 5:14+12 Ident(Symbol("MuAsE4xUnbal"))
+@96 5:27+1 LBrace
+@102 6:5+6 KwPublic NL
+@109 6:12+9 KwNamespace
+@119 6:22+3 Ident(Symbol("NS1"))
+@122 6:25+1 Semi
+@128 7:5+7 KwPrivate NL
+@136 7:13+3 KwVar
+@140 7:17+2 Ident(Symbol("rx"))
+@142 7:19+1 Colon
+@143 7:20+6 Ident(Symbol("RegExp"))
+@150 7:27+1 Assign
+@152 7:29+13 Regex { pattern: "fo+(bar)?", flags: "gi" }
+@165 7:42+1 Semi
+@171 8:5+7 KwPrivate NL
+@179 8:13+3 KwVar
+@183 8:17+3 Ident(Symbol("doc"))
+@186 8:20+1 Colon
+@187 8:21+3 Ident(Symbol("XML"))
+@191 8:25+1 Assign
+@193 8:27+391 Xml { segs: [Text("<root><item>text</a>;\n    [Inspectable(defaultValue=\"x\")]\n    public var name:String = \"café\";\n    public function MuAsE4xUnbal() "), Code { text: " super(); ", line: 11, column: 37, offset: 329 }, Text("\n    public function go(input:String):XMLList "), Code { text: "\n        var out:XMLList = doc..item.(@id == \"1\");\n        try { return out; } catch (e:Error) { trace(getTimer()); return null; }\n        finally { trace(\"done\"); }\n        return null;\n    ", line: 12, column: 47, offset: 387 }, Text("\n}\n}\n")], is_list: false, no_match: Some(XmlMark { offset: 578, line: 17, column: 5 }) }
+@584 20:1+0 Eof

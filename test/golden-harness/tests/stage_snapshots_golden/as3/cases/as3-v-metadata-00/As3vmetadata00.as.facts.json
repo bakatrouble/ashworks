@@ -1,0 +1,78 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-metadata-00/As3vmetadata00.as",
+      "name": "M",
+      "span": {
+        "offset": 133,
+        "len": 1,
+        "line": 5,
+        "column": 15
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-metadata-00/As3vmetadata00.as",
+      "name": "trace",
+      "span": {
+        "offset": 138,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-metadata-00/As3vmetadata00.as",
+      "name": "m",
+      "declared": "M",
+      "flow": "M",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "M"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 125,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "M"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 125,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

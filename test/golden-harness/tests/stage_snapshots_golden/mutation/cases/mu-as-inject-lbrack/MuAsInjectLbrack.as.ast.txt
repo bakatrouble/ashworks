@@ -1,0 +1,3 @@
+parse-errors:
+! 6:34: Syntax error: in is not a valid type. Uncoded
+! 6:36: Syntax error: expecting rightparen before leftbracket. Uncoded

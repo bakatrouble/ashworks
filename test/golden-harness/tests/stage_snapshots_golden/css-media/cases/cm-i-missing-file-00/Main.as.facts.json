@@ -1,0 +1,47 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "css-media/cases/cm-i-missing-file-00/Main.as",
+      "name": "A",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 114,
+          "len": 5,
+          "line": 5,
+          "column": 14
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 114,
+          "len": 5,
+          "line": 5,
+          "column": 14
+        }
+      }
+    }
+  ]
+}

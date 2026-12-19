@@ -1,0 +1,41 @@
+@0 1:1+7 KwPackage
+@8 1:9+3 Ident(Symbol("com"))
+@11 1:12+1 Dot
+@12 1:13+1 Ident(Symbol("c"))
+@14 1:15+1 LBrace
+@18 2:3+6 KwPublic NL
+@25 2:10+5 KwClass
+@31 2:16+3 Ident(Symbol("Two"))
+@35 2:20+1 LBrace
+@41 3:5+6 KwPublic NL
+@48 3:12+3 KwVar
+@52 3:16+3 Ident(Symbol("one"))
+@55 3:19+1 Colon
+@56 3:20+3 Ident(Symbol("One"))
+@59 3:23+1 Semi
+@65 4:5+6 KwPublic NL
+@72 4:12+8 KwFunction
+@81 4:21+3 Ident(Symbol("Two"))
+@84 4:24+1 LParen
+@85 4:25+1 RParen
+@87 4:27+1 LBrace
+@89 4:29+3 Ident(Symbol("one"))
+@93 4:33+1 Assign
+@95 4:35+4 KwNull
+@99 4:39+1 Semi
+@101 4:41+1 RBrace
+@107 5:5+6 KwPublic NL
+@114 5:12+8 KwFunction
+@123 5:21+4 Ident(Symbol("name"))
+@127 5:25+1 LParen
+@128 5:26+1 RParen
+@129 5:27+1 Colon
+@130 5:28+6 Ident(Symbol("String"))
+@137 5:35+1 LBrace
+@139 5:37+6 KwReturn
+@146 5:44+5 Str("two")
+@151 5:49+1 Semi
+@153 5:51+1 RBrace
+@157 6:3+1 RBrace NL
+@159 7:1+1 RBrace NL
+@161 8:1+0 Eof NL

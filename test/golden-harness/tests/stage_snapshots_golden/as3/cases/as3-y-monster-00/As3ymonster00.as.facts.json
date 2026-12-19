@@ -1,0 +1,6191 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Date",
+      "span": {
+        "offset": 365,
+        "len": 4,
+        "line": 13,
+        "column": 18
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "inner2",
+      "span": {
+        "offset": 501,
+        "len": 6,
+        "line": 17,
+        "column": 61
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "text",
+      "span": {
+        "offset": 560,
+        "len": 4,
+        "line": 18,
+        "column": 40
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 538,
+          "len": 4,
+          "line": 18,
+          "column": 18
+        }
+      },
+      "receiver_static": "XML",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 567,
+        "len": 6,
+        "line": 18,
+        "column": 47
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "round",
+      "span": {
+        "offset": 589,
+        "len": 5,
+        "line": 19,
+        "column": 11
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ceil",
+      "span": {
+        "offset": 610,
+        "len": 4,
+        "line": 19,
+        "column": 32
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "abs",
+      "span": {
+        "offset": 627,
+        "len": 3,
+        "line": 19,
+        "column": 49
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "fn2",
+      "span": {
+        "offset": 974,
+        "len": 3,
+        "line": 23,
+        "column": 30
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "parseInt",
+      "span": {
+        "offset": 988,
+        "len": 8,
+        "line": 24,
+        "column": 6
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "parseFloat",
+      "span": {
+        "offset": 1005,
+        "len": 10,
+        "line": 24,
+        "column": 23
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "RegExp",
+      "span": {
+        "offset": 1045,
+        "len": 6,
+        "line": 25,
+        "column": 22
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "exec",
+      "span": {
+        "offset": 1085,
+        "len": 4,
+        "line": 25,
+        "column": 62
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1032,
+          "len": 7,
+          "line": 25,
+          "column": 9
+        }
+      },
+      "receiver_static": "RegExp",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "isNaN",
+      "span": {
+        "offset": 1190,
+        "len": 5,
+        "line": 27,
+        "column": 20
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Object",
+      "span": {
+        "offset": 1461,
+        "len": 6,
+        "line": 32,
+        "column": 21
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Array",
+      "span": {
+        "offset": 1482,
+        "len": 5,
+        "line": 32,
+        "column": 42
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "push",
+      "span": {
+        "offset": 1566,
+        "len": 4,
+        "line": 33,
+        "column": 54
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 1521,
+                "len": 6,
+                "line": 33,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 1529,
+                  "len": 6,
+                  "line": 33,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1521,
+          "len": 16,
+          "line": 33,
+          "column": 9
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "XMLList",
+      "span": {
+        "offset": 1609,
+        "len": 7,
+        "line": 34,
+        "column": 22
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": [
+        "",
+        "XMLList"
+      ],
+      "resolved_qname": "XMLList"
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 1646,
+        "len": 6,
+        "line": 34,
+        "column": 59
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1595,
+          "len": 8,
+          "line": 34,
+          "column": 8
+        }
+      },
+      "receiver_static": "XMLList",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Date",
+      "span": {
+        "offset": 1674,
+        "len": 4,
+        "line": 35,
+        "column": 19
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "getTime",
+      "span": {
+        "offset": 1691,
+        "len": 7,
+        "line": 35,
+        "column": 36
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1663,
+          "len": 5,
+          "line": 35,
+          "column": 8
+        }
+      },
+      "receiver_static": "Date",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "split",
+      "span": {
+        "offset": 1811,
+        "len": 5,
+        "line": 37,
+        "column": 47
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1772,
+          "len": 7,
+          "line": 37,
+          "column": 8
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "join",
+      "span": {
+        "offset": 1834,
+        "len": 4,
+        "line": 37,
+        "column": 70
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1800,
+          "len": 6,
+          "line": 37,
+          "column": 36
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "af2",
+      "span": {
+        "offset": 2059,
+        "len": 3,
+        "line": 40,
+        "column": 71
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "indexOf",
+      "span": {
+        "offset": 2186,
+        "len": 7,
+        "line": 42,
+        "column": 18
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "int",
+      "span": {
+        "offset": 2246,
+        "len": 3,
+        "line": 44,
+        "column": 5
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Number",
+      "span": {
+        "offset": 2258,
+        "len": 6,
+        "line": 44,
+        "column": 17
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "String",
+      "span": {
+        "offset": 2280,
+        "len": 6,
+        "line": 44,
+        "column": 39
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Boolean",
+      "span": {
+        "offset": 2308,
+        "len": 7,
+        "line": 44,
+        "column": 67
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "int",
+      "span": {
+        "offset": 2339,
+        "len": 3,
+        "line": 45,
+        "column": 20
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "push",
+      "span": {
+        "offset": 2392,
+        "len": 4,
+        "line": 46,
+        "column": 3
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "push",
+      "span": {
+        "offset": 2403,
+        "len": 4,
+        "line": 46,
+        "column": 14
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "indexOf",
+      "span": {
+        "offset": 2418,
+        "len": 7,
+        "line": 46,
+        "column": 29
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "splice",
+      "span": {
+        "offset": 2432,
+        "len": 6,
+        "line": 46,
+        "column": 43
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Error",
+      "span": {
+        "offset": 2591,
+        "len": 5,
+        "line": 49,
+        "column": 17
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "toUpperCase",
+      "span": {
+        "offset": 2720,
+        "len": 11,
+        "line": 51,
+        "column": 19
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "toLowerCase",
+      "span": {
+        "offset": 2755,
+        "len": 11,
+        "line": 51,
+        "column": 54
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2709,
+          "len": 7,
+          "line": 51,
+          "column": 8
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Date",
+      "span": {
+        "offset": 2805,
+        "len": 4,
+        "line": 52,
+        "column": 19
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "getHours",
+      "span": {
+        "offset": 2845,
+        "len": 8,
+        "line": 52,
+        "column": 59
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2794,
+          "len": 5,
+          "line": 52,
+          "column": 8
+        }
+      },
+      "receiver_static": "Date",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "slice",
+      "span": {
+        "offset": 2876,
+        "len": 5,
+        "line": 53,
+        "column": 20
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 2939,
+        "len": 6,
+        "line": 54,
+        "column": 35
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2912,
+          "len": 8,
+          "line": 54,
+          "column": 8
+        }
+      },
+      "receiver_static": "XMLList",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "max",
+      "span": {
+        "offset": 3161,
+        "len": 3,
+        "line": 61,
+        "column": 22
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "min",
+      "span": {
+        "offset": 3196,
+        "len": 3,
+        "line": 61,
+        "column": 57
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "push",
+      "span": {
+        "offset": 3355,
+        "len": 4,
+        "line": 64,
+        "column": 52
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 3311,
+                "len": 6,
+                "line": 64,
+                "column": 8
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "String"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 3319,
+                  "len": 6,
+                  "line": 64,
+                  "column": 16
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3311,
+          "len": 16,
+          "line": 64,
+          "column": 8
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "replace",
+      "span": {
+        "offset": 3449,
+        "len": 7,
+        "line": 66,
+        "column": 23
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "toXMLString",
+      "span": {
+        "offset": 3502,
+        "len": 11,
+        "line": 67,
+        "column": 19
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "receiver_static": "XML",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "abs",
+      "span": {
+        "offset": 3543,
+        "len": 3,
+        "line": 68,
+        "column": 11
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ceil",
+      "span": {
+        "offset": 3558,
+        "len": 4,
+        "line": 68,
+        "column": 26
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "floor",
+      "span": {
+        "offset": 3573,
+        "len": 5,
+        "line": 68,
+        "column": 41
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "pow",
+      "span": {
+        "offset": 3589,
+        "len": 3,
+        "line": 68,
+        "column": 57
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "QName",
+      "span": {
+        "offset": 3831,
+        "len": 5,
+        "line": 72,
+        "column": 20
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "dbl",
+      "span": {
+        "offset": 3926,
+        "len": 3,
+        "line": 73,
+        "column": 48
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 4007,
+        "len": 6,
+        "line": 75,
+        "column": 31
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3984,
+          "len": 8,
+          "line": 75,
+          "column": 8
+        }
+      },
+      "receiver_static": "XMLList",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "XML",
+      "span": {
+        "offset": 4034,
+        "len": 3,
+        "line": 76,
+        "column": 18
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": [
+        "",
+        "XML"
+      ],
+      "resolved_qname": "XML"
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "children",
+      "span": {
+        "offset": 4055,
+        "len": 8,
+        "line": 76,
+        "column": 39
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4024,
+          "len": 4,
+          "line": 76,
+          "column": 8
+        }
+      },
+      "receiver_static": "XML",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 4066,
+        "len": 6,
+        "line": 76,
+        "column": 50
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "isFinite",
+      "span": {
+        "offset": 4096,
+        "len": 8,
+        "line": 77,
+        "column": 21
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "fromCharCode",
+      "span": {
+        "offset": 4156,
+        "len": 12,
+        "line": 78,
+        "column": 25
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 4314,
+        "len": 6,
+        "line": 81,
+        "column": 37
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "join",
+      "span": {
+        "offset": 4416,
+        "len": 4,
+        "line": 83,
+        "column": 20
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "split",
+      "span": {
+        "offset": 4460,
+        "len": 5,
+        "line": 84,
+        "column": 17
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "join",
+      "span": {
+        "offset": 4471,
+        "len": 4,
+        "line": 84,
+        "column": 28
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "charCodeAt",
+      "span": {
+        "offset": 4488,
+        "len": 10,
+        "line": 84,
+        "column": 45
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "exec",
+      "span": {
+        "offset": 4539,
+        "len": 4,
+        "line": 85,
+        "column": 37
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "receiver_static": "RegExp",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 4669,
+        "len": 6,
+        "line": 87,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 4688,
+        "len": 6,
+        "line": 87,
+        "column": 28
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "text",
+      "span": {
+        "offset": 4707,
+        "len": 4,
+        "line": 87,
+        "column": 47
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 4723,
+        "len": 6,
+        "line": 87,
+        "column": 63
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Namespace",
+      "span": {
+        "offset": 4804,
+        "len": 9,
+        "line": 89,
+        "column": 24
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "cl",
+      "span": {
+        "offset": 4963,
+        "len": 2,
+        "line": 90,
+        "column": 127
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 5000,
+        "len": 6,
+        "line": 91,
+        "column": 25
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "name",
+      "span": {
+        "offset": 5029,
+        "len": 4,
+        "line": 92,
+        "column": 20
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "receiver_static": "XML",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "concat",
+      "span": {
+        "offset": 5128,
+        "len": 6,
+        "line": 94,
+        "column": 22
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "rec",
+      "span": {
+        "offset": 5256,
+        "len": 3,
+        "line": 96,
+        "column": 60
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "rec",
+      "span": {
+        "offset": 5275,
+        "len": 3,
+        "line": 96,
+        "column": 79
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "join",
+      "span": {
+        "offset": 5409,
+        "len": 4,
+        "line": 99,
+        "column": 21
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "split",
+      "span": {
+        "offset": 5461,
+        "len": 5,
+        "line": 100,
+        "column": 26
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "XML",
+      "span": {
+        "offset": 5672,
+        "len": 3,
+        "line": 104,
+        "column": 18
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": [
+        "",
+        "XML"
+      ],
+      "resolved_qname": "XML"
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "text",
+      "span": {
+        "offset": 5706,
+        "len": 4,
+        "line": 104,
+        "column": 52
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 5713,
+        "len": 6,
+        "line": 104,
+        "column": 59
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "Error",
+      "span": {
+        "offset": 5778,
+        "len": 5,
+        "line": 106,
+        "column": 21
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "getFullYear",
+      "span": {
+        "offset": 5817,
+        "len": 11,
+        "line": 107,
+        "column": 7
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 354,
+          "len": 5,
+          "line": 13,
+          "column": 7
+        }
+      },
+      "receiver_static": "Date",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "getMonth",
+      "span": {
+        "offset": 5835,
+        "len": 8,
+        "line": 107,
+        "column": 25
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 354,
+          "len": 5,
+          "line": 13,
+          "column": 7
+        }
+      },
+      "receiver_static": "Date",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "max",
+      "span": {
+        "offset": 5856,
+        "len": 3,
+        "line": 107,
+        "column": 46
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "floor",
+      "span": {
+        "offset": 5873,
+        "len": 5,
+        "line": 107,
+        "column": 63
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "appendChild",
+      "span": {
+        "offset": 5887,
+        "len": 11,
+        "line": 108,
+        "column": 3
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "receiver_static": "XML",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "length",
+      "span": {
+        "offset": 5919,
+        "len": 6,
+        "line": 108,
+        "column": 35
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "sqrt",
+      "span": {
+        "offset": 5950,
+        "len": 4,
+        "line": 109,
+        "column": 22
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "trace",
+      "span": {
+        "offset": 6084,
+        "len": 5,
+        "line": 112,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "a",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "b",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "o",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "arr",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "v",
+      "declared": "Vector",
+      "flow": "Vector",
+      "declared_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 237,
+                "len": 6,
+                "line": 10,
+                "column": 7
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 245,
+                  "len": 3,
+                  "line": 10,
+                  "column": 15
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 237,
+          "len": 13,
+          "line": 10,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "x",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "re",
+      "declared": "RegExp",
+      "flow": "RegExp",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "d",
+      "declared": "Date",
+      "flow": "Date",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 354,
+          "len": 5,
+          "line": 13,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 354,
+          "len": 5,
+          "line": 13,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "n",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "t",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 404,
+          "len": 2,
+          "line": 15,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "sp",
+      "declared": "Sprite",
+      "flow": "Sprite",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Sprite"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 426,
+          "len": 7,
+          "line": 16,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Sprite"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 426,
+          "len": 7,
+          "line": 16,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "r2",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 463,
+          "len": 5,
+          "line": 17,
+          "column": 23
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 463,
+          "len": 5,
+          "line": 17,
+          "column": 23
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "xv",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 538,
+          "len": 4,
+          "line": 18,
+          "column": 18
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 538,
+          "len": 4,
+          "line": 18,
+          "column": 18
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "i2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 740,
+          "len": 4,
+          "line": 21,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 740,
+          "len": 4,
+          "line": 21,
+          "column": 20
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "j",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 776,
+          "len": 4,
+          "line": 21,
+          "column": 56
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 776,
+          "len": 4,
+          "line": 21,
+          "column": 56
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "swv",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 844,
+          "len": 4,
+          "line": 22,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 844,
+          "len": 4,
+          "line": 22,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "fn2",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 953,
+          "len": 9,
+          "line": 23,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 953,
+          "len": 9,
+          "line": 23,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "re2",
+      "declared": "RegExp",
+      "flow": "RegExp",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1032,
+          "len": 7,
+          "line": 25,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1032,
+          "len": 7,
+          "line": 25,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "mm2",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1072,
+          "len": 7,
+          "line": 25,
+          "column": 49
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1072,
+          "len": 7,
+          "line": 25,
+          "column": 49
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "i3",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1133,
+          "len": 4,
+          "line": 26,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1133,
+          "len": 4,
+          "line": 26,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "nan2",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1180,
+          "len": 8,
+          "line": 27,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1180,
+          "len": 8,
+          "line": 27,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "cond",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1232,
+          "len": 8,
+          "line": 28,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1232,
+          "len": 8,
+          "line": 28,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "z",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1297,
+          "len": 3,
+          "line": 29,
+          "column": 13
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1297,
+          "len": 3,
+          "line": 29,
+          "column": 13
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "oo",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1448,
+          "len": 7,
+          "line": 32,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1448,
+          "len": 7,
+          "line": 32,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "vv2",
+      "declared": "Vector",
+      "flow": "Vector",
+      "declared_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 1521,
+                "len": 6,
+                "line": 33,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 1529,
+                  "len": 6,
+                  "line": 33,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1521,
+          "len": 16,
+          "line": 33,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 1521,
+                "len": 6,
+                "line": 33,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 1529,
+                  "len": 6,
+                  "line": 33,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1521,
+          "len": 16,
+          "line": 33,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "xl",
+      "declared": "XMLList",
+      "flow": "XMLList",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1595,
+          "len": 8,
+          "line": 34,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1595,
+          "len": 8,
+          "line": 34,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "dt",
+      "declared": "Date",
+      "flow": "Date",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1663,
+          "len": 5,
+          "line": 35,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1663,
+          "len": 5,
+          "line": 35,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "del3",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1724,
+          "len": 8,
+          "line": 36,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1724,
+          "len": 8,
+          "line": 36,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "s2",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1772,
+          "len": 7,
+          "line": 37,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1772,
+          "len": 7,
+          "line": 37,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "parts",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1800,
+          "len": 6,
+          "line": 37,
+          "column": 36
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1800,
+          "len": 6,
+          "line": 37,
+          "column": 36
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "dv",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1859,
+          "len": 7,
+          "line": 38,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1859,
+          "len": 7,
+          "line": 38,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "md2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1883,
+          "len": 4,
+          "line": 38,
+          "column": 32
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1883,
+          "len": 4,
+          "line": 38,
+          "column": 32
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ei",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1944,
+          "len": 3,
+          "line": 39,
+          "column": 34
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1944,
+          "len": 3,
+          "line": 39,
+          "column": 34
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "eo",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 1974,
+          "len": 1,
+          "line": 39,
+          "column": 64
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 1974,
+          "len": 1,
+          "line": 39,
+          "column": 64
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "af2",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1997,
+          "len": 9,
+          "line": 40,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1997,
+          "len": 9,
+          "line": 40,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "z",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2026,
+          "len": 3,
+          "line": 40,
+          "column": 38
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2026,
+          "len": 3,
+          "line": 40,
+          "column": 38
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "o2",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2074,
+          "len": 7,
+          "line": 41,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2074,
+          "len": 7,
+          "line": 41,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "kk",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2135,
+          "len": 7,
+          "line": 41,
+          "column": 69
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2135,
+          "len": 7,
+          "line": 41,
+          "column": 69
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ix",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2176,
+          "len": 4,
+          "line": 42,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2176,
+          "len": 4,
+          "line": 42,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "hx",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2214,
+          "len": 4,
+          "line": 43,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2214,
+          "len": 4,
+          "line": 43,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "bl",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2298,
+          "len": 8,
+          "line": 44,
+          "column": 57
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2298,
+          "len": 8,
+          "line": 44,
+          "column": 57
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "tv",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2333,
+          "len": 4,
+          "line": 45,
+          "column": 14
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2333,
+          "len": 4,
+          "line": 45,
+          "column": 14
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "er2",
+      "declared": "Error",
+      "flow": "Error",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5766,
+          "len": 6,
+          "line": 106,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5766,
+          "len": 6,
+          "line": 106,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "i",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2523,
+          "len": 4,
+          "line": 48,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2523,
+          "len": 4,
+          "line": 48,
+          "column": 12
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "er",
+      "declared": "Error",
+      "flow": "Error",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2619,
+          "len": 5,
+          "line": 49,
+          "column": 45
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2619,
+          "len": 5,
+          "line": 49,
+          "column": 45
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ex2",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2671,
+          "len": 7,
+          "line": 50,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2671,
+          "len": 7,
+          "line": 50,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "up",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2709,
+          "len": 7,
+          "line": 51,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2709,
+          "len": 7,
+          "line": 51,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "lo2",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2743,
+          "len": 7,
+          "line": 51,
+          "column": 42
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2743,
+          "len": 7,
+          "line": 51,
+          "column": 42
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "dd",
+      "declared": "Date",
+      "flow": "Date",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2794,
+          "len": 5,
+          "line": 52,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2794,
+          "len": 5,
+          "line": 52,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "sl",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2864,
+          "len": 6,
+          "line": 53,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2864,
+          "len": 6,
+          "line": 53,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "at",
+      "declared": "XMLList",
+      "flow": "XMLList",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2912,
+          "len": 8,
+          "line": 54,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2912,
+          "len": 8,
+          "line": 54,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "mx",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3147,
+          "len": 7,
+          "line": 61,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3147,
+          "len": 7,
+          "line": 61,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "mn",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3182,
+          "len": 7,
+          "line": 61,
+          "column": 43
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3182,
+          "len": 7,
+          "line": 61,
+          "column": 43
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ag2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3270,
+          "len": 4,
+          "line": 63,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3270,
+          "len": 4,
+          "line": 63,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "vv",
+      "declared": "Vector",
+      "flow": "Vector",
+      "declared_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 3311,
+                "len": 6,
+                "line": 64,
+                "column": 8
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "String"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 3319,
+                  "len": 6,
+                  "line": 64,
+                  "column": 16
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3311,
+          "len": 16,
+          "line": 64,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 3311,
+                "len": 6,
+                "line": 64,
+                "column": 8
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "String"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 3319,
+                  "len": 6,
+                  "line": 64,
+                  "column": 16
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3311,
+          "len": 16,
+          "line": 64,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "rp",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3434,
+          "len": 7,
+          "line": 66,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3434,
+          "len": 7,
+          "line": 66,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "st",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3491,
+          "len": 7,
+          "line": 67,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3491,
+          "len": 7,
+          "line": 67,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "c2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3623,
+          "len": 4,
+          "line": 69,
+          "column": 24
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3623,
+          "len": 4,
+          "line": 69,
+          "column": 24
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "q",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3685,
+          "len": 4,
+          "line": 70,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3685,
+          "len": 4,
+          "line": 70,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "qn",
+      "declared": "QName",
+      "flow": "QName",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "QName"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3819,
+          "len": 6,
+          "line": 72,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "QName"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3819,
+          "len": 6,
+          "line": 72,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "z",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3894,
+          "len": 3,
+          "line": 73,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3894,
+          "len": 3,
+          "line": 73,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "k",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3945,
+          "len": 7,
+          "line": 74,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3945,
+          "len": 7,
+          "line": 74,
+          "column": 12
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "al",
+      "declared": "XMLList",
+      "flow": "XMLList",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3984,
+          "len": 8,
+          "line": 75,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3984,
+          "len": 8,
+          "line": 75,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "xx",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4024,
+          "len": 4,
+          "line": 76,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4024,
+          "len": 4,
+          "line": 76,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "inf2",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4085,
+          "len": 8,
+          "line": 77,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4085,
+          "len": 8,
+          "line": 77,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ch2",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4140,
+          "len": 7,
+          "line": 78,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4140,
+          "len": 7,
+          "line": 78,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "bw2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4203,
+          "len": 4,
+          "line": 79,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4203,
+          "len": 4,
+          "line": 79,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "e",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4254,
+          "len": 4,
+          "line": 80,
+          "column": 17
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4254,
+          "len": 4,
+          "line": 80,
+          "column": 17
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "isnt2",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4334,
+          "len": 8,
+          "line": 82,
+          "column": 11
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4334,
+          "len": 8,
+          "line": 82,
+          "column": 11
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "vvs",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4405,
+          "len": 7,
+          "line": 83,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4405,
+          "len": 7,
+          "line": 83,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "m",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4527,
+          "len": 7,
+          "line": 85,
+          "column": 25
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4527,
+          "len": 7,
+          "line": 85,
+          "column": 25
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ins",
+      "declared": "Boolean",
+      "flow": "Boolean",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4741,
+          "len": 8,
+          "line": 88,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4741,
+          "len": 8,
+          "line": 88,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "nl",
+      "declared": "Namespace",
+      "flow": "Namespace",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Namespace"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4788,
+          "len": 10,
+          "line": 89,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Namespace"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4788,
+          "len": 10,
+          "line": 89,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "cl",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4844,
+          "len": 9,
+          "line": 90,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4844,
+          "len": 9,
+          "line": 90,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "p1",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4867,
+          "len": 3,
+          "line": 90,
+          "column": 31
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4867,
+          "len": 3,
+          "line": 90,
+          "column": 31
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "r",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4877,
+          "len": 5,
+          "line": 90,
+          "column": 41
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4877,
+          "len": 5,
+          "line": 90,
+          "column": 41
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "tt",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4897,
+          "len": 4,
+          "line": 90,
+          "column": 61
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4897,
+          "len": 4,
+          "line": 90,
+          "column": 61
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "ri",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4924,
+          "len": 4,
+          "line": 90,
+          "column": 88
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 4924,
+          "len": 4,
+          "line": 90,
+          "column": 88
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "nm2",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5018,
+          "len": 7,
+          "line": 92,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5018,
+          "len": 7,
+          "line": 92,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "sh2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5072,
+          "len": 4,
+          "line": 93,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5072,
+          "len": 4,
+          "line": 93,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "arr2",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5116,
+          "len": 6,
+          "line": 94,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5116,
+          "len": 6,
+          "line": 94,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "oc2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5170,
+          "len": 4,
+          "line": 95,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5170,
+          "len": 4,
+          "line": 95,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "z",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5212,
+          "len": 3,
+          "line": 96,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5212,
+          "len": 3,
+          "line": 96,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "u2",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 5290,
+          "len": 2,
+          "line": 97,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "w2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5342,
+          "len": 4,
+          "line": 98,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5342,
+          "len": 4,
+          "line": 98,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "jn",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5396,
+          "len": 7,
+          "line": 99,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5396,
+          "len": 7,
+          "line": 99,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "sp2",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5444,
+          "len": 6,
+          "line": 100,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5444,
+          "len": 6,
+          "line": 100,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "iife",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5500,
+          "len": 4,
+          "line": 101,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5500,
+          "len": 4,
+          "line": 101,
+          "column": 10
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "stx",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5560,
+          "len": 7,
+          "line": 102,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5560,
+          "len": 7,
+          "line": 102,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "x2",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5662,
+          "len": 4,
+          "line": 104,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5662,
+          "len": 4,
+          "line": 104,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "cm2",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5731,
+          "len": 4,
+          "line": 105,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5731,
+          "len": 4,
+          "line": 105,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "sq",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5936,
+          "len": 7,
+          "line": 109,
+          "column": 8
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 5936,
+          "len": 7,
+          "line": 109,
+          "column": 8
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
+      "name": "asv2",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 6033,
+          "len": 7,
+          "line": 111,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 6033,
+          "len": 7,
+          "line": 111,
+          "column": 10
+        }
+      }
+    }
+  ]
+}

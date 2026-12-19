@@ -1,0 +1,20 @@
+{
+  "calls": [
+    {
+      "file": "link-swc/cases/ls-v-swfmeta-00/SwfMetaApp.as",
+      "name": "trace",
+      "span": {
+        "offset": 143,
+        "len": 5,
+        "line": 1,
+        "column": 144
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": []
+}

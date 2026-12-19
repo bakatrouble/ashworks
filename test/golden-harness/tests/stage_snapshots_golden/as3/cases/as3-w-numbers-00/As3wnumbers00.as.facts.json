@@ -1,0 +1,231 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "name": "trace",
+      "span": {
+        "offset": 223,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "name": "h",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "name": "o",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 141,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 141,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "name": "e",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 159,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 159,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "name": "big",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 184,
+          "len": 7,
+          "line": 8,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 184,
+          "len": 7,
+          "line": 8,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "name": "neg",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 208,
+          "len": 7,
+          "line": 9,
+          "column": 10
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 208,
+          "len": 7,
+          "line": 9,
+          "column": 10
+        }
+      }
+    }
+  ]
+}

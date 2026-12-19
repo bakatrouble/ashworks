@@ -1,0 +1,419 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "push",
+      "span": {
+        "offset": 201,
+        "len": 4,
+        "line": 7,
+        "column": 29
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 6,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "receiver_static": "Array",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "trace",
+      "span": {
+        "offset": 369,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "g",
+      "span": {
+        "offset": 392,
+        "len": 1,
+        "line": 10,
+        "column": 24
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "run",
+      "span": {
+        "offset": 424,
+        "len": 3,
+        "line": 10,
+        "column": 56
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "fns",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 6,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 6,
+          "line": 5,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "i",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 12
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "n",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 185,
+          "len": 3,
+          "line": 7,
+          "column": 13
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 185,
+          "len": 3,
+          "line": 7,
+          "column": 13
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "g",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 256,
+          "len": 9,
+          "line": 9,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 256,
+          "len": 9,
+          "line": 9,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "a",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 3,
+          "line": 9,
+          "column": 29
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 3,
+          "line": 9,
+          "column": 29
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "rest",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 291,
+          "len": 5,
+          "line": 9,
+          "column": 42
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 291,
+          "len": 5,
+          "line": 9,
+          "column": 42
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "t",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 310,
+          "len": 4,
+          "line": 9,
+          "column": 61
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 310,
+          "len": 4,
+          "line": 9,
+          "column": 61
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "name": "x",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 335,
+          "len": 4,
+          "line": 9,
+          "column": 86
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 335,
+          "len": 4,
+          "line": 9,
+          "column": 86
+        }
+      }
+    }
+  ]
+}

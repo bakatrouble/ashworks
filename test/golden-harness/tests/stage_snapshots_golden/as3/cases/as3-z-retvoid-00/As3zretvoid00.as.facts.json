@@ -1,0 +1,35 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-z-retvoid-00/As3zretvoid00.as",
+      "name": "go",
+      "span": {
+        "offset": 125,
+        "len": 2,
+        "line": 5,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-z-retvoid-00/As3zretvoid00.as",
+      "name": "trace",
+      "span": {
+        "offset": 131,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": []
+}

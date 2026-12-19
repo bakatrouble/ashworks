@@ -1,0 +1,2 @@
+parse-errors:
+! 6:20: Syntax error: expecting identifier before leftparen. Uncoded

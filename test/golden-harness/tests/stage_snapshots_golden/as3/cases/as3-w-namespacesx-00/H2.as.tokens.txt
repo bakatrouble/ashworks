@@ -1,0 +1,21 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+2 Ident(Symbol("H2"))
+@26 2:17+1 LBrace
+@28 3:1+3 Ident(Symbol("nsQ")) NL
+@32 3:5+8 KwFunction
+@41 3:14+3 KwGet
+@44 3:17+1 LParen
+@45 3:18+1 RParen
+@46 3:19+1 Colon
+@47 3:20+3 Ident(Symbol("int"))
+@51 3:24+1 LBrace
+@53 3:26+6 KwReturn
+@60 3:33+1 Number("2")
+@61 3:34+1 Semi
+@63 3:36+1 RBrace
+@65 4:1+1 RBrace NL
+@67 5:1+1 RBrace NL
+@69 6:1+0 Eof NL

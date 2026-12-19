@@ -1,0 +1,89 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "css-media/cases/cm-v-font-cff-00/Main.as",
+      "name": "F1",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 182,
+          "len": 5,
+          "line": 5,
+          "column": 15
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 182,
+          "len": 5,
+          "line": 5,
+          "column": 15
+        }
+      }
+    },
+    {
+      "file": "css-media/cases/cm-v-font-cff-00/Main.as",
+      "name": "F2",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 328,
+          "len": 5,
+          "line": 7,
+          "column": 15
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 328,
+          "len": 5,
+          "line": 7,
+          "column": 15
+        }
+      }
+    }
+  ]
+}

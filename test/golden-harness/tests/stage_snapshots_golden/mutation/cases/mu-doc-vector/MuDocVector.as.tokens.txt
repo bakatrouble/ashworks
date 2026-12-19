@@ -1,0 +1,33 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@276 9:1+6 KwPublic NL
+@283 9:8+5 KwClass
+@289 9:14+11 Ident(Symbol("MuDocVector"))
+@301 9:26+1 LBrace
+@372 14:5+6 KwPublic NL
+@379 14:12+8 KwFunction
+@388 14:21+4 Ident(Symbol("join"))
+@392 14:25+1 LParen
+@393 14:26+1 Ident(Symbol("v"))
+@394 14:27+1 Colon
+@395 14:28+6 Ident(Symbol("Vector"))
+@401 14:34+1 Dot
+@402 14:35+1 Lt
+@403 14:36+3 Ident(Symbol("int"))
+@406 14:39+1 Gt
+@407 14:40+1 RParen
+@408 14:41+1 Colon
+@409 14:42+6 Ident(Symbol("String"))
+@416 14:49+1 LBrace
+@418 14:51+6 KwReturn
+@425 14:58+1 Ident(Symbol("v"))
+@426 14:59+1 Dot
+@427 14:60+4 Ident(Symbol("join"))
+@431 14:64+1 LParen
+@432 14:65+3 Str(",")
+@435 14:68+1 RParen
+@436 14:69+1 Semi
+@438 14:71+1 RBrace
+@440 15:1+1 RBrace NL
+@442 16:1+1 RBrace NL
+@444 17:1+0 Eof NL

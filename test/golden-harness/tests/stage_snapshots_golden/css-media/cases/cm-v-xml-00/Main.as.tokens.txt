@@ -1,0 +1,61 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+4 Ident(Symbol("Main"))
+@57 3:19+7 KwExtends
+@65 3:27+6 Ident(Symbol("Sprite"))
+@72 3:34+1 LBrace
+@74 4:1+1 LBracket NL
+@75 4:2+5 Ident(Symbol("Embed"))
+@80 4:7+1 LParen
+@81 4:8+6 Ident(Symbol("source"))
+@87 4:14+1 Assign
+@88 4:15+7 Str("d.xml")
+@95 4:22+1 Comma
+@97 4:24+8 Ident(Symbol("mimeType"))
+@105 4:32+1 Assign
+@106 4:33+26 Str("application/octet-stream")
+@132 4:59+1 RParen
+@133 4:60+1 RBracket
+@135 5:1+6 KwPublic NL
+@142 5:8+3 KwVar
+@146 5:12+1 Ident(Symbol("D"))
+@147 5:13+1 Colon
+@148 5:14+5 Ident(Symbol("Class"))
+@153 5:19+1 Semi
+@155 6:1+1 LBracket NL
+@156 6:2+5 Ident(Symbol("Embed"))
+@161 6:7+1 LParen
+@162 6:8+6 Ident(Symbol("source"))
+@168 6:14+1 Assign
+@169 6:15+7 Str("e.xml")
+@176 6:22+1 Comma
+@178 6:24+8 Ident(Symbol("mimeType"))
+@186 6:32+1 Assign
+@187 6:33+10 Str("text/xml")
+@197 6:43+1 RParen
+@198 6:44+1 RBracket
+@200 7:1+6 KwPublic NL
+@207 7:8+3 KwVar
+@211 7:12+1 Ident(Symbol("X"))
+@212 7:13+1 Colon
+@213 7:14+5 Ident(Symbol("Class"))
+@218 7:19+1 Semi
+@220 8:1+6 KwPublic NL
+@227 8:8+8 KwFunction
+@236 8:17+4 Ident(Symbol("Main"))
+@240 8:21+1 LParen
+@241 8:22+1 RParen
+@243 8:24+1 LBrace
+@244 8:25+1 RBrace
+@246 9:1+1 RBrace NL
+@248 10:1+1 RBrace NL
+@250 11:1+0 Eof NL

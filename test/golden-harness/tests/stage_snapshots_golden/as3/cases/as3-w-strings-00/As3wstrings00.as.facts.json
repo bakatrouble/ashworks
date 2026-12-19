@@ -1,0 +1,127 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-w-strings-00/As3wstrings00.as",
+      "name": "trace",
+      "span": {
+        "offset": 158,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-strings-00/As3wstrings00.as",
+      "name": "charAt",
+      "span": {
+        "offset": 183,
+        "len": 6,
+        "line": 6,
+        "column": 26
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-strings-00/As3wstrings00.as",
+      "name": "charCodeAt",
+      "span": {
+        "offset": 203,
+        "len": 10,
+        "line": 6,
+        "column": 46
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "receiver_static": "String",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-w-strings-00/As3wstrings00.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

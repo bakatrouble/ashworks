@@ -1,0 +1,55 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("MuLxLabelBreak"),
+                                name_span: Some(Span { offset: 23, len: 14, line: 2, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("run")),
+                                                name_span: Some(Span { offset: 60, len: 3, line: 3, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 66, len: 7, line: 3, column: 27 } }), no_return_span: None },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Labeled {
+                                                                label: Symbol("lbl"),
+                                                                body: Stmt { kind: For { init: None, cond: None, step: None, body: Stmt { kind: Block([Stmt { kind: Break { label: Some(Symbol("lbl")), span: Span { offset: 104, len: 0, line: 4, column: 30 } } }]) } } },
+                                                            },
+                                                        },
+                                                        Stmt { kind: Return { expr: Some(Expr { kind: Str("ok"), span: Span { offset: 127, len: 4, line: 5, column: 16 } }), span: Span { offset: 126, len: 0, line: 5, column: 15 } } },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 137, len: 1, line: 6, column: 5 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 51, len: 8, line: 3, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 5, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

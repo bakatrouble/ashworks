@@ -1,0 +1,31 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "mutation/cases/mu-lx-num-oct/MuLxNumOct.as",
+      "name": "v",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 85,
+          "len": 2,
+          "line": 4,
+          "column": 15
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+11 Ident(Symbol("As3wunary00"))
+@64 3:26+7 KwExtends
+@72 3:34+6 Ident(Symbol("Sprite"))
+@79 3:41+1 LBrace
+@81 4:1+6 KwPublic NL
+@88 4:8+8 KwFunction
+@97 4:17+11 Ident(Symbol("As3wunary00"))
+@108 4:28+1 LParen
+@109 4:29+1 RParen
+@111 4:31+1 LBrace
+@113 5:1+3 KwVar NL
+@117 5:5+1 Ident(Symbol("o"))
+@118 5:6+1 Colon
+@119 5:7+6 Ident(Symbol("Object"))
+@126 5:14+1 Assign
+@128 5:16+1 LBrace
+@129 5:17+1 Ident(Symbol("p"))
+@130 5:18+1 Colon
+@132 5:20+1 Number("5")
+@133 5:21+1 RBrace
+@134 5:22+1 Semi
+@136 6:1+3 KwVar NL
+@140 6:5+2 Ident(Symbol("t1"))
+@142 6:7+1 Colon
+@143 6:8+6 Ident(Symbol("String"))
+@150 6:15+1 Assign
+@152 6:17+6 KwTypeof
+@159 6:24+1 Ident(Symbol("o"))
+@160 6:25+1 Semi
+@162 7:1+3 KwVar NL
+@166 7:5+2 Ident(Symbol("t2"))
+@168 7:7+1 Colon
+@169 7:8+6 Ident(Symbol("String"))
+@176 7:15+1 Assign
+@178 7:17+6 KwTypeof
+@185 7:24+6 KwTypeof
+@192 7:31+1 Number("1")
+@193 7:32+1 Semi
+@195 8:1+3 KwVar NL
+@199 8:5+1 Ident(Symbol("u"))
+@200 8:6+1 Colon
+@201 8:7+3 Ident(Symbol("int"))
+@205 8:11+1 Assign
+@207 8:13+1 Minus
+@208 8:14+1 Ident(Symbol("o"))
+@209 8:15+1 Dot
+@210 8:16+1 Ident(Symbol("p"))
+@211 8:17+1 Semi
+@213 9:1+3 KwVar NL
+@217 9:5+1 Ident(Symbol("v"))
+@218 9:6+1 Colon
+@219 9:7+3 Ident(Symbol("int"))
+@223 9:11+1 Assign
+@225 9:13+1 Plus
+@226 9:14+1 Ident(Symbol("o"))
+@227 9:15+1 Dot
+@228 9:16+1 Ident(Symbol("p"))
+@229 9:17+1 Semi
+@231 10:1+3 KwVar NL
+@235 10:5+1 Ident(Symbol("w"))
+@236 10:6+1 Colon
+@237 10:7+3 Ident(Symbol("int"))
+@241 10:11+1 Assign
+@243 10:13+1 Tilde
+@244 10:14+1 Ident(Symbol("o"))
+@245 10:15+1 Dot
+@246 10:16+1 Ident(Symbol("p"))
+@247 10:17+1 Semi
+@249 11:1+3 KwVar NL
+@253 11:5+1 Ident(Symbol("b"))
+@254 11:6+1 Colon
+@255 11:7+7 Ident(Symbol("Boolean"))
+@263 11:15+1 Assign
+@265 11:17+1 Bang
+@266 11:18+1 Ident(Symbol("o"))
+@267 11:19+1 Dot
+@268 11:20+1 Ident(Symbol("p"))
+@269 11:21+1 Semi
+@271 12:1+3 KwVar NL
+@275 12:5+2 Ident(Symbol("vv"))
+@277 12:7+1 Colon
+@278 12:8+1 Star
+@280 12:10+1 Assign
+@282 12:12+4 KwVoid
+@287 12:17+1 Ident(Symbol("o"))
+@288 12:18+1 Dot
+@289 12:19+1 Ident(Symbol("p"))
+@290 12:20+1 Semi
+@292 13:1+3 KwVar NL
+@296 13:5+3 Ident(Symbol("pre"))
+@299 13:8+1 Colon
+@300 13:9+3 Ident(Symbol("int"))
+@304 13:13+1 Assign
+@306 13:15+2 PlusPlus
+@308 13:17+1 Ident(Symbol("o"))
+@309 13:18+1 Dot
+@310 13:19+1 Ident(Symbol("p"))
+@311 13:20+1 Semi
+@313 14:1+3 KwVar NL
+@317 14:5+4 Ident(Symbol("post"))
+@321 14:9+1 Colon
+@322 14:10+3 Ident(Symbol("int"))
+@326 14:14+1 Assign
+@328 14:16+1 Ident(Symbol("o"))
+@329 14:17+1 Dot
+@330 14:18+1 Ident(Symbol("p"))
+@331 14:19+2 PlusPlus
+@333 14:21+1 Semi
+@335 15:1+5 Ident(Symbol("trace")) NL
+@340 15:6+1 LParen
+@341 15:7+2 Ident(Symbol("t1"))
+@344 15:10+1 Plus
+@346 15:12+3 Str(":")
+@350 15:16+1 Plus
+@352 15:18+2 Ident(Symbol("t2"))
+@355 15:21+1 Plus
+@357 15:23+3 Str(":")
+@361 15:27+1 Plus
+@363 15:29+1 Ident(Symbol("u"))
+@365 15:31+1 Plus
+@367 15:33+3 Str(":")
+@371 15:37+1 Plus
+@373 15:39+3 Ident(Symbol("pre"))
+@377 15:43+1 Plus
+@379 15:45+3 Str(":")
+@383 15:49+1 Plus
+@385 15:51+4 Ident(Symbol("post"))
+@390 15:56+1 Plus
+@392 15:58+3 Str(":")
+@396 15:62+1 Plus
+@398 15:64+1 LParen
+@399 15:65+2 Ident(Symbol("vv"))
+@402 15:68+3 EqEqEq
+@406 15:72+9 Ident(Symbol("undefined"))
+@415 15:81+1 RParen
+@416 15:82+1 RParen
+@417 15:83+1 Semi
+@419 16:1+1 RBrace NL
+@421 17:1+1 RBrace NL
+@423 18:1+1 RBrace NL
+@425 19:1+0 Eof NL

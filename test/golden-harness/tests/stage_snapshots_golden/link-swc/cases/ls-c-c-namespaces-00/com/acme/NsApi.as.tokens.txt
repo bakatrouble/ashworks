@@ -1,0 +1,46 @@
+@0 1:1+7 KwPackage
+@8 1:9+3 Ident(Symbol("com"))
+@11 1:12+1 Dot
+@12 1:13+4 Ident(Symbol("acme"))
+@17 1:18+1 LBrace
+@21 2:3+6 KwPublic NL
+@28 2:10+5 KwClass
+@34 2:16+5 Ident(Symbol("NsApi"))
+@40 2:22+1 LBrace
+@46 3:5+6 KwPublic NL
+@53 3:12+3 KwVar
+@57 3:16+3 Ident(Symbol("tag"))
+@60 3:19+1 Colon
+@61 3:20+6 Ident(Symbol("String"))
+@68 3:27+1 Assign
+@70 3:29+4 Str("ns")
+@74 3:33+1 Semi
+@80 4:5+6 KwPublic NL
+@87 4:12+8 KwFunction
+@96 4:21+5 Ident(Symbol("NsApi"))
+@101 4:26+1 LParen
+@102 4:27+1 RParen
+@104 4:29+1 LBrace
+@105 4:30+1 RBrace
+@111 5:5+6 KwPublic NL
+@118 5:12+8 KwFunction
+@127 5:21+2 Ident(Symbol("id"))
+@129 5:23+1 LParen
+@130 5:24+1 Ident(Symbol("s"))
+@131 5:25+1 Colon
+@132 5:26+6 Ident(Symbol("String"))
+@138 5:32+1 RParen
+@139 5:33+1 Colon
+@140 5:34+6 Ident(Symbol("String"))
+@147 5:41+1 LBrace
+@149 5:43+6 KwReturn
+@156 5:50+3 Ident(Symbol("tag"))
+@160 5:54+1 Plus
+@162 5:56+3 Str(":")
+@166 5:60+1 Plus
+@168 5:62+1 Ident(Symbol("s"))
+@169 5:63+1 Semi
+@171 5:65+1 RBrace
+@175 6:3+1 RBrace NL
+@177 7:1+1 RBrace NL
+@179 8:1+0 Eof NL

@@ -1,0 +1,47 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "css-media/cases/cm-v-svg-04/Main.as",
+      "name": "Svg",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 113,
+          "len": 5,
+          "line": 5,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 113,
+          "len": 5,
+          "line": 5,
+          "column": 16
+        }
+      }
+    }
+  ]
+}

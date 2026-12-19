@@ -1,0 +1,151 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [MetaData { id: Symbol("Bindable"), items: [], span: Span { offset: 517, len: 1, line: 14, column: 1 } }],
+                                name: Symbol("MuDocCrlf"),
+                                name_span: Some(Span { offset: 542, len: 9, line: 15, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("count"),
+                                                        span: Span { offset: 642, len: 5, line: 20, column: 16 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 648, len: 4, line: 20, column: 22 } }),
+                                                        init: Some(Expr { kind: Number("42"), span: Span { offset: 654, len: 2, line: 20, column: 28 } }),
+                                                    },
+                                                ],
+                                                span: Span { offset: 638, len: 3, line: 20, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("label")),
+                                                name_span: Some(Span { offset: 739, len: 5, line: 24, column: 25 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 747, len: 7, line: 24, column: 33 } }), no_return_span: None },
+                                                body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Str("x"), span: Span { offset: 763, len: 3, line: 24, column: 49 } }), span: Span { offset: 762, len: 0, line: 24, column: 48 } } }]),
+                                                close_span: Some(Span { offset: 768, len: 1, line: 24, column: 54 }),
+                                                is_getter: true,
+                                                is_setter: false,
+                                                span: Span { offset: 726, len: 8, line: 24, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("label")),
+                                                name_span: Some(Span { offset: 853, len: 5, line: 28, column: 25 }),
+                                                sig: FunctionSig {
+                                                    params: [
+                                                        Param {
+                                                            name: Symbol("v"),
+                                                            span: Span { offset: 859, len: 1, line: 28, column: 31 },
+                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 861, len: 6, line: 28, column: 33 } }),
+                                                            default: None,
+                                                            rest: false,
+                                                        },
+                                                    ],
+                                                    return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 869, len: 5, line: 28, column: 41 } }),
+                                                    no_return_span: None,
+                                                },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 875, len: 1, line: 28, column: 47 }),
+                                                is_getter: false,
+                                                is_setter: true,
+                                                span: Span { offset: 840, len: 8, line: 28, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("go")),
+                                                name_span: Some(Span { offset: 1172, len: 2, line: 38, column: 21 }),
+                                                sig: FunctionSig {
+                                                    params: [
+                                                        Param {
+                                                            name: Symbol("input"),
+                                                            span: Span { offset: 1175, len: 5, line: 38, column: 24 },
+                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 1181, len: 6, line: 38, column: 30 } }),
+                                                            default: None,
+                                                            rest: false,
+                                                        },
+                                                    ],
+                                                    return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("XMLList"))] }), nullable: false, span: Span { offset: 1189, len: 8, line: 38, column: 38 } }),
+                                                    no_return_span: None,
+                                                },
+                                                body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Null, span: Span { offset: 1206, len: 4, line: 38, column: 55 } }), span: Span { offset: 1205, len: 0, line: 38, column: 54 } } }]),
+                                                close_span: Some(Span { offset: 1212, len: 1, line: 38, column: 61 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 1163, len: 8, line: 38, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("emptyDoc")),
+                                                name_span: Some(Span { offset: 1253, len: 8, line: 41, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 1264, len: 5, line: 41, column: 32 } }), no_return_span: None },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 1270, len: 1, line: 41, column: 38 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 1244, len: 8, line: 41, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("oneLiner")),
+                                                name_span: Some(Span { offset: 1313, len: 8, line: 43, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 1324, len: 5, line: 43, column: 32 } }), no_return_span: None },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 1330, len: 1, line: 43, column: 38 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 1304, len: 8, line: 43, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 536, len: 5, line: 15, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

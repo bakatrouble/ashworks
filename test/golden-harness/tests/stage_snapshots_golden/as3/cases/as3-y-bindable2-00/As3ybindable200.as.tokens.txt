@@ -1,0 +1,83 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+15 Ident(Symbol("As3ybindable200"))
+@68 3:30+7 KwExtends
+@76 3:38+6 Ident(Symbol("Sprite"))
+@83 3:45+1 LBrace
+@85 4:1+6 KwPublic NL
+@92 4:8+8 KwFunction
+@101 4:17+15 Ident(Symbol("As3ybindable200"))
+@116 4:32+1 LParen
+@117 4:33+1 RParen
+@119 4:35+1 LBrace
+@121 5:1+3 KwVar NL
+@125 5:5+1 Ident(Symbol("b"))
+@126 5:6+1 Colon
+@127 5:7+3 Ident(Symbol("BE2"))
+@131 5:11+1 Assign
+@133 5:13+3 KwNew
+@137 5:17+3 Ident(Symbol("BE2"))
+@140 5:20+1 LParen
+@141 5:21+1 RParen
+@142 5:22+1 Semi
+@144 6:1+1 Ident(Symbol("b")) NL
+@145 6:2+1 Dot
+@146 6:3+16 Ident(Symbol("addEventListener"))
+@162 6:19+1 LParen
+@163 6:20+8 Str("change")
+@171 6:28+1 Comma
+@173 6:30+8 KwFunction
+@181 6:38+1 LParen
+@182 6:39+1 Ident(Symbol("e"))
+@183 6:40+1 Colon
+@184 6:41+1 Star
+@185 6:42+1 RParen
+@186 6:43+1 Colon
+@187 6:44+4 KwVoid
+@192 6:49+1 LBrace
+@194 6:51+5 Ident(Symbol("trace"))
+@199 6:56+1 LParen
+@200 6:57+5 Str("got")
+@205 6:62+1 RParen
+@206 6:63+1 Semi
+@208 6:65+1 RBrace
+@209 6:66+1 RParen
+@210 6:67+1 Semi
+@212 7:1+1 Ident(Symbol("b")) NL
+@213 7:2+1 Dot
+@214 7:3+1 Ident(Symbol("v"))
+@216 7:5+1 Assign
+@218 7:7+1 Number("5")
+@219 7:8+1 Semi
+@221 8:1+1 Ident(Symbol("b")) NL
+@222 8:2+1 Dot
+@223 8:3+1 Ident(Symbol("w"))
+@225 8:5+1 Assign
+@227 8:7+1 Number("6")
+@228 8:8+1 Semi
+@230 9:1+5 Ident(Symbol("trace")) NL
+@235 9:6+1 LParen
+@236 9:7+1 Ident(Symbol("b"))
+@237 9:8+1 Dot
+@238 9:9+1 Ident(Symbol("v"))
+@240 9:11+1 Plus
+@242 9:13+3 Str(":")
+@246 9:17+1 Plus
+@248 9:19+3 Ident(Symbol("BE2"))
+@251 9:22+1 Dot
+@252 9:23+2 Ident(Symbol("sv"))
+@254 9:25+1 RParen
+@255 9:26+1 Semi
+@257 10:1+1 RBrace NL
+@259 11:1+1 RBrace NL
+@261 12:1+1 RBrace NL
+@263 13:1+0 Eof NL

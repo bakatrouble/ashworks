@@ -1,0 +1,4 @@
+parse-errors:
+! 5:14: Syntax error: A string literal must be terminated before the line break. LineTerminatorInStringLiteral
+! 14:1: Syntax error: expecting rightbrace before end of program. Uncoded
+! 14:1: Syntax error: expecting rightbrace before end of program. Uncoded

@@ -1,0 +1,198 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Import(Import { path: Named(QName { package: "flash.display", name: "Sprite" }), span: Span { offset: 17, len: 5, line: 2, column: 8 }, last_dot: Some(Span { offset: 30, len: 1, line: 2, column: 21 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("As3wconsts00"),
+                                name_span: Some(Span { offset: 52, len: 12, line: 3, column: 14 }),
+                                base: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Sprite"))] }), nullable: false, span: Span { offset: 73, len: 7, line: 3, column: 35 } }),
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("As3wconsts00")),
+                                                name_span: Some(Span { offset: 98, len: 12, line: 4, column: 17 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 111, len: 0, line: 4, column: 30 }) },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Var(
+                                                                VarDef {
+                                                                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                                                    metadata: [],
+                                                                    is_const: true,
+                                                                    bindings: [
+                                                                        VarBinding {
+                                                                            name: Symbol("A"),
+                                                                            span: Span { offset: 121, len: 1, line: 5, column: 7 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 123, len: 4, line: 5, column: 9 } }),
+                                                                            init: Some(
+                                                                                Expr {
+                                                                                    kind: Binary {
+                                                                                        op: Add,
+                                                                                        left: Expr {
+                                                                                            kind: Binary { op: Mul, left: Expr { kind: Number("2"), span: Span { offset: 129, len: 2, line: 5, column: 15 } }, right: Expr { kind: Number("3"), span: Span { offset: 133, len: 2, line: 5, column: 19 } } },
+                                                                                            span: Span { offset: 129, len: 6, line: 5, column: 15 },
+                                                                                        },
+                                                                                        right: Expr { kind: Number("1"), span: Span { offset: 137, len: 1, line: 5, column: 23 } },
+                                                                                    },
+                                                                                    span: Span { offset: 129, len: 9, line: 5, column: 15 },
+                                                                                },
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                    span: Span { offset: 115, len: 5, line: 5, column: 1 },
+                                                                },
+                                                            ),
+                                                        },
+                                                        Stmt {
+                                                            kind: Var(
+                                                                VarDef {
+                                                                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                                                    metadata: [],
+                                                                    is_const: true,
+                                                                    bindings: [
+                                                                        VarBinding {
+                                                                            name: Symbol("S"),
+                                                                            span: Span { offset: 146, len: 1, line: 6, column: 7 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 148, len: 7, line: 6, column: 9 } }),
+                                                                            init: Some(
+                                                                                Expr {
+                                                                                    kind: Binary { op: Add, left: Expr { kind: Str("a"), span: Span { offset: 157, len: 4, line: 6, column: 18 } }, right: Expr { kind: Str("b"), span: Span { offset: 163, len: 3, line: 6, column: 24 } } },
+                                                                                    span: Span { offset: 157, len: 9, line: 6, column: 18 },
+                                                                                },
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                    span: Span { offset: 140, len: 5, line: 6, column: 1 },
+                                                                },
+                                                            ),
+                                                        },
+                                                        Stmt {
+                                                            kind: Var(
+                                                                VarDef {
+                                                                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                                                    metadata: [],
+                                                                    is_const: true,
+                                                                    bindings: [
+                                                                        VarBinding {
+                                                                            name: Symbol("B"),
+                                                                            span: Span { offset: 174, len: 1, line: 7, column: 7 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Boolean"))] }), nullable: false, span: Span { offset: 176, len: 8, line: 7, column: 9 } }),
+                                                                            init: Some(
+                                                                                Expr {
+                                                                                    kind: Binary {
+                                                                                        op: And,
+                                                                                        left: Expr { kind: Bool(true), span: Span { offset: 186, len: 5, line: 7, column: 19 } },
+                                                                                        right: Expr { kind: Unary { op: Not, operand: Expr { kind: Bool(false), span: Span { offset: 195, len: 5, line: 7, column: 28 } } }, span: Span { offset: 194, len: 6, line: 7, column: 27 } },
+                                                                                    },
+                                                                                    span: Span { offset: 186, len: 14, line: 7, column: 19 },
+                                                                                },
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                    span: Span { offset: 168, len: 5, line: 7, column: 1 },
+                                                                },
+                                                            ),
+                                                        },
+                                                        Stmt {
+                                                            kind: Var(
+                                                                VarDef {
+                                                                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                                                    metadata: [],
+                                                                    is_const: true,
+                                                                    bindings: [
+                                                                        VarBinding {
+                                                                            name: Symbol("T"),
+                                                                            span: Span { offset: 208, len: 1, line: 8, column: 7 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 210, len: 7, line: 8, column: 9 } }),
+                                                                            init: Some(Expr { kind: Unary { op: Typeof, operand: Expr { kind: Number("1"), span: Span { offset: 226, len: 1, line: 8, column: 25 } } }, span: Span { offset: 219, len: 8, line: 8, column: 18 } }),
+                                                                        },
+                                                                    ],
+                                                                    span: Span { offset: 202, len: 5, line: 8, column: 1 },
+                                                                },
+                                                            ),
+                                                        },
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Call {
+                                                                        callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 229, len: 5, line: 9, column: 1 } },
+                                                                        args: [
+                                                                            Expr {
+                                                                                kind: Binary {
+                                                                                    op: Add,
+                                                                                    left: Expr {
+                                                                                        kind: Binary {
+                                                                                            op: Add,
+                                                                                            left: Expr {
+                                                                                                kind: Binary {
+                                                                                                    op: Add,
+                                                                                                    left: Expr {
+                                                                                                        kind: Binary {
+                                                                                                            op: Add,
+                                                                                                            left: Expr {
+                                                                                                                kind: Binary {
+                                                                                                                    op: Add,
+                                                                                                                    left: Expr {
+                                                                                                                        kind: Binary { op: Add, left: Expr { kind: Ident(Symbol("A")), span: Span { offset: 235, len: 2, line: 9, column: 7 } }, right: Expr { kind: Str(":"), span: Span { offset: 239, len: 4, line: 9, column: 11 } } },
+                                                                                                                        span: Span { offset: 235, len: 8, line: 9, column: 7 },
+                                                                                                                    },
+                                                                                                                    right: Expr { kind: Ident(Symbol("S")), span: Span { offset: 245, len: 2, line: 9, column: 17 } },
+                                                                                                                },
+                                                                                                                span: Span { offset: 235, len: 12, line: 9, column: 7 },
+                                                                                                            },
+                                                                                                            right: Expr { kind: Str(":"), span: Span { offset: 249, len: 4, line: 9, column: 21 } },
+                                                                                                        },
+                                                                                                        span: Span { offset: 235, len: 18, line: 9, column: 7 },
+                                                                                                    },
+                                                                                                    right: Expr { kind: Ident(Symbol("B")), span: Span { offset: 255, len: 2, line: 9, column: 27 } },
+                                                                                                },
+                                                                                                span: Span { offset: 235, len: 22, line: 9, column: 7 },
+                                                                                            },
+                                                                                            right: Expr { kind: Str(":"), span: Span { offset: 259, len: 4, line: 9, column: 31 } },
+                                                                                        },
+                                                                                        span: Span { offset: 235, len: 28, line: 9, column: 7 },
+                                                                                    },
+                                                                                    right: Expr { kind: Ident(Symbol("T")), span: Span { offset: 265, len: 1, line: 9, column: 37 } },
+                                                                                },
+                                                                                span: Span { offset: 235, len: 31, line: 9, column: 7 },
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                    span: Span { offset: 229, len: 38, line: 9, column: 1 },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 269, len: 1, line: 10, column: 1 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 89, len: 8, line: 4, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 46, len: 5, line: 3, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

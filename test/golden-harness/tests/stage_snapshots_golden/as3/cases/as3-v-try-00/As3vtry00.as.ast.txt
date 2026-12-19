@@ -1,0 +1,131 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Import(Import { path: Named(QName { package: "flash.display", name: "Sprite" }), span: Span { offset: 17, len: 5, line: 2, column: 8 }, last_dot: Some(Span { offset: 30, len: 1, line: 2, column: 21 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("As3vtry00"),
+                                name_span: Some(Span { offset: 52, len: 9, line: 3, column: 14 }),
+                                base: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Sprite"))] }), nullable: false, span: Span { offset: 70, len: 7, line: 3, column: 32 } }),
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("As3vtry00")),
+                                                name_span: Some(Span { offset: 95, len: 9, line: 4, column: 17 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 105, len: 0, line: 4, column: 27 }) },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Try {
+                                                                body: Stmt {
+                                                                    kind: Block(
+                                                                        [
+                                                                            Stmt {
+                                                                                kind: Throw(
+                                                                                    Expr {
+                                                                                        kind: New { callee: Expr { kind: Ident(Symbol("TypeError")), span: Span { offset: 125, len: 9, line: 6, column: 11 } }, args: [Expr { kind: Str("t"), span: Span { offset: 135, len: 3, line: 6, column: 21 } }] },
+                                                                                        span: Span { offset: 121, len: 18, line: 6, column: 7 },
+                                                                                    },
+                                                                                ),
+                                                                            },
+                                                                        ],
+                                                                    ),
+                                                                },
+                                                                catches: [
+                                                                    Catch {
+                                                                        param: Param {
+                                                                            name: Symbol("e"),
+                                                                            span: Span { offset: 150, len: 1, line: 7, column: 10 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("TypeError"))] }), nullable: false, span: Span { offset: 152, len: 9, line: 7, column: 12 } }),
+                                                                            default: None,
+                                                                            rest: false,
+                                                                        },
+                                                                        body: Stmt {
+                                                                            kind: Block(
+                                                                                [
+                                                                                    Stmt {
+                                                                                        kind: Expr(
+                                                                                            Expr {
+                                                                                                kind: Call { callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 165, len: 5, line: 8, column: 1 } }, args: [Expr { kind: Str("te"), span: Span { offset: 171, len: 4, line: 8, column: 7 } }] },
+                                                                                                span: Span { offset: 165, len: 11, line: 8, column: 1 },
+                                                                                            },
+                                                                                        ),
+                                                                                    },
+                                                                                ],
+                                                                            ),
+                                                                        },
+                                                                    },
+                                                                    Catch {
+                                                                        param: Param {
+                                                                            name: Symbol("e"),
+                                                                            span: Span { offset: 187, len: 1, line: 9, column: 10 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Error"))] }), nullable: false, span: Span { offset: 189, len: 5, line: 9, column: 12 } }),
+                                                                            default: None,
+                                                                            rest: false,
+                                                                        },
+                                                                        body: Stmt {
+                                                                            kind: Block(
+                                                                                [
+                                                                                    Stmt {
+                                                                                        kind: Expr(
+                                                                                            Expr {
+                                                                                                kind: Call { callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 198, len: 5, line: 10, column: 1 } }, args: [Expr { kind: Str("e"), span: Span { offset: 204, len: 3, line: 10, column: 7 } }] },
+                                                                                                span: Span { offset: 198, len: 10, line: 10, column: 1 },
+                                                                                            },
+                                                                                        ),
+                                                                                    },
+                                                                                ],
+                                                                            ),
+                                                                        },
+                                                                    },
+                                                                ],
+                                                                finally: Some(
+                                                                    Stmt {
+                                                                        kind: Block(
+                                                                            [
+                                                                                Stmt {
+                                                                                    kind: Expr(
+                                                                                        Expr {
+                                                                                            kind: Call { callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 222, len: 5, line: 12, column: 1 } }, args: [Expr { kind: Str("fin"), span: Span { offset: 228, len: 5, line: 12, column: 7 } }] },
+                                                                                            span: Span { offset: 222, len: 12, line: 12, column: 1 },
+                                                                                        },
+                                                                                    ),
+                                                                                },
+                                                                            ],
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 238, len: 1, line: 14, column: 1 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 86, len: 8, line: 4, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 46, len: 5, line: 3, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

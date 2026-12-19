@@ -1,0 +1,30 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+16 Ident(Symbol("MuAsInjectSquote"))
+@40 2:31+1 LBrace
+@46 3:5+6 KwPublic NL
+@53 3:12+8 KwFunction
+@62 3:21+16 Ident(Symbol("MuAsInjectSquote"))
+@78 3:37+1 LParen
+@79 3:38+1 RParen
+@81 3:40+1 LBrace
+@82 3:41+1 RBrace
+@88 4:5+6 KwPublic NL
+@95 4:12+8 KwFunction
+@104 4:21+3 Ident(Symbol("run"))
+@107 4:24+1 LParen
+@108 4:25+1 RParen
+@109 4:26+1 Colon
+@110 4:27+6 Ident(Symbol("String"))
+@117 4:34+1 LBrace
+@119 4:36+6 KwReturn
+@126 4:43+4 Str("hi")
+@130 4:47+1 Semi
+@132 4:49+1 RBrace
+@138 5:5+7 KwPrivate NL
+@146 5:13+1 Ident(Symbol("v"))
+@147 5:14+258 Str("ar count:int = 0;")
+@405 14:1+0 Eof
+! 5:14: Syntax error: A string literal must be terminated before the line break. LineTerminatorInStringLiteral

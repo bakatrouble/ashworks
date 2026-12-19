@@ -1,0 +1,2 @@
+parse-errors:
+! 4:27: Syntax error: expecting semicolon before .3. Uncoded

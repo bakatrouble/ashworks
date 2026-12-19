@@ -1,0 +1,40 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+16 Ident(Symbol("As3iundefclass00"))
+@69 3:31+7 KwExtends
+@77 3:39+6 Ident(Symbol("Sprite"))
+@84 3:46+1 LBrace
+@86 4:1+6 KwPublic NL
+@93 4:8+8 KwFunction
+@102 4:17+16 Ident(Symbol("As3iundefclass00"))
+@118 4:33+1 LParen
+@119 4:34+1 RParen
+@121 4:36+1 LBrace
+@123 5:1+3 KwVar NL
+@127 5:5+1 Ident(Symbol("v"))
+@128 5:6+1 Colon
+@129 5:7+14 Ident(Symbol("NoSuchClass100"))
+@144 5:22+1 Assign
+@146 5:24+3 KwNew
+@150 5:28+14 Ident(Symbol("NoSuchClass100"))
+@164 5:42+1 LParen
+@165 5:43+1 RParen
+@166 5:44+1 Semi
+@168 6:1+5 Ident(Symbol("trace")) NL
+@173 6:6+1 LParen
+@174 6:7+1 Ident(Symbol("v"))
+@175 6:8+1 RParen
+@176 6:9+1 Semi
+@178 7:1+1 RBrace NL
+@180 8:1+1 RBrace NL
+@182 9:1+1 RBrace NL
+@184 10:1+0 Eof NL

@@ -1,0 +1,31 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+8 Ident(Symbol("Arity100"))
+@32 2:23+1 LBrace
+@34 3:1+6 KwPublic NL
+@41 3:8+6 KwStatic
+@48 3:15+8 KwFunction
+@57 3:24+3 Ident(Symbol("two"))
+@60 3:27+1 LParen
+@61 3:28+1 Ident(Symbol("a"))
+@62 3:29+1 Colon
+@63 3:30+3 Ident(Symbol("int"))
+@66 3:33+1 Comma
+@68 3:35+1 Ident(Symbol("b"))
+@69 3:36+1 Colon
+@70 3:37+3 Ident(Symbol("int"))
+@73 3:40+1 RParen
+@74 3:41+1 Colon
+@75 3:42+3 Ident(Symbol("int"))
+@79 3:46+1 LBrace
+@81 3:48+6 KwReturn
+@88 3:55+1 Ident(Symbol("a"))
+@90 3:57+1 Plus
+@92 3:59+1 Ident(Symbol("b"))
+@93 3:60+1 Semi
+@95 3:62+1 RBrace
+@97 4:1+1 RBrace NL
+@99 5:1+1 RBrace NL
+@101 6:1+0 Eof NL

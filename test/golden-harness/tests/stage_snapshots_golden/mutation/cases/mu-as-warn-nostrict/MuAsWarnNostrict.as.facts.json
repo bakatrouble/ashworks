@@ -1,0 +1,290 @@
+{
+  "calls": [
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "trace",
+      "span": {
+        "offset": 501,
+        "len": 5,
+        "line": 14,
+        "column": 47
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "getTimer",
+      "span": {
+        "offset": 507,
+        "len": 8,
+        "line": 14,
+        "column": 53
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": [
+        "flash.utils",
+        "getTimer"
+      ],
+      "resolved_qname": "flash.utils.getTimer"
+    },
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "trace",
+      "span": {
+        "offset": 553,
+        "len": 5,
+        "line": 15,
+        "column": 19
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "rx",
+      "declared": "RegExp",
+      "flow": "RegExp",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 147,
+          "len": 7,
+          "line": 7,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 147,
+          "len": 7,
+          "line": 7,
+          "column": 20
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "doc",
+      "declared": "XML",
+      "flow": "XML",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 191,
+          "len": 4,
+          "line": 8,
+          "column": 21
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 191,
+          "len": 4,
+          "line": 8,
+          "column": 21
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "name",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 292,
+          "len": 7,
+          "line": 10,
+          "column": 21
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 292,
+          "len": 7,
+          "line": 10,
+          "column": 21
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "input",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 395,
+          "len": 6,
+          "line": 12,
+          "column": 30
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 395,
+          "len": 6,
+          "line": 12,
+          "column": 30
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "out",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "name": "e",
+      "declared": "Error",
+      "flow": "Error",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 492,
+          "len": 5,
+          "line": 14,
+          "column": 38
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 492,
+          "len": 5,
+          "line": 14,
+          "column": 38
+        }
+      }
+    }
+  ]
+}

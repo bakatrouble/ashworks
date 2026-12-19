@@ -1,0 +1,46 @@
+Program {
+    packages: [
+        Package {
+            name: Some(Symbol("skins")),
+            items: [
+                Import(Import { path: Named(QName { package: "spark.skins.spark", name: "ButtonSkin" }), span: Span { offset: 24, len: 5, line: 2, column: 9 }, last_dot: Some(Span { offset: 41, len: 1, line: 2, column: 26 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("TinySkin"),
+                                name_span: Some(Span { offset: 68, len: 8, line: 3, column: 15 }),
+                                base: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("ButtonSkin"))] }), nullable: false, span: Span { offset: 85, len: 11, line: 3, column: 32 } }),
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("TinySkin")),
+                                                name_span: Some(Span { offset: 116, len: 8, line: 4, column: 19 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 125, len: 0, line: 4, column: 28 }) },
+                                                body: Some([Stmt { kind: SuperCall { args: [], span: Span { offset: 129, len: 5, line: 4, column: 32 } } }]),
+                                                close_span: Some(Span { offset: 138, len: 1, line: 4, column: 41 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 107, len: 8, line: 4, column: 10 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 62, len: 5, line: 3, column: 9 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

@@ -1,0 +1,47 @@
+Program {
+    packages: [
+        Package {
+            name: Some(Symbol("rcls")),
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [MetaData { id: Symbol("RemoteClass"), items: [MetaItem { key: Some(Symbol("alias")), value: "DupAlias" }], span: Span { offset: 15, len: 1, line: 2, column: 1 } }],
+                                name: Symbol("A"),
+                                name_span: Some(Span { offset: 60, len: 1, line: 3, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("x"),
+                                                        span: Span { offset: 79, len: 1, line: 4, column: 16 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 81, len: 6, line: 4, column: 18 } }),
+                                                        init: None,
+                                                    },
+                                                ],
+                                                span: Span { offset: 75, len: 3, line: 4, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 54, len: 5, line: 3, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

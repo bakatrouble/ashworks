@@ -1,0 +1,47 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "mutation/cases/mu-lx-ushr-assign/MuLxUshrAssign.as",
+      "name": "v",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 89,
+          "len": 4,
+          "line": 4,
+          "column": 15
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 89,
+          "len": 4,
+          "line": 4,
+          "column": 15
+        }
+      }
+    }
+  ]
+}

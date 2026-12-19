@@ -1,0 +1,20 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-z-breakout-01/As3zbreakout01.as",
+      "name": "trace",
+      "span": {
+        "offset": 119,
+        "len": 5,
+        "line": 5,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": []
+}

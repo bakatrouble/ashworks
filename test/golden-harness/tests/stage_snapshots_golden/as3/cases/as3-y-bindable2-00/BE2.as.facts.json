@@ -1,0 +1,207 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "name": "dispatchEvent",
+      "span": {
+        "offset": 357,
+        "len": 13,
+        "line": 12,
+        "column": 45
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "name": "Event",
+      "span": {
+        "offset": 375,
+        "len": 5,
+        "line": 12,
+        "column": 63
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": [
+        "flash.events",
+        "Event"
+      ],
+      "resolved_qname": "flash.events.Event"
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "name": "v",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 157,
+          "len": 4,
+          "line": 6,
+          "column": 14
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 157,
+          "len": 4,
+          "line": 6,
+          "column": 14
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "name": "sv",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 214,
+          "len": 4,
+          "line": 8,
+          "column": 22
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 214,
+          "len": 4,
+          "line": 8,
+          "column": 22
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "name": "_w",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 238,
+          "len": 3,
+          "line": 9,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 238,
+          "len": 3,
+          "line": 9,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "name": "x",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 337,
+          "len": 3,
+          "line": 12,
+          "column": 25
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 337,
+          "len": 3,
+          "line": 12,
+          "column": 25
+        }
+      }
+    }
+  ]
+}

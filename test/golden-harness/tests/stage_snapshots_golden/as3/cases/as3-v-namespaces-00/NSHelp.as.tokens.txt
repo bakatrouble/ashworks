@@ -1,0 +1,21 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+6 Ident(Symbol("NSHelp"))
+@30 2:21+1 LBrace
+@32 3:1+3 Ident(Symbol("nsA")) NL
+@36 3:5+8 KwFunction
+@45 3:14+4 Ident(Symbol("getV"))
+@49 3:18+1 LParen
+@50 3:19+1 RParen
+@51 3:20+1 Colon
+@52 3:21+3 Ident(Symbol("int"))
+@56 3:25+1 LBrace
+@58 3:27+6 KwReturn
+@65 3:34+2 Number("42")
+@67 3:36+1 Semi
+@69 3:38+1 RBrace
+@71 4:1+1 RBrace NL
+@73 5:1+1 RBrace NL
+@75 6:1+0 Eof NL

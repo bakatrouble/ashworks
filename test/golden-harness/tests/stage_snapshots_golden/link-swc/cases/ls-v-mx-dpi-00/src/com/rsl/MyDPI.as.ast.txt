@@ -1,0 +1,61 @@
+Program {
+    packages: [
+        Package {
+            name: Some(Symbol("com.rsl")),
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("MyDPI"),
+                                name_span: Some(Span { offset: 32, len: 5, line: 2, column: 15 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("MyDPI")),
+                                                name_span: Some(Span { offset: 58, len: 5, line: 3, column: 19 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 64, len: 0, line: 3, column: 25 }) },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 67, len: 1, line: 3, column: 28 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 49, len: 8, line: 3, column: 10 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("runtimeDPI")),
+                                                name_span: Some(Span { offset: 91, len: 10, line: 4, column: 23 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Number"))] }), nullable: false, span: Span { offset: 104, len: 7, line: 4, column: 36 } }), no_return_span: None },
+                                                body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Number("160"), span: Span { offset: 120, len: 3, line: 4, column: 52 } }), span: Span { offset: 119, len: 0, line: 4, column: 51 } } }]),
+                                                close_span: Some(Span { offset: 125, len: 1, line: 4, column: 57 }),
+                                                is_getter: true,
+                                                is_setter: false,
+                                                span: Span { offset: 78, len: 8, line: 4, column: 10 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 26, len: 5, line: 2, column: 9 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

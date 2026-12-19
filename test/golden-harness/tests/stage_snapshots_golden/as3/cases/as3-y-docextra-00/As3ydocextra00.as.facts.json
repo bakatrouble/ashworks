@@ -1,0 +1,110 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
+      "name": "DE0",
+      "span": {
+        "offset": 135,
+        "len": 3,
+        "line": 5,
+        "column": 17
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
+      "name": "trace",
+      "span": {
+        "offset": 142,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
+      "name": "run",
+      "span": {
+        "offset": 150,
+        "len": 3,
+        "line": 6,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "DE0"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 125,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "receiver_static": "DE0",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
+      "name": "d",
+      "declared": "DE0",
+      "flow": "DE0",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "DE0"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 125,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "DE0"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 125,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

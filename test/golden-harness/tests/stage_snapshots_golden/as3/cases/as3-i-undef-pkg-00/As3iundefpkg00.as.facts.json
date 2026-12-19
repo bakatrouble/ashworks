@@ -1,0 +1,20 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-i-undef-pkg-00/As3iundefpkg00.as",
+      "name": "trace",
+      "span": {
+        "offset": 142,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": []
+}

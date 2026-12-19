@@ -1,0 +1,25 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: NamespaceDef {
+                            attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                            metadata: [],
+                            name: Symbol("nsQ"),
+                            name_span: Some(Span { offset: 27, len: 3, line: 2, column: 18 }),
+                            value: None,
+                            is_config: false,
+                            span: Span { offset: 27, len: 3, line: 2, column: 18 },
+                        },
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

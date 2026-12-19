@@ -1,0 +1,83 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Import(Import { path: Named(QName { package: "rcls", name: "A" }), span: Span { offset: 17, len: 4, line: 2, column: 8 }, last_dot: Some(Span { offset: 21, len: 1, line: 2, column: 12 }) }),
+                Import(Import { path: Named(QName { package: "rcls", name: "B" }), span: Span { offset: 32, len: 4, line: 3, column: 8 }, last_dot: Some(Span { offset: 36, len: 1, line: 3, column: 12 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("UseBoth"),
+                                name_span: Some(Span { offset: 53, len: 7, line: 4, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("a"),
+                                                        span: Span { offset: 78, len: 1, line: 5, column: 16 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("A"))] }), nullable: false, span: Span { offset: 80, len: 1, line: 5, column: 18 } }),
+                                                        init: None,
+                                                    },
+                                                ],
+                                                span: Span { offset: 74, len: 3, line: 5, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("b"),
+                                                        span: Span { offset: 98, len: 1, line: 6, column: 16 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("B"))] }), nullable: false, span: Span { offset: 100, len: 1, line: 6, column: 18 } }),
+                                                        init: None,
+                                                    },
+                                                ],
+                                                span: Span { offset: 94, len: 3, line: 6, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("UseBoth")),
+                                                name_span: Some(Span { offset: 123, len: 7, line: 7, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 131, len: 0, line: 7, column: 29 }) },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 134, len: 1, line: 7, column: 32 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 114, len: 8, line: 7, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 47, len: 5, line: 4, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

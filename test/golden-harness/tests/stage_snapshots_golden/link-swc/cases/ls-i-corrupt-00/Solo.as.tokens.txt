@@ -1,0 +1,21 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 1:11+6 KwPublic
+@17 1:18+5 KwClass
+@23 1:24+4 Ident(Symbol("Solo"))
+@28 1:29+1 LBrace
+@30 1:31+6 KwPublic
+@37 1:38+8 KwFunction
+@46 1:47+4 Ident(Symbol("Solo"))
+@50 1:51+1 LParen
+@51 1:52+1 RParen
+@53 1:54+1 LBrace
+@55 1:56+5 Ident(Symbol("trace"))
+@60 1:61+1 LParen
+@61 1:62+6 Str("solo")
+@67 1:68+1 RParen
+@68 1:69+1 Semi
+@70 1:71+1 RBrace
+@72 1:73+1 RBrace
+@74 1:75+1 RBrace
+@76 2:1+0 Eof NL

@@ -1,0 +1,63 @@
+{
+  "calls": [
+    {
+      "file": "optimizer/cases/opt-r2-meta-bindable-00/Main.as",
+      "name": "trace",
+      "span": {
+        "offset": 147,
+        "len": 5,
+        "line": 4,
+        "column": 28
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "optimizer/cases/opt-r2-meta-bindable-00/Main.as",
+      "name": "v",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 111,
+          "len": 4,
+          "line": 3,
+          "column": 27
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 111,
+          "len": 4,
+          "line": 3,
+          "column": 27
+        }
+      }
+    }
+  ]
+}

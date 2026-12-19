@@ -1,0 +1,86 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("MuDocVector"),
+                                name_span: Some(Span { offset: 289, len: 11, line: 9, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("join")),
+                                                name_span: Some(Span { offset: 388, len: 4, line: 14, column: 21 }),
+                                                sig: FunctionSig {
+                                                    params: [
+                                                        Param {
+                                                            name: Symbol("v"),
+                                                            span: Span { offset: 393, len: 1, line: 14, column: 26 },
+                                                            ty: Some(
+                                                                TypeRef {
+                                                                    kind: Apply {
+                                                                        base: TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Vector"))] }), nullable: false, span: Span { offset: 395, len: 6, line: 14, column: 28 } },
+                                                                        args: [TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 403, len: 3, line: 14, column: 36 } }],
+                                                                    },
+                                                                    nullable: false,
+                                                                    span: Span { offset: 395, len: 12, line: 14, column: 28 },
+                                                                },
+                                                            ),
+                                                            default: None,
+                                                            rest: false,
+                                                        },
+                                                    ],
+                                                    return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 409, len: 7, line: 14, column: 42 } }),
+                                                    no_return_span: None,
+                                                },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Return {
+                                                                expr: Some(
+                                                                    Expr {
+                                                                        kind: Call {
+                                                                            callee: Expr {
+                                                                                kind: Member { base: Expr { kind: Ident(Symbol("v")), span: Span { offset: 425, len: 1, line: 14, column: 58 } }, selector: Selector { kind: Name(Symbol("join")), span: Span { offset: 426, len: 5, line: 14, column: 59 } } },
+                                                                                span: Span { offset: 425, len: 6, line: 14, column: 58 },
+                                                                            },
+                                                                            args: [Expr { kind: Str(","), span: Span { offset: 432, len: 3, line: 14, column: 65 } }],
+                                                                        },
+                                                                        span: Span { offset: 425, len: 11, line: 14, column: 58 },
+                                                                    },
+                                                                ),
+                                                                span: Span { offset: 424, len: 0, line: 14, column: 57 },
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 438, len: 1, line: 14, column: 71 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 379, len: 8, line: 14, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 283, len: 5, line: 9, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

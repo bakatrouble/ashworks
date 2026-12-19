@@ -1,0 +1,59 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+4 Ident(Symbol("Main"))
+@57 3:19+7 KwExtends
+@65 3:27+6 Ident(Symbol("Sprite"))
+@72 3:34+1 LBrace
+@74 4:1+1 LBracket NL
+@75 4:2+5 Ident(Symbol("Embed"))
+@80 4:7+1 LParen
+@81 4:8+6 Ident(Symbol("source"))
+@87 4:14+1 Assign
+@88 4:15+7 Str("s.swf")
+@95 4:22+1 Comma
+@97 4:24+6 Ident(Symbol("symbol"))
+@103 4:30+1 Assign
+@104 4:31+8 Str("SymOne")
+@112 4:39+1 Comma
+@114 4:41+12 Ident(Symbol("scaleGridTop"))
+@126 4:53+1 Assign
+@127 4:54+3 Str("2")
+@130 4:57+1 Comma
+@132 4:59+13 Ident(Symbol("scaleGridLeft"))
+@145 4:72+1 Assign
+@146 4:73+3 Str("2")
+@149 4:76+1 Comma
+@151 4:78+15 Ident(Symbol("scaleGridBottom"))
+@166 4:93+1 Assign
+@167 4:94+4 Str("18")
+@171 4:98+1 Comma
+@173 4:100+14 Ident(Symbol("scaleGridRight"))
+@187 4:114+1 Assign
+@188 4:115+4 Str("18")
+@192 4:119+1 RParen
+@193 4:120+1 RBracket
+@195 5:1+6 KwPublic NL
+@202 5:8+3 KwVar
+@206 5:12+2 Ident(Symbol("S1"))
+@208 5:14+1 Colon
+@209 5:15+5 Ident(Symbol("Class"))
+@214 5:20+1 Semi
+@216 6:1+6 KwPublic NL
+@223 6:8+8 KwFunction
+@232 6:17+4 Ident(Symbol("Main"))
+@236 6:21+1 LParen
+@237 6:22+1 RParen
+@239 6:24+1 LBrace
+@240 6:25+1 RBrace
+@242 7:1+1 RBrace NL
+@244 8:1+1 RBrace NL
+@246 9:1+0 Eof NL

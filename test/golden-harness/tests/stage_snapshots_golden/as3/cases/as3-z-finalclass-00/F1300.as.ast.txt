@@ -1,0 +1,28 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(33), namespace: None, other: [], words: [Symbol("public"), Symbol("final")] },
+                                metadata: [],
+                                name: Symbol("F1300"),
+                                name_span: Some(Span { offset: 29, len: 5, line: 2, column: 20 }),
+                                base: None,
+                                interfaces: [],
+                                members: [],
+                                span: Span { offset: 23, len: 5, line: 2, column: 14 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

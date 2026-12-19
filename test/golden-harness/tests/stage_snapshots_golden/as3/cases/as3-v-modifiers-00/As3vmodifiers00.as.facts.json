@@ -1,0 +1,142 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "name": "D",
+      "span": {
+        "offset": 135,
+        "len": 1,
+        "line": 5,
+        "column": 15
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "name": "trace",
+      "span": {
+        "offset": 153,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "name": "a",
+      "span": {
+        "offset": 161,
+        "len": 1,
+        "line": 7,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "D"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "receiver_static": "D",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "name": "fin",
+      "span": {
+        "offset": 169,
+        "len": 3,
+        "line": 7,
+        "column": 17
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "D"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "receiver_static": "D",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "name": "d",
+      "declared": "D",
+      "flow": "D",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "D"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "D"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

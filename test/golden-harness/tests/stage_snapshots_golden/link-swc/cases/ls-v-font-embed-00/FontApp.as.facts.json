@@ -1,0 +1,95 @@
+{
+  "calls": [
+    {
+      "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
+      "name": "registerFont",
+      "span": {
+        "offset": 283,
+        "len": 12,
+        "line": 9,
+        "column": 12
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Font"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 283,
+          "len": 12,
+          "line": 9,
+          "column": 12
+        }
+      },
+      "receiver_static": "Font",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
+      "name": "trace",
+      "span": {
+        "offset": 314,
+        "len": 5,
+        "line": 10,
+        "column": 7
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
+      "name": "MyFontCls",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 233,
+          "len": 5,
+          "line": 7,
+          "column": 33
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 233,
+          "len": 5,
+          "line": 7,
+          "column": 33
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+6 Ident(Symbol("events"))
+@29 2:20+1 Dot
+@30 2:21+5 Ident(Symbol("Event"))
+@35 2:26+1 Semi
+@37 3:1+6 KwImport NL
+@44 3:8+5 Ident(Symbol("flash"))
+@49 3:13+1 Dot
+@50 3:14+6 Ident(Symbol("events"))
+@56 3:20+1 Dot
+@57 3:21+15 Ident(Symbol("EventDispatcher"))
+@72 3:36+1 Semi
+@74 4:1+6 KwPublic NL
+@81 4:8+5 KwClass
+@87 4:14+3 Ident(Symbol("BE2"))
+@91 4:18+7 KwExtends
+@99 4:26+15 Ident(Symbol("EventDispatcher"))
+@115 4:42+1 LBrace
+@117 5:1+1 LBracket NL
+@118 5:2+8 Ident(Symbol("Bindable"))
+@126 5:10+1 LParen
+@127 5:11+5 Ident(Symbol("event"))
+@132 5:16+1 Assign
+@133 5:17+8 Str("change")
+@141 5:25+1 RParen
+@142 5:26+1 RBracket
+@144 6:1+6 KwPublic NL
+@151 6:8+3 KwVar
+@155 6:12+1 Ident(Symbol("v"))
+@156 6:13+1 Colon
+@157 6:14+3 Ident(Symbol("int"))
+@161 6:18+1 Assign
+@163 6:20+1 Number("0")
+@164 6:21+1 Semi
+@166 7:1+1 LBracket NL
+@167 7:2+8 Ident(Symbol("Bindable"))
+@175 7:10+1 LParen
+@176 7:11+5 Ident(Symbol("event"))
+@181 7:16+1 Assign
+@182 7:17+8 Str("change")
+@190 7:25+1 RParen
+@191 7:26+1 RBracket
+@193 8:1+6 KwPublic NL
+@200 8:8+6 KwStatic
+@207 8:15+3 KwVar
+@211 8:19+2 Ident(Symbol("sv"))
+@213 8:21+1 Colon
+@214 8:22+3 Ident(Symbol("int"))
+@218 8:26+1 Assign
+@220 8:28+1 Number("1")
+@221 8:29+1 Semi
+@223 9:1+7 KwPrivate NL
+@231 9:9+3 KwVar
+@235 9:13+2 Ident(Symbol("_w"))
+@237 9:15+1 Colon
+@238 9:16+3 Ident(Symbol("int"))
+@241 9:19+1 Semi
+@243 10:1+1 LBracket NL
+@244 10:2+8 Ident(Symbol("Bindable"))
+@252 10:10+1 LParen
+@253 10:11+5 Ident(Symbol("event"))
+@258 10:16+1 Assign
+@259 10:17+8 Str("change")
+@267 10:25+1 RParen
+@268 10:26+1 RBracket
+@270 11:1+6 KwPublic NL
+@277 11:8+8 KwFunction
+@286 11:17+3 KwGet
+@290 11:21+1 Ident(Symbol("w"))
+@291 11:22+1 LParen
+@292 11:23+1 RParen
+@293 11:24+1 Colon
+@294 11:25+3 Ident(Symbol("int"))
+@298 11:29+1 LBrace
+@300 11:31+6 KwReturn
+@307 11:38+2 Ident(Symbol("_w"))
+@309 11:40+1 Semi
+@311 11:42+1 RBrace
+@313 12:1+6 KwPublic NL
+@320 12:8+8 KwFunction
+@329 12:17+3 KwSet
+@333 12:21+1 Ident(Symbol("w"))
+@334 12:22+1 LParen
+@335 12:23+1 Ident(Symbol("x"))
+@336 12:24+1 Colon
+@337 12:25+3 Ident(Symbol("int"))
+@340 12:28+1 RParen
+@341 12:29+1 Colon
+@342 12:30+4 KwVoid
+@347 12:35+1 LBrace
+@349 12:37+2 Ident(Symbol("_w"))
+@352 12:40+1 Assign
+@354 12:42+1 Ident(Symbol("x"))
+@355 12:43+1 Semi
+@357 12:45+13 Ident(Symbol("dispatchEvent"))
+@370 12:58+1 LParen
+@371 12:59+3 KwNew
+@375 12:63+5 Ident(Symbol("Event"))
+@380 12:68+1 LParen
+@381 12:69+8 Str("change")
+@389 12:77+1 RParen
+@390 12:78+1 RParen
+@391 12:79+1 Semi
+@393 12:81+1 RBrace
+@395 13:1+1 RBrace NL
+@397 14:1+1 RBrace NL
+@399 15:1+0 Eof NL

@@ -1,0 +1,63 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [MetaData { id: Symbol("Managed"), items: [MetaItem { key: Some(Symbol("destination")), value: "MyDest" }], span: Span { offset: 10, len: 1, line: 2, column: 1 } }],
+                                name: Symbol("ManagedBean"),
+                                name_span: Some(Span { offset: 55, len: 11, line: 3, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("name"),
+                                                        span: Span { offset: 84, len: 4, line: 4, column: 16 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 89, len: 6, line: 4, column: 21 } }),
+                                                        init: None,
+                                                    },
+                                                ],
+                                                span: Span { offset: 80, len: 3, line: 4, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("ManagedBean")),
+                                                name_span: Some(Span { offset: 117, len: 11, line: 5, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 129, len: 0, line: 5, column: 33 }) },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 132, len: 1, line: 5, column: 36 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 108, len: 8, line: 5, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 49, len: 5, line: 3, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

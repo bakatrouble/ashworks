@@ -1,0 +1,95 @@
+{
+  "calls": [
+    {
+      "file": "link-swc/assets/libCirc1/com/c/One.as",
+      "name": "Two",
+      "span": {
+        "offset": 99,
+        "len": 3,
+        "line": 4,
+        "column": 39
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "link-swc/assets/libCirc1/com/c/One.as",
+      "name": "name",
+      "span": {
+        "offset": 164,
+        "len": 4,
+        "line": 5,
+        "column": 57
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Two"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 56,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "receiver_static": "Two",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "link-swc/assets/libCirc1/com/c/One.as",
+      "name": "two",
+      "declared": "Two",
+      "flow": "Two",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Two"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 56,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Two"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 56,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      }
+    }
+  ]
+}

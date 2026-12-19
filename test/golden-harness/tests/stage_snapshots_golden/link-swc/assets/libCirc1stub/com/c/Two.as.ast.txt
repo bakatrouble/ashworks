@@ -1,0 +1,61 @@
+Program {
+    packages: [
+        Package {
+            name: Some(Symbol("com.c")),
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("Two"),
+                                name_span: Some(Span { offset: 31, len: 3, line: 2, column: 16 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("Two")),
+                                                name_span: Some(Span { offset: 57, len: 3, line: 3, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 61, len: 0, line: 3, column: 25 }) },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 64, len: 1, line: 3, column: 28 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 48, len: 8, line: 3, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("name")),
+                                                name_span: Some(Span { offset: 86, len: 4, line: 4, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 93, len: 7, line: 4, column: 28 } }), no_return_span: None },
+                                                body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Str("two"), span: Span { offset: 109, len: 5, line: 4, column: 44 } }), span: Span { offset: 108, len: 0, line: 4, column: 43 } } }]),
+                                                close_span: Some(Span { offset: 116, len: 1, line: 4, column: 51 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 77, len: 8, line: 4, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 25, len: 5, line: 2, column: 10 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

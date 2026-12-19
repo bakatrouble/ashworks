@@ -1,0 +1,78 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-x-dup-param-00/As3xdupparam00.as",
+      "name": "trace",
+      "span": {
+        "offset": 167,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-x-dup-param-00/As3xdupparam00.as",
+      "name": "dup200",
+      "span": {
+        "offset": 173,
+        "len": 6,
+        "line": 6,
+        "column": 7
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-x-dup-param-00/As3xdupparam00.as",
+      "name": "a",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 144,
+          "len": 3,
+          "line": 5,
+          "column": 26
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 144,
+          "len": 3,
+          "line": 5,
+          "column": 26
+        }
+      }
+    }
+  ]
+}

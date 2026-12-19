@@ -1,0 +1,169 @@
+{
+  "calls": [
+    {
+      "file": "link-swc/assets/libA/com/acme/Bar.as",
+      "name": "Foo",
+      "span": {
+        "offset": 102,
+        "len": 3,
+        "line": 4,
+        "column": 39
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "link-swc/assets/libA/com/acme/Bar.as",
+      "name": "hello",
+      "span": {
+        "offset": 167,
+        "len": 5,
+        "line": 5,
+        "column": 57
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "receiver_static": "Foo",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "link-swc/assets/libA/com/acme/Bar.as",
+      "name": "hello",
+      "span": {
+        "offset": 182,
+        "len": 5,
+        "line": 5,
+        "column": 72
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "receiver_static": "Foo",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "link-swc/assets/libA/com/acme/Bar.as",
+      "name": "foo",
+      "declared": "Foo",
+      "flow": "Foo",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      }
+    },
+    {
+      "file": "link-swc/assets/libA/com/acme/Bar.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 139,
+          "len": 6,
+          "line": 5,
+          "column": 29
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 139,
+          "len": 6,
+          "line": 5,
+          "column": 29
+        }
+      }
+    }
+  ]
+}

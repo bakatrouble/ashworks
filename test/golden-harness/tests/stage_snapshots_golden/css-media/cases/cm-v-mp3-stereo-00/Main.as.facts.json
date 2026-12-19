@@ -1,0 +1,89 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "css-media/cases/cm-v-mp3-stereo-00/Main.as",
+      "name": "St",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 112,
+          "len": 5,
+          "line": 5,
+          "column": 15
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 112,
+          "len": 5,
+          "line": 5,
+          "column": 15
+        }
+      }
+    },
+    {
+      "file": "css-media/cases/cm-v-mp3-stereo-00/Main.as",
+      "name": "St2",
+      "declared": "Class",
+      "flow": "Class",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 181,
+          "len": 5,
+          "line": 7,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 181,
+          "len": 5,
+          "line": 7,
+          "column": 16
+        }
+      }
+    }
+  ]
+}

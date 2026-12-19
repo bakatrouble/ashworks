@@ -1,0 +1,23 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+9 KwInterface
+@27 2:18+4 Ident(Symbol("I100"))
+@32 2:23+1 LBrace
+@34 3:1+8 KwFunction NL
+@43 3:10+1 Ident(Symbol("a"))
+@44 3:11+1 LParen
+@45 3:12+1 RParen
+@46 3:13+1 Colon
+@47 3:14+4 KwVoid
+@51 3:18+1 Semi
+@53 4:1+8 KwFunction NL
+@62 4:10+1 Ident(Symbol("b"))
+@63 4:11+1 LParen
+@64 4:12+1 RParen
+@65 4:13+1 Colon
+@66 4:14+4 KwVoid
+@70 4:18+1 Semi
+@72 5:1+1 RBrace NL
+@74 6:1+1 RBrace NL
+@76 7:1+0 Eof NL

@@ -1,0 +1,7 @@
+@0 1:1+6 KwPublic
+@7 1:8+6 Ident(Symbol("broken"))
+@14 1:15+8 Ident(Symbol("fragment"))
+@23 1:24+1 At
+@24 1:25+1 At
+@25 1:26+1 At
+@27 2:1+0 Eof NL

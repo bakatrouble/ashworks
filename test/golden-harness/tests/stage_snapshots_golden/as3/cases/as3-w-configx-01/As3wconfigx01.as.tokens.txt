@@ -1,0 +1,63 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+13 Ident(Symbol("As3wconfigx01"))
+@66 3:28+7 KwExtends
+@74 3:36+6 Ident(Symbol("Sprite"))
+@81 3:43+1 LBrace
+@83 4:1+6 KwPublic NL
+@90 4:8+8 KwFunction
+@99 4:17+13 Ident(Symbol("As3wconfigx01"))
+@112 4:30+1 LParen
+@113 4:31+1 RParen
+@115 4:33+1 LBrace
+@117 5:1+2 KwIf NL
+@120 5:4+1 LParen
+@121 5:5+1 Bang
+@122 5:6+6 Ident(Symbol("CONFIG"))
+@128 5:12+2 ColonColon
+@130 5:14+1 Ident(Symbol("A"))
+@131 5:15+1 RParen
+@133 5:17+1 LBrace
+@135 5:19+5 Ident(Symbol("trace"))
+@140 5:24+1 LParen
+@141 5:25+4 Str("na")
+@145 5:29+1 RParen
+@146 5:30+1 Semi
+@148 5:32+1 RBrace
+@150 5:34+4 KwElse
+@155 5:39+2 KwIf
+@158 5:42+1 LParen
+@159 5:43+6 Ident(Symbol("CONFIG"))
+@165 5:49+2 ColonColon
+@167 5:51+1 Ident(Symbol("V"))
+@169 5:53+2 EqEq
+@172 5:56+3 Str("x")
+@175 5:59+1 RParen
+@177 5:61+1 LBrace
+@179 5:63+5 Ident(Symbol("trace"))
+@184 5:68+1 LParen
+@185 5:69+4 Str("vx")
+@189 5:73+1 RParen
+@190 5:74+1 Semi
+@192 5:76+1 RBrace
+@194 5:78+4 KwElse
+@199 5:83+1 LBrace
+@201 5:85+5 Ident(Symbol("trace"))
+@206 5:90+1 LParen
+@207 5:91+3 Str("o")
+@210 5:94+1 RParen
+@211 5:95+1 Semi
+@213 5:97+1 RBrace
+@215 6:1+1 RBrace NL
+@217 7:1+1 RBrace NL
+@219 8:1+1 RBrace NL
+@221 9:1+0 Eof NL

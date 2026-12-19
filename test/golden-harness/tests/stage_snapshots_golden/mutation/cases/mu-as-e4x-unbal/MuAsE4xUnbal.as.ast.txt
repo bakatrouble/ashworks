@@ -1,0 +1,9 @@
+parse-errors:
+! 8:27: Syntax error: expecting identifier before var. Uncoded
+! 8:27: Syntax error: expecting rightbrace before semicolon. Uncoded
+! 8:27: Syntax error: expecting rightbrace before var. Uncoded
+! 8:27: Syntax error: expecting rightbrace before semicolon. Uncoded
+! 8:27: Syntax error: expecting rightbrace before semicolon. Uncoded
+! 8:27: Syntax error: XML does not have matching begin and end tags. Uncoded
+! 20:1: Syntax error: expecting rightbrace before end of program. Uncoded
+! 20:1: Syntax error: expecting rightbrace before end of program. Uncoded

@@ -1,0 +1,19 @@
+@0 1:1+7 KwPackage
+@8 1:9+3 Ident(Symbol("com"))
+@11 1:12+1 Dot
+@12 1:13+3 Ident(Symbol("rsl"))
+@16 1:17+1 LBrace
+@19 2:2+6 KwPublic NL
+@26 2:9+5 KwClass
+@32 2:15+7 Ident(Symbol("MyDPI33"))
+@40 2:23+1 LBrace
+@44 3:3+6 KwPublic NL
+@51 3:10+8 KwFunction
+@60 3:19+7 Ident(Symbol("MyDPI33"))
+@67 3:26+1 LParen
+@68 3:27+1 RParen
+@70 3:29+1 LBrace
+@71 3:30+1 RBrace
+@74 4:2+1 RBrace NL
+@76 5:1+1 RBrace NL
+@78 6:1+0 Eof NL

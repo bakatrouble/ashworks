@@ -1,0 +1,147 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "name": "trace",
+      "span": {
+        "offset": 261,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "name": "a",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "name": "b",
+      "declared": "Number",
+      "flow": "Number",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 156,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 156,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "name": "i",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 195,
+          "len": 4,
+          "line": 8,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 195,
+          "len": 4,
+          "line": 8,
+          "column": 12
+        }
+      }
+    }
+  ]
+}

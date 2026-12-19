@@ -1,0 +1,3 @@
+parse-errors:
+! 5:14: Access of undefined property A. Uncoded
+! 5:51: Access of undefined property V. Uncoded

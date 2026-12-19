@@ -1,0 +1,35 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+9 KwInterface
+@27 2:18+5 Ident(Symbol("IBase"))
+@33 2:24+1 LBrace
+@35 3:1+8 KwFunction NL
+@44 3:10+4 Ident(Symbol("base"))
+@48 3:14+1 LParen
+@49 3:15+1 RParen
+@50 3:16+1 Colon
+@51 3:17+6 Ident(Symbol("String"))
+@57 3:23+1 Semi
+@59 4:1+8 KwFunction NL
+@68 4:10+3 KwGet
+@72 4:14+6 Ident(Symbol("myProp"))
+@78 4:20+1 LParen
+@79 4:21+1 RParen
+@80 4:22+1 Colon
+@81 4:23+3 Ident(Symbol("int"))
+@84 4:26+1 Semi
+@86 5:1+8 KwFunction NL
+@95 5:10+3 KwSet
+@99 5:14+6 Ident(Symbol("myProp"))
+@105 5:20+1 LParen
+@106 5:21+1 Ident(Symbol("v"))
+@107 5:22+1 Colon
+@108 5:23+3 Ident(Symbol("int"))
+@111 5:26+1 RParen
+@112 5:27+1 Colon
+@113 5:28+4 KwVoid
+@117 5:32+1 Semi
+@119 6:1+1 RBrace NL
+@121 7:1+1 RBrace NL
+@123 8:1+0 Eof NL

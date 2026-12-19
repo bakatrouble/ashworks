@@ -1,0 +1,179 @@
+{
+  "calls": [
+    {
+      "file": "mutation/cases/mu-doc-vector/MuDocVector.as",
+      "name": "join",
+      "span": {
+        "offset": 427,
+        "len": 4,
+        "line": 14,
+        "column": 60
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 395,
+                "len": 6,
+                "line": 14,
+                "column": 28
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 403,
+                  "len": 3,
+                  "line": 14,
+                  "column": 36
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 395,
+          "len": 12,
+          "line": 14,
+          "column": 28
+        }
+      },
+      "receiver_static": "Vector",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "mutation/cases/mu-doc-vector/MuDocVector.as",
+      "name": "v",
+      "declared": "Vector",
+      "flow": "Vector",
+      "declared_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 395,
+                "len": 6,
+                "line": 14,
+                "column": 28
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 403,
+                  "len": 3,
+                  "line": 14,
+                  "column": 36
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 395,
+          "len": 12,
+          "line": 14,
+          "column": 28
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 395,
+                "len": 6,
+                "line": 14,
+                "column": 28
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 403,
+                  "len": 3,
+                  "line": 14,
+                  "column": 36
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 395,
+          "len": 12,
+          "line": 14,
+          "column": 28
+        }
+      }
+    }
+  ]
+}

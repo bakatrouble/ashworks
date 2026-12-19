@@ -1,0 +1,23 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+1 LBracket NL
+@11 2:2+13 Ident(Symbol("HostComponent"))
+@24 2:15+1 LParen
+@25 2:16+9 Str("HComp46")
+@34 2:25+1 RParen
+@35 2:26+1 RBracket
+@37 3:1+6 KwPublic NL
+@44 3:8+5 KwClass
+@50 3:14+3 Ident(Symbol("W46"))
+@54 3:18+1 LBrace
+@56 4:1+6 KwPublic NL
+@63 4:8+3 KwVar
+@67 4:12+1 Ident(Symbol("x"))
+@68 4:13+1 Colon
+@69 4:14+3 Ident(Symbol("int"))
+@73 4:18+1 Assign
+@75 4:20+1 Number("1")
+@76 4:21+1 Semi
+@78 5:1+1 RBrace NL
+@80 6:1+1 RBrace NL
+@82 7:1+0 Eof NL

@@ -1,0 +1,43 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@12 2:3+6 KwImport NL
+@19 2:10+3 Ident(Symbol("com"))
+@22 2:13+1 Dot
+@23 2:14+4 Ident(Symbol("beta"))
+@27 2:18+1 Dot
+@28 2:19+3 Ident(Symbol("Baz"))
+@31 2:22+1 Semi
+@35 3:3+6 KwPublic NL
+@42 3:10+5 KwClass
+@48 3:16+6 Ident(Symbol("UseBaz"))
+@55 3:23+1 LBrace
+@61 4:5+6 KwPublic NL
+@68 4:12+8 KwFunction
+@77 4:21+6 Ident(Symbol("UseBaz"))
+@83 4:27+1 LParen
+@84 4:28+1 RParen
+@86 4:30+1 LBrace
+@94 5:7+3 KwVar NL
+@98 5:11+1 Ident(Symbol("z"))
+@99 5:12+1 Colon
+@100 5:13+3 Ident(Symbol("Baz"))
+@104 5:17+1 Assign
+@106 5:19+3 KwNew
+@110 5:23+3 Ident(Symbol("Baz"))
+@113 5:26+1 LParen
+@114 5:27+1 RParen
+@115 5:28+1 Semi
+@123 6:7+5 Ident(Symbol("trace")) NL
+@128 6:12+1 LParen
+@129 6:13+1 Ident(Symbol("z"))
+@130 6:14+1 Dot
+@131 6:15+5 Ident(Symbol("greet"))
+@136 6:20+1 LParen
+@137 6:21+5 Str("zoe")
+@142 6:26+1 RParen
+@143 6:27+1 RParen
+@144 6:28+1 Semi
+@150 7:5+1 RBrace NL
+@154 8:3+1 RBrace NL
+@156 9:1+1 RBrace NL
+@158 10:1+0 Eof NL

@@ -1,0 +1,5 @@
+parse-errors:
+! 5:13: Syntax error: XML does not have matching begin and end tags. Uncoded
+! 10:1: Syntax error: expecting rightbrace before end of program. Uncoded
+! 10:1: Syntax error: expecting rightbrace before end of program. Uncoded
+! 10:1: Syntax error: expecting rightbrace before end of program. Uncoded

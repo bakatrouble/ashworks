@@ -1,0 +1,2 @@
+parse-errors:
+! 5:24: Access of undefined property NOPE200. Uncoded

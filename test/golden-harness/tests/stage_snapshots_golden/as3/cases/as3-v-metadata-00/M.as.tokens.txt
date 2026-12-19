@@ -1,0 +1,23 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+1 LBracket NL
+@11 2:2+8 Ident(Symbol("Bindable"))
+@19 2:10+1 RBracket
+@21 3:1+6 KwPublic NL
+@28 3:8+5 KwClass
+@34 3:14+1 Ident(Symbol("M"))
+@36 3:16+1 LBrace
+@38 4:1+1 LBracket NL
+@39 4:2+8 Ident(Symbol("Bindable"))
+@47 4:10+1 RBracket
+@49 5:1+6 KwPublic NL
+@56 5:8+3 KwVar
+@60 5:12+1 Ident(Symbol("x"))
+@61 5:13+1 Colon
+@62 5:14+3 Ident(Symbol("int"))
+@66 5:18+1 Assign
+@68 5:20+1 Number("1")
+@69 5:21+1 Semi
+@71 6:1+1 RBrace NL
+@73 7:1+1 RBrace NL
+@75 8:1+0 Eof NL

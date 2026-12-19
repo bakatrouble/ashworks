@@ -1,0 +1,45 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("H2"),
+                                name_span: Some(Span { offset: 23, len: 2, line: 2, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(0), namespace: Some(Symbol("nsQ")), other: [], words: [Symbol("nsQ")] },
+                                                metadata: [],
+                                                name: Some(Symbol("get")),
+                                                name_span: Some(Span { offset: 41, len: 3, line: 3, column: 14 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 47, len: 4, line: 3, column: 20 } }), no_return_span: None },
+                                                body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Number("2"), span: Span { offset: 60, len: 1, line: 3, column: 33 } }), span: Span { offset: 59, len: 0, line: 3, column: 32 } } }]),
+                                                close_span: Some(Span { offset: 63, len: 1, line: 3, column: 36 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 32, len: 8, line: 3, column: 5 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 5, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

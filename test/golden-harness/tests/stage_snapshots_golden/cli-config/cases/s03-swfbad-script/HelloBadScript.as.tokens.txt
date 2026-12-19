@@ -1,0 +1,24 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+1 LBracket NL
+@11 2:2+3 Ident(Symbol("SWF"))
+@14 2:5+1 LParen
+@15 2:6+15 Ident(Symbol("scriptTimeLimit"))
+@30 2:21+1 Assign
+@31 2:22+6 Str("long")
+@37 2:28+1 RParen
+@38 2:29+1 RBracket
+@40 3:1+6 KwPublic NL
+@47 3:8+5 KwClass
+@53 3:14+14 Ident(Symbol("HelloBadScript"))
+@68 3:29+1 LBrace
+@74 4:5+6 KwPublic NL
+@81 4:12+8 KwFunction
+@90 4:21+14 Ident(Symbol("HelloBadScript"))
+@104 4:35+1 LParen
+@105 4:36+1 RParen
+@107 4:38+1 LBrace
+@108 4:39+1 RBrace
+@110 5:1+1 RBrace NL
+@112 6:1+1 RBrace NL
+@114 7:1+0 Eof NL

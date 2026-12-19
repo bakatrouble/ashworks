@@ -1,0 +1,131 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-accessors-00/Acc.as",
+      "name": "_v",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 44,
+          "len": 3,
+          "line": 3,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 44,
+          "len": 3,
+          "line": 3,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-accessors-00/Acc.as",
+      "name": "count",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 73,
+          "len": 4,
+          "line": 4,
+          "column": 25
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 73,
+          "len": 4,
+          "line": 4,
+          "column": 25
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-accessors-00/Acc.as",
+      "name": "x",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 153,
+          "len": 3,
+          "line": 6,
+          "column": 27
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 153,
+          "len": 3,
+          "line": 6,
+          "column": 27
+        }
+      }
+    }
+  ]
+}

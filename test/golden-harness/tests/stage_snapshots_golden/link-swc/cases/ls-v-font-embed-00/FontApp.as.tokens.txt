@@ -1,0 +1,62 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@12 2:3+6 KwImport NL
+@19 2:10+5 Ident(Symbol("flash"))
+@24 2:15+1 Dot
+@25 2:16+4 Ident(Symbol("text"))
+@29 2:20+1 Dot
+@30 2:21+4 Ident(Symbol("Font"))
+@34 2:25+1 Semi
+@38 3:3+6 KwPublic NL
+@45 3:10+5 KwClass
+@51 3:16+7 Ident(Symbol("FontApp"))
+@59 3:24+1 LBrace
+@65 4:5+1 LBracket NL
+@66 4:6+5 Ident(Symbol("Embed"))
+@71 4:11+1 LParen
+@72 4:12+6 Ident(Symbol("source"))
+@78 4:18+1 Assign
+@79 4:19+10 Str("font.ttf")
+@89 4:29+1 Comma
+@91 4:31+8 Ident(Symbol("fontName"))
+@99 4:39+1 Assign
+@100 4:40+8 Str("MyFont")
+@108 4:48+1 Comma
+@121 5:12+8 Ident(Symbol("mimeType")) NL
+@129 5:20+1 Assign
+@130 5:21+29 Str("application/x-font-truetype")
+@159 5:50+1 Comma
+@172 6:12+12 Ident(Symbol("unicodeRange")) NL
+@184 6:24+1 Assign
+@185 6:25+13 Str("U+0020-007E")
+@198 6:38+1 RParen
+@199 6:39+1 RBracket
+@205 7:5+6 KwPublic NL
+@212 7:12+6 KwStatic
+@219 7:19+3 KwVar
+@223 7:23+9 Ident(Symbol("MyFontCls"))
+@232 7:32+1 Colon
+@233 7:33+5 Ident(Symbol("Class"))
+@238 7:38+1 Semi
+@244 8:5+6 KwPublic NL
+@251 8:12+8 KwFunction
+@260 8:21+7 Ident(Symbol("FontApp"))
+@267 8:28+1 LParen
+@268 8:29+1 RParen
+@270 8:31+1 LBrace
+@278 9:7+4 Ident(Symbol("Font")) NL
+@282 9:11+1 Dot
+@283 9:12+12 Ident(Symbol("registerFont"))
+@295 9:24+1 LParen
+@296 9:25+9 Ident(Symbol("MyFontCls"))
+@305 9:34+1 RParen
+@306 9:35+1 Semi
+@314 10:7+5 Ident(Symbol("trace")) NL
+@319 10:12+1 LParen
+@320 10:13+6 Str("font")
+@326 10:19+1 RParen
+@327 10:20+1 Semi
+@333 11:5+1 RBrace NL
+@337 12:3+1 RBrace NL
+@339 13:1+1 RBrace NL
+@341 14:1+0 Eof NL

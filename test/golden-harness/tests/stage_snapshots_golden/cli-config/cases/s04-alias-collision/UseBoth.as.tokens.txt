@@ -1,0 +1,38 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+4 Ident(Symbol("rcls"))
+@21 2:12+1 Dot
+@22 2:13+1 Ident(Symbol("A"))
+@23 2:14+1 Semi
+@25 3:1+6 KwImport NL
+@32 3:8+4 Ident(Symbol("rcls"))
+@36 3:12+1 Dot
+@37 3:13+1 Ident(Symbol("B"))
+@38 3:14+1 Semi
+@40 4:1+6 KwPublic NL
+@47 4:8+5 KwClass
+@53 4:14+7 Ident(Symbol("UseBoth"))
+@61 4:22+1 LBrace
+@67 5:5+6 KwPublic NL
+@74 5:12+3 KwVar
+@78 5:16+1 Ident(Symbol("a"))
+@79 5:17+1 Colon
+@80 5:18+1 Ident(Symbol("A"))
+@81 5:19+1 Semi
+@87 6:5+6 KwPublic NL
+@94 6:12+3 KwVar
+@98 6:16+1 Ident(Symbol("b"))
+@99 6:17+1 Colon
+@100 6:18+1 Ident(Symbol("B"))
+@101 6:19+1 Semi
+@107 7:5+6 KwPublic NL
+@114 7:12+8 KwFunction
+@123 7:21+7 Ident(Symbol("UseBoth"))
+@130 7:28+1 LParen
+@131 7:29+1 RParen
+@133 7:31+1 LBrace
+@134 7:32+1 RBrace
+@136 8:1+1 RBrace NL
+@138 9:1+1 RBrace NL
+@140 10:1+0 Eof NL

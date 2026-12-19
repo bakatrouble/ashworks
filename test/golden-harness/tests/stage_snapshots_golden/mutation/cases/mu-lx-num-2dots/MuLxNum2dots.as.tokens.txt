@@ -1,0 +1,29 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+12 Ident(Symbol("MuLxNum2dots"))
+@36 2:27+1 LBrace
+@42 3:5+6 KwPublic NL
+@49 3:12+8 KwFunction
+@58 3:21+3 Ident(Symbol("run"))
+@61 3:24+1 LParen
+@62 3:25+1 RParen
+@63 3:26+1 Colon
+@64 3:27+6 Ident(Symbol("String"))
+@71 3:34+1 LBrace
+@81 4:9+3 KwVar NL
+@85 4:13+1 Ident(Symbol("v"))
+@86 4:14+1 Colon
+@87 4:15+6 Ident(Symbol("Number"))
+@94 4:22+1 Assign
+@96 4:24+3 Number("1.2")
+@99 4:27+2 Number(".3")
+@101 4:29+1 Semi
+@111 5:9+6 KwReturn NL
+@118 5:16+4 Str("ok")
+@122 5:20+1 Semi
+@128 6:5+1 RBrace NL
+@130 7:1+1 RBrace NL
+@132 8:1+1 RBrace NL
+@134 9:1+0 Eof NL

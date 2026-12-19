@@ -1,0 +1,105 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+12 Ident(Symbol("As3vlabels00"))
+@65 3:27+7 KwExtends
+@73 3:35+6 Ident(Symbol("Sprite"))
+@80 3:42+1 LBrace
+@82 4:1+6 KwPublic NL
+@89 4:8+8 KwFunction
+@98 4:17+12 Ident(Symbol("As3vlabels00"))
+@110 4:29+1 LParen
+@111 4:30+1 RParen
+@113 4:32+1 LBrace
+@115 5:1+3 KwVar NL
+@119 5:5+3 Ident(Symbol("out"))
+@122 5:8+1 Colon
+@123 5:9+3 Ident(Symbol("int"))
+@127 5:13+1 Assign
+@129 5:15+1 Number("0")
+@130 5:16+1 Semi
+@132 6:1+5 Ident(Symbol("outer")) NL
+@137 6:6+1 Colon
+@139 6:8+3 KwFor
+@143 6:12+1 LParen
+@144 6:13+3 KwVar
+@148 6:17+1 Ident(Symbol("i"))
+@149 6:18+1 Colon
+@150 6:19+3 Ident(Symbol("int"))
+@154 6:23+1 Assign
+@156 6:25+1 Number("0")
+@157 6:26+1 Semi
+@159 6:28+1 Ident(Symbol("i"))
+@161 6:30+1 Lt
+@163 6:32+1 Number("5")
+@164 6:33+1 Semi
+@166 6:35+1 Ident(Symbol("i"))
+@167 6:36+2 PlusPlus
+@169 6:38+1 RParen
+@171 6:40+1 LBrace
+@173 7:1+5 Ident(Symbol("inner")) NL
+@178 7:6+1 Colon
+@180 7:8+3 KwFor
+@184 7:12+1 LParen
+@185 7:13+3 KwVar
+@189 7:17+1 Ident(Symbol("j"))
+@190 7:18+1 Colon
+@191 7:19+3 Ident(Symbol("int"))
+@195 7:23+1 Assign
+@197 7:25+1 Number("0")
+@198 7:26+1 Semi
+@200 7:28+1 Ident(Symbol("j"))
+@202 7:30+1 Lt
+@204 7:32+1 Number("5")
+@205 7:33+1 Semi
+@207 7:35+1 Ident(Symbol("j"))
+@208 7:36+2 PlusPlus
+@210 7:38+1 RParen
+@212 7:40+1 LBrace
+@214 8:1+2 KwIf NL
+@217 8:4+1 LParen
+@218 8:5+1 Ident(Symbol("j"))
+@220 8:7+2 EqEq
+@223 8:10+1 Number("2")
+@224 8:11+1 RParen
+@226 8:13+8 KwContinue
+@235 8:22+5 Ident(Symbol("inner"))
+@240 8:27+1 Semi
+@242 9:1+2 KwIf NL
+@245 9:4+1 LParen
+@246 9:5+1 Ident(Symbol("i"))
+@248 9:7+2 EqEq
+@251 9:10+1 Number("3")
+@252 9:11+1 RParen
+@254 9:13+5 KwBreak
+@260 9:19+5 Ident(Symbol("outer"))
+@265 9:24+1 Semi
+@267 10:1+3 Ident(Symbol("out")) NL
+@270 10:4+2 PlusPlus
+@272 10:6+1 Semi
+@274 11:1+1 RBrace NL
+@276 12:1+1 RBrace NL
+@278 13:1+5 Ident(Symbol("trace")) NL
+@283 13:6+1 LParen
+@284 13:7+3 Ident(Symbol("out"))
+@287 13:10+1 RParen
+@288 13:11+1 Semi
+@290 14:1+5 Ident(Symbol("myLab")) NL
+@295 14:6+1 Colon
+@297 14:8+5 Ident(Symbol("trace"))
+@302 14:13+1 LParen
+@303 14:14+6 Str("done")
+@309 14:20+1 RParen
+@310 14:21+1 Semi
+@312 15:1+1 RBrace NL
+@314 16:1+1 RBrace NL
+@316 17:1+1 RBrace NL
+@318 18:1+0 Eof NL

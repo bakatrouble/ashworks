@@ -1,0 +1,170 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "Custom1",
+      "span": {
+        "offset": 131,
+        "len": 7,
+        "line": 6,
+        "column": 11
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "trace",
+      "span": {
+        "offset": 170,
+        "len": 5,
+        "line": 8,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "kind",
+      "span": {
+        "offset": 178,
+        "len": 4,
+        "line": 8,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Custom1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 159,
+          "len": 7,
+          "line": 7,
+          "column": 12
+        }
+      },
+      "receiver_static": "Custom1",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "trace",
+      "span": {
+        "offset": 207,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "trace",
+      "span": {
+        "offset": 246,
+        "len": 5,
+        "line": 12,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "trace",
+      "span": {
+        "offset": 262,
+        "len": 5,
+        "line": 14,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "run",
+      "span": {
+        "offset": 275,
+        "len": 3,
+        "line": 14,
+        "column": 14
+      },
+      "kind": "Method",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "name": "e",
+      "declared": "Custom1",
+      "flow": "Custom1",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Custom1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 159,
+          "len": 7,
+          "line": 7,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Custom1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 159,
+          "len": 7,
+          "line": 7,
+          "column": 12
+        }
+      }
+    }
+  ]
+}

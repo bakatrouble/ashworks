@@ -1,0 +1,231 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "H1",
+      "span": {
+        "offset": 178,
+        "len": 2,
+        "line": 7,
+        "column": 16
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "H2",
+      "span": {
+        "offset": 199,
+        "len": 2,
+        "line": 8,
+        "column": 16
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "trace",
+      "span": {
+        "offset": 205,
+        "len": 5,
+        "line": 9,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "get",
+      "span": {
+        "offset": 213,
+        "len": 3,
+        "line": 9,
+        "column": 9
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 169,
+          "len": 3,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "receiver_static": "H1",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "get",
+      "span": {
+        "offset": 228,
+        "len": 9,
+        "line": 9,
+        "column": 24
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 190,
+          "len": 3,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "receiver_static": "H2",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "get",
+      "span": {
+        "offset": 249,
+        "len": 9,
+        "line": 9,
+        "column": 45
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 169,
+          "len": 3,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "receiver_static": "H1",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "a",
+      "declared": "H1",
+      "flow": "H1",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 169,
+          "len": 3,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 169,
+          "len": 3,
+          "line": 7,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "name": "b",
+      "declared": "H2",
+      "flow": "H2",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 190,
+          "len": 3,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 190,
+          "len": 3,
+          "line": 8,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

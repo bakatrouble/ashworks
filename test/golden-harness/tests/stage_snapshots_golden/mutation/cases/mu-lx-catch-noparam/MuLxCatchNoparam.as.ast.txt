@@ -1,0 +1,4 @@
+parse-errors:
+! 4:22: Syntax error: expecting leftparen before leftbrace. Uncoded
+! 4:22: Syntax error: expecting identifier before leftbrace. Uncoded
+! 4:22: Syntax error: expecting rightparen before leftbrace. Uncoded

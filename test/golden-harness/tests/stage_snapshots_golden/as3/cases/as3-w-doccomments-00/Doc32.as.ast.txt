@@ -1,0 +1,71 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("Doc32"),
+                                name_span: Some(Span { offset: 79, len: 5, line: 4, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [MetaData { id: Symbol("Bindable"), items: [], span: Span { offset: 140, len: 1, line: 9, column: 1 } }],
+                                                name: Some(Symbol("go")),
+                                                name_span: Some(Span { offset: 167, len: 2, line: 10, column: 17 }),
+                                                sig: FunctionSig {
+                                                    params: [
+                                                        Param {
+                                                            name: Symbol("x"),
+                                                            span: Span { offset: 170, len: 1, line: 10, column: 20 },
+                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 172, len: 3, line: 10, column: 22 } }),
+                                                            default: None,
+                                                            rest: false,
+                                                        },
+                                                    ],
+                                                    return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 177, len: 4, line: 10, column: 27 } }),
+                                                    no_return_span: None,
+                                                },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Return {
+                                                                expr: Some(
+                                                                    Expr {
+                                                                        kind: Binary { op: Mul, left: Expr { kind: Ident(Symbol("x")), span: Span { offset: 190, len: 2, line: 10, column: 40 } }, right: Expr { kind: Number("2"), span: Span { offset: 194, len: 1, line: 10, column: 44 } } },
+                                                                        span: Span { offset: 190, len: 5, line: 10, column: 40 },
+                                                                    },
+                                                                ),
+                                                                span: Span { offset: 189, len: 0, line: 10, column: 39 },
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 197, len: 1, line: 10, column: 47 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 158, len: 8, line: 10, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 73, len: 5, line: 4, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 35, len: 7, line: 2, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 35, len: 7, line: 2, column: 1 },
+}

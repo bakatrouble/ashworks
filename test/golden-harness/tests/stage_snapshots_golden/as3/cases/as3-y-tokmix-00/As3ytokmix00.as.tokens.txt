@@ -1,0 +1,102 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+12 Ident(Symbol("As3ytokmix00"))
+@65 3:27+7 KwExtends
+@73 3:35+6 Ident(Symbol("Sprite"))
+@80 3:42+1 LBrace
+@82 4:1+6 KwPublic NL
+@89 4:8+8 KwFunction
+@98 4:17+12 Ident(Symbol("As3ytokmix00"))
+@110 4:29+1 LParen
+@111 4:30+1 RParen
+@113 4:32+1 LBrace
+@115 5:1+3 KwVar NL
+@119 5:5+1 Ident(Symbol("a"))
+@120 5:6+1 Colon
+@121 5:7+6 Ident(Symbol("Number"))
+@128 5:14+1 Assign
+@130 5:16+2 Number("10")
+@133 5:19+1 Slash
+@135 5:21+1 Number("2")
+@137 5:23+1 Slash
+@139 5:25+1 Number("5")
+@140 5:26+1 Semi
+@142 6:1+1 Ident(Symbol("a")) NL
+@144 6:3+2 SlashAssign
+@147 6:6+1 Number("2")
+@148 6:7+1 Semi
+@150 7:1+3 KwVar NL
+@154 7:5+1 Ident(Symbol("b"))
+@155 7:6+1 Colon
+@156 7:7+6 Ident(Symbol("Number"))
+@163 7:14+1 Assign
+@165 7:16+1 LParen
+@166 7:17+1 Ident(Symbol("a"))
+@168 7:19+1 Plus
+@170 7:21+1 Number("1")
+@171 7:22+1 RParen
+@173 7:24+1 Slash
+@175 7:26+1 LParen
+@176 7:27+1 Number("2")
+@178 7:29+1 Plus
+@180 7:31+1 Number("3")
+@181 7:32+1 RParen
+@182 7:33+1 Semi
+@184 8:1+3 KwFor NL
+@188 8:5+1 LParen
+@189 8:6+3 KwVar
+@193 8:10+1 Ident(Symbol("i"))
+@194 8:11+1 Colon
+@195 8:12+3 Ident(Symbol("int"))
+@199 8:16+1 Assign
+@201 8:18+1 Number("0")
+@202 8:19+1 Semi
+@204 8:21+1 Ident(Symbol("i"))
+@206 8:23+1 Lt
+@208 8:25+2 Number("10")
+@210 8:27+1 Semi
+@212 8:29+1 Ident(Symbol("i"))
+@213 8:30+2 PlusPlus
+@215 8:32+1 RParen
+@217 8:34+1 LBrace
+@219 8:36+1 Ident(Symbol("a"))
+@221 8:38+2 PlusAssign
+@224 8:41+1 Ident(Symbol("i"))
+@226 8:43+1 Slash
+@228 8:45+1 Number("3")
+@229 8:46+1 Semi
+@231 8:48+1 RBrace
+@233 9:1+5 KwWhile NL
+@239 9:7+1 LParen
+@240 9:8+1 Ident(Symbol("a"))
+@242 9:10+1 Gt
+@244 9:12+3 Number("100")
+@247 9:15+1 RParen
+@249 9:17+1 LBrace
+@251 9:19+1 Ident(Symbol("a"))
+@253 9:21+2 SlashAssign
+@256 9:24+1 Number("2")
+@257 9:25+1 Semi
+@259 9:27+1 RBrace
+@261 10:1+5 Ident(Symbol("trace")) NL
+@266 10:6+1 LParen
+@267 10:7+1 Ident(Symbol("a"))
+@269 10:9+1 Plus
+@271 10:11+3 Str(":")
+@275 10:15+1 Plus
+@277 10:17+1 Ident(Symbol("b"))
+@278 10:18+1 RParen
+@279 10:19+1 Semi
+@281 11:1+1 RBrace NL
+@283 12:1+1 RBrace NL
+@285 13:1+1 RBrace NL
+@287 14:1+0 Eof NL

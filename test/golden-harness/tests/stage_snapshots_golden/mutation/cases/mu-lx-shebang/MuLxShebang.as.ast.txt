@@ -1,0 +1,5 @@
+parse-errors:
+! 4:9: Syntax error. Uncoded
+! 4:11: Syntax error. Uncoded
+! 4:17: Syntax error: expecting identifier before in. Uncoded
+! 4:19: Syntax error. Uncoded

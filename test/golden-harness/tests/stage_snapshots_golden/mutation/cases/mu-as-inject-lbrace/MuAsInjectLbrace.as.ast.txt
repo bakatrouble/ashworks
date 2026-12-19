@@ -1,0 +1,5 @@
+parse-errors:
+! 5:27: Syntax error: expecting semicolon before leftbrace. Uncoded
+! 5:28: Syntax error: expecting identifier before assign. Uncoded
+! 14:1: Syntax error: expecting rightbrace before end of program. Uncoded
+! 14:1: Syntax error: expecting rightbrace before end of program. Uncoded

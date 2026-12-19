@@ -1,0 +1,62 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+7 KwDynamic
+@25 2:16+5 KwClass
+@31 2:22+1 Ident(Symbol("D"))
+@33 2:24+1 LBrace
+@35 3:1+6 KwPublic NL
+@42 3:8+6 KwStatic
+@49 3:15+5 KwConst
+@55 3:21+1 Ident(Symbol("S"))
+@56 3:22+1 Colon
+@57 3:23+6 Ident(Symbol("String"))
+@64 3:30+1 Assign
+@66 3:32+3 Str("s")
+@69 3:35+1 Semi
+@71 4:1+6 KwPublic NL
+@78 4:8+5 KwFinal
+@84 4:14+8 KwFunction
+@93 4:23+3 Ident(Symbol("fin"))
+@96 4:26+1 LParen
+@97 4:27+1 RParen
+@98 4:28+1 Colon
+@99 4:29+6 Ident(Symbol("String"))
+@106 4:36+1 LBrace
+@108 4:38+6 KwReturn
+@115 4:45+3 Str("f")
+@118 4:48+1 Semi
+@120 4:50+1 RBrace
+@122 5:1+6 KwPublic NL
+@129 5:8+8 KwFunction
+@138 5:17+1 Ident(Symbol("a"))
+@139 5:18+1 LParen
+@140 5:19+1 RParen
+@141 5:20+1 Colon
+@142 5:21+6 Ident(Symbol("String"))
+@149 5:28+1 LBrace
+@151 5:30+3 KwVar
+@155 5:34+1 Ident(Symbol("f"))
+@156 5:35+1 Colon
+@157 5:36+8 Ident(Symbol("Function"))
+@166 5:45+1 Assign
+@168 5:47+8 KwFunction
+@176 5:55+1 LParen
+@177 5:56+1 RParen
+@178 5:57+1 Colon
+@179 5:58+6 Ident(Symbol("String"))
+@186 5:65+1 LBrace
+@188 5:67+6 KwReturn
+@195 5:74+3 Str("a")
+@198 5:77+1 Semi
+@200 5:79+1 RBrace
+@201 5:80+1 Semi
+@203 5:82+6 KwReturn
+@210 5:89+1 Ident(Symbol("f"))
+@211 5:90+1 LParen
+@212 5:91+1 RParen
+@213 5:92+1 Semi
+@215 5:94+1 RBrace
+@217 6:1+1 RBrace NL
+@219 7:1+1 RBrace NL
+@221 8:1+0 Eof NL

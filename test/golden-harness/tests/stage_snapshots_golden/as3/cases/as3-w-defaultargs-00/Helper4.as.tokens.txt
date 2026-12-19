@@ -1,0 +1,110 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+7 Ident(Symbol("Helper4"))
+@31 2:22+1 LBrace
+@33 3:1+7 KwPrivate NL
+@41 3:9+3 KwVar
+@45 3:13+4 Ident(Symbol("base"))
+@49 3:17+1 Colon
+@50 3:18+3 Ident(Symbol("int"))
+@53 3:21+1 Semi
+@55 4:1+6 KwPublic NL
+@62 4:8+8 KwFunction
+@71 4:17+7 Ident(Symbol("Helper4"))
+@78 4:24+1 LParen
+@79 4:25+1 Ident(Symbol("b"))
+@80 4:26+1 Colon
+@81 4:27+3 Ident(Symbol("int"))
+@85 4:31+1 Assign
+@87 4:33+1 Number("4")
+@88 4:34+1 RParen
+@90 4:36+1 LBrace
+@92 4:38+4 Ident(Symbol("base"))
+@97 4:43+1 Assign
+@99 4:45+1 Ident(Symbol("b"))
+@100 4:46+1 Semi
+@102 4:48+1 RBrace
+@104 5:1+6 KwPublic NL
+@111 5:8+8 KwFunction
+@120 5:17+3 Ident(Symbol("sum"))
+@123 5:20+1 LParen
+@124 5:21+1 Ident(Symbol("a"))
+@125 5:22+1 Colon
+@126 5:23+3 Ident(Symbol("int"))
+@130 5:27+1 Assign
+@132 5:29+1 Number("1")
+@134 5:31+1 Plus
+@136 5:33+1 Number("2")
+@137 5:34+1 Comma
+@139 5:36+1 Ident(Symbol("b"))
+@140 5:37+1 Colon
+@141 5:38+3 Ident(Symbol("int"))
+@145 5:42+1 Assign
+@147 5:44+1 Number("5")
+@148 5:45+1 Comma
+@150 5:47+3 DotDotDot
+@153 5:50+4 Ident(Symbol("rest"))
+@157 5:54+1 Colon
+@158 5:55+5 Ident(Symbol("Array"))
+@163 5:60+1 RParen
+@164 5:61+1 Colon
+@165 5:62+3 Ident(Symbol("int"))
+@169 5:66+1 LBrace
+@171 6:1+3 KwVar NL
+@175 6:5+1 Ident(Symbol("t"))
+@176 6:6+1 Colon
+@177 6:7+3 Ident(Symbol("int"))
+@181 6:11+1 Assign
+@183 6:13+1 Ident(Symbol("a"))
+@185 6:15+1 Plus
+@187 6:17+1 Ident(Symbol("b"))
+@188 6:18+1 Semi
+@190 7:1+3 KwFor NL
+@194 7:5+4 KwEach
+@199 7:10+1 LParen
+@200 7:11+3 KwVar
+@204 7:15+1 Ident(Symbol("x"))
+@205 7:16+1 Colon
+@206 7:17+3 Ident(Symbol("int"))
+@210 7:21+2 KwIn
+@213 7:24+4 Ident(Symbol("rest"))
+@217 7:28+1 RParen
+@219 7:30+1 Ident(Symbol("t"))
+@221 7:32+2 PlusAssign
+@224 7:35+1 Ident(Symbol("x"))
+@225 7:36+1 Semi
+@227 8:1+6 KwReturn NL
+@234 8:8+1 Ident(Symbol("t"))
+@235 8:9+1 Semi
+@237 9:1+1 RBrace NL
+@239 10:1+6 KwPublic NL
+@246 10:8+6 KwStatic
+@253 10:15+8 KwFunction
+@262 10:24+4 Ident(Symbol("stat"))
+@266 10:28+1 LParen
+@267 10:29+1 Ident(Symbol("s"))
+@268 10:30+1 Colon
+@269 10:31+6 Ident(Symbol("String"))
+@276 10:38+1 Assign
+@278 10:40+4 Str("xy")
+@282 10:44+1 Comma
+@284 10:46+1 Ident(Symbol("t"))
+@285 10:47+1 Colon
+@286 10:48+3 Ident(Symbol("int"))
+@290 10:52+1 Assign
+@292 10:54+1 Number("4")
+@293 10:55+1 RParen
+@294 10:56+1 Colon
+@295 10:57+6 Ident(Symbol("String"))
+@302 10:64+1 LBrace
+@304 10:66+6 KwReturn
+@311 10:73+1 Ident(Symbol("s"))
+@313 10:75+1 Plus
+@315 10:77+1 Ident(Symbol("t"))
+@316 10:78+1 Semi
+@318 10:80+1 RBrace
+@320 11:1+1 RBrace NL
+@322 12:1+1 RBrace NL
+@324 13:1+0 Eof NL

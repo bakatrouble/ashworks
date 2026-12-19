@@ -1,0 +1,100 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Import(Import { path: Named(QName { package: "flash.text", name: "Font" }), span: Span { offset: 19, len: 5, line: 2, column: 10 }, last_dot: Some(Span { offset: 29, len: 1, line: 2, column: 20 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("FontApp"),
+                                name_span: Some(Span { offset: 51, len: 7, line: 3, column: 16 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(17), namespace: None, other: [], words: [Symbol("public"), Symbol("static")] },
+                                                metadata: [
+                                                    MetaData {
+                                                        id: Symbol("Embed"),
+                                                        items: [
+                                                            MetaItem { key: Some(Symbol("source")), value: "font.ttf" },
+                                                            MetaItem { key: Some(Symbol("fontName")), value: "MyFont" },
+                                                            MetaItem { key: Some(Symbol("mimeType")), value: "application/x-font-truetype" },
+                                                            MetaItem { key: Some(Symbol("unicodeRange")), value: "U+0020-007E" },
+                                                        ],
+                                                        span: Span { offset: 65, len: 1, line: 4, column: 5 },
+                                                    },
+                                                ],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("MyFontCls"),
+                                                        span: Span { offset: 223, len: 9, line: 7, column: 23 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Class"))] }), nullable: false, span: Span { offset: 233, len: 5, line: 7, column: 33 } }),
+                                                        init: None,
+                                                    },
+                                                ],
+                                                span: Span { offset: 219, len: 3, line: 7, column: 19 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("FontApp")),
+                                                name_span: Some(Span { offset: 260, len: 7, line: 8, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 268, len: 0, line: 8, column: 29 }) },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Call {
+                                                                        callee: Expr {
+                                                                            kind: Member { base: Expr { kind: Ident(Symbol("Font")), span: Span { offset: 278, len: 4, line: 9, column: 7 } }, selector: Selector { kind: Name(Symbol("registerFont")), span: Span { offset: 282, len: 13, line: 9, column: 11 } } },
+                                                                            span: Span { offset: 278, len: 17, line: 9, column: 7 },
+                                                                        },
+                                                                        args: [Expr { kind: Ident(Symbol("MyFontCls")), span: Span { offset: 296, len: 9, line: 9, column: 25 } }],
+                                                                    },
+                                                                    span: Span { offset: 278, len: 28, line: 9, column: 7 },
+                                                                },
+                                                            ),
+                                                        },
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Call { callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 314, len: 5, line: 10, column: 7 } }, args: [Expr { kind: Str("font"), span: Span { offset: 320, len: 6, line: 10, column: 13 } }] },
+                                                                    span: Span { offset: 314, len: 13, line: 10, column: 7 },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 333, len: 1, line: 11, column: 5 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 251, len: 8, line: 8, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 45, len: 5, line: 3, column: 10 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

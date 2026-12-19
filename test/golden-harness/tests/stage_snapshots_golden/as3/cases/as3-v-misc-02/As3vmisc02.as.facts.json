@@ -1,0 +1,20 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-misc-02/As3vmisc02.as",
+      "name": "trace",
+      "span": {
+        "offset": 125,
+        "len": 5,
+        "line": 5,
+        "column": 15
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": []
+}

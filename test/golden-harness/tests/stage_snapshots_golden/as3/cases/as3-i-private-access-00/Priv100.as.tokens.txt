@@ -1,0 +1,17 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+7 Ident(Symbol("Priv100"))
+@31 2:22+1 LBrace
+@33 3:1+7 KwPrivate NL
+@41 3:9+3 KwVar
+@45 3:13+1 Ident(Symbol("s"))
+@46 3:14+1 Colon
+@47 3:15+3 Ident(Symbol("int"))
+@51 3:19+1 Assign
+@53 3:21+1 Number("1")
+@54 3:22+1 Semi
+@56 4:1+1 RBrace NL
+@58 5:1+1 RBrace NL
+@60 6:1+0 Eof NL

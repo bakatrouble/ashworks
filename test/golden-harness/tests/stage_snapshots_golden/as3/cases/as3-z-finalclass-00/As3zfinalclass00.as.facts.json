@@ -1,0 +1,78 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-z-finalclass-00/As3zfinalclass00.as",
+      "name": "FC300",
+      "span": {
+        "offset": 141,
+        "len": 5,
+        "line": 5,
+        "column": 19
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-z-finalclass-00/As3zfinalclass00.as",
+      "name": "trace",
+      "span": {
+        "offset": 150,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-z-finalclass-00/As3zfinalclass00.as",
+      "name": "f",
+      "declared": "FC300",
+      "flow": "FC300",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "FC300"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 129,
+          "len": 6,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "FC300"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 129,
+          "len": 6,
+          "line": 5,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

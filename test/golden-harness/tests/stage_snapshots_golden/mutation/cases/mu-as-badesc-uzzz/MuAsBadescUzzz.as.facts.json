@@ -1,0 +1,241 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "mutation/cases/mu-as-badesc-uzzz/MuAsBadescUzzz.as",
+      "name": "count",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 152,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 152,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-badesc-uzzz/MuAsBadescUzzz.as",
+      "name": "a",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 187,
+          "len": 3,
+          "line": 6,
+          "column": 27
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 187,
+          "len": 3,
+          "line": 6,
+          "column": 27
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-badesc-uzzz/MuAsBadescUzzz.as",
+      "name": "b",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 194,
+          "len": 4,
+          "line": 6,
+          "column": 34
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 194,
+          "len": 4,
+          "line": 6,
+          "column": 34
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-badesc-uzzz/MuAsBadescUzzz.as",
+      "name": "rest",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 0,
+          "len": 0,
+          "line": 0,
+          "column": 0
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-badesc-uzzz/MuAsBadescUzzz.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 232,
+          "len": 7,
+          "line": 7,
+          "column": 15
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 232,
+          "len": 7,
+          "line": 7,
+          "column": 15
+        }
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-badesc-uzzz/MuAsBadescUzzz.as",
+      "name": "i",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 331,
+          "len": 4,
+          "line": 9,
+          "column": 20
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 331,
+          "len": 4,
+          "line": 9,
+          "column": 20
+        }
+      }
+    }
+  ]
+}

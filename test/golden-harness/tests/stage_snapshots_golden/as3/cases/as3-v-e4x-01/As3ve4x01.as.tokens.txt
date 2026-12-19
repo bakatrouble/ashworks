@@ -1,0 +1,58 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+9 Ident(Symbol("As3ve4x01"))
+@62 3:24+7 KwExtends
+@70 3:32+6 Ident(Symbol("Sprite"))
+@77 3:39+1 LBrace
+@79 4:1+6 KwPublic NL
+@86 4:8+8 KwFunction
+@95 4:17+9 Ident(Symbol("As3ve4x01"))
+@104 4:26+1 LParen
+@105 4:27+1 RParen
+@107 4:29+1 LBrace
+@109 5:1+3 KwVar NL
+@113 5:5+1 Ident(Symbol("x"))
+@114 5:6+1 Colon
+@115 5:7+3 Ident(Symbol("XML"))
+@119 5:11+1 Assign
+@121 5:13+23 Xml { segs: [Text("<a><b>3</b><b>7</b></a>")], is_list: false, no_match: None }
+@144 5:36+1 Semi
+@146 6:1+3 KwVar NL
+@150 6:5+1 Ident(Symbol("f"))
+@151 6:6+1 Colon
+@152 6:7+7 Ident(Symbol("XMLList"))
+@160 6:15+1 Assign
+@162 6:17+1 Ident(Symbol("x"))
+@163 6:18+1 Dot
+@164 6:19+1 Ident(Symbol("b"))
+@165 6:20+1 Dot
+@166 6:21+1 LParen
+@167 6:22+4 Ident(Symbol("text"))
+@171 6:26+1 LParen
+@172 6:27+1 RParen
+@174 6:29+2 EqEq
+@177 6:32+3 Str("7")
+@180 6:35+1 RParen
+@181 6:36+1 Semi
+@183 7:1+5 Ident(Symbol("trace")) NL
+@188 7:6+1 LParen
+@189 7:7+1 Ident(Symbol("f"))
+@190 7:8+1 Dot
+@191 7:9+6 Ident(Symbol("length"))
+@197 7:15+1 LParen
+@198 7:16+1 RParen
+@199 7:17+1 RParen
+@200 7:18+1 Semi
+@202 8:1+1 RBrace NL
+@204 9:1+1 RBrace NL
+@206 10:1+1 RBrace NL
+@208 11:1+0 Eof NL

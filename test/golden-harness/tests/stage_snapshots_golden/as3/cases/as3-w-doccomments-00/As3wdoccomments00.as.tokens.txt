@@ -1,0 +1,45 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+17 Ident(Symbol("As3wdoccomments00"))
+@70 3:32+7 KwExtends
+@78 3:40+6 Ident(Symbol("Sprite"))
+@85 3:47+1 LBrace
+@87 4:1+6 KwPublic NL
+@94 4:8+8 KwFunction
+@103 4:17+17 Ident(Symbol("As3wdoccomments00"))
+@120 4:34+1 LParen
+@121 4:35+1 RParen
+@123 4:37+1 LBrace
+@125 5:1+3 KwVar NL
+@129 5:5+1 Ident(Symbol("h"))
+@130 5:6+1 Colon
+@131 5:7+5 Ident(Symbol("Doc32"))
+@137 5:13+1 Assign
+@139 5:15+3 KwNew
+@143 5:19+5 Ident(Symbol("Doc32"))
+@148 5:24+1 LParen
+@149 5:25+1 RParen
+@150 5:26+1 Semi
+@152 6:1+5 Ident(Symbol("trace")) NL
+@157 6:6+1 LParen
+@158 6:7+1 Ident(Symbol("h"))
+@159 6:8+1 Dot
+@160 6:9+2 Ident(Symbol("go"))
+@162 6:11+1 LParen
+@163 6:12+1 Number("1")
+@164 6:13+1 RParen
+@165 6:14+1 RParen
+@166 6:15+1 Semi
+@168 7:1+1 RBrace NL
+@170 8:1+1 RBrace NL
+@172 9:1+1 RBrace NL
+@174 10:1+0 Eof NL

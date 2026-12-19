@@ -1,0 +1,109 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+10 Ident(Symbol("As3wflow00"))
+@63 3:25+7 KwExtends
+@71 3:33+6 Ident(Symbol("Sprite"))
+@78 3:40+1 LBrace
+@80 4:1+6 KwPublic NL
+@87 4:8+8 KwFunction
+@96 4:17+10 Ident(Symbol("As3wflow00"))
+@106 4:27+1 LParen
+@107 4:28+1 RParen
+@109 4:30+1 LBrace
+@111 5:1+3 KwVar NL
+@115 5:5+1 Ident(Symbol("w"))
+@116 5:6+1 Colon
+@117 5:7+3 Ident(Symbol("int"))
+@121 5:11+1 Assign
+@123 5:13+1 Number("0")
+@124 5:14+1 Semi
+@126 6:1+2 KwDo NL
+@129 6:4+1 LBrace
+@131 6:6+1 Ident(Symbol("w"))
+@132 6:7+2 PlusPlus
+@134 6:9+1 Semi
+@136 6:11+2 KwIf
+@139 6:14+1 LParen
+@140 6:15+1 Ident(Symbol("w"))
+@142 6:17+2 EqEq
+@145 6:20+1 Number("1")
+@146 6:21+1 RParen
+@148 6:23+8 KwContinue
+@156 6:31+1 Semi
+@158 6:33+1 RBrace
+@160 6:35+5 KwWhile
+@166 6:41+1 LParen
+@167 6:42+1 Ident(Symbol("w"))
+@169 6:44+1 Lt
+@171 6:46+1 Number("3")
+@172 6:47+1 RParen
+@173 6:48+1 Semi
+@175 7:1+3 KwVar NL
+@179 7:5+1 Ident(Symbol("t"))
+@180 7:6+1 Colon
+@181 7:7+3 Ident(Symbol("int"))
+@185 7:11+1 Assign
+@187 7:13+1 Number("0")
+@188 7:14+1 Semi
+@190 8:1+5 KwWhile NL
+@196 8:7+1 LParen
+@197 8:8+1 Ident(Symbol("t"))
+@199 8:10+1 Lt
+@201 8:12+1 Number("2")
+@202 8:13+1 RParen
+@204 8:15+1 LBrace
+@206 8:17+1 Ident(Symbol("t"))
+@207 8:18+2 PlusPlus
+@209 8:20+1 Semi
+@211 8:22+1 RBrace
+@213 9:1+3 KwVar NL
+@217 9:5+1 Ident(Symbol("c"))
+@218 9:6+1 Colon
+@219 9:7+3 Ident(Symbol("int"))
+@223 9:11+1 Assign
+@225 9:13+1 Number("0")
+@226 9:14+1 Semi
+@228 10:1+3 KwFor NL
+@232 10:5+1 LParen
+@233 10:6+1 Semi
+@234 10:7+1 Semi
+@235 10:8+1 RParen
+@237 10:10+1 LBrace
+@239 10:12+1 Ident(Symbol("c"))
+@240 10:13+2 PlusPlus
+@242 10:15+1 Semi
+@244 10:17+2 KwIf
+@247 10:20+1 LParen
+@248 10:21+1 Ident(Symbol("c"))
+@250 10:23+2 GtEq
+@253 10:26+1 Number("2")
+@254 10:27+1 RParen
+@256 10:29+5 KwBreak
+@261 10:34+1 Semi
+@263 10:36+1 RBrace
+@265 11:1+5 Ident(Symbol("trace")) NL
+@270 11:6+1 LParen
+@271 11:7+1 Ident(Symbol("w"))
+@273 11:9+1 Plus
+@275 11:11+3 Str(":")
+@279 11:15+1 Plus
+@281 11:17+1 Ident(Symbol("t"))
+@283 11:19+1 Plus
+@285 11:21+3 Str(":")
+@289 11:25+1 Plus
+@291 11:27+1 Ident(Symbol("c"))
+@292 11:28+1 RParen
+@293 11:29+1 Semi
+@295 12:1+1 RBrace NL
+@297 13:1+1 RBrace NL
+@299 14:1+1 RBrace NL
+@301 15:1+0 Eof NL

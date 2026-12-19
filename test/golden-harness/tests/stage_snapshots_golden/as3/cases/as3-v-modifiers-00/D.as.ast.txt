@@ -1,0 +1,124 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(129), namespace: None, other: [], words: [Symbol("public"), Symbol("dynamic")] },
+                                metadata: [],
+                                name: Symbol("D"),
+                                name_span: Some(Span { offset: 31, len: 1, line: 2, column: 22 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(17), namespace: None, other: [], words: [Symbol("public"), Symbol("static")] },
+                                                metadata: [],
+                                                is_const: true,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("S"),
+                                                        span: Span { offset: 55, len: 1, line: 3, column: 21 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 57, len: 7, line: 3, column: 23 } }),
+                                                        init: Some(Expr { kind: Str("s"), span: Span { offset: 66, len: 3, line: 3, column: 32 } }),
+                                                    },
+                                                ],
+                                                span: Span { offset: 49, len: 5, line: 3, column: 15 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(33), namespace: None, other: [], words: [Symbol("public"), Symbol("final")] },
+                                                metadata: [],
+                                                name: Some(Symbol("fin")),
+                                                name_span: Some(Span { offset: 93, len: 3, line: 4, column: 23 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 99, len: 7, line: 4, column: 29 } }), no_return_span: None },
+                                                body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Str("f"), span: Span { offset: 115, len: 3, line: 4, column: 45 } }), span: Span { offset: 114, len: 0, line: 4, column: 44 } } }]),
+                                                close_span: Some(Span { offset: 120, len: 1, line: 4, column: 50 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 84, len: 8, line: 4, column: 14 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("a")),
+                                                name_span: Some(Span { offset: 138, len: 1, line: 5, column: 17 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 142, len: 7, line: 5, column: 21 } }), no_return_span: None },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Var(
+                                                                VarDef {
+                                                                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                                                    metadata: [],
+                                                                    is_const: false,
+                                                                    bindings: [
+                                                                        VarBinding {
+                                                                            name: Symbol("f"),
+                                                                            span: Span { offset: 155, len: 1, line: 5, column: 34 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Function"))] }), nullable: false, span: Span { offset: 157, len: 9, line: 5, column: 36 } }),
+                                                                            init: Some(
+                                                                                Expr {
+                                                                                    kind: Function(
+                                                                                        FunctionDef {
+                                                                                            attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                                                                            metadata: [],
+                                                                                            name: None,
+                                                                                            name_span: None,
+                                                                                            sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 179, len: 7, line: 5, column: 58 } }), no_return_span: None },
+                                                                                            body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Str("a"), span: Span { offset: 195, len: 3, line: 5, column: 74 } }), span: Span { offset: 194, len: 0, line: 5, column: 73 } } }]),
+                                                                                            close_span: Some(Span { offset: 200, len: 1, line: 5, column: 79 }),
+                                                                                            is_getter: false,
+                                                                                            is_setter: false,
+                                                                                            span: Span { offset: 168, len: 8, line: 5, column: 47 },
+                                                                                        },
+                                                                                    ),
+                                                                                    span: Span { offset: 168, len: 33, line: 5, column: 47 },
+                                                                                },
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                    span: Span { offset: 151, len: 3, line: 5, column: 30 },
+                                                                },
+                                                            ),
+                                                        },
+                                                        Stmt {
+                                                            kind: Return {
+                                                                expr: Some(Expr { kind: Call { callee: Expr { kind: Ident(Symbol("f")), span: Span { offset: 210, len: 1, line: 5, column: 89 } }, args: [] }, span: Span { offset: 210, len: 3, line: 5, column: 89 } }),
+                                                                span: Span { offset: 209, len: 0, line: 5, column: 88 },
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 215, len: 1, line: 5, column: 94 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 129, len: 8, line: 5, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 25, len: 5, line: 2, column: 16 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

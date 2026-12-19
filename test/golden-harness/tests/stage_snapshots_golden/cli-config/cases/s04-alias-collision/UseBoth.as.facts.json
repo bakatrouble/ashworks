@@ -1,0 +1,89 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "cli-config/cases/s04-alias-collision/UseBoth.as",
+      "name": "a",
+      "declared": "A",
+      "flow": "A",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "A"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 80,
+          "len": 1,
+          "line": 5,
+          "column": 18
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "A"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 80,
+          "len": 1,
+          "line": 5,
+          "column": 18
+        }
+      }
+    },
+    {
+      "file": "cli-config/cases/s04-alias-collision/UseBoth.as",
+      "name": "b",
+      "declared": "B",
+      "flow": "B",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "B"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 100,
+          "len": 1,
+          "line": 6,
+          "column": 18
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "B"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 100,
+          "len": 1,
+          "line": 6,
+          "column": 18
+        }
+      }
+    }
+  ]
+}

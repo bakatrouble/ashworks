@@ -1,0 +1,257 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "name": "S",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 51,
+          "len": 7,
+          "line": 3,
+          "column": 23
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 51,
+          "len": 7,
+          "line": 3,
+          "column": 23
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "name": "base",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 18
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 18
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "name": "x",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 109,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 109,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "name": "y",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 153,
+          "len": 3,
+          "line": 6,
+          "column": 22
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 153,
+          "len": 3,
+          "line": 6,
+          "column": 22
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "name": "t",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 170,
+          "len": 4,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 170,
+          "len": 4,
+          "line": 7,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "name": "e",
+      "declared": "Error",
+      "flow": "Error",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 211,
+          "len": 5,
+          "line": 10,
+          "column": 12
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 211,
+          "len": 5,
+          "line": 10,
+          "column": 12
+        }
+      }
+    }
+  ]
+}

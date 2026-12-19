@@ -1,0 +1,68 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [
+                                    MetaData {
+                                        id: Symbol("SWF"),
+                                        items: [
+                                            MetaItem { key: Some(Symbol("widthPercent")), value: "59" },
+                                            MetaItem { key: Some(Symbol("heightPercent")), value: "73" },
+                                            MetaItem { key: Some(Symbol("scriptRecursionLimit")), value: "191" },
+                                            MetaItem { key: Some(Symbol("scriptTimeLimit")), value: "15" },
+                                            MetaItem { key: Some(Symbol("pageTitle")), value: "Kurumi App" },
+                                        ],
+                                        span: Span { offset: 11, len: 1, line: 2, column: 2 },
+                                    },
+                                ],
+                                name: Symbol("SwfMetaApp"),
+                                name_span: Some(Span { offset: 144, len: 10, line: 3, column: 15 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("SwfMetaApp")),
+                                                name_span: Some(Span { offset: 175, len: 10, line: 4, column: 19 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 186, len: 0, line: 4, column: 30 }) },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Call { callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 190, len: 5, line: 4, column: 34 } }, args: [Expr { kind: Str("m"), span: Span { offset: 196, len: 3, line: 4, column: 40 } }] },
+                                                                    span: Span { offset: 190, len: 10, line: 4, column: 34 },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 202, len: 1, line: 4, column: 46 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 166, len: 8, line: 4, column: 10 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 138, len: 5, line: 3, column: 9 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

@@ -1,0 +1,120 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+13 Ident(Symbol("As3wnumbers01"))
+@66 3:28+7 KwExtends
+@74 3:36+6 Ident(Symbol("Sprite"))
+@81 3:43+1 LBrace
+@83 4:1+6 KwPublic NL
+@90 4:8+8 KwFunction
+@99 4:17+13 Ident(Symbol("As3wnumbers01"))
+@112 4:30+1 LParen
+@113 4:31+1 RParen
+@115 4:33+1 LBrace
+@117 5:1+3 KwVar NL
+@121 5:5+1 Ident(Symbol("a"))
+@122 5:6+1 Colon
+@123 5:7+3 Ident(Symbol("int"))
+@127 5:11+1 Assign
+@129 5:13+3 Ident(Symbol("int"))
+@132 5:16+1 Dot
+@133 5:17+9 Ident(Symbol("MAX_VALUE"))
+@142 5:26+1 Semi
+@144 6:1+3 KwVar NL
+@148 6:5+1 Ident(Symbol("b"))
+@149 6:6+1 Colon
+@150 6:7+4 Ident(Symbol("uint"))
+@155 6:12+1 Assign
+@157 6:14+4 Ident(Symbol("uint"))
+@161 6:18+1 Dot
+@162 6:19+9 Ident(Symbol("MAX_VALUE"))
+@171 6:28+1 Semi
+@173 7:1+3 KwVar NL
+@177 7:5+1 Ident(Symbol("c"))
+@178 7:6+1 Colon
+@179 7:7+6 Ident(Symbol("Number"))
+@186 7:14+1 Assign
+@188 7:16+1 Number("7")
+@190 7:18+1 Percent
+@192 7:20+1 Number("3")
+@193 7:21+1 Semi
+@195 8:1+3 KwVar NL
+@199 8:5+1 Ident(Symbol("d"))
+@200 8:6+1 Colon
+@201 8:7+3 Ident(Symbol("int"))
+@205 8:11+1 Assign
+@207 8:13+1 Number("1")
+@208 8:14+1 Semi
+@210 9:1+1 Ident(Symbol("d")) NL
+@212 9:3+2 PlusAssign
+@215 9:6+1 Number("2")
+@216 9:7+1 Semi
+@218 9:9+1 Ident(Symbol("d"))
+@220 9:11+2 MinusAssign
+@223 9:14+1 Number("1")
+@224 9:15+1 Semi
+@226 9:17+1 Ident(Symbol("d"))
+@228 9:19+2 StarAssign
+@231 9:22+1 Number("5")
+@232 9:23+1 Semi
+@234 9:25+1 Ident(Symbol("d"))
+@236 9:27+2 SlashAssign
+@239 9:30+1 Number("2")
+@240 9:31+1 Semi
+@242 9:33+1 Ident(Symbol("d"))
+@244 9:35+2 PercentAssign
+@247 9:38+1 Number("4")
+@248 9:39+1 Semi
+@250 9:41+1 Ident(Symbol("d"))
+@252 9:43+3 ShlAssign
+@256 9:47+1 Number("1")
+@257 9:48+1 Semi
+@259 9:50+1 Ident(Symbol("d"))
+@261 9:52+3 ShrAssign
+@265 9:56+1 Number("1")
+@266 9:57+1 Semi
+@268 9:59+1 Ident(Symbol("d"))
+@270 9:61+4 ShrUAssign
+@275 9:66+1 Number("1")
+@276 9:67+1 Semi
+@278 9:69+1 Ident(Symbol("d"))
+@280 9:71+2 AmpAssign
+@283 9:74+1 Number("6")
+@284 9:75+1 Semi
+@286 9:77+1 Ident(Symbol("d"))
+@288 9:79+2 PipeAssign
+@291 9:82+1 Number("1")
+@292 9:83+1 Semi
+@294 9:85+1 Ident(Symbol("d"))
+@296 9:87+2 CaretAssign
+@299 9:90+1 Number("3")
+@300 9:91+1 Semi
+@302 10:1+5 Ident(Symbol("trace")) NL
+@307 10:6+1 LParen
+@308 10:7+1 Ident(Symbol("a"))
+@310 10:9+1 Plus
+@312 10:11+3 Str(":")
+@316 10:15+1 Plus
+@318 10:17+1 Ident(Symbol("b"))
+@320 10:19+1 Plus
+@322 10:21+3 Str(":")
+@326 10:25+1 Plus
+@328 10:27+1 Ident(Symbol("c"))
+@330 10:29+1 Plus
+@332 10:31+3 Str(":")
+@336 10:35+1 Plus
+@338 10:37+1 Ident(Symbol("d"))
+@339 10:38+1 RParen
+@340 10:39+1 Semi
+@342 11:1+1 RBrace NL
+@344 12:1+1 RBrace NL
+@346 13:1+1 RBrace NL
+@348 14:1+0 Eof NL

@@ -1,0 +1,28 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+12 Ident(Symbol("As3ie4xbad00"))
+@65 3:27+7 KwExtends
+@73 3:35+6 Ident(Symbol("Sprite"))
+@80 3:42+1 LBrace
+@82 4:1+6 KwPublic NL
+@89 4:8+8 KwFunction
+@98 4:17+12 Ident(Symbol("As3ie4xbad00"))
+@110 4:29+1 LParen
+@111 4:30+1 RParen
+@113 4:32+1 LBrace
+@115 5:1+3 KwVar NL
+@119 5:5+1 Ident(Symbol("x"))
+@120 5:6+1 Colon
+@121 5:7+3 Ident(Symbol("XML"))
+@125 5:11+1 Assign
+@127 5:13+28 Xml { segs: [Text("<a><b></a>;\ntrace(x);\n}\n}\n}\n")], is_list: false, no_match: Some(XmlMark { offset: 136, line: 5, column: 22 }) }
+@155 10:1+0 Eof

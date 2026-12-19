@@ -1,0 +1,24 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+1 LBracket NL
+@11 2:2+3 Ident(Symbol("SWF"))
+@14 2:5+1 LParen
+@15 2:6+9 Ident(Symbol("frameRate"))
+@24 2:15+1 Assign
+@25 2:16+6 Str("fast")
+@31 2:22+1 RParen
+@32 2:23+1 RBracket
+@34 3:1+6 KwPublic NL
+@41 3:8+5 KwClass
+@47 3:14+10 Ident(Symbol("HelloBadFr"))
+@58 3:25+1 LBrace
+@64 4:5+6 KwPublic NL
+@71 4:12+8 KwFunction
+@80 4:21+10 Ident(Symbol("HelloBadFr"))
+@90 4:31+1 LParen
+@91 4:32+1 RParen
+@93 4:34+1 LBrace
+@94 4:35+1 RBrace
+@96 5:1+1 RBrace NL
+@98 6:1+1 RBrace NL
+@100 7:1+0 Eof NL

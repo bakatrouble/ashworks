@@ -1,0 +1,383 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "base",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 50,
+          "len": 3,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 50,
+          "len": 3,
+          "line": 3,
+          "column": 18
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "b",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 81,
+          "len": 4,
+          "line": 4,
+          "column": 27
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 81,
+          "len": 4,
+          "line": 4,
+          "column": 27
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "a",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 126,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 126,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "b",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 141,
+          "len": 4,
+          "line": 5,
+          "column": 38
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 141,
+          "len": 4,
+          "line": 5,
+          "column": 38
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "rest",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 5,
+          "line": 5,
+          "column": 55
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 5,
+          "line": 5,
+          "column": 55
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "t",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 177,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 177,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "x",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 206,
+          "len": 4,
+          "line": 7,
+          "column": 17
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 206,
+          "len": 4,
+          "line": 7,
+          "column": 17
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "s",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 269,
+          "len": 7,
+          "line": 10,
+          "column": 31
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 269,
+          "len": 7,
+          "line": 10,
+          "column": 31
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "name": "t",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 286,
+          "len": 4,
+          "line": 10,
+          "column": 48
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 286,
+          "len": 4,
+          "line": 10,
+          "column": 48
+        }
+      }
+    }
+  ]
+}

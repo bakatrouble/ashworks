@@ -1,0 +1,58 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Import(Import { path: Named(QName { package: "flash.display", name: "Sprite" }), span: Span { offset: 17, len: 5, line: 1, column: 18 }, last_dot: Some(Span { offset: 30, len: 1, line: 1, column: 31 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("Main"),
+                                name_span: Some(Span { offset: 52, len: 4, line: 1, column: 53 }),
+                                base: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Sprite"))] }), nullable: false, span: Span { offset: 65, len: 7, line: 1, column: 66 } }),
+                                interfaces: [],
+                                members: [
+                                    Stmt { kind: Include("inc.as") },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("Main")),
+                                                name_span: Some(Span { offset: 112, len: 4, line: 3, column: 19 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 117, len: 0, line: 3, column: 24 }) },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Call { callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 121, len: 5, line: 3, column: 28 } }, args: [Expr { kind: Ident(Symbol("included")), span: Span { offset: 127, len: 8, line: 3, column: 34 } }] },
+                                                                    span: Span { offset: 121, len: 15, line: 3, column: 28 },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 138, len: 1, line: 3, column: 45 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 103, len: 8, line: 3, column: 10 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 46, len: 5, line: 1, column: 47 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

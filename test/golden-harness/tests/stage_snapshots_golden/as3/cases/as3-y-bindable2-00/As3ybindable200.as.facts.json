@@ -1,0 +1,151 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "name": "BE2",
+      "span": {
+        "offset": 137,
+        "len": 3,
+        "line": 5,
+        "column": 17
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "name": "addEventListener",
+      "span": {
+        "offset": 146,
+        "len": 16,
+        "line": 6,
+        "column": 3
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "BE2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "receiver_static": "BE2",
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "name": "trace",
+      "span": {
+        "offset": 194,
+        "len": 5,
+        "line": 6,
+        "column": 51
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "name": "trace",
+      "span": {
+        "offset": 230,
+        "len": 5,
+        "line": 9,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "name": "b",
+      "declared": "BE2",
+      "flow": "BE2",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "BE2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "BE2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "name": "e",
+      "declared": "*",
+      "flow": "*",
+      "declared_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 184,
+          "len": 1,
+          "line": 6,
+          "column": 41
+        }
+      },
+      "flow_ty": {
+        "kind": "Any",
+        "nullable": false,
+        "span": {
+          "offset": 184,
+          "len": 1,
+          "line": 6,
+          "column": 41
+        }
+      }
+    }
+  ]
+}

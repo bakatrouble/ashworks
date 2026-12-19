@@ -1,0 +1,3 @@
+parse-errors:
+! 7:29: Syntax error. Uncoded
+! 8:13: Syntax error: expecting semicolon before var. Uncoded

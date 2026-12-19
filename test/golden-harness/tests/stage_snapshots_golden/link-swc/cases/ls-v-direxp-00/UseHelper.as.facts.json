@@ -1,0 +1,110 @@
+{
+  "calls": [
+    {
+      "file": "link-swc/cases/ls-v-direxp-00/UseHelper.as",
+      "name": "Helper",
+      "span": {
+        "offset": 121,
+        "len": 6,
+        "line": 5,
+        "column": 26
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "link-swc/cases/ls-v-direxp-00/UseHelper.as",
+      "name": "trace",
+      "span": {
+        "offset": 137,
+        "len": 5,
+        "line": 6,
+        "column": 7
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "link-swc/cases/ls-v-direxp-00/UseHelper.as",
+      "name": "triple",
+      "span": {
+        "offset": 145,
+        "len": 6,
+        "line": 6,
+        "column": 15
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Helper"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 108,
+          "len": 7,
+          "line": 5,
+          "column": 13
+        }
+      },
+      "receiver_static": "Helper",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "link-swc/cases/ls-v-direxp-00/UseHelper.as",
+      "name": "h",
+      "declared": "Helper",
+      "flow": "Helper",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Helper"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 108,
+          "len": 7,
+          "line": 5,
+          "column": 13
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Helper"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 108,
+          "len": 7,
+          "line": 5,
+          "column": 13
+        }
+      }
+    }
+  ]
+}

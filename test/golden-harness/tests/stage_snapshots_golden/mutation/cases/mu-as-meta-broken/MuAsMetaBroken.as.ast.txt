@@ -1,0 +1,5 @@
+parse-errors:
+! 5:8: Syntax error: expecting rightparen before class. Uncoded
+! 5:29: Syntax error: expecting rightbracket before leftbrace. Uncoded
+! 7:5: The private attribute may be used only on class property definitions. Uncoded
+! 8:5: The private attribute may be used only on class property definitions. Uncoded

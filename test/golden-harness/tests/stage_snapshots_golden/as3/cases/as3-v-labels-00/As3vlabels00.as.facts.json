@@ -1,0 +1,162 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "name": "trace",
+      "span": {
+        "offset": 278,
+        "len": 5,
+        "line": 13,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "name": "trace",
+      "span": {
+        "offset": 297,
+        "len": 5,
+        "line": 14,
+        "column": 8
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "name": "out",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "name": "i",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 19
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 19
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "name": "j",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 191,
+          "len": 4,
+          "line": 7,
+          "column": 19
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 191,
+          "len": 4,
+          "line": 7,
+          "column": 19
+        }
+      }
+    }
+  ]
+}

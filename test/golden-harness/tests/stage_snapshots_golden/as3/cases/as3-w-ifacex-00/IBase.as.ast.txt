@@ -1,0 +1,61 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Interface(
+                            InterfaceDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("IBase"),
+                                name_span: Some(Span { offset: 27, len: 5, line: 2, column: 18 }),
+                                bases: [],
+                                members: [
+                                    Method {
+                                        attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                        metadata: [],
+                                        name: Some(Symbol("base")),
+                                        name_span: Some(Span { offset: 44, len: 4, line: 3, column: 10 }),
+                                        sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 51, len: 6, line: 3, column: 17 } }), no_return_span: None },
+                                    },
+                                    Method {
+                                        attrs: Attrs { modifiers: Modifiers(512), namespace: None, other: [], words: [Symbol("get")] },
+                                        metadata: [],
+                                        name: Some(Symbol("myProp")),
+                                        name_span: Some(Span { offset: 72, len: 6, line: 4, column: 14 }),
+                                        sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 81, len: 3, line: 4, column: 23 } }), no_return_span: None },
+                                    },
+                                    Method {
+                                        attrs: Attrs { modifiers: Modifiers(1024), namespace: None, other: [], words: [Symbol("set")] },
+                                        metadata: [],
+                                        name: Some(Symbol("myProp")),
+                                        name_span: Some(Span { offset: 99, len: 6, line: 5, column: 14 }),
+                                        sig: FunctionSig {
+                                            params: [
+                                                Param {
+                                                    name: Symbol("v"),
+                                                    span: Span { offset: 106, len: 1, line: 5, column: 21 },
+                                                    ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 108, len: 3, line: 5, column: 23 } }),
+                                                    default: None,
+                                                    rest: false,
+                                                },
+                                            ],
+                                            return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 113, len: 4, line: 5, column: 28 } }),
+                                            no_return_span: None,
+                                        },
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 9, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

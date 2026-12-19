@@ -1,0 +1,122 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-v-closures-00/helpers/Util.as",
+      "name": "apply",
+      "span": {
+        "offset": 101,
+        "len": 5,
+        "line": 3,
+        "column": 64
+      },
+      "kind": "Method",
+      "receiver_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 67,
+          "len": 8,
+          "line": 3,
+          "column": 30
+        }
+      },
+      "receiver_static": "Function",
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-v-closures-00/helpers/Util.as",
+      "name": "f",
+      "declared": "Function",
+      "flow": "Function",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 67,
+          "len": 8,
+          "line": 3,
+          "column": 30
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 67,
+          "len": 8,
+          "line": 3,
+          "column": 30
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/helpers/Util.as",
+      "name": "a",
+      "declared": "Array",
+      "flow": "Array",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 79,
+          "len": 5,
+          "line": 3,
+          "column": 42
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 79,
+          "len": 5,
+          "line": 3,
+          "column": 42
+        }
+      }
+    }
+  ]
+}

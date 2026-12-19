@@ -1634,8 +1634,11 @@ name = "golden-harness"
 version = "0.1.0"
 dependencies = [
  "abc",
+ "asc-parser",
+ "asc-semantics",
  "flex-linker",
  "flex-swf",
+ "serde_json",
  "swf",
  "swf-inspect",
 ]

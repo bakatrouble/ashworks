@@ -1,0 +1,156 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Import(Import { path: Named(QName { package: "flash.events", name: "Event" }), span: Span { offset: 17, len: 5, line: 2, column: 8 }, last_dot: Some(Span { offset: 29, len: 1, line: 2, column: 20 }) }),
+                Import(Import { path: Named(QName { package: "flash.events", name: "EventDispatcher" }), span: Span { offset: 44, len: 5, line: 3, column: 8 }, last_dot: Some(Span { offset: 56, len: 1, line: 3, column: 20 }) }),
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("BE2"),
+                                name_span: Some(Span { offset: 87, len: 3, line: 4, column: 14 }),
+                                base: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("EventDispatcher"))] }), nullable: false, span: Span { offset: 99, len: 16, line: 4, column: 26 } }),
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [MetaData { id: Symbol("Bindable"), items: [MetaItem { key: Some(Symbol("event")), value: "change" }], span: Span { offset: 117, len: 1, line: 5, column: 1 } }],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("v"),
+                                                        span: Span { offset: 155, len: 1, line: 6, column: 12 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 157, len: 4, line: 6, column: 14 } }),
+                                                        init: Some(Expr { kind: Number("0"), span: Span { offset: 163, len: 1, line: 6, column: 20 } }),
+                                                    },
+                                                ],
+                                                span: Span { offset: 151, len: 3, line: 6, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(17), namespace: None, other: [], words: [Symbol("public"), Symbol("static")] },
+                                                metadata: [MetaData { id: Symbol("Bindable"), items: [MetaItem { key: Some(Symbol("event")), value: "change" }], span: Span { offset: 166, len: 1, line: 7, column: 1 } }],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("sv"),
+                                                        span: Span { offset: 211, len: 2, line: 8, column: 19 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 214, len: 4, line: 8, column: 22 } }),
+                                                        init: Some(Expr { kind: Number("1"), span: Span { offset: 220, len: 1, line: 8, column: 28 } }),
+                                                    },
+                                                ],
+                                                span: Span { offset: 207, len: 3, line: 8, column: 15 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Var(
+                                            VarDef {
+                                                attrs: Attrs { modifiers: Modifiers(2), namespace: None, other: [], words: [Symbol("private")] },
+                                                metadata: [],
+                                                is_const: false,
+                                                bindings: [
+                                                    VarBinding {
+                                                        name: Symbol("_w"),
+                                                        span: Span { offset: 235, len: 2, line: 9, column: 13 },
+                                                        ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 238, len: 3, line: 9, column: 16 } }),
+                                                        init: None,
+                                                    },
+                                                ],
+                                                span: Span { offset: 231, len: 3, line: 9, column: 9 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [MetaData { id: Symbol("Bindable"), items: [MetaItem { key: Some(Symbol("event")), value: "change" }], span: Span { offset: 243, len: 1, line: 10, column: 1 } }],
+                                                name: Some(Symbol("w")),
+                                                name_span: Some(Span { offset: 290, len: 1, line: 11, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 294, len: 4, line: 11, column: 25 } }), no_return_span: None },
+                                                body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Ident(Symbol("_w")), span: Span { offset: 307, len: 2, line: 11, column: 38 } }), span: Span { offset: 306, len: 0, line: 11, column: 37 } } }]),
+                                                close_span: Some(Span { offset: 311, len: 1, line: 11, column: 42 }),
+                                                is_getter: true,
+                                                is_setter: false,
+                                                span: Span { offset: 277, len: 8, line: 11, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("w")),
+                                                name_span: Some(Span { offset: 333, len: 1, line: 12, column: 21 }),
+                                                sig: FunctionSig {
+                                                    params: [
+                                                        Param {
+                                                            name: Symbol("x"),
+                                                            span: Span { offset: 335, len: 1, line: 12, column: 23 },
+                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 337, len: 3, line: 12, column: 25 } }),
+                                                            default: None,
+                                                            rest: false,
+                                                        },
+                                                    ],
+                                                    return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 342, len: 5, line: 12, column: 30 } }),
+                                                    no_return_span: None,
+                                                },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Assign { op: Eq, target: Expr { kind: Ident(Symbol("_w")), span: Span { offset: 349, len: 3, line: 12, column: 37 } }, value: Expr { kind: Ident(Symbol("x")), span: Span { offset: 354, len: 1, line: 12, column: 42 } } },
+                                                                    span: Span { offset: 349, len: 6, line: 12, column: 37 },
+                                                                },
+                                                            ),
+                                                        },
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Call {
+                                                                        callee: Expr { kind: Ident(Symbol("dispatchEvent")), span: Span { offset: 357, len: 13, line: 12, column: 45 } },
+                                                                        args: [
+                                                                            Expr {
+                                                                                kind: New { callee: Expr { kind: Ident(Symbol("Event")), span: Span { offset: 375, len: 5, line: 12, column: 63 } }, args: [Expr { kind: Str("change"), span: Span { offset: 381, len: 8, line: 12, column: 69 } }] },
+                                                                                span: Span { offset: 371, len: 19, line: 12, column: 59 },
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                    span: Span { offset: 357, len: 34, line: 12, column: 45 },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 393, len: 1, line: 12, column: 81 }),
+                                                is_getter: false,
+                                                is_setter: true,
+                                                span: Span { offset: 320, len: 8, line: 12, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 81, len: 5, line: 4, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

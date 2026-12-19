@@ -1,0 +1,86 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+12 Ident(Symbol("As3wexcept00"))
+@65 3:27+7 KwExtends
+@73 3:35+6 Ident(Symbol("Sprite"))
+@80 3:42+1 LBrace
+@82 4:1+6 KwPublic NL
+@89 4:8+8 KwFunction
+@98 4:17+12 Ident(Symbol("As3wexcept00"))
+@110 4:29+1 LParen
+@111 4:30+1 RParen
+@113 4:32+1 LBrace
+@115 5:1+3 KwTry NL
+@119 5:5+1 LBrace
+@121 6:1+5 KwThrow NL
+@127 6:7+3 KwNew
+@131 6:11+7 Ident(Symbol("Custom1"))
+@138 6:18+1 LParen
+@139 6:19+6 Str("boom")
+@145 6:25+1 RParen
+@146 6:26+1 Semi
+@148 7:1+1 RBrace NL
+@150 7:3+5 KwCatch
+@156 7:9+1 LParen
+@157 7:10+1 Ident(Symbol("e"))
+@158 7:11+1 Colon
+@159 7:12+7 Ident(Symbol("Custom1"))
+@166 7:19+1 RParen
+@168 7:21+1 LBrace
+@170 8:1+5 Ident(Symbol("trace")) NL
+@175 8:6+1 LParen
+@176 8:7+1 Ident(Symbol("e"))
+@177 8:8+1 Dot
+@178 8:9+4 Ident(Symbol("kind"))
+@182 8:13+1 LParen
+@183 8:14+1 RParen
+@184 8:15+1 RParen
+@185 8:16+1 Semi
+@187 9:1+1 RBrace NL
+@189 9:3+5 KwCatch
+@195 9:9+1 LParen
+@196 9:10+1 Ident(Symbol("e"))
+@197 9:11+1 Colon
+@198 9:12+5 Ident(Symbol("Error"))
+@203 9:17+1 RParen
+@205 9:19+1 LBrace
+@207 10:1+5 Ident(Symbol("trace")) NL
+@212 10:6+1 LParen
+@213 10:7+6 Str("err:")
+@220 10:14+1 Plus
+@222 10:16+1 Ident(Symbol("e"))
+@223 10:17+1 Dot
+@224 10:18+7 Ident(Symbol("message"))
+@231 10:25+1 RParen
+@232 10:26+1 Semi
+@234 11:1+1 RBrace NL
+@236 11:3+7 KwFinally
+@244 11:11+1 LBrace
+@246 12:1+5 Ident(Symbol("trace")) NL
+@251 12:6+1 LParen
+@252 12:7+5 Str("fin")
+@257 12:12+1 RParen
+@258 12:13+1 Semi
+@260 13:1+1 RBrace NL
+@262 14:1+5 Ident(Symbol("trace")) NL
+@267 14:6+1 LParen
+@268 14:7+6 Ident(Symbol("Stack1"))
+@274 14:13+1 Dot
+@275 14:14+3 Ident(Symbol("run"))
+@278 14:17+1 LParen
+@279 14:18+1 RParen
+@280 14:19+1 RParen
+@281 14:20+1 Semi
+@283 15:1+1 RBrace NL
+@285 16:1+1 RBrace NL
+@287 17:1+1 RBrace NL
+@289 18:1+0 Eof NL

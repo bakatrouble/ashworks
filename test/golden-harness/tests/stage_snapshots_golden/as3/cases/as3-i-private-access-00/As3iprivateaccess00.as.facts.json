@@ -1,0 +1,120 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
+      "name": "Priv100",
+      "span": {
+        "offset": 149,
+        "len": 7,
+        "line": 5,
+        "column": 21
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
+      "name": "trace",
+      "span": {
+        "offset": 177,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
+      "name": "p",
+      "declared": "Priv100",
+      "flow": "Priv100",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Priv100"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 135,
+          "len": 8,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Priv100"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 135,
+          "len": 8,
+          "line": 5,
+          "column": 7
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
+      "name": "x",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 166,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 166,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

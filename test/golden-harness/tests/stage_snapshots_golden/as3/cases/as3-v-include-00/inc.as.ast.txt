@@ -1,0 +1,40 @@
+Program {
+    packages: [],
+    statements: [
+        Stmt {
+            kind: Var(
+                VarDef {
+                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                    metadata: [],
+                    is_const: false,
+                    bindings: [
+                        VarBinding {
+                            name: Symbol("INCV"),
+                            span: Span { offset: 4, len: 4, line: 1, column: 5 },
+                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 9, len: 4, line: 1, column: 10 } }),
+                            init: Some(Expr { kind: Number("0"), span: Span { offset: 15, len: 1, line: 1, column: 16 } }),
+                        },
+                    ],
+                    span: Span { offset: 0, len: 3, line: 1, column: 1 },
+                },
+            ),
+        },
+        Stmt {
+            kind: Function(
+                FunctionDef {
+                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                    metadata: [],
+                    name: Some(Symbol("incFn")),
+                    name_span: Some(Span { offset: 27, len: 5, line: 2, column: 10 }),
+                    sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("int"))] }), nullable: false, span: Span { offset: 35, len: 4, line: 2, column: 18 } }), no_return_span: None },
+                    body: Some([Stmt { kind: Return { expr: Some(Expr { kind: Number("0"), span: Span { offset: 48, len: 1, line: 2, column: 31 } }), span: Span { offset: 47, len: 0, line: 2, column: 30 } } }]),
+                    close_span: Some(Span { offset: 51, len: 1, line: 2, column: 34 }),
+                    is_getter: false,
+                    is_setter: false,
+                    span: Span { offset: 18, len: 8, line: 2, column: 1 },
+                },
+            ),
+        },
+    ],
+    span: Span { offset: 0, len: 3, line: 1, column: 1 },
+}

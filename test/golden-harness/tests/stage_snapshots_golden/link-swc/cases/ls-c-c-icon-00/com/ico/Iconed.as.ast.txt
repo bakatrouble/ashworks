@@ -1,0 +1,45 @@
+Program {
+    packages: [
+        Package {
+            name: Some(Symbol("com.ico")),
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [MetaData { id: Symbol("IconFile"), items: [MetaItem { key: None, value: "icon.png" }], span: Span { offset: 19, len: 1, line: 2, column: 2 } }],
+                                name: Symbol("Iconed"),
+                                name_span: Some(Span { offset: 56, len: 6, line: 3, column: 15 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("Iconed")),
+                                                name_span: Some(Span { offset: 83, len: 6, line: 4, column: 19 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 90, len: 0, line: 4, column: 26 }) },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 93, len: 1, line: 4, column: 29 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 74, len: 8, line: 4, column: 10 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 50, len: 5, line: 3, column: 9 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

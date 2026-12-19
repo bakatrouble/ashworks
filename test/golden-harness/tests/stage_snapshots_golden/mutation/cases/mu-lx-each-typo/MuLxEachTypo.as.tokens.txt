@@ -1,0 +1,33 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+12 Ident(Symbol("MuLxEachTypo"))
+@36 2:27+1 LBrace
+@42 3:5+6 KwPublic NL
+@49 3:12+8 KwFunction
+@58 3:21+3 Ident(Symbol("run"))
+@61 3:24+1 LParen
+@62 3:25+1 RParen
+@63 3:26+1 Colon
+@64 3:27+6 Ident(Symbol("String"))
+@71 3:34+1 LBrace
+@81 4:9+3 KwFor NL
+@85 4:13+5 Ident(Symbol("eachx"))
+@91 4:19+1 LParen
+@92 4:20+3 KwVar
+@96 4:24+1 Ident(Symbol("i"))
+@98 4:26+2 KwIn
+@101 4:29+1 LBracket
+@102 4:30+1 Number("1")
+@103 4:31+1 RBracket
+@104 4:32+1 RParen
+@106 4:34+1 LBrace
+@107 4:35+1 RBrace
+@117 5:9+6 KwReturn NL
+@124 5:16+4 Str("ok")
+@128 5:20+1 Semi
+@134 6:5+1 RBrace NL
+@136 7:1+1 RBrace NL
+@138 8:1+1 RBrace NL
+@140 9:1+0 Eof NL

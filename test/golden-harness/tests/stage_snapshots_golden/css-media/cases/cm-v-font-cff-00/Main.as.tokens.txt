@@ -1,0 +1,81 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+4 Ident(Symbol("Main"))
+@57 3:19+7 KwExtends
+@65 3:27+6 Ident(Symbol("Sprite"))
+@72 3:34+1 LBrace
+@74 4:1+1 LBracket NL
+@75 4:2+5 Ident(Symbol("Embed"))
+@80 4:7+1 LParen
+@81 4:8+6 Ident(Symbol("source"))
+@87 4:14+1 Assign
+@88 4:15+7 Str("f.ttf")
+@95 4:22+1 Comma
+@97 4:24+8 Ident(Symbol("fontName"))
+@105 4:32+1 Assign
+@106 4:33+9 Str("CffFace")
+@115 4:42+1 Comma
+@117 4:44+8 Ident(Symbol("mimeType"))
+@125 4:52+1 Assign
+@126 4:53+20 Str("application/x-font")
+@146 4:73+1 Comma
+@148 4:75+10 Ident(Symbol("embedAsCFF"))
+@158 4:85+1 Assign
+@159 4:86+6 Str("true")
+@165 4:92+1 RParen
+@166 4:93+1 RBracket
+@168 5:1+6 KwPublic NL
+@175 5:8+3 KwVar
+@179 5:12+2 Ident(Symbol("F1"))
+@181 5:14+1 Colon
+@182 5:15+5 Ident(Symbol("Class"))
+@187 5:20+1 Semi
+@189 6:1+1 LBracket NL
+@190 6:2+5 Ident(Symbol("Embed"))
+@195 6:7+1 LParen
+@196 6:8+6 Ident(Symbol("source"))
+@202 6:14+1 Assign
+@203 6:15+7 Str("f.ttf")
+@210 6:22+1 Comma
+@212 6:24+8 Ident(Symbol("fontName"))
+@220 6:32+1 Assign
+@221 6:33+10 Str("CffFace2")
+@231 6:43+1 Comma
+@233 6:45+8 Ident(Symbol("mimeType"))
+@241 6:53+1 Assign
+@242 6:54+20 Str("application/x-font")
+@262 6:74+1 Comma
+@264 6:76+10 Ident(Symbol("embedAsCFF"))
+@274 6:86+1 Assign
+@275 6:87+7 Str("false")
+@282 6:94+1 Comma
+@284 6:96+20 Ident(Symbol("advancedAntiAliasing"))
+@304 6:116+1 Assign
+@305 6:117+6 Str("true")
+@311 6:123+1 RParen
+@312 6:124+1 RBracket
+@314 7:1+6 KwPublic NL
+@321 7:8+3 KwVar
+@325 7:12+2 Ident(Symbol("F2"))
+@327 7:14+1 Colon
+@328 7:15+5 Ident(Symbol("Class"))
+@333 7:20+1 Semi
+@335 8:1+6 KwPublic NL
+@342 8:8+8 KwFunction
+@351 8:17+4 Ident(Symbol("Main"))
+@355 8:21+1 LParen
+@356 8:22+1 RParen
+@358 8:24+1 LBrace
+@359 8:25+1 RBrace
+@361 9:1+1 RBrace NL
+@363 10:1+1 RBrace NL
+@365 11:1+0 Eof NL

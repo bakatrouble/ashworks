@@ -1,0 +1,43 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+4 Ident(Symbol("Main"))
+@57 3:19+7 KwExtends
+@65 3:27+6 Ident(Symbol("Sprite"))
+@72 3:34+1 LBrace
+@74 4:1+1 LBracket NL
+@75 4:2+5 Ident(Symbol("Embed"))
+@80 4:7+1 LParen
+@81 4:8+6 Ident(Symbol("source"))
+@87 4:14+1 Assign
+@88 4:15+7 Str("a.png")
+@95 4:22+1 Comma
+@97 4:24+9 Ident(Symbol("bogusAttr"))
+@106 4:33+1 Assign
+@107 4:34+3 Str("1")
+@110 4:37+1 RParen
+@111 4:38+1 RBracket
+@113 5:1+6 KwPublic NL
+@120 5:8+3 KwVar
+@124 5:12+1 Ident(Symbol("A"))
+@125 5:13+1 Colon
+@126 5:14+5 Ident(Symbol("Class"))
+@131 5:19+1 Semi
+@133 6:1+6 KwPublic NL
+@140 6:8+8 KwFunction
+@149 6:17+4 Ident(Symbol("Main"))
+@153 6:21+1 LParen
+@154 6:22+1 RParen
+@156 6:24+1 LBrace
+@157 6:25+1 RBrace
+@159 7:1+1 RBrace NL
+@161 8:1+1 RBrace NL
+@163 9:1+0 Eof NL

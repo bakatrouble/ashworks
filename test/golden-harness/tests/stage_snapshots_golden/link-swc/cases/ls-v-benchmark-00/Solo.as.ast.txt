@@ -1,0 +1,56 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("Solo"),
+                                name_span: Some(Span { offset: 23, len: 4, line: 1, column: 24 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("Solo")),
+                                                name_span: Some(Span { offset: 46, len: 4, line: 1, column: 47 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 51, len: 0, line: 1, column: 52 }) },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Expr(
+                                                                Expr {
+                                                                    kind: Call { callee: Expr { kind: Ident(Symbol("trace")), span: Span { offset: 55, len: 5, line: 1, column: 56 } }, args: [Expr { kind: Str("solo"), span: Span { offset: 61, len: 6, line: 1, column: 62 } }] },
+                                                                    span: Span { offset: 55, len: 13, line: 1, column: 56 },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 70, len: 1, line: 1, column: 71 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 37, len: 8, line: 1, column: 38 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 5, line: 1, column: 18 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

@@ -1,0 +1,2 @@
+parse-errors:
+! 4:9: Syntax error: finally is unexpected. Uncoded

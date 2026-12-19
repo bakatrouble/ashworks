@@ -1,0 +1,76 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+10 Ident(Symbol("As3we4xx01"))
+@63 3:25+7 KwExtends
+@71 3:33+6 Ident(Symbol("Sprite"))
+@78 3:40+1 LBrace
+@80 4:1+6 KwPublic NL
+@87 4:8+8 KwFunction
+@96 4:17+10 Ident(Symbol("As3we4xx01"))
+@106 4:27+1 LParen
+@107 4:28+1 RParen
+@109 4:30+1 LBrace
+@111 5:1+3 KwVar NL
+@115 5:5+1 Ident(Symbol("x"))
+@116 5:6+1 Colon
+@117 5:7+3 Ident(Symbol("XML"))
+@121 5:11+1 Assign
+@123 5:13+15 Xml { segs: [Text("<a><b>1</b></a>")], is_list: false, no_match: None }
+@138 5:28+1 Semi
+@140 6:1+6 KwDelete NL
+@147 6:8+1 Ident(Symbol("x"))
+@148 6:9+1 Dot
+@149 6:10+1 Ident(Symbol("b"))
+@150 6:11+1 LBracket
+@151 6:12+1 Number("0")
+@152 6:13+1 RBracket
+@153 6:14+1 Semi
+@155 7:1+1 Ident(Symbol("x")) NL
+@156 7:2+1 Dot
+@157 7:3+1 Ident(Symbol("c"))
+@159 7:5+1 Assign
+@161 7:7+5 Str("new")
+@166 7:12+1 Semi
+@168 8:1+1 Ident(Symbol("x")) NL
+@169 8:2+1 Dot
+@170 8:3+11 Ident(Symbol("appendChild"))
+@181 8:14+1 LParen
+@182 8:15+8 Xml { segs: [Text("<d>4</d>")], is_list: false, no_match: None }
+@190 8:23+1 RParen
+@191 8:24+1 Semi
+@193 9:1+5 Ident(Symbol("trace")) NL
+@198 9:6+1 LParen
+@199 9:7+1 Ident(Symbol("x"))
+@200 9:8+1 Dot
+@201 9:9+1 Ident(Symbol("c"))
+@203 9:11+1 Plus
+@205 9:13+3 Str(":")
+@209 9:17+1 Plus
+@211 9:19+1 Ident(Symbol("x"))
+@212 9:20+1 Dot
+@213 9:21+1 Ident(Symbol("d"))
+@215 9:23+1 Plus
+@217 9:25+3 Str(":")
+@221 9:29+1 Plus
+@223 9:31+1 Ident(Symbol("x"))
+@224 9:32+2 DotDot
+@226 9:34+1 Star
+@227 9:35+1 Dot
+@228 9:36+6 Ident(Symbol("length"))
+@234 9:42+1 LParen
+@235 9:43+1 RParen
+@236 9:44+1 RParen
+@237 9:45+1 Semi
+@239 10:1+1 RBrace NL
+@241 11:1+1 RBrace NL
+@243 12:1+1 RBrace NL
+@245 13:1+0 Eof NL

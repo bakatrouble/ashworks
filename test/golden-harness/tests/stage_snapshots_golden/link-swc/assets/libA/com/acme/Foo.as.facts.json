@@ -1,0 +1,89 @@
+{
+  "calls": [],
+  "vars": [
+    {
+      "file": "link-swc/assets/libA/com/acme/Foo.as",
+      "name": "label",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 61,
+          "len": 7,
+          "line": 3,
+          "column": 22
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 61,
+          "len": 7,
+          "line": 3,
+          "column": 22
+        }
+      }
+    },
+    {
+      "file": "link-swc/assets/libA/com/acme/Foo.as",
+      "name": "name",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 137,
+          "len": 6,
+          "line": 5,
+          "column": 32
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 137,
+          "len": 6,
+          "line": 5,
+          "column": 32
+        }
+      }
+    }
+  ]
+}

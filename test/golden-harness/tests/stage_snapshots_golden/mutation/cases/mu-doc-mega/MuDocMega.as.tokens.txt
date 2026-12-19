@@ -1,0 +1,79 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@504 14:1+1 LBracket NL
+@505 14:2+8 Ident(Symbol("Bindable"))
+@513 14:10+1 RBracket
+@515 15:1+6 KwPublic NL
+@522 15:8+5 KwClass
+@528 15:14+9 Ident(Symbol("MuDocMega"))
+@538 15:24+1 LBrace
+@612 20:5+6 KwPublic NL
+@619 20:12+3 KwVar
+@623 20:16+5 Ident(Symbol("count"))
+@628 20:21+1 Colon
+@629 20:22+3 Ident(Symbol("int"))
+@633 20:26+1 Assign
+@635 20:28+2 Number("42")
+@637 20:30+1 Semi
+@696 24:5+6 KwPublic NL
+@703 24:12+8 KwFunction
+@712 24:21+3 KwGet
+@716 24:25+5 Ident(Symbol("label"))
+@721 24:30+1 LParen
+@722 24:31+1 RParen
+@723 24:32+1 Colon
+@724 24:33+6 Ident(Symbol("String"))
+@731 24:40+1 LBrace
+@733 24:42+6 KwReturn
+@740 24:49+3 Str("x")
+@743 24:52+1 Semi
+@745 24:54+1 RBrace
+@806 28:5+6 KwPublic NL
+@813 28:12+8 KwFunction
+@822 28:21+3 KwSet
+@826 28:25+5 Ident(Symbol("label"))
+@831 28:30+1 LParen
+@832 28:31+1 Ident(Symbol("v"))
+@833 28:32+1 Colon
+@834 28:33+6 Ident(Symbol("String"))
+@840 28:39+1 RParen
+@841 28:40+1 Colon
+@842 28:41+4 KwVoid
+@847 28:46+1 LBrace
+@848 28:47+1 RBrace
+@1119 38:5+6 KwPublic NL
+@1126 38:12+8 KwFunction
+@1135 38:21+2 Ident(Symbol("go"))
+@1137 38:23+1 LParen
+@1138 38:24+5 Ident(Symbol("input"))
+@1143 38:29+1 Colon
+@1144 38:30+6 Ident(Symbol("String"))
+@1150 38:36+1 RParen
+@1151 38:37+1 Colon
+@1152 38:38+7 Ident(Symbol("XMLList"))
+@1160 38:46+1 LBrace
+@1162 38:48+6 KwReturn
+@1169 38:55+4 KwNull
+@1173 38:59+1 Semi
+@1175 38:61+1 RBrace
+@1197 41:5+6 KwPublic NL
+@1204 41:12+8 KwFunction
+@1213 41:21+8 Ident(Symbol("emptyDoc"))
+@1221 41:29+1 LParen
+@1222 41:30+1 RParen
+@1223 41:31+1 Colon
+@1224 41:32+4 KwVoid
+@1229 41:37+1 LBrace
+@1230 41:38+1 RBrace
+@1255 43:5+6 KwPublic NL
+@1262 43:12+8 KwFunction
+@1271 43:21+8 Ident(Symbol("oneLiner"))
+@1279 43:29+1 LParen
+@1280 43:30+1 RParen
+@1281 43:31+1 Colon
+@1282 43:32+4 KwVoid
+@1287 43:37+1 LBrace
+@1288 43:38+1 RBrace
+@1290 44:1+1 RBrace NL
+@1292 45:1+1 RBrace NL
+@1294 46:1+0 Eof NL

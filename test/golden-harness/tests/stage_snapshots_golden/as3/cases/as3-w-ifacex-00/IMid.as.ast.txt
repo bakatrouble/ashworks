@@ -1,0 +1,54 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Interface(
+                            InterfaceDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("IMid"),
+                                name_span: Some(Span { offset: 27, len: 4, line: 2, column: 18 }),
+                                bases: [TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("IBase"))] }), nullable: false, span: Span { offset: 40, len: 6, line: 2, column: 31 } }],
+                                members: [
+                                    Method {
+                                        attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                        metadata: [],
+                                        name: Some(Symbol("getName")),
+                                        name_span: Some(Span { offset: 57, len: 7, line: 3, column: 10 }),
+                                        sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 67, len: 6, line: 3, column: 20 } }), no_return_span: None },
+                                    },
+                                    Method {
+                                        attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                        metadata: [],
+                                        name: Some(Symbol("setName")),
+                                        name_span: Some(Span { offset: 84, len: 7, line: 4, column: 10 }),
+                                        sig: FunctionSig {
+                                            params: [
+                                                Param {
+                                                    name: Symbol("s"),
+                                                    span: Span { offset: 92, len: 1, line: 4, column: 18 },
+                                                    ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 94, len: 6, line: 4, column: 20 } }),
+                                                    default: None,
+                                                    rest: false,
+                                                },
+                                            ],
+                                            return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 102, len: 4, line: 4, column: 28 } }),
+                                            no_return_span: None,
+                                        },
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 9, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

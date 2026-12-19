@@ -1,0 +1,3 @@
+parse-errors:
+! 5:9: Access of undefined property DEBUG. Uncoded
+! 6:9: Access of undefined property RELEASE. Uncoded

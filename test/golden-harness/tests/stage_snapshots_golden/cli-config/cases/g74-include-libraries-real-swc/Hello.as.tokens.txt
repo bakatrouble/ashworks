@@ -1,0 +1,42 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+3 Ident(Symbol("com"))
+@20 2:11+1 Dot
+@21 2:12+4 Ident(Symbol("acme"))
+@25 2:16+1 Dot
+@26 2:17+3 Ident(Symbol("Foo"))
+@29 2:20+1 Semi
+@31 3:1+6 KwPublic NL
+@38 3:8+5 KwClass
+@44 3:14+5 Ident(Symbol("Hello"))
+@50 3:20+1 LBrace
+@56 4:5+6 KwPublic NL
+@63 4:12+8 KwFunction
+@72 4:21+5 Ident(Symbol("Hello"))
+@77 4:26+1 LParen
+@78 4:27+1 RParen
+@80 4:29+1 LBrace
+@81 4:30+1 RBrace
+@87 5:5+6 KwPublic NL
+@94 5:12+8 KwFunction
+@103 5:21+3 Ident(Symbol("run"))
+@106 5:24+1 LParen
+@107 5:25+1 RParen
+@108 5:26+1 Colon
+@109 5:27+6 Ident(Symbol("String"))
+@116 5:34+1 LBrace
+@118 5:36+3 KwVar
+@122 5:40+1 Ident(Symbol("c"))
+@123 5:41+1 Colon
+@124 5:42+5 Ident(Symbol("Class"))
+@130 5:48+1 Assign
+@132 5:50+3 Ident(Symbol("Foo"))
+@135 5:53+1 Semi
+@137 5:55+6 KwReturn
+@144 5:62+4 Str("hi")
+@148 5:66+1 Semi
+@150 5:68+1 RBrace
+@152 6:1+1 RBrace NL
+@154 7:1+1 RBrace NL
+@156 8:1+0 Eof NL

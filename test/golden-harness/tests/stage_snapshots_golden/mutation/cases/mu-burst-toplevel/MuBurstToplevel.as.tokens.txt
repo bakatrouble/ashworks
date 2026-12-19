@@ -1,0 +1,21 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+1 At NL
+@11 2:2+1 At
+@12 2:3+1 At
+@14 3:1+1 RBrace NL
+@16 4:1+1 LBrace NL
+@18 5:1+3 KwVar NL
+@22 5:5+3 Number("123")
+@26 5:9+1 Assign
+@28 5:11+1 Number("1")
+@29 5:12+1 Semi
+@31 6:1+8 KwFunction NL
+@40 6:10+1 LParen
+@42 6:12+1 LBrace
+@43 6:13+1 RBrace
+@45 7:1+11 Str("unclosed") NL
+@56 8:2+8 Ident(Symbol("unclosed"))
+@127 22:1+0 Eof NL
+! 7:1: Syntax error: A string literal must be terminated before the line break. LineTerminatorInStringLiteral
+! 9:1: /* found without matching */ . Uncoded

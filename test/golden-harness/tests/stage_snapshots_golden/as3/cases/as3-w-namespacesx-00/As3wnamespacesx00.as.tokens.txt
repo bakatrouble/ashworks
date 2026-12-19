@@ -1,0 +1,82 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwImport NL
+@17 2:8+5 Ident(Symbol("flash"))
+@22 2:13+1 Dot
+@23 2:14+7 Ident(Symbol("display"))
+@30 2:21+1 Dot
+@31 2:22+6 Ident(Symbol("Sprite"))
+@37 2:28+1 Semi
+@39 3:1+6 KwPublic NL
+@46 3:8+5 KwClass
+@52 3:14+17 Ident(Symbol("As3wnamespacesx00"))
+@70 3:32+7 KwExtends
+@78 3:40+6 Ident(Symbol("Sprite"))
+@85 3:47+1 LBrace
+@87 4:1+6 KwPublic NL
+@94 4:8+8 KwFunction
+@103 4:17+17 Ident(Symbol("As3wnamespacesx00"))
+@120 4:34+1 LParen
+@121 4:35+1 RParen
+@123 4:37+1 LBrace
+@125 5:1+3 KwUse NL
+@129 5:5+9 KwNamespace
+@139 5:15+3 Ident(Symbol("nsP"))
+@142 5:18+1 Semi
+@144 6:1+3 KwUse NL
+@148 6:5+9 KwNamespace
+@158 6:15+3 Ident(Symbol("nsQ"))
+@161 6:18+1 Semi
+@163 7:1+3 KwVar NL
+@167 7:5+1 Ident(Symbol("a"))
+@168 7:6+1 Colon
+@169 7:7+2 Ident(Symbol("H1"))
+@172 7:10+1 Assign
+@174 7:12+3 KwNew
+@178 7:16+2 Ident(Symbol("H1"))
+@180 7:18+1 LParen
+@181 7:19+1 RParen
+@182 7:20+1 Semi
+@184 8:1+3 KwVar NL
+@188 8:5+1 Ident(Symbol("b"))
+@189 8:6+1 Colon
+@190 8:7+2 Ident(Symbol("H2"))
+@193 8:10+1 Assign
+@195 8:12+3 KwNew
+@199 8:16+2 Ident(Symbol("H2"))
+@201 8:18+1 LParen
+@202 8:19+1 RParen
+@203 8:20+1 Semi
+@205 9:1+5 Ident(Symbol("trace")) NL
+@210 9:6+1 LParen
+@211 9:7+1 Ident(Symbol("a"))
+@212 9:8+1 Dot
+@213 9:9+3 KwGet
+@216 9:12+1 LParen
+@217 9:13+1 RParen
+@219 9:15+1 Plus
+@221 9:17+3 Str(":")
+@225 9:21+1 Plus
+@227 9:23+1 Ident(Symbol("b"))
+@228 9:24+1 Dot
+@229 9:25+3 Ident(Symbol("nsQ"))
+@232 9:28+2 ColonColon
+@234 9:30+3 KwGet
+@237 9:33+1 LParen
+@238 9:34+1 RParen
+@240 9:36+1 Plus
+@242 9:38+3 Str(":")
+@246 9:42+1 Plus
+@248 9:44+1 Ident(Symbol("a"))
+@249 9:45+1 Dot
+@250 9:46+3 Ident(Symbol("nsP"))
+@253 9:49+2 ColonColon
+@255 9:51+3 KwGet
+@258 9:54+1 LParen
+@259 9:55+1 RParen
+@260 9:56+1 RParen
+@261 9:57+1 Semi
+@263 10:1+1 RBrace NL
+@265 11:1+1 RBrace NL
+@267 12:1+1 RBrace NL
+@269 13:1+0 Eof NL

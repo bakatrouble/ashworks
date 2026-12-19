@@ -1,0 +1,78 @@
+{
+  "calls": [
+    {
+      "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
+      "name": "Object",
+      "span": {
+        "offset": 94,
+        "len": 6,
+        "line": 4,
+        "column": 39
+      },
+      "kind": "New",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    },
+    {
+      "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
+      "name": "String",
+      "span": {
+        "offset": 148,
+        "len": 6,
+        "line": 5,
+        "column": 43
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
+      "name": "o",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 48,
+          "len": 6,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 48,
+          "len": 6,
+          "line": 3,
+          "column": 18
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+@35 2:1+7 KwPackage NL
+@43 2:9+1 LBrace
+@66 4:1+6 KwPublic NL
+@73 4:8+5 KwClass
+@79 4:14+5 Ident(Symbol("Doc32"))
+@85 4:20+1 LBrace
+@140 9:1+1 LBracket NL
+@141 9:2+8 Ident(Symbol("Bindable"))
+@149 9:10+1 RBracket
+@151 10:1+6 KwPublic NL
+@158 10:8+8 KwFunction
+@167 10:17+2 Ident(Symbol("go"))
+@169 10:19+1 LParen
+@170 10:20+1 Ident(Symbol("x"))
+@171 10:21+1 Colon
+@172 10:22+3 Ident(Symbol("int"))
+@175 10:25+1 RParen
+@176 10:26+1 Colon
+@177 10:27+3 Ident(Symbol("int"))
+@181 10:31+1 LBrace
+@183 10:33+6 KwReturn
+@190 10:40+1 Ident(Symbol("x"))
+@192 10:42+1 Star
+@194 10:44+1 Number("2")
+@195 10:45+1 Semi
+@197 10:47+1 RBrace
+@199 11:1+1 RBrace NL
+@201 12:1+1 RBrace NL
+@203 13:1+0 Eof NL

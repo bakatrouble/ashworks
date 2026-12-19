@@ -1,0 +1,79 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("Stack1"),
+                                name_span: Some(Span { offset: 23, len: 6, line: 2, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(17), namespace: None, other: [], words: [Symbol("public"), Symbol("static")] },
+                                                metadata: [],
+                                                name: Some(Symbol("run")),
+                                                name_span: Some(Span { offset: 55, len: 3, line: 3, column: 24 }),
+                                                sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 61, len: 7, line: 3, column: 30 } }), no_return_span: None },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Try {
+                                                                body: Stmt {
+                                                                    kind: Block(
+                                                                        [
+                                                                            Stmt {
+                                                                                kind: Throw(
+                                                                                    Expr {
+                                                                                        kind: New { callee: Expr { kind: Ident(Symbol("Error")), span: Span { offset: 86, len: 5, line: 5, column: 11 } }, args: [Expr { kind: Str("s"), span: Span { offset: 92, len: 3, line: 5, column: 17 } }] },
+                                                                                        span: Span { offset: 82, len: 14, line: 5, column: 7 },
+                                                                                    },
+                                                                                ),
+                                                                            },
+                                                                        ],
+                                                                    ),
+                                                                },
+                                                                catches: [
+                                                                    Catch {
+                                                                        param: Param {
+                                                                            name: Symbol("e"),
+                                                                            span: Span { offset: 107, len: 1, line: 6, column: 10 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Error"))] }), nullable: false, span: Span { offset: 109, len: 5, line: 6, column: 12 } }),
+                                                                            default: None,
+                                                                            rest: false,
+                                                                        },
+                                                                        body: Stmt { kind: Block([Stmt { kind: Return { expr: Some(Expr { kind: Str("caught"), span: Span { offset: 125, len: 8, line: 7, column: 8 } }), span: Span { offset: 124, len: 0, line: 7, column: 7 } } }]) },
+                                                                    },
+                                                                ],
+                                                                finally: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 137, len: 1, line: 9, column: 1 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 46, len: 8, line: 3, column: 15 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 5, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

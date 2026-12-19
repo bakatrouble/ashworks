@@ -1,0 +1,26 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+8 Ident(Symbol("NoRet300"))
+@32 2:23+1 LBrace
+@34 3:1+6 KwPublic NL
+@41 3:8+6 KwStatic
+@48 3:15+8 KwFunction
+@57 3:24+8 Ident(Symbol("noRet300"))
+@65 3:32+1 LParen
+@66 3:33+1 RParen
+@67 3:34+1 Colon
+@68 3:35+3 Ident(Symbol("int"))
+@72 3:39+1 LBrace
+@74 3:41+3 KwVar
+@78 3:45+1 Ident(Symbol("x"))
+@79 3:46+1 Colon
+@80 3:47+3 Ident(Symbol("int"))
+@84 3:51+1 Assign
+@86 3:53+1 Number("1")
+@87 3:54+1 Semi
+@89 3:56+1 RBrace
+@91 4:1+1 RBrace NL
+@93 5:1+1 RBrace NL
+@95 6:1+0 Eof NL

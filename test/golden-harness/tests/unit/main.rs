@@ -7,6 +7,7 @@ mod parity_mask;
 mod reference_sdk;
 mod reference_swfstable;
 mod shape_cmp;
+mod stage_snapshot;
 mod staging;
 mod swc_digest;
 mod swf_parity;

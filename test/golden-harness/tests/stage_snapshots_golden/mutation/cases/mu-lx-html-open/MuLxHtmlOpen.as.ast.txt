@@ -1,0 +1,5 @@
+parse-errors:
+! 4:9: Syntax error. Uncoded
+! 9:1: Syntax error: expecting rightbrace before end of program. Uncoded
+! 9:1: Syntax error: expecting rightbrace before end of program. Uncoded
+! 9:1: Syntax error: expecting rightbrace before end of program. Uncoded

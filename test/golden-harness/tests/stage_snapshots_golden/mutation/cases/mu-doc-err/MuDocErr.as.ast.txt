@@ -1,0 +1,2 @@
+parse-errors:
+! 38:62: Syntax error: expecting identifier before semicolon. Uncoded

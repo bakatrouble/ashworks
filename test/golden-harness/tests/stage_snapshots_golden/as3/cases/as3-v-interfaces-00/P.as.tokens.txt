@@ -1,0 +1,16 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+9 KwInterface
+@27 2:18+1 Ident(Symbol("P"))
+@29 2:20+1 LBrace
+@31 3:1+8 KwFunction NL
+@40 3:10+4 Ident(Symbol("name"))
+@44 3:14+1 LParen
+@45 3:15+1 RParen
+@46 3:16+1 Colon
+@47 3:17+6 Ident(Symbol("String"))
+@53 3:23+1 Semi
+@55 4:1+1 RBrace NL
+@57 5:1+1 RBrace NL
+@59 6:1+0 Eof NL

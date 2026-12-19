@@ -1,0 +1,45 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [MetaData { id: Symbol("SWF"), items: [MetaItem { key: Some(Symbol("backgroundColor")), value: "red" }], span: Span { offset: 10, len: 1, line: 2, column: 1 } }],
+                                name: Symbol("HelloBadBg"),
+                                name_span: Some(Span { offset: 52, len: 10, line: 3, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("HelloBadBg")),
+                                                name_span: Some(Span { offset: 85, len: 10, line: 4, column: 21 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 96, len: 0, line: 4, column: 32 }) },
+                                                body: Some([]),
+                                                close_span: Some(Span { offset: 99, len: 1, line: 4, column: 35 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 76, len: 8, line: 4, column: 12 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 46, len: 5, line: 3, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

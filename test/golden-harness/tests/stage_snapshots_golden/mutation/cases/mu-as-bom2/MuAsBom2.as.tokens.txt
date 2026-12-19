@@ -1,0 +1,110 @@
+@6 1:3+7 KwPackage
+@14 1:11+1 LBrace
+@16 2:1+6 KwPublic NL
+@23 2:8+5 KwClass
+@29 2:14+5 Ident(Symbol("CLASS"))
+@35 2:20+1 LBrace
+@41 3:5+6 KwPublic NL
+@48 3:12+8 KwFunction
+@57 3:21+5 Ident(Symbol("CLASS"))
+@62 3:26+1 LParen
+@63 3:27+1 RParen
+@65 3:29+1 LBrace
+@66 3:30+1 RBrace
+@72 4:5+6 KwPublic NL
+@79 4:12+8 KwFunction
+@88 4:21+3 Ident(Symbol("run"))
+@91 4:24+1 LParen
+@92 4:25+1 RParen
+@93 4:26+1 Colon
+@94 4:27+6 Ident(Symbol("String"))
+@101 4:34+1 LBrace
+@103 4:36+6 KwReturn
+@110 4:43+4 Str("hi")
+@114 4:47+1 Semi
+@116 4:49+1 RBrace
+@122 5:5+7 KwPrivate NL
+@130 5:13+3 KwVar
+@134 5:17+5 Ident(Symbol("count"))
+@139 5:22+1 Colon
+@140 5:23+3 Ident(Symbol("int"))
+@144 5:27+1 Assign
+@146 5:29+1 Number("0")
+@147 5:30+1 Semi
+@153 6:5+6 KwPublic NL
+@160 6:12+8 KwFunction
+@169 6:21+3 Ident(Symbol("add"))
+@172 6:24+1 LParen
+@173 6:25+1 Ident(Symbol("a"))
+@174 6:26+1 Colon
+@175 6:27+3 Ident(Symbol("int"))
+@178 6:30+1 Comma
+@180 6:32+1 Ident(Symbol("b"))
+@181 6:33+1 Colon
+@182 6:34+3 Ident(Symbol("int"))
+@186 6:38+1 Assign
+@188 6:40+1 Number("2")
+@189 6:41+1 Comma
+@191 6:43+3 DotDotDot
+@194 6:46+4 Ident(Symbol("rest"))
+@198 6:50+1 RParen
+@199 6:51+1 Colon
+@200 6:52+3 Ident(Symbol("int"))
+@204 6:56+1 LBrace
+@214 7:9+3 KwVar NL
+@218 7:13+1 Ident(Symbol("s"))
+@219 7:14+1 Colon
+@220 7:15+6 Ident(Symbol("String"))
+@227 7:22+1 Assign
+@229 7:24+9 Str("a\tb\nc")
+@238 7:33+1 Semi
+@248 8:9+2 KwIf NL
+@251 8:12+1 LParen
+@252 8:13+1 Ident(Symbol("a"))
+@254 8:15+1 Gt
+@256 8:17+1 Number("0")
+@257 8:18+1 RParen
+@259 8:20+1 LBrace
+@261 8:22+5 Ident(Symbol("count"))
+@267 8:28+2 PlusAssign
+@270 8:31+1 Ident(Symbol("a"))
+@271 8:32+1 Semi
+@273 8:34+1 RBrace
+@275 8:36+4 KwElse
+@280 8:41+1 LBrace
+@282 8:43+5 Ident(Symbol("count"))
+@288 8:49+2 MinusAssign
+@291 8:52+1 Number("1")
+@292 8:53+1 Semi
+@294 8:55+1 RBrace
+@304 9:9+3 KwFor NL
+@308 9:13+1 LParen
+@309 9:14+3 KwVar
+@313 9:18+1 Ident(Symbol("i"))
+@314 9:19+1 Colon
+@315 9:20+3 Ident(Symbol("int"))
+@319 9:24+1 Assign
+@321 9:26+1 Number("0")
+@322 9:27+1 Semi
+@324 9:29+1 Ident(Symbol("i"))
+@326 9:31+1 Lt
+@328 9:33+1 Number("3")
+@329 9:34+1 Semi
+@331 9:36+1 Ident(Symbol("i"))
+@332 9:37+2 PlusPlus
+@334 9:39+1 RParen
+@336 9:41+1 LBrace
+@338 9:43+5 Ident(Symbol("count"))
+@344 9:49+2 PlusAssign
+@347 9:52+1 Ident(Symbol("i"))
+@348 9:53+1 Semi
+@350 9:55+1 RBrace
+@360 10:9+6 KwReturn NL
+@367 10:16+5 Ident(Symbol("count"))
+@373 10:22+1 Plus
+@375 10:24+1 Ident(Symbol("b"))
+@376 10:25+1 Semi
+@382 11:5+1 RBrace NL
+@384 12:1+1 RBrace NL
+@386 13:1+1 RBrace NL
+@388 14:1+0 Eof NL

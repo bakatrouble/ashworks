@@ -1,0 +1,105 @@
+{
+  "calls": [
+    {
+      "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
+      "name": "int",
+      "span": {
+        "offset": 142,
+        "len": 3,
+        "line": 5,
+        "column": 45
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
+      "name": "_v",
+      "declared": "int",
+      "flow": "int",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 46,
+          "len": 4,
+          "line": 3,
+          "column": 16
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 46,
+          "len": 4,
+          "line": 3,
+          "column": 16
+        }
+      }
+    },
+    {
+      "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
+      "name": "x",
+      "declared": "String",
+      "flow": "String",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 122,
+          "len": 6,
+          "line": 5,
+          "column": 25
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 122,
+          "len": 6,
+          "line": 5,
+          "column": 25
+        }
+      }
+    }
+  ]
+}
