@@ -1413,6 +1413,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-source"
+version = "0.1.0"
+
+[[package]]
 name = "flex-swc"
 version = "0.1.0"
 dependencies = [

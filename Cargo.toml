@@ -12,6 +12,7 @@ members = [
     "crates/flex-as2",
     "crates/asc-semantics",
     "crates/flex-ids",
+    "crates/flex-source",
     "crates/flex-format",
     "crates/flex-lint",
     "crates/flex-as3",
@@ -130,6 +131,7 @@ flex-as3 = { path = "crates/flex-as3" }
 flex-format = { path = "crates/flex-format" }
 flex-lint = { path = "crates/flex-lint" }
 flex-ids = { path = "crates/flex-ids" }
+flex-source = { path = "crates/flex-source" }
 flex-compiler = { path = "crates/flex-compiler" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
 flex-driver = { path = "crates/flex-driver" }
