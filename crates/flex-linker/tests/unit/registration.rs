@@ -1,7 +1,7 @@
 //! §3 registration-record consumer mapping (synthetic records).
 
 use flex_linker::RegistrationOutputs;
-use flex_media::{
+use flex_xfl_compile::{
     DocumentRegistration, RegistrationRecord, SymbolRegistration, remap_registration_records,
 };
 

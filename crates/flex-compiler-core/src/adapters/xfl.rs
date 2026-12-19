@@ -1,12 +1,12 @@
 //! XFL timeline adapter (timeline-integration-spec §4/§8): opens
 //! packages, injects the payload timeline generator into
-//! flex-media's `Lowerer`, and hands document tags +
+//! flex-xfl-compile's `Lowerer`, and hands document tags +
 //! `timeline_classes()` to linker staging.
 //!
 //! Decision (spec §9): flex-compiler-core depends on flex-xfl
 //! DIRECTLY (workspace edge, acyclic — flex-xfl depends only on
-//! roxmltree/zip/thiserror), not via flex-media re-exports.
-//! flex-media owns the lowering seam (`TimelineGenerator`
+//! roxmltree/zip/thiserror), not via flex-xfl-compile re-exports.
+//! flex-xfl-compile owns the lowering seam (`TimelineGenerator`
 //! injection, `Lowerer::timeline_classes()`); its writer-side
 //! request shape (§8.3 `TimelineIdentity::Document` carrying
 //! `<pkg>_fla`, `TimelineRequest.instance_slots`) and document
@@ -19,7 +19,9 @@
 
 use std::path::Path;
 
-use flex_media::{FileResolver, Lowerer, TimelineClasses, TimelineGenerator, TimelineIdentity};
+use flex_xfl_compile::{
+    FileResolver, Lowerer, TimelineClasses, TimelineGenerator, TimelineIdentity,
+};
 
 use crate::abc_emit::{EmitOptions, InstanceSlot};
 

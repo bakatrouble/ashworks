@@ -71,7 +71,7 @@ fn publish_movie_config(
     }
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {
-            let Some(opts) = flex_media::publish_header_options(&settings) else {
+            let Some(opts) = flex_xfl_compile::publish_header_options(&settings) else {
                 let _ = writeln!(
                     stderr,
                     "{target}: Error: unsupported publish header settings"
@@ -99,7 +99,10 @@ fn publish_movie_config(
 /// the synthetic root id 101 (document id 0 stays fixed).
 fn remap_sprite_ids(tags: &mut Vec<swf::Tag<'_>>) -> HashMap<u16, u16> {
     let mut remap = HashMap::new();
-    for (index, id) in flex_media::defined_sprite_ids(tags).into_iter().enumerate() {
+    for (index, id) in flex_xfl_compile::defined_sprite_ids(tags)
+        .into_iter()
+        .enumerate()
+    {
         remap.insert(id, 101 + u16::try_from(index).unwrap_or(u16::MAX));
     }
     for tag in tags {
@@ -126,7 +129,7 @@ fn publish_strict_override(
 ) -> Option<Option<bool>> {
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {
-            if let Some(strict) = flex_media::publish_as3_strict(&settings) {
+            if let Some(strict) = flex_xfl_compile::publish_as3_strict(&settings) {
                 Some(strict)
             } else {
                 let _ = writeln!(
@@ -158,7 +161,7 @@ fn publish_omit_trace_override(
 ) -> Option<Option<bool>> {
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {
-            if let Some(omit) = flex_media::publish_omit_trace(&settings) {
+            if let Some(omit) = flex_xfl_compile::publish_omit_trace(&settings) {
                 Some(omit)
             } else {
                 let _ = writeln!(
@@ -270,8 +273,8 @@ pub(crate) fn compile_xfl_target(
     // symbol's `DefineSprite` id and its registration record identically,
     // starting at the synthetic root id 101 (document id 0 stays fixed).
     let remap = remap_sprite_ids(&mut tags);
-    let records = flex_media::remap_registration_records(
-        &flex_media::registration_records(&tags, &classes),
+    let records = flex_xfl_compile::remap_registration_records(
+        &flex_xfl_compile::registration_records(&tags, &classes),
         |id| remap.get(&id).copied().unwrap_or(id),
     );
 

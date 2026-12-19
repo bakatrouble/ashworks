@@ -8,10 +8,8 @@ license.workspace = true
 [dependencies]
 genco = { workspace = true }
 genco-as3 = { workspace = true }
-flex-xfl = { path = "../flex-xfl" }
 thiserror = "2.0.21"
 nanomp3 = "0.2"
-rusty_mp3 = "1.3.1"
 swf = { workspace = true }
 ttf-parser = "0.25"
 ab_glyph = "0.2"

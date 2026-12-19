@@ -17,6 +17,7 @@ quick-xml = { workspace = true }
 flex-swf = { workspace = true }
 flex-swc = { workspace = true }
 flex-media = { workspace = true }
+flex-xfl-compile = { workspace = true }
 zip = { workspace = true }
 thiserror = { workspace = true }
 

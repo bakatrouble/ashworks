@@ -130,6 +130,7 @@ flex-media = { workspace = true }
 flex-mxml = { workspace = true }
 flex-swc = { workspace = true }
 flex-swf = { workspace = true }
+flex-xfl-compile = { workspace = true }
 genco-as3 = { workspace = true }
 genco-xml = { workspace = true }
 quick-xml = { workspace = true }
