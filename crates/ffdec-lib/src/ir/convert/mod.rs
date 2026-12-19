@@ -203,9 +203,17 @@ pub fn convert_actions_body(tree: &[Box<dyn GraphTargetItem>], local_data: &Loca
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(size::COMPUTED_LIMIT);
     let mut stmts = stmt::convert_list(&mut ctx, &tree[..tree_size]);
-    // FLEX-282: the last `Graph.translate` passes run on
-    // the IR tree at this conversion boundary (see
-    // `ir::final_passes`).
+    // FLEX-282: `structureSharedConditionalTails` and the
+    // last `Graph.translate` passes run on the IR tree at
+    // this conversion boundary (see `ir::cond_tails` /
+    // `ir::final_passes`), in legacy order.
+    let root_snapshot = stmts.clone();
+    crate::ir::cond_tails::structure_shared_conditional_tails(
+        &mut stmts,
+        &root_snapshot,
+        Dialect::As2,
+    );
+    drop(root_snapshot);
     crate::ir::final_passes::remove_unreachable_commands(&mut stmts, Dialect::As2);
     crate::ir::final_passes::remove_unread_set_temporaries(&mut stmts);
     let temp_declarations =

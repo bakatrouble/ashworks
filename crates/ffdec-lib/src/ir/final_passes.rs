@@ -86,7 +86,7 @@ fn has_label_entry(stmt: &Stmt) -> bool {
 
 /// Whether the statement unconditionally transfers control
 /// (Java `isUnconditionalTransfer`, `Graph.java:1561`).
-fn is_unconditional_transfer(stmt: &Stmt, dialect: Dialect) -> bool {
+pub(crate) fn is_unconditional_transfer(stmt: &Stmt, dialect: Dialect) -> bool {
     match stmt {
         Stmt::Break { .. } | Stmt::Continue { .. } | Stmt::ScriptEnd(_) => true,
         // Port `is_exit_item` registers the AVM2 return/throw

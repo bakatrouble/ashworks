@@ -26,6 +26,10 @@
 
 use std::rc::Rc;
 
+pub mod cond_tails;
+pub(crate) mod cond_tails_check;
+pub(crate) mod cond_tails_nested;
+pub(crate) mod cond_tails_one;
 pub mod convert;
 pub mod counters;
 pub mod eval;

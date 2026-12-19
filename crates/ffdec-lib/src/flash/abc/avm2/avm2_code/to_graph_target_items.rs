@@ -191,8 +191,19 @@ impl Avm2Code {
         let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
         drop(legacy_items);
         let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
-        let pre_visible_reads = crate::ir::temp_reads::collect_temp_reads_list_visible(&stmts);
         drop(ctx);
+        // `structureSharedConditionalTails` (Java Graph tail,
+        // legacy call in Graph.translate deleted): runs on
+        // the IR tree here, before the final passes, exactly
+        // as in the legacy order.
+        let root_snapshot = stmts.clone();
+        crate::ir::cond_tails::structure_shared_conditional_tails(
+            &mut stmts,
+            &root_snapshot,
+            Dialect::As3,
+        );
+        drop(root_snapshot);
+        let pre_visible_reads = crate::ir::temp_reads::collect_temp_reads_list_visible(&stmts);
         final_passes::drop_trailing_script_ends(&mut stmts);
         final_passes::remove_unreachable_commands(&mut stmts, Dialect::As3);
         final_passes::remove_unread_set_temporaries(&mut stmts);

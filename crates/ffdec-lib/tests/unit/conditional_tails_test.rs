@@ -7,15 +7,11 @@
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
-use ffdec_lib::graph::model::goto_item::GotoItem;
 use ffdec_lib::graph::model::if_item::IfItem;
-use ffdec_lib::graph::model::label_item::LabelItem;
-use ffdec_lib::graph::model::loop_item::LoopItem;
 use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
-use ffdec_lib::graph::model::universal_loop_item::UniversalLoopItem;
 use ffdec_lib::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
 
 fn true_box() -> Box<dyn GraphTargetItem> {
@@ -24,10 +20,6 @@ fn true_box() -> Box<dyn GraphTargetItem> {
 
 fn false_box() -> Box<dyn GraphTargetItem> {
     Box::new(FalseItem::new(None, None, None))
-}
-
-fn label_box(name: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(LabelItem::new(None, None, None, name.to_string()))
 }
 
 fn lit_bool(v: bool) -> ffdec_lib::ir::ExprRef {
@@ -120,42 +112,104 @@ fn remove_unread_set_temporaries_keeps_read() {
 
 #[test]
 fn structure_shared_tail_one_loop_form() {
-    let mut graph = Graph::new(None, None, Vec::new(), 0);
-    // branch.onTrue = [label "a", suffix TrueItem]
-    // branch.onFalse = [gate if: onTrue=[goto "a"], onFalse=[]]
-    let gate = IfItem::new(
-        None,
-        None,
-        None,
-        true_box(),
-        vec![Box::new(GotoItem::new(
-            None,
-            None,
-            None,
-            Some("a".to_string()),
-        ))],
-        Vec::new(),
+    // FLEX-282 D3: the pass runs on the IR tree
+    // (`ir::cond_tails::structure_shared_conditional_tails`).
+    // branch.then_ = [label "a", true]
+    // branch.els = [gate if: then_=[goto "a"], els=[]]
+    let gate = Stmt::If {
+        cond: lit_bool(true),
+        then_: vec![Stmt::Goto {
+            label: Some("a".into()),
+            body: None,
+        }],
+        els: Vec::new(),
+    };
+    let branch = Stmt::If {
+        cond: lit_bool(true),
+        then_: vec![Stmt::Label("a".into()), Stmt::Expr(lit_bool(true))],
+        els: vec![gate],
+    };
+    let mut commands: Vec<Stmt> = vec![branch];
+    let root: Vec<Stmt> = commands.clone();
+    ffdec_lib::ir::cond_tails::structure_shared_conditional_tails(
+        &mut commands,
+        &root,
+        Dialect::As3,
     );
-    let branch = IfItem::new(
-        None,
-        None,
-        None,
-        true_box(),
-        vec![label_box("a"), true_box()],
-        vec![Box::new(gate)],
+    let universal_loop_id = match &commands[0] {
+        Stmt::UniversalLoop { loop_id, .. } => *loop_id,
+        other => panic!("branch wrapped in UniversalLoop, got {other:?}"),
+    };
+    assert_eq!(universal_loop_id, 0);
+}
+
+#[test]
+fn structure_shared_tail_nested_form() {
+    // branch.then_ = [true, label "a", false]
+    // branch.els = [goto "a"]
+    // Expected: ULoop0 { ULoop1 { branch(then_=[true], els=[break1]),
+    // break1 }, false, break0 }.
+    let branch = Stmt::If {
+        cond: lit_bool(true),
+        then_: vec![
+            Stmt::Expr(lit_bool(true)),
+            Stmt::Label("a".into()),
+            Stmt::Expr(lit_bool(false)),
+        ],
+        els: vec![Stmt::Goto {
+            label: Some("a".into()),
+            body: None,
+        }],
+    };
+    let mut commands: Vec<Stmt> = vec![branch];
+    let root: Vec<Stmt> = commands.clone();
+    ffdec_lib::ir::cond_tails::structure_shared_conditional_tails(
+        &mut commands,
+        &root,
+        Dialect::As3,
     );
-    let mut commands: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(branch)];
-    let root: Vec<Box<dyn GraphTargetItem>> =
-        commands.iter().map(|item| item.clone_box()).collect();
-    let mut loops = Vec::new();
-    graph.structure_shared_conditional_tails(&mut commands, &root, &mut loops);
-    assert_eq!(loops.len(), 1, "one skip loop created");
-    let universal = commands[0]
-        .as_any()
-        .downcast_ref::<UniversalLoopItem>()
-        .expect("branch wrapped in UniversalLoopItem");
-    assert_eq!(universal.loop_ref().borrow().id, 0);
-    let _ = universal;
+    let Stmt::UniversalLoop {
+        body: outer,
+        loop_id: outer_id,
+        ..
+    } = &commands[0]
+    else {
+        panic!(
+            "branch wrapped in outer UniversalLoop, got {:?}",
+            commands[0]
+        );
+    };
+    assert_eq!(*outer_id, 0);
+    assert_eq!(outer.len(), 3, "join loop, suffix, skip break: {outer:?}");
+    let Stmt::UniversalLoop {
+        body: inner,
+        loop_id: inner_id,
+        ..
+    } = &outer[0]
+    else {
+        panic!("join loop first, got {:?}", outer[0]);
+    };
+    assert_eq!(*inner_id, 1);
+    assert!(matches!(&inner[0], Stmt::If { .. }), "branch clone first");
+    assert!(
+        matches!(&inner[1], Stmt::Break { loop_id: 1, .. }),
+        "join break second: {:?}",
+        inner[1]
+    );
+    assert!(matches!(&outer[1], Stmt::Expr(_)), "suffix preserved");
+    assert!(
+        matches!(&outer[2], Stmt::Break { loop_id: 0, .. }),
+        "skip break last: {:?}",
+        outer[2]
+    );
+    // The goto in the branch clone became a break to the join loop.
+    let Stmt::If { els, .. } = &inner[0] else {
+        panic!("branch clone is an if");
+    };
+    assert!(
+        matches!(els.as_slice(), [Stmt::Break { loop_id: 1, .. }]),
+        "tail jump replaced by join break: {els:?}"
+    );
 }
 
 #[test]
