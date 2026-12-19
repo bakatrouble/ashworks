@@ -140,6 +140,7 @@ pub(super) fn convert_set_member(
             value,
             compound,
             ty: None,
+            declared_ty: None,
         },
         line,
     )

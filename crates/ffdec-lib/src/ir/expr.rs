@@ -15,12 +15,11 @@ pub enum ExprKind {
     Lit(Lit),
     /// Local register read.
     Local {
-        /// Register index.
         reg: i32,
-        /// Computed value feeding eval.
         computed: Option<ExprRef>,
-        /// Declared type.
         ty: Option<TypeExpr>,
+        /// Declaration type (prints `var name:ty`).
+        declared_ty: Option<TypeExpr>,
     },
     /// `this` (display resolved by the naming pass).
     This {
@@ -49,6 +48,8 @@ pub enum ExprKind {
         /// Slot object item (traversal only).
         slot_object: Option<ExprRef>,
         ty: Option<TypeExpr>,
+        /// Declaration type (prints `var name:ty`).
+        declared_ty: Option<TypeExpr>,
     },
     /// Member read (`base: None` = empty base).
     Member {
@@ -166,22 +167,19 @@ pub enum ExprKind {
     },
     /// Assignment expression (setproperty form).
     Assign {
-        /// Target expression.
         target: ExprRef,
-        /// Assigned value.
         value: Option<ExprRef>,
         /// Compound operator text (without `=`).
         compound: Option<Rc<str>>,
         /// Declared type (set-coerce elision).
         ty: Option<TypeExpr>,
+        /// Declaration type (prints `var name:ty = value`).
+        declared_ty: Option<TypeExpr>,
     },
     /// Set-local expression form.
     AssignLocal {
-        /// Register index.
         reg: i32,
-        /// Assigned value.
         value: Option<ExprRef>,
-        /// Compound operator text.
         compound_op: Option<Rc<str>>,
         /// Compound value.
         compound_value: Option<ExprRef>,
@@ -189,6 +187,8 @@ pub enum ExprKind {
         ty: Option<TypeExpr>,
         /// Hide-value flag (prints the name only).
         hide_value: bool,
+        /// Declaration type (prints `var name:ty = value`).
+        declared_ty: Option<TypeExpr>,
     },
     /// Ternary conditional.
     Conditional {

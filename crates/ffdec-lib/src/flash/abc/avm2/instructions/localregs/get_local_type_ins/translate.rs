@@ -169,6 +169,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
                 reg: reg_id,
                 computed: computed_ir,
                 ty,
+                declared_ty: None,
             },
             line,
         ),

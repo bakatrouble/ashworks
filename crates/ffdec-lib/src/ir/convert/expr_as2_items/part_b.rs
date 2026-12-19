@@ -150,6 +150,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
                         value: Some(convert_expr(ctx, v.value())),
                         compound: None,
                         ty: None,
+                        declared_ty: None,
                     },
                     line,
                 ),

@@ -118,6 +118,7 @@ fn invert_comparisons_preserves_unknown_evaluation() {
         reg: 1,
         computed: None,
         ty: None,
+        declared_ty: None,
     });
     let value = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
     for (op, expected) in [
@@ -290,6 +291,7 @@ fn ir_bundled_call_parse_int_radix_bug() {
             reg: 1,
             computed: None,
             ty: None,
+            declared_ty: None,
         })],
         receiver: None,
     });

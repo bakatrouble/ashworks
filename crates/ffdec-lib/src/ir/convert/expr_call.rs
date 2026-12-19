@@ -214,6 +214,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     value: converted_value,
                     compound,
                     ty: convert_ty_opt(v.type_item.as_deref()),
+                    declared_ty: None,
                 },
                 item,
             ),

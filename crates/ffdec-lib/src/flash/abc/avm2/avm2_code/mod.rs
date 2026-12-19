@@ -27,6 +27,7 @@ pub mod execute;
 pub mod inject_begin_declarations;
 pub mod inject_declaration_handlers;
 pub mod inject_declarations;
+pub mod inject_declare_ir;
 pub mod kill_segment;
 pub mod method_asm;
 pub mod new_function_name;

@@ -70,7 +70,27 @@ impl<S: Syntax> Printer<'_, S> {
     pub(super) fn expr(&self, expr: &ExprRef) -> Toks<S> {
         match &expr.kind {
             ExprKind::Lit(lit) => Self::lit(lit),
-            ExprKind::Local { reg, computed, .. } => self.local(*reg, computed.as_ref()),
+            ExprKind::Local {
+                reg,
+                computed,
+                declared_ty,
+                ..
+            } => match declared_ty {
+                Some(dt) => {
+                    let name = self.ctx.reg_name(*reg);
+                    let t = dt.as_str();
+                    quote!(var $name:$t)
+                }
+                None => self.local(*reg, computed.as_ref()),
+            },
+            ExprKind::Slot {
+                display,
+                declared_ty: Some(dt),
+                ..
+            } => {
+                let t = dt.as_str();
+                quote!(var $(&**display):$t)
+            }
             ExprKind::This { display, .. }
             | ExprKind::GetLex { display, .. }
             | ExprKind::Slot { display, .. }
@@ -94,9 +114,14 @@ impl<S: Syntax> Printer<'_, S> {
                 value,
                 compound,
                 ty,
+                declared_ty,
             } => {
-                let tail = self.assign_tail(value.as_ref(), compound.as_deref(), ty.as_ref());
-                quote!($(self.expr(target))$tail)
+                if declared_ty.is_some() {
+                    self.declared_assign(target, value.as_ref(), declared_ty.as_ref())
+                } else {
+                    let tail = self.assign_tail(value.as_ref(), compound.as_deref(), ty.as_ref());
+                    quote!($(self.expr(target))$tail)
+                }
             }
             ExprKind::AssignLocal {
                 reg,
@@ -105,15 +130,16 @@ impl<S: Syntax> Printer<'_, S> {
                 compound_value,
                 ty,
                 hide_value,
+                declared_ty,
             } => self.assign_local(
                 *reg,
                 value.as_ref(),
                 compound_op
                     .as_deref()
                     .map(|op| (op, compound_value.as_ref())),
-                ty.as_ref(),
+                declared_ty.as_ref().or(ty.as_ref()),
                 *hide_value,
-                false,
+                declared_ty.is_some(),
             ),
             ExprKind::Conditional { cond, then_, else_ } => self.ternar(cond, then_, else_),
             ExprKind::Comma(items) => self.comma(items, true),

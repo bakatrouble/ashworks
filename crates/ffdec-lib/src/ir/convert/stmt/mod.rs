@@ -349,6 +349,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             value,
             compound,
             ty,
+            declared_ty: None,
         } = &converted.kind
         {
             return vec![Stmt::Assign {
