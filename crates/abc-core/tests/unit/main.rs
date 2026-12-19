@@ -6,6 +6,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod catalog;
 mod constant_pool;
 mod merge_basic;
 mod merge_real;
