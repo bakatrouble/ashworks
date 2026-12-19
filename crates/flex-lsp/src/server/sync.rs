@@ -86,10 +86,12 @@ impl Server {
     }
 
     /// `textDocument/didSave`: for a client-opened document the
-    /// synced text is already current (no-op); for a
-    /// loader-owned disk copy the save may carry an external
-    /// edit, so drop it and let the next ensure re-read, then
-    /// republish the affected set.
+    /// synced text is already current; for a loader-owned disk
+    /// copy the save may carry an external edit, so drop it and
+    /// let the next ensure re-read, then republish the affected
+    /// set. Either way, an opted-in project check then runs the
+    /// full compile for the saved file (see
+    /// [`Self::run_project_check`]).
     pub(super) fn did_save(
         &mut self,
         params: &Value,
@@ -100,10 +102,35 @@ impl Server {
         };
         if self.project.invalidate_loaded(&mut self.documents, &uri) {
             self.project.mark_dirty();
-            self.publish_affected(writer, &uri)
-        } else {
-            Ok(())
+            self.publish_affected(writer, &uri)?;
         }
+        self.run_project_check(writer, &uri)
+    }
+
+    /// Opt-in save-time full compile (FLEX-304): when
+    /// `initializationOptions.projectCheck` + `flexlib` are set,
+    /// run the typed check-only compile for the saved document
+    /// and publish its diagnostics (the parse-only set for the
+    /// file is replaced). Unset: no-op — as-you-type stays
+    /// parse-only.
+    fn run_project_check(
+        &self,
+        writer: &mut dyn Write,
+        uri: &str,
+    ) -> Result<(), framing::TransportError> {
+        let Some(config) = &self.project_check else {
+            return Ok(());
+        };
+        let Some(document) = self.documents.get(uri).cloned() else {
+            return Ok(());
+        };
+        let diagnostics =
+            crate::project_check::check_document(&document, config, self.position_encoding);
+        let mut params = json!({"uri": uri, "diagnostics": diagnostics});
+        if let Some(version) = document.version {
+            params["version"] = json!(version);
+        }
+        send_notification(writer, "textDocument/publishDiagnostics", &params)
     }
 
     /// `workspace/didChangeWatchedFiles`: loader-owned copies of

@@ -29,6 +29,7 @@ pub mod framing;
 pub mod nav;
 pub mod positions;
 pub mod project;
+pub mod project_check;
 pub mod server;
 pub mod swc;
 

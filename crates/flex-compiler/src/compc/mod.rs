@@ -85,10 +85,10 @@ pub(crate) fn run_parsed_typed(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
+    let format = flex_driver::structdiag::DiagnosticsFormat::from_flag(
         args.diagnostics_format.as_deref(),
     );
-    flex_compiler_core::structdiag::run_structured(
+    flex_driver::structdiag::run_structured(
         format,
         "compc",
         env!("CARGO_PKG_VERSION"),

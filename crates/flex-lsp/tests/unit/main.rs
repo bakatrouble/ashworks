@@ -17,6 +17,7 @@ mod lifecycle;
 mod mxml_script;
 mod position_encodings;
 mod positions;
+mod project_check;
 mod project_context;
 mod project_watched;
 mod references;

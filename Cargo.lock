@@ -1199,6 +1199,7 @@ name = "flex-lsp"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
+ "flex-compiler",
  "flex-driver",
  "flex-format",
  "flex-ids",

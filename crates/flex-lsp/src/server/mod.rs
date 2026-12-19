@@ -73,6 +73,9 @@ pub struct Server {
     swc: crate::swc::SwcIndex,
     /// On-disk project context (`initializationOptions.sourcePaths`).
     project: crate::project::Project,
+    /// Opt-in save-time full compile (`initializationOptions
+    /// .projectCheck` + `flexlib`); `None` keeps parse-only checks.
+    project_check: Option<crate::project_check::ProjectCheckConfig>,
 }
 
 impl Server {
@@ -153,6 +156,7 @@ impl Server {
                 self.position_encoding = crate::positions::negotiate_position_encoding(params);
                 self.swc = crate::swc::SwcIndex::load(params);
                 self.project = crate::project::Project::load(params);
+                self.project_check = crate::project_check::ProjectCheckConfig::load(params);
                 send_result(writer, id, &initialize_result(self.position_encoding))
             }
             "shutdown" => {
