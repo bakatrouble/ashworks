@@ -141,7 +141,7 @@ fn resolved_classes(programs: &[Program]) -> HashMap<String, ResolvedClass> {
     let mut classes = HashMap::new();
     for program in programs {
         for pkg in &program.packages {
-            let package = pkg.name.clone().unwrap_or_default();
+            let package = pkg.name.map_or_default(|n| n.to_string());
             let imports: Vec<String> = pkg
                 .items
                 .iter()
@@ -235,7 +235,7 @@ pub(crate) fn compiled_component_warnings(
     let mut out = Vec::new();
     for program in &programs {
         for pkg in &program.packages {
-            let package = pkg.name.clone().unwrap_or_default();
+            let package = pkg.name.map_or_default(|n| n.to_string());
             for item in &pkg.items {
                 let PackageItem::Stmt(stmt) = item else {
                     continue;
@@ -243,7 +243,7 @@ pub(crate) fn compiled_component_warnings(
                 let StmtKind::Class(class) = &stmt.as_ref().kind else {
                     continue;
                 };
-                if (wanted.contains(&class.name)
+                if (wanted.iter().any(|w| w == class.name)
                     || target_text.contains(&format!("<{}", class.name)))
                     && class.name != main
                 {
@@ -259,7 +259,7 @@ pub(crate) fn compiled_component_warnings(
                         .is_some_and(|info| is_module_or_application(info, &classes))
                     {
                         let qname = if package.is_empty() {
-                            class.name.clone()
+                            class.name.to_string()
                         } else {
                             format!("{package}.{}", class.name)
                         };

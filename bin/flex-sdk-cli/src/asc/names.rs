@@ -35,10 +35,10 @@ fn collect_stmts(stmts: &[Stmt], names: &mut BTreeSet<String>) {
     for stmt in stmts {
         match &stmt.kind {
             StmtKind::Class(def) => {
-                names.insert(def.name.clone());
+                names.insert(def.name.to_string());
             }
             StmtKind::Interface(def) => {
-                names.insert(def.name.clone());
+                names.insert(def.name.to_string());
             }
             StmtKind::Block(inner) => collect_stmts(inner, names),
             _ => {}

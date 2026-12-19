@@ -67,7 +67,7 @@ pub fn il_dump(abc: &[u8], machinecode: bool) -> String {
 pub fn parse_tree_dump(program: &Program) -> String {
     let mut out = String::from("program\n  statementlist\n");
     for pkg in &program.packages {
-        let name = pkg.name.clone().unwrap_or_default();
+        let name = pkg.name.map_or_default(|n| n.to_string());
         let _ = writeln!(out, "    package {name}");
         for item in &pkg.items {
             if let PackageItem::Stmt(stmt) = item {

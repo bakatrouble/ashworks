@@ -121,11 +121,11 @@ fn param_refs(
         );
     }
     if let Some(default) = &param.default {
-        let locals: HashSet<String> = sig.params.iter().map(|p| p.name.clone()).collect();
+        let locals: HashSet<String> = sig.params.iter().map(|p| p.name.to_string()).collect();
         let local_types: HashMap<String, String> = sig
             .params
             .iter()
-            .filter_map(|p| p.ty.as_ref().map(|ty| (p.name.clone(), ty.qualified())))
+            .filter_map(|p| p.ty.as_ref().map(|ty| (p.name.to_string(), ty.qualified())))
             .collect();
         let scope = crate::asdoc::news::ExprScope {
             locals: &locals,

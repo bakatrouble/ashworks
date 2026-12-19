@@ -59,7 +59,7 @@ pub(crate) fn new_root(
     }
     if let ExprKind::Ident(name) = &callee.kind {
         if BUILTINS.contains(&name.as_str()) {
-            push_typed(surface, ctx, chain, vec![name.clone()]);
+            push_typed(surface, ctx, chain, vec![name.to_string()]);
             return;
         }
         if scope.locals.contains(name.as_str()) || scope.suppress_values {

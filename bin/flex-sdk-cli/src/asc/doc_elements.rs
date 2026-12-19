@@ -107,7 +107,7 @@ pub(crate) fn method_element_sig(
     // `FunctionSignatureNode.java:80-93`): param triples only when
     // a parameter list is present.
     if !sig.params.is_empty() {
-        let names: Vec<String> = sig.params.iter().map(|p| p.name.clone()).collect();
+        let names: Vec<String> = sig.params.iter().map(|p| p.name.to_string()).collect();
         let types: Vec<String> = sig
             .params
             .iter()
@@ -155,7 +155,7 @@ pub(crate) fn class_rec(
         .as_ref()
         .map_or_else(|| "Object".to_string(), ref_name);
     let mut owned: Vec<(String, String)> = vec![
-        ("name".to_string(), def.name.clone()),
+        ("name".to_string(), def.name.to_string()),
         ("fullname".to_string(), class_debug.to_string()),
     ];
     if !unit.origin.is_empty() {
@@ -196,7 +196,7 @@ pub(crate) fn interface_rec(
         def.bases.iter().map(ref_name).collect::<Vec<_>>().join(";")
     };
     let mut owned: Vec<(String, String)> = vec![
-        ("name".to_string(), def.name.clone()),
+        ("name".to_string(), def.name.to_string()),
         ("fullname".to_string(), class_debug.to_string()),
     ];
     if !unit.origin.is_empty() {

@@ -207,7 +207,7 @@ pub(crate) fn is_callable_type_token(token: &str) -> bool {
 #[must_use]
 pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
     let owner = if pkg.is_empty() {
-        def.name.clone()
+        def.name.to_string()
     } else {
         format!("{pkg}.{}", def.name)
     };
@@ -219,9 +219,10 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
         match &member.kind {
             StmtKind::Function(fun) => {
                 if let Some(name) = &fun.name {
-                    info.members.insert(name.clone());
+                    info.members.insert(name.to_string());
                     if let Some(ret) = &fun.sig.return_type {
-                        info.method_returns.insert(name.clone(), ret.qualified());
+                        info.method_returns
+                            .insert(name.to_string(), ret.qualified());
                     }
                     let ret_callable = fun
                         .sig
@@ -229,18 +230,18 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
                         .as_ref()
                         .is_none_or(|ret| is_callable_type_token(&ret.qualified()));
                     if fun.is_setter || (fun.is_getter && !ret_callable) {
-                        info.noncallable.insert(name.clone());
+                        info.noncallable.insert(name.to_string());
                     }
                 }
             }
             StmtKind::Var(var) => {
                 for binding in &var.bindings {
-                    info.members.insert(binding.name.clone());
+                    info.members.insert(binding.name.to_string());
                     if let Some(ty) = &binding.ty {
                         info.member_types
-                            .insert(binding.name.clone(), ty.qualified());
+                            .insert(binding.name.to_string(), ty.qualified());
                         if !is_callable_type_token(&ty.qualified()) {
-                            info.noncallable.insert(binding.name.clone());
+                            info.noncallable.insert(binding.name.to_string());
                         }
                     }
                 }

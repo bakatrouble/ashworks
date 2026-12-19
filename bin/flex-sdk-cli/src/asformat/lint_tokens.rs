@@ -250,7 +250,8 @@ pub(crate) fn object_key_span(
 /// followed by `:`).
 fn is_key_token(toks: &[Token], i: usize, name: &str) -> bool {
     let named = match &toks[i].kind {
-        TokenKind::Ident(s) | TokenKind::Str(s) => s == name,
+        TokenKind::Ident(s) => s.as_str() == name,
+        TokenKind::Str(s) => s == name,
         _ => false,
     };
     named && matches!(toks.get(i + 1).map(|t| &t.kind), Some(TokenKind::Colon))

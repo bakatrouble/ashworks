@@ -24,10 +24,10 @@ fn walk_function(
         .sig
         .params
         .iter()
-        .map(|param| param.name.clone())
+        .map(|param| param.name.to_string())
         .collect();
     if let Some(name) = &def.name {
-        scope.insert(name.clone());
+        scope.insert(name.to_string());
     }
     if let Some(body) = &def.body {
         hoisted_vars(body, &mut scope);
@@ -62,7 +62,7 @@ pub(crate) fn walk_var_inits(
 pub(crate) fn declare_var(def: &asc_frontend::ast::VarDef, scopes: &mut [BTreeSet<String>]) {
     if let Some(scope) = scopes.last_mut() {
         for binding in &def.bindings {
-            scope.insert(binding.name.clone());
+            scope.insert(binding.name.to_string());
         }
     }
 }

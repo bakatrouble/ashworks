@@ -43,9 +43,9 @@ pub(crate) fn walk_function_body(
     let mut locals = outer_locals.clone();
     let mut local_types = outer_types.clone();
     for param in &fun.sig.params {
-        locals.insert(param.name.clone());
+        locals.insert(param.name.to_string());
         if let Some(ty) = &param.ty {
-            local_types.insert(param.name.clone(), ty.qualified());
+            local_types.insert(param.name.to_string(), ty.qualified());
         }
     }
     crate::asdoc::precollect::precollect(body, &mut locals, &mut local_types);
@@ -320,7 +320,7 @@ pub(crate) fn walk_var(
         // Const redeclaration of the enclosing catch parameter:
         // its initializer illegally assigns the const slot
         // (probed); without an initializer it stays silent.
-        let catch_reuse = var.is_const && catch_params.contains(&binding.name);
+        let catch_reuse = var.is_const && catch_params.contains(binding.name.as_str());
         crate::asdoc::lint::binding_warnings(surface, var.is_const, binding, catch_reuse);
         if catch_reuse && binding.init.is_some() {
             crate::asdoc::conflict::body_ref(

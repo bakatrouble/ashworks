@@ -103,7 +103,7 @@ pub(crate) fn lint_ast(
         semi_explicit,
     };
     for package in &program.packages {
-        linter.package_name.clone_from(&package.name);
+        linter.package_name = package.name.map(|n| n.to_string());
         if let Some(open) = linter.first_open_brace_from(package.span.offset) {
             linter.consume_pair(open);
         }
@@ -229,7 +229,7 @@ impl AstLinter<'_> {
         }
         let was_ctor_name = self.ctor_name.take();
         if is_constructor {
-            self.ctor_name.clone_from(&def.name);
+            self.ctor_name = def.name.map(|n| n.to_string());
         }
         self.function_depth += 1;
         let was_in_class = self.in_class;
@@ -298,7 +298,7 @@ impl AstLinter<'_> {
                 Scope::Package => {
                     let qualified = match &self.package_name {
                         Some(pkg) if !pkg.is_empty() => format!("{pkg}:{name}"),
-                        _ => name.clone(),
+                        _ => name.to_string(),
                     };
                     lint_scope::check_missing_namespace(
                         self.opts,
@@ -351,7 +351,7 @@ impl AstLinter<'_> {
             crate::asformat::lint_semantic::class_field_names(def),
         );
         self.in_class = true;
-        self.class_name = Some(def.name.clone());
+        self.class_name = Some(def.name.to_string());
         self.many(&def.members, Ctx::root(Scope::Class));
         self.in_class = was_in_class;
         self.class_name = was_class_name;

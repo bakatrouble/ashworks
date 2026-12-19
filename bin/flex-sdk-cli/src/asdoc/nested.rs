@@ -30,7 +30,7 @@ pub(crate) fn walk_nested_function(
     for param in &fun.sig.params {
         if let Some(default) = &param.default {
             let mut locals = state.locals.clone();
-            locals.insert(param.name.clone());
+            locals.insert(param.name.to_string());
             let inner = ExprScope {
                 locals: &locals,
                 local_types: &state.local_types,
@@ -83,9 +83,9 @@ pub(crate) fn walk_literal(
     let mut locals = scope.locals.clone();
     let mut local_types = scope.local_types.clone();
     for param in &fun.sig.params {
-        locals.insert(param.name.clone());
+        locals.insert(param.name.to_string());
         if let Some(ty) = &param.ty {
-            local_types.insert(param.name.clone(), ty.qualified());
+            local_types.insert(param.name.to_string(), ty.qualified());
         }
     }
     let inner = ExprScope {
@@ -171,13 +171,13 @@ pub(crate) fn walk_try_stmt(
             return_ty: state.return_ty.clone(),
             slots: state.slots.clone(),
             rest_collided: state.rest_collided.clone(),
-            catch_params: std::rc::Rc::new([catch.param.name.clone()].into_iter().collect()),
+            catch_params: std::rc::Rc::new([catch.param.name.to_string()].into_iter().collect()),
         };
-        catch_state.locals.insert(catch.param.name.clone());
+        catch_state.locals.insert(catch.param.name.to_string());
         if let Some(ty) = &catch.param.ty {
             catch_state
                 .local_types
-                .insert(catch.param.name.clone(), ty.qualified());
+                .insert(catch.param.name.to_string(), ty.qualified());
         }
         walk_stmt(
             src,

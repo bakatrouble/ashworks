@@ -205,7 +205,7 @@ pub(crate) fn dup_var_warning(
         }
     });
     let mut declared = declared.borrow_mut();
-    if let Some(previous) = declared.get_mut(&binding.name) {
+    if let Some(previous) = declared.get_mut(binding.name.as_str()) {
         let conflict = previous.is_const
             || (previous.ty.is_some() && current_ty.is_some() && previous.ty != current_ty);
         if conflict {
@@ -217,7 +217,7 @@ pub(crate) fn dup_var_warning(
         }
     } else {
         declared.insert(
-            binding.name.clone(),
+            binding.name.to_string(),
             DeclaredBinding {
                 ty: current_ty,
                 is_const,

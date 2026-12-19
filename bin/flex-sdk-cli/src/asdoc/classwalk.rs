@@ -89,7 +89,7 @@ pub(crate) fn visit_interface(
     }
     let mut frame = crate::asdoc::conflict::MemberFrame::default();
     let owner = if pkg.is_empty() {
-        def.name.clone()
+        def.name.to_string()
     } else {
         format!("{pkg}.{}", def.name)
     };
@@ -139,7 +139,7 @@ fn visit_interface_member(
                 surface.member_decls.push(MemberDecl {
                     owner: owner.to_string(),
                     owner_is_interface: true,
-                    name: name.clone(),
+                    name: name.to_string(),
                     kind: match kind {
                         crate::asdoc::conflict::MemberFnKind::Method => DeclKind::Method,
                         crate::asdoc::conflict::MemberFnKind::Getter => DeclKind::Getter,
@@ -182,7 +182,7 @@ fn visit_interface_member(
                         surface.member_decls.push(MemberDecl {
                             owner: owner.to_string(),
                             owner_is_interface: true,
-                            name: binding.name.clone(),
+                            name: binding.name.to_string(),
                             kind: if var.is_const {
                                 DeclKind::Const
                             } else {
@@ -269,7 +269,7 @@ fn visit_function_stmt(
             surface.member_decls.push(MemberDecl {
                 owner: class.owner.clone(),
                 owner_is_interface: false,
-                name: name.clone(),
+                name: name.to_string(),
                 kind: match kind {
                     crate::asdoc::conflict::MemberFnKind::Method => DeclKind::Method,
                     crate::asdoc::conflict::MemberFnKind::Getter => DeclKind::Getter,
@@ -358,7 +358,7 @@ fn visit_var_stmt(
             surface.member_decls.push(MemberDecl {
                 owner: class.owner.clone(),
                 owner_is_interface: false,
-                name: binding.name.clone(),
+                name: binding.name.to_string(),
                 kind: if var.is_const {
                     DeclKind::Const
                 } else {

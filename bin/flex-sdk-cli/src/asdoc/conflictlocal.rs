@@ -32,7 +32,7 @@ fn concrete_ty(ty: Option<&TypeExpression>) -> Option<String> {
 /// of each name wins.
 pub(crate) fn seed_param_slots(params: &[Param], slots: &mut HashMap<String, SlotInfo>) {
     for param in params {
-        slots.entry(param.name.clone()).or_insert(SlotInfo {
+        slots.entry(param.name.to_string()).or_insert(SlotInfo {
             ty: concrete_ty(param.ty.as_ref()),
             is_const: false,
         });
@@ -50,7 +50,7 @@ pub(crate) fn local_conflict_check(
 ) {
     let current_ty = concrete_ty(binding.ty.as_ref());
     let mut slots = slots.borrow_mut();
-    if let Some(original) = slots.get(&binding.name) {
+    if let Some(original) = slots.get(binding.name.as_str()) {
         let conflict = original.is_const
             || (original.ty.is_some() && current_ty.is_some() && original.ty != current_ty);
         if conflict {
@@ -58,7 +58,7 @@ pub(crate) fn local_conflict_check(
         }
     } else {
         slots.insert(
-            binding.name.clone(),
+            binding.name.to_string(),
             SlotInfo {
                 ty: current_ty,
                 is_const,

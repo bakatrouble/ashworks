@@ -191,29 +191,29 @@ fn script_surface(
             match &stmt.kind {
                 StmtKind::Function(fun) => {
                     if let Some(fun_name) = &fun.name {
-                        class_info.members.insert(fun_name.clone());
+                        class_info.members.insert(fun_name.to_string());
                         if let Some(ret) = &fun.sig.return_type {
                             class_info
                                 .method_returns
-                                .insert(fun_name.clone(), ret.qualified());
+                                .insert(fun_name.to_string(), ret.qualified());
                         }
                         let ret_callable = fun.sig.return_type.as_ref().is_none_or(|ret| {
                             crate::asdoc::surface::is_callable_type_token(&ret.qualified())
                         });
                         if fun.is_setter || (fun.is_getter && !ret_callable) {
-                            class_info.noncallable.insert(fun_name.clone());
+                            class_info.noncallable.insert(fun_name.to_string());
                         }
                     }
                 }
                 StmtKind::Var(var) => {
                     for binding in &var.bindings {
-                        class_info.members.insert(binding.name.clone());
+                        class_info.members.insert(binding.name.to_string());
                         if let Some(ty) = &binding.ty {
                             class_info
                                 .member_types
-                                .insert(binding.name.clone(), ty.qualified());
+                                .insert(binding.name.to_string(), ty.qualified());
                             if !crate::asdoc::surface::is_callable_type_token(&ty.qualified()) {
-                                class_info.noncallable.insert(binding.name.clone());
+                                class_info.noncallable.insert(binding.name.to_string());
                             }
                         }
                     }

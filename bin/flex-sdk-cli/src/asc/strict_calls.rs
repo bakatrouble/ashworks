@@ -116,19 +116,19 @@ fn collect_defs(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
     for stmt in stmts {
         match &stmt.kind {
             StmtKind::Class(def) => {
-                scope.insert(def.name.clone());
+                scope.insert(def.name.to_string());
             }
             StmtKind::Interface(def) => {
-                scope.insert(def.name.clone());
+                scope.insert(def.name.to_string());
             }
             StmtKind::Function(def) => {
                 if let Some(name) = &def.name {
-                    scope.insert(name.clone());
+                    scope.insert(name.to_string());
                 }
             }
             StmtKind::Var(def) => {
                 for binding in &def.bindings {
-                    scope.insert(binding.name.clone());
+                    scope.insert(binding.name.to_string());
                 }
             }
             StmtKind::Import(imp) => {
@@ -149,12 +149,12 @@ pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
         match &stmt.kind {
             StmtKind::Var(def) => {
                 for binding in &def.bindings {
-                    scope.insert(binding.name.clone());
+                    scope.insert(binding.name.to_string());
                 }
             }
             StmtKind::Function(def) => {
                 if let Some(name) = &def.name {
-                    scope.insert(name.clone());
+                    scope.insert(name.to_string());
                 }
             }
             StmtKind::Block(inner) => hoisted_vars(inner, scope),
@@ -177,7 +177,7 @@ pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
             StmtKind::For { init, body, .. } => {
                 if let Some(ForInit::Var(def)) = init {
                     for binding in &def.bindings {
-                        scope.insert(binding.name.clone());
+                        scope.insert(binding.name.to_string());
                     }
                 }
                 hoisted_vars(std::slice::from_ref(body.as_ref()), scope);
@@ -185,7 +185,7 @@ pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
             StmtKind::ForIn { binding, body, .. } => {
                 if let ForInBinding::Var(def) = binding {
                     for b in &def.bindings {
-                        scope.insert(b.name.clone());
+                        scope.insert(b.name.to_string());
                     }
                 }
                 hoisted_vars(std::slice::from_ref(body.as_ref()), scope);
@@ -219,17 +219,17 @@ pub(crate) fn walk_class(
     rows: &mut Vec<(DiagRow, bool)>,
 ) {
     let mut scope: BTreeSet<String> = BTreeSet::new();
-    scope.insert(def.name.clone());
+    scope.insert(def.name.to_string());
     for member in &def.members {
         match &member.kind {
             StmtKind::Function(m) => {
                 if let Some(name) = &m.name {
-                    scope.insert(name.clone());
+                    scope.insert(name.to_string());
                 }
             }
             StmtKind::Var(v) => {
                 for binding in &v.bindings {
-                    scope.insert(binding.name.clone());
+                    scope.insert(binding.name.to_string());
                 }
             }
             _ => {}
@@ -249,11 +249,11 @@ pub(crate) fn walk_interface(
     rows: &mut Vec<(DiagRow, bool)>,
 ) {
     let mut scope: BTreeSet<String> = BTreeSet::new();
-    scope.insert(def.name.clone());
+    scope.insert(def.name.to_string());
     for member in &def.members {
         if let InterfaceMember::Method { sig, name, .. } = member {
             if let Some(name) = name {
-                scope.insert(name.clone());
+                scope.insert(name.to_string());
             }
             for param in &sig.params {
                 if let Some(default) = &param.default {
@@ -348,7 +348,7 @@ pub(crate) fn walk_try(
             walk_expr(default, scopes, file, text, in_function, rows);
         }
         let mut scope = BTreeSet::new();
-        scope.insert(catch.param.name.clone());
+        scope.insert(catch.param.name.to_string());
         scopes.push(scope);
         walk_stmt(&catch.body, scopes, file, text, in_function, rows);
         scopes.pop();

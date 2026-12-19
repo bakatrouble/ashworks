@@ -15,7 +15,7 @@ use crate::asdoc::surface::{ClassInfo, Surface};
 pub fn analyze_surface(src: &str, program: &Program) -> Surface {
     let mut surface = Surface::default();
     for package in &program.packages {
-        let name = package.name.clone().unwrap_or_default();
+        let name = package.name.map_or_default(|n| n.to_string());
         let imports = crate::asdoc::extract_as::collect_imports(package);
         for item in &package.items {
             let PackageItem::Stmt(stmt) = item else {
@@ -103,7 +103,7 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                     surface.member_decls.push(MemberDecl {
                         owner: class.owner.clone(),
                         owner_is_interface: false,
-                        name: binding.name.clone(),
+                        name: binding.name.to_string(),
                         kind: if var.is_const {
                             DeclKind::Const
                         } else {
@@ -178,7 +178,7 @@ fn script_function(
             surface.member_decls.push(MemberDecl {
                 owner: class.owner.clone(),
                 owner_is_interface: false,
-                name: name.clone(),
+                name: name.to_string(),
                 kind: match kind {
                     crate::asdoc::conflict::MemberFnKind::Method => DeclKind::Method,
                     crate::asdoc::conflict::MemberFnKind::Getter => DeclKind::Getter,

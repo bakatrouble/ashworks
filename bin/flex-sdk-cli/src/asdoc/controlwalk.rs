@@ -141,9 +141,11 @@ fn walk_forin(
                         let leaf_owned: Option<String> = {
                             let slots = state.slots.borrow();
                             slots
-                                .get(name)
+                                .get(name.as_str())
                                 .and_then(|slot| slot.ty.as_deref())
-                                .or_else(|| scope.local_types.get(name).map(String::as_str))
+                                .or_else(|| {
+                                    scope.local_types.get(name.as_str()).map(String::as_str)
+                                })
                                 .map(|q| ty_leaf(q).to_string())
                         };
                         forin_key_diag(surface, expr.span.offset, leaf_owned.as_deref());
@@ -153,7 +155,7 @@ fn walk_forin(
                     {
                         let leaf = scope
                             .class
-                            .and_then(|class| class.member_types.get(field))
+                            .and_then(|class| class.member_types.get(field.as_str()))
                             .map(|q| ty_leaf(q));
                         forin_key_diag(surface, selector.span.offset + 1, leaf);
                     }

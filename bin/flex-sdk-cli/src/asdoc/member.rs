@@ -56,7 +56,7 @@ pub(crate) fn member_chain(
                 match &selector.kind {
                     SelectorKind::Name(name) => {
                         reversed.push(Sel {
-                            name: name.clone(),
+                            name: name.to_string(),
                             offset: name_offset(src, selector, name),
                             called: next_called,
                         });

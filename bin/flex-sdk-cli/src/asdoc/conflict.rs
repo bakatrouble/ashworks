@@ -318,7 +318,7 @@ pub(crate) fn rest_collisions(params: &[Param]) -> Vec<(String, Span, Span)> {
                 .iter()
                 .find(|earlier| !earlier.rest && earlier.name == param.name)
         {
-            collisions.push((param.name.clone(), named.span, param.span));
+            collisions.push((param.name.to_string(), named.span, param.span));
         }
     }
     collisions

@@ -38,7 +38,7 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
     let comments = crate::asdoc::comment::scan_doc_comments(src);
     let mut doc = Document::default();
     for package in &program.packages {
-        let name = package.name.clone().unwrap_or_default();
+        let name = package.name.map_or_default(|n| n.to_string());
         let pkg_doc = doc_for_offset(src, &comments, package.span.offset).unwrap_or_default();
         let mut pkg = PackageDef {
             name: name.clone(),
@@ -86,7 +86,7 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
                     ..
                 } => {
                     pkg.namespaces.push(NamespaceDef {
-                        name: ns_name.clone(),
+                        name: ns_name.to_string(),
                         access: access_from_attrs(attrs),
                         doc: doc_for_offset(src, &comments, span.offset).unwrap_or_default(),
                     });
@@ -161,7 +161,7 @@ fn class_type(
         }
     }
     TypeDef {
-        name: def.name.clone(),
+        name: def.name.to_string(),
         kind: TypeKind::Class,
         package: package.to_string(),
         access: access_from_attrs(&def.attrs),
@@ -215,7 +215,7 @@ fn interface_type(
             other => other,
         };
         members.push(Member {
-            name: name.clone(),
+            name: name.to_string(),
             kind: MemberKind::Method,
             access,
             is_static: has_attr(attrs, "static"),
@@ -230,7 +230,7 @@ fn interface_type(
         });
     }
     TypeDef {
-        name: def.name.clone(),
+        name: def.name.to_string(),
         kind: TypeKind::Interface,
         package: package.to_string(),
         access: access_from_attrs(&def.attrs),
@@ -253,7 +253,7 @@ pub(crate) fn function_member(
     fun: &FunctionDef,
     owner: Option<&str>,
 ) -> Option<Member> {
-    let name = fun.name.clone()?;
+    let name = fun.name?.to_string();
     let kind = if fun.is_getter {
         MemberKind::Getter
     } else if fun.is_setter {
@@ -284,7 +284,7 @@ pub(crate) fn var_members(src: &str, comments: &[RawComment], var: &VarDef) -> V
     var.bindings
         .iter()
         .map(|binding| Member {
-            name: binding.name.clone(),
+            name: binding.name.to_string(),
             kind: MemberKind::Field,
             access: access_from_attrs(&var.attrs),
             is_static: has_attr(&var.attrs, "static"),
@@ -305,7 +305,7 @@ pub(crate) fn var_members(src: &str, comments: &[RawComment], var: &VarDef) -> V
 
 fn param_of(src: &str, param: &Param) -> crate::asdoc::model::Param {
     crate::asdoc::model::Param {
-        name: param.name.clone(),
+        name: param.name.to_string(),
         ty: param.ty.as_ref().map(type_name),
         rest: param.rest,
         default: param
@@ -356,12 +356,12 @@ fn metadata_of(metadata: &[MetaData]) -> Vec<Metadata> {
     metadata
         .iter()
         .map(|meta| Metadata {
-            name: meta.id.clone(),
+            name: meta.id.to_string(),
             args: meta
                 .items
                 .iter()
                 .map(|item| MetaArg {
-                    key: item.key.clone(),
+                    key: item.key.map(|k| k.to_string()),
                     value: item.value.clone(),
                 })
                 .collect(),

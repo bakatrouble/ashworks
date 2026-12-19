@@ -20,7 +20,7 @@ fn flatten_member(expr: &Expr) -> Option<(&Expr, Vec<String>)> {
     let mut current = expr;
     while let ExprKind::Member { base, selector } = &current.kind {
         match &selector.kind {
-            SelectorKind::Name(name) => segments.push(name.clone()),
+            SelectorKind::Name(name) => segments.push(name.to_string()),
             _ => return None,
         }
         current = base;
@@ -54,25 +54,25 @@ fn neg_starts(
             .class
             .map(|class| receiver(Vec::new(), Some(class.owner.clone()))),
         ExprKind::Ident(name) => {
-            if let Some(ty) = scope.local_types.get(name) {
+            if let Some(ty) = scope.local_types.get(name.as_str()) {
                 let starts = crate::asdoc::chain::typed_candidates(pkg, imports, ty)
                     .into_iter()
                     .map(|c| (c, 0))
                     .collect();
                 return Some(receiver(starts, None));
             }
-            if scope.locals.contains(name) {
+            if scope.locals.contains(name.as_str()) {
                 return None;
             }
             if let Some(class) = scope.class {
-                if let Some(ty) = class.member_types.get(name) {
+                if let Some(ty) = class.member_types.get(name.as_str()) {
                     let starts = crate::asdoc::chain::typed_candidates(pkg, imports, ty)
                         .into_iter()
                         .map(|c| (c, 0))
                         .collect();
                     return Some(receiver(starts, None));
                 }
-                if class.members.contains(name) {
+                if class.members.contains(name.as_str()) {
                     return None;
                 }
             }
@@ -80,7 +80,7 @@ fn neg_starts(
                 .into_iter()
                 .map(|c| (c, 0))
                 .collect();
-            let mut all = vec![name.clone()];
+            let mut all = vec![name.to_string()];
             all.extend(segments.iter().cloned());
             for k in 2..all.len() {
                 starts.push((all[..k].join("."), k - 1));
@@ -119,7 +119,7 @@ pub(crate) fn neg_uint_assign(
     }
     match &target.kind {
         ExprKind::Ident(name) => {
-            if let Some(ty) = scope.local_types.get(name) {
+            if let Some(ty) = scope.local_types.get(name.as_str()) {
                 if crate::asdoc::lint::is_uint_token(ty) {
                     surface.warnings.push((
                         target.span.offset,
@@ -128,7 +128,7 @@ pub(crate) fn neg_uint_assign(
                 }
                 return;
             }
-            if scope.locals.contains(name) {
+            if scope.locals.contains(name.as_str()) {
                 return;
             }
             if let Some(class) = scope.class {
@@ -137,13 +137,16 @@ pub(crate) fn neg_uint_assign(
                     kind: NegUintKind::Assign(NegUintReceiver {
                         starts: vec![(class.owner.clone(), 0)],
                         super_owner: None,
-                        segments: vec![name.clone()],
+                        segments: vec![name.to_string()],
                     }),
                 });
             } else {
                 surface.neg_uint.push(NegUintCandidate {
                     offset: target.span.offset,
-                    kind: NegUintKind::AssignPkg(candidates_for(pkg, imports, name), name.clone()),
+                    kind: NegUintKind::AssignPkg(
+                        candidates_for(pkg, imports, name),
+                        name.to_string(),
+                    ),
                 });
             }
         }
@@ -202,10 +205,10 @@ pub(crate) fn neg_uint_call(
             continue;
         };
         let descriptor = match &callee.kind {
-            ExprKind::Ident(name) if !scope.locals.contains(name) => NegUintCallee::Bare {
+            ExprKind::Ident(name) if !scope.locals.contains(name.as_str()) => NegUintCallee::Bare {
                 owner: scope.class.map(|class| class.owner.clone()),
                 candidates: candidates_for(pkg, imports, name),
-                name: name.clone(),
+                name: name.to_string(),
             },
             ExprKind::Member { .. } => {
                 let Some((root, segments)) = flatten_member(callee) else {
@@ -249,7 +252,7 @@ pub(crate) fn neg_uint_new(
             continue;
         };
         let candidates = match &callee.kind {
-            ExprKind::Ident(name) if !scope.locals.contains(name) => {
+            ExprKind::Ident(name) if !scope.locals.contains(name.as_str()) => {
                 candidates_for(pkg, imports, name)
             }
             ExprKind::Member { .. } => {
@@ -259,10 +262,10 @@ pub(crate) fn neg_uint_new(
                 let ExprKind::Ident(name) = &root.kind else {
                     continue;
                 };
-                if scope.locals.contains(name) {
+                if scope.locals.contains(name.as_str()) {
                     continue;
                 }
-                let mut all = vec![name.clone()];
+                let mut all = vec![name.to_string()];
                 all.extend(segments);
                 candidates_for(pkg, imports, &all.join("."))
             }

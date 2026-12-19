@@ -51,7 +51,7 @@ pub(crate) fn class_field_names(def: &ClassDef) -> Vec<String> {
     let mut names = Vec::new();
     for member in &def.members {
         if let StmtKind::Var(var_def) = &member.kind {
-            names.extend(var_def.bindings.iter().map(|b| b.name.clone()));
+            names.extend(var_def.bindings.iter().map(|b| b.name.to_string()));
         }
     }
     names
@@ -72,7 +72,7 @@ pub(crate) fn check_shadows_field(
     let Some(class_name) = class_name else {
         return;
     };
-    if fields.iter().any(|f| f == &binding.name) {
+    if fields.iter().any(|f| f == binding.name) {
         push_diag(
             opts,
             out,
@@ -126,9 +126,9 @@ impl AstLinter<'_> {
                 Some(pkg) if !pkg.is_empty() => {
                     format!("{pkg}:{}", binding.name)
                 }
-                _ => binding.name.clone(),
+                _ => binding.name.to_string(),
             },
-            Scope::Class => binding.name.clone(),
+            Scope::Class => binding.name.to_string(),
             Scope::Other => String::new(),
         };
         let kind = match ctx.scope {

@@ -363,8 +363,9 @@ pub(crate) fn check_object(
 ) {
     let mut counts: HashMap<&str, usize> = HashMap::new();
     for (key, _) in fields {
-        if let ObjectKey::Ident(name) | ObjectKey::Str(name) = key {
-            let count = counts.entry(name.as_str()).or_insert(0);
+        if !matches!(key, ObjectKey::Num(_)) {
+            let name = key.name();
+            let count = counts.entry(name).or_insert(0);
             if *count > 0 {
                 let span = object_key_span(toks, obj.span, name, *count).unwrap_or(obj.span);
                 push_diag(

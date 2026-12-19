@@ -283,7 +283,7 @@ fn walk_try(
 /// `flash.display.Sprite`), else `None`.
 fn name_of(expr: &A::Expr) -> Option<String> {
     match &expr.kind {
-        A::ExprKind::Ident(name) => Some(name.clone()),
+        A::ExprKind::Ident(name) => Some(name.to_string()),
         A::ExprKind::Member { base, selector } => {
             let base = name_of(base)?;
             match &selector.kind {

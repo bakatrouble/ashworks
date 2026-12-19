@@ -23,7 +23,7 @@ pub(crate) fn precollect(
             StmtKind::Var(var) => collect_var(var, locals, local_types),
             StmtKind::Function(fun) => {
                 if let Some(name) = &fun.name {
-                    locals.insert(name.clone());
+                    locals.insert(name.to_string());
                 }
             }
             StmtKind::Block(inner) => precollect(inner, locals, local_types),
@@ -93,10 +93,10 @@ fn collect_var(
     local_types: &mut HashMap<String, String>,
 ) {
     for binding in &var.bindings {
-        locals.insert(binding.name.clone());
+        locals.insert(binding.name.to_string());
         if let Some(ty) = &binding.ty {
             local_types
-                .entry(binding.name.clone())
+                .entry(binding.name.to_string())
                 .or_insert_with(|| ty.qualified());
         }
     }

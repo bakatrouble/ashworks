@@ -119,7 +119,7 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                 }
                 out.push(DefSite {
                     qualified: qualified(package, &def.name),
-                    name: def.name.clone(),
+                    name: def.name.to_string(),
                     package: package.to_string(),
                     is_interface: false,
                     span: def.name_span.unwrap_or(def.span),
@@ -145,7 +145,7 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                 };
                 out.push(DefSite {
                     qualified: qualified(package, &def.name),
-                    name: def.name.clone(),
+                    name: def.name.to_string(),
                     package: package.to_string(),
                     is_interface: true,
                     span: def.name_span.unwrap_or(def.span),

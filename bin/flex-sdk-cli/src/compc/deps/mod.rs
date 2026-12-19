@@ -190,23 +190,23 @@ fn own_def_names(program: &A::Program) -> HashSet<String> {
     fn from_stmt(stmt: &A::Stmt, own: &mut HashSet<String>) {
         match &stmt.kind {
             A::StmtKind::Class(class) => {
-                own.insert(class.name.clone());
+                own.insert(class.name.to_string());
             }
             A::StmtKind::Interface(iface) => {
-                own.insert(iface.name.clone());
+                own.insert(iface.name.to_string());
             }
             A::StmtKind::Function(func) => {
                 if let Some(name) = &func.name {
-                    own.insert(name.clone());
+                    own.insert(name.to_string());
                 }
             }
             A::StmtKind::Var(var) => {
                 for binding in &var.bindings {
-                    own.insert(binding.name.clone());
+                    own.insert(binding.name.to_string());
                 }
             }
             A::StmtKind::NamespaceDef { name, .. } => {
-                own.insert(name.clone());
+                own.insert(name.to_string());
             }
             _ => {}
         }

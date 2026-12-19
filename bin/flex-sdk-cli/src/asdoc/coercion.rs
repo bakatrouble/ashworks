@@ -79,8 +79,8 @@ pub(crate) fn operand_ty(
             .last()
             .and_then(|inner| operand_ty(inner, locals, members)),
         ExprKind::Ident(name) => locals
-            .get(name)
-            .or_else(|| members.and_then(|members| members.get(name)))
+            .get(name.as_str())
+            .or_else(|| members.and_then(|members| members.get(name.as_str())))
             .and_then(|q| leaf_static_ty(q)),
         _ => None,
     }
