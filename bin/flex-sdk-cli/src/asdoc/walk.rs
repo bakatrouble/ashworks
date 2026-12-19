@@ -28,7 +28,7 @@ pub fn analyze_surface(src: &str, program: &Program) -> Surface {
         .statements
         .iter()
         .filter_map(|stmt| match &stmt.kind {
-            StmtKind::Import(import) => Some(import.path.clone()),
+            StmtKind::Import(import) => Some(import.path.to_string()),
             _ => None,
         })
         .collect();
@@ -51,7 +51,7 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
         .statements
         .iter()
         .filter_map(|stmt| match &stmt.kind {
-            StmtKind::Import(import) => Some(import.path.clone()),
+            StmtKind::Import(import) => Some(import.path.to_string()),
             _ => None,
         })
         .collect();

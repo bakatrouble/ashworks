@@ -228,10 +228,10 @@ pub(super) fn merge_source_class(
         let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {
             if let PackageItem::Import(imp) = item {
-                if let Some(wild) = imp.path.strip_suffix(".*") {
-                    wildcards.push(wild.to_string());
-                } else if let Some(last) = imp.path.rsplit('.').next() {
-                    imports.insert(last.to_string(), imp.path.clone());
+                if let Some(wild) = imp.path.wildcard_package() {
+                    wildcards.push(wild.as_str().to_string());
+                } else if let Some(last) = imp.path.name() {
+                    imports.insert(last.to_string(), imp.path.to_string());
                 }
             }
         }
@@ -296,10 +296,10 @@ pub(super) fn merge_mxml_class(
         let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {
             if let PackageItem::Import(imp) = item {
-                if let Some(wild) = imp.path.strip_suffix(".*") {
-                    wildcards.push(wild.to_string());
-                } else if let Some(last) = imp.path.rsplit('.').next() {
-                    imports.insert(last.to_string(), imp.path.clone());
+                if let Some(wild) = imp.path.wildcard_package() {
+                    wildcards.push(wild.as_str().to_string());
+                } else if let Some(last) = imp.path.name() {
+                    imports.insert(last.to_string(), imp.path.to_string());
                 }
             }
         }

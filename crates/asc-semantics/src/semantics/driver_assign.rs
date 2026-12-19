@@ -150,7 +150,7 @@ impl Resolver {
                 let implicit = self.implicit_globals.contains(&(scope, name_sym));
                 match &binding.kind {
                     super::symbols::BindingKind::Import { path, .. } if !implicit => {
-                        if self.import_ok(path, path.ends_with(".*"), catalog) {
+                        if self.import_ok(&asc_parser::ast::ImportPath::parse(path), catalog) {
                             return true;
                         }
                     }

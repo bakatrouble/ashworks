@@ -299,11 +299,10 @@ pub fn type_candidates(declared: &str, program: &asc_frontend::ast::Program) -> 
             let asc_frontend::ast::PackageItem::Import(import) = item else {
                 continue;
             };
-            let path = import.path.replace(':', ".");
-            if let Some(pkg) = path.strip_suffix(".*") {
-                wildcards.push(pkg.to_string());
-            } else if path.rsplit('.').next() == Some(short) {
-                push(path);
+            if let Some(pkg) = import.path.wildcard_package() {
+                wildcards.push(pkg.as_str().to_string());
+            } else if import.path.name().map_or(false, |n| n.as_str() == short) {
+                push(import.path.to_string());
             }
         }
     }

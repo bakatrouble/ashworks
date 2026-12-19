@@ -134,7 +134,7 @@ pub(crate) fn collect_imports(package: &asc_frontend::ast::Package) -> Vec<Strin
         .items
         .iter()
         .filter_map(|item| match item {
-            PackageItem::Import(Import { path, .. }) => Some(path.clone()),
+            PackageItem::Import(Import { path, .. }) => Some(path.to_string()),
             PackageItem::Stmt(_) => None,
         })
         .collect()

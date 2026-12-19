@@ -25,13 +25,15 @@ pub(super) fn scan_program(program: &Program, hints: &mut SourceHints) {
     }
 }
 
-fn scan_import(path: &str, hints: &mut SourceHints) {
-    if path.ends_with(".*") {
-        hints.push_package(path.trim_end_matches(".*").to_string());
-    } else if path.contains('.') || path.contains(':') {
-        hints.push_qname(path.to_string());
-    } else {
-        hints.push_bare(path);
+fn scan_import(path: &asc_frontend::ast::ImportPath, hints: &mut SourceHints) {
+    match path.wildcard_package() {
+        Some(pkg) => hints.push_package(pkg.as_str().to_string()),
+        None if path.is_bare() => {
+            if let Some(name) = path.name() {
+                hints.push_bare(name.as_str());
+            }
+        }
+        None => hints.push_qname(path.to_string()),
     }
 }
 

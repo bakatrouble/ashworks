@@ -18,7 +18,7 @@ impl Resolver {
                 Some(ReceiverLink::Class(name.to_string()))
             }
             BindingKind::Import { path, .. } => {
-                if self.import_ok(&path, path.ends_with(".*"), None) {
+                if self.import_ok(&asc_parser::ast::ImportPath::parse(&path), None) {
                     // The imported name itself is the class under test
                     // (`Utils.check()` checks the `Utils` class members).
                     // A broken import contributes nothing: dynamic.

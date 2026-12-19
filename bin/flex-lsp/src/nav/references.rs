@@ -159,7 +159,11 @@ fn collect_import_occurrences(
             let PackageItem::Import(import) = item else {
                 continue;
             };
-            if import.path.rsplit(['.', ':']).next() != Some(hit.name.as_str()) {
+            if import
+                .path
+                .name()
+                .map_or(true, |n| n.as_str() != hit.name.as_str())
+            {
                 continue;
             }
             let Some(candidate) = resolver.symbol_at(&parsed.doc.path, import.span.offset) else {

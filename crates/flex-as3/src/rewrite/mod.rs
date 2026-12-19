@@ -181,10 +181,10 @@ fn ensure_package_imports(program: &mut A::Program, class_name: &str, paths: &[&
             let present = pkg
                 .items
                 .iter()
-                .any(|item| matches!(item, A::PackageItem::Import(i) if i.path == *path));
+                .any(|item| matches!(item, A::PackageItem::Import(i) if i.path == A::ImportPath::parse(path)));
             if !present {
                 pkg.items.push(A::PackageItem::Import(A::Import {
-                    path: path.to_string(),
+                    path: A::ImportPath::parse(path),
                     span: pkg.span,
                     last_dot: None,
                 }));

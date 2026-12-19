@@ -1,12 +1,12 @@
 //! Semantics: import resolution checks for the resolver driver
 //! (`resolveImportStatements` shape, `As3Compiler.java:611-616`).
 
-use super::core::{ImportUse, Resolver, is_external};
+use super::core::{ImportUse, Resolver};
 use super::deps::{DefinitionCatalog, normalize_qname};
 use super::symbols::{Diagnostic, Severity};
-use super::util::{package_has, position_trailer};
+use super::util::{is_external_path, package_has, position_trailer};
+use asc_parser::ast::ImportPath;
 use asc_parser::diag::AscCode;
-use flex_ids::QName;
 
 impl Resolver {
     pub(crate) fn check_import(
@@ -22,9 +22,9 @@ impl Resolver {
         // resolver cannot prove absence, so external prefixes stay
         // lenient (per-unit isolation).
         let ok = if catalog.is_some() {
-            self.import_resolvable(&import.path, import.wildcard, catalog, false)
+            self.import_resolvable(&import.path, catalog, false)
         } else {
-            self.import_ok(&import.path, import.wildcard, catalog)
+            self.import_ok(&import.path, catalog)
         };
         if !ok {
             // Dotted imports carry the separator position for the
@@ -59,11 +59,10 @@ impl Resolver {
     /// top-level `import Foo;` is accepted as dynamic.
     pub(crate) fn import_ok(
         &self,
-        path: &str,
-        wildcard: bool,
+        path: &ImportPath,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
-        self.import_resolvable(path, wildcard, catalog, true)
+        self.import_resolvable(path, catalog, true)
     }
 
     /// [`Self::import_ok`] core; `external_shortcut` keeps the
@@ -72,25 +71,27 @@ impl Resolver {
     /// present so packages/definitions must actually exist.
     fn import_resolvable(
         &self,
-        path: &str,
-        wildcard: bool,
+        path: &ImportPath,
         catalog: Option<&dyn DefinitionCatalog>,
         external_shortcut: bool,
     ) -> bool {
-        if external_shortcut && is_external(path) {
+        if external_shortcut && is_external_path(path) {
             return true;
         }
-        if wildcard {
-            let package = path.trim_end_matches(".*");
-            self.packages.contains_key(package) || catalog.is_some_and(|c| c.has_package(package))
-        } else if let Some(qname) = QName::try_parse_dotted(path) {
-            self.packages
-                .get(qname.package().as_str())
-                .is_some_and(|p| package_has(p, qname.local().as_str()))
-                || catalog.is_some_and(|c| c.has_definition(&normalize_qname(path)))
-        } else {
+        match path {
+            ImportPath::Wildcard(package) => {
+                self.packages.contains_key(package.as_str())
+                    || catalog.is_some_and(|c| c.has_package(package.as_str()))
+            }
+            ImportPath::Named(qname) if !qname.package.is_unnamed() => {
+                self.packages
+                    .get(qname.package().as_str())
+                    .is_some_and(|p| package_has(p, qname.local().as_str()))
+                    || catalog
+                        .is_some_and(|c| c.has_definition(&normalize_qname(&path.to_string())))
+            }
             // `import Foo;` — a top-level name; accept (dynamic).
-            true
+            ImportPath::Named(_) => true,
         }
     }
 }

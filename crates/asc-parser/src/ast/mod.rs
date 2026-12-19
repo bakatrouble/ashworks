@@ -28,7 +28,7 @@ pub use member::{
     Selector, SelectorKind, VarBinding, VarDef,
 };
 pub use meta::{MetaData, MetaItem};
-pub use program::{Attrs, Import, Package, PackageItem, Program, TypeExpression};
+pub use program::{Attrs, Import, ImportPath, Package, PackageItem, Program, TypeExpression};
 pub use stmt::{
     BinaryDef, Case, Catch, ForInBinding, ForInit, PragmaArg, PragmaItem, Stmt, StmtKind,
 };

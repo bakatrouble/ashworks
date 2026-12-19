@@ -87,13 +87,16 @@ impl Resolver {
         let mut packages: Vec<String> = Vec::new();
         let mut definitions: Vec<String> = Vec::new();
         for import in &self.imports {
-            if import.wildcard {
-                let package = import.path.trim_end_matches(".*").to_string();
+            if let Some(package) = import.path.wildcard_package() {
+                let package = package.as_str().to_string();
                 if !packages.contains(&package) {
                     packages.push(package);
                 }
-            } else if !definitions.contains(&import.path) {
-                definitions.push(import.path.clone());
+            } else {
+                let dotted = import.path.to_string();
+                if !definitions.contains(&dotted) {
+                    definitions.push(dotted);
+                }
             }
         }
         (packages, definitions)

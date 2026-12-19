@@ -232,7 +232,7 @@ pub(crate) fn check_wildcard_import(
     toks: &[Token],
     import: &Import,
 ) {
-    if import.path.ends_with(".*") {
+    if import.path.is_wildcard() {
         // Import.span starts at the path; Royale reports at the
         // import node, whose first token is the  keyword —
         // recovered as the nearest import token before the path.

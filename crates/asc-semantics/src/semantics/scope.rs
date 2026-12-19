@@ -211,7 +211,7 @@ impl Resolver {
             if let Some(binding) = s.names.get(name) {
                 match &binding.kind {
                     BindingKind::Import { path, .. } => {
-                        if self.import_ok(path, path.ends_with(".*"), catalog) {
+                        if self.import_ok(&asc_parser::ast::ImportPath::parse(path), catalog) {
                             return true;
                         }
                         // Broken import: fall through to wildcards/parents.

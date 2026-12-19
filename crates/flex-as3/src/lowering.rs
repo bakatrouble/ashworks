@@ -41,7 +41,7 @@ pub fn lower_typed(program: &A::Program, source: &str) -> Program {
             .items
             .iter()
             .filter_map(|item| match item {
-                A::PackageItem::Import(import) => Some(import.path.clone()),
+                A::PackageItem::Import(import) => Some(import.path.to_string()),
                 A::PackageItem::Stmt(_) => None,
             })
             .collect();

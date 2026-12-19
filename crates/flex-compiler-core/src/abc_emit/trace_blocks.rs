@@ -11,8 +11,8 @@ pub(crate) fn is_trace_ident(expr: &A::Expr) -> bool {
 }
 
 /// `import a.trace` binds the bare name; `import a.*` may.
-pub(crate) fn import_blocks(path: &str) -> bool {
-    matches!(path.rsplit('.').next(), Some("trace" | "*"))
+pub(crate) fn import_blocks(path: &asc_frontend::ast::ImportPath) -> bool {
+    path.is_wildcard() || matches!(path.name().map(|n| n.as_str()), Some("trace" | "*"))
 }
 
 /// Class-wide disable: a blocking import, a top-level

@@ -35,10 +35,12 @@ pub(super) fn strip_system_manager_function_imports(source: &Source, program: &m
     for pkg in &mut program.packages {
         pkg.items.retain(|item| match item {
             PackageItem::Import(import) => {
-                let last = import.path.rsplit('.').next().unwrap_or(&import.path);
-                let is_function_import =
-                    last.chars().next().is_some_and(|c| c.is_ascii_lowercase())
-                        && import.path != "mx.core.mx_internal";
+                let is_function_import = import.path.name().is_some_and(|n| {
+                    n.as_str()
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_lowercase())
+                }) && import.path.to_string() != "mx.core.mx_internal";
                 !is_function_import
             }
             PackageItem::Stmt(_) => true,

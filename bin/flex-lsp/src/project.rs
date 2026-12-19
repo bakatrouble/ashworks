@@ -172,14 +172,17 @@ fn candidate_files(docs: &DocumentStore, source_paths: &[PathBuf]) -> BTreeSet<P
 }
 
 /// The import target(s) of one written import path.
-fn add_import(path: &str, source_paths: &[PathBuf], out: &mut BTreeSet<PathBuf>) {
-    let dotted = path.replace(':', ".");
-    if let Some(pkg) = dotted.strip_suffix(".*") {
+fn add_import(
+    path: &asc_frontend::ast::ImportPath,
+    source_paths: &[PathBuf],
+    out: &mut BTreeSet<PathBuf>,
+) {
+    if let Some(pkg) = path.wildcard_package() {
         for sp in source_paths {
-            add_dir_files(&pkg.replace('.', "/"), sp, out);
+            add_dir_files(&pkg.as_str().replace('.', "/"), sp, out);
         }
     } else {
-        let rel = format!("{}.as", dotted.replace('.', "/"));
+        let rel = format!("{}.as", path.to_string().replace('.', "/"));
         for sp in source_paths {
             out.insert(sp.join(&rel));
         }

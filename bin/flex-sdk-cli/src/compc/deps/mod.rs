@@ -251,7 +251,7 @@ pub fn unit_dependencies(program: &A::Program) -> Vec<Dependency> {
             .items
             .iter()
             .filter_map(|item| match item {
-                A::PackageItem::Import(import) => Some(import.path.clone()),
+                A::PackageItem::Import(import) => Some(import.path.to_string()),
                 A::PackageItem::Stmt(_) => None,
             })
             .collect();
@@ -272,7 +272,7 @@ pub fn unit_dependencies(program: &A::Program) -> Vec<Dependency> {
             .statements
             .iter()
             .filter_map(|stmt| match &stmt.kind {
-                A::StmtKind::Import(import) => Some(import.path.clone()),
+                A::StmtKind::Import(import) => Some(import.path.to_string()),
                 _ => None,
             })
             .collect();

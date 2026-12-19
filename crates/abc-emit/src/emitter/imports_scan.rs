@@ -38,9 +38,9 @@ impl super::Emitter<'_> {
         names.extend(self.same_file_interfaces.iter().map(|name| short(name)));
         for member in &c.members {
             if let A::StmtKind::Import(import) = &member.kind
-                && let Some((_, last)) = split_import(&import.path)
+                && let Some(last) = explicit_short(&import.path)
             {
-                names.insert(last.to_string());
+                names.insert(last);
             }
         }
         names
@@ -57,16 +57,15 @@ impl super::Emitter<'_> {
             let A::StmtKind::Import(import) = &m.kind else {
                 continue;
             };
-            if let Some(pkg) = import.path.strip_suffix(".*") {
+            if let Some(pkg) = import.path.wildcard_package() {
+                let pkg = pkg.as_str();
                 if !wildcards.iter().any(|p| p == pkg) {
                     wildcards.push(pkg.to_string());
                 }
-            } else if let Some((_, last)) = split_import(&import.path) {
-                self.imports
-                    .explicit
-                    .insert(last.to_string(), import.path.clone());
+            } else if let Some(last) = explicit_short(&import.path) {
+                self.imports.explicit.insert(last, import.path.to_string());
             } else {
-                self.imports.bare_imports.insert(import.path.clone());
+                self.imports.bare_imports.insert(import.path.to_string());
             }
         }
         if wildcards.is_empty() {
@@ -82,9 +81,13 @@ impl super::Emitter<'_> {
     }
 }
 
-/// Split an explicit import path (`a.b.C`) into (`a.b`, `C`).
-pub(super) fn split_import(path: &str) -> Option<(&str, &str)> {
-    path.rfind('.').map(|i| (&path[..i], &path[i + 1..]))
+/// Short (local) name of an explicit (dotted, non-wildcard)
+/// import path (`a.b.C` → `C`); `None` for wildcards and bare
+/// top-level imports.
+pub(super) fn explicit_short(path: &A::ImportPath) -> Option<String> {
+    path.named()
+        .filter(|q| !q.package.is_unnamed())
+        .map(|q| q.local().as_str().to_string())
 }
 
 /// Wildcard-import packages (`import pkg.*`) among script-level
@@ -93,10 +96,10 @@ pub(super) fn wildcard_imports(stmts: &[A::Stmt]) -> Vec<String> {
     let mut out = Vec::new();
     for stmt in stmts {
         if let A::StmtKind::Import(import) = &stmt.kind
-            && let Some(pkg) = import.path.strip_suffix(".*")
-            && !out.iter().any(|p| p == pkg)
+            && let Some(pkg) = import.path.wildcard_package()
+            && !out.iter().any(|p| p == pkg.as_str())
         {
-            out.push(pkg.to_string());
+            out.push(pkg.as_str().to_string());
         }
     }
     out
@@ -109,10 +112,10 @@ pub(super) fn bare_imports(stmts: &[A::Stmt]) -> std::collections::HashSet<Strin
     let mut out = std::collections::HashSet::new();
     for stmt in stmts {
         if let A::StmtKind::Import(import) = &stmt.kind
-            && !import.path.ends_with(".*")
-            && split_import(&import.path).is_none()
+            && !import.path.is_wildcard()
+            && explicit_short(&import.path).is_none()
         {
-            out.insert(import.path.clone());
+            out.insert(import.path.to_string());
         }
     }
     out
@@ -123,11 +126,10 @@ pub(super) fn explicit_imports(stmts: &[A::Stmt]) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for stmt in stmts {
         if let A::StmtKind::Import(import) = &stmt.kind
-            && !import.path.ends_with(".*")
-            && let Some((_, last)) = split_import(&import.path)
+            && !import.path.is_wildcard()
+            && let Some(last) = explicit_short(&import.path)
         {
-            out.entry(last.to_string())
-                .or_insert_with(|| import.path.clone());
+            out.entry(last).or_insert_with(|| import.path.to_string());
         }
     }
     out

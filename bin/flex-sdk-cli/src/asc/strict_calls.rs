@@ -101,11 +101,14 @@ fn program_scope(program: &Program) -> BTreeSet<String> {
                 PackageItem::Stmt(stmt) => {
                     collect_defs(std::slice::from_ref(stmt.as_ref()), &mut scope);
                 }
-                PackageItem::Import(imp) => {
-                    if let Some(last) = imp.path.rsplit('.').next() {
+                PackageItem::Import(imp) => match imp.path.name() {
+                    Some(last) => {
                         scope.insert(last.to_string());
                     }
-                }
+                    None => {
+                        scope.insert("*".to_string());
+                    }
+                },
             }
         }
     }
@@ -131,11 +134,14 @@ fn collect_defs(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
                     scope.insert(binding.name.to_string());
                 }
             }
-            StmtKind::Import(imp) => {
-                if let Some(last) = imp.path.rsplit('.').next() {
+            StmtKind::Import(imp) => match imp.path.name() {
+                Some(last) => {
                     scope.insert(last.to_string());
                 }
-            }
+                None => {
+                    scope.insert("*".to_string());
+                }
+            },
             StmtKind::Block(inner) => collect_defs(inner, scope),
             _ => {}
         }
