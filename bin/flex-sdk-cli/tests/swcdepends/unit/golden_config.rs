@@ -3,14 +3,15 @@
 //! errors, commit validations, `-dump-config`.
 
 use super::fixtures::{
-    cleanup, compare, compare_ran, port_tool, reference_tool, run_tool, scratch, write_chain,
+    cleanup, compare, compare_all, compare_ran, port_tool, reference_tool, run_tool, scratch,
+    write_chain,
 };
 
 #[test]
 fn golden_help_and_version() {
     let dir = scratch("help");
     write_chain(&dir);
-    for args in [
+    let arg_sets: Vec<Vec<&str>> = vec![
         vec!["-help"],
         vec!["-help", "list"],
         vec!["-help", "advanced", "list"],
@@ -30,8 +31,9 @@ fn golden_help_and_version() {
         vec!["somefile.as"],
         vec!["--"],
         vec!["-5"],
-    ] {
-        assert!(compare(&args, &dir), "args {args:?}");
+    ];
+    for (args, ok) in arg_sets.iter().zip(compare_all(&arg_sets, &dir)) {
+        assert!(ok, "args {args:?}");
     }
     cleanup(&dir);
 }
@@ -40,7 +42,7 @@ fn golden_help_and_version() {
 fn golden_arg_forms() {
     let dir = scratch("forms");
     write_chain(&dir);
-    for args in [
+    let arg_sets: Vec<Vec<&str>> = vec![
         vec![
             "-load-config",
             "empty.xml",
@@ -78,8 +80,9 @@ fn golden_arg_forms() {
             "-compiler.as3=true",
             "-compiler.as3=false",
         ],
-    ] {
-        assert!(compare(&args, &dir), "args {args:?}");
+    ];
+    for (args, ok) in arg_sets.iter().zip(compare_all(&arg_sets, &dir)) {
+        assert!(ok, "args {args:?}");
     }
     cleanup(&dir);
 }
@@ -106,7 +109,7 @@ fn golden_config_errors() {
         "rsl.xml",
         "<flex-config><static-link-runtime-shared-libraries>true</static-link-runtime-shared-libraries></flex-config>\n",
     );
-    for args in [
+    let arg_sets: Vec<Vec<&str>> = vec![
         vec!["-load-config=bad1.xml"],
         vec!["-load-config=empty0.xml"],
         vec!["-load-config=wrong.xml"],
@@ -161,8 +164,9 @@ fn golden_config_errors() {
             "-runtime-shared-library-path=b.swc",
         ],
         vec!["-load-config=empty.xml", "-file-specs=foo.as"],
-    ] {
-        assert!(compare(&args, &dir), "args {args:?}");
+    ];
+    for (args, ok) in arg_sets.iter().zip(compare_all(&arg_sets, &dir)) {
+        assert!(ok, "args {args:?}");
     }
     cleanup(&dir);
 }

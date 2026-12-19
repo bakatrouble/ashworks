@@ -175,6 +175,43 @@ pub fn compare(args: &[&str], cwd: &Path) -> bool {
     compare_ran(args, cwd).unwrap_or(true)
 }
 
+/// [`compare`] over a fixed-fixture arg loop on a dynamic work queue
+/// (scoped threads, FLEX-311): each compare spawns the reference JVM
+/// plus the port binary, so a sequential loop is wall-bound on JVM
+/// startup. Results come back in arg order; callers assert in order
+/// exactly as the serial loop did. Only for loops whose fixture is
+/// fixed before the loop and whose tools do not mutate it (the
+/// [`compare`] contract) — never for side-effecting sequences.
+pub fn compare_all(arg_sets: &[Vec<&str>], cwd: &Path) -> Vec<bool> {
+    // JVM startups in flight: enough to hide startup latency, few
+    // enough that concurrent reference JVMs stay cheap.
+    const MAX_WORKERS: usize = 8;
+    let machine = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let jobs = machine.min(MAX_WORKERS).min(arg_sets.len()).max(1);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut indexed: Vec<(usize, bool)> = Vec::new();
+    std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(jobs);
+        for _ in 0..jobs {
+            let next = &next;
+            handles.push(scope.spawn(move || {
+                let mut local = Vec::new();
+                loop {
+                    let idx = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(args) = arg_sets.get(idx) else { break };
+                    local.push((idx, compare(args, cwd)));
+                }
+                local
+            }));
+        }
+        for handle in handles {
+            indexed.extend(handle.join().expect("compare worker panicked"));
+        }
+    });
+    indexed.sort_by_key(|entry| entry.0);
+    indexed.into_iter().map(|(_, ok)| ok).collect()
+}
+
 /// Like [`compare`], but `None` when the reference was absent
 /// (skipped): dependent side-effect asserts must not run then
 /// (FLEX-268: `golden_project_config_and_dirs` asserted the

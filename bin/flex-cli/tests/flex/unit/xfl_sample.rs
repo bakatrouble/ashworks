@@ -278,6 +278,9 @@ fn sdt_xfl_cli_build_equivalence() {
         eprintln!("SDT CLI equivalence skipped: sample not readable");
         return;
     };
+    // Phase timings (FLEX-311 profiling), visible with
+    // `--nocapture`: build vs parse+assert.
+    let t_start = std::time::Instant::now();
     let dir = scratch("xfl-sdt-cli");
     let output = dir.join("sdt-out.swf");
     let mut args = flex_base(&dir, "build");
@@ -286,6 +289,8 @@ fn sdt_xfl_cli_build_equivalence() {
     args.push(output.to_string_lossy().into_owned());
     args.push(sample.to_string_lossy().into_owned());
     let (code, _out, err) = run_flex(&args);
+    let d_build = t_start.elapsed();
+    let t_parse = std::time::Instant::now();
     assert_eq!(exit_n(code), 0, "SDT CLI build stderr: {err}");
 
     let package = flex_xfl::XflPackage::open(&sample).expect("sample opens");
@@ -336,4 +341,9 @@ fn sdt_xfl_cli_build_equivalence() {
         .count();
     assert_eq!(grids, gridded, "scaling-grid tags");
     assert_kind_counts(&movie, &reach, scripted_left);
+    eprintln!(
+        "sdt xfl cli phases: build={d_build:?} parse+assert={:?} total={:?}",
+        t_parse.elapsed(),
+        t_start.elapsed()
+    );
 }

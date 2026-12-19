@@ -177,6 +177,10 @@ fn sdt_xfl_round_trip() {
         return;
     };
     let orig = ffdec_lib::flash::swf::Swf::from_bytes(&bytes).expect("SDT parses");
+    // Phase timings (FLEX-311 profiling), visible with
+    // `--nocapture`: export / open+support / lower / assemble.
+    let t_total = std::time::Instant::now();
+    let mut t_phase = std::time::Instant::now();
 
     let dir = std::env::temp_dir().join(format!("ffdec-xfl-roundtrip-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -188,6 +192,8 @@ fn sdt_xfl_round_trip() {
         "SDT",
     )
     .expect("XFL export succeeds");
+    let d_export = t_phase.elapsed();
+    t_phase = std::time::Instant::now();
     let (package, document, symbols) =
         flex_compiler_core::adapters::xfl::open_package(&dir).expect("package opens");
     assert_eq!(
@@ -252,6 +258,8 @@ fn sdt_xfl_round_trip() {
     let scripted_left =
         scripted_remaining(&symbols, &reach) + usize::from(main_scripted(&document));
 
+    let d_open = t_phase.elapsed();
+    t_phase = std::time::Instant::now();
     let (tags, classes) = flex_compiler_core::adapters::xfl::lower_document(
         &doc,
         &syms,
@@ -260,6 +268,8 @@ fn sdt_xfl_round_trip() {
         None,
     )
     .expect("boundary-stripped package lowers");
+    let d_lower = t_phase.elapsed();
+    t_phase = std::time::Instant::now();
 
     let out = assemble_swf(&orig, tags, &classes).expect("assemble swf");
     let re = ffdec_lib::flash::swf::Swf::from_bytes(&out).expect("recompiled parses");
@@ -273,5 +283,10 @@ fn sdt_xfl_round_trip() {
         gridded,
     );
 
+    eprintln!(
+        "sdt xfl round-trip phases: export={d_export:?} open+support={d_open:?} lower={d_lower:?} assemble+parse={:?} total={:?}",
+        t_phase.elapsed(),
+        t_total.elapsed()
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

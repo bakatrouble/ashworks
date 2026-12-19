@@ -65,8 +65,13 @@ fn compare_case(sdk: &Path, tag: &str, args: (&str, &str), setup: impl Fn(&Path)
     let port_fixture = build_fixture(sdk, &format!("port-{tag}"));
     setup(&port_fixture.path);
 
-    let (ref_code, ref_out, ref_err) = run_reference(sdk, &ref_fixture.path, args.0, args.1);
-    let port = run_port(&port_fixture.path, &[args.0, args.1]);
+    // Reference (JVM) and port runs use disjoint fixtures, so they
+    // run concurrently instead of back-to-back (FLEX-311).
+    let ((ref_code, ref_out, ref_err), port) = std::thread::scope(|scope| {
+        let reference = scope.spawn(|| run_reference(sdk, &ref_fixture.path, args.0, args.1));
+        let port = run_port(&port_fixture.path, &[args.0, args.1]);
+        (reference.join().expect("reference run panicked"), port)
+    });
     let ref_root = ref_fixture.path.to_string_lossy().into_owned();
     let port_root = port_fixture.path.to_string_lossy().into_owned();
     let norm = |text: &str, root: &str| normalize_output(text).replace(root, "<ROOT>");

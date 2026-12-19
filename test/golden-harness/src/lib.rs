@@ -41,6 +41,7 @@ pub mod corpus_stage;
 pub mod font3_cmp;
 pub mod inflate;
 pub mod normalize;
+pub mod parity_compile;
 pub(crate) mod parity_mask;
 pub mod reference;
 pub mod reference_sdk;

@@ -70,12 +70,8 @@ name = "golden"
 path = "tests/mxmlc/golden.rs"
 
 [[test]]
-name = "link_report_parity"
-path = "tests/mxmlc/link_report_parity.rs"
-
-[[test]]
-name = "swf_parity"
-path = "tests/mxmlc/swf_parity.rs"
+name = "parity_matrix"
+path = "tests/mxmlc/parity_matrix.rs"
 
 [[test]]
 name = "unit-compc"
