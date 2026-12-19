@@ -247,6 +247,132 @@ fn doabc_name_change_is_divergent() {
     }
 }
 
+/// One solid-fill rectangle `DefineShape` (version 4) for define-run
+/// permutation tests.
+fn rect_shape(id: u16, w: i32, h: i32, color: swf::Color) -> swf::Tag<'static> {
+    use swf::{FillStyle, Point, PointDelta, ShapeFlag, ShapeRecord, StyleChangeData};
+    let rect = swf::Rectangle {
+        x_min: swf::Twips::ZERO,
+        x_max: swf::Twips::new(w),
+        y_min: swf::Twips::ZERO,
+        y_max: swf::Twips::new(h),
+    };
+    swf::Tag::DefineShape(Box::new(swf::Shape {
+        version: 4,
+        id,
+        shape_bounds: rect,
+        edge_bounds: rect,
+        flags: ShapeFlag::empty(),
+        styles: swf::ShapeStyles {
+            fill_styles: vec![FillStyle::Color(color)],
+            line_styles: vec![],
+        },
+        shape: vec![
+            ShapeRecord::StyleChange(Box::new(StyleChangeData {
+                move_to: Some(Point::new(swf::Twips::ZERO, swf::Twips::ZERO)),
+                fill_style_0: Some(1),
+                fill_style_1: None,
+                line_style: None,
+                new_styles: None,
+            })),
+            ShapeRecord::StraightEdge {
+                delta: PointDelta::new(swf::Twips::new(w), swf::Twips::ZERO),
+            },
+            ShapeRecord::StraightEdge {
+                delta: PointDelta::new(swf::Twips::ZERO, swf::Twips::new(h)),
+            },
+            ShapeRecord::StraightEdge {
+                delta: PointDelta::new(swf::Twips::new(-w), swf::Twips::ZERO),
+            },
+            ShapeRecord::StraightEdge {
+                delta: PointDelta::new(swf::Twips::ZERO, swf::Twips::new(-h)),
+            },
+        ],
+    }))
+}
+
+fn swf_with_defines(defines: Vec<swf::Tag<'static>>) -> Vec<u8> {
+    let mut frame = FlexFrame::app_frame("Main", "frame1", minimal_abc_bytes(), vec![]);
+    frame.defines = defines;
+    emit_movie(FlexMovieSpec {
+        config: FlexMovieConfig {
+            metadata_date: Some("Dec 10, 2026".to_string()),
+            product_date: Some(42),
+            ..FlexMovieConfig::default()
+        },
+        top_level_class: Some("Main".to_string()),
+        frames: vec![frame],
+    })
+    .expect("emit")
+}
+
+#[test]
+fn equal_name_sequence_define_permutation_is_allow_listed() {
+    // A5 hidden inside an equal tag-name sequence: both streams read
+    // [DefineShape, DefineShape], but the two shapes trade places
+    // (and ids) — the SWF-embed skin pattern (FLEX-278). Value-equal
+    // multisets mask; the tag names alone never showed the swap.
+    let red = swf::Color {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    let blue = swf::Color {
+        r: 0,
+        g: 0,
+        b: 255,
+        a: 255,
+    };
+    let ours = swf_with_defines(vec![
+        rect_shape(1, 100, 100, red),
+        rect_shape(2, 200, 50, blue),
+    ]);
+    let blessed = swf_with_defines(vec![
+        rect_shape(1, 200, 50, blue),
+        rect_shape(2, 100, 100, red),
+    ]);
+    match compare_swf(&ours, &blessed) {
+        SwfParity::AllowListed { applied } => {
+            assert!(
+                applied.contains(&"A5"),
+                "permutation masked as A5: {applied:?}"
+            );
+        }
+        other => panic!("expected AllowListed[A5], got {other:?}"),
+    }
+}
+
+#[test]
+fn equal_name_sequence_changed_shape_still_divergent() {
+    // Same permutation shape as above, but one shape's bounds differ:
+    // the content multisets disagree, so no mask applies.
+    let red = swf::Color {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    let blue = swf::Color {
+        r: 0,
+        g: 0,
+        b: 255,
+        a: 255,
+    };
+    let ours = swf_with_defines(vec![
+        rect_shape(1, 100, 100, red),
+        rect_shape(2, 200, 50, blue),
+    ]);
+    let blessed = swf_with_defines(vec![
+        rect_shape(1, 200, 60, blue),
+        rect_shape(2, 100, 100, red),
+    ]);
+    match compare_swf(&ours, &blessed) {
+        SwfParity::Divergent { kind, .. } => assert_eq!(kind, "DefineShape"),
+        other => panic!("expected DefineShape Divergent, got {other:?}"),
+    }
+}
+
 #[test]
 fn metadata_helper_masks_only_the_date() {
     let a = metadata_xml("Dec 10, 2026");

@@ -70,7 +70,7 @@ pub const SWF_PARITY_ALLOW_LIST: &[ParityAllowEntry] = &[
         id: "A5",
         location: "tag stream",
         field: "Define* order within a run",
-        reason: "character ids are file-local labels; maximal Define* runs compare as id-free payload multisets (define_dedup content keys), anchors ordered, SymbolClass/ExportAssets as name multisets — a missing/extra/changed definition still diverges",
+        reason: "character ids are file-local labels; maximal Define* runs compare as id-free payload multisets (define_dedup content keys), anchors ordered, SymbolClass/ExportAssets as name multisets — a missing/extra/changed definition still diverges; applies whether the permutation changes the tag-name sequence or hides inside an equal one (alternating Shape/Sprite runs)",
     },
     ParityAllowEntry {
         id: "A6",
@@ -347,7 +347,26 @@ pub fn compare_swf(ours: &[u8], blessed: &[u8]) -> SwfParity {
             Ok(entry) => {
                 applied.insert(entry);
             }
-            Err(divergent) => return divergent,
+            Err(divergent) => {
+                // A5 also covers this stream shape: an equal tag-name
+                // sequence can still hide a permutation inside a
+                // maximal `Define*` run (alternating Shape/Sprite
+                // patterns keep the names aligned while the members
+                // swap places, and `SymbolClass` ids follow the
+                // emission order). The run comparison is value-based
+                // (id-free content keys), so only a clean A5 pass
+                // masks — anything else keeps the exact divergence.
+                return match crate::swf_parity_runs::compare_reordered(
+                    &o_tags,
+                    &b_tags,
+                    &o_names,
+                    &b_names,
+                    o_header.version,
+                ) {
+                    Ok(applied) => SwfParity::AllowListed { applied },
+                    Err(_) => divergent,
+                };
+            }
         }
     }
     // Byte-differing inputs that mask down to nothing still differ only
