@@ -24,6 +24,7 @@ use super::library_args::{
 use super::tool_asc::AscArgs;
 use super::tool_deps::DepsArgs;
 use super::tool_digest::DigestArgs;
+use super::tool_doc::DocArgs;
 use super::tool_font::FontArgs;
 use super::tool_locale::LocaleArgs;
 
@@ -88,6 +89,9 @@ pub enum Command {
     /// Compile ActionScript sources to ABC (the legacy `asc`
     /// tool; `flex-asc` library).
     Asc(AscArgs),
+    /// Generate API documentation (the legacy `asdoc` /
+    /// `aasdoc` tools; `flex-asdoc` library).
+    Doc(DocArgs),
 }
 
 /// Flags shared by `build`, `check` and `dump-config`: pure

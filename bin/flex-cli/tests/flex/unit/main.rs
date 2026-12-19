@@ -19,6 +19,7 @@ mod completions;
 mod defaults_equivalence;
 mod deps_locale_parity;
 mod digest_parity;
+mod doc_parity;
 mod dump_config;
 mod fmt_lint_tests;
 mod font_parity;

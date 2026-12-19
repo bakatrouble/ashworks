@@ -20,6 +20,7 @@ path = "tests/flex/unit/main.rs"
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
+flex-asdoc = { workspace = true }
 flex-asc = { workspace = true }
 flex-cli-kit = { workspace = true }
 flex-config = { workspace = true }
@@ -39,6 +40,7 @@ toml = { workspace = true }
 abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
+flex-asdoc = { workspace = true }
 flex-asc = { workspace = true }
 flex-cli-kit = { workspace = true }
 flex-compiler = { workspace = true }
