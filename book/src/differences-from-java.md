@@ -31,7 +31,9 @@ exactly those fields — when comparing outputs, rather than `cmp`.
 These exist only in this port (no Java counterpart):
 `flex` subcommands and `flex.toml` projects with shell
 completions; `-jobs` parallel compilation; `--check` / `--watch`;
-`--incremental-cache-dir`; structured `--diagnostics-format`
+`--incremental-cache-dir`; a default-on on-disk SWC catalog
+cache (`FLEX_CATALOG_CACHE=off` disables; see
+`configuration.md`); structured `--diagnostics-format`
 (json/sarif); `ffdec` as a standalone decompiler CLI; and the
 `asformat`/`aslint` flag spellings, which follow the Apache Royale
 formatter/linter rather than any Flex SDK 4.16.1 tool (the Flex

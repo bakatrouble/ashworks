@@ -70,6 +70,9 @@ is distributed over a pool with the requested worker count
 through `--diagnostics-format text|json|sarif` and
 `--diagnostics-output <file>` on the compiler commands, and
 `--incremental-cache-dir` enables the port-only per-unit cache.
+Separately, the SWC class-catalog cache (decoded `library.swf`
+catalogs shared across compiles) is on by default — see
+`FLEX_CATALOG_CACHE` below.
 
 ## Environment variables and tokens
 
@@ -81,3 +84,14 @@ through `--diagnostics-format text|json|sarif` and
   (verified for `airglobal.swc`).
 - `copylocale` and the launchers read `application.home` (the
   `FLEX_HOME` equivalent) to locate the SDK tree.
+- SWC catalog cache (default on): compiled-library class catalogs
+  are cached on disk keyed by the SHA-256 of each SWC, so repeat
+  compiles against the same SDK skip the decode. Location, first
+  match wins: `FLEX_CATALOG_CACHE_DIR` verbatim; then
+  `<--incremental-cache-dir>/catalogs` when that flag is given;
+  then `$XDG_CACHE_HOME/flex-sdk-rs/catalogs` (absolute paths
+  only); then `$HOME/.cache/flex-sdk-rs/catalogs`. Corrupt or
+  old-format entries miss and are rewritten; an unwritable or
+  unresolvable location silently disables the disk layer (the
+  in-memory cache still applies). Disable with
+  `FLEX_CATALOG_CACHE=off` (`0`/`false`/`no` also work).

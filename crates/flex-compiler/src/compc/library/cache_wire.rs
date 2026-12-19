@@ -29,18 +29,26 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
         config.locales,
         config.library_path,
     );
+    let incremental_cache_dir = if args.is_check_mode() {
+        None
+    } else {
+        args.incremental_cache_dir
+            .as_deref()
+            .map(std::path::PathBuf::from)
+    };
+    // Catalog-cache dir resolution (flex-swc): an explicit
+    // `--incremental-cache-dir` also hosts the shared SWC catalog
+    // cache under its `catalogs/` subdirectory (env overrides
+    // still win; see `resolve_catalog_cache_dir`).
+    if let Some(dir) = &incremental_cache_dir {
+        flex_swc::note_catalog_cache_dir(dir);
+    }
     CompileConfig {
         jobs: args.effective_jobs(),
         benchmark_details: flex_compiler_core::benchmark_details_level(
             config.benchmark_compiler_details,
         ),
-        incremental_cache_dir: if args.is_check_mode() {
-            None
-        } else {
-            args.incremental_cache_dir
-                .as_deref()
-                .map(std::path::PathBuf::from)
-        },
+        incremental_cache_dir,
         incremental_options,
         incremental_source_path: args
             .source_path

@@ -10,6 +10,7 @@ use std::hash::BuildHasher;
 use std::path::Path;
 use std::sync::{Arc, OnceLock, RwLock};
 
+use super::catalog_cache::{disk_read, disk_write};
 use super::chains::ChainsError;
 
 /// Build the class catalog of one `library.swf` image: decompress,
@@ -70,11 +71,12 @@ fn catalog_memo() -> &'static CatalogMemo {
 }
 
 /// Catalog of the `.swc` at `path`, built once per process-wide
-/// `(location, freshness key)` (see [`catalog_memo`]), with an
-/// optional on-disk layer ahead of the build (see
-/// [`disk_cache_dir`]): repeated compiler processes over the same
-/// SDK (the fabricated corpus spawning one compile per case)
-/// decode the cached catalog instead of rebuilding it. Errors
+/// `(location, freshness key)` (see [`catalog_memo`]), with a
+/// default-on on-disk layer ahead of the build (see
+/// [`crate::catalog_cache_dir`]; `FLEX_CATALOG_CACHE=off` disables it):
+/// repeated compiler processes over the same SDK (the fabricated
+/// corpus spawning one compile per case) decode the cached
+/// catalog instead of rebuilding it. Errors
 /// match [`with_library_bytes`] (open faults and a missing
 /// `library.swf` are `Err`; an undecodable SWF payload yields an
 /// empty catalog, like [`class_catalog_from_library_swf`]).
@@ -103,54 +105,6 @@ pub fn catalog_from_swc(path: &Path) -> Result<Arc<abc_core::catalog::ClassCatal
         }
     }
     Ok(catalog)
-}
-
-/// On-disk catalog cache directory: `FLEX_CATALOG_CACHE_DIR` when
-/// set and non-empty, else no disk layer (in-memory memo only —
-/// the default, so library/test use never writes unasked). The
-/// fabricated runner sets it per run so its ~580 compile processes
-/// share one warm cache; files are keyed by the SHA-256 of the SWC
-/// bytes, so a changed SWC can never hit a stale entry.
-fn disk_cache_dir() -> Option<std::path::PathBuf> {
-    match std::env::var_os("FLEX_CATALOG_CACHE_DIR") {
-        Some(dir) if !dir.is_empty() => Some(std::path::PathBuf::from(dir)),
-        _ => None,
-    }
-}
-
-/// Cache file for one SWC content hash: `<dir>/<sha256>.fcat`.
-fn disk_cache_file(path: &Path) -> Option<std::path::PathBuf> {
-    let dir = disk_cache_dir()?;
-    let bytes = std::fs::read(path).ok()?;
-    Some(dir.join(format!("{}.fcat", crate::compute_sha256_hex(&bytes))))
-}
-
-/// Decoded disk-cache entry for `path` (`None` on any miss: no
-/// cache dir, unreadable SWC/cache file, undecodable bytes).
-fn disk_read(path: &Path) -> Option<Arc<abc_core::catalog::ClassCatalog>> {
-    let file = disk_cache_file(path)?;
-    let bytes = std::fs::read(file).ok()?;
-    abc_core::catalog::decode_catalog(&bytes).map(Arc::new)
-}
-
-/// Best-effort store of a freshly built catalog. Writes go to a
-/// per-process temp file renamed into place, so concurrent
-/// compiler processes only ever observe complete entries (the
-/// encoded bytes may differ in HashSet order only; every writer
-/// encodes the same catalog). All failures are silent misses.
-fn disk_write(path: &Path, catalog: &abc_core::catalog::ClassCatalog) {
-    let Some(file) = disk_cache_file(path) else {
-        return;
-    };
-    let Some(dir) = file.parent() else { return };
-    if std::fs::create_dir_all(dir).is_err() {
-        return;
-    }
-    let tmp = file.with_extension(format!("fcat.tmp{}", std::process::id()));
-    let bytes = abc_core::catalog::encode_catalog(catalog);
-    if std::fs::write(&tmp, bytes).is_ok() {
-        let _ = std::fs::rename(&tmp, &file);
-    }
 }
 
 /// Namespace-definition values from one `library.swf`: dotted

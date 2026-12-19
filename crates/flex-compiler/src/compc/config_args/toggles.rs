@@ -83,7 +83,10 @@ pub struct Toggles {
     /// Persistent per-unit cache directory (port-only
     /// `--incremental-cache-dir`; same spelling/semantics as
     /// `mxmlc-cli`, see `docs/workflow/incremental.md`). Absent
-    /// disables the cache entirely.
+    /// disables the per-unit cache entirely (the separate SWC
+    /// catalog cache stays default-on — see `FLEX_CATALOG_CACHE`
+    /// in `book/src/configuration.md`; given here, catalogs live
+    /// in `<dir>/catalogs`).
     #[flex(compat = "incremental-cache-dir", value_name = "dir")]
     pub incremental_cache_dir: Option<String>,
 

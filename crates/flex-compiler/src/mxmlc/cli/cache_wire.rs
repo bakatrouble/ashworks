@@ -35,6 +35,13 @@ pub(crate) fn cache_settings(
             .as_deref()
             .map(PathBuf::from)
     };
+    // Catalog-cache dir resolution (flex-swc): an explicit
+    // `--incremental-cache-dir` also hosts the shared SWC catalog
+    // cache under its `catalogs/` subdirectory (env overrides
+    // still win; see `resolve_catalog_cache_dir`).
+    if let Some(dir) = &dir {
+        flex_swc::note_catalog_cache_dir(dir);
+    }
     let config = &request.config;
     let keep_embed = config
         .compiler

@@ -283,3 +283,64 @@ fn catalog_from_swc_memoizes_per_location() {
     );
     assert!(!first.classes().is_empty(), "catalog carries classes");
 }
+
+#[test]
+fn catalog_cache_dir_resolution_precedence() {
+    use std::ffi::OsStr;
+    use std::path::{Path, PathBuf};
+
+    use flex_swc::resolve_catalog_cache_dir;
+
+    let os = |value: &'static str| Some(OsStr::new(value));
+    let noted = Path::new("/noted");
+    // Opt-out wins over every location source.
+    for off in ["off", "OFF", "0", "false", "no", " Off "] {
+        assert_eq!(
+            resolve_catalog_cache_dir(os(off), os("/dir"), Some(noted), os("/xdg"), os("/home")),
+            None,
+            "{off:?} must disable the disk layer"
+        );
+    }
+    // Explicit dir override wins over noted/XDG/HOME; empty ignored.
+    assert_eq!(
+        resolve_catalog_cache_dir(None, os("/dir"), Some(noted), os("/xdg"), os("/home")),
+        Some(PathBuf::from("/dir"))
+    );
+    assert_eq!(
+        resolve_catalog_cache_dir(None, os(""), Some(noted), os("/xdg"), os("/home")),
+        Some(noted.join("catalogs"))
+    );
+    // Noted incremental root hosts catalogs/ and beats XDG/HOME.
+    assert_eq!(
+        resolve_catalog_cache_dir(None, None, Some(noted), os("/xdg"), os("/home")),
+        Some(noted.join("catalogs"))
+    );
+    // XDG (absolute only) beats HOME.
+    assert_eq!(
+        resolve_catalog_cache_dir(None, None, None, os("/xdg"), os("/home")),
+        Some(PathBuf::from("/xdg/flex-sdk-rs/catalogs"))
+    );
+    assert_eq!(
+        resolve_catalog_cache_dir(None, None, None, os("relative-xdg"), os("/home")),
+        Some(PathBuf::from("/home/.cache/flex-sdk-rs/catalogs")),
+        "relative XDG_CACHE_HOME is ignored per the XDG spec"
+    );
+    // HOME fallback; nothing anywhere disables silently.
+    assert_eq!(
+        resolve_catalog_cache_dir(None, None, None, None, os("/home")),
+        Some(PathBuf::from("/home/.cache/flex-sdk-rs/catalogs"))
+    );
+    assert_eq!(
+        resolve_catalog_cache_dir(None, None, None, None, None),
+        None
+    );
+    assert_eq!(
+        resolve_catalog_cache_dir(None, None, None, None, os("")),
+        None
+    );
+    // Non-off values fall through.
+    assert_eq!(
+        resolve_catalog_cache_dir(os("on"), None, None, None, os("/home")),
+        Some(PathBuf::from("/home/.cache/flex-sdk-rs/catalogs"))
+    );
+}

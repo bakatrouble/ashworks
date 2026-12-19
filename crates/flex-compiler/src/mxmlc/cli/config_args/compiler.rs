@@ -141,7 +141,10 @@ pub struct Compiler {
 
     /// Persistent per-unit cache directory (port-only
     /// `--incremental-cache-dir`; see `docs/workflow/incremental.md`).
-    /// Absent disables the cache entirely.
+    /// Absent disables the per-unit cache entirely (the separate
+    /// SWC catalog cache stays default-on; see
+    /// `FLEX_CATALOG_CACHE` in `book/src/configuration.md` — when
+    /// this flag is given, catalogs live in `<dir>/catalogs`).
     #[flex(compat = "incremental-cache-dir", value_name = "dir")]
     pub incremental_cache_dir: Option<String>,
 

@@ -11,6 +11,7 @@ pub mod archive;
 pub mod asi;
 pub mod cache;
 pub mod catalog;
+mod catalog_cache;
 pub mod chains;
 pub mod context;
 pub mod digest;
@@ -33,6 +34,7 @@ pub use catalog::{
     compare_versions, is_newer_lib_version, is_newer_lib_version_with_compare_major,
     lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
 };
+pub use catalog_cache::{catalog_cache_dir, note_catalog_cache_dir, resolve_catalog_cache_dir};
 pub use chains::{
     ChainsError, ancestor_chain, dotted_super, dynamic_classes_from_catalog,
     dynamic_classes_from_library_swf, dynamic_classes_from_swc, merge_superclass_maps,

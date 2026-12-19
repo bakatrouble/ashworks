@@ -54,6 +54,10 @@ name = "e2e_pipeline"
 path = "tests/mxmlc/e2e_pipeline.rs"
 
 [[test]]
+name = "catalog_cache"
+path = "tests/mxmlc/catalog_cache.rs"
+
+[[test]]
 name = "golden"
 path = "tests/mxmlc/golden.rs"
 
