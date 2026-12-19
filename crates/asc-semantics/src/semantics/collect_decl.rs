@@ -1,12 +1,13 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
-use super::core::{ClassCtx, ImportUse, Resolver, Use, UseKind, is_external, split_dotted};
+use super::core::{ClassCtx, ImportUse, Resolver, Use, UseKind, is_external};
 use super::inherit_provider::{ClassFuncBinding, ClassVarBinding, ClassVarRec, member_details_of};
 use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{accessor_name, is_keyword_attr, qualify};
 use crate::typed::MemberDetail;
 use asc_parser::ast::{ClassDef, Import, Package, PackageItem, Stmt, TypeExpression};
 use asc_parser::lexer::Span;
+use flex_ids::QName;
 use std::collections::HashMap;
 
 impl Resolver {
@@ -115,7 +116,8 @@ impl Resolver {
                 package,
                 external: is_external(&import.path),
             });
-        } else if let Some((_, last)) = split_dotted(&import.path) {
+        } else if let Some(qname) = QName::try_parse_dotted(&import.path) {
+            let last = qname.local().as_str();
             self.bind(
                 scope,
                 last,

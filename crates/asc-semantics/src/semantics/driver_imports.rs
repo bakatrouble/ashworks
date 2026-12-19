@@ -1,11 +1,12 @@
 //! Semantics: import resolution checks for the resolver driver
 //! (`resolveImportStatements` shape, `As3Compiler.java:611-616`).
 
-use super::core::{ImportUse, Resolver, is_external, split_dotted};
+use super::core::{ImportUse, Resolver, is_external};
 use super::deps::{DefinitionCatalog, normalize_qname};
 use super::symbols::{Diagnostic, Severity};
 use super::util::{package_has, position_trailer};
 use asc_parser::diag::AscCode;
+use flex_ids::QName;
 
 impl Resolver {
     pub(crate) fn check_import(
@@ -82,8 +83,10 @@ impl Resolver {
         if wildcard {
             let package = path.trim_end_matches(".*");
             self.packages.contains_key(package) || catalog.is_some_and(|c| c.has_package(package))
-        } else if let Some((pkg, item)) = split_dotted(path) {
-            self.packages.get(pkg).is_some_and(|p| package_has(p, item))
+        } else if let Some(qname) = QName::try_parse_dotted(path) {
+            self.packages
+                .get(qname.package().as_str())
+                .is_some_and(|p| package_has(p, qname.local().as_str()))
                 || catalog.is_some_and(|c| c.has_definition(&normalize_qname(path)))
         } else {
             // `import Foo;` — a top-level name; accept (dynamic).

@@ -3,13 +3,14 @@
 //! tables: cross-file classes/interfaces/namespaces, top-level
 //! functions/variables, dotted names, and receiver member chains.
 
-use super::core::{Receiver, Resolver, Use, split_dotted};
+use super::core::{Receiver, Resolver, Use};
 use super::lookup::SymbolHit;
 use super::lookup_search::find_stmt;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::accessor_name;
 use asc_parser::ast::{InterfaceMember, PackageItem, Stmt};
 use asc_parser::lexer::Span;
+use flex_ids::QName;
 use std::collections::HashSet;
 
 impl Resolver {
@@ -85,17 +86,16 @@ impl Resolver {
     /// Resolve a fully-qualified `package.Name` (import target or
     /// dotted use) to its declaration hit.
     pub(super) fn qname_hit(&self, qname: &str) -> Option<SymbolHit> {
-        let normalized = qname.replace(':', ".");
-        let (package, name) = split_dotted(&normalized)?;
-        if let Some((info, kind)) = self.item_at(package, name) {
+        let qname = QName::try_parse_dotted(qname)?;
+        if let Some((info, kind)) = self.item_at(qname.package().as_str(), qname.local().as_str()) {
             return self.item_hit(info, kind);
         }
-        let symbols = self.packages.get(package)?;
+        let symbols = self.packages.get(qname.package().as_str())?;
         let stored = symbols
             .functions
-            .get(name)
-            .or_else(|| symbols.variables.get(name))?;
-        self.top_level_hit(*stored, name)
+            .get(qname.local().as_str())
+            .or_else(|| symbols.variables.get(qname.local().as_str()))?;
+        self.top_level_hit(*stored, qname.local().as_str())
     }
 
     /// Declaration hit for a package-table class/interface/
@@ -224,9 +224,8 @@ impl Resolver {
         use_: &Use,
     ) -> Option<(&'a ItemInfo, BindingKind)> {
         if class_name.contains('.') || class_name.contains(':') {
-            let normalized = class_name.replace(':', ".");
-            let (package, simple) = split_dotted(&normalized)?;
-            return self.item_at(package, simple);
+            let qname = QName::try_parse_dotted(class_name)?;
+            return self.item_at(qname.package().as_str(), qname.local().as_str());
         }
         let own_package = self.scopes[use_.scope.0]
             .package

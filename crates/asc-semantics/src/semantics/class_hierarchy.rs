@@ -2,45 +2,48 @@
 //! tables (split out of `core.rs` for the layout cap; behavior
 //! unchanged).
 
-use super::core::{Resolver, split_dotted};
+use super::core::Resolver;
 use super::util::classes_and_interfaces;
+use flex_ids::QName;
 
 impl crate::type_lattice::ClassHierarchy for Resolver {
     /// Direct superclass (printed form, dotted when qualified), if the
     /// class is known locally and declares one. Unknown means "no base" or
     /// "off-path" — callers stay conservative either way.
     fn base_of(&self, qname: &str) -> Option<String> {
-        let dotted = qname.replace(':', ".");
-        let (pkg, item) = split_dotted(&dotted)?;
-        self.packages.get(pkg)?.classes.get(item)?.base.clone()
+        let qname = QName::try_parse_dotted(qname)?;
+        self.packages
+            .get(qname.package().as_str())?
+            .classes
+            .get(qname.local().as_str())?
+            .base
+            .clone()
     }
 
     /// Implemented interfaces (classes) or extended interfaces
     /// (interfaces): Java `As3Class.isAssignableTo` recurses through
     /// `getInterfaceNames()` (`As3Class.java:450-481`).
     fn interfaces_of(&self, qname: &str) -> Vec<String> {
-        let dotted = qname.replace(':', ".");
-        let Some((pkg, item)) = split_dotted(&dotted) else {
+        let Some(qname) = QName::try_parse_dotted(qname) else {
             return Vec::new();
         };
-        let Some(symbols) = self.packages.get(pkg) else {
+        let Some(symbols) = self.packages.get(qname.package().as_str()) else {
             return Vec::new();
         };
-        if let Some(class) = symbols.classes.get(item) {
+        if let Some(class) = symbols.classes.get(qname.local().as_str()) {
             return class.interfaces.clone();
         }
         symbols
             .interfaces
-            .get(item)
+            .get(qname.local().as_str())
             .map_or_else(Vec::new, |iface| iface.bases.clone())
     }
 
     fn is_known(&self, qname: &str) -> bool {
-        let dotted = qname.replace(':', ".");
-        split_dotted(&dotted).is_some_and(|(pkg, item)| {
+        QName::try_parse_dotted(qname).is_some_and(|qname| {
             self.packages
-                .get(pkg)
-                .is_some_and(|p| classes_and_interfaces(p, item).is_some())
+                .get(qname.package().as_str())
+                .is_some_and(|p| classes_and_interfaces(p, qname.local().as_str()).is_some())
         })
     }
 }

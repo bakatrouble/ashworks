@@ -1,8 +1,9 @@
 //! Semantics: Dependency queries and the definition-catalog boundary.
 
-use super::core::{Resolver, Use, UseKind, is_external, split_dotted};
+use super::core::{Resolver, Use, UseKind, is_external};
 use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
+use flex_ids::QName;
 use std::collections::HashSet;
 
 /// Per-use dependency kind, mirroring `SwcDependencySet` catalog codes
@@ -310,11 +311,11 @@ impl Resolver {
         candidate: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
-        if let Some((pkg, item)) = split_dotted(candidate)
+        if let Some(qname) = QName::try_parse_dotted(candidate)
             && self
                 .packages
-                .get(pkg)
-                .is_some_and(|symbols| package_has(symbols, item))
+                .get(qname.package().as_str())
+                .is_some_and(|symbols| package_has(symbols, qname.local().as_str()))
         {
             return true;
         }
@@ -333,11 +334,11 @@ impl Resolver {
             if is_external(candidate) {
                 return true;
             }
-            if let Some((pkg, item)) = split_dotted(candidate)
+            if let Some(qname) = QName::try_parse_dotted(candidate)
                 && self
                     .packages
-                    .get(pkg)
-                    .is_some_and(|symbols| package_has(symbols, item))
+                    .get(qname.package().as_str())
+                    .is_some_and(|symbols| package_has(symbols, qname.local().as_str()))
             {
                 return true;
             }

@@ -306,11 +306,6 @@ pub(crate) fn is_external_head(name: &str) -> bool {
         .any(|p| p.trim_end_matches(['.', ':']) == name)
 }
 
-/// Split `a.b.C` into (`a.b`, `C`).
-pub(crate) fn split_dotted(path: &str) -> Option<(&str, &str)> {
-    path.rfind('.').map(|i| (&path[..i], &path[i + 1..]))
-}
-
 impl Resolver {
     /// Empty resolver with the playerglobal / top-level builtins bound in
     /// the global scope.

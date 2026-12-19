@@ -2,10 +2,11 @@
 //! for the layout cap; behavior unchanged): `use namespace`
 //! directives, dotted paths, and scope/package resolution.
 
-use super::core::{Resolver, Use, is_external, split_dotted};
+use super::core::{Resolver, Use, is_external};
 use super::deps::{DefinitionCatalog, normalize_qname};
 use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
+use flex_ids::QName;
 
 impl Resolver {
     /// `use namespace N`: scope bindings (definitions and imports) win;
@@ -77,8 +78,11 @@ impl Resolver {
         let current_pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
         for end in (2..=segments.len()).rev() {
             let prefix = segments[..end].join(".");
-            let (pkg, item) = split_dotted(&prefix)?;
-            let in_program = self.packages.get(pkg).is_some_and(|p| package_has(p, item));
+            let qname = QName::try_parse_dotted(&prefix)?;
+            let in_program = self
+                .packages
+                .get(qname.package().as_str())
+                .is_some_and(|p| package_has(p, qname.local().as_str()));
             let catalog_known =
                 catalog.is_some_and(|c| c.has_definition(&normalize_qname(&prefix)));
             let known = in_program
@@ -90,7 +94,7 @@ impl Resolver {
             }
             if in_program
                 || self.import_covers_dotted(scope, &prefix)
-                || pkg == current_pkg
+                || qname.package().as_str() == current_pkg.as_str()
                 || (catalog.is_none() && is_external(&prefix))
                 || (self.generated && is_external(&prefix))
                 // Generated-source units only: dotted names the
@@ -110,17 +114,20 @@ impl Resolver {
     /// Whether an exact import of `prefix` or a wildcard import of its
     /// package is declared in scope (walking the scope chain).
     fn import_covers_dotted(&self, mut scope: ScopeId, prefix: &str) -> bool {
-        let Some((pkg, item)) = split_dotted(prefix) else {
+        let Some(qname) = QName::try_parse_dotted(prefix) else {
             return false;
         };
         loop {
             let s = &self.scopes[scope.0];
-            if let Some(binding) = s.names.get(item)
+            if let Some(binding) = s.names.get(qname.local().as_str())
                 && matches!(&binding.kind, BindingKind::Import { path, .. } if normalize_qname(path) == prefix)
             {
                 return true;
             }
-            if s.wildcards.iter().any(|w| w.package == pkg) {
+            if s.wildcards
+                .iter()
+                .any(|w| w.package == qname.package().as_str())
+            {
                 return true;
             }
             if let Some(parent) = s.parent {

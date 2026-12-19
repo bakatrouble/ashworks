@@ -196,6 +196,7 @@ name = "asc-semantics"
 version = "0.1.0"
 dependencies = [
  "asc-parser",
+ "flex-ids",
 ]
 
 [[package]]
