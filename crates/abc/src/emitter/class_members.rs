@@ -2,7 +2,7 @@
 
 use super::functions::qualify_debug;
 use super::namespaces::qualify_pkg;
-use super::{MemberDecl, Result, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, split_dotted};
+use super::{MemberDecl, Result, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER};
 use crate::constant_pool::{
     C_EXPLICIT_NS, C_NAMESPACE, C_PACKAGE_INTERNAL_NS, C_PRIVATE_NS, C_PROTECTED_NS,
     C_STATIC_PROTECTED_NS, Multiname as Mn,
@@ -111,7 +111,8 @@ impl super::Emitter<'_> {
     /// Property-lookup order (name first, like `FindProperty`).
     pub(super) fn inherited_mn(&mut self, dotted: &str, m: &MemberDecl) -> u32 {
         use crate::constant_pool::Multiname as Mn;
-        let (pkg, short) = split_dotted(dotted);
+        let qname = flex_ids::QName::parse_dotted(dotted);
+        let (pkg, short) = (qname.package().as_str(), qname.local().as_str());
         let has = |n: &str| m.attrs.iter().any(|a| a == n);
         let n = self.pool.string(&m.name);
         let ns = if has("private") {

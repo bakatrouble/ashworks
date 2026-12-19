@@ -2,7 +2,7 @@
 
 use super::super::frame::Frame;
 use super::super::metadata::span_offset;
-use super::super::{Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_SLOT, TraitRec, split_dotted};
+use super::super::{Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_SLOT, TraitRec};
 use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
 use crate::op::{
     OP_FINDPROPSTRICT, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_PUSHNULL,
@@ -44,8 +44,11 @@ impl super::super::Emitter<'_> {
             }
         }
         for link in links {
-            let (pkg, short) = split_dotted(link);
-            chain_mns.push(self.pool.qname_package(pkg, short));
+            let qname = flex_ids::QName::parse_dotted(link);
+            chain_mns.push(
+                self.pool
+                    .qname_package(qname.package().as_str(), qname.local().as_str()),
+            );
         }
         let base_mn = match &c.base {
             Some(t) => self.type_to_mn(t),

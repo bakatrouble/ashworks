@@ -23,6 +23,7 @@ name = "abc"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
+ "flex-ids",
  "flex-swc",
  "golden-harness",
  "rayon",

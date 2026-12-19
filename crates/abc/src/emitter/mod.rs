@@ -78,7 +78,6 @@ mod new_ident;
 mod ns_calls;
 mod oneshot;
 mod operators;
-pub(super) use pools::split_dotted;
 mod pools;
 mod private_ns;
 mod program;
