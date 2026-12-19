@@ -1,32 +1,47 @@
-//! Public structured ABC model: fully decoded constant pool,
+//! Legacy structured ABC view: fully decoded constant pool,
 //! methods, metadata, instances/classes, scripts, and method
 //! bodies with wire indices unmapped (the file's own indices).
 //!
-//! [`decode_abc`] parses with the same section decode the merge
-//! engine uses internally; [`encode_abc`] writes a model back in
-//! canonical form (minimal U30s via the pool encoder). For
-//! canonically encoded inputs (all mxmlc/asc output) decode→encode
-//! is byte-identical.
+//! Since FLEX-296 the canonical model is [`crate::model`] (typed
+//! index newtypes, one decoder, semantic round trip). These types
+//! keep their historical `u32` fields for the `ffdec-lib` consumer
+//! and convert to/from the unified model in [`convert`];
+//! [`decode_abc`] and [`encode_abc`] delegate to the unified
+//! reader/writer, so there is exactly one ABC decoder in the
+//! crate. New code should use [`crate::model`] directly.
 //!
-//! Round-trip notes (what does not survive):
-//! - Non-canonical U30 encodings are canonicalized on encode.
-//! - Dummy-only pools (count 1, no entries) for ints/uints/doubles/
-//!   ns-sets re-encode as count 0 (pool encoder behaviour).
-//! - Minor-15 exceptions have no variable-name field on the wire;
-//!   the model stores 0 and encode writes 4 fields.
-//! - Trait metadata: an empty metadata list under a set metadata
-//!   flag decodes to `None`; encode writes the count-0 form.
-//! - Conversions to/from `swf::avm2::types::AbcFile` (see `swf`
-//!   submodule) additionally cannot represent the decimal pool.
+//! Round-trip notes (what does not survive — see [`crate::model`]):
+//! non-canonical `u30`s are canonicalized, dummy-only pools
+//! re-encode as count `0`, minor-15 exceptions store variable
+//! name `0`, and empty trait-metadata lists decode to `None`.
+//! Conversions to/from `swf::avm2::types::AbcFile` (see `swf`
+//! submodule) additionally cannot represent the decimal pool.
 
-mod encode;
+mod convert;
 mod swf;
 mod swf_abc;
 
-pub use encode::encode_abc;
-
 use crate::constant_pool::ConstantPool;
-use crate::merge::model::{self, Decoded};
+
+/// Decode one ABC file through the unified model reader and
+/// present it as the legacy structured view.
+///
+/// # Errors
+/// Same decode failures as [`crate::model::decode`].
+pub fn decode_abc(bytes: &[u8]) -> Result<Abc, Error> {
+    let m = crate::model::decode(bytes).map_err(|e| Error::Decode(e.to_string()))?;
+    Ok(convert::to_legacy(m))
+}
+
+/// Encode a legacy structured model: converts to the unified
+/// model and encodes canonically.
+///
+/// # Errors
+/// Same encode failures as [`crate::model::encode`].
+pub fn encode_abc(abc: &Abc) -> Result<Vec<u8>, Error> {
+    let m = convert::from_legacy(abc.clone());
+    crate::model::encode(&m).map_err(|e| Error::Encode(e.to_string()))
+}
 
 /// Structured decode/encode (or swf-conversion) failure.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
@@ -181,106 +196,4 @@ pub struct Abc {
     pub classes: Vec<Class>,
     pub scripts: Vec<Script>,
     pub bodies: Vec<MethodBody>,
-}
-
-/// Decode one ABC file from bytes. Trailing bytes, truncated
-/// sections, and bad trait tags are errors, never panics.
-pub fn decode_abc(bytes: &[u8]) -> Result<Abc, Error> {
-    let decoded = model::decode_one(bytes).map_err(|e| Error::Decode(e.to_string()))?;
-    Ok(from_decoded(decoded))
-}
-
-fn from_decoded(d: Decoded) -> Abc {
-    Abc {
-        minor: d.minor,
-        major: d.major,
-        pool: d.pool,
-        methods: d.methods.into_iter().map(from_method).collect(),
-        metadata: d
-            .metadata
-            .into_iter()
-            .map(|m| Metadata {
-                name: m.name,
-                keys: m.keys,
-                values: m.values,
-            })
-            .collect(),
-        instances: d.instances.into_iter().map(from_instance).collect(),
-        classes: d
-            .classes
-            .into_iter()
-            .map(|c| Class {
-                init_method: c.cinit,
-                traits: c.traits.into_iter().map(from_trait).collect(),
-            })
-            .collect(),
-        scripts: d
-            .scripts
-            .into_iter()
-            .map(|s| Script {
-                init_method: s.init,
-                traits: s.traits.into_iter().map(from_trait).collect(),
-            })
-            .collect(),
-        bodies: d.bodies.into_iter().map(from_body).collect(),
-    }
-}
-
-fn from_method(m: model::Method) -> Method {
-    Method {
-        return_type: m.return_type,
-        params: m.params,
-        name: m.name,
-        flags: m.flags,
-        optional: m.optional,
-        param_names: m.param_names,
-    }
-}
-
-fn from_trait(t: model::TraitRec) -> Trait {
-    Trait {
-        name: t.name,
-        kind: t.kind,
-        slot_or_disp: t.slot_or_disp,
-        type_or_target: t.type_or_target,
-        value: t.value,
-        value_kind: t.value_kind,
-        metadata: t.metadata,
-    }
-}
-
-fn from_instance(i: model::Instance) -> Instance {
-    Instance {
-        name: i.name,
-        super_name: i.super_name,
-        flags: i.flags,
-        protected_ns: i.protected_ns,
-        has_protected_ns: i.has_protected_ns,
-        interfaces: i.interfaces,
-        init_method: i.iinit,
-        traits: i.traits.into_iter().map(from_trait).collect(),
-    }
-}
-
-fn from_body(b: model::Body) -> MethodBody {
-    MethodBody {
-        method: b.method,
-        max_stack: b.max_stack,
-        max_locals: b.max_regs,
-        init_scope_depth: b.scope_depth,
-        max_scope_depth: b.max_scope,
-        code: b.code,
-        exceptions: b
-            .exceptions
-            .into_iter()
-            .map(|e| Exception {
-                from_offset: e.start,
-                to_offset: e.end,
-                target_offset: e.target,
-                type_name: e.type_name,
-                variable_name: e.name,
-            })
-            .collect(),
-        traits: b.traits.into_iter().map(from_trait).collect(),
-    }
 }

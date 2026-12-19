@@ -296,6 +296,37 @@ impl ConstantPool {
         }
     }
 
+    /// Typed string access (see [`crate::model::StringIdx`]).
+    #[must_use]
+    pub fn string(
+        &self,
+        index: crate::model::StringIdx,
+    ) -> Option<Result<&str, std::str::Utf8Error>> {
+        self.get_string(index.get())
+    }
+
+    /// Typed namespace access: `(kind byte, name string index)`.
+    #[must_use]
+    pub fn namespace(&self, index: crate::model::NsIdx) -> Option<(u8, crate::model::StringIdx)> {
+        self.namespaces
+            .get(index.get())
+            .map(|(kind, name)| (*kind, crate::model::StringIdx(*name)))
+    }
+
+    /// Typed ns-set access (member namespace indices).
+    #[must_use]
+    pub fn ns_set(&self, index: crate::model::NsSetIdx) -> Option<Vec<crate::model::NsIdx>> {
+        self.ns_sets
+            .get(index.get())
+            .map(|set| set.iter().map(|&ns| crate::model::NsIdx(ns)).collect())
+    }
+
+    /// Typed multiname access.
+    #[must_use]
+    pub fn multiname(&self, index: crate::model::MultinameIdx) -> Option<&Multiname> {
+        self.multinames.get(index.get())
+    }
+
     /// Borrow string `index` as UTF-8 (index 0 → `None`, like Java `null`).
     #[must_use]
     pub fn get_string(&self, index: usize) -> Option<Result<&str, std::str::Utf8Error>> {
