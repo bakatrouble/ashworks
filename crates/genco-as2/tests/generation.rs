@@ -228,11 +228,10 @@ fn quoted_strings_escape_like_as3() {
     assert!(rendered.contains("π 😀"));
     let source = format!("var value = {rendered};");
     let tokens = asc_frontend::lexer::tokenize(&source).expect("lex");
-    let value = tokens.iter().find_map(|token| match &token.kind {
-        asc_frontend::lexer::TokenKind::Str(value) => Some(value),
-        _ => None,
-    });
-    assert_eq!(value.map(String::as_str), Some(text));
+    let value = tokens
+        .iter()
+        .find_map(|token| token.string_text(&source).map(std::borrow::Cow::into_owned));
+    assert_eq!(value.as_deref(), Some(text));
 }
 
 #[test]

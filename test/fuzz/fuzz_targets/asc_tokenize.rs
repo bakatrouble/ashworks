@@ -18,15 +18,21 @@ fuzz_target!(|data: &[u8]| {
         assert!(toks.len() <= MAX_TOKENS + 1, "token count over cap");
         for tok in &toks {
             match &tok.kind {
-                TokenKind::Ident(s) | TokenKind::Number(s) => {
-                    assert!(s.len() <= MAX_IDENT_LEN, "ident/number over cap");
+                TokenKind::Ident(s) => {
+                    assert!(s.len() <= MAX_IDENT_LEN, "ident over cap");
                 }
-                TokenKind::Str(s) => assert!(s.len() <= MAX_LITERAL_LEN, "string over cap"),
+                // Span-carried payloads (FLEX-331): caps bound the
+                // resolved text lengths.
+                TokenKind::Number(span) => {
+                    assert!(span.len <= MAX_IDENT_LEN, "number over cap");
+                }
+                TokenKind::Str(_) => assert!(
+                    tok.string_text(&text)
+                        .is_some_and(|s| s.len() <= MAX_LITERAL_LEN),
+                    "string over cap"
+                ),
                 TokenKind::Regex { pattern, flags } => {
-                    assert!(
-                        pattern.len() + flags.len() <= MAX_LITERAL_LEN,
-                        "regex over cap"
-                    );
+                    assert!(pattern.len + flags.len <= MAX_LITERAL_LEN, "regex over cap");
                 }
                 _ => {}
             }

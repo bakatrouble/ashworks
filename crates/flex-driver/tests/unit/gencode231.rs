@@ -44,7 +44,7 @@ fn bare_info_keeps_trailing_comma_after_main_class_name() {
     // last string occurrence.
     let pos = tokens
         .iter()
-        .rposition(|t| matches!(&t.kind, asc_frontend::lexer::TokenKind::Str(s) if s == "Bare"))
+        .rposition(|t| t.string_text(&code).is_some_and(|s| &*s == "Bare"))
         .expect("main class string present");
     assert!(
         matches!(tokens[pos + 1].kind, asc_frontend::lexer::TokenKind::Comma),

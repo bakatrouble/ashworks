@@ -50,6 +50,7 @@ impl AstLinter<'_> {
                     self.out,
                     self.suppressions,
                     self.toks,
+                    self.src,
                     expr,
                     fields,
                 );

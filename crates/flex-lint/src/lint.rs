@@ -348,7 +348,7 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
     let suppressions = Suppressions::from_source(src, &toks);
     let comments = crate::lint_comments::comments_in(src, &toks);
     let mut out = Vec::new();
-    lint_tokens::lint_tokens(&toks, opts, &suppressions, &mut out);
+    lint_tokens::lint_tokens(&toks, src, opts, &suppressions, &mut out);
     crate::lint_comments::check_empty_comments(opts, &mut out, &suppressions, &comments);
     crate::lint_comments::check_line_comment_position(
         opts,

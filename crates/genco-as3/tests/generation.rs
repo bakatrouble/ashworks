@@ -23,11 +23,10 @@ fn quoted_strings_escape_controls_and_preserve_unicode() {
     assert!(rendered.contains("π 😀"));
     let source = format!("var value:String = {rendered};");
     let tokens = asc_frontend::lexer::tokenize(&source).expect("lex");
-    let value = tokens.iter().find_map(|token| match &token.kind {
-        asc_frontend::lexer::TokenKind::Str(value) => Some(value),
-        _ => None,
-    });
-    assert_eq!(value.map(String::as_str), Some(text));
+    let value = tokens
+        .iter()
+        .find_map(|token| token.string_text(&source).map(std::borrow::Cow::into_owned));
+    assert_eq!(value.as_deref(), Some(text));
 }
 
 #[test]
@@ -110,11 +109,10 @@ fn all_control_characters_round_trip_through_lexer() {
     let literal: Tokens = quote!($(quoted(&text)));
     let source = format!("var value:String = {};", literal.to_string().unwrap());
     let tokens = asc_frontend::lexer::tokenize(&source).expect("lex");
-    let value = tokens.iter().find_map(|token| match &token.kind {
-        asc_frontend::lexer::TokenKind::Str(value) => Some(value),
-        _ => None,
-    });
-    assert_eq!(value, Some(&text));
+    let value = tokens
+        .iter()
+        .find_map(|token| token.string_text(&source).map(std::borrow::Cow::into_owned));
+    assert_eq!(value.as_deref(), Some(text.as_str()));
 }
 
 #[test]

@@ -56,6 +56,7 @@ struct BracketFrame {
 /// and the stream ends with `Eof`).
 pub(crate) fn lint_tokens(
     toks: &[Token],
+    src: &str,
     opts: &LintOptions,
     suppressions: &Suppressions,
     out: &mut Vec<Diagnostic>,
@@ -79,7 +80,8 @@ pub(crate) fn lint_tokens(
                     ));
                 }
             }
-            TokenKind::Number(text) => {
+            TokenKind::Number(span) => {
+                let text = span.text(src);
                 if opts.is_enabled(RuleId::NoLeadingZero)
                     && has_leading_zero(text)
                     && !suppressions.suppressed_at(tok.span.offset)
@@ -213,6 +215,7 @@ fn has_leading_zero(text: &str) -> bool {
 /// (matching the `no-duplicate-keys` participation rule).
 pub(crate) fn object_key_span(
     toks: &[Token],
+    src: &str,
     obj: Span,
     name: &str,
     ordinal: usize,
@@ -234,7 +237,7 @@ pub(crate) fn object_key_span(
                 depth -= 1;
             }
             _ => {
-                if depth == 1 && is_key_token(toks, i, name) {
+                if depth == 1 && is_key_token(toks, src, i, name) {
                     if seen == ordinal {
                         return Some(tok.span);
                     }
@@ -248,10 +251,10 @@ pub(crate) fn object_key_span(
 
 /// Whether token `i` is a `name:` key (`ident` or string form,
 /// followed by `:`).
-fn is_key_token(toks: &[Token], i: usize, name: &str) -> bool {
+fn is_key_token(toks: &[Token], src: &str, i: usize, name: &str) -> bool {
     let named = match &toks[i].kind {
         TokenKind::Ident(s) => s.as_str() == name,
-        TokenKind::Str(s) => s == name,
+        TokenKind::Str(_) => toks[i].string_text(src).is_some_and(|s| &*s == name),
         _ => false,
     };
     named && matches!(toks.get(i + 1).map(|t| &t.kind), Some(TokenKind::Colon))

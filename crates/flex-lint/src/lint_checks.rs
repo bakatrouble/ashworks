@@ -358,6 +358,7 @@ pub(crate) fn check_object(
     out: &mut Vec<Diagnostic>,
     suppressions: &Suppressions,
     toks: &[Token],
+    src: &str,
     obj: &Expr,
     fields: &[(ObjectKey, Expr)],
 ) {
@@ -367,7 +368,7 @@ pub(crate) fn check_object(
             let name = key.name();
             let count = counts.entry(name).or_insert(0);
             if *count > 0 {
-                let span = object_key_span(toks, obj.span, name, *count).unwrap_or(obj.span);
+                let span = object_key_span(toks, src, obj.span, name, *count).unwrap_or(obj.span);
                 push_diag(
                     opts,
                     out,
