@@ -98,7 +98,7 @@ if [ "$MODE" != "confirm" ] && [ "$MODE" != "skip-fab" ]; then
         case "$FAB_CHANGED" in
             *crates/abc/*|*crates/abc-*/*|*crates/asc-frontend/*|*crates/asc-parser/*|\
             *crates/asc-semantics/*|*crates/flex-ids/*|*crates/flex-xfl-compile/*|*crates/flex-as3/*|\
-            *crates/flex-compiler/*|*crates/flex-compiler-core/*|*crates/flex-mxml/*|\
+            *crates/flex-compiler/*|*crates/flex-compiler-core/*|*crates/flex-driver/*|*crates/flex-resolve/*|*crates/flex-prelink/*|*crates/flex-mxml/*|\
             *crates/flex-swc/*|*crates/flex-linker/*|*crates/flex-config/*|\
             *crates/flex-config-derive/*|*crates/flex-css/*|*crates/flex-media/*|\
             *crates/flex-xfl/*|*crates/flex-localization/*|\

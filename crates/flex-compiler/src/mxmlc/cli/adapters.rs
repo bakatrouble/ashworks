@@ -1,7 +1,7 @@
 //! Adapter construction for one compile run: CLI/config flags mapped
 //! onto the flex-compiler-core sub-compiler adapters.
 
-use flex_compiler_core::{
+use flex_driver::{
     AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, NamespaceManifests,
     PreLinkConfig, SourcePath,
 };

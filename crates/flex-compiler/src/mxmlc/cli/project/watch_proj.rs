@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_compiler_core::watch::{WatchSpec, absolutize_lexical};
+use flex_driver::watch::{WatchSpec, absolutize_lexical};
 
 use super::{TargetConfig, parse_project_str};
 use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;

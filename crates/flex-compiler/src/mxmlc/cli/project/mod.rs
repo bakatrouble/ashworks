@@ -136,7 +136,7 @@ pub fn maybe_run_project(
         }
         let iter_base = watch_proj::strip_watch_flag(&base);
         // Spec closure (watch slice 4): refreshed per baseline.
-        return Some(flex_compiler_core::watch::run_watch(
+        return Some(flex_driver::watch::run_watch(
             || {
                 watch_proj::project_watch_spec(
                     &parsed,

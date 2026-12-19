@@ -19,6 +19,7 @@ members = [
     "crates/genco-as3",
     "crates/genco-xml",
     "crates/flex-compiler-core",
+    "crates/flex-driver",
     "crates/flex-prelink",
     "crates/flex-resolve",
     "crates/flex-config",
@@ -126,6 +127,7 @@ flex-lint = { path = "crates/flex-lint" }
 flex-ids = { path = "crates/flex-ids" }
 flex-compiler = { path = "crates/flex-compiler" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
+flex-driver = { path = "crates/flex-driver" }
 flex-prelink = { path = "crates/flex-prelink" }
 flex-resolve = { path = "crates/flex-resolve" }
 flex-config = { path = "crates/flex-config" }

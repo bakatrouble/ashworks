@@ -31,7 +31,7 @@ pub(crate) fn token_context(args: &MxmlcArgs, custom_tokens: &[(String, String)]
     // Feed the resolved flexlib to the emitter chain harvest (script-init
     // superclass walks) so chains resolve without FLEX_HOME env; env
     // roots keep precedence inside the harvest.
-    flex_compiler_core::abc_emit::note_flexlib(Path::new(&flexlib));
+    flex_driver::abc_emit::note_flexlib(Path::new(&flexlib));
     let configname = args
         .tokens
         .configname

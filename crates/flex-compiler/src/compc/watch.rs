@@ -1,7 +1,7 @@
 //! Port-only `--watch` mode for library builds (FLEX-4 watch
 //! slice 2; contract in `docs/workflow/incremental.md`, "Watch
 //! mode"). Same contract family as `mxmlc-cli` watch, over the
-//! shared `flex_compiler_core::watch` polling engine: iteration 1
+//! shared `flex_driver::watch` polling engine: iteration 1
 //! is a normal run, rebuilds print only what one compile prints
 //! (the `Loading configuration file` lines print once, before
 //! iteration 1), failed iterations keep watching, and
@@ -38,8 +38,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler_core::structdiag::DiagnosticsFormat;
-use flex_compiler_core::watch::{WatchSpec, absolutize_lexical, run_watch};
+use flex_driver::structdiag::DiagnosticsFormat;
+use flex_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
 
 use crate::compc::args::CompcArgs;
 use crate::compc::config::Config;

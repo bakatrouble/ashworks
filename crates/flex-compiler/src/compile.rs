@@ -89,11 +89,10 @@ pub fn compile(project: &Project) -> Result<CompileOutput, Diagnostics> {
         return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
     }
     let output_path = project.resolved_output();
-    let diagnostics: Vec<Diagnostic> =
-        flex_compiler_core::structdiag::parse_text_diagnostics(&stderr)
-            .iter()
-            .map(Diagnostic::from)
-            .collect();
+    let diagnostics: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
+        .iter()
+        .map(Diagnostic::from)
+        .collect();
     if project.check_only {
         return Ok(CompileOutput {
             output_path,
@@ -154,11 +153,10 @@ pub fn compile_argv(argv: &[String], kind: TargetKind) -> Result<CompileOutput, 
         .iter()
         .any(|arg| arg == "--check" || arg == "-check" || arg.starts_with("--check="));
     let output_path = scan_output_path(argv);
-    let diagnostics: Vec<Diagnostic> =
-        flex_compiler_core::structdiag::parse_text_diagnostics(&stderr)
-            .iter()
-            .map(Diagnostic::from)
-            .collect();
+    let diagnostics: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
+        .iter()
+        .map(Diagnostic::from)
+        .collect();
     let bytes = if check_only {
         Vec::new()
     } else {

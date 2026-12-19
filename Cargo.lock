@@ -250,10 +250,10 @@ dependencies = [
  "asc-frontend",
  "criterion",
  "flex-as3",
- "flex-compiler-core",
  "flex-ids",
  "flex-linker",
  "flex-mxml",
+ "flex-resolve",
  "flex-swc",
  "golden-harness",
  "zip",
@@ -1000,9 +1000,9 @@ dependencies = [
  "clap",
  "flex-as3",
  "flex-cli-kit",
- "flex-compiler-core",
  "flex-config",
  "flex-config-derive",
+ "flex-driver",
  "flex-ids",
  "flex-linker",
  "flex-media",
@@ -1021,29 +1021,8 @@ dependencies = [
 name = "flex-compiler-core"
 version = "0.1.0"
 dependencies = [
- "abc",
- "asc-frontend",
- "flex-as3",
- "flex-css",
- "flex-ids",
- "flex-media",
- "flex-mxml",
- "flex-prelink",
+ "flex-driver",
  "flex-resolve",
- "flex-swc",
- "flex-xfl",
- "flex-xfl-compile",
- "genco",
- "genco-as3",
- "genco-xml",
- "golden-harness",
- "notify",
- "postcard",
- "rayon",
- "serde",
- "signal-hook",
- "swf",
- "zip",
 ]
 
 [[package]]
@@ -1098,6 +1077,35 @@ version = "0.1.0"
 dependencies = [
  "flex-cli-kit",
  "flex-swc",
+]
+
+[[package]]
+name = "flex-driver"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "asc-frontend",
+ "flex-as3",
+ "flex-css",
+ "flex-ids",
+ "flex-media",
+ "flex-mxml",
+ "flex-prelink",
+ "flex-resolve",
+ "flex-swc",
+ "flex-xfl",
+ "flex-xfl-compile",
+ "genco",
+ "genco-as3",
+ "genco-xml",
+ "golden-harness",
+ "notify",
+ "postcard",
+ "rayon",
+ "serde",
+ "signal-hook",
+ "swf",
+ "zip",
 ]
 
 [[package]]
@@ -1185,7 +1193,7 @@ name = "flex-lsp"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
- "flex-compiler-core",
+ "flex-driver",
  "flex-format",
  "flex-ids",
  "flex-mxml",
@@ -1277,9 +1285,9 @@ dependencies = [
  "flate2",
  "flex-cli-kit",
  "flex-compiler",
- "flex-compiler-core",
  "flex-config",
  "flex-copylocale",
+ "flex-driver",
  "flex-ids",
  "flex-mxml",
  "flex-swc",

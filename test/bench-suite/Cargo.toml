@@ -19,7 +19,7 @@ golden-harness = { workspace = true }
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 flex-as3 = { workspace = true }
-flex-compiler-core = { workspace = true }
+flex-resolve = { workspace = true }
 flex-ids = { workspace = true }
 flex-linker = { workspace = true }
 flex-mxml = { workspace = true }

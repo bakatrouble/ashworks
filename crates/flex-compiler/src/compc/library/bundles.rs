@@ -152,7 +152,7 @@ pub(super) fn dependency_units(args: &CompcArgs, config: &Config) -> Vec<Unit> {
     if lib_dirs.is_empty() {
         return Vec::new();
     }
-    let Ok(libpath) = flex_compiler_core::SwcLibpath::load_flat(&lib_dirs) else {
+    let Ok(libpath) = flex_driver::SwcLibpath::load_flat(&lib_dirs) else {
         return Vec::new();
     };
     let mut queue: VecDeque<String> = VecDeque::new();

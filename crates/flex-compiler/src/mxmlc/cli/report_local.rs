@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
     reason = "index-aligned (scripts, ABCs, dep kinds) triple threaded to the report resolver"
 )]
 pub(crate) fn build_local_scripts(
-    input: &flex_compiler_core::LinkInput,
+    input: &flex_driver::LinkInput,
     theme_sources: &HashSet<String>,
     reachable: &HashSet<String>,
     ctx: Option<&flex_swc::SwcContext>,
@@ -186,14 +186,12 @@ pub(crate) fn chain_ancestors(chain_bases: &[String]) -> HashSet<String> {
         out.insert(base.replace(':', "."));
         let mut dotted = base.replace(':', ".");
         if !dotted.contains('.')
-            && let Some(c) = flex_compiler_core::abc_emit::playerglobal_chains()
+            && let Some(c) = flex_driver::abc_emit::playerglobal_chains()
                 .and_then(|chains| chains.library_type_candidates(&dotted).into_iter().next())
         {
             dotted = c;
         }
-        out.extend(flex_compiler_core::abc_emit::playerglobal_ancestors(
-            &dotted,
-        ));
+        out.extend(flex_driver::abc_emit::playerglobal_ancestors(&dotted));
     }
     out
 }

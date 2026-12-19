@@ -5,7 +5,7 @@
 //! including the check-mode exclusion: check mode never reads or
 //! writes the cache (diagnostics-only contract).
 
-use flex_compiler_core::CompileConfig;
+use flex_driver::CompileConfig;
 
 use crate::compc::args::CompcArgs;
 use crate::compc::config::Config;
@@ -45,7 +45,7 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
     }
     CompileConfig {
         jobs: args.effective_jobs(),
-        benchmark_details: flex_compiler_core::benchmark_details_level(
+        benchmark_details: flex_driver::benchmark_details_level(
             config.benchmark_compiler_details,
         ),
         incremental_cache_dir,

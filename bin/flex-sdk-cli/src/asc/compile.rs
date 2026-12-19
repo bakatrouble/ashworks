@@ -181,7 +181,7 @@ fn parse_imports(
         }
         match std::fs::read(spec) {
             Ok(import_bytes) => {
-                let import_text = flex_compiler_core::decode_source_text(&import_bytes);
+                let import_text = flex_driver::decode_source_text(&import_bytes);
                 match asc_frontend::parser::parse_all_with_defines(&import_text, defines) {
                     Ok(program) => {
                         push_checks(rows, &program, spec, &import_text);
@@ -221,10 +221,8 @@ fn parse_includes(
 ) -> Vec<Included> {
     let mut included: Vec<Included> = Vec::new();
     for spec in specs {
-        let inc_text = std::fs::read(spec).map_or_else(
-            |_| String::new(),
-            |b| flex_compiler_core::decode_source_text(&b),
-        );
+        let inc_text = std::fs::read(spec)
+            .map_or_else(|_| String::new(), |b| flex_driver::decode_source_text(&b));
         let program = match asc_frontend::parser::parse_all_with_defines(&inc_text, defines) {
             Ok(program) => {
                 push_checks(rows, &program, spec, &inc_text);
@@ -272,7 +270,7 @@ pub fn compile_file(
             return Flow::Stop(1);
         }
     };
-    let text = flex_compiler_core::decode_source_text(&bytes);
+    let text = flex_driver::decode_source_text(&bytes);
     let pathspec = outputs::canonical_parent(path);
     let file_name = path
         .file_name()

@@ -3,7 +3,7 @@
 //! `TimingBenchmark`/`NullBenchmark` session (`Compc.java:136-162`
 //! boundaries), and the stdout drain/tail helpers.
 
-use flex_compiler_core::{Benchmark, InstantClock, NullBenchmark, TimingBenchmark};
+use flex_driver::{Benchmark, InstantClock, NullBenchmark, TimingBenchmark};
 
 /// Shared benchmark session for one `build()` call: armed
 /// `TimingBenchmark` when enabled, `NullBenchmark` otherwise (marks

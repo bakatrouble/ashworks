@@ -28,7 +28,7 @@ fn bench_abc_emit(c: &mut Criterion) {
         BenchmarkId::new("core_emit_program_abc_with_none", "medium"),
         |b| {
             b.iter(|| {
-                black_box(flex_compiler_core::abc_emit::emit_program_abc_with(
+                black_box(flex_resolve::abc_emit::emit_program_abc_with(
                     black_box(&medium),
                     None,
                 ))

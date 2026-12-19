@@ -42,7 +42,7 @@ pub(crate) fn as3_all_warnings(
                 diag.path.clone(),
                 diag.span.line,
                 diag.span.column,
-                flex_compiler_core::adapters::report::warn_col(
+                flex_driver::adapters::report::warn_col(
                     &diag.path,
                     diag.span.line,
                     diag.span.column,

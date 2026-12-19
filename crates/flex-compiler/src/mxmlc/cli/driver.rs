@@ -258,10 +258,10 @@ pub(crate) fn run_inner(
     // Structured diagnostics: the pipeline's stderr writer is the one
     // collection point; capture it in json/sarif modes (text mode
     // never wraps), render once at the end, keep the text exit code.
-    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
+    let format = flex_driver::structdiag::DiagnosticsFormat::from_flag(
         parsed.diagnostics.diagnostics_format.as_deref(),
     );
-    flex_compiler_core::structdiag::run_structured(
+    flex_driver::structdiag::run_structured(
         format,
         "mxmlc",
         env!("CARGO_PKG_VERSION"),

@@ -4,7 +4,7 @@
 
 use flex_compiler::mxmlc::staging::env::{self, PropertiesBundleProvider};
 use flex_compiler::mxmlc::staging::{locale, paths};
-use flex_compiler_core::{NamespaceManifests, SourcePath};
+use flex_driver::{NamespaceManifests, SourcePath};
 
 const MINI_CATALOG: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <swc xmlns="http://www.adobe.com/flash/swccatalog/9">
@@ -125,7 +125,7 @@ fn locale_swc_loading_seeds_bundles() {
     let en_us = flexlib.join("locale").join("en_US");
     std::fs::create_dir_all(&en_us).unwrap();
     write_swc(&en_us, "core_rb.swc");
-    let mut libpath = flex_compiler_core::SwcLibpath::default();
+    let mut libpath = flex_driver::SwcLibpath::default();
     let loaded = locale::load_locale_swcs(
         &mut libpath,
         &flexlib.to_string_lossy(),
@@ -149,7 +149,7 @@ fn locale_library_path_entries_expand_and_load() {
     let en_us = flexlib.join("locale").join("en_US");
     std::fs::create_dir_all(&en_us).unwrap();
     write_swc(&en_us, "core_rb.swc");
-    let mut libpath = flex_compiler_core::SwcLibpath::default();
+    let mut libpath = flex_driver::SwcLibpath::default();
     let loaded = paths::load_locale_library_entries(
         &mut libpath,
         &["locale/{locale}".to_string(), "libs".to_string()],
@@ -169,7 +169,7 @@ fn flat_swc_dir_scan_counts_only_swc() {
     std::fs::create_dir_all(&dir).unwrap();
     write_swc(&dir, "a.swc");
     std::fs::write(dir.join("note.txt"), "not a swc").unwrap();
-    let mut libpath = flex_compiler_core::SwcLibpath::default();
+    let mut libpath = flex_driver::SwcLibpath::default();
     assert_eq!(paths::load_swc_dir_flat(&mut libpath, &dir), 1);
     std::fs::remove_dir_all(&dir).ok();
 }

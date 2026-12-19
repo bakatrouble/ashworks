@@ -8,7 +8,7 @@
 //! away, and codes are never invented by matching message text (see
 //! `docs/workflow/flex13-library-api.md`).
 
-use flex_compiler_core::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
+use flex_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
 
 /// Diagnostic severity (`Error:` token vs `Warning:` token).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,11 +103,10 @@ impl Diagnostics {
     /// raw text is preserved regardless).
     #[must_use]
     pub(crate) fn from_capture(exit_code: u8, stdout: String, stderr: String) -> Self {
-        let mut records: Vec<Diagnostic> =
-            flex_compiler_core::structdiag::parse_text_diagnostics(&stderr)
-                .iter()
-                .map(Diagnostic::from)
-                .collect();
+        let mut records: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
+            .iter()
+            .map(Diagnostic::from)
+            .collect();
         if exit_code != 0 && records.is_empty() {
             let message = stderr
                 .lines()

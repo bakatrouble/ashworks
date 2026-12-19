@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 use flex_config::TokenContext;
+use flex_driver::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
@@ -83,7 +83,7 @@ pub(crate) fn check_package_rule(
     text: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
-    if mime != flex_compiler_core::mime::AS {
+    if mime != flex_driver::mime::AS {
         return Ok(());
     }
     // `as_package_of` runs twice (probe is a cheap scan); clarity over
@@ -175,7 +175,7 @@ pub(crate) fn sort_theme_roots(
             .map(str::to_ascii_lowercase)
             .as_deref()
         {
-            Some("css") => css_roots.push(Source::file(theme, flex_compiler_core::mime::CSS)),
+            Some("css") => css_roots.push(Source::file(theme, flex_driver::mime::CSS)),
             Some("swc") => theme_swcs.push(theme.clone()),
             _ => {
                 let _ = writeln!(

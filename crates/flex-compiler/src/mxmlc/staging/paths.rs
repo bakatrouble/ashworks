@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use flex_compiler_core::{NamespaceManifests, Source, SourcePath};
+use flex_driver::{NamespaceManifests, Source, SourcePath};
 
 use super::validate::is_framework_uri;
 
@@ -42,7 +42,7 @@ pub fn source_path_dirs(
     let mut raw: Vec<String> = Vec::new();
     raw.extend(cli_source_path.iter().cloned());
     raw.extend(config_source_path.iter().cloned());
-    for entry in flex_compiler_core::expand_path_list(&raw, flexlib, locales) {
+    for entry in flex_driver::expand_path_list(&raw, flexlib, locales) {
         // Comma lists (`-source-path=foo,bar`) split here, like Java's
         // multi-value args; plain entries pass through untouched.
         for piece in entry.split(',') {
@@ -62,7 +62,7 @@ pub fn source_path_dirs(
 /// Load every `*.swc` directly inside `dir` into the libpath (flat scan —
 /// locale dirs are flat; nested trees go through the recursive cache scan
 /// at the link layer instead). Returns the file count loaded.
-pub fn load_swc_dir_flat(libpath: &mut flex_compiler_core::SwcLibpath, dir: &Path) -> usize {
+pub fn load_swc_dir_flat(libpath: &mut flex_driver::SwcLibpath, dir: &Path) -> usize {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return 0;
     };
@@ -84,7 +84,7 @@ pub fn load_swc_dir_flat(libpath: &mut flex_compiler_core::SwcLibpath, dir: &Pat
 /// hit (file or directory) into the libpath. Plain entries are skipped —
 /// the CLI's whole-tree `libs/` scan already covers them.
 pub fn load_locale_library_entries(
-    libpath: &mut flex_compiler_core::SwcLibpath,
+    libpath: &mut flex_driver::SwcLibpath,
     library_path: &[String],
     flexlib: &str,
     locales: &[String],
@@ -94,7 +94,7 @@ pub fn load_locale_library_entries(
         if !entry.contains("{locale}") {
             continue;
         }
-        for expanded in flex_compiler_core::expand_path_element(entry, flexlib, locales) {
+        for expanded in flex_driver::expand_path_element(entry, flexlib, locales) {
             let candidate = resolve_entry(&expanded, flexlib);
             let path = Path::new(&candidate);
             if !path.exists() {
@@ -287,7 +287,7 @@ pub fn stage_mxml_components(
         if is_framework_uri(&uri) {
             continue;
         }
-        let Some(qname) = flex_compiler_core::component_qname(&uri, &local, manifests) else {
+        let Some(qname) = flex_driver::component_qname(&uri, &local, manifests) else {
             continue;
         };
         // Package-form `foo.bar.*` URIs with a lowercase local name

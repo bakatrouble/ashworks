@@ -42,7 +42,7 @@ pub struct SwcRsl {
     /// Compiler-detail benchmark level (Java
     /// `-benchmark-compiler-details`, default 0; >0 coarse phase
     /// lines, >4 per-source lines). Raw int text, parsed/clamped by
-    /// `flex_compiler_core::benchmark_details_value`.
+    /// `flex_driver::benchmark_details_value`.
     #[flex(compat = "benchmark-compiler-details", value_name = "int")]
     pub benchmark_compiler_details: Option<String>,
 

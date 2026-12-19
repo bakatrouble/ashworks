@@ -77,7 +77,7 @@ pub(crate) fn probe_package_qualification(
 /// framework context, locale/theme inputs, and the traversal sets that
 /// feed `external-defs`.
 pub(crate) struct ReportRequest<'a> {
-    pub input: &'a flex_compiler_core::LinkInput,
+    pub input: &'a flex_driver::LinkInput,
     pub framework: &'a [flex_linker::FrameworkScript],
     pub ctx: Option<&'a flex_swc::SwcContext>,
     pub locales: &'a [String],
@@ -118,7 +118,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         }
         match req.ctx.and_then(|ctx| ctx.lookup_def(id)) {
             Some(hit) => hit.linkage.is_extern(),
-            None => req.ctx.is_none() && flex_compiler_core::is_external_qname(id),
+            None => req.ctx.is_none() && flex_driver::is_external_qname(id),
         }
     };
     // Unit ABCs parallel to the local scripts (index-aligned) for the

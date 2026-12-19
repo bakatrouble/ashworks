@@ -190,7 +190,7 @@ fn build_inner(
     roots: &Roots,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    bench: &mut dyn flex_compiler_core::Benchmark,
+    bench: &mut dyn flex_driver::Benchmark,
 ) -> Result<(), String> {
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();

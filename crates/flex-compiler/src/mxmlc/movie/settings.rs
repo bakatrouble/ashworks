@@ -192,14 +192,14 @@ pub fn infer_bootstrap(
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("Main");
-    if mime == flex_compiler_core::mime::CSS {
+    if mime == flex_driver::mime::CSS {
         let base = sanitize(stem);
         return flex_linker::FlexBootstrap::preloaded(
             &base,
             &format!("{base}_mx_core_FlexModuleFactory"),
         );
     }
-    if mime == flex_compiler_core::mime::AS && extends_module_base(text) {
+    if mime == flex_driver::mime::AS && extends_module_base(text) {
         let app = if app_class.is_empty() {
             stem.to_string()
         } else {
@@ -208,7 +208,7 @@ pub fn infer_bootstrap(
         let loader = format!("{}_mx_core_FlexModuleFactory", sanitize(&app));
         return flex_linker::FlexBootstrap::preloaded(&app, &loader);
     }
-    if mime == flex_compiler_core::mime::MXML {
+    if mime == flex_driver::mime::MXML {
         let app = if app_class.is_empty() {
             stem.to_string()
         } else {

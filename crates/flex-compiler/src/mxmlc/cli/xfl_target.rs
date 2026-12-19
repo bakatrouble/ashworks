@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_compiler_core::abc_emit::EmitOptions;
-use flex_compiler_core::adapters::xfl;
+use flex_driver::abc_emit::EmitOptions;
+use flex_driver::adapters::xfl;
 
 use super::compile::{CompileRequest, derived_output};
 

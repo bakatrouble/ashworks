@@ -64,10 +64,9 @@ pub fn run(
     }
     // Structured diagnostics: same capture seam as `mxmlc` (stderr is
     // the one collection point; text mode never wraps the writer).
-    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
-        args.diagnostics_format.as_deref(),
-    );
-    flex_compiler_core::structdiag::run_structured(
+    let format =
+        flex_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
+    flex_driver::structdiag::run_structured(
         format,
         "compc",
         env!("CARGO_PKG_VERSION"),

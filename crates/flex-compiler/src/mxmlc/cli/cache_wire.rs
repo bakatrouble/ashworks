@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use flex_compiler_core::{NamespaceManifests, SourcePath};
+use flex_driver::{NamespaceManifests, SourcePath};
 
 use super::compile::CompileRequest;
 

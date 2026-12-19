@@ -12,7 +12,7 @@ use super::movie_link::link_inputs;
 #[test]
 fn timeline_registration_records_emit_links_and_root() {
     use flex_linker::{DocumentRegistration, RegistrationRecord, SymbolRegistration};
-    let abc = flex_compiler_core::abc_emit::emit_source_abc(
+    let abc = flex_driver::abc_emit::emit_source_abc(
         "package { public class T { public function T() {} } }",
     )
     .expect("unit emits");
@@ -79,7 +79,7 @@ fn timeline_registration_records_emit_links_and_root() {
 #[test]
 fn timeline_defs_tags_stage_with_matching_symbol_ids() {
     use flex_linker::{RegistrationRecord, SymbolRegistration};
-    let abc = flex_compiler_core::abc_emit::emit_source_abc(
+    let abc = flex_driver::abc_emit::emit_source_abc(
         "package { public class T { public function T() {} } }",
     )
     .expect("unit emits");

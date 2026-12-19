@@ -60,7 +60,7 @@ pub fn root_source(root_class: &str, fonts: &[(String, bool, bool)]) -> String {
     if fonts.is_empty() {
         return rsl_root_source(root_class);
     }
-    flex_compiler_core::codegen::emit_library_root_factory(
+    flex_driver::codegen::emit_library_root_factory(
         root_class,
         fonts,
         // getPreloaderClass falls back to the default progress bar

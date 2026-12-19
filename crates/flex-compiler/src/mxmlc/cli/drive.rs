@@ -4,7 +4,7 @@
 
 use std::process::ExitCode;
 
-use flex_compiler_core::{
+use flex_driver::{
     Benchmark, CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, Source,
     SubCompiler, SubCompilerFailureKind, SwcAdapter, SymbolTable,
 };
@@ -135,7 +135,7 @@ pub(crate) fn run_driver(
         conservative: false,
         strict,
         warnings,
-        benchmark_details: flex_compiler_core::benchmark_details_level(
+        benchmark_details: flex_driver::benchmark_details_level(
             request.config.benchmark_compiler_details.value,
         ),
         incremental_cache_dir: cache_dir,
@@ -255,9 +255,7 @@ fn print_unit_diagnostics(link_input: &LinkInput, stderr: &mut dyn std::fmt::Wri
 fn count_roots(roots: &[Source]) -> usize {
     roots
         .iter()
-        .filter(|r| {
-            r.mime == flex_compiler_core::mime::AS || r.mime == flex_compiler_core::mime::MXML
-        })
+        .filter(|r| r.mime == flex_driver::mime::AS || r.mime == flex_driver::mime::MXML)
         .count()
 }
 

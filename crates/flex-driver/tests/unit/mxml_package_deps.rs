@@ -1,0 +1,62 @@
+//! MXML package-form children are dependencies of the document unit
+//! (public API only).
+//!
+//! `<f:x0/>` under `xmlns:f="fxg.views.*"` generates `fxg.views.x0`; when the
+//! source path provides that class the document must depend on it, so the
+//! link's reach walk and the movie asset block see the view.
+
+use flex_driver::{
+    CompilationUnit, CompilerContext, MxmlAdapter, Source, SourcePath, SubCompiler, Workflow, mime,
+};
+
+const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"/></Graphic>";
+
+fn empty_unit(name: &str) -> CompilationUnit {
+    CompilationUnit {
+        source_name: name.to_string(),
+        unit_id: None,
+        resolve_state: flex_driver::UnitResolveState::default(),
+        workflow: Workflow::default(),
+        context: CompilerContext::default(),
+        assets: flex_driver::Assets::default(),
+        defs: flex_driver::Defs::default(),
+        deps: flex_driver::Deps::default(),
+        class_census: Vec::new(),
+        external_classes: std::sync::Arc::default(),
+        diags: flex_driver::Diags::default(),
+        mxml_components: Vec::new(),
+        parse_probes: Vec::new(),
+        file_private_rank: None,
+        file_includes: Vec::new(),
+        generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+    }
+}
+
+#[test]
+fn package_form_view_becomes_a_unit_dependency() {
+    let dir = std::env::temp_dir().join(format!("flex-mxml-deps-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
+    std::fs::write(dir.join("fxg/views/x0.fxg"), GOOD_X0).expect("temp fxg");
+    let main = dir.join("Main.mxml");
+    std::fs::write(
+        &main,
+        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",
+    )
+    .expect("temp mxml");
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+    let adapter = MxmlAdapter::with_source_path(source_path);
+    let mut unit = empty_unit("Main.mxml");
+    let mut symbols = flex_driver::SymbolTable::default();
+    adapter
+        .generate(&Source::file(&main, mime::MXML), &mut unit, &mut symbols)
+        .expect("view document generates");
+    assert!(
+        unit.deps
+            .list
+            .iter()
+            .any(|dep| dep.name == flex_ids::QName::parse_any("fxg.views.x0")),
+        "dependencies: {:?}",
+        unit.deps.list.clone()
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}

@@ -37,7 +37,7 @@ fn post_diagnostics_are_blank_line_blocks_preserving_bodies_and_count() {
 }
 
 use flex_compiler::mxmlc::cli::drive_post::is_prelink_generated_loader_unit;
-use flex_compiler_core::{
+use flex_driver::{
     AscAdapter, CompileConfig, Driver, GeneratedKind, NoPreLink, NullBenchmark, Source,
     SubCompiler, SymbolTable,
 };

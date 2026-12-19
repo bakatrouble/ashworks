@@ -33,7 +33,7 @@
 //! message, and code; exact duplicates collapse.
 
 use asc_frontend::AscCode;
-use flex_compiler_core::structdiag::{DiagnosticRecord, Severity};
+use flex_driver::structdiag::{DiagnosticRecord, Severity};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};

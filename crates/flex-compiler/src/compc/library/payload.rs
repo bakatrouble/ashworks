@@ -9,7 +9,7 @@ use crate::compc::roots::Roots;
 
 use super::Unit;
 
-fn norm_defs(unit: &flex_compiler_core::CompilationUnit) -> Vec<String> {
+fn norm_defs(unit: &flex_driver::CompilationUnit) -> Vec<String> {
     unit.defs.definitions().map(|q| q.to_string()).collect()
 }
 
@@ -31,9 +31,9 @@ pub(super) fn compile_payloads(
     units: &mut [Unit],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    bench: &mut dyn flex_compiler_core::Benchmark,
+    bench: &mut dyn flex_driver::Benchmark,
 ) {
-    use flex_compiler_core::{
+    use flex_driver::{
         AscAdapter, DependencyPreLink, Driver, PreLinkConfig, Source, SourcePath, SubCompiler,
         SwcLibpath, SymbolTable,
     };
@@ -87,7 +87,7 @@ pub(super) fn compile_payloads(
         .sources
         .iter()
         .map(|root| {
-            let mut source = Source::file(root.path.clone(), flex_compiler_core::mime::AS);
+            let mut source = Source::file(root.path.clone(), flex_driver::mime::AS);
             source.relative_path = Some(crate::compc::roots::relative_dir(&root.source_name));
             source
         })
@@ -96,7 +96,7 @@ pub(super) fn compile_payloads(
     // (`CompcPreLink.java:396-401`): no Debug* ops, names/metadata stay.
     let mut root_source = Source::inline(
         format!("{root_class}.as"),
-        flex_compiler_core::mime::AS,
+        flex_driver::mime::AS,
         root_text.to_string(),
     );
     root_source.is_debuggable = false;
@@ -111,7 +111,7 @@ pub(super) fn compile_payloads(
     // Java `validateCompilationUnits` mark (`CompilerAPI.java:2385`,
     // details-gated), then `stopTime(PRECOMPILE)` (`Compc.java:359`)
     // just before `CompilerAPI.compile`.
-    if flex_compiler_core::benchmark_details_level(config.benchmark_compiler_details) > 0 {
+    if flex_driver::benchmark_details_level(config.benchmark_compiler_details) > 0 {
         driver.benchmark.mark_total("validateCompilationUnits");
     }
     driver.benchmark.stop_timed("precompile");

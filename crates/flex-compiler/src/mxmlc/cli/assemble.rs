@@ -90,8 +90,8 @@ fn resolve_with_bundles(
 /// generated `StyleModule`/factory against the loading SWF's classes, so
 /// the standard set is external there (never linked into the module).
 fn css_forced_externs(mime: &str) -> HashSet<String> {
-    if mime == flex_compiler_core::mime::CSS {
-        flex_compiler_core::STANDARD_EXTERNS
+    if mime == flex_driver::mime::CSS {
+        flex_driver::STANDARD_EXTERNS
             .iter()
             .map(|def| (*def).to_string())
             .collect()
@@ -174,7 +174,7 @@ pub(crate) fn link_and_write(
     text: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    bench: &mut dyn flex_compiler_core::Benchmark,
+    bench: &mut dyn flex_driver::Benchmark,
 ) -> ExitCode {
     let target = request.target;
     let args: &MxmlcArgs = request.args;

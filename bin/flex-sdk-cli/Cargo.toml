@@ -80,7 +80,7 @@ clap = { workspace = true, features = ["derive"] }
 flex-cli-kit = { workspace = true }
 flex-compiler = { workspace = true }
 flex-copylocale = { workspace = true }
-flex-compiler-core = { workspace = true }
+flex-driver = { workspace = true }
 flex-config = { workspace = true }
 flex-ids = { workspace = true }
 flex-mxml = { workspace = true }

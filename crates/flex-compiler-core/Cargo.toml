@@ -10,45 +10,8 @@ name = "flex_compiler_core"
 path = "src/lib.rs"
 
 [dependencies]
-serde = { workspace = true, features = ["derive"] }
-# Cache entry codec (FLEX-298): postcard's serde impl (varint,
-# compact) behind the header+checksum gate in cache_codec.
-# default-features off drops the heapless (embedded) surface;
-# use-std carries the owned Vec/String decode paths (serde/std
-# + alloc). See the workspace-table comment and the deliberate
-# row in docs/workflow/dep-policy.md.
-postcard = { workspace = true, default-features = false, features = ["use-std"] }
-rayon = { workspace = true }
-genco = { workspace = true }
-genco-as3 = { workspace = true }
-genco-xml = { workspace = true }
-# Watch-mode signal flags only (shared by mxmlc/compc `--watch`):
-# std has no signal API and the workspace forbids unsafe_code, so
-# hand-rolled FFI handlers are unavailable; minimal safe surface.
-signal-hook = { workspace = true }
-
-# Native watch backend (unix only; see workspace Cargo.toml for the
-# measured justification). Non-unix builds keep the polling waiter.
-[target.'cfg(unix)'.dependencies]
-notify = { workspace = true }
-abc = { workspace = true }
-asc-frontend = { workspace = true }
-flex-as3 = { workspace = true }
-flex-mxml = { workspace = true }
-flex-css = { workspace = true }
-flex-media = { workspace = true }
-flex-xfl-compile = { workspace = true }
-flex-ids = { workspace = true, features = ["serde"] }
-flex-prelink = { workspace = true }
+flex-driver = { workspace = true }
 flex-resolve = { workspace = true }
-flex-swc = { workspace = true }
-flex-xfl = { workspace = true }
-swf = { workspace = true }
-
-[dev-dependencies]
-golden-harness = { workspace = true }
-abc = { workspace = true }
-zip = { workspace = true }
 
 [lints]
 workspace = true
