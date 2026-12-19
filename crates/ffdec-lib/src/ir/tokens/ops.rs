@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco-as3 token emission for literal/operator expression families.
+//! Genco-as3 tokens for literal/operator expression families.
 
 use genco::quote;
 use genco::tokens::static_literal;
 use genco_as3::{
-    BinaryItem, CallItem, CommaItem, ConditionalItem, GroupItem, ObjectItem, PostfixItem,
-    PrefixItem, Tokens,
+    CallItem, CommaItem, ConditionalItem, GroupItem, ObjectItem, PostfixItem, PrefixItem, Tokens,
 };
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
@@ -16,328 +15,221 @@ use super::super::ops::{BinOp, UnOp};
 use super::super::shape::{self, Prec, WrapSide};
 use super::super::{ExprKind, ExprRef, Lit, ObjectPair, TypeExpr};
 pub(super) use super::coerce::{display_convert, needs_coerce, set_value_inner};
-use super::expr::{emit_expr, emit_try};
+use super::expr::{expr_tokens, try_tokens};
+use super::group_if;
 
-/// Escaped AS2/AS3 string literal token leaf.
+/// Escaped AS2/AS3 string literal. The text is already escaped by
+/// the AS escaper, so the quotes are plain leaves (genco `quoted`
+/// would escape a second time).
 pub(super) fn string_literal(text: &str) -> Tokens {
     let escaped = escape_action_script_string(text);
-    quote!($(static_literal("\""))$(&escaped)$(static_literal("\"")))
+    quote!($(static_literal("\""))$escaped$(static_literal("\"")))
 }
 
-pub(super) fn emit_lit(lit: &Lit, out: &mut Tokens) {
-    let result: Tokens = match lit {
+fn float_literal(value: f64) -> Tokens {
+    let text = number_to_string(value);
+    if value.is_finite() {
+        quote!($text$(static_literal("f")))
+    } else {
+        quote!($text)
+    }
+}
+
+pub(super) fn lit_tokens(lit: &Lit) -> Tokens {
+    match lit {
         Lit::Null => quote!(null),
         Lit::Undefined => quote!(undefined),
         Lit::Bool(true) => quote!(true),
         Lit::Bool(false) => quote!(false),
-        Lit::Int(_, display, _) => {
-            let text: &str = display;
-            quote!($text)
-        }
-        Lit::Number(v) => {
-            let text = number_to_string(*v);
-            quote!($(&text))
-        }
-        Lit::Float(v) => {
-            let text = number_to_string(f64::from(*v));
-            if v.is_finite() {
-                quote!($(&text)$(static_literal("f")))
-            } else {
-                quote!($(&text))
-            }
-        }
-        Lit::Decimal(text) => {
-            let text: &str = text;
-            quote!($text)
-        }
-        Lit::Str(s) => string_literal(s),
+        Lit::Int(_, display, _) => quote!($(&**display)),
+        Lit::Number(value) => quote!($(number_to_string(*value))),
+        Lit::Float(value) => float_literal(f64::from(*value)),
+        Lit::Decimal(text) => quote!($(&**text)),
+        Lit::Str(text) => string_literal(text),
         Lit::NaN | Lit::DecimalNaN => quote!(NaN),
         Lit::Float4(values) => {
             let parts: Vec<Tokens> = values
                 .iter()
-                .map(|part| {
-                    let text = number_to_string(f64::from(*part));
-                    if part.is_finite() {
-                        quote!($(&text)$(static_literal("f")))
-                    } else {
-                        quote!($(&text))
-                    }
-                })
+                .map(|part| float_literal(f64::from(*part)))
                 .collect();
-            let callee: Tokens = quote!(float4);
-            CallItem::tokens(&callee, &parts)
+            CallItem::tokens(&quote!(float4), &parts)
         }
-    };
-    out.append(result);
+    }
 }
 
-pub(super) fn emit_binary(
-    ctx: &PrintCtx,
-    op: BinOp,
-    left: &ExprRef,
-    right: &ExprRef,
-    out: &mut Tokens,
-) {
-    let mut left_t = Tokens::new();
-    emit_expr(ctx, left, &mut left_t);
-    let mut right_t = Tokens::new();
-    emit_expr(ctx, right, &mut right_t);
+pub(super) fn binary_tokens(ctx: &PrintCtx, op: BinOp, left: &ExprRef, right: &ExprRef) -> Tokens {
     let prec = shape::binop_prec(op);
-    let left_wrap = shape::wraps(left, prec, WrapSide::Left);
-    let right_wrap = shape::wraps(right, prec, WrapSide::Right);
+    let left_t = group_if(
+        shape::wraps(left, prec, WrapSide::Left),
+        expr_tokens(ctx, left),
+    );
+    let right_t = group_if(
+        shape::wraps(right, prec, WrapSide::Right),
+        expr_tokens(ctx, right),
+    );
     let op_text = op.text();
-    let result: Tokens = if left_wrap && right_wrap {
-        BinaryItem::tokens(&left_t, op_text, &right_t)
-    } else {
-        let left_out = if left_wrap {
-            GroupItem::tokens(&left_t)
-        } else {
-            left_t
-        };
-        let right_out = if right_wrap {
-            GroupItem::tokens(&right_t)
-        } else {
-            right_t
-        };
-        quote!($(&left_out) $op_text $(&right_out))
-    };
-    out.append(result);
+    quote!($left_t $op_text $right_t)
 }
 
-pub(super) fn emit_unary(ctx: &PrintCtx, op: UnOp, operand: &ExprRef, out: &mut Tokens) {
-    let mut operand_t = Tokens::new();
-    emit_expr(ctx, operand, &mut operand_t);
-    let result: Tokens = match op {
-        UnOp::PostInc => PostfixItem::tokens(&operand_t, "++"),
-        UnOp::PostDec => PostfixItem::tokens(&operand_t, "--"),
-        _ => {
-            let wrap = shape::wraps(operand, Prec::Unary, WrapSide::Operand);
-            let op_text = match op {
-                UnOp::Neg => "-",
-                UnOp::Plus => "+",
-                UnOp::Not => "!",
-                UnOp::BitNot => "~",
-                UnOp::TypeOf => "typeof",
-                UnOp::PreInc => "++",
-                UnOp::PreDec => "--",
-                UnOp::PostInc | UnOp::PostDec => unreachable!(),
-            };
-            if wrap && !matches!(op, UnOp::PreInc | UnOp::PreDec) {
-                PrefixItem::tokens(op_text, &operand_t)
-            } else if wrap {
-                let group = GroupItem::tokens(&operand_t);
-                quote!($op_text$(&group))
-            } else if matches!(op, UnOp::TypeOf) {
-                quote!($op_text $(&operand_t))
-            } else {
-                quote!($op_text$(&operand_t))
-            }
+pub(super) fn unary_tokens(ctx: &PrintCtx, op: UnOp, operand: &ExprRef) -> Tokens {
+    let operand_t = expr_tokens(ctx, operand);
+    let (prefix, wrapped_prefix) = match op {
+        UnOp::PostInc => return PostfixItem::tokens(&operand_t, "++"),
+        UnOp::PostDec => return PostfixItem::tokens(&operand_t, "--"),
+        UnOp::Neg => ("-", true),
+        UnOp::Plus => ("+", true),
+        UnOp::Not => ("!", true),
+        UnOp::BitNot => ("~", true),
+        UnOp::TypeOf => ("typeof", true),
+        UnOp::PreInc => ("++", false),
+        UnOp::PreDec => ("--", false),
+    };
+    let wrap = shape::wraps(operand, Prec::Unary, WrapSide::Operand);
+    match (wrap, wrapped_prefix, op) {
+        (true, true, _) => PrefixItem::tokens(prefix, &operand_t),
+        (true, false, _) => {
+            let group = GroupItem::tokens(&operand_t);
+            quote!($prefix$group)
         }
-    };
-    out.append(result);
+        (false, _, UnOp::TypeOf) => quote!($prefix $operand_t),
+        (false, _, _) => quote!($prefix$operand_t),
+    }
 }
 
-pub(super) fn emit_ternar(
+/// Whether a ternary operand needs its own parentheses.
+fn conditional_wrap(expr: &ExprRef) -> bool {
+    let prec = shape::precedence(expr);
+    prec >= Prec::Conditional && prec != Prec::None
+}
+
+pub(super) fn ternar_tokens(
     ctx: &PrintCtx,
     cond: &ExprRef,
     then_: &ExprRef,
     else_: &ExprRef,
-    out: &mut Tokens,
-) {
-    let mut cond_inner = Tokens::new();
-    emit_try(ctx, cond, "Boolean", true, &mut cond_inner);
-    let mut then_inner = Tokens::new();
-    emit_expr(ctx, then_, &mut then_inner);
-    let mut else_inner = Tokens::new();
-    emit_expr(ctx, else_, &mut else_inner);
-    let cond_prec = shape::precedence(cond);
-    let wrap_cond = cond_prec >= Prec::Conditional && cond_prec != Prec::None;
-    let then_prec = shape::precedence(then_);
-    let wrap_then = then_prec >= Prec::Conditional && then_prec != Prec::None;
-    let else_prec = shape::precedence(else_);
-    let wrap_else = else_prec >= Prec::Conditional && else_prec != Prec::None;
-    let result: Tokens = if wrap_cond && wrap_then && wrap_else {
-        ConditionalItem::tokens(&cond_inner, &then_inner, &else_inner)
-    } else {
-        let cond_t = if wrap_cond {
-            GroupItem::tokens(&cond_inner)
-        } else {
-            cond_inner
-        };
-        let then_t = if wrap_then {
-            GroupItem::tokens(&then_inner)
-        } else {
-            then_inner
-        };
-        let else_t = if wrap_else {
-            GroupItem::tokens(&else_inner)
-        } else {
-            else_inner
-        };
-        quote!($(&cond_t) ? $(&then_t) : $(&else_t))
-    };
-    out.append(result);
+) -> Tokens {
+    let cond_t = try_tokens(ctx, cond, "Boolean", true);
+    let then_t = expr_tokens(ctx, then_);
+    let else_t = expr_tokens(ctx, else_);
+    let (wrap_cond, wrap_then, wrap_else) = (
+        conditional_wrap(cond),
+        conditional_wrap(then_),
+        conditional_wrap(else_),
+    );
+    if wrap_cond && wrap_then && wrap_else {
+        return ConditionalItem::tokens(&cond_t, &then_t, &else_t);
+    }
+    let cond_t = group_if(wrap_cond, cond_t);
+    let then_t = group_if(wrap_then, then_t);
+    let else_t = group_if(wrap_else, else_t);
+    quote!($cond_t ? $then_t : $else_t)
 }
 
-pub(super) fn emit_comma(ctx: &PrintCtx, items: &[ExprRef], parens: bool, out: &mut Tokens) {
-    if items.is_empty() {
-        return;
-    }
-    let children: Vec<Tokens> = items
-        .iter()
-        .map(|item| {
-            let mut child = Tokens::new();
-            emit_expr(ctx, item, &mut child);
-            child
-        })
-        .collect();
-    let result = if parens {
+pub(super) fn comma_tokens(ctx: &PrintCtx, items: &[ExprRef], parens: bool) -> Tokens {
+    let children: Vec<Tokens> = items.iter().map(|item| expr_tokens(ctx, item)).collect();
+    if children.is_empty() {
+        Tokens::new()
+    } else if parens {
         CommaItem::tokens(&children)
     } else {
-        let mut joined = Tokens::new();
-        for (index, child) in children.into_iter().enumerate() {
-            if index > 0 {
-                joined.append(static_literal(", "));
-            }
-            joined.append(child);
-        }
-        joined
-    };
-    out.append(result);
+        quote!($(for child in children join (, ) => $child))
+    }
 }
 
-pub(super) fn emit_object(ctx: &PrintCtx, pairs: &[ObjectPair], out: &mut Tokens) {
+pub(super) fn object_tokens(ctx: &PrintCtx, pairs: &[ObjectPair]) -> Tokens {
     let fields: Vec<(Tokens, Tokens)> = pairs
         .iter()
         .map(|pair| {
-            let mut name = Tokens::new();
-            emit_expr(ctx, &pair.name, &mut name);
-            let name = if pair.name_paren {
-                GroupItem::tokens(&name)
-            } else {
-                name
-            };
-            let mut value = Tokens::new();
-            emit_expr(ctx, &pair.value, &mut value);
-            let value = if matches!(pair.value.kind, ExprKind::Conditional { .. }) {
-                GroupItem::tokens(&value)
-            } else {
-                value
-            };
+            let name = group_if(pair.name_paren, expr_tokens(ctx, &pair.name));
+            let value = group_if(
+                matches!(pair.value.kind, ExprKind::Conditional { .. }),
+                expr_tokens(ctx, &pair.value),
+            );
             (name, value)
         })
         .collect();
-    out.append(ObjectItem::tokens(&fields));
+    ObjectItem::tokens(&fields)
 }
 
-pub(super) fn emit_temp(
+pub(super) fn temp_tokens(
     ctx: &PrintCtx,
     index: i32,
     value: Option<&ExprRef>,
     dup_src: bool,
     dup: bool,
-    out: &mut Tokens,
-) {
-    let result: Tokens = if index == 0 && (dup || dup_src) {
-        let mut arg = Tokens::new();
-        if let Some(v) = value {
-            emit_try(ctx, v, "", false, &mut arg);
-        }
-        let callee: Tokens = quote!($(static_literal(if dup { "§§dup" } else { "§§dupsrc" })));
-        let args = if value.is_some() {
-            vec![arg]
+) -> Tokens {
+    if index == 0 && (dup || dup_src) {
+        let callee = if dup {
+            quote!($(static_literal("§§dup")))
         } else {
-            Vec::new()
+            quote!($(static_literal("§§dupsrc")))
         };
+        let args: Vec<Tokens> = value
+            .map(|v| try_tokens(ctx, v, "", false))
+            .into_iter()
+            .collect();
         CallItem::tokens(&callee, &args)
     } else {
-        let name = ["_temp_".to_string(), index.to_string()].concat();
-        quote!($(&name))
-    };
-    out.append(result);
+        quote!(_temp_$index)
+    }
 }
 
-#[allow(clippy::too_many_arguments, reason = "assign-local IR field emission")]
-pub(super) fn emit_assign_local(
+pub(super) fn assign_local_tokens(
     ctx: &PrintCtx,
     reg: i32,
     value: Option<&ExprRef>,
-    compound_op: Option<&str>,
-    compound_value: Option<&ExprRef>,
+    compound: Option<(&str, Option<&ExprRef>)>,
     ty: Option<&TypeExpr>,
     hide_value: bool,
-    out: &mut Tokens,
-) {
-    let reg_name = ctx.reg_name(reg);
-    let result: Tokens = if hide_value {
-        quote!($(&reg_name))
-    } else if let Some(op) = compound_op {
-        let mut child = Tokens::new();
-        if let Some(v) = compound_value {
-            emit_expr(ctx, v, &mut child);
-        }
-        quote!($(&reg_name) $op= $(&child))
+) -> Tokens {
+    let name = ctx.reg_name(reg);
+    if hide_value {
+        quote!($name)
+    } else if let Some((op, compound_value)) = compound {
+        let child = compound_value.map_or_else(Tokens::new, |v| expr_tokens(ctx, v));
+        quote!($name $op= $child)
     } else {
-        let mut child = Tokens::new();
-        if let Some(v) = value {
-            emit_expr(ctx, set_value_inner(v, ty), &mut child);
-        }
-        quote!($(&reg_name) = $(&child))
-    };
-    out.append(result);
+        let child = value.map_or_else(Tokens::new, |v| expr_tokens(ctx, set_value_inner(v, ty)));
+        quote!($name = $child)
+    }
 }
 
-pub(super) fn emit_assign_tail(
+/// ` = value` / ` op= value` after an assignment target.
+pub(super) fn assign_tail_tokens(
     ctx: &PrintCtx,
     value: Option<&ExprRef>,
     compound: Option<&str>,
     ty: Option<&TypeExpr>,
-    out: &mut Tokens,
-) {
-    let result: Tokens = if let Some(op) = compound {
-        let mut child = Tokens::new();
-        if let Some(v) = value {
-            emit_expr(ctx, v, &mut child);
-        }
-        quote!($(static_literal(" "))$op= $(&child))
+) -> Tokens {
+    let space = static_literal(" ");
+    if let Some(op) = compound {
+        let child = value.map_or_else(Tokens::new, |v| expr_tokens(ctx, v));
+        quote!($space$op= $child)
     } else {
-        let mut child = Tokens::new();
-        if let Some(v) = value {
-            emit_expr(ctx, set_value_inner(v, ty), &mut child);
-        }
-        quote!($(static_literal(" "))= $(&child))
-    };
-    out.append(result);
+        let child = value.map_or_else(Tokens::new, |v| expr_tokens(ctx, set_value_inner(v, ty)));
+        quote!($space= $child)
+    }
 }
 
-pub(super) fn emit_inc_amt(
+pub(super) fn inc_amt_tokens(
     ctx: &PrintCtx,
     value: &ExprRef,
     increment: bool,
     integer: bool,
     value_is_int: bool,
-    out: &mut Tokens,
-) {
-    let mut value_t = Tokens::new();
-    emit_expr(ctx, value, &mut value_t);
+) -> Tokens {
+    let value_t = expr_tokens(ctx, value);
     let op = if increment { "+" } else { "-" };
     let sum: Tokens = if integer && !value_is_int {
-        let int_value = {
-            let callee: Tokens = quote!(int);
-            CallItem::tokens(&callee, &[value_t])
-        };
-        quote!($(&int_value) $op 1)
-    } else if shape::precedence(value) > Prec::Additive {
-        let group = GroupItem::tokens(&value_t);
-        quote!($(&group) $op 1)
+        let int_value = CallItem::tokens(&quote!(int), &[value_t]);
+        quote!($int_value $op 1)
     } else {
-        quote!($(&value_t) $op 1)
+        let value_t = group_if(shape::precedence(value) > Prec::Additive, value_t);
+        quote!($value_t $op 1)
     };
-    let result: Tokens = if integer {
-        let callee: Tokens = quote!(int);
-        CallItem::tokens(&callee, &[sum])
+    if integer {
+        CallItem::tokens(&quote!(int), &[sum])
     } else {
         sum
-    };
-    out.append(result);
+    }
 }
