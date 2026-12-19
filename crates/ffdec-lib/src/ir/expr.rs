@@ -44,6 +44,7 @@ pub enum ExprKind {
     /// Slot read; display resolved at naming.
     Slot {
         display: Rc<str>,
+        slot_index: i32,
         scope: Option<ExprRef>,
         /// Slot object item (traversal only).
         slot_object: Option<ExprRef>,
@@ -60,9 +61,7 @@ pub enum ExprKind {
         eval_name: Option<Rc<str>>,
         ty: Option<TypeExpr>,
         call_type: Option<TypeExpr>,
-        /// Runtime name item (traversal only).
         name: Option<ExprRef>,
-        /// Runtime namespace item (traversal only).
         namespace: Option<ExprRef>,
     },
     /// Computed member `base[index]`.
@@ -175,6 +174,7 @@ pub enum ExprKind {
         ty: Option<TypeExpr>,
         /// Declaration type (prints `var name:ty = value`).
         declared_ty: Option<TypeExpr>,
+        init_property: bool,
     },
     /// Set-local expression form.
     AssignLocal {

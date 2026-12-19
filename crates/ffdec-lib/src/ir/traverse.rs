@@ -30,6 +30,7 @@ impl Stmt {
             | Self::As2ForIn { body, .. }
             | Self::As2IfFrameLoaded { body, .. }
             | Self::As2TellTarget { body, .. }
+            | Self::Package { body, .. }
             | Self::Block(body) => vec![body],
             Self::Switch { cases, .. } => cases.iter().map(|case| &case.body).collect(),
             Self::Try {
@@ -62,6 +63,7 @@ impl Stmt {
             | Self::As2ForIn { body, .. }
             | Self::As2IfFrameLoaded { body, .. }
             | Self::As2TellTarget { body, .. }
+            | Self::Package { body, .. }
             | Self::Block(body) => vec![body],
             Self::Switch { cases, .. } => cases.iter_mut().map(|case| &mut case.body).collect(),
             Self::Try {
@@ -163,6 +165,11 @@ impl Stmt {
             }
             Self::As2IfFrameLoaded { frame, .. } => out.push(frame.clone()),
             Self::As2TellTarget { target, .. } => out.push(target.clone()),
+            Self::TraitSlotConst { value, .. } => {
+                if let Some(v) = value {
+                    out.push(v.clone());
+                }
+            }
             Self::Try { .. }
             | Self::Break { .. }
             | Self::Continue { .. }
@@ -174,6 +181,7 @@ impl Stmt {
             | Self::ScriptEnd(_)
             | Self::Goto { .. }
             | Self::CapturedDecl { .. }
+            | Self::Package { .. }
             | Self::Decl(_) => {}
         }
         out

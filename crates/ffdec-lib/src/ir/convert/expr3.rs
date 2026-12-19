@@ -93,6 +93,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
                     ty: convert_ty_opt(v.type_item.as_deref()),
                     declared_ty: None,
+                    init_property: false,
                 },
                 line,
             ),
@@ -124,6 +125,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
                     ty: convert_ty_opt(v.type_item.as_deref()),
                     declared_ty: None,
+                    init_property: true,
                 },
                 line,
             ),
@@ -133,6 +135,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         let scope = Some(convert_expr(ctx, v.scope.as_ref()));
         let target = Expr::new(ExprKind::Slot {
             display: Rc::from(v.get_name_as_str(ctx.ld()).as_str()),
+            slot_index: v.slot_index,
             scope,
             slot_object: Some(convert_expr(ctx, v.slot_object.as_ref())),
             ty: None,
@@ -155,6 +158,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
                     ty: convert_ty_opt(v.type_item.as_deref()),
                     declared_ty: None,
+                    init_property: false,
                 },
                 line,
             ),

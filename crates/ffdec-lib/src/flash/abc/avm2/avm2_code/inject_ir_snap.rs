@@ -114,7 +114,15 @@ pub(super) fn collect_children_of_expr(expr: &ExprRef, out: &mut Vec<Snap>) {
 fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>)> {
     match snap {
         Snap::Stmt(Stmt::Assign { target, value, .. }) => Some((target.clone(), value.clone())),
-        Snap::Expr(e) if matches!(e.kind, ExprKind::Assign { .. }) => {
+        Snap::Expr(e)
+            if matches!(
+                e.kind,
+                ExprKind::Assign {
+                    init_property: false,
+                    ..
+                }
+            ) =>
+        {
             let ExprKind::Assign { target, value, .. } = &e.kind else {
                 unreachable!()
             };
@@ -182,6 +190,7 @@ fn hide_value(wrapped: DeclWrapped) -> DeclWrapped {
                     compound,
                     ty,
                     declared_ty,
+                    init_property,
                     ..
                 } => ExprKind::Assign {
                     target: target.clone(),
@@ -189,6 +198,7 @@ fn hide_value(wrapped: DeclWrapped) -> DeclWrapped {
                     compound: compound.clone(),
                     ty: ty.clone(),
                     declared_ty: declared_ty.clone(),
+                    init_property: *init_property,
                 },
                 _ => return DeclWrapped::Expr(e),
             };

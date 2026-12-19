@@ -32,6 +32,15 @@ pub struct PrintCtx {
     /// handle pass (FLEX-282; set-temps in expression
     /// position print the declaration form for these).
     pub temp_declarations: HashSet<i32>,
+    /// Wrapped ABC (trait-declaration statement printing).
+    pub abc: Option<std::rc::Rc<abc::structured::Abc>>,
+    /// ABC indexing (trait-declaration statement printing).
+    pub abc_index:
+        Option<std::rc::Rc<crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing>>,
+    /// Fully qualified names.
+    pub fully_qualified_names: Vec<crate::graph::dotted_chain::DottedChain>,
+    /// SWF version.
+    pub swf_version: i32,
 }
 
 impl PrintCtx {
@@ -43,6 +52,10 @@ impl PrintCtx {
             has_abc: false,
             dialect: Dialect::As3,
             temp_declarations: HashSet::new(),
+            abc: None,
+            abc_index: None,
+            fully_qualified_names: Vec::new(),
+            swf_version: 0,
         }
     }
 
@@ -62,6 +75,10 @@ impl PrintCtx {
             has_abc: local_data.abc.is_some(),
             dialect,
             temp_declarations: HashSet::new(),
+            abc: local_data.abc.clone(),
+            abc_index: local_data.abc_index.clone(),
+            fully_qualified_names: local_data.fully_qualified_names.clone(),
+            swf_version: local_data.swf_version,
         }
     }
 

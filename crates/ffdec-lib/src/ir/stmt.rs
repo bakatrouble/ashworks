@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use abc::structured::Trait;
+
 use super::{ExprRef, TypeExpr};
 
 /// One catch clause.
@@ -229,6 +231,35 @@ pub enum Stmt {
     /// Script-level declaration tokens (direct ABC declaration
     /// items embedded in initializer bodies).
     Decl(genco_as3::Tokens),
+    /// Trait slot/const declaration (finish-pass form of
+    /// legacy `TraitSlotConstAvm2Item`; prints through the
+    /// slot/const token builder from the IR value).
+    TraitSlotConst {
+        /// Trait declaration.
+        trait_: Trait,
+        /// Assigned initializer value.
+        value: Option<ExprRef>,
+        /// Static flag.
+        is_static: bool,
+        /// Script index.
+        script_index: i32,
+        /// Class index.
+        class_index: i32,
+        /// Initializer type.
+        initializer: i32,
+        /// Method index.
+        method_index: i32,
+        /// Trait index within its trait list.
+        trait_index: i32,
+    },
+    /// Package grouping block (script finish pass form of
+    /// legacy `PackageAvm2Item`).
+    Package {
+        /// Package name text.
+        name: Rc<str>,
+        /// Grouped declarations.
+        body: Vec<Stmt>,
+    },
     /// AS2 `for(var x in obj)` loop.
     As2ForIn {
         /// `var ` prefix (define register).

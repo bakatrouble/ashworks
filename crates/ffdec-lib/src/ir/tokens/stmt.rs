@@ -59,6 +59,8 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::Label(_)
         | Stmt::Comment(_)
         | Stmt::Decl(_)
+        | Stmt::TraitSlotConst { .. }
+        | Stmt::Package { .. }
         | Stmt::ScriptEnd(_)
         | Stmt::Empty => false,
         Stmt::Text(_, semi) | Stmt::CapturedDecl { semi, .. } => *semi,
@@ -278,6 +280,50 @@ impl<S: Syntax> Printer<'_, S> {
             Stmt::Label(text) => quote!($(&**text):),
             Stmt::Block(stmts) => quote!($(self.block(stmts));),
             Stmt::Decl(tokens) => S::decl(self, tokens),
+            Stmt::TraitSlotConst {
+                trait_,
+                value,
+                is_static,
+                script_index,
+                class_index,
+                initializer,
+                method_index,
+                ..
+            } => {
+                let tokens = if let Some(abc) = &self.ctx.abc {
+                    let empty_index;
+                    let indexing = if let Some(index) = &self.ctx.abc_index {
+                        index.as_ref()
+                    } else {
+                        empty_index =
+                            crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new(
+                            );
+                        &empty_index
+                    };
+                    crate::flash::abc::types::traits::trait_convert::decl_tokens::items::slot_const_stmt_tokens(
+                        abc,
+                        indexing,
+                        trait_,
+                        value.as_ref(),
+                        *is_static,
+                        *class_index,
+                        *script_index,
+                        *initializer,
+                        *method_index,
+                        self.ctx.swf_version,
+                        &self.ctx.fully_qualified_names,
+                    )
+                } else {
+                    genco_as3::Tokens::new()
+                };
+                S::decl(self, &tokens)
+            }
+            Stmt::Package { name, body } => {
+                let as3 = Printer::<genco_as3::As3>::new(self.ctx);
+                let body_tokens = as3.commands(body);
+                let tokens = genco_as3::helpers::PackageItem::tokens(name, &[], &body_tokens);
+                S::decl(self, &tokens)
+            }
             Stmt::Empty => Toks::new(),
             Stmt::Comment(text) => S::comment(text),
             Stmt::Text(text, semi) | Stmt::CapturedDecl { text, semi, .. } => {

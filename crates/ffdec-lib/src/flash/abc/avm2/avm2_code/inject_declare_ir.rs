@@ -355,6 +355,7 @@ fn wrap_assignment(assignment: &DeclAssign, master_ty: Option<&TypeExpr>) -> Dec
                 compound: None,
                 ty: ty.clone(),
                 declared_ty: Some(dtype),
+                init_property: false,
             }))
         }
         DeclAssign::LocalReg { reg, .. } => DeclWrapped::Expr(Expr::new(ExprKind::Local {
@@ -365,6 +366,7 @@ fn wrap_assignment(assignment: &DeclAssign, master_ty: Option<&TypeExpr>) -> Dec
         })),
         DeclAssign::GetSlot { .. } => DeclWrapped::Expr(Expr::new(ExprKind::Slot {
             display: Rc::from(""),
+            slot_index: -1,
             scope: None,
             slot_object: None,
             ty: None,

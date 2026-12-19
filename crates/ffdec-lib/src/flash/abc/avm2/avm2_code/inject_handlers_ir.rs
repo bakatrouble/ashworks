@@ -174,6 +174,7 @@ impl ListCtx<'_> {
                         compound: None,
                         ty: None,
                         declared_ty: Some(dtype),
+                        init_property: false,
                     }),
                 );
             }
@@ -266,6 +267,7 @@ fn replace_declared(
             declared_ty: Some(
                 crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty),
             ),
+            init_property: false,
         })),
     };
     items.replace_at(index, wrapped);

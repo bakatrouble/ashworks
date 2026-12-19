@@ -113,7 +113,7 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         Stmt::TempDecl { value, .. } | Stmt::Return(Some(value)) | Stmt::Throw(value) => {
             supports(value)
         }
-        Stmt::TempAssign { value, .. } | Stmt::Pop(value) => {
+        Stmt::TempAssign { value, .. } | Stmt::Pop(value) | Stmt::TraitSlotConst { value, .. } => {
             value.as_ref().is_none_or(|v| supports(v))
         }
         Stmt::If { cond, then_, els } => {
@@ -168,7 +168,7 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         } => {
             variable.as_ref().is_none_or(|v| supports(v)) && supports(obj) && stmts_supported(body)
         }
-        Stmt::Block(body) => stmts_supported(body),
+        Stmt::Block(body) | Stmt::Package { body, .. } => stmts_supported(body),
         Stmt::Push { value, .. } => value.as_ref().is_none_or(|v| supports(v)),
         Stmt::Goto { body, .. } => body.as_deref().is_none_or(stmts_supported),
         Stmt::Return(None)

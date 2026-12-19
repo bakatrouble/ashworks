@@ -166,6 +166,7 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
                 compound,
                 ty: None,
                 declared_ty: None,
+                init_property: false,
             },
             line,
         );

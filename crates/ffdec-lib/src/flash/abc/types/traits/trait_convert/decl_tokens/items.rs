@@ -2,13 +2,23 @@
 //! Legacy AVM2 declaration-item token bridges (slotconst/class
 //! items used inside converted initializer bodies).
 
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use abc::structured::Abc;
 use genco_as3::Tokens;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::abc::types::assigned_value::AssignedValueIr;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use crate::graph::model::local_data::LocalData;
+use crate::ir::names::PrintCtx;
+use crate::ir::tokens::expr_tokens;
+
+use super::common::new_function_tokens;
 
 /// Tokens for a `TraitSlotConstAvm2Item` declaration item
 /// (visibility gate + fabricated `ConvertData`).
@@ -93,4 +103,134 @@ pub fn class_item_text(
         ));
     }
     None
+}
+
+/// Tokens for an IR `Stmt::TraitSlotConst` declaration
+/// (finish-pass form; mirrors [`slot_const_item_tokens`]
+/// over the structured value).
+#[must_use]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java TraitSlotConst.toString arity mirrors the upstream signature"
+)]
+pub fn slot_const_stmt_tokens(
+    abc: &abc::structured::Abc,
+    indexing: &AbcIndexing,
+    trait_: &abc::structured::Trait,
+    value: Option<&crate::ir::ExprRef>,
+    is_static: bool,
+    class_index: i32,
+    script_index: i32,
+    initializer: i32,
+    method_index: i32,
+    swf_version: i32,
+    fully_qualified_names: &[crate::graph::dotted_chain::DottedChain],
+) -> Tokens {
+    let abc_rc = std::rc::Rc::new(abc.clone());
+    let pool = Avm2ConstantPool::new(abc_rc.clone());
+    let name_index = i32::try_from(trait_.name).unwrap_or(0);
+    let hide_skin_parts = is_static
+        && trait_.tag() == 0
+        && pool.multiname_get_name(
+            name_index,
+            &std::collections::HashSet::new(),
+            &[],
+            true,
+            true,
+        ) == "_skinParts"
+        && pool.multiname_simple_namespace_kind(name_index) == 5;
+    if hide_skin_parts {
+        return Tokens::new();
+    }
+    let assigned = value.map(|value| {
+        crate::flash::abc::types::assigned_value::AssignedValueIr::new(
+            None,
+            value.clone(),
+            initializer,
+            method_index,
+        )
+    });
+    let inside_interface = class_index > -1
+        && abc
+            .instances
+            .get(usize::try_from(class_index).unwrap_or(usize::MAX))
+            .is_some_and(|instance| instance.flags & 0x04 != 0);
+    let mut generated = GeneratedNamespaces::new();
+    super::slotconst::slot_const_tokens_ir(
+        &abc_rc,
+        indexing,
+        trait_,
+        assigned.as_ref(),
+        swf_version,
+        is_static,
+        class_index,
+        script_index,
+        inside_interface,
+        fully_qualified_names,
+        &mut generated,
+    )
+}
+
+/// IR form of [`assigned_value_tokens`]: the value is
+/// already a converted IR expression, so only the
+/// `NewFunction` reconstruction remains (via a rebuilt
+/// legacy item carrying the retained identity fields).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java setter assignment arity mirrors the upstream signature"
+)]
+pub fn assigned_value_tokens_ir(
+    abc: &Rc<Abc>,
+    abc_index: &AbcIndexing,
+    assignment: &AssignedValueIr,
+    swf_version: i32,
+    class_index: i32,
+    script_index: i32,
+    fully_qualified_names: &[crate::graph::dotted_chain::DottedChain],
+    _generated: &mut GeneratedNamespaces,
+) -> Tokens {
+    let body_rc = abc
+        .bodies
+        .iter()
+        .find(|body| body.method == assignment.method.cast_unsigned())
+        .map(|body| Rc::new(body.clone()));
+    let call_stack: Vec<Rc<abc::structured::MethodBody>> = body_rc.into_iter().collect();
+    let mut local_data = LocalData::create(
+        call_stack,
+        abc,
+        HashMap::new(),
+        fully_qualified_names.to_vec(),
+        HashSet::new(),
+        swf_version,
+        HashSet::new(),
+        class_index,
+        script_index,
+    );
+    local_data.abc_index = Some(Rc::new(abc_index.clone()));
+    if let crate::ir::ExprKind::FunctionRef {
+        name,
+        method_index,
+        script_index: fn_script_index,
+        class_index: fn_class_index,
+        is_static,
+        path,
+        ..
+    } = &assignment.value.kind
+    {
+        let item = NewFunctionAvm2Item::new(
+            None,
+            None,
+            name.to_string(),
+            path.to_string(),
+            *is_static,
+            *fn_script_index,
+            *fn_class_index,
+            abc.clone(),
+            *method_index,
+            None,
+        );
+        return new_function_tokens(&item, &local_data, Some(abc_index));
+    }
+    let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
+    expr_tokens(&print_ctx, &assignment.value)
 }

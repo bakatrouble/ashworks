@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.types.AssignedValue`.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::ir::{ExprRef, Stmt};
 
 /// Assigned value for slots/consts (Java
 /// `AssignedValue`).
@@ -26,6 +27,33 @@ impl AssignedValue {
         initializer: i32,
         method: i32,
     ) -> Self {
+        Self {
+            command,
+            value,
+            initializer,
+            method,
+        }
+    }
+}
+
+/// IR assigned value for slots/consts (Plan D form of
+/// `AssignedValue`: structured value/command instead of
+/// legacy item boxes).
+pub struct AssignedValueIr {
+    /// Command statement (Java `command`; nullable).
+    pub command: Option<Stmt>,
+    /// Initializer value expression.
+    pub value: ExprRef,
+    /// Initializer type (Java `initializer`).
+    pub initializer: i32,
+    /// Method index (Java `method`).
+    pub method: i32,
+}
+
+impl AssignedValueIr {
+    /// Constructs the IR assigned value.
+    #[must_use]
+    pub fn new(command: Option<Stmt>, value: ExprRef, initializer: i32, method: i32) -> Self {
         Self {
             command,
             value,

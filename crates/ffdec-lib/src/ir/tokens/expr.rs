@@ -119,6 +119,7 @@ impl<S: Syntax> Printer<'_, S> {
                 compound,
                 ty,
                 declared_ty,
+                ..
             } => {
                 if declared_ty.is_some() {
                     self.declared_assign(target, value.as_ref(), declared_ty.as_ref())

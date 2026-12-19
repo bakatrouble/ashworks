@@ -141,6 +141,7 @@ pub(super) fn convert_set_member(
             compound,
             ty: None,
             declared_ty: None,
+            init_property: false,
         },
         line,
     )
