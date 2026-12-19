@@ -15,6 +15,7 @@ use super::core::Resolver;
 use super::inherit_provider::Provider;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
+use crate::typed::builtin_calls::ArityViolation;
 use asc_parser::ast::{Expr, ExprKind, SelectorKind};
 use asc_parser::diag::AscCode;
 
@@ -310,7 +311,6 @@ impl Resolver {
         if !self.strict {
             return;
         }
-        use crate::typed::builtin_calls::ArityViolation;
         let nargs = u32::try_from(args.len()).unwrap_or(u32::MAX);
         let (span, expected, code) = match row.violation(nargs) {
             Some(ArityViolation::TooMany) => (

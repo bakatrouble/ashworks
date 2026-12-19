@@ -8,6 +8,8 @@
 use asc_parser::ast::Expr;
 use asc_parser::lexer::Span;
 
+use crate::typed::builtin_calls::ArityViolation;
+
 use super::walk::Walker;
 
 impl Walker<'_, '_> {
@@ -23,7 +25,6 @@ impl Walker<'_, '_> {
         if !self.checks.strict {
             return;
         }
-        use crate::typed::builtin_calls::ArityViolation;
         let nargs = u32::try_from(args.len()).unwrap_or(u32::MAX);
         match row.violation(nargs) {
             Some(ArityViolation::TooMany) => {

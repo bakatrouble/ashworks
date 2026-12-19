@@ -249,8 +249,8 @@ fn lowering_publishes_builtin_kinds() {
             .calls
             .iter()
             .find(|c| c.name == name && c.kind == CallKind::Bare)
-            .map(|c| c.builtin)
             .unwrap_or_else(|| panic!("bare call {name} recorded"))
+            .builtin
     };
     assert_eq!(kind_of("trace"), Some(BuiltinKind::Trace));
     assert_eq!(kind_of("parseInt"), Some(BuiltinKind::GlobalFunction));
