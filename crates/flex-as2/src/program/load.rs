@@ -74,7 +74,7 @@ pub(crate) fn load_actionscript<P: SourceProvider>(
             pending_classes.push(name);
         }
     }
-    if compile_options.optimizations.fold_constants {
+    if compile_options.optimizations.fold_constants() {
         while fold_constants(&mut hir) {
             // Keep going until nothing changed
         }

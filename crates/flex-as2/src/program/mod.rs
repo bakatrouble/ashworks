@@ -12,6 +12,12 @@
 //! are NOT ported yet — codegen lands in the next slice (the
 //! `custom_pcodes` field is kept, always empty, for shape parity).
 
+mod load;
+mod options;
+
+pub use self::options::{CompileOptions, OptimizationOptions, SwfOptions};
+
+use self::load::{call_main_method, load_actionscript};
 use crate::error::{Error, ErrorSet};
 use crate::hir;
 use crate::hir::optimize_virtual_properties::optimize_virtual_properties;
@@ -22,91 +28,6 @@ use crate::provider::SourceProvider;
 use crate::resolver::type_path_to_file_path;
 use crate::sources::SourceSet;
 use serde::Serialize;
-
-#[derive(Debug, Clone, Serialize)]
-pub struct SwfOptions {
-    pub(crate) frame_rate: f32,
-    pub(crate) stage_x_min: f64,
-    pub(crate) stage_y_min: f64,
-    pub(crate) stage_x_max: f64,
-    pub(crate) stage_y_max: f64,
-    pub(crate) use_network_sandbox: bool,
-}
-
-impl Default for SwfOptions {
-    fn default() -> Self {
-        Self {
-            frame_rate: 24.0,
-            stage_x_min: 0.0,
-            stage_y_min: 0.0,
-            stage_x_max: 100.0,
-            stage_y_max: 100.0,
-            use_network_sandbox: false,
-        }
-    }
-}
-
-impl SwfOptions {
-    #[must_use]
-    pub fn with_frame_rate(mut self, frame_rate: f32) -> Self {
-        self.frame_rate = frame_rate;
-        self
-    }
-
-    #[expect(
-        clippy::similar_names,
-        reason = "stage rectangle field names mirror upstream SwfOptions"
-    )]
-    #[must_use]
-    pub fn with_stage_size(
-        mut self,
-        stage_x_min: f64,
-        stage_y_min: f64,
-        stage_x_max: f64,
-        stage_y_max: f64,
-    ) -> Self {
-        self.stage_x_min = stage_x_min;
-        self.stage_y_min = stage_y_min;
-        self.stage_x_max = stage_x_max;
-        self.stage_y_max = stage_y_max;
-        self
-    }
-
-    #[must_use]
-    pub fn with_network_sandbox(mut self, use_network_sandbox: bool) -> Self {
-        self.use_network_sandbox = use_network_sandbox;
-        self
-    }
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct CompileOptions {
-    pub(crate) swf_version: u8,
-    pub(crate) optimizations: OptimizationOptions,
-}
-
-impl Default for CompileOptions {
-    fn default() -> Self {
-        Self {
-            swf_version: 15,
-            optimizations: OptimizationOptions::full(),
-        }
-    }
-}
-
-impl CompileOptions {
-    #[must_use]
-    pub fn with_swf_version(mut self, swf_version: u8) -> Self {
-        self.swf_version = swf_version;
-        self
-    }
-
-    #[must_use]
-    pub fn with_optimizations(mut self, optimizations: OptimizationOptions) -> Self {
-        self.optimizations = optimizations;
-        self
-    }
-}
 
 #[derive(Debug, Serialize)]
 pub struct Program {
@@ -123,65 +44,106 @@ impl Program {
         if self
             .compile_options
             .optimizations
-            .promote_variables_to_registers
+            .promote_variables_to_registers()
             && self.compile_options.swf_version >= 7
         {
             promote_variables_to_registers(self);
         }
     }
-}
+    /// Lower HIR to pcode actions (upstream `Program::compile`).
+    ///
+    /// Deviation (FLEX-324): returns `Err` when the program
+    /// contains an inline `@PCode` statement — the `.pcode` text
+    /// format is not ported (internal Action IR only), so such
+    /// programs are rejected loudly instead of being assembled.
+    pub fn compile(mut self) -> Result<CompiledProgram, Error> {
+        struct InlinePcodeFinder(bool);
+        impl crate::hir::visitor::MutVisitor for InlinePcodeFinder {
+            fn visit_statement(&mut self, statement: &mut hir::StatementKind) {
+                if matches!(statement, hir::StatementKind::InlinePCode(_)) {
+                    self.0 = true;
+                }
+                crate::hir::visitor::walk_statement(self, statement);
+            }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct OptimizationOptions {
-    fold_constants: bool,
-    promote_variables_to_registers: bool,
-}
-
-impl OptimizationOptions {
-    #[must_use]
-    pub fn full() -> Self {
-        Self {
-            fold_constants: true,
-            promote_variables_to_registers: true,
+            fn visit_function(&mut self, function: &mut hir::Function) {
+                // The default `visit_function` walks bodies via
+                // the free `walk_statement`, bypassing our
+                // override — route through `visit_statement`.
+                for statement in &mut function.body {
+                    self.visit_statement(statement);
+                }
+            }
         }
-    }
-
-    #[must_use]
-    pub fn none() -> Self {
-        Self {
-            fold_constants: false,
-            promote_variables_to_registers: false,
+        let mut finder = InlinePcodeFinder(false);
+        crate::hir::visitor::walk_program(&mut finder, &mut self);
+        if finder.0 {
+            return Err(Error::from_diagnostics(vec![crate::diag::Diagnostic {
+                file: None,
+                line: None,
+                column: None,
+                severity: crate::diag::Severity::Error,
+                message: "inline @PCode is not supported: the .pcode text format is not ported"
+                    .to_string(),
+                code: Some("flex-as2.codegen".to_string()),
+                span: None,
+            }]));
         }
-    }
-
-    #[must_use]
-    pub fn with_fold_constants(mut self, fold_constants: bool) -> Self {
-        self.fold_constants = fold_constants;
-        self
-    }
-
-    #[must_use]
-    pub fn fold_constants(&self) -> bool {
-        self.fold_constants
-    }
-
-    #[must_use]
-    pub fn with_promote_variables_to_registers(
-        mut self,
-        promote_variables_to_registers: bool,
-    ) -> Self {
-        self.promote_variables_to_registers = promote_variables_to_registers;
-        self
-    }
-
-    #[must_use]
-    pub fn promote_variables_to_registers(&self) -> bool {
-        self.promote_variables_to_registers
+        let initializer = if self.initial_script.is_empty() {
+            None
+        } else {
+            Some(crate::codegen::script_to_actions(&self.initial_script))
+        };
+        let mut extra_modules = vec![];
+        for interface in self.interfaces.into_iter().rev() {
+            let actions = crate::codegen::interface_to_actions(&interface);
+            extra_modules.push((interface.name, actions));
+        }
+        for class in self.classes.into_iter().rev() {
+            let actions = crate::codegen::class_to_actions(&self.compile_options, &class);
+            extra_modules.push((class.name, actions));
+        }
+        Ok(CompiledProgram {
+            initializer,
+            extra_modules,
+            compile_options: self.compile_options,
+            custom_pcodes: self.custom_pcodes,
+        })
     }
 }
 
-mod load;
-use self::load::{call_main_method, load_actionscript};
+/// HIR lowered to pcode action streams, ready for SWF emission
+/// (upstream `CompiledProgram`).
+#[derive(Debug, serde::Serialize)]
+pub struct CompiledProgram {
+    pub(crate) initializer: Option<Actions>,
+    pub(crate) extra_modules: Vec<(String, Actions)>,
+    pub(crate) compile_options: CompileOptions,
+    pub(crate) custom_pcodes: Vec<Actions>,
+}
+
+impl CompiledProgram {
+    /// The initial script's actions, when the program has one.
+    #[must_use]
+    pub fn initializer(&self) -> &Option<Actions> {
+        &self.initializer
+    }
+
+    /// Per-class/interface modules (`__Packages.<name>` sprites).
+    #[must_use]
+    pub fn extra_modules(&self) -> &[(String, Actions)] {
+        &self.extra_modules
+    }
+
+    /// Emit a standalone SWF for this program.
+    ///
+    /// # Errors
+    /// Returns [`crate::swf_emit::SwfError`] when action encoding
+    /// or tag writing fails.
+    pub fn to_swf(&self, swf_options: &SwfOptions) -> Result<Vec<u8>, crate::swf_emit::SwfError> {
+        crate::swf_emit::pcode_to_swf(self, swf_options)
+    }
+}
 
 pub struct ProgramBuilder<P> {
     provider: P,

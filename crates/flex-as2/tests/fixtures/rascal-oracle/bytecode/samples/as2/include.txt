@@ -1,0 +1,21 @@
+Some(
+    Actions {
+        actions: [
+            ConstantPool(
+                [
+                    "Hello World",
+                ],
+            ),
+            Push(
+                [
+                    Constant(
+                        0,
+                    ),
+                ],
+            ),
+            Trace,
+        ],
+        label_positions: {},
+    },
+)
+[]

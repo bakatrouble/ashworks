@@ -134,6 +134,20 @@ pub struct Error {
 }
 
 impl Error {
+    /// Build from pre-built diagnostics (rendered with no source
+    /// excerpts — for errors detected after parsing, e.g. the
+    /// inline-pcode gate in `Program::compile`).
+    pub(crate) fn from_diagnostics(diagnostics: Vec<Diagnostic>) -> Self {
+        let rendered = diagnostics
+            .iter()
+            .map(|d| d.render_text(None))
+            .collect::<String>();
+        Self {
+            diagnostics,
+            rendered,
+        }
+    }
+
     /// The structured diagnostics, in emission order.
     #[must_use]
     pub fn diagnostics(&self) -> &[Diagnostic] {

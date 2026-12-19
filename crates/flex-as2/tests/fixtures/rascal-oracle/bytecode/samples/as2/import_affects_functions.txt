@@ -1,0 +1,93 @@
+Some(
+    Actions {
+        actions: [
+            ConstantPool(
+                [
+                    "BitmapData",
+                    "flash",
+                    "display",
+                    "beforeImport",
+                    "afterImport",
+                ],
+            ),
+            DefineFunction {
+                name: "beforeImport",
+                params: [],
+                actions: Actions {
+                    actions: [
+                        Push(
+                            [
+                                Constant(
+                                    0,
+                                ),
+                            ],
+                        ),
+                        GetVariable,
+                        Trace,
+                    ],
+                    label_positions: {},
+                },
+            },
+            DefineFunction {
+                name: "afterImport",
+                params: [],
+                actions: Actions {
+                    actions: [
+                        Push(
+                            [
+                                Constant(
+                                    1,
+                                ),
+                            ],
+                        ),
+                        GetVariable,
+                        Push(
+                            [
+                                Constant(
+                                    2,
+                                ),
+                            ],
+                        ),
+                        GetMember,
+                        Push(
+                            [
+                                Constant(
+                                    0,
+                                ),
+                            ],
+                        ),
+                        GetMember,
+                        Trace,
+                    ],
+                    label_positions: {},
+                },
+            },
+            Push(
+                [
+                    Integer(
+                        0,
+                    ),
+                    Constant(
+                        3,
+                    ),
+                ],
+            ),
+            CallFunction,
+            Pop,
+            Push(
+                [
+                    Integer(
+                        0,
+                    ),
+                    Constant(
+                        4,
+                    ),
+                ],
+            ),
+            CallFunction,
+            Pop,
+        ],
+        label_positions: {},
+    },
+)
+[]

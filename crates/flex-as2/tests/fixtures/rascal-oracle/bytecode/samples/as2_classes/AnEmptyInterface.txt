@@ -1,0 +1,62 @@
+None
+[
+    (
+        "AnEmptyInterface",
+        Actions {
+            actions: [
+                ConstantPool(
+                    [],
+                ),
+                Push(
+                    [
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnEmptyInterface",
+                        ),
+                    ],
+                ),
+                GetMember,
+                Not,
+                Not,
+                If(
+                    "loc0000",
+                ),
+                Push(
+                    [
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnEmptyInterface",
+                        ),
+                    ],
+                ),
+                DefineFunction {
+                    name: "",
+                    params: [],
+                    actions: Actions {
+                        actions: [],
+                        label_positions: {},
+                    },
+                },
+                SetMember,
+                Pop,
+            ],
+            label_positions: {
+                "loc0000": 13,
+            },
+        },
+    ),
+]

@@ -1,0 +1,157 @@
+None
+[
+    (
+        "AnEmptyInterface",
+        Actions {
+            actions: [
+                ConstantPool(
+                    [],
+                ),
+                Push(
+                    [
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnEmptyInterface",
+                        ),
+                    ],
+                ),
+                GetMember,
+                Not,
+                Not,
+                If(
+                    "loc0000",
+                ),
+                Push(
+                    [
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnEmptyInterface",
+                        ),
+                    ],
+                ),
+                DefineFunction {
+                    name: "",
+                    params: [],
+                    actions: Actions {
+                        actions: [],
+                        label_positions: {},
+                    },
+                },
+                SetMember,
+                Pop,
+            ],
+            label_positions: {
+                "loc0000": 13,
+            },
+        },
+    ),
+    (
+        "AnExtendingInterface",
+        Actions {
+            actions: [
+                ConstantPool(
+                    [],
+                ),
+                Push(
+                    [
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnExtendingInterface",
+                        ),
+                    ],
+                ),
+                GetMember,
+                Not,
+                Not,
+                If(
+                    "loc0000",
+                ),
+                Push(
+                    [
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnExtendingInterface",
+                        ),
+                    ],
+                ),
+                DefineFunction {
+                    name: "",
+                    params: [],
+                    actions: Actions {
+                        actions: [],
+                        label_positions: {},
+                    },
+                },
+                SetMember,
+                Push(
+                    [
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnEmptyInterface",
+                        ),
+                    ],
+                ),
+                GetMember,
+                Push(
+                    [
+                        Integer(
+                            1,
+                        ),
+                        String(
+                            "_global",
+                        ),
+                    ],
+                ),
+                GetVariable,
+                Push(
+                    [
+                        String(
+                            "AnExtendingInterface",
+                        ),
+                    ],
+                ),
+                GetMember,
+                ImplementsOp,
+                Pop,
+            ],
+            label_positions: {
+                "loc0000": 22,
+            },
+        },
+    ),
+]

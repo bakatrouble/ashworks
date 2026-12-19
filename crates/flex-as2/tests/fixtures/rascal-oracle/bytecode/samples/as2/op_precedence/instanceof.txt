@@ -1,0 +1,68 @@
+Some(
+    Actions {
+        actions: [
+            ConstantPool(
+                [
+                    "x",
+                    "toCompare",
+                    "Foo",
+                ],
+            ),
+            Push(
+                [
+                    Constant(
+                        0,
+                    ),
+                    Constant(
+                        1,
+                    ),
+                ],
+            ),
+            GetVariable,
+            Push(
+                [
+                    Constant(
+                        2,
+                    ),
+                ],
+            ),
+            GetVariable,
+            InstanceOf,
+            PushDuplicate,
+            Not,
+            If(
+                "loc0000",
+            ),
+            Pop,
+            Push(
+                [
+                    Constant(
+                        1,
+                    ),
+                ],
+            ),
+            GetVariable,
+            Push(
+                [
+                    Constant(
+                        0,
+                    ),
+                ],
+            ),
+            GetMember,
+            Push(
+                [
+                    Integer(
+                        123,
+                    ),
+                ],
+            ),
+            Equals2,
+            DefineLocal,
+        ],
+        label_positions: {
+            "loc0000": 16,
+        },
+    },
+)
+[]

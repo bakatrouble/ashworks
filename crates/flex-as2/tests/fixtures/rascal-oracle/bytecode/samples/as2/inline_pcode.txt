@@ -1,0 +1,67 @@
+Some(
+    Actions {
+        actions: [
+            ConstantPool(
+                [
+                    "-- start of a very special message --",
+                    "-- end special message --",
+                    "Hello, world!",
+                    "traceThroughPcode",
+                ],
+            ),
+            DefineFunction {
+                name: "traceThroughPcode",
+                params: [
+                    "message",
+                ],
+                actions: Actions {
+                    actions: [
+                        Push(
+                            [
+                                Constant(
+                                    0,
+                                ),
+                            ],
+                        ),
+                        Trace,
+                        Push(
+                            [
+                                String(
+                                    "message",
+                                ),
+                            ],
+                        ),
+                        GetVariable,
+                        Trace,
+                        Push(
+                            [
+                                Constant(
+                                    1,
+                                ),
+                            ],
+                        ),
+                        Trace,
+                    ],
+                    label_positions: {},
+                },
+            },
+            Push(
+                [
+                    Constant(
+                        2,
+                    ),
+                    Integer(
+                        1,
+                    ),
+                    Constant(
+                        3,
+                    ),
+                ],
+            ),
+            CallFunction,
+            Pop,
+        ],
+        label_positions: {},
+    },
+)
+[]

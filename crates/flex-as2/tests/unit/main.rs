@@ -5,8 +5,13 @@
 //! `tests/fixtures/README.md`); the parity tests compare against
 //! the Rascal-generated oracle fixtures.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
+mod codegen_tests;
 mod diag_tests;
 mod hir_tests;
 mod lexer_tests;

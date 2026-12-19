@@ -1,0 +1,34 @@
+Some(
+    Actions {
+        actions: [
+            ConstantPool(
+                [
+                    "message",
+                    "Hello World",
+                ],
+            ),
+            Push(
+                [
+                    Constant(
+                        0,
+                    ),
+                    Constant(
+                        1,
+                    ),
+                ],
+            ),
+            DefineLocal,
+            Push(
+                [
+                    Constant(
+                        0,
+                    ),
+                ],
+            ),
+            GetVariable,
+            Trace,
+        ],
+        label_positions: {},
+    },
+)
+[]

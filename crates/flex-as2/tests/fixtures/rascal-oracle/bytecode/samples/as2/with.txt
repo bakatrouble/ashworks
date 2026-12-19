@@ -1,0 +1,94 @@
+Some(
+    Actions {
+        actions: [
+            ConstantPool(
+                [
+                    "foo",
+                    "createEmptyMovieClip",
+                    "",
+                    "_name",
+                ],
+            ),
+            Push(
+                [
+                    Integer(
+                        1,
+                    ),
+                    Constant(
+                        0,
+                    ),
+                    Integer(
+                        2,
+                    ),
+                    Constant(
+                        1,
+                    ),
+                ],
+            ),
+            CallFunction,
+            Pop,
+            Push(
+                [
+                    Constant(
+                        2,
+                    ),
+                    Integer(
+                        13,
+                    ),
+                ],
+            ),
+            GetProperty,
+            Trace,
+            Push(
+                [
+                    Constant(
+                        0,
+                    ),
+                ],
+            ),
+            GetVariable,
+            With(
+                Actions {
+                    actions: [
+                        Push(
+                            [
+                                Constant(
+                                    3,
+                                ),
+                            ],
+                        ),
+                        GetVariable,
+                        Trace,
+                    ],
+                    label_positions: {},
+                },
+            ),
+            Push(
+                [
+                    Constant(
+                        0,
+                    ),
+                ],
+            ),
+            GetVariable,
+            With(
+                Actions {
+                    actions: [
+                        Push(
+                            [
+                                Constant(
+                                    3,
+                                ),
+                            ],
+                        ),
+                        GetVariable,
+                        Trace,
+                    ],
+                    label_positions: {},
+                },
+            ),
+        ],
+        label_positions: {},
+    },
+)
+[]

@@ -24,6 +24,13 @@ Version 2.0 (see the repository root `LICENSE` and `NOTICE`,
   `samples/as2_classes/*.as` glob, as upstream's test), generated
   the same way. `rascal-oracle/errors/` — upstream resolver error
   message lists for every `samples/as2_errors/**/*.as` file.
+- `rascal-oracle/bytecode/` — Debug-format dumps of upstream
+  `CompiledProgram` initializer + extra-module action streams
+  for the same sample sets (generated the same way).
+- `rascal-swf/*.swf` — SWF files produced by the upstream Rascal
+  0.3.6 CLI for a few representative samples; the structural
+  comparison oracle for our swf-0.5 emission (tag-for-tag via
+  the `swf` 0.5 parser, which parses both sides).
 - Upstream `samples/as2_pcode/` (`.pcode` text fixtures) is
   deliberately not ported: the port keeps only the internal
   `Action` IR (FLEX-324 decision, design §10 Q6).
