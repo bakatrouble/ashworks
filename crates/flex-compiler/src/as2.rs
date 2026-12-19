@@ -57,6 +57,7 @@ impl From<&flex_as2::Diagnostic> for Diagnostic {
             },
             message: diag.message.clone(),
             code: diag.code.clone(),
+            byte_span: diag.span.map(|s| (s.start, s.end)),
         }
     }
 }

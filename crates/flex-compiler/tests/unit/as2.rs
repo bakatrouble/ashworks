@@ -88,3 +88,66 @@ fn broken_script_maps_to_structured_diagnostics() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn as2_error_byte_span_renders_pretty_with_snippet() {
+    // FLEX-325: the facade Diagnostic carries the AS2 byte span
+    // through, so the pretty reporter (flex-cli-kit) can render
+    // the source snippet with a labeled caret — mirroring
+    // bin/flex-cli's `to_kit_diagnostic` conversion.
+    use flex_cli_kit::{
+        ByteSpan, Diagnostic as KitDiagnostic, ReportFormat, SpanLabel, render_diagnostic,
+    };
+
+    let dir = scratch("pretty");
+    let src = "var x = ;\n";
+    let main = write(&dir, "main.as", src);
+    let err = compile_as2(&As2Project {
+        scripts: vec![main.clone()],
+        ..As2Project::default()
+    })
+    .expect_err("broken script must fail");
+    let record = err
+        .records()
+        .iter()
+        .find(|d| d.code.as_deref() == Some("flex-as2.parse"))
+        .expect("parse diagnostic present");
+    assert_eq!(
+        record.byte_span,
+        Some((6, 7)),
+        "byte span of the `=` token in `var x = ;`"
+    );
+    let mut kit = if matches!(record.severity, flex_compiler::Severity::Error) {
+        KitDiagnostic::error(record.message.clone())
+    } else {
+        KitDiagnostic::warning(record.message.clone())
+    };
+    if let Some(code) = &record.code {
+        kit = kit.with_code(code.clone());
+    }
+    if let Some(file) = &record.file {
+        kit = kit.with_location(file.clone(), record.line, record.column);
+        if let Some((start, end)) = record.byte_span {
+            kit = kit.with_label(SpanLabel::primary(
+                Some(file.clone()),
+                Some(src.to_string()),
+                ByteSpan::new(start, end),
+                "",
+            ));
+        }
+    }
+    let rendered = render_diagnostic(&kit, ReportFormat::Pretty, false);
+    assert!(
+        rendered.contains("flex-as2.parse"),
+        "pretty output must carry the diagnostic code:\n{rendered}"
+    );
+    assert!(
+        rendered.contains("var x = ;"),
+        "pretty output must show the source line:\n{rendered}"
+    );
+    assert!(
+        rendered.contains('^') || rendered.contains('━'),
+        "pretty output must draw the caret underline:\n{rendered}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

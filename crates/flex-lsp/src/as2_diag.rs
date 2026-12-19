@@ -50,6 +50,7 @@ pub(crate) fn as2_records(doc: &Document) -> Vec<Anchored> {
                     message: d.message.clone(),
                     code: d.code.clone(),
                     target: None,
+                    byte_span: d.span.map(|s| (s.start + bom_adjust, s.end + bom_adjust)),
                 },
                 offset: d.span.map(|s| s.start + bom_adjust),
             })
