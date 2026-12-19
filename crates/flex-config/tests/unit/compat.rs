@@ -95,13 +95,6 @@ fn frame_args_are_label_first_with_tocolon() {
 }
 
 #[test]
-fn tocolon_matches_reference_fold() {
-    assert_eq!(to_colon("com.example.One"), "com.example:One");
-    assert_eq!(to_colon("mx.controls:Button"), "mx.controls:Button");
-    assert_eq!(to_colon("TopLevel"), "TopLevel");
-}
-
-#[test]
 fn flexlib_resolution_order() {
     assert_eq!(resolve_flexlib(Some("/cli"), Some("/env")), "/cli");
     // Generic example home: this pins the pure resolution rule,

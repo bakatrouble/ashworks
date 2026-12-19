@@ -194,24 +194,9 @@ impl NamespaceTable {
 // FRM: frames.frame label-first + toColon.
 // ---------------------------------------------------------------------------
 
-/// `NameFormatter.toColon`: last `.` becomes `:`; already-colon-form and
-/// top-level names pass through. (Mirrors `flex-swc::names::to_colon`;
-/// duplicated here so `flex-config` stays dependency-free.)
-#[must_use]
-pub fn to_colon(name: &str) -> String {
-    if let Some(i) = name.rfind(':')
-        && name.rfind('.').is_none_or(|d| d < i)
-    {
-        return name.to_string();
-    }
-    match name.rfind('.') {
-        Some(i) if i > 0 => format!("{}:{}", &name[..i], &name[i + 1..]),
-        _ => name.to_string(),
-    }
-}
-
 /// Parse one `frames.frame` argument list: `args[0]` is the label, the rest
-/// are class names normalized via [`to_colon`]. Fewer than 2 args is
+/// are class names normalized to colon form (`NameFormatter.toColon`
+/// via `flex_ids::QName`). Fewer than 2 args is
 /// `BadFrameParameters` (mirrors `FramesConfiguration.cfgFrame`).
 pub fn parse_frame_args(
     args: &[String],
@@ -221,7 +206,10 @@ pub fn parse_frame_args(
         return Err(CompatError::bad_frame_parameters(source));
     }
     let label = args[0].clone();
-    let classes = args[1..].iter().map(|c| to_colon(c)).collect();
+    let classes = args[1..]
+        .iter()
+        .map(|c| flex_ids::QName::parse_any(c).colon().to_string())
+        .collect();
     Ok((label, classes))
 }
 

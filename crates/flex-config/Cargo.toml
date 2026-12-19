@@ -12,6 +12,7 @@ path = "src/lib.rs"
 [dependencies]
 clap = { workspace = true }
 flex-config-derive = { workspace = true }
+flex-ids = { workspace = true }
 quick-xml = { workspace = true, features = ["serialize"] }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }

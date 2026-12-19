@@ -7,14 +7,14 @@
 //! `.swz` signed detection, `getRslExcludedLibraries`), `I18nUtils`
 //! (`getClassName`: `{locale}${bundle}_properties`).
 //!
-//! The thin model lives in [`super`] (`NamespaceTable`, `to_colon`,
+//! The thin model lives in [`super`] (`NamespaceTable`, frames parsing,
 //! `parse_frame_args`, `parse_properties`); this module accumulates layered
 //! config texts + CLI values into driver-ready structures with
 //! reference-shaped errors (`{source}: Error: {body}` lines are built by
 //! [`super::CompatError::to_reference_line`]). The CLI staging layer
 //! delegates here so the reference behavior has a single owner.
 
-use super::{CompatError, NamespaceTable, to_colon};
+use super::{CompatError, NamespaceTable};
 
 // ---------------------------------------------------------------------------
 // Shared hand-rolled scanners (no new XML crate; same shapes as the
@@ -129,7 +129,8 @@ pub struct FrameData {
 }
 
 /// Accumulate layered config `<frames><frame>` blocks + CLI `-frames.frame`
-/// values: label-first, class names via [`to_colon`]. Frames with fewer than
+/// values: label-first, class names via the `flex_ids::QName` colon
+/// form. Frames with fewer than
 /// 2 args are `BadFrameParameters` errors (sources `flex-config.xml` /
 /// `command line`).
 #[must_use]
@@ -156,7 +157,10 @@ pub fn resolve_frames(
             match label {
                 Some(label) if !label.is_empty() && !classes.is_empty() => frames.push(FrameData {
                     label,
-                    classes: classes.iter().map(|c| to_colon(c)).collect(),
+                    classes: classes
+                        .iter()
+                        .map(|c| flex_ids::QName::parse_any(c).colon().to_string())
+                        .collect(),
                 }),
                 _ => errors.push(CompatError::bad_frame_parameters("flex-config.xml")),
             }
@@ -176,7 +180,10 @@ pub fn resolve_frames(
         }
         frames.push(FrameData {
             label: parts[0].clone(),
-            classes: parts[1..].iter().map(|c| to_colon(c)).collect(),
+            classes: parts[1..]
+                .iter()
+                .map(|c| flex_ids::QName::parse_any(c).colon().to_string())
+                .collect(),
         });
     }
     (frames, errors)
