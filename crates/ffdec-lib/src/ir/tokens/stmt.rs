@@ -141,6 +141,7 @@ impl<S: Syntax> Printer<'_, S> {
                 compound_value,
                 ty,
                 hide_value,
+                declared,
             } => self.assign_local(
                 *reg,
                 value.as_ref(),
@@ -149,12 +150,21 @@ impl<S: Syntax> Printer<'_, S> {
                     .map(|op| (op, compound_value.as_ref())),
                 ty.as_ref(),
                 *hide_value,
+                *declared,
             ),
+            Stmt::Assign {
+                target,
+                value,
+                ty,
+                declared: true,
+                ..
+            } => self.declared_assign(target, value.as_ref(), ty.as_ref()),
             Stmt::Assign {
                 target,
                 value,
                 compound,
                 ty,
+                ..
             } if !self.is_self_slot_assign(stmt) => {
                 let tail = self.assign_tail(value.as_ref(), compound.as_deref(), ty.as_ref());
                 quote!($(self.expr(target))$tail)

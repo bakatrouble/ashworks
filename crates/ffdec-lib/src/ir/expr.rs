@@ -9,7 +9,7 @@ use super::ops::{BinOp, UnOp};
 pub use super::expr_types::{As2ClassMember, As2ClassMemberKind, Lit, ObjectPair, TypeExpr};
 
 /// Expression kinds.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum ExprKind {
     /// Literal.
     Lit(Lit),

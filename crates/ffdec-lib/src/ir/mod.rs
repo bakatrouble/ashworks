@@ -54,7 +54,7 @@ pub use stmt::{Catch, Stmt, SwitchCase};
 pub type ExprRef = Rc<Expr>;
 
 /// Expression node.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Expr {
     /// Node kind.
     pub kind: ExprKind,

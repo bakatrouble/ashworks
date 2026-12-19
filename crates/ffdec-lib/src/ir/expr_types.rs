@@ -7,7 +7,7 @@ use super::ExprRef;
 
 /// Literal values, pre-parsed at conversion (Java items
 /// re-parsed numbers on every `getResult`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Lit {
     /// `null`.
     Null,
@@ -78,7 +78,7 @@ impl TypeExpr {
 }
 
 /// Object-literal pair.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ObjectPair {
     /// Name expression.
     pub name: ExprRef,
@@ -89,7 +89,7 @@ pub struct ObjectPair {
 }
 
 /// One AS2 class member (function or var line).
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct As2ClassMember {
     /// `static` prefix.
     pub static_: bool,
@@ -98,7 +98,7 @@ pub struct As2ClassMember {
 }
 
 /// AS2 class member kind.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum As2ClassMemberKind {
     /// Function definition (printed via `As2Function` expr).
     Function(super::ExprRef),

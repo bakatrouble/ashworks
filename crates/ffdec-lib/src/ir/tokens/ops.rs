@@ -205,16 +205,56 @@ impl<S: Syntax> Printer<'_, S> {
         compound: Option<(&str, Option<&ExprRef>)>,
         ty: Option<&TypeExpr>,
         hide_value: bool,
+        declared: bool,
     ) -> Toks<S> {
         let name = self.ctx.reg_name(reg);
         if hide_value {
             quote!($name)
+        } else if declared {
+            // `DeclarationAvm2Item` SetLocal form: `var
+            // name:ty = value` (value via set-coerce elision).
+            let ty_text = ty.map(|t| t.as_str());
+            let child = value.map(|v| self.expr(set_value_inner(v, ty)));
+            match (ty_text, child) {
+                (Some(t), Some(c)) => quote!(var $name:$t = $c),
+                (Some(t), None) => quote!(var $name:$t),
+                (None, Some(c)) => quote!(var $name = $c),
+                (None, None) => quote!(var $name),
+            }
         } else if let Some((op, compound_value)) = compound {
             let child = compound_value.map_or_else(Toks::new, |v| self.expr(v));
             quote!($name $op= $child)
         } else {
             let child = value.map_or_else(Toks::new, |v| self.expr(set_value_inner(v, ty)));
             quote!($name = $child)
+        }
+    }
+
+    /// Declared slot/property assignment (`DeclarationAvm2Item`
+    /// SetSlot/SetProperty forms: `var name:ty = value`; the
+    /// name is the slot display or the resolved member name).
+    pub(super) fn declared_assign(
+        &self,
+        target: &ExprRef,
+        value: Option<&ExprRef>,
+        ty: Option<&TypeExpr>,
+    ) -> Toks<S> {
+        let name_t = match &target.kind {
+            ExprKind::Slot { display, .. } => quote!($(&**display)),
+            ExprKind::Member {
+                eval_name: Some(name),
+                ..
+            } => quote!($(&**name)),
+            ExprKind::Member { display, .. } => quote!($(&**display)),
+            _ => self.expr(target),
+        };
+        let ty_text = ty.map(|t| t.as_str());
+        let child = value.map(|v| self.expr(set_value_inner(v, ty)));
+        match (ty_text, child) {
+            (Some(t), Some(c)) => quote!(var $(name_t):$t = $c),
+            (Some(t), None) => quote!(var $(name_t):$t),
+            (None, Some(c)) => quote!(var $(name_t) = $c),
+            (None, None) => quote!(var $(name_t)),
         }
     }
 

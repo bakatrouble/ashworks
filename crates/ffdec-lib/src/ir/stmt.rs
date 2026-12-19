@@ -6,7 +6,7 @@ use std::rc::Rc;
 use super::{ExprRef, TypeExpr};
 
 /// One catch clause.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Catch {
     /// Variable name text.
     pub var: String,
@@ -17,7 +17,7 @@ pub struct Catch {
 }
 
 /// One switch case (values sharing one body).
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SwitchCase {
     /// Case values (each prints its own label line).
     pub values: Vec<ExprRef>,
@@ -26,7 +26,7 @@ pub struct SwitchCase {
 }
 
 /// Statement kinds.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Stmt {
     /// Expression statement (always `;`-terminated).
     Expr(ExprRef),
@@ -44,6 +44,9 @@ pub enum Stmt {
         ty: Option<TypeExpr>,
         /// Hide-value flag.
         hide_value: bool,
+        /// Declaration form (`var name:ty = value`; set by
+        /// the inject-declarations port, Plan D).
+        declared: bool,
     },
     /// Property/slot/super assignment statement.
     Assign {
@@ -55,6 +58,9 @@ pub enum Stmt {
         compound: Option<Rc<str>>,
         /// Declared type.
         ty: Option<TypeExpr>,
+        /// Declaration form (`var name:ty = value`; set by
+        /// the inject-declarations port, Plan D).
+        declared: bool,
     },
     /// Temp declaration `var _temp_N… = value`.
     TempDecl {

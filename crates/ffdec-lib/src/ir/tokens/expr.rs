@@ -113,6 +113,7 @@ impl<S: Syntax> Printer<'_, S> {
                     .map(|op| (op, compound_value.as_ref())),
                 ty.as_ref(),
                 *hide_value,
+                false,
             ),
             ExprKind::Conditional { cond, then_, else_ } => self.ternar(cond, then_, else_),
             ExprKind::Comma(items) => self.comma(items, true),

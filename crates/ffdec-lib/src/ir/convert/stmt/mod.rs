@@ -356,6 +356,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
                 value: value.clone(),
                 compound: compound.clone(),
                 ty: ty.clone(),
+                declared: false,
             }];
         }
         return vec![Stmt::Expr(converted)];
