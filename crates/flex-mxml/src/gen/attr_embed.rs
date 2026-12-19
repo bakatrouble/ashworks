@@ -26,8 +26,6 @@
 
 use flex_css::name_hash::{attrs_hash, create_mangled_name};
 
-use super::values::escape_as3_string;
-
 /// One generated MXML `@Embed` carrier declaration.
 #[derive(Debug, Clone)]
 pub(crate) struct AttrEmbed {
@@ -268,17 +266,18 @@ impl SplashEmbedCarrier {
     /// `AtEmbed.codegenEmbedVar` (`AtEmbed.java:127-133`), joined
     /// with `MapEntryItemWithEquals` (`StringJoiner.java:108-117`).
     #[must_use]
-    pub fn codegen_embed_var(&self) -> String {
-        let params = self
-            .attrs
-            .iter()
-            .map(|(k, v)| format!("{k}=\"{}\"", escape_as3_string(v)))
-            .collect::<Vec<_>>()
-            .join(", ");
-        format!(
-            "    [Embed({params})]\n    private static var {}:Class;\n",
-            self.prop
-        )
+    pub fn codegen_embed_var(&self) -> genco_as3::Tokens {
+        let mut tokens = super::genco_render::raw("    [Embed(");
+        for (index, (key, value)) in self.attrs.iter().enumerate() {
+            if index > 0 {
+                tokens.append(", ");
+            }
+            tokens.append(genco::quote!($key=$(super::genco_render::quoted(value))));
+        }
+        tokens.append(")]\n    private static var ");
+        tokens.append(self.prop.as_str());
+        tokens.append(":Class;\n");
+        tokens
     }
 }
 

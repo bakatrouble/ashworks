@@ -217,12 +217,12 @@ pub(crate) fn resource_bundle_key(value: &str) -> Option<(String, String)> {
 pub(crate) fn resource_assignment(
     prop: &str,
     value: &str,
-) -> Option<(genco_as3::Tokens, String, String)> {
+) -> Option<(genco_as3::Tokens, String, genco_as3::Tokens)> {
     let (bundle, key) = resource_bundle_key(value)?;
     Some((
         genco::quote!(temp.$prop = ResourceManager.getInstance().getString($(super::genco_render::quoted(&bundle)), $(super::genco_render::quoted(&key)));),
         "mx.resources.ResourceManager".to_string(),
-        format!("[ResourceBundle(\"{bundle}\")]"),
+        super::genco_render::raw(&format!("[ResourceBundle(\"{bundle}\")]")),
     ))
 }
 

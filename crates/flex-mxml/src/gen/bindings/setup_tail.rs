@@ -51,8 +51,8 @@ impl Codegen<'_> {
             ));
         }
         e.push_blank();
-        e.push_line("        return result;");
-        e.push_line("    }");
+        e.raw_line("        return result;");
+        e.raw_line("    }");
     }
 
     /// One attribute two-way reverse entry (appended after every
@@ -70,13 +70,13 @@ impl Codegen<'_> {
             "mx.binding.Binding",
             idx,
         ));
-        e.push_line("            function():*");
-        e.push_line("            {");
+        e.raw_line("            function():*");
+        e.raw_line("            {");
         e.push_blank();
         e.push_tokens(indented("                ", quote!(return $dest;)));
-        e.push_line("            },");
-        e.push_line("            function(_sourceFunctionReturnValue:*):void");
-        e.push_line("            {");
+        e.raw_line("            },");
+        e.raw_line("            function(_sourceFunctionReturnValue:*):void");
+        e.raw_line("            {");
         e.push_blank();
         // Compile-only line map (`DualModeLineNumberMap`): the
         // reference anchors this generated store at the owning
@@ -89,10 +89,10 @@ impl Codegen<'_> {
             ),
             usize::try_from(line).unwrap_or(0),
         );
-        e.push_line("            },");
+        e.raw_line("            },");
         let source_text = super::super::genco_render::render_line(source);
         e.push_tokens(indented("            ", quote!($(quoted(&source_text)))));
-        e.push_line("            );");
+        e.raw_line("            );");
         e.push_blank();
     }
 }

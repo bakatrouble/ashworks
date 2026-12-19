@@ -193,15 +193,15 @@ pub(crate) fn framework_default_property(class: &str) -> Option<&'static str> {
 
 /// `[States("a", "b")]` metadata emitted ahead of the `[Frame]` entries
 /// (`StatesGenerator` phase order).
-pub(crate) fn states_metadata(names: &[String]) -> String {
-    format!(
-        "[States({})]",
-        names
-            .iter()
-            .map(|s| format!("\"{s}\""))
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
+pub(crate) fn states_metadata(names: &[String]) -> genco_as3::Tokens {
+    let quoted_names: Vec<genco_as3::Tokens> = names
+        .iter()
+        .map(|s| super::genco_render::quoted(s))
+        .collect();
+    let mut tokens = super::genco_render::raw("[States(");
+    tokens.append(super::genco_render::join_tokens(&quoted_names, ", "));
+    tokens.append(")]");
+    tokens
 }
 
 impl Codegen<'_> {

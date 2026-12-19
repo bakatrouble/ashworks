@@ -142,10 +142,13 @@ impl Codegen<'_> {
                     self.support
                         .push(super::super::SupportEntry::Method(method));
                 }
-                entries.push(format!("{name}: {fname}()"));
+                entries.push(quote!($name: $fname()));
             }
-            let joined = entries.join(", ");
-            lines.push(quote!($target.operations = {$joined};));
+            let mut line = super::super::genco_render::raw(target);
+            line.append(".operations = {");
+            line.append(super::super::genco_render::join_tokens(&entries, ", "));
+            line.append("};");
+            lines.push(line);
         }
         Ok(())
     }

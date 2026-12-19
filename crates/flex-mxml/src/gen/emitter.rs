@@ -1,5 +1,5 @@
 //! Shared output buffer (FLEX-284: genco `Tokens`, was `String`):
-//! owns every token via [`Emitter::push_line`]/[`Emitter::push_tokens`],
+//! owns every token via [`Emitter::raw_line`]/[`Emitter::push_tokens`],
 //! counts lines, and logs line mappings. Every emitter takes
 //! `&mut Emitter`.
 //!
@@ -41,14 +41,14 @@ impl Emitter {
     /// Emit one full line (adds the newline; the template verdict's
     /// "owns every byte" rule lives here). `s` is static template
     /// text or an already-rendered carrier fragment.
-    pub(crate) fn push_line(&mut self, s: &str) {
+    pub(crate) fn raw_line(&mut self, s: &str) {
         self.out.append(s.to_string());
         self.out.append("\n");
         self.line += 1;
     }
 
     pub(crate) fn push_blank(&mut self) {
-        self.push_line("");
+        self.raw_line("");
     }
 
     /// Emit one logical line built from genco tokens (FLEX-284).
@@ -67,7 +67,7 @@ impl Emitter {
     )]
     pub(crate) fn push_signature_tokens(&mut self, tokens: genco_as3::Tokens) {
         let rendered = super::genco_render::render_signature_tokens(&tokens);
-        self.push_line(&rendered);
+        self.raw_line(&rendered);
     }
 
     /// [`Emitter::embed_tokens`] for bodyless signature tokens.
@@ -127,7 +127,7 @@ impl Emitter {
         let gen_line = self.line + 1;
         let gen_lines = text.lines().count().max(1);
         for line in text.split('\n') {
-            self.push_line(line);
+            self.raw_line(line);
         }
         // `(line == 0)` rule from the ClassDefLib prototype: callers
         // without an owning MXML element pass 0 and record nothing;

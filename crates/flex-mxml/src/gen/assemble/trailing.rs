@@ -110,23 +110,23 @@ impl Codegen<'_> {
             "    ",
             quote!(mx_internal function $init_name():void),
         ));
-        e.push_line("    {");
-        e.push_line("        //  only add our style defs to the style manager once");
+        e.raw_line("    {");
+        e.raw_line("        //  only add our style defs to the style manager once");
         e.push_tokens(indented("        ", quote!(if (mx_internal::$done_ref))));
-        e.push_line("            return;");
-        e.push_line("        else");
+        e.raw_line("            return;");
+        e.raw_line("        else");
         e.push_tokens(indented(
             "            ",
             quote!(mx_internal::$done_ref = true;),
         ));
-        e.push_line("            ");
+        e.raw_line("            ");
         for (local_name, local_ty) in [("style", "CSSStyleDeclaration"), ("effects", "Array")] {
             e.push_tokens(indented(
                 "        ",
                 var_tokens("", local_name, Some(local_ty), None),
             ));
         }
-        e.push_line("                    ");
+        e.raw_line("                    ");
         e.push_blank();
         for (local_name, local_ty) in [
             ("conditions", "Array"),
@@ -151,8 +151,8 @@ impl Codegen<'_> {
                 ));
             }
         }
-        e.push_line("        styleManager.initProtoChainRoots();");
-        e.push_line("    }");
+        e.raw_line("        styleManager.initProtoChainRoots();");
+        e.raw_line("    }");
         let trailing = if after_bindings { 3 } else { 4 };
         for _ in 0..trailing {
             e.push_blank();
@@ -183,7 +183,7 @@ impl Codegen<'_> {
 pub(super) fn needs_styles_init(
     has_style_rules: bool,
     is_flex_application: bool,
-    _metadata: &[String],
+    _metadata: &[genco_as3::Tokens],
 ) -> bool {
     // `MxmlDocument.getIsFlexApplication()` (:743): main document and a
     // container/simple-style component. Every visual main document takes
@@ -211,19 +211,19 @@ pub(super) fn emit_members(
             continue;
         }
         if info.inspectable || info.bindable {
-            e.push_line("    [Inspectable]");
+            e.raw_line("    [Inspectable]");
         }
         if !info.auto || info.bindable {
-            e.push_line("    [Bindable]");
+            e.raw_line("    [Bindable]");
         }
         if info.auto {
-            e.push_line("/**");
-            e.push_line(" * @private");
-            e.push_line(" **/");
+            e.raw_line("/**");
+            e.raw_line(" * @private");
+            e.raw_line(" **/");
         } else {
-            e.push_line("\t/**");
-            e.push_line(" * @private");
-            e.push_line(" **/");
+            e.raw_line("\t/**");
+            e.raw_line(" * @private");
+            e.raw_line(" **/");
         }
         // Inside a repeater the Java declaration type is `Array`
         // (`InitializedPropertyDeclaration.java:57`); `ty` stays the
@@ -294,21 +294,21 @@ impl Codegen<'_> {
     /// calls, states), the `// events` section, and the initial
     /// `Binding.execute()` loop.
     pub(super) fn emit_constructor(&mut self, e: &mut Emitter, class_name: &str, visual: bool) {
-        e.push_line("    /**");
-        e.push_line("     * @private");
-        e.push_line("     **/");
+        e.raw_line("    /**");
+        e.raw_line("     * @private");
+        e.raw_line("     **/");
         e.push_signature_tokens(indented(
             "    ",
             super::super::genco_render::signature_tokens("public", class_name, &[], None),
         ));
-        e.push_line("    {");
-        e.push_line("        super();");
+        e.raw_line("    {");
+        e.raw_line("        super();");
         e.push_blank();
         if visual && !self.opts.renderer {
             // `ClassDef.vm`: the document must be set before `initialize()`
             // because children can access their parent's document in
             // `executeBindings()`.
-            e.push_line("        mx_internal::_document = this;");
+            e.raw_line("        mx_internal::_document = this;");
             e.push_blank();
             e.push_blank();
         }
@@ -318,16 +318,16 @@ impl Codegen<'_> {
             e.push_blank();
             e.push_blank();
         }
-        e.push_line("        // layer initializers");
+        e.raw_line("        // layer initializers");
         for (line, mxml_line) in &self.layers.init_lines {
             // Layer initializer calls flush the DesignLayer
             // element's line (bin-SDK ABC probe, ctor first flush).
             let mxml_line = usize::try_from(*mxml_line).unwrap_or(0);
-            e.embed_tokens(indented("        ", raw(line)), mxml_line);
+            e.embed_tokens(indented("        ", line.clone()), mxml_line);
         }
         e.push_blank();
-        e.push_line("       ");
-        e.push_line("        // properties");
+        e.raw_line("       ");
+        e.raw_line("        // properties");
         for line in &self.body {
             e.push_tokens(indented(INDENT, line.clone()));
         }
@@ -343,7 +343,7 @@ impl Codegen<'_> {
         }
         e.push_blank();
         e.push_blank();
-        e.push_line("        // events");
+        e.raw_line("        // events");
         for line in &self.root_events {
             e.push_tokens(indented(INDENT, line.clone()));
         }
@@ -354,10 +354,10 @@ impl Codegen<'_> {
             for _ in 0..10 {
                 e.push_blank();
             }
-            e.push_line("        for (var i:uint = 0; i < bindings.length; i++)");
-            e.push_line("        {");
-            e.push_line("            Binding(bindings[i]).execute();");
-            e.push_line("        }");
+            e.raw_line("        for (var i:uint = 0; i < bindings.length; i++)");
+            e.raw_line("        {");
+            e.raw_line("            Binding(bindings[i]).execute();");
+            e.raw_line("        }");
             e.push_blank();
             e.push_blank();
         } else if self.is_2006 {
@@ -381,6 +381,6 @@ impl Codegen<'_> {
                 e.push_blank();
             }
         }
-        e.push_line("    }");
+        e.raw_line("    }");
     }
 }

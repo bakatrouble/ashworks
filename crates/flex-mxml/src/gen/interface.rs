@@ -300,19 +300,19 @@ impl<'a> InterfaceGen<'a> {
         let mut e = Emitter::new();
         let class_name = self.opts.class_name.clone();
         if self.opts.package.is_empty() {
-            e.push_line("package ");
+            e.raw_line("package ");
         } else {
             let package = &self.opts.package;
             e.push_tokens(genco::quote!(package $package));
         }
-        e.push_line("{");
+        e.raw_line("{");
         for import in &self.imports {
             e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(import), 0);
         }
         e.push_blank();
         let (class_ref, super_ref) = (&class_name, &super_class);
         e.embed_tokens(genco::quote!(public class $class_ref extends $super_ref), 0);
-        e.push_line("{");
+        e.raw_line("{");
         let ctor = super::genco_render::empty_function_line("public", &class_name);
         e.push_tokens(super::genco_render::indented(
             "\t",
@@ -336,7 +336,7 @@ impl<'a> InterfaceGen<'a> {
             if !ty.contains('.') {
                 e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(ty), 0);
             }
-            e.push_line("\t[Bindable]");
+            e.raw_line("\t[Bindable]");
             e.push_tokens(super::genco_render::indented(
                 "\t",
                 super::genco_render::var_tokens("public", id, Some(ty), None),
@@ -360,7 +360,7 @@ impl<'a> InterfaceGen<'a> {
             e.push_tokens(genco_as3::IncludeItem::tokens(&include_path));
             e.push_blank();
         }
-        e.push_line("}}");
+        e.raw_line("}}");
         Ok(e.finish_code())
     }
 }

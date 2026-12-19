@@ -279,14 +279,14 @@ pub(crate) fn frame_metadata_lines(
     has_frame_metadata: bool,
     factory: Option<&str>,
     class: &str,
-) -> Vec<String> {
+) -> Vec<genco_as3::Tokens> {
     let sanitize = |raw: String| {
         raw.chars()
             .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
             .collect::<String>()
     };
     if has_frame_metadata {
-        return vec!["[Frame(extraClass=\"FlexInit\")]".to_string()];
+        return vec![super::genco_render::raw("[Frame(extraClass=\"FlexInit\")]")];
     }
     let Some(factory) = factory else {
         return Vec::new();
@@ -294,8 +294,8 @@ pub(crate) fn frame_metadata_lines(
     let init_name = sanitize(format!("_{class}_FlexInit"));
     let loader_name = sanitize(format!("_{class}_{}", factory.replace(':', ".")));
     vec![
-        format!("[Frame(extraClass=\"{init_name}\")]"),
-        format!("[Frame(factoryClass=\"{loader_name}\")]"),
+        genco::quote!([Frame(extraClass=$(super::genco_render::quoted(&init_name)))]),
+        genco::quote!([Frame(factoryClass=$(super::genco_render::quoted(&loader_name)))]),
     ]
 }
 

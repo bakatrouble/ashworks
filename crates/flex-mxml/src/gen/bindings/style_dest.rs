@@ -48,13 +48,13 @@ pub(super) fn emit_binding_dest(
                 "            ",
                 quote!(function(_sourceFunctionReturnValue:$dest_ty):void),
             ));
-            e.push_line("            {");
+            e.raw_line("            {");
             e.push_tokens(indented(
                 "                ",
                 quote!($root.setStyle($(quoted(name)), _sourceFunctionReturnValue);),
             ));
-            e.push_line("            },");
+            e.raw_line("            },");
         }
-        None => e.push_line("            null,"),
+        None => e.raw_line("            null,"),
     }
 }

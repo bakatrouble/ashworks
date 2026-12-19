@@ -78,8 +78,8 @@ impl Codegen<'_> {
             super::genco_render::var_tokens("", "target", Some("Object"), Some("this")),
         ));
         e.push_blank();
-        e.push_line("        if (_watcherSetupUtil == null)");
-        e.push_line("        {");
+        e.raw_line("        if (_watcherSetupUtil == null)");
+        e.raw_line("        {");
         e.push_tokens(super::genco_render::indented(
             "            ",
             super::genco_render::var_tokens_expr(
@@ -89,11 +89,11 @@ impl Codegen<'_> {
                 Some(genco::quote!(getDefinitionByName($(super::genco_render::quoted(&watcher_name))))),
             ),
         ));
-        e.push_line("            watcherSetupUtilClass[\"init\"](null);");
-        e.push_line("        }");
+        e.raw_line("            watcherSetupUtilClass[\"init\"](null);");
+        e.raw_line("        }");
         e.push_blank();
-        e.push_line("        _watcherSetupUtil.setup(this,");
-        e.push_line(
+        e.raw_line("        _watcherSetupUtil.setup(this,");
+        e.raw_line(
             "                    function(propertyName:String):* { return target[propertyName]; },",
         );
         let class_name = &self.opts.class_name;
@@ -101,11 +101,11 @@ impl Codegen<'_> {
             "                    ",
             genco::quote!(function(propertyName:String):* { return $class_name[propertyName]; },),
         ));
-        e.push_line("                    bindings,");
-        e.push_line("                    watchers);");
+        e.raw_line("                    bindings,");
+        e.raw_line("                    watchers);");
         e.push_blank();
-        e.push_line("        mx_internal::_bindings = mx_internal::_bindings.concat(bindings);");
-        e.push_line("        mx_internal::_watchers = mx_internal::_watchers.concat(watchers);");
+        e.raw_line("        mx_internal::_bindings = mx_internal::_bindings.concat(bindings);");
+        e.raw_line("        mx_internal::_watchers = mx_internal::_watchers.concat(watchers);");
         e.push_blank();
         e.push_blank();
     }
@@ -125,7 +125,7 @@ impl Codegen<'_> {
             "    ",
             super::genco_render::signature_tokens("private", &setup_fn_name, &[], Some("Array")),
         ));
-        e.push_line("    {");
+        e.raw_line("    {");
         e.push_tokens(super::genco_render::indented(
             "        ",
             super::genco_render::var_tokens("", "result", Some("Array"), Some("[]")),
@@ -205,7 +205,7 @@ impl Codegen<'_> {
                 && dest_ty != "Array"
                 && !self.is_static_doc_source(&source_text)
             {
-                e.push_line("            null,");
+                e.raw_line("            null,");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_tokens(super::genco_render::indented(
                     "            ",
@@ -216,7 +216,7 @@ impl Codegen<'_> {
                 e.push_tokens(super::genco_render::indented("            ", close));
             } else {
                 Self::emit_binding_source_fn(e, &dest_ty, &b.source, b.line);
-                e.push_line("            },");
+                e.raw_line("            },");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_tokens(super::genco_render::indented(
                     "            ",
@@ -274,7 +274,7 @@ impl Codegen<'_> {
             "    ",
             super::genco_render::signature_tokens("private", &exprs_fn_name, &[], Some("void")),
         ));
-        e.push_line("    {");
+        e.raw_line("    {");
         // `generateBindingExprsFunction` seeds the body with an
         // untyped `var destination;` (`ImplementationGenerator.java:
         // 778-785`); ASC materializes it as the prologue local even
@@ -306,7 +306,7 @@ impl Codegen<'_> {
                 );
             }
         }
-        e.push_line("    }");
+        e.raw_line("    }");
     }
 
     /// Collect one attribute binding (shared by component paths).

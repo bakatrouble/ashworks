@@ -29,23 +29,23 @@ impl Codegen<'_> {
         let dest_text = super::super::genco_render::render_line(dest);
         let public_src = self.is_public_source(&source_text);
         if public_src {
-            e.push_line("            null,");
+            e.raw_line("            null,");
         } else {
-            e.push_line("            function():*");
-            e.push_line("            {");
+            e.raw_line("            function():*");
+            e.raw_line("            {");
             e.embed_tokens_compile_only(
                 indented("                ", quote!(return ($source);)),
                 usize::try_from(line).unwrap_or(0),
             );
-            e.push_line("            },");
+            e.raw_line("            },");
         }
-        e.push_line("            function(value:*):void");
-        e.push_line("            {");
+        e.raw_line("            function(value:*):void");
+        e.raw_line("            {");
         e.embed_tokens_compile_only(
             indented("                ", quote!($dest = value;)),
             usize::try_from(line).unwrap_or(0),
         );
-        e.push_line("            },");
+        e.raw_line("            },");
         if public_src {
             e.push_tokens(indented("            ", quote!($(quoted(&dest_text)),)));
             let mut close = quoted(&source_text);

@@ -33,7 +33,7 @@ pub(crate) struct Codegen<'a> {
     pub(crate) root_class: String,
     pub(crate) interfaces: Vec<String>,
     /// Class-level metadata lines (`[Frame]`, `[SWF]`, `fx:Metadata`).
-    pub(crate) metadata: Vec<String>,
+    pub(crate) metadata: Vec<genco_as3::Tokens>,
     /// Root `[SWF]` attribute fragments (`backgroundColor='…'`, …),
     /// emitted as one `[SWF(...)]` line before the metadata lines.
     pub(crate) swf_parts: Vec<String>,
