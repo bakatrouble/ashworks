@@ -60,6 +60,17 @@ pub struct CheckReport {
     pub warning_kinds: BTreeMap<String, usize>,
     /// Per-body failures.
     pub failures: Vec<CheckFailure>,
+    /// Bodies with a >= 3 dup+binop run (FLEX-255
+    /// read-only obfuscation counter; additive,
+    /// never affects status).
+    pub obf_dupbinop: usize,
+    /// Bodies with a junk jump / unreachable run.
+    pub obf_junkjump: usize,
+    /// Bodies with a constant-fed conditional branch.
+    pub obf_constcond: usize,
+    /// Bodies matching the simplify-fold proxy
+    /// (const, const, arith-binop).
+    pub simplify_diff: usize,
 }
 
 impl CheckReport {
@@ -76,6 +87,10 @@ impl CheckReport {
                 method: 0,
                 error,
             }],
+            obf_dupbinop: 0,
+            obf_junkjump: 0,
+            obf_constcond: 0,
+            simplify_diff: 0,
         }
     }
 
@@ -114,9 +129,14 @@ pub fn run_check(
         ),
     };
     let warnings = scan_warnings(&data, threads);
+    let obfuscation = scan_obfuscation(&data, threads);
     let mut report = report;
     report.warnings = warnings.len();
     report.warning_kinds = crate::warnings::warning_counts(&warnings);
+    report.obf_dupbinop = obfuscation.dupbinop;
+    report.obf_junkjump = obfuscation.junkjump;
+    report.obf_constcond = obfuscation.constcond;
+    report.simplify_diff = obfuscation.simplify_diff;
     if verbose {
         crate::warnings::emit_warnings(&warnings, true, stderr);
     }
@@ -125,13 +145,18 @@ pub fn run_check(
         let _ = writeln!(stdout, "{line}");
     } else {
         let mut summary = format!(
-            "check: {} file={} bytes={} bodies={} failures={} warnings={}",
+            "check: {} file={} bytes={} bodies={} failures={} warnings={} \
+             obf_dupbinop={} obf_junkjump={} obf_constcond={} simplify_diff={}",
             report.status,
             report.file,
             report.bytes,
             report.bodies,
             report.failures.len(),
-            report.warnings
+            report.warnings,
+            report.obf_dupbinop,
+            report.obf_junkjump,
+            report.obf_constcond,
+            report.simplify_diff
         );
         if let Some(first) = report.failures.first() {
             use std::fmt::Write as _;
@@ -167,6 +192,10 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
             warnings: 0,
             warning_kinds: BTreeMap::new(),
             failures: Vec::new(),
+            obf_dupbinop: 0,
+            obf_junkjump: 0,
+            obf_constcond: 0,
+            simplify_diff: 0,
         };
     }
     let mut bodies = 0_usize;
@@ -205,6 +234,10 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
         .to_string(),
         bodies,
         failures,
+        obf_dupbinop: 0,
+        obf_junkjump: 0,
+        obf_constcond: 0,
+        simplify_diff: 0,
     }
 }
 
@@ -250,6 +283,19 @@ fn strip_doabc2_prefix(payload: &[u8]) -> Vec<u8> {
 /// Sloppy-ABC warnings for raw SWF bytes
 /// (empty on parse failure; never affects the
 /// check outcome).
+/// Read-only obfuscation-pattern counts for raw SWF
+/// bytes (empty on parse failure; never affects the
+/// check outcome; FLEX-255).
+fn scan_obfuscation(data: &[u8], threads: usize) -> crate::obfuscation::ObfuscationCounts {
+    match catch_unwind(AssertUnwindSafe(|| {
+        Swf::from_bytes_with_threads(data, threads)
+            .map(|swf| crate::obfuscation::scan_blocks(&collect_abc_blocks(&swf)))
+    })) {
+        Ok(Ok(counts)) => counts,
+        _ => crate::obfuscation::ObfuscationCounts::default(),
+    }
+}
+
 fn scan_warnings(
     data: &[u8],
     threads: usize,

@@ -6,6 +6,7 @@
 
 mod deobfuscate_flag_test;
 mod fixtures;
+mod obfuscation_test;
 mod progress_test;
 mod rename_identifiers_flag_test;
 
@@ -135,6 +136,16 @@ fn check_clean_fixture_has_zero_warnings() {
     let json = json_line(&stdout);
     assert_eq!(json["warnings"], 0, "{json:?}");
     assert_eq!(json["warning_kinds"], serde_json::json!({}), "{json:?}");
+    // FLEX-255 obfuscation counters are additive
+    // body counts, present on every report.
+    for field in [
+        "obf_dupbinop",
+        "obf_junkjump",
+        "obf_constcond",
+        "simplify_diff",
+    ] {
+        assert!(json[field].is_number(), "{field} in {json:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -22,6 +22,7 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
+abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 ffdec-lib = { workspace = true }
 indicatif = { workspace = true }

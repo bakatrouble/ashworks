@@ -37,6 +37,7 @@
 
 pub mod check;
 pub mod decompile;
+pub mod obfuscation;
 pub mod progress;
 pub mod warnings;
 
