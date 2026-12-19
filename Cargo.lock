@@ -984,6 +984,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-cli-kit"
+version = "0.1.0"
+dependencies = [
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
 name = "flex-compiler"
 version = "0.1.0"
 dependencies = [
@@ -1045,6 +1053,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-copylocale"
+version = "0.1.0"
+dependencies = [
+ "flex-cli-kit",
+ "flex-config",
+]
+
+[[package]]
 name = "flex-css"
 version = "0.1.0"
 dependencies = [
@@ -1057,6 +1073,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-digest"
+version = "0.1.0"
+dependencies = [
+ "flex-cli-kit",
+ "flex-swc",
+]
+
+[[package]]
 name = "flex-fmt-cli"
 version = "0.1.0"
 dependencies = [
@@ -1064,6 +1088,16 @@ dependencies = [
  "flex-format",
  "flex-ids",
  "flex-lint",
+]
+
+[[package]]
+name = "flex-fontswf"
+version = "0.1.0"
+dependencies = [
+ "flex-cli-kit",
+ "flex-media",
+ "flex-swf",
+ "swf",
 ]
 
 [[package]]
@@ -1192,9 +1226,11 @@ dependencies = [
  "clap",
  "flate2",
  "flex-as3",
+ "flex-cli-kit",
  "flex-compiler-core",
  "flex-config",
  "flex-config-derive",
+ "flex-copylocale",
  "flex-ids",
  "flex-linker",
  "flex-media",
@@ -1217,6 +1253,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-small-cli"
+version = "0.1.0"
+dependencies = [
+ "flex-cli-kit",
+ "flex-digest",
+ "flex-fontswf",
+ "flex-ids",
+ "flex-media",
+ "flex-swc",
+ "flex-swc-deps",
+ "golden-harness",
+ "swf",
+ "zip",
+]
+
+[[package]]
 name = "flex-swc"
 version = "0.1.0"
 dependencies = [
@@ -1234,6 +1286,17 @@ dependencies = [
  "swf",
  "thiserror",
  "zip",
+]
+
+[[package]]
+name = "flex-swc-deps"
+version = "0.1.0"
+dependencies = [
+ "flex-cli-kit",
+ "flex-config",
+ "flex-ids",
+ "flex-swc",
+ "quick-xml",
 ]
 
 [[package]]

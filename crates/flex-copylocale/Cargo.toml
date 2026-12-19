@@ -1,0 +1,17 @@
+[package]
+name = "flex-copylocale"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_copylocale"
+path = "src/lib.rs"
+
+[dependencies]
+flex-cli-kit = { workspace = true }
+flex-config = { workspace = true }
+
+[lints]
+workspace = true

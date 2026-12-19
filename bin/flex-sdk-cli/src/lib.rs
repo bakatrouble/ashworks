@@ -3,18 +3,23 @@
 //!
 //! Each tool that used to be its own `bin/<tool>-cli` crate now
 //! lives here as one module (`asc`, `asdoc`, `compc`,
-//! `copylocale`, `digest`, `fdb`, `fontswf`, `mxmlc`,
-//! `swcdepends`), preserving its public `run` entry point, argv
-//! semantics and exit codes. The historical binary names are
-//! preserved as thin `[[bin]]` mains delegating to
-//! [`dispatch::run_named`] by tool name, so
+//! `copylocale`, `fdb`, `mxmlc`), preserving its public `run`
+//! entry point, argv semantics and exit codes. The historical
+//! binary names are preserved as thin `[[bin]]` mains
+//! delegating to [`dispatch::run_named`] by tool name, so
 //! `target/release/<tool>` keeps working for scripts and the
 //! golden harness. The modern `flex` front end is its own
 //! crate, `flex-cli` (`bin/flex-cli`), which delegates here
 //! for compilation. `asformat`/`aslint` are not Apache SDK
 //! tools and do not live here: since FLEX-301 they are thin
 //! mains in `flex-fmt-cli` (`bin/flex-fmt-cli`) over the
-//! `flex-format`/`flex-lint` libraries.
+//! `flex-format`/`flex-lint` libraries. Since FLEX-302 the
+//! small tools `digest`/`fontswf`/`swcdepends` are thin
+//! mains in `flex-small-cli` (`bin/flex-small-cli`) over the
+//! `flex-digest`/`flex-fontswf`/`flex-swc-deps` libraries on
+//! the `flex-cli-kit` contract, and `copylocale` is a thin
+//! adapter here over the `flex-copylocale` library (its
+//! bundle compile still runs this crate's `compc` pipeline).
 //!
 //! Deliberately NOT merged (see the FLEX-238 census comment):
 //! `ffdec-cli` (LGPL-3.0-or-later; linking `ffdec-lib` here would
@@ -27,39 +32,15 @@ pub mod asc;
 pub mod asdoc;
 pub mod compc;
 pub mod copylocale;
-pub mod digest;
 pub mod dispatch;
 pub mod fdb;
-pub mod fontswf;
 pub mod mxmlc;
-pub mod swcdepends;
 
-/// Build a rayon pool with `threads` workers (FLEX-253
-/// superseding directive: every seam in this crate executes
-/// on a pool executor — `1` = pool of one worker, tiny/empty
-/// inputs included; there is no sequential fallback path).
-/// Build failure panics immediately with a clear message —
-/// no retry, no fallback, no inline (ffdec-lib's
-/// Builder+inline pattern differs for its explicit
-/// 256MiB-stack workers).
-#[expect(
-    clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
-)]
-pub(crate) fn build_pool(threads: usize) -> rayon::ThreadPool {
-    rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .build()
-        .expect("FLEX-253: thread pool build failed; refusing inline fallback")
-}
-
-/// Resolve pool threads for a seam at `len` items
-/// (`threads == 0` = rayon default; otherwise capped at the
-/// item count, minimum 1).
-pub(crate) fn resolve_threads(threads: usize, len: usize) -> usize {
-    if threads == 0 {
-        0
-    } else {
-        threads.min(len.max(1))
-    }
-}
+/// The crate's rayon pool helper (FLEX-253: every seam
+/// executes on a pool executor — `1` = pool of one worker,
+/// tiny/empty inputs included, no sequential fallback;
+/// build failure panics). Since FLEX-302 the implementation
+/// is `flex_cli_kit::pool`, shared with the kit-based tools;
+/// call sites keep using `crate::build_pool` /
+/// `crate::resolve_threads`.
+pub(crate) use flex_cli_kit::pool::{build_pool, resolve_threads};

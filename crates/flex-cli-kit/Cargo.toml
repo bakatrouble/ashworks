@@ -1,0 +1,21 @@
+[package]
+name = "flex-cli-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_cli_kit"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+rayon = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

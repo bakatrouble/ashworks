@@ -1,0 +1,55 @@
+[package]
+name = "flex-small-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_small_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "digest"
+path = "src/bin/digest.rs"
+
+[[bin]]
+name = "fontswf"
+path = "src/bin/fontswf.rs"
+
+[[bin]]
+name = "swcdepends"
+path = "src/bin/swcdepends.rs"
+
+[[test]]
+name = "unit-digest"
+path = "tests/digest/unit/main.rs"
+
+[[test]]
+name = "unit-fontswf"
+path = "tests/fontswf/unit/main.rs"
+
+[[test]]
+name = "unit-swcdepends"
+path = "tests/swcdepends/unit/main.rs"
+
+[dependencies]
+flex-cli-kit = { workspace = true }
+flex-digest = { workspace = true }
+flex-fontswf = { workspace = true }
+flex-ids = { workspace = true }
+flex-swc-deps = { workspace = true }
+
+[dev-dependencies]
+flex-cli-kit = { workspace = true }
+flex-digest = { workspace = true }
+flex-fontswf = { workspace = true }
+flex-media = { workspace = true }
+flex-swc = { workspace = true }
+flex-swc-deps = { workspace = true }
+golden-harness = { workspace = true }
+swf = { workspace = true }
+zip = { workspace = true, features = ["unreserved"] }
+
+[lints]
+workspace = true

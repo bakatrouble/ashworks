@@ -9,7 +9,12 @@
 //! here. `asformat`/`aslint` are not Apache SDK tools; since
 //! FLEX-301 they are thin mains in the modern `flex-fmt-cli`
 //! crate over the `flex-format`/`flex-lint` libraries (see
-//! `docs/workflow/arch-review-cli.md` section 3.7).
+//! `docs/workflow/arch-review-cli.md` section 3.7). Since
+//! FLEX-302 `digest`/`fontswf`/`swcdepends` are thin mains in
+//! `flex-small-cli` over library crates on the
+//! `flex-cli-kit` contract, and `copylocale` is a thin main
+//! over this crate's adapter — none of the four route
+//! through this dispatch anymore.
 
 use std::process::ExitCode;
 
@@ -21,12 +26,8 @@ pub const TOOL_NAMES: &[&str] = &[
     "asc",
     "asdoc",
     "compc-cli",
-    "copylocale",
-    "digest",
     "fdb",
-    "fontswf",
     "mxmlc-cli",
-    "swcdepends",
 ];
 
 fn code_of(code: i32) -> ExitCode {
@@ -49,17 +50,13 @@ pub fn run_named(
         "acompc-cli" => crate::compc::run_air(args, out, err),
         "amxmlc-cli" => crate::mxmlc::cli::run_air(args, out, err),
         "compc-cli" => crate::compc::run(args, out, err),
-        "copylocale" => code_of(crate::copylocale::run(args, out, err)),
-        "digest" => code_of(crate::digest::run(args, out, err)),
         "fdb" => {
             let stdin = std::io::stdin();
             let locked = stdin.lock();
             let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
             crate::fdb::run(args, &mut lines, out, err)
         }
-        "fontswf" => code_of(crate::fontswf::run(args, out, err)),
         "mxmlc-cli" => crate::mxmlc::cli::run(args, out, err),
-        "swcdepends" => code_of(crate::swcdepends::run(args, out, err)),
         _ => {
             let _ = writeln!(err, "unknown flex-sdk tool '{name}'");
             let _ = writeln!(err, "available tools: {}", TOOL_NAMES.join(", "));
@@ -75,7 +72,7 @@ pub fn run_named(
 /// interner footprint (`distinct_count`/`arena_bytes`) to `err`
 /// after the tool ran. Unset (the norm), this prints nothing and
 /// compiled behavior is unchanged.
-fn report_ids_stats(err: &mut dyn std::fmt::Write) {
+pub(crate) fn report_ids_stats(err: &mut dyn std::fmt::Write) {
     if std::env::var_os("FLEX_IDS_STATS").is_some() {
         let _ = writeln!(
             err,

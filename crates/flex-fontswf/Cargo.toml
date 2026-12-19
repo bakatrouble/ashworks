@@ -1,0 +1,19 @@
+[package]
+name = "flex-fontswf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_fontswf"
+path = "src/lib.rs"
+
+[dependencies]
+flex-cli-kit = { workspace = true }
+flex-media = { workspace = true }
+flex-swf = { workspace = true }
+swf = { workspace = true }
+
+[lints]
+workspace = true

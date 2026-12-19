@@ -34,12 +34,18 @@ members = [
     "crates/flex-xfl",
     "crates/flex-xfl-compile",
     "crates/flex-config-derive",
+    "crates/flex-cli-kit",
+    "crates/flex-digest",
+    "crates/flex-fontswf",
+    "crates/flex-swc-deps",
+    "crates/flex-copylocale",
     "test/golden-harness",
     "crates/swf-inspect",
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
     "bin/flex-cli",
     "bin/flex-fmt-cli",
+    "bin/flex-small-cli",
     "test/bench-suite",
 ]
 
@@ -118,6 +124,11 @@ flex-lint = { path = "crates/flex-lint" }
 flex-ids = { path = "crates/flex-ids" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
 flex-config = { path = "crates/flex-config" }
+flex-cli-kit = { path = "crates/flex-cli-kit" }
+flex-digest = { path = "crates/flex-digest" }
+flex-fontswf = { path = "crates/flex-fontswf" }
+flex-swc-deps = { path = "crates/flex-swc-deps" }
+flex-copylocale = { path = "crates/flex-copylocale" }
 flex-css = { path = "crates/flex-css" }
 flex-linker = { path = "crates/flex-linker" }
 flex-media = { path = "crates/flex-media" }

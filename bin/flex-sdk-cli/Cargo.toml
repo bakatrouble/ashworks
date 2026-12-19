@@ -34,24 +34,12 @@ name = "copylocale"
 path = "src/bin/copylocale.rs"
 
 [[bin]]
-name = "digest"
-path = "src/bin/digest.rs"
-
-[[bin]]
 name = "fdb"
 path = "src/bin/fdb.rs"
 
 [[bin]]
-name = "fontswf"
-path = "src/bin/fontswf.rs"
-
-[[bin]]
 name = "mxmlc-cli"
 path = "src/bin/mxmlc-cli.rs"
-
-[[bin]]
-name = "swcdepends"
-path = "src/bin/swcdepends.rs"
 
 [[test]]
 name = "unit-asc"
@@ -82,29 +70,19 @@ name = "unit-copylocale"
 path = "tests/copylocale/unit/main.rs"
 
 [[test]]
-name = "unit-digest"
-path = "tests/digest/unit/main.rs"
-
-[[test]]
 name = "unit-fdb"
 path = "tests/fdb/unit/main.rs"
-
-[[test]]
-name = "unit-fontswf"
-path = "tests/fontswf/unit/main.rs"
 
 [[test]]
 name = "unit-mxmlc"
 path = "tests/mxmlc/unit/main.rs"
 
-[[test]]
-name = "unit-swcdepends"
-path = "tests/swcdepends/unit/main.rs"
-
 [dependencies]
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
+flex-cli-kit = { workspace = true }
+flex-copylocale = { workspace = true }
 flex-as3 = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-config = { workspace = true }
@@ -130,6 +108,7 @@ zip = { workspace = true }
 
 [dev-dependencies]
 abc = { workspace = true }
+flex-copylocale = { workspace = true }
 flex-media = { workspace = true }
 flex-swc = { workspace = true }
 flex-swf = { workspace = true }

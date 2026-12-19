@@ -1,7 +1,7 @@
 //! Copy phase (`CopyLocale.copyPropertiesFiles` / `copyDirectory`) and
 //! the checkArguments paths that stop before compilation.
 
-use flex_sdk_cli::copylocale::copy::{CopyFail, copy_properties_files};
+use flex_copylocale::copy::{CopyFail, copy_properties_files};
 
 use crate::common::{TempDir, run_port};
 
@@ -12,10 +12,14 @@ fn capture_copy(
     dst: &str,
 ) -> (Result<Vec<String>, CopyFail>, String, String) {
     let sdk = root.to_string_lossy().into_owned();
-    let mut out = String::new();
-    let mut err = String::new();
+    let mut out: Vec<u8> = Vec::new();
+    let mut err: Vec<u8> = Vec::new();
     let res = copy_properties_files(&sdk, project, src, dst, &mut out, &mut err);
-    (res, out, err)
+    (
+        res,
+        String::from_utf8(out).expect("copy stdout is utf8"),
+        String::from_utf8(err).expect("copy stderr is utf8"),
+    )
 }
 
 #[test]
