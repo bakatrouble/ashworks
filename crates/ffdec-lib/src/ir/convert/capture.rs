@@ -107,3 +107,54 @@ pub fn check_eval(
         }
     }
 }
+
+/// Fallback label for unmodelled types (arm labels are
+/// preferred; this keys the report by concrete type id).
+///
+/// The label is the concrete type name: the first token of
+/// the derived `Debug` output (throwaway converter; S4
+/// deletes this with the converter). Only a bounded prefix
+/// of that output is materialized (FLEX-317): formatting the
+/// whole item recursed through `IfItem`'s `GraphPartRef`
+/// fields into the cyclic part graph and aborted the
+/// process with a native stack overflow, and even acyclic
+/// subtrees made every fallback node pay a full-subtree
+/// render. The prefix writer errors once the buffer is
+/// full, which the derived `Debug` impls propagate, so
+/// formatting stops shortly after the type name instead of
+/// walking the item tree. 256 bytes is far past the longest
+/// item type name; the first token ends at the first
+/// delimiter, which the struct/tuple headers write early.
+#[must_use]
+pub fn expr_label(item: &dyn GraphTargetItem) -> String {
+    /// `fmt::Write` sink keeping at most `limit` bytes, then
+    /// erroring so the producer stops formatting.
+    struct Prefix {
+        buf: String,
+        limit: usize,
+    }
+
+    impl std::fmt::Write for Prefix {
+        fn write_str(&mut self, s: &str) -> std::fmt::Result {
+            let room = self.limit.saturating_sub(self.buf.len());
+            let take = &s[..s.floor_char_boundary(room)];
+            self.buf.push_str(take);
+            if take.len() < s.len() {
+                Err(std::fmt::Error)
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    let mut sink = Prefix {
+        buf: String::new(),
+        limit: 256,
+    };
+    let _ = std::fmt::write(&mut sink, format_args!("{item:?}"));
+    sink.buf
+        .split([' ', '{', '('])
+        .next()
+        .unwrap_or("unknown")
+        .to_string()
+}

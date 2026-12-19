@@ -91,6 +91,7 @@ fn stack_top_after_add(simplify: bool) -> String {
         bottom_stack_set_locals: Rc::clone(&bottom_locals),
         used_deobfuscations: std::collections::HashSet::new(),
         code_snapshot: Rc::new(code.clone()),
+        seen_methods: std::collections::HashSet::new(),
     };
     code.to_source_output(&mut params)
         .expect("toSourceOutput ok");

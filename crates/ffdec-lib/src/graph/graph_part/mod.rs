@@ -52,7 +52,6 @@ pub fn part_key(part: &GraphPartRef) -> (i32, i32) {
 
 /// Represents a part of a graph: a block of instructions executed in
 /// sequence; no jumps or branches inside a part (Java `GraphPart`).
-#[derive(Debug)]
 pub struct GraphPart {
     /// Start IP (Java `start`).
     pub start: i32,
@@ -134,6 +133,29 @@ impl GraphPart {
             }
         };
         format!("{}-{}", wrap(print_start), wrap(print_end))
+    }
+}
+
+/// Shallow `Debug` (FLEX-317): `next_parts`/`refs` are CFG edges and
+/// the part graph is cyclic (loop back edges point back to earlier
+/// parts), so the derived `Debug` recursed through the cycle forever
+/// and aborted the process with a native stack overflow whenever any
+/// `{:?}` formatting reached a part (22 corpus files in the FLEX-255
+/// fresh Games sweep). Edge lists print as counts only; nothing in
+/// the port consumes the derived format. Java `GraphPart` has no
+/// recursive `toString` either (its `toString` is the `start-end`
+/// range, see [`GraphPart::to_string_java`]).
+impl fmt::Debug for GraphPart {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("GraphPart")
+            .field("start", &self.start)
+            .field("end", &self.end)
+            .field("next_parts", &self.next_parts.len())
+            .field("path", &self.path)
+            .field("refs", &self.refs.len())
+            .field("level", &self.level)
+            .field("closed_time", &self.closed_time)
+            .finish()
     }
 }
 

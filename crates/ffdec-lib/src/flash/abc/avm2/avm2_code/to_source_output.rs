@@ -100,6 +100,12 @@ pub struct ToSourceParams<'a> {
     /// Fully qualified names (Java
     /// `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,
+    /// Seen method ids (Java `LocalData.seenMethods`):
+    /// carried into the translate `LocalData` so rendering a
+    /// nested-function item during instruction translation
+    /// hits the `appendTo` recursion guard instead of
+    /// re-converting the same body forever (FLEX-317).
+    pub seen_methods: HashSet<i32>,
     /// Visited marks (Java `visited`; allocated when
     /// absent upstream).
     pub visited: Option<&'a mut Vec<bool>>,
@@ -172,6 +178,7 @@ impl Avm2Code {
             .used_deobfuscations
             .clone_from(&params.used_deobfuscations);
         local_data.call_stack.clone_from(&params.call_stack);
+        local_data.seen_methods.clone_from(&params.seen_methods);
 
         let mut ip = params.start;
         let end = params.end;

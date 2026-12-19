@@ -218,6 +218,7 @@ pub fn translate_via_graph(
     static_operation: i32,
     local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
     this_has_default_to_primitive: bool,
+    seen_methods: HashSet<i32>,
 ) -> TranslateViaGraphResult {
     let local_scope_stack = Rc::new(RefCell::new(ScopeStack::new(true)));
     let mut graph = Avm2Graph::make_graph(
@@ -253,6 +254,12 @@ pub fn translate_via_graph(
     local_data.local_reg_types = local_reg_types;
     local_data.fully_qualified_names = fully_qualified_names;
     local_data.script_index = script_index;
+    // Java's translate LocalData carries an empty seenMethods
+    // (its print pass builds a fresh one), but the port renders
+    // nested-function text during instruction translation
+    // (IR pop conversion), so the set must travel here for the
+    // appendTo recursion guard to fire (FLEX-317).
+    local_data.seen_methods = seen_methods;
     local_data.ip = 0;
     local_data.code = Some(code);
     local_data.base.set_swf_version(swf_version);

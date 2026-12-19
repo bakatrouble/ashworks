@@ -283,6 +283,7 @@ fn to_source_output_straight_line() {
         local_reg_assignment_ips: &mut assignment_ips,
         bottom_stack_set_locals: Rc::clone(&bottom_locals),
         used_deobfuscations: std::collections::HashSet::new(),
+        seen_methods: std::collections::HashSet::new(),
         code_snapshot: Rc::new(code.clone()),
     };
     code.to_source_output(&mut params)

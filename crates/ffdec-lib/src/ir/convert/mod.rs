@@ -27,7 +27,7 @@ use super::{Body, Dialect, Expr, ExprKind, ExprRef};
 
 mod capture;
 mod decl_item;
-pub use capture::{check_eval, convert_ty, convert_ty_opt, has_children, opaque};
+pub use capture::{check_eval, convert_ty, convert_ty_opt, expr_label, has_children, opaque};
 pub mod expr;
 pub mod expr2;
 pub mod expr3;
@@ -353,20 +353,6 @@ fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> E
     let converted = opaque(ctx, item, &label);
     check_eval(ctx, item, &label, &converted);
     converted
-}
-
-/// Fallback label for unmodelled types (arm labels are
-/// preferred; this keys the report by concrete type id).
-#[must_use]
-pub fn expr_label(item: &dyn GraphTargetItem) -> String {
-    // Concrete type name is the first token of the
-    // derived Debug output (throwaway converter; S4
-    // deletes this with the converter).
-    let dbg = format!("{item:?}");
-    dbg.split([' ', '{', '('])
-        .next()
-        .unwrap_or("unknown")
-        .to_string()
 }
 
 /// Memo entry cap for Rc-sourced conversions on one

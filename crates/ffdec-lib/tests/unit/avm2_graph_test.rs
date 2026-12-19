@@ -361,6 +361,7 @@ fn translate_via_graph_straight_line() {
             0,
             Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
             false,
+            HashSet::new(),
         )
     };
     let items = match run(None) {

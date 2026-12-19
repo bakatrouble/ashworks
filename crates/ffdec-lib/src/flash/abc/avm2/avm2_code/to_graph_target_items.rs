@@ -146,6 +146,7 @@ impl Avm2Code {
                 static_operation,
                 local_reg_assignment_ips.clone(),
                 this_has_default_to_primitive,
+                seen_methods.clone(),
             )
         };
         let (legacy_items, mut final_data) = match translate(None) {

@@ -247,6 +247,7 @@ impl GraphSource for Avm2GraphSource {
             bottom_stack_set_locals: avm2_data.bottom_set_locals.clone(),
             used_deobfuscations: avm2_data.used_deobfuscations().clone(),
             code_snapshot: self.code_snapshot.clone(),
+            seen_methods: avm2_data.seen_methods.clone(),
         };
         let result = self.code.borrow_mut().to_source_output(&mut params);
         drop(local_regs);
