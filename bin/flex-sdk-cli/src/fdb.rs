@@ -1,31 +1,15 @@
-//! `fdb` — Apache Flex Flash Player Debugger command-line front end
-//! (`bin/fdb` equivalent), ported from SDK 4.16.1 `modules/debugger`
-//! (`flex.tools.debugger.cli.DebugCLI`, protocol version "82").
-//!
-//! The library owns argument handling (`-unit`, `-fullname`/`-f`,
-//! `-cd <path>`, `-p <port>`, `-ide`, `-lang <tag>`, bare URI ⇒
-//! synthetic `run <uri>` line — `DebugCLI.processArgs`), the startup
-//! banner, `.fdbinit` loading (cwd after `$HOME`; pushed so `$HOME`
-//! runs first), and the `(fdb)` prompt loop. Session commands need a
-//! live debug player; see `docs/workflow/fdb.md` for the wire
-//! protocol and the `GATE-LIVE-PLAYER` gate.
-
-pub mod commands;
-pub(crate) mod extended;
-pub(crate) mod faults;
-pub(crate) mod halted;
-pub mod help;
-pub mod ids;
-pub(crate) mod inspect;
-pub(crate) mod offline;
-pub mod protocol;
-pub(crate) mod reader;
-pub mod repl;
-pub(crate) mod requests;
-pub mod session;
-pub(crate) mod session_repl;
-pub mod state;
-pub mod variables;
+//! Legacy `fdb` adapter (FLEX-305, cli C4'): the debugger
+//! logic — protocol, session transport, command tables and
+//! execution — lives in the `flex-fdb` library crate
+//! (including `repl::Repl`, one front end over
+//! `session::Session`). This module is the historical
+//! binary's front end only: argv grammar (`processArgs`:
+//! `-unit`, `-fullname`/`-f`, `-cd <path>`, `-p <port>`,
+//! `-ide`, `-lang <tag>`, bare URI ⇒ synthetic `run <uri>`
+//! line), the startup banner, `.fdbinit` loading (cwd after
+//! `$HOME`; pushed so `$HOME` runs first), stdin wiring and
+//! the process exit code. See `docs/workflow/fdb.md` for
+//! the wire protocol and the `GATE-LIVE-PLAYER` gate.
 
 use std::io::BufRead as _;
 use std::process::ExitCode;
@@ -102,14 +86,14 @@ pub fn run(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let startup = parse_args(args, stderr);
-    let _ = write!(stdout, "{}", help::BANNER);
+    let _ = write!(stdout, "{}", flex_fdb::help::BANNER);
     let working_directory = startup.cd_path.clone().unwrap_or_else(|| {
         std::env::current_dir().map_or_else(
             |_| String::new(),
             |path| path.to_string_lossy().into_owned(),
         )
     });
-    let mut state = state::CliState::new(working_directory);
+    let mut state = flex_fdb::state::CliState::new(working_directory);
     state.connect_port = startup.connect_port;
 
     // Input order (DebugCLI.main stack discipline): $HOME/.fdbinit,
@@ -129,7 +113,7 @@ pub fn run(
     }
     queued.extend(startup.run_lines.iter().cloned());
 
-    let mut session = repl::Repl::new(state, stdout);
+    let mut session = flex_fdb::repl::Repl::new(state, stdout);
     session.run_lines(queued.into_iter(), input);
     ExitCode::SUCCESS
 }

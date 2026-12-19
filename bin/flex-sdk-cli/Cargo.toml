@@ -81,6 +81,7 @@ flex-cli-kit = { workspace = true }
 flex-compiler = { workspace = true }
 flex-copylocale = { workspace = true }
 flex-driver = { workspace = true }
+flex-fdb = { workspace = true }
 flex-config = { workspace = true }
 flex-ids = { workspace = true }
 flex-mxml = { workspace = true }
@@ -94,6 +95,7 @@ zip = { workspace = true }
 [dev-dependencies]
 abc = { workspace = true }
 flex-copylocale = { workspace = true }
+flex-fdb = { workspace = true }
 flex-swc = { workspace = true }
 flate2 = "1"
 golden-harness = { path = "../../test/golden-harness" }

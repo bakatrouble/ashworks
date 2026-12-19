@@ -3,7 +3,7 @@
 //! `DebugCLI.appendFault` formatting. Faults start with all
 //! actions disabled; `stop`=bit1, `print`=bit2, `no`-prefix clears.
 
-use crate::fdb::repl::Repl;
+use crate::repl::Repl;
 use std::collections::BTreeMap;
 
 /// Fault table (`FaultActions`): name → action bits (stop=1, print=2;

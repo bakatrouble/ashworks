@@ -1,0 +1,17 @@
+[package]
+name = "flex-fdb"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_fdb"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit-fdb"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

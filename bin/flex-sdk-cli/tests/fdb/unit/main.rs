@@ -1,12 +1,5 @@
-//! Unit tests for the fdb CLI (command tables, help, REPL).
+//! Unit tests for the legacy `fdb` adapter in `flex-sdk-cli`
+//! (argv grammar, banner/EOF wiring; FLEX-305). The debugger
+//! library tests live in `crates/flex-fdb/tests/unit/`.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
-mod commands;
-mod extended;
-mod halted;
-mod help;
-mod protocol;
-mod repl;
-mod session;
-mod session_repl;
+mod cli;

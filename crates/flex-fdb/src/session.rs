@@ -20,9 +20,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::fdb::protocol::ids;
-use crate::fdb::protocol::{Message, PayloadWriter};
-use crate::fdb::reader::{PartialFrame, spawn_reader};
+use crate::protocol::ids;
+use crate::protocol::{Message, PayloadWriter};
+use crate::reader::{PartialFrame, spawn_reader};
 
 /// Handshake/response timeouts (`PlayerSessionManager` defaults).
 #[derive(Debug, Clone, Copy)]
@@ -281,7 +281,7 @@ impl Session {
             .writer
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        crate::fdb::protocol::write_message(&mut *writer, message)?;
+        crate::protocol::write_message(&mut *writer, message)?;
         self.messages_sent.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
@@ -324,7 +324,7 @@ impl StepKind {
 }
 
 fn write_and_count(writer: &mut TcpStream, message: &Message) -> Result<(), BindError> {
-    crate::fdb::protocol::write_message(writer, message).map_err(BindError::Io)
+    crate::protocol::write_message(writer, message).map_err(BindError::Io)
 }
 
 /// Read until a message of `want` arrives (or the deadline passes);

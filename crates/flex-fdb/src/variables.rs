@@ -10,7 +10,7 @@
 //! null/undefined/traits⇒nothing. Variable entries prefix the atom
 //! with a NUL-terminated name string.
 
-use crate::fdb::protocol::PayloadReader;
+use crate::protocol::PayloadReader;
 use std::io;
 
 /// `DMessage.k*Type` tags.

@@ -23,10 +23,10 @@
    under `crates/` or `bin/` (other than `bin/flex-sdk-cli` itself)
    may depend on `flex-sdk-cli` in any dependency section. Legacy
    binaries stay in `flex-sdk-cli` as thin argv/help/exit-code
-   adapters; modern tooling consumes libraries instead. The
-   remaining edges are ratcheted in
-   `KNOWN_FLEX_SDK_CLI_CONSUMERS` (owned by FLEX-289's typed compile
-   API); remove an entry as soon as its edge lands.
+   adapters; modern tooling consumes libraries instead. The last
+   ratcheted edges (`crates/flex-compiler`, `bin/flex-cli`,
+   `crates/flex-config-table-spike`) landed with FLEX-289/FLEX-304
+   and were removed in FLEX-305, when the set emptied.
 
 Paths in .layout-ignore are omitted from all checks. Entries are repo-relative
 files or directories, one per line; blank lines and # comments are ignored.
@@ -182,15 +182,11 @@ def over_cap() -> list[str]:
 
 
 # FLEX-306 ratchet: manifests still allowed to depend on flex-sdk-cli
-# (repo-relative directory). `crates/flex-compiler` and `bin/flex-cli`
-# reach the mxmlc/compc pipelines through the legacy argv surface;
-# FLEX-289's typed compile API removes those edges. The spike crate
-# is a throwaway config-table prototype (see SKIP_DIRS note above).
-KNOWN_FLEX_SDK_CLI_CONSUMERS = {
-    "crates/flex-compiler",
-    "crates/flex-config-table-spike",
-    "bin/flex-cli",
-}
+# (repo-relative directory). Emptied in FLEX-305: FLEX-289 moved the
+# mxmlc/compc pipelines into `flex-compiler`, FLEX-304 put the typed
+# compile API on top, and no manifest depends on `flex-sdk-cli`
+# anymore. Keep the mechanism for future edges.
+KNOWN_FLEX_SDK_CLI_CONSUMERS: set[str] = set()
 
 LEGACY_CRATE_MANIFEST = pathlib.Path("bin/flex-sdk-cli/Cargo.toml")
 
@@ -252,7 +248,7 @@ def flex_sdk_cli_dependents() -> list[str]:
                 continue
             hits.append(f"{rel} depends on flex-sdk-cli")
     for owner in sorted(seen_allowlisted):
-        print(f"note ratcheted flex-sdk-cli consumer (remove when FLEX-289 lands): {owner}")
+        print(f"note ratcheted flex-sdk-cli consumer (remove when its edge lands): {owner}")
     for owner in sorted(KNOWN_FLEX_SDK_CLI_CONSUMERS - seen_allowlisted):
         print(f"note stale ratchet entry (edge gone, delete it): {owner}")
     return hits

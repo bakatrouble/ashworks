@@ -1,4 +1,4 @@
-use flex_sdk_cli::fdb::commands::{COMMANDS, INFO_COMMANDS, Match, SHOW_COMMANDS, determine};
+use flex_fdb::commands::{COMMANDS, INFO_COMMANDS, Match, SHOW_COMMANDS, determine};
 
 #[test]
 fn exact_and_unique_prefix_resolve() {
@@ -59,12 +59,9 @@ fn info_and_show_subtables() {
 
 #[test]
 fn canonical_aliases() {
-    assert_eq!(flex_sdk_cli::fdb::commands::canonical("nexti"), "next");
-    assert_eq!(flex_sdk_cli::fdb::commands::canonical("stepi"), "step");
-    assert_eq!(flex_sdk_cli::fdb::commands::canonical("bt"), "info stack");
-    assert_eq!(
-        flex_sdk_cli::fdb::commands::canonical("where"),
-        "info stack"
-    );
-    assert_eq!(flex_sdk_cli::fdb::commands::canonical("break"), "break");
+    assert_eq!(flex_fdb::commands::canonical("nexti"), "next");
+    assert_eq!(flex_fdb::commands::canonical("stepi"), "step");
+    assert_eq!(flex_fdb::commands::canonical("bt"), "info stack");
+    assert_eq!(flex_fdb::commands::canonical("where"), "info stack");
+    assert_eq!(flex_fdb::commands::canonical("break"), "break");
 }

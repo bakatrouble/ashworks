@@ -18,9 +18,9 @@
 //! the moment they arrive; this synchronous seam pumps events at
 //! prompt/command boundaries instead.
 
-use crate::fdb::commands::{self, Match};
-use crate::fdb::session::{FrameInfo, ScriptInfo, Session};
-use crate::fdb::state::CliState;
+use crate::commands::{self, Match};
+use crate::session::{FrameInfo, ScriptInfo, Session};
+use crate::state::CliState;
 use std::collections::BTreeMap;
 
 /// `illegalStateException` (`fdb_en.properties`).
@@ -76,7 +76,7 @@ impl<'w> Repl<'w> {
             list_module: 0,
             list_line: 1,
             print_history: Vec::new(),
-            faults: crate::fdb::faults::default_faults(),
+            faults: crate::faults::default_faults(),
             view_swf: None,
             watch_tag: 0,
             pending_commands: None,
@@ -192,7 +192,7 @@ impl<'w> Repl<'w> {
                 false
             }
             "tutorial" => {
-                self.println(&crate::fdb::help::topic("Tutorial"));
+                self.println(&crate::help::topic("Tutorial"));
                 false
             }
             "pwd" => {

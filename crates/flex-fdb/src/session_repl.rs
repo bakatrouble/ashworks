@@ -1,4 +1,4 @@
-//! Connected-session dispatch for [`crate::fdb::repl::Repl`]: `run` /
+//! Connected-session dispatch for [`crate::repl::Repl`]: `run` /
 //! `connect` entry points, event pumping, execution control,
 //! `kill`/`quit` confirmations, and client-side breakpoint/display
 //! table commands.
@@ -18,12 +18,10 @@
 //! (`print`, `list`, `info locals`, …) print the reference generic
 //! unsupported line until DManager variable/frame decoding lands.
 
-use crate::fdb::commands;
-use crate::fdb::repl::{Confirm, Repl};
-use crate::fdb::session::{
-    BindError, FrameInfo, ScriptInfo, Session, SessionEvent, StepKind, Timeouts,
-};
-use crate::fdb::state::DEBUG_CONNECT_PORT;
+use crate::commands;
+use crate::repl::{Confirm, Repl};
+use crate::session::{BindError, FrameInfo, ScriptInfo, Session, SessionEvent, StepKind, Timeouts};
+use crate::state::DEBUG_CONNECT_PORT;
 use std::time::Duration;
 
 /// How long execution commands wait for the player to halt again
@@ -53,7 +51,7 @@ impl Repl<'_> {
             return;
         } else {
             self.println("Waiting for Player to connect");
-            Session::accept_on(crate::fdb::state::DEBUG_PORT, timeouts, 4)
+            Session::accept_on(crate::state::DEBUG_PORT, timeouts, 4)
         };
         match result {
             Ok(session) => {
@@ -299,7 +297,7 @@ impl Repl<'_> {
         match name {
             "display" if !rest.is_empty() => {
                 let number = self.state.displays.len() + 1;
-                self.state.displays.push(crate::fdb::state::DisplayEntry {
+                self.state.displays.push(crate::state::DisplayEntry {
                     number,
                     expression: rest,
                     enabled: true,

@@ -23,6 +23,10 @@
 //! pipeline). Since FLEX-289 the `mxmlc`/`compc` orchestration
 //! lives in the `flex-compiler` library; this crate keeps only
 //! the thin `[[bin]]` mains and [`dispatch`] forwarding to it.
+//! Since FLEX-305 (cli C4') the `fdb` debugger logic
+//! (protocol/session/commands, REPL) lives in the
+//! `flex-fdb` library crate; this crate keeps the legacy
+//! `fdb` argv/banner/stdin adapter ([`fdb`]) over it.
 //!
 //! Deliberately NOT merged (see the FLEX-238 census comment):
 //! `ffdec-cli` (LGPL-3.0-or-later; linking `ffdec-lib` here would

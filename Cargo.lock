@@ -1115,6 +1115,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-fdb"
+version = "0.1.0"
+
+[[package]]
 name = "flex-fmt-cli"
 version = "0.1.0"
 dependencies = [
@@ -1295,6 +1299,7 @@ dependencies = [
  "flex-config",
  "flex-copylocale",
  "flex-driver",
+ "flex-fdb",
  "flex-ids",
  "flex-mxml",
  "flex-swc",

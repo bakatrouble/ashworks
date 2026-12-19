@@ -11,10 +11,10 @@
 //! `awatch`/`rwatch` have no switch case in the reference CLI
 //! (commented out) and fall through to `doUnknown` — preserved.
 
-use crate::fdb::halted::script_file_name;
-use crate::fdb::protocol::PayloadReader;
-use crate::fdb::protocol::ids;
-use crate::fdb::repl::Repl;
+use crate::halted::script_file_name;
+use crate::protocol::PayloadReader;
+use crate::protocol::ids;
+use crate::repl::Repl;
 
 impl Repl<'_> {
     /// `watch <name>` (break-on-write only in the reference).
@@ -210,7 +210,7 @@ impl Repl<'_> {
     }
 
     /// Whether a script passes the `viewswf` filter.
-    pub(crate) fn swf_visible(&self, info: &crate::fdb::session::ScriptInfo) -> bool {
+    pub(crate) fn swf_visible(&self, info: &crate::session::ScriptInfo) -> bool {
         match &self.view_swf {
             None => true,
             Some(want) => info
@@ -242,9 +242,9 @@ impl Repl<'_> {
         let ptr_size = self
             .session
             .as_ref()
-            .map_or(4, crate::fdb::session::Session::ptr_size);
+            .map_or(4, crate::session::Session::ptr_size);
         let mut reader = PayloadReader::new(&message.payload, ptr_size);
-        match crate::fdb::variables::decode_frame_pub(&mut reader) {
+        match crate::variables::decode_frame_pub(&mut reader) {
             Ok((arguments, locals)) => {
                 if locals.iter().any(|v| v.name == expr) {
                     self.println("local");
@@ -278,7 +278,7 @@ impl Repl<'_> {
         let suspended = self
             .session
             .as_ref()
-            .is_some_and(crate::fdb::session::Session::is_halted);
+            .is_some_and(crate::session::Session::is_halted);
         let status = if suspended {
             "Suspended (Active)"
         } else {

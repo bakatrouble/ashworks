@@ -6,18 +6,18 @@
 //! (byte/word/dword/long/ptr, NUL-terminated UTF-8 strings), and the
 //! In/Out message-id tables (id spaces overlap by direction).
 //!
-//! Id tables live in [`crate::fdb::ids`]; the session layer re-exports
+//! Id tables live in [`crate::ids`]; the session layer re-exports
 //! them as `protocol::ids` for callers.
 
 use std::fmt::Write as _;
 use std::io::{self, Read, Write};
 
 /// Re-export so wire code reads `protocol::ids::IN_TRACE`.
-pub use crate::fdb::ids;
+pub use crate::ids;
 
 /// Player→fdb message ids (`DMessage.InXXX`), and fdb→player ids
 /// (`DMessage.OutXXX`).
-pub use crate::fdb::ids::{in_type_name, out_type_name};
+pub use crate::ids::{in_type_name, out_type_name};
 /// One framed wire message.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Message {
