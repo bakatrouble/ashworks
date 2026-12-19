@@ -107,8 +107,7 @@ fn cleanup_temp(
 
 /// Java `ActionSetMember.handleSetMember` (setter =
 /// the `__set__` CallMethod form).
-#[allow(clippy::too_many_lines, reason = "Java body ported as written")]
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
 pub fn handle_set_member(
     setter: bool,
     value: &dyn GraphTargetItem,
@@ -180,8 +179,8 @@ pub fn handle_set_member(
     }
 }
 
-#[allow(clippy::too_many_lines, reason = "Java try body ported as written")]
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[expect(clippy::too_many_lines, reason = "Java try body ported as written")]
+#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
 fn handle_set_member_inner(
     setter: bool,
     value: &dyn GraphTargetItem,

@@ -35,7 +35,7 @@ pub fn is_literal_push_value(value: &ScriptValue) -> bool {
     is_literal_script_value(value)
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "integral-guarded cast mirrors the Java Long push"
 )]
@@ -97,7 +97,7 @@ fn has_non_literal_state(value: &ScriptValue) -> bool {
 /// `ActionScriptArray` values only, rejecting
 /// shared references, cycles and inheritance
 /// state.
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "shared seen-objects set type mirrors the Java port"
 )]

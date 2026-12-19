@@ -71,7 +71,7 @@ fn unary(lda: &mut LocalDataArea, result: impl FnOnce(&EcmaValue) -> EcmaValue) 
 
 /// Dispatch for the arithmetic/comparison/unary
 /// whitelist (`execute_op_action`).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "Java whitelist dispatch transcribed as a type chain"

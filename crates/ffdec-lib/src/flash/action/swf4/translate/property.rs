@@ -26,7 +26,7 @@ use crate::flash::action::model::direct_value_action_item::DirectValueActionItem
 /// Property index resolution (Java `ActionGetProperty`
 /// inline code; the SEVERE log lines are dropped).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) Math.round(...) cast truncates the same way"
 )]
@@ -61,7 +61,6 @@ pub fn translate_get_property(
 
 /// Post-increment/decrement conversion for SetProperty
 /// (Java branches; returns true when handled).
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java branch inputs")]
 fn try_post_property(
     value: &dyn GraphTargetItem,
     target: &dyn GraphTargetItem,
@@ -133,10 +132,6 @@ fn try_post_property(
 }
 
 /// Java `ActionSetProperty.translate`.
-#[allow(
-    clippy::too_many_lines,
-    reason = "Java translate body ported as written"
-)]
 pub fn translate_set_property(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,

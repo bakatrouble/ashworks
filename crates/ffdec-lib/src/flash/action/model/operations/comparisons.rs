@@ -44,11 +44,7 @@ use super::inverted::Inverted;
 
 use super::comparison_macro::comparison_item;
 
-#[allow(
-    clippy::float_cmp,
-    reason = "Java Action.toFloatPoint equality compares exact double values"
-)]
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
 )]
@@ -62,11 +58,11 @@ pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> 
     }
 }
 
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "Java Action.toFloatPoint inequality compares exact double values"
 )]
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
 )]

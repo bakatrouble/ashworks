@@ -36,7 +36,7 @@ pub struct BitwiseBinaryOpActionItemBase {
 
 impl BitwiseBinaryOpActionItemBase {
     /// Constructs the shared state (Java constructor).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java constructor arity mirrors the upstream signature"
     )]

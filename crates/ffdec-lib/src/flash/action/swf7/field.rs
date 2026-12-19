@@ -33,7 +33,7 @@ use super::super::model::function_action_item::FunctionActionItem;
 
 /// Define function 2 (Java `ActionDefineFunction2`).
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java carries the nine preload/suppress flag fields verbatim"
 )]
@@ -84,7 +84,7 @@ pub struct ActionDefineFunction2 {
 /// Reads one UB field as `i32` (Java `(int) readUB`
 /// casts); the cast lints are noted at each site via
 /// the helper's allow.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) cast of the UB long (small bit widths)"
 )]
@@ -99,7 +99,7 @@ impl ActionDefineFunction2 {
     /// Constructs the action (Java 15-argument
     /// constructor, in Java parameter order).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::fn_params_excessive_bools,
         reason = "Java constructor arity mirrors the upstream signature (9 flag booleans)"

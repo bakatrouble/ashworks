@@ -41,10 +41,6 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-#[allow(
-    clippy::float_cmp,
-    reason = "Java Double.compare(right, 0) == 0 zero-divisor check"
-)]
 pub(crate) fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);
     let right_num = to_number_as2(right);
@@ -60,10 +56,6 @@ pub(crate) fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(left_num / right_num)
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "Java Double.compare(right, 0) == 0 zero-divisor check"
-)]
 pub(crate) fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);
     let right_num = to_number_as2(right);
@@ -73,7 +65,7 @@ pub(crate) fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(left_num % right_num)
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,

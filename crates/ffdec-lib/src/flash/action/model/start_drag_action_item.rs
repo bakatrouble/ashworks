@@ -86,7 +86,7 @@ impl Clone for StartDragActionItem {
 impl StartDragActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java constructor arity"
     )]

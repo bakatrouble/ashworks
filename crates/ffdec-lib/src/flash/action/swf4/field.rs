@@ -145,7 +145,7 @@ impl ActionGotoFrame2 {
         sis: &mut SwfInputStream<'_>,
         action_length: i32,
     ) -> Result<Self, EndOfStreamException> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the 6-bit reserved field"
         )]

@@ -98,7 +98,7 @@ impl GraphTargetItem for BitXorActionItem {
         self.base.bin.needed_sources(self)
     }
 
-    #[allow(
+    #[expect(
         clippy::float_cmp,
         reason = "Java Double.equals(4.294967295E9) exact-value check for the NOT pattern"
     )]
@@ -134,11 +134,6 @@ impl GraphTargetItem for BitXorActionItem {
         self.binary_base().is_variable_computed()
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_precision_loss,
-        reason = "Java toInt32/long casts mirror EcmaScript numeric conversion"
-    )]
     fn get_result(&self) -> Option<EcmaValue> {
         let left = self.binary_base().left_side.get_result()?;
         let right = self.binary_base().right_side.get_result()?;

@@ -90,10 +90,6 @@ impl ActionLocalData {
     /// Constructs with fresh registries (Java first
     /// constructor).
     #[must_use]
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java constructor arity mirrors the upstream signature"
-    )]
     pub fn new(
         second_pass_data: Option<SecondPassData>,
         inside_do_init_action: bool,
@@ -122,10 +118,6 @@ impl ActionLocalData {
     /// Constructs sharing register names (Java second
     /// constructor).
     #[must_use]
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java constructor arity mirrors the upstream signature"
-    )]
     pub fn new_with_reg_names(
         second_pass_data: Option<SecondPassData>,
         inside_do_init_action: bool,
@@ -155,7 +147,7 @@ impl ActionLocalData {
     /// Constructs sharing all registries (Java third
     /// constructor).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java constructor arity mirrors the upstream signature"
     )]

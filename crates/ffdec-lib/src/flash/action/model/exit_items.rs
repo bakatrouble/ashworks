@@ -223,7 +223,7 @@ impl ThrowActionItem {
     /// The thrown value (Java `value` field; always
     /// set by the constructor).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]

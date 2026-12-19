@@ -57,9 +57,9 @@ pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
     )
 }
 
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
-#[allow(clippy::too_many_lines, reason = "Java walk ported as written")]
-#[allow(clippy::cognitive_complexity, reason = "Java walk ported as written")]
+#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[expect(clippy::too_many_lines, reason = "Java walk ported as written")]
+#[expect(clippy::cognitive_complexity, reason = "Java walk ported as written")]
 fn walk(
     actions: &mut [ActionBox],
     by_address: &HashMap<i64, usize>,

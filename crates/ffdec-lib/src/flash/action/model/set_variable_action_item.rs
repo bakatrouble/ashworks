@@ -90,7 +90,7 @@ impl SetVariableActionItem {
     /// `set_value` with `None`-carrying trait calls —
     /// the base slot is `Option` in the port).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]

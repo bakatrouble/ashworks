@@ -50,7 +50,7 @@ use super::swf_profile::SwfProfile;
 
 /// Parses one action by instruction name (Java
 /// `ASMParser.parseAction`, private static).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java dispatch is a straight-line name table as written"
 )]

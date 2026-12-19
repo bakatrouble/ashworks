@@ -122,7 +122,7 @@ pub type TranslateResult = (
 );
 
 /// Translates via graph (Java `translateViaGraph`).
-#[allow(
+#[expect(
     clippy::result_large_err,
     reason = "Java SecondPassException carries the full payload by value"
 )]
@@ -179,7 +179,7 @@ fn restore_items(cell: &SharedActionItems, backup: Vec<(String, Box<dyn GraphTar
 }
 
 /// One translation pass (Java `translateViaGraphOnce`).
-#[allow(
+#[expect(
     clippy::result_large_err,
     reason = "Java SecondPassException carries the full payload by value"
 )]

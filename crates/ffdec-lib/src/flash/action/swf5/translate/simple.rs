@@ -21,10 +21,6 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "concrete action dispatch enumeration"
-)]
 pub fn binary_version2(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
@@ -52,10 +48,6 @@ pub fn binary_version2(
     }
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "concrete action dispatch enumeration"
-)]
 pub fn binary_plain(
     src: &Option<Rc<dyn GraphSourceItem>>,
     line: &Option<Rc<dyn GraphSourceItem>>,
@@ -108,10 +100,6 @@ pub fn binary_plain(
     );
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "concrete action dispatch enumeration"
-)]
 pub fn unary(
     src: &Option<Rc<dyn GraphSourceItem>>,
     line: &Option<Rc<dyn GraphSourceItem>>,

@@ -54,7 +54,7 @@ pub(super) fn get_single_push_value(
 /// Literal starts that cannot produce a result
 /// before interpretation stops (Java
 /// `getUnproductivePushStarts`).
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::float_cmp,
@@ -239,7 +239,7 @@ pub(super) fn get_push_values(fast: &FastActionList) -> HashMap<String, i32> {
 /// Removes `Push name; Push value; DefineLocal`
 /// triples for fake names used exactly once
 /// (Java `removeObfuscatedUnusedVariables`).
-#[allow(
+#[expect(
     clippy::similar_names,
     reason = "Java a/a1/a2 iterator locals ported as written"
 )]

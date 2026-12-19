@@ -149,7 +149,7 @@ impl FunctionActionItem {
     }
 
     /// Full constructor (Java explicit constructor).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java constructor arity"
     )]

@@ -15,7 +15,7 @@ use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 /// Makes define registers up (Java
 /// `makeDefineRegistersUp`).
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "Java HashSet<Integer> definedRegisters"
 )]
@@ -69,7 +69,7 @@ fn store_name(expr: &ExprRef) -> Option<Rc<str>> {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java makeDefineRegistersUp phases kept sequential"
 )]

@@ -29,20 +29,10 @@ use crate::graph::type_item::TypeItem;
 
 use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, append_binary_bitwise};
 
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "Java toInt32/long casts mirror EcmaScript numeric conversion"
-)]
 pub(crate) fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() & right.to_int32()))
 }
 
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "Java toInt32/long casts mirror EcmaScript numeric conversion"
-)]
 pub(crate) fn bit_or_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() | right.to_int32()))
 }

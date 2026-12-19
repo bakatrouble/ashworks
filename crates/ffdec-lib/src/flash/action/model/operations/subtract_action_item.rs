@@ -71,10 +71,6 @@ impl SubtractActionItem {
 /// Zero-left check (Java `SubtractActionItem.appendTo`
 /// first branch): a direct numeric zero, or a direct
 /// string rendering as `"0"`.
-#[allow(
-    clippy::float_cmp,
-    reason = "Java == 0f / == 0.0 exact-zero checks on the literal"
-)]
 pub(crate) fn left_is_zero(left: &dyn GraphTargetItem) -> bool {
     let Some(item) = left.as_any().downcast_ref::<DirectValueActionItem>() else {
         return false;

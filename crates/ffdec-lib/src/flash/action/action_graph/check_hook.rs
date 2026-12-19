@@ -75,12 +75,12 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java check hook signature (PrintCx-bundled)"
 )]
-#[allow(clippy::too_many_lines, reason = "Java check hook ported as written")]
-#[allow(
+#[expect(clippy::too_many_lines, reason = "Java check hook ported as written")]
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java check hook ported as written"
 )]

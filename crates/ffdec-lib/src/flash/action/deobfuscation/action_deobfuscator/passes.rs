@@ -93,12 +93,7 @@ pub fn remove_immediately_exited_try_headers(fast: &mut FastActionList) {
 /// Folds `GetTime, If` (and the `Increment`
 /// variant) into unconditional jumps (Java
 /// `removeGetTimes`).
-#[allow(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "Java iterator sequences ported as written"
-)]
-#[allow(
+#[expect(
     clippy::similar_names,
     reason = "Java a/a1/a2 iterator locals ported as written"
 )]
@@ -185,7 +180,7 @@ pub fn remove_get_times(fast: &mut FastActionList) -> bool {
 /// Follow the script entry with known variable
 /// assignments before examining every block
 /// (Java `removeObfuscationAtEntry`).
-#[allow(clippy::implicit_hasher, reason = "shared fake-function map type")]
+#[expect(clippy::implicit_hasher, reason = "shared fake-function map type")]
 pub fn remove_obfuscation_at_entry(
     fast: &mut FastActionList,
     fake_functions: &HashMap<String, ScriptValue>,
@@ -221,7 +216,7 @@ pub fn remove_obfuscation_at_entry(
 /// Prefer reachable paths from the entry over
 /// physical order (Java
 /// `removeObfuscationInFlowOrder`).
-#[allow(clippy::implicit_hasher, reason = "shared fake-function map type")]
+#[expect(clippy::implicit_hasher, reason = "shared fake-function map type")]
 pub fn remove_obfuscation_in_flow_order(
     fast: &mut FastActionList,
     fake_functions: &HashMap<String, ScriptValue>,
@@ -299,7 +294,7 @@ pub fn remove_obfuscation_in_flow_order(
 
 /// Folds constant prefixes at each remaining
 /// start (Java `removeObfuscationIfs`).
-#[allow(clippy::implicit_hasher, reason = "shared fake-function map type")]
+#[expect(clippy::implicit_hasher, reason = "shared fake-function map type")]
 pub fn remove_obfuscation_ifs(
     fast: &mut FastActionList,
     fake_functions: &HashMap<String, ScriptValue>,

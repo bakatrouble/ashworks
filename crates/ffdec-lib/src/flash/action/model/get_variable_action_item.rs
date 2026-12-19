@@ -40,7 +40,7 @@ use super::direct_value_action_item::DirectValueActionItem;
 
 /// Get variable (Java `GetVariableActionItem`).
 #[derive(Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java carries the four independent flags as fields"
 )]

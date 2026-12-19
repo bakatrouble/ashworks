@@ -34,7 +34,7 @@ struct JavaRandom {
 }
 
 impl JavaRandom {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java Random.next shifts the 48-bit seed; the top bits fit u32 by construction"
     )]
@@ -43,9 +43,8 @@ impl JavaRandom {
         (self.seed >> (48 - bits)) as u32
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
-        clippy::cast_possible_wrap,
         reason = "Java Random.nextInt int arithmetic wraps deliberately"
     )]
     fn next_int(&mut self, bound: i32) -> i32 {
@@ -109,7 +108,7 @@ impl RandomNumberActionItem {
     /// The maximum operand (Java `value` field; always
     /// set by the constructor).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]

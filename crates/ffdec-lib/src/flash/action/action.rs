@@ -177,9 +177,8 @@ pub trait Action: GraphSourceItem {
 
     /// Container translation (Java `translateContainer`);
     /// default no-op (non-container actions).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
-        clippy::type_complexity,
         reason = "mirrors the Java translateContainer signature"
     )]
     fn action_translate_container(

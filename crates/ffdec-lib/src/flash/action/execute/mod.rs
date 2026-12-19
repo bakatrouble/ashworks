@@ -40,7 +40,7 @@ pub use super::action::MAX_UNKNOWN_ARGUMENTS;
 
 /// Literal push value to ECMA primitive (Java
 /// pushes the raw boxed value).
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "Java Long->double conversion is lossy the same way"
 )]
@@ -170,7 +170,7 @@ fn execute_end(lda: &mut LocalDataArea) -> bool {
 /// `ActionInitArray.execute`: pops a count, then
 /// that many values into a fresh array (pop
 /// order preserved, as upstream).
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int)(double) cast saturates the same way in Rust float-to-int casts"
 )]
@@ -198,7 +198,7 @@ fn execute_init_array(lda: &mut LocalDataArea) -> bool {
 
 /// `ActionInitObject.execute`: pops a pair count,
 /// then name/value pairs into a fresh object.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int)(double) cast saturates the same way in Rust float-to-int casts"
 )]
@@ -231,7 +231,7 @@ fn execute_init_object(lda: &mut LocalDataArea) -> bool {
 /// the stage (upstream `callFunction` is a TODO
 /// stub returning `undefined`); unknown names
 /// return `true` without pushing, as upstream.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int)(double) cast saturates the same way in Rust float-to-int casts"
 )]
@@ -271,10 +271,6 @@ fn execute_call_function(lda: &mut LocalDataArea) -> bool {
 
 /// Executes one action (Java `action.execute(lda)`
 /// dispatch for the deobfuscator whitelist).
-#[allow(
-    clippy::cognitive_complexity,
-    reason = "Java whitelist dispatch transcribed as a type chain"
-)]
 pub fn execute_action(action: &dyn Action, lda: &mut LocalDataArea) -> bool {
     let any = action.as_any();
     if let Some(push) = any.downcast_ref::<ActionPush>() {

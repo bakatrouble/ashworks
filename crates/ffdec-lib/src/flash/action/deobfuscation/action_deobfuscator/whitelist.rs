@@ -15,7 +15,7 @@ use crate::flash::action::swf5::{ActionCallFunction, ActionDefineLocal, ActionPu
 /// Java whitelist for `action.execute` dispatch
 /// (the big `instanceof` chain at
 /// `ActionDeobfuscator.java:1033`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java instanceof whitelist chain ported as written"
 )]

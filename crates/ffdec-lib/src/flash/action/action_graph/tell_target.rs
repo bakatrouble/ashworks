@@ -97,9 +97,8 @@ pub(super) fn tell_target_pass(list: &mut Vec<Stmt>) {
     tell_target_scan_second(list);
 }
 
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
-    clippy::too_many_lines,
     reason = "Java telltarget scan ported as written"
 )]
 fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
@@ -190,7 +189,7 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
     false
 }
 
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java tellTarget second scan kept whole"
 )]

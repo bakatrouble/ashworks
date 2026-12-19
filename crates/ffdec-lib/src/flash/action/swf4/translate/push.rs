@@ -98,7 +98,7 @@ pub fn translate_push(
     }
 }
 
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java branch inputs")]
+#[expect(clippy::too_many_arguments, reason = "mirrors the Java branch inputs")]
 fn translate_register_push(
     register: &RegisterNumber,
     src: Option<Rc<dyn GraphSourceItem>>,

@@ -113,7 +113,7 @@ pub(super) fn from_goto_frame(
     lexer: &mut FlasmLexer,
     charset: &str,
 ) -> Result<Box<dyn Action>, ActionParseException> {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
@@ -149,13 +149,13 @@ pub(super) fn from_wait_for_frame(
     charset: &str,
     version: i32,
 ) -> Result<Box<dyn Action>, ActionParseException> {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
     let frame = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
@@ -179,7 +179,7 @@ pub(super) fn from_get_url2(
     let symb = lexer.lex()?;
     let send_vars_method_last = symb.typ == ASMParsedSymbol::TYPE_BOOLEAN;
     lexer.pushback(symb);
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
@@ -196,7 +196,7 @@ pub(super) fn from_get_url2(
     let load_target_flag = lex_boolean(lexer)?;
     if send_vars_method_last {
         lex_optional_comma(lexer)?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the lexed long"
         )]
@@ -221,14 +221,10 @@ pub(super) fn from_goto_frame2(
     let scene_bias_flag = lex_boolean(lexer)?;
     lex_optional_comma(lexer)?;
     let play_flag = lex_boolean(lexer)?;
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
-    )]
     let mut scene_bias = 0;
     if scene_bias_flag {
         lex_optional_comma(lexer)?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the lexed long"
         )]
@@ -273,7 +269,7 @@ pub(super) fn from_wait_for_frame2(
     charset: &str,
     version: i32,
 ) -> Result<Box<dyn Action>, ActionParseException> {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
@@ -289,7 +285,7 @@ pub(super) fn from_store_register(
     lexer: &mut FlasmLexer,
     charset: &str,
 ) -> Result<Box<dyn Action>, ActionParseException> {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
@@ -303,7 +299,7 @@ pub(super) fn from_store_register(
 pub(super) fn from_strict_mode(
     lexer: &mut FlasmLexer,
 ) -> Result<Box<dyn Action>, ActionParseException> {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]

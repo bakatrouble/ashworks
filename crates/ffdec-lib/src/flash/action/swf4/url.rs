@@ -66,12 +66,12 @@ impl ActionGetURL2 {
     ) -> Result<Self, EndOfStreamException> {
         let load_variables_flag = sis.read_ub(1)? == 1;
         let load_target_flag = sis.read_ub(1)? == 1;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the 4-bit reserved field"
         )]
         let reserved = sis.read_ub(4)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the 2-bit sendVarsMethod field"
         )]

@@ -35,10 +35,6 @@ fn pops2(stack: &mut TranslateStack) -> (Box<dyn GraphTargetItem>, Box<dyn Graph
 
 /// Binary ops whose constructor takes `version2`
 /// (Add/Eq/Lt with `false` from SWF4 actions).
-#[allow(
-    clippy::too_many_lines,
-    reason = "concrete action dispatch enumeration"
-)]
 pub fn binary_version2(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
@@ -60,10 +56,6 @@ pub fn binary_version2(
 }
 
 /// Plain binary ops (no version2 argument).
-#[allow(
-    clippy::too_many_lines,
-    reason = "concrete action dispatch enumeration"
-)]
 pub fn binary_plain(
     src: &Option<Rc<dyn GraphSourceItem>>,
     line: &Option<Rc<dyn GraphSourceItem>>,
@@ -110,10 +102,6 @@ pub fn binary_plain(
 }
 
 /// Unary ops over one operand.
-#[allow(
-    clippy::too_many_lines,
-    reason = "concrete action dispatch enumeration"
-)]
 pub fn unary(
     src: &Option<Rc<dyn GraphSourceItem>>,
     line: &Option<Rc<dyn GraphSourceItem>>,
@@ -264,10 +252,6 @@ pub fn clone_sprite(
 }
 
 /// StartDrag pops with the zero-constrain check.
-#[allow(
-    clippy::too_many_lines,
-    reason = "Java translate body ported as written"
-)]
 pub fn start_drag(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,

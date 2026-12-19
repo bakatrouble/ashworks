@@ -67,10 +67,6 @@ macro_rules! unary_value_item {
             /// The operand (Java `value` field; always
             /// set by the constructor).
             #[must_use]
-            #[allow(
-                clippy::expect_used,
-                reason = "constructor always sets the wrapped value, as Java's super(value)"
-            )]
             pub fn value(&self) -> &dyn GraphTargetItem {
                 self.action_item
                     .base
@@ -169,7 +165,7 @@ macro_rules! unary_value_item {
     };
 }
 
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature (macro result hook returns Option)"
 )]
@@ -182,7 +178,7 @@ pub(crate) fn ascii_to_char_result(value: &EcmaValue) -> Option<EcmaValue> {
     Some(EcmaValue::Str(ch.to_string()))
 }
 
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature (macro result hook returns Option)"
 )]

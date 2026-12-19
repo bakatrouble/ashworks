@@ -98,7 +98,7 @@ impl ActionGraph {
     /// Builds the graph (Java constructor): source +
     /// hooks installed.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java ActionGraph constructor"
     )]

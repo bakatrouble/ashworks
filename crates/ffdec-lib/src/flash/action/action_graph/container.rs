@@ -30,11 +30,11 @@ pub(super) enum ContainerOutcome {
     Finished,
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java container walk state bundle"
 )]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java container walk ported as written"
 )]

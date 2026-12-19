@@ -17,7 +17,7 @@
 //! `ActionLocalData`/dialect, `execute` interpreter,
 //! ASM export and serialization.
 
-#[allow(
+#[expect(
     clippy::module_inception,
     reason = "Java Action -> action::action (file map path), as in graph::graph"
 )]

@@ -64,7 +64,7 @@ impl ActionTry {
     /// Constructs the action (Java 10-argument
     /// constructor, in Java parameter order).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java constructor arity mirrors the upstream signature"
     )]

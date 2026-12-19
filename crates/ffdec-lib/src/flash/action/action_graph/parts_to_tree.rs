@@ -49,12 +49,11 @@ type ItemList = Vec<Box<dyn GraphTargetItem>>;
 
 /// Java `Action.actionsPartToTree` (called from
 /// `ActionGraphSource.translatePart`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java actionsPartToTree signature"
 )]
-#[allow(clippy::type_complexity, reason = "shared-cell parameters")]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "Java actionsPartToTree ported as written"

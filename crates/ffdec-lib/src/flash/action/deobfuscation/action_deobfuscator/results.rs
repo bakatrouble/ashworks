@@ -78,10 +78,6 @@ use crate::flash::action::local_data_area::LocalDataArea;
 
 /// Captures the current interpreter state (Java
 /// `captureExecutionResult`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java capture arity mirrors the upstream signature"
-)]
 pub(super) fn capture_execution_result(
     item: usize,
     local_data: &LocalDataArea,

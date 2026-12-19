@@ -188,7 +188,7 @@ pub(super) fn from_define_function(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     let function_name = lex_string(lexer)?;
     lex_optional_comma(lexer)?;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
@@ -219,23 +219,19 @@ pub(super) fn from_with(
 /// `ActionDefineFunction2(FlasmLexer, charset)`
 /// (`ActionDefineFunction2.java:230-262`); `codeSize`
 /// stays 0 until `parseDivision`.
-#[allow(
-    clippy::too_many_lines,
-    reason = "Java constructor is a straight-line field sequence"
-)]
 pub(super) fn from_define_function2(
     lexer: &mut FlasmLexer,
     charset: &str,
 ) -> Result<Box<dyn Action>, ActionParseException> {
     let function_name = lex_string(lexer)?;
     lex_optional_comma(lexer)?;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
     let num_params = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the lexed long"
     )]
@@ -262,7 +258,7 @@ pub(super) fn from_define_function2(
     let mut param_names = Vec::new();
     for _ in 0..num_params {
         lex_optional_comma(lexer)?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the lexed long"
         )]

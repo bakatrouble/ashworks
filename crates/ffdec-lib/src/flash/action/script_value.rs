@@ -332,7 +332,7 @@ pub fn value_to_int32(value: &ScriptValue) -> i32 {
 /// NaN/±0/infinite map to 0, otherwise truncate
 /// toward zero and mask to 32 bits).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "Java (long)(double) narrowing + mask mirrors EcmaScript.toUint32"

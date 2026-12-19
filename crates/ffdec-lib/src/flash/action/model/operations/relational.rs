@@ -25,11 +25,7 @@ use crate::graph::type_item::TypeItem;
 use super::comparison_macro::comparison_item;
 use super::inverted::Inverted;
 
-#[allow(
-    clippy::float_cmp,
-    reason = "Java relational compares on exact double values"
-)]
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
 )]
@@ -46,11 +42,7 @@ pub(crate) fn lt_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> 
     ))
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "Java relational compares on exact double values"
-)]
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
 )]

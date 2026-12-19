@@ -30,11 +30,6 @@ use super::action_item::{ActionItem, ActionItemBase};
 /// Java static substring computation (`EcmaScript`
 /// conversions, 1-based index clamped as upstream).
 #[must_use]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "Java (int) substring index arithmetic on UTF-16 lengths"
-)]
 pub fn substring_result(value: &EcmaValue, index: &EcmaValue, count: &EcmaValue) -> EcmaValue {
     let text = value.to_string_value();
     let units: Vec<u16> = text.encode_utf16().collect();
@@ -95,10 +90,6 @@ macro_rules! string_extract_item {
             /// The string operand (Java `value` field;
             /// always set by the constructor).
             #[must_use]
-            #[allow(
-                clippy::expect_used,
-                reason = "constructor always sets the wrapped value, as Java's super(value)"
-            )]
             pub fn value(&self) -> &dyn GraphTargetItem {
                 self.action_item
                     .base

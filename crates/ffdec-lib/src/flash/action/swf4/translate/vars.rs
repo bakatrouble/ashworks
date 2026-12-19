@@ -127,7 +127,6 @@ fn is_level_name(text: &str) -> bool {
 /// SetVariable (Java branches 1-2; the Eval/Duplicate
 /// identity branch is skipped, see module doc).
 /// Returns true when handled.
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java branch inputs")]
 fn try_post_var(
     value: &dyn GraphTargetItem,
     name: &dyn GraphTargetItem,
@@ -199,7 +198,7 @@ fn try_post_var(
 }
 
 /// Java `ActionSetVariable.translate`.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java translate body ported as written"
 )]

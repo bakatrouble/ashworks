@@ -10,7 +10,7 @@ use crate::flash::action::swf4::push::PushValue;
 /// `getResult()` arms; register/constant handled by
 /// callers before this is reached for those variants).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "Java getResult widens the long to double the same way"
 )]
@@ -28,7 +28,7 @@ pub fn push_value_to_ecma(value: &PushValue) -> EcmaValue {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "Java getResult widens the long to double the same way"
 )]
@@ -46,7 +46,7 @@ pub(super) fn push_value_to_number(value: &PushValue) -> f64 {
 /// Java `Objects.hashCode(value)` for the push-value
 /// domain (identity-hash cases documented in the
 /// module doc).
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java hashCode folds 64-bit hashes into int the same way"
 )]

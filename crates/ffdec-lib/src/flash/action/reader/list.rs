@@ -130,9 +130,9 @@ fn classify(action: &dyn Action, ip: i64, len: i64) -> Classified {
 /// with the boolean-context variant when
 /// `boolean` is present). Returns the entry
 /// action address.
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
-#[allow(clippy::too_many_lines, reason = "Java loop ported as written")]
-#[allow(
+#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[expect(clippy::too_many_lines, reason = "Java loop ported as written")]
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java queue loop ported as written"
 )]

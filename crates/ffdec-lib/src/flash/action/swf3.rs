@@ -258,7 +258,7 @@ impl Action for ActionWaitForFrame {
                 Ok(v) => crate::ir::Lit::Int(v, std::rc::Rc::from(v.to_string().as_str()), false),
                 Err(_) =>
                 {
-                    #[allow(
+                    #[expect(
                         clippy::cast_precision_loss,
                         reason = "AS3 Number is f64; frame index beyond 2^53 is not representable input"
                     )]

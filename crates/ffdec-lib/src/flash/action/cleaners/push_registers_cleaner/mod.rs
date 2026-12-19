@@ -86,7 +86,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
 
     /// Straight-line shape (Java
     /// `cleanPushRegisters`).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "Java method ported as written (index arithmetic mirrors upstream)"

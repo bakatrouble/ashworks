@@ -309,7 +309,7 @@ pub(crate) fn refix_with(
 
 /// Java `ActionListReader.fixActionList`.
 #[must_use]
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "callers pass the reader's RandomState map (Java HashMap)"
 )]

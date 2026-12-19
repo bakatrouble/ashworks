@@ -32,7 +32,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
     /// Jump-separated shape (Java
     /// `cleanJumpSeparatedRegisters`; body range is
     /// `[start, end)`).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "Java method ported as written (graph validation mirrors upstream)"

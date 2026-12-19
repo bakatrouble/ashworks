@@ -19,7 +19,7 @@ use super::pop_required;
 /// Java `ActionGetURL2.translate` dispatch
 /// (loadVariables/loadTarget flags, `_levelN` targets,
 /// print/fscommand URL schemes).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java translate body ported as written"
 )]
@@ -162,7 +162,7 @@ pub fn get_url2(
     }
 }
 
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java carries the four independent scheme flags as locals"
 )]
@@ -174,10 +174,6 @@ struct UrlScheme {
     do_unload: bool,
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "Java scheme dispatch ported as written"
-)]
 fn url_scheme(url_string: &mut Box<dyn GraphTargetItem>) -> UrlScheme {
     use crate::flash::EcmaValue;
     use crate::flash::action::model::operations::StringAddActionItem;

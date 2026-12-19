@@ -101,7 +101,6 @@ pub(super) fn remove_register_pushes(code: &mut ActionList, start_index: i32, re
 /// `cleanStackSwapReturns`): returns keep their
 /// value on the stack via `StackSwap` before each
 /// register restore.
-#[allow(clippy::cognitive_complexity, reason = "Java method ported as written")]
 pub(super) fn clean_stack_swap_returns(
     code: &mut ActionList,
     start_index: i32,

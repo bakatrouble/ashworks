@@ -107,7 +107,7 @@ fn detect_uninitialized_vars(item: &dyn GraphTargetItem, ret: &mut Vec<Box<dyn G
     }
 }
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "loop condition just checked the same downcast"
 )]

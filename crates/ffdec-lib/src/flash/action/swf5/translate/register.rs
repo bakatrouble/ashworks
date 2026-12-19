@@ -29,7 +29,7 @@ use super::line_of;
 use super::vars::variables_put;
 
 /// Java `ActionStoreRegister.translate`.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java translate body ported as written"
 )]

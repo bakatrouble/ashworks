@@ -41,7 +41,7 @@ use super::{
 ///
 /// `local_data.stack` must be a
 /// `FixItemCounterStack` (port concrete type).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,

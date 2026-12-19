@@ -95,7 +95,6 @@ impl Action for ActionToBoolean {
         true
     }
 
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
     fn action_translate(
         &self,
         local_data: &mut dyn BaseLocalData,

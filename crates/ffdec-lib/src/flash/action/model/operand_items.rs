@@ -74,10 +74,6 @@ macro_rules! call_like {
             /// The operand (Java `value` field; always
             /// set by the constructor).
             #[must_use]
-            #[allow(
-                clippy::expect_used,
-                reason = "constructor always sets the wrapped value, as Java's super(value)"
-            )]
             pub fn value(&self) -> &dyn GraphTargetItem {
                 self.action_item
                     .base

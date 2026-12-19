@@ -102,7 +102,7 @@ impl ASMParser {
     /// `parse(ignoreNops, labels, lineMap, address, lexer,
     /// constantPool, version, charset, profile)`,
     /// `ASMParser.java:437-518`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java parse signature"
     )]
@@ -225,8 +225,7 @@ impl ASMParser {
     /// `ASMParser.java:533-631`): two passes (collect the
     /// constant pool, then parse with it), Jump/If label
     /// resolution, trailing `End` appended when missing.
-    #[allow(
-        clippy::too_many_arguments,
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "mirrors the Java parse signature/body as written"
@@ -311,7 +310,7 @@ impl ASMParser {
                     if identifier_name != &label.name {
                         continue;
                     }
-                    #[allow(
+                    #[expect(
                         clippy::cast_possible_truncation,
                         reason = "Java (int) cast of the label offset"
                     )]

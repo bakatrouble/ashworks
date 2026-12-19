@@ -129,10 +129,6 @@ impl Flow {
         }
     }
 
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the Java Flow.block signature"
-    )]
     fn block(
         &mut self,
         code: &ActionGraphSource,
@@ -211,13 +207,9 @@ impl Flow {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java Flow.block try-region build"
-    )]
-    #[allow(
-        clippy::too_many_lines,
-        reason = "Java try-region build ported as written"
     )]
     fn block_try(
         &mut self,

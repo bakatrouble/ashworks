@@ -144,7 +144,7 @@ fn cripple_actions_class_header(actions: Vec<Box<dyn Action>>) -> Vec<Box<dyn Ac
 /// passes under a fresh second-pass context when
 /// none is current, restoring variables/functions
 /// between passes).
-#[allow(
+#[expect(
     clippy::result_large_err,
     reason = "Java SecondPassException carries the full payload by value"
 )]

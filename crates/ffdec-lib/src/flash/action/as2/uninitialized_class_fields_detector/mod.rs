@@ -107,7 +107,7 @@ pub fn get_members_path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
 }
 
 /// Full assignment path of an item (Java `getFullPath`).
-#[allow(
+#[expect(
     clippy::question_mark,
     reason = "Java else-if classification kept sequential"
 )]

@@ -85,7 +85,7 @@ impl ActionGraphSource {
     /// complete-actions list starts aliased to
     /// `actions`).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java constructor arity mirrors the upstream signature"
     )]
@@ -118,7 +118,7 @@ impl ActionGraphSource {
     /// Constructs from an owned action vector (the
     /// reader's `ActionList` form).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java constructor arity mirrors the upstream signature"
     )]

@@ -22,7 +22,7 @@ use super::super::action_second_pass::ActionSecondPassData;
 use super::ActionGraph;
 
 /// Java `prepareSecondPass`.
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "Java prepareSecondPass may return null; hook shape is Option"
 )]
@@ -223,7 +223,7 @@ fn strict_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "Java checkIfSwitchChain locals, kept whole"

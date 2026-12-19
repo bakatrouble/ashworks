@@ -73,10 +73,6 @@ pub fn call_function(
 
 /// Java `ActionCallMethod.translate` (with the
 /// `__get__`/`__set__` accessor forms).
-#[allow(
-    clippy::too_many_lines,
-    reason = "Java translate body ported as written"
-)]
 pub fn call_method(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,

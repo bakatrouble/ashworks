@@ -32,7 +32,7 @@ fn parse_register_name(text: &str) -> Option<i32> {
     text.strip_prefix("reg")?.parse().ok()
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "Java catch-typed parsing loop ported as written"
