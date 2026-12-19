@@ -93,7 +93,14 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<UniversalLoopItem>() {
-        return convert_stmt(ctx, v.while_item());
+        let while_item = v.while_item();
+        return vec![Stmt::UniversalLoop {
+            cond: opt_exprs(ctx, while_item.expression.as_deref()),
+            body: list(ctx, while_item.commands.as_deref()),
+            label: while_item
+                .label_used()
+                .then_some(while_item.loop_base().loop_id()),
+        }];
     }
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
         let target = convert_expr(ctx, v.scope.as_ref());
@@ -300,7 +307,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     }
     if any.downcast_ref::<ScriptEndItem>().is_some() {
         let rendered = ctx.render_text(item);
-        return vec![Stmt::Text(Rc::from(rendered.as_str()), false)];
+        return vec![Stmt::ScriptEnd(Rc::from(rendered.as_str()))];
     }
     if any.downcast_ref::<DeclarationAvm2Item>().is_some() {
         let rendered = ctx.render_text(item);
@@ -315,13 +322,10 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             if v.declaration {
                 let unwrapped =
                     crate::graph::model::has_temp_index::unwrap_temp_chain(value, v.temp_index);
-                let header = if ctx.dialect == Dialect::As3 {
-                    format!("var _temp_{}:* = ", v.temp_index)
-                } else {
-                    format!("var _temp_{} = ", v.temp_index)
-                };
+                let header = crate::ir::temp_walk::temp_decl_header(ctx.dialect, v.temp_index);
                 return vec![Stmt::TempDecl {
-                    header: Rc::from(header.as_str()),
+                    index: v.temp_index,
+                    header,
                     value: convert_expr(ctx, unwrapped),
                 }];
             }

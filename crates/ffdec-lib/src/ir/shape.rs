@@ -114,7 +114,11 @@ pub fn precedence(expr: &Expr) -> Prec {
             _ => Prec::Unary,
         },
         ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => precedence(value),
-        ExprKind::Assign { .. } | ExprKind::As2Store { .. } => Prec::Assignment,
+        // Set-temporary expressions carry the legacy
+        // `PRECEDENCE_ASSIGNMENT` of `SetTemporaryItem`.
+        ExprKind::Temp { set: true, .. } | ExprKind::Assign { .. } | ExprKind::As2Store { .. } => {
+            Prec::Assignment
+        }
         ExprKind::As2Class { .. } | ExprKind::As2Interface { .. } => Prec::None,
         ExprKind::AssignLocal { hide_value, .. } => {
             if *hide_value {
@@ -156,7 +160,7 @@ pub fn precedence(expr: &Expr) -> Prec {
         | ExprKind::Next { .. }
         | ExprKind::HasNext { .. }
         | ExprKind::CheckFilter { .. }
-        | ExprKind::Temp { .. }
+        | ExprKind::Temp { set: false, .. }
         | ExprKind::GetVariable { .. }
         | ExprKind::Swap
         | ExprKind::Paren(_)

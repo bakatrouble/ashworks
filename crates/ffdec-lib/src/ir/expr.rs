@@ -273,6 +273,14 @@ pub enum ExprKind {
         dup_src: bool,
         /// Plain duplicate flavour.
         dup: bool,
+        /// Set-temporary flavour (`SetTemporaryItem` in
+        /// expression position; prints `_temp_N = value` or
+        /// the declaration form).
+        set: bool,
+        /// Declaration form (`SetTemporaryItem.declaration`,
+        /// or marked by the FLEX-282 handle pass via the
+        /// print context's marked set).
+        declaration: bool,
     },
     /// AS2 variable read (name item prints bare).
     GetVariable {

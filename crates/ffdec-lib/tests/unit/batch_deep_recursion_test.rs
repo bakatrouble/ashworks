@@ -62,8 +62,12 @@ fn deep_if_chain_completes_sequential_and_parallel() {
         par.iter().map(|o| &o.failure).collect::<Vec<_>>()
     );
     assert!(seq[0].item_count > 0, "items produced");
+    // Batch renders through the IR token printer (FLEX-282),
+    // whose `if (...)` spacing differs from the legacy
+    // `appendTo` text; compare whitespace-normalized.
+    let normalized: String = seq[0].text.chars().filter(|c| !c.is_whitespace()).collect();
     assert_eq!(
-        seq[0].text.matches("if(1 != 0)").count(),
+        normalized.matches("if(1!=0)").count(),
         N,
         "every nested conditional is printed"
     );

@@ -219,6 +219,7 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
             let body = ffdec_lib::ir::Body {
                 stmts,
                 dialect: Dialect::As2,
+                temp_declarations: std::collections::HashSet::new(),
             };
             let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
             let new_text = as2_tokens_to_string(&as2_body_tokens(&print_ctx, &body));

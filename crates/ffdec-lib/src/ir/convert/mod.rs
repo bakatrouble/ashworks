@@ -198,10 +198,18 @@ pub fn convert_actions_body(tree: &[Box<dyn GraphTargetItem>], local_data: &Loca
     let mut ctx = ConvertCtx::new(local_data, Dialect::As2);
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(size::COMPUTED_LIMIT);
-    let stmts = stmt::convert_list(&mut ctx, &tree[..tree_size]);
+    let mut stmts = stmt::convert_list(&mut ctx, &tree[..tree_size]);
+    // FLEX-282: the last `Graph.translate` passes run on
+    // the IR tree at this conversion boundary (see
+    // `ir::final_passes`).
+    crate::ir::final_passes::remove_unreachable_commands(&mut stmts, Dialect::As2);
+    crate::ir::final_passes::remove_unread_set_temporaries(&mut stmts);
+    let temp_declarations =
+        crate::ir::final_passes::handle_set_temporary_declarations(&mut stmts, Dialect::As2);
     Body {
         stmts,
         dialect: Dialect::As2,
+        temp_declarations,
     }
 }
 
@@ -214,7 +222,14 @@ pub fn convert_body(
 ) -> (Body, ConvertReport) {
     let mut ctx = ConvertCtx::new(ld, dialect);
     let stmts = stmt::convert_list(&mut ctx, items);
-    (Body { stmts, dialect }, ctx.report)
+    (
+        Body {
+            stmts,
+            dialect,
+            temp_declarations: std::collections::HashSet::new(),
+        },
+        ctx.report,
+    )
 }
 
 /// Converts with an explicit context (tests enable eval

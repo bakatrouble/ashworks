@@ -28,6 +28,10 @@ pub struct PrintCtx {
     pub has_abc: bool,
     /// Body dialect.
     pub dialect: Dialect,
+    /// Temp indices marked as declarations by the final
+    /// handle pass (FLEX-282; set-temps in expression
+    /// position print the declaration form for these).
+    pub temp_declarations: HashSet<i32>,
 }
 
 impl PrintCtx {
@@ -38,6 +42,7 @@ impl PrintCtx {
             reg_names: HashMap::new(),
             has_abc: false,
             dialect: Dialect::As3,
+            temp_declarations: HashSet::new(),
         }
     }
 
@@ -56,6 +61,7 @@ impl PrintCtx {
             reg_names,
             has_abc: local_data.abc.is_some(),
             dialect,
+            temp_declarations: HashSet::new(),
         }
     }
 

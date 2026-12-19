@@ -4,34 +4,20 @@
 //! NOT a Java port — Java FFDec decompiles bodies
 //! sequentially here).
 //!
-//! Deviation (documented, user direction
-//! 2026-12-17): Java has no batch body API; the
-//! per-body work below is exactly the sequential
-//! construction the SDT probe uses
-//! (`Avm2Code::from_code_bytes` + `mark_offsets` +
-//! debug local-reg names + fresh `ConvertData` +
-//! fresh `ScopeStack`, then `toGraphTargetItems`
-//! and per-item `appendTo` rendering with a shared
-//! `LocalData` and a fresh writer per item).
-//! Only the *scheduling* differs: independent
-//! bodies run on a rayon pool, results are
-//! collected in index order, and a panic in one
-//! body becomes that body's failure entry (same
-//! payload-to-message mapping as the probe), so
-//! sequential and parallel results are identical
-//! and order-deterministic.
+//! Deviation (documented, user direction 2026-12-17): Java has
+//! no batch body API; per-body work mirrors the SDT probe
+//! (`from_code_bytes` + `mark_offsets` + debug names + fresh
+//! `ConvertData`/`ScopeStack`, then `toGraphTargetItems` and
+//! IR-token rendering with a shared `LocalData`). Only the
+//! *scheduling* differs: bodies run on a rayon pool, results
+//! collected in index order, panics become failure entries
+//! (same mapping as the probe) — seq/par identical.
 //!
-//! Why rendered text leaves the worker: graph
-//! items (`Box<dyn GraphTargetItem>`) are built on
-//! `Rc<RefCell<...>>` and are not `Send`, and the
-//! graph internals are per-body state — parallelism
-//! is ACROSS bodies, never inside one graph. Each
-//! worker therefore builds its own `Rc<Abc>` (one
-//! plain-data `Abc` clone per rayon chunk; ABC
-//! decode happens once on the caller thread when
-//! the bytes entry points are used) and returns
-//! only `Send` data: item count + rendered text,
-//! or the failure message.
+//! Why rendered text leaves the worker: graph items are built
+//! on `Rc<RefCell<...>>` and are not `Send` — parallelism is
+//! ACROSS bodies, never inside one graph. Each worker builds
+//! its own `Rc<Abc>` per chunk and returns only `Send` data:
+//! item count + rendered text, or the failure message.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -255,8 +241,8 @@ fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
 }
 
 /// The probe body proper: decode, translate,
-/// render every item (fresh writer per item,
-/// shared `LocalData`, as the probe does).
+/// render the body (IR tokens after conversion and
+/// the FLEX-282 final passes, shared `LocalData`).
 fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     let mut code = Avm2Code::from_code_bytes(&body.code, Some(body));
     code.mark_offsets();
@@ -288,13 +274,28 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     );
     let count = items.len();
     let local_data = LocalData::new();
-    let mut text = String::new();
-    for item in &items {
-        let mut writer = GraphTextWriter::new();
-        item.append_to(&mut writer, &local_data);
-        text.push_str(writer.as_str());
-    }
-    (count, text)
+    let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, crate::ir::Dialect::As3);
+    ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
+    ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+    let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &items);
+    crate::ir::final_passes::drop_trailing_script_ends(&mut stmts);
+    crate::ir::final_passes::remove_unreachable_commands(&mut stmts, crate::ir::Dialect::As3);
+    crate::ir::final_passes::remove_unread_set_temporaries(&mut stmts);
+    let temp_declarations = crate::ir::final_passes::handle_set_temporary_declarations(
+        &mut stmts,
+        crate::ir::Dialect::As3,
+    );
+    crate::ir::final_passes::drop_trailing_void_returns(&mut stmts);
+    let print_ctx =
+        crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
+    let body_ir = crate::ir::Body {
+        stmts,
+        dialect: crate::ir::Dialect::As3,
+        temp_declarations,
+    };
+    let mut writer = GraphTextWriter::new();
+    crate::ir::tokens::write_body(&mut writer, &print_ctx, &body_ir);
+    (count, writer.as_str().to_string())
 }
 
 /// Sequential reference: bodies in list order on

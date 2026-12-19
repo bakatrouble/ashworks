@@ -164,9 +164,15 @@ impl Graph {
         let root_snapshot: Vec<Box<dyn GraphTargetItem>> =
             ret.iter().map(|item| item.clone_box()).collect();
         self.structure_shared_conditional_tails(&mut ret, &root_snapshot, &mut loops);
-        Self::remove_unreachable_commands(&mut ret);
-        self.remove_unread_set_temporaries(&mut ret);
-        self.handle_set_temporary_declarations(&mut ret);
+        // FLEX-282: `removeUnreachableCommands`,
+        // `removeUnreadSetTemporaries` and
+        // `handleSetTemporaryDeclarations` (Java
+        // Graph.java:1276-1279 tail calls) now run on the
+        // IR tree at the conversion boundary
+        // (`ir::final_passes`, applied in
+        // `method_body_tokens_with_names` /
+        // `convert_actions_body`); the legacy tree returned
+        // here is the pre-final-pass tree.
         Ok(ret)
     }
 

@@ -1,27 +1,17 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (core) of `MethodBody.toSource` +
-//! `MethodBody.convert`/`toString(writer)` AS
-//! branch over in-tree
-//! `abc::structured::MethodBody`.
+//! Port (core) of `MethodBody.toSource` + `convert`/`toString`
+//! AS branch over in-tree `abc::structured::MethodBody`.
 //!
 //! Documented deviations:
-//! - ASM export modes (`exportMode != AS`) are
-//!   deferred to the ASM pipeline slice; this
-//!   entry is AS-only like Java `toSource`.
-//! - Java prints the converted items twice
-//!   (convert's `NulWriter` pass, then the real
-//!   writer); the port prints once into the
-//!   real writer.
-//! - The `convertMethodBody` deobfuscation
-//!   branch follows `ConvertData.
-//!   deobfuscationMode` (FLEX-256; default 0
-//!   = PushFalseIfFalse only, see `super`
-//!   module doc); the `Configuration.decompile`
-//!   skip and timeout paths are not ported.
-//! - A fresh `ScopeStack` is created per
-//!   conversion (Java threads the caller's).
-//! - Java returns `null` on interruption; the
-//!   port propagates panics like the SDT probe.
+//! - ASM export modes (`exportMode != AS`) are deferred to the
+//!   ASM pipeline slice; this entry is AS-only like Java.
+//! - Java prints converted items twice (NulWriter pass, then
+//!   the real writer); the port prints once into the real writer.
+//! - Deobfuscation follows `ConvertData.deobfuscationMode`
+//!   (FLEX-256; default 0 = PushFalseIfFalse only, see `super`
+//!   doc); `Configuration.decompile` skip/timeout not ported.
+//! - A fresh `ScopeStack` per conversion (Java threads caller's).
+//! - Java returns `null` on interruption; port panics (SDT probe).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -385,12 +375,22 @@ pub fn method_body_tokens_with_names(
     let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, crate::ir::Dialect::As3);
     ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-    let stmts = crate::ir::convert::convert_body_ctx(&mut ctx, items);
+    let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, items);
+    // FLEX-282 final passes on the IR tree (`ir::final_passes`).
+    crate::ir::final_passes::drop_trailing_script_ends(&mut stmts);
+    crate::ir::final_passes::remove_unreachable_commands(&mut stmts, crate::ir::Dialect::As3);
+    crate::ir::final_passes::remove_unread_set_temporaries(&mut stmts);
+    let temp_declarations = crate::ir::final_passes::handle_set_temporary_declarations(
+        &mut stmts,
+        crate::ir::Dialect::As3,
+    );
+    crate::ir::final_passes::drop_trailing_void_returns(&mut stmts);
     let print_ctx =
         crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
     let body_ir = crate::ir::Body {
         stmts,
         dialect: crate::ir::Dialect::As3,
+        temp_declarations,
     };
     crate::ir::tokens::body_tokens(&print_ctx, &body_ir)
 }

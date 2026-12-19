@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Pop resolution and temporary handling of `Graph` (split
-//! of `Graph.java`): `resolvePopsAfterExitIfs` family,
-//! `removeUnreadSetTemporaries`, `promoteUnpoppedPushItems`,
-//! and `handleSetTemporaryDeclarations`.
+//! of `Graph.java`): `resolvePopsAfterExitIfs` family and
+//! `promoteUnpoppedPushItems`. (`removeUnreadSetTemporaries`
+//! moved to the IR in FLEX-282, `ir::final_passes`.)
 //!
 //! Java mutates live `PopItem.resolvedValue` fields; here
 //! pops are matched by their unique `order` and resolved
@@ -187,51 +187,6 @@ impl Graph {
             }
         }
         true
-    }
-
-    /// Removes side-effect-free unread set-temporaries
-    /// (Java `removeUnreadSetTemporaries`).
-    pub fn remove_unread_set_temporaries(&mut self, list: &mut Vec<Box<dyn GraphTargetItem>>) {
-        let mut read: HashSet<i32> = HashSet::new();
-        for item in list.iter() {
-            self.collect_temp_reads(item.as_ref(), &mut read);
-        }
-        Self::remove_unread_set_temporaries_with_read(list, &read);
-    }
-
-    fn remove_unread_set_temporaries_with_read(
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        read: &HashSet<i32>,
-    ) {
-        let mut index = i32::try_from(list.len()).unwrap_or(i32::MAX) - 1;
-        while index >= 0 {
-            let i = usize::try_from(index).unwrap_or(0);
-            let mut removed = false;
-            if let Some(st) = list[i].as_any().downcast_ref::<SetTemporaryItem>()
-                && !read.contains(&st.temp_index)
-                && st
-                    .base()
-                    .value
-                    .as_ref()
-                    .is_some_and(|value| !value.has_side_effect())
-            {
-                // Java Graph.removeUnreadSetTemporaries:1744 checks
-                // the read set first and short-circuits; evaluating
-                // has_side_effect for every temp unconditionally is
-                // exponential over dup-shared subtrees (FLEX-250).
-                list.remove(i);
-                removed = true;
-            }
-            if !removed
-                && is_block_item(list[i].as_ref())
-                && let Some(subs) = block_subs_mut(&mut list[i])
-            {
-                for sub in subs {
-                    Self::remove_unread_set_temporaries_with_read(sub, read);
-                }
-            }
-            index -= 1;
-        }
     }
 
     /// Marks unpopped pushes as comments (Java

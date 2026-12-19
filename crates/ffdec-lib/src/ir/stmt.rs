@@ -58,6 +58,8 @@ pub enum Stmt {
     },
     /// Temp declaration `var _temp_N… = value`.
     TempDecl {
+        /// Temp index (Java `SetTemporaryItem.tempIndex`).
+        index: i32,
         /// Header text (`var _temp_N:* = ` AS3).
         header: Rc<str>,
         /// Assigned value.
@@ -82,6 +84,18 @@ pub enum Stmt {
     /// While loop; `label` pre-assigned (naming pass).
     While {
         /// Condition items (comma sequence).
+        cond: Vec<ExprRef>,
+        /// Loop body.
+        body: Vec<Stmt>,
+        /// Pre-assigned loop label (`loop<id>`).
+        label: Option<i64>,
+    },
+    /// `while (true)` universal loop from CFG structuring
+    /// (`UniversalLoopItem`); kept distinct from `While`
+    /// because its legacy `visitNoBlock` descends into the
+    /// body (no override, unlike `WhileItem`).
+    UniversalLoop {
+        /// Condition items (usually the literal `true`).
         cond: Vec<ExprRef>,
         /// Loop body.
         body: Vec<Stmt>,
@@ -172,6 +186,10 @@ pub enum Stmt {
     Comment(Rc<str>),
     /// Captured statement text; bool = old `needsSemicolon`.
     Text(Rc<str>, bool),
+    /// Script-end marker (`ScriptEndItem.java`; prints its
+    /// rendered text, `return;`). Kept distinct from `Text` so
+    /// unconditional-transfer checks see the exit item.
+    ScriptEnd(Rc<str>),
     /// `goto` with an inlined target body.
     Goto {
         /// Label name.

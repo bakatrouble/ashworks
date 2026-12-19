@@ -119,7 +119,9 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         Stmt::If { cond, then_, els } => {
             supports(cond) && stmts_supported(then_) && stmts_supported(els)
         }
-        Stmt::While { cond, body, .. } | Stmt::DoWhile { cond, body, .. } => {
+        Stmt::While { cond, body, .. }
+        | Stmt::UniversalLoop { cond, body, .. }
+        | Stmt::DoWhile { cond, body, .. } => {
             cond.iter().all(|v| supports(v)) && stmts_supported(body)
         }
         Stmt::For {
@@ -176,6 +178,7 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         | Stmt::Decl(_)
         | Stmt::Empty
         | Stmt::Comment(_)
+        | Stmt::ScriptEnd(_)
         | Stmt::Text(..) => true,
     })
 }
@@ -266,6 +269,7 @@ fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
                 let body_ir = Body {
                     stmts,
                     dialect: Dialect::As3,
+                    temp_declarations: std::collections::HashSet::new(),
                 };
                 let supported = stmts_supported(&body_ir.stmts);
                 let mut old_writer = GraphTextWriter::new();

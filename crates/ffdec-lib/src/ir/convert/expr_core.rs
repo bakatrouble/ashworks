@@ -9,6 +9,7 @@ use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::or_item::OrItem;
+use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::temporary_item::TemporaryItem;
 use crate::graph::model::ternar_op_item::TernarOpItem;
 
@@ -87,6 +88,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     value,
                     dup_src: false,
                     dup: true,
+                    set: false,
+                    declaration: false,
                 },
                 item.get_line(),
             ),
@@ -102,6 +105,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     value,
                     dup_src: true,
                     dup: false,
+                    set: false,
+                    declaration: false,
                 },
                 item.get_line(),
             ),
@@ -117,6 +122,25 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     value,
                     dup_src: false,
                     dup: false,
+                    set: false,
+                    declaration: false,
+                },
+                item.get_line(),
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
+        let value = v.value().map(|x| convert_expr(ctx, x));
+        return Some((
+            "SetTemporaryItem",
+            Expr::at(
+                ExprKind::Temp {
+                    index: v.temp_index,
+                    value,
+                    dup_src: false,
+                    dup: false,
+                    set: true,
+                    declaration: v.declaration,
                 },
                 item.get_line(),
             ),

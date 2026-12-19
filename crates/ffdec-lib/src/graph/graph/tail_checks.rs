@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Tail-move checks of `Graph` (split of `Graph.java`):
 //! `canMoveConditionalTail`, `canStructureNestedTail`,
-//! `replaceTailJumps`, `hasLabelEntry`,
-//! `isUnconditionalTransfer`, `removeUnreachableCommands`.
+//! `replaceTailJumps` and `isUnconditionalTransfer`.
+//! (`hasLabelEntry` / `removeUnreachableCommands` moved to
+//! the IR in FLEX-282, `ir::final_passes`.)
 //!
 //! Identity is boxed-item allocation address (see
 //! `conditional_tails.rs`).
@@ -233,32 +234,6 @@ impl Graph {
         }
     }
 
-    /// Whether the item subtree has a label entry (Java
-    /// `hasLabelEntry`).
-    pub fn has_label_entry(item: &dyn GraphTargetItem) -> bool {
-        if item.as_any().downcast_ref::<LabelItem>().is_some() {
-            return true;
-        }
-        if let Some(goto) = item.as_any().downcast_ref::<GotoItem>()
-            && goto.target_commands.is_some()
-            && goto.label_name.is_some()
-        {
-            return true;
-        }
-        if is_block_item(item)
-            && let Some(subs) = block_subs_ref(item)
-        {
-            for sub in subs {
-                for child in sub {
-                    if Self::has_label_entry(child.as_ref()) {
-                        return true;
-                    }
-                }
-            }
-        }
-        false
-    }
-
     /// Whether the item unconditionally transfers control
     /// (Java `isUnconditionalTransfer`).
     #[allow(clippy::expect_used, reason = "lengths checked non-empty above")]
@@ -285,28 +260,5 @@ impl Graph {
                 && Self::is_unconditional_transfer(ifi.on_false.last().expect("checked").as_ref());
         }
         false
-    }
-
-    /// Removes commands after unconditional transfers,
-    /// retaining label entries (Java
-    /// `removeUnreachableCommands`).
-    pub fn remove_unreachable_commands(commands: &mut Vec<Box<dyn GraphTargetItem>>) {
-        let mut terminated = false;
-        let mut i = 0;
-        while i < commands.len() {
-            if terminated && !Self::has_label_entry(commands[i].as_ref()) {
-                commands.remove(i);
-                continue;
-            }
-            if is_block_item(commands[i].as_ref())
-                && let Some(subs) = block_subs_mut(&mut commands[i])
-            {
-                for sub in subs {
-                    Self::remove_unreachable_commands(sub);
-                }
-            }
-            terminated = Self::is_unconditional_transfer(commands[i].as_ref());
-            i += 1;
-        }
     }
 }

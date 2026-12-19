@@ -57,10 +57,21 @@ pub fn expr_bool_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
     Printer::<As3>::new(ctx).bool_expr(expr)
 }
 
+/// Print context merged with the body's temp-declaration
+/// marks (FLEX-282 handle pass output).
+fn merged_ctx(ctx: &PrintCtx, body: &Body) -> PrintCtx {
+    let mut merged = ctx.clone();
+    merged
+        .temp_declarations
+        .extend(body.temp_declarations.iter().copied());
+    merged
+}
+
 /// Tokens of a whole converted method body (AS3).
 #[must_use]
 pub fn body_tokens(ctx: &PrintCtx, body: &Body) -> Tokens {
-    Printer::<As3>::new(ctx).body(body)
+    let merged = merged_ctx(ctx, body);
+    Printer::<As3>::new(&merged).body(body)
 }
 
 /// A `{ ... }` block of statements (AS3).
@@ -84,5 +95,6 @@ pub fn stmt_semicoloned_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
 /// Tokens of a whole converted AS2 body.
 #[must_use]
 pub fn as2_body_tokens(ctx: &PrintCtx, body: &Body) -> genco_as2::Tokens {
-    Printer::<As2>::new(ctx).body(body)
+    let merged = merged_ctx(ctx, body);
+    Printer::<As2>::new(&merged).body(body)
 }

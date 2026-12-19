@@ -207,6 +207,7 @@ fn ir_dual_render_sdt_bodies() {
                 let body_ir = ffdec_lib::ir::Body {
                     stmts,
                     dialect: Dialect::As3,
+                    temp_declarations: std::collections::HashSet::new(),
                 };
                 let mut new_writer = GraphTextWriter::new();
                 write_body(&mut new_writer, &print_ctx, &body_ir);

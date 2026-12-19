@@ -115,6 +115,8 @@ pub mod swap_ins {
                         value: Some(o2_ir),
                         dup_src: false,
                         dup: false,
+                        set: false,
+                        declaration: false,
                     },
                     swap_line,
                 ),

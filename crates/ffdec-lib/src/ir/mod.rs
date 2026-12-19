@@ -33,6 +33,7 @@ pub mod eval_ctx;
 pub mod eval_time;
 pub mod expr;
 pub mod expr_types;
+pub mod final_passes;
 pub mod names;
 pub mod node;
 pub mod ops;
@@ -41,7 +42,9 @@ pub mod query_type;
 pub mod shape;
 pub mod simplify;
 pub mod stmt;
+pub mod temp_walk;
 pub mod tokens;
+pub mod traverse;
 
 pub use expr::{As2ClassMember, As2ClassMemberKind, ExprKind, Lit, ObjectPair, TypeExpr};
 pub use ops::{BinOp, UnOp};
@@ -89,4 +92,8 @@ pub struct Body {
     pub stmts: Vec<Stmt>,
     /// Source dialect.
     pub dialect: Dialect,
+    /// Temp indices marked as declarations by the final
+    /// handle pass (merged into the print context by the
+    /// token printers).
+    pub temp_declarations: std::collections::HashSet<i32>,
 }

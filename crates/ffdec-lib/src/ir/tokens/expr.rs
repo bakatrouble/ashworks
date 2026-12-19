@@ -127,12 +127,7 @@ impl<S: Syntax> Printer<'_, S> {
                 S::array(&elements)
             }
             ExprKind::ObjectLit(pairs) => self.object(pairs),
-            ExprKind::Temp {
-                index,
-                value,
-                dup_src,
-                dup,
-            } => self.temp(*index, value.as_ref(), *dup_src, *dup),
+            ExprKind::Temp { .. } => self.temp(expr),
             ExprKind::GetVariable { name, .. } => self.expr(name),
             ExprKind::Pop(resolved) => self.pop(resolved.as_ref()),
             ExprKind::IncAmt {

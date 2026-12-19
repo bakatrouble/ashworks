@@ -31,6 +31,8 @@ fn temp_ir(
             value: Some(value),
             dup_src,
             dup,
+            set: false,
+            declaration: false,
         },
         line,
     )
@@ -131,6 +133,8 @@ impl InsBehavior for DupIns {
                             value: Some(value_ir.clone()),
                             dup_src: true,
                             dup: false,
+                            set: false,
+                            declaration: false,
                         },
                         dup_line,
                     ),

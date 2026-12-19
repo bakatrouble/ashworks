@@ -9,7 +9,7 @@ use crate::flash::ecma::number_to_string;
 
 use super::super::ops::{BinOp, UnOp};
 use super::super::shape::{self, Prec, WrapSide};
-use super::super::{ExprKind, ExprRef, Lit, ObjectPair, TypeExpr};
+use super::super::{Expr, ExprKind, ExprRef, Lit, ObjectPair, TypeExpr};
 pub(super) use super::coerce::{display_convert, needs_coerce, set_value_inner};
 use super::printer::Printer;
 use super::syntax::{Syntax, Toks};
@@ -137,14 +137,52 @@ impl<S: Syntax> Printer<'_, S> {
         S::object(&fields)
     }
 
-    pub(super) fn temp(
-        &self,
-        index: i32,
-        value: Option<&ExprRef>,
-        dup_src: bool,
-        dup: bool,
-    ) -> Toks<S> {
-        if index == 0 && (dup || dup_src) {
+    pub(super) fn temp(&self, expr: &Expr) -> Toks<S> {
+        let ExprKind::Temp {
+            index,
+            value,
+            dup_src,
+            dup,
+            set,
+            declaration,
+        } = &expr.kind
+        else {
+            return Toks::new();
+        };
+        let (index, dup_src, dup, set, declaration) = (*index, *dup_src, *dup, *set, *declaration);
+        let value = value.as_ref();
+        if set {
+            // `SetTemporaryItem` in expression position:
+            // declaration form (own flag or handle-pass
+            // marked set) unwraps the temp chain like the
+            // legacy dialect writer; plain form prints the
+            // assignment with the value as-is.
+            let declared = declaration || self.ctx.temp_declarations.contains(&index);
+            if declared {
+                let header_rc = super::super::temp_walk::temp_decl_header(self.ctx.dialect, index);
+                let header: &str = &header_rc;
+                let mut unwrapped: &ExprRef = match value {
+                    Some(v) => v,
+                    None => return quote!($header),
+                };
+                loop {
+                    match &unwrapped.kind {
+                        ExprKind::Temp {
+                            index: idx,
+                            value: Some(inner),
+                            ..
+                        } if *idx == index => unwrapped = inner,
+                        _ => break,
+                    }
+                }
+                let value_t = self.try_expr(unwrapped, "", false);
+                quote!($header$(value_t))
+            } else {
+                let value_t: Toks<S> =
+                    value.map_or_else(Toks::new, |v| self.try_expr(v, "", false));
+                quote!(_temp_$index = $(value_t))
+            }
+        } else if index == 0 && (dup || dup_src) {
             let callee = if dup {
                 quote!($(static_literal("§§dup")))
             } else {

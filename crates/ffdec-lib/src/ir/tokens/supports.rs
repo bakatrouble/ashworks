@@ -19,8 +19,12 @@ pub fn supports(expr: &Expr) -> bool {
             dup_src,
             dup,
             index,
+            set,
+            ..
         } => {
-            if *index == 0 && (*dup || *dup_src) {
+            if *set {
+                value.as_ref().is_none_or(|v| supports(v))
+            } else if *index == 0 && (*dup || *dup_src) {
                 value.as_ref().is_none_or(|v| supports(v))
             } else {
                 true

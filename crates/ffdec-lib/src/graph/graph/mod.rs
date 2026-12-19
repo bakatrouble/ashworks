@@ -58,7 +58,6 @@ pub mod reachability_closure_dp;
 pub mod reachability_plumbing;
 pub mod restructure_while;
 pub mod search_helpers;
-pub mod set_temporary_declarations;
 pub mod tail_checks;
 pub mod translate;
 pub mod translate_part;

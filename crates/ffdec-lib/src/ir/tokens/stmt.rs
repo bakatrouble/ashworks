@@ -14,7 +14,7 @@ fn stmt_is_empty(stmt: &Stmt) -> bool {
     match stmt {
         Stmt::Empty => true,
         Stmt::Decl(tokens) => tokens.is_empty(),
-        Stmt::Text(text, _) => text.is_empty(),
+        Stmt::Text(text, _) | Stmt::ScriptEnd(text) => text.is_empty(),
         Stmt::Expr(expr) => matches!(expr.kind, ExprKind::Empty),
         _ => false,
     }
@@ -45,6 +45,7 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::Block(_) => true,
         Stmt::If { .. }
         | Stmt::While { .. }
+        | Stmt::UniversalLoop { .. }
         | Stmt::For { .. }
         | Stmt::ForIn { .. }
         | Stmt::Switch { .. }
@@ -56,6 +57,7 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::Label(_)
         | Stmt::Comment(_)
         | Stmt::Decl(_)
+        | Stmt::ScriptEnd(_)
         | Stmt::Empty => false,
         Stmt::Text(_, semi) => *semi,
         Stmt::Goto { body, .. } => body.is_none(),
@@ -155,7 +157,7 @@ impl<S: Syntax> Printer<'_, S> {
                 let tail = self.assign_tail(value.as_ref(), compound.as_deref(), ty.as_ref());
                 quote!($(self.expr(target))$tail)
             }
-            Stmt::TempDecl { header, value } => {
+            Stmt::TempDecl { header, value, .. } => {
                 let header: &str = header;
                 quote!($header$(self.try_expr(value, "", false)))
             }
@@ -170,10 +172,12 @@ impl<S: Syntax> Printer<'_, S> {
     /// Loop statements (with their optional pre-assigned label).
     fn loop_stmt(&self, stmt: &Stmt) -> Toks<S> {
         match stmt {
-            Stmt::While { cond, body, label } => Self::labeled(
-                *label,
-                S::while_(&self.cond_list(cond), &self.commands(body)),
-            ),
+            Stmt::While { cond, body, label } | Stmt::UniversalLoop { cond, body, label } => {
+                Self::labeled(
+                    *label,
+                    S::while_(&self.cond_list(cond), &self.commands(body)),
+                )
+            }
             Stmt::DoWhile { body, cond, label } => Self::labeled(
                 *label,
                 S::do_while(&self.commands(body), &self.cond_list(cond)),
@@ -239,9 +243,11 @@ impl<S: Syntax> Printer<'_, S> {
             | Stmt::TempDecl { .. }
             | Stmt::TempAssign { .. } => self.assign_stmt(stmt),
             Stmt::If { cond, then_, els } => self.if_stmt(cond, then_, els),
-            Stmt::While { .. } | Stmt::DoWhile { .. } | Stmt::For { .. } | Stmt::ForIn { .. } => {
-                self.loop_stmt(stmt)
-            }
+            Stmt::While { .. }
+            | Stmt::UniversalLoop { .. }
+            | Stmt::DoWhile { .. }
+            | Stmt::For { .. }
+            | Stmt::ForIn { .. } => self.loop_stmt(stmt),
             Stmt::Switch {
                 scrutinee,
                 cases,
@@ -269,6 +275,7 @@ impl<S: Syntax> Printer<'_, S> {
                     quote!($(&**text))
                 }
             }
+            Stmt::ScriptEnd(text) => quote!($(&**text)),
             Stmt::Goto { .. } | Stmt::Push { .. } | Stmt::Pop(_) => self.stack_stmt(stmt),
             Stmt::As2ForIn { .. } | Stmt::As2IfFrameLoaded { .. } | Stmt::As2TellTarget { .. } => {
                 S::extension_stmt(self, stmt)
