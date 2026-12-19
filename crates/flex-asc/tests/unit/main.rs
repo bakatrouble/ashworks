@@ -5,6 +5,8 @@
 //! stays covered by `flex-sdk-cli`'s `unit-asc` suite over
 //! the real `asc` binary.
 
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+
 use std::ffi::OsString;
 use std::path::PathBuf;
 

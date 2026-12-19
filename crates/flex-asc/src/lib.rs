@@ -62,6 +62,10 @@ use flex_cli_kit::{ExitCode, Invocation};
 /// Filespec suffix dispatch (`Main.main`): `.as`/`.es`/`.js`
 /// by case-sensitive `endsWith`, else `""`.
 #[must_use]
+#[expect(
+    clippy::case_sensitive_file_extension_comparisons,
+    reason = "Java endsWith is case-sensitive"
+)]
 pub fn filespec_ext(display: &str) -> &'static str {
     if display.ends_with(".as") {
         ".as"

@@ -31,8 +31,7 @@ use crate::asc::help::HELP_TEXT;
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::case_sensitive_file_extension_comparisons,
-    reason = "single-pass switch mirroring Main.main; Java endsWith is case-sensitive"
+    reason = "single-pass switch mirroring Main.main"
 )]
 pub fn run(
     args: &[String],
@@ -71,7 +70,7 @@ pub fn run(
                     } else if token == "-import" {
                         match next_value(args, &mut i, 125, err) {
                             Ok(value) => {
-                                options.import_filespecs.push(java_trim(&value).to_string())
+                                options.import_filespecs.push(java_trim(&value).to_string());
                             }
                             Err(code) => return code,
                         }
