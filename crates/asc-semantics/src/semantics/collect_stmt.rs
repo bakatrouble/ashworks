@@ -234,6 +234,7 @@ impl CollectVisitor<'_> {
                     scope,
                     kind: UseKind::UseDirective,
                     receiver: None,
+                    node: None,
                     file,
                 });
             }

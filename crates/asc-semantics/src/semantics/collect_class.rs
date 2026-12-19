@@ -245,6 +245,7 @@ impl CollectVisitor<'_> {
                     scope,
                     kind: UseKind::QualifiedLoad,
                     receiver: None,
+                    node: None,
                     file,
                 });
             }

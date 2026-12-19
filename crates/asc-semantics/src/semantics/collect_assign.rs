@@ -47,6 +47,7 @@ impl CollectVisitor<'_> {
                     UseKind::AssignTarget
                 },
                 receiver: None,
+                node: None,
                 file,
             };
             if !resolved || class_member_fn {
@@ -147,6 +148,7 @@ impl Resolver {
                         scope,
                         kind,
                         receiver: Some(receiver),
+                        node: None,
                         file,
                     });
                 }
@@ -158,6 +160,7 @@ impl Resolver {
                     scope,
                     kind,
                     receiver: None,
+                    node: None,
                     file,
                 });
             }
@@ -181,6 +184,7 @@ impl Resolver {
                 scope,
                 kind: UseKind::AssignMember,
                 receiver: Some(receiver),
+                node: None,
                 file,
             });
         }

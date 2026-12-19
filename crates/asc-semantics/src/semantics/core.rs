@@ -2,6 +2,7 @@
 
 use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
+use asc_parser::ast::NodeId;
 use asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
@@ -149,6 +150,10 @@ pub(crate) struct Use {
     /// statically-known receiver; `None` otherwise.
     pub(crate) receiver: Option<Receiver>,
     pub(crate) file: usize,
+    /// Originating expression node for load uses from an identifier
+    /// or member chain (the [`Resolver::member_bases`] identity).
+    /// `None` for name-only/synthetic uses; those never match.
+    pub(crate) node: Option<NodeId>,
 }
 
 #[derive(Debug)]
@@ -239,10 +244,11 @@ pub struct Resolver {
     /// Generated-source mode: catalog-known dotted chains are in scope
     /// without imports (builder-resolved names in companion units).
     pub(crate) dotted_catalog: bool,
-    /// Spans of bare identifiers used as a member-expression base (`(file,
-    /// offset)`); Java folds those heads into qualified identifiers
-    /// (`NodeFactory.java:1328-1387`), never standalone package values.
-    pub(crate) member_bases: HashSet<(usize, usize)>,
+    /// Bare identifiers used as a member-expression base: dense
+    /// per-file tables indexed by [`NodeId`] (index 0 never set).
+    /// Java folds those heads into qualified identifiers
+    /// (`NodeFactory.java:1328-1387`), never standalone values.
+    pub(crate) member_bases: Vec<Vec<bool>>,
     /// Retained programs for finish-time expression walks (binary
     /// operand coercions mirror `ConstantEvaluator` analyze passes,
     /// which run over the finished tree).
@@ -353,7 +359,7 @@ impl Resolver {
             closed_world: false,
             generated: false,
             dotted_catalog: false,
-            member_bases: HashSet::new(),
+            member_bases: Vec::new(),
             programs: Vec::new(),
             class_vars: Vec::new(),
             member_init_ranges: Vec::new(),

@@ -46,6 +46,7 @@ impl Resolver {
             scope,
             kind: UseKind::Load,
             receiver: None,
+            node: Some(base.id),
             file,
         });
         true

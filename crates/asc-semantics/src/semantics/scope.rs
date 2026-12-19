@@ -277,6 +277,7 @@ impl Resolver {
                 scope,
                 kind,
                 receiver: Some(receiver),
+                node: None,
                 file,
             });
         }
@@ -337,10 +338,6 @@ impl Resolver {
     /// head of a dotted reference such as `helpers.Util.run()`). Java folds
     /// that head into a qualified identifier (`NodeFactory.java:1328-1387`),
     /// so it is never evaluated as a standalone value.
-    pub(crate) fn note_member_base(&mut self, file: usize, span: Span) {
-        self.member_bases.insert((file, span.offset));
-    }
-
     /// Report a bare known-package name used as a value (not a dotted
     /// qualifier head). Java sets `selector.is_package` for a bare identifier
     /// in `compound_names` (`NodeFactory.java:1398-1406`), then
@@ -355,7 +352,7 @@ impl Resolver {
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
         if use_.kind != UseKind::Load
-            || self.member_bases.contains(&(use_.file, use_.span.offset))
+            || self.is_member_base(use_.file, use_.node)
             || !(self.packages.contains_key(&use_.path)
                 || catalog.is_some_and(|c| c.has_package(&use_.path)))
         {

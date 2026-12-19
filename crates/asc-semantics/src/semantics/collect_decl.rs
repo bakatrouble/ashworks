@@ -154,6 +154,7 @@ impl Resolver {
                 scope,
                 kind: UseKind::Qualifier,
                 receiver: None,
+                node: None,
                 file,
             });
         }

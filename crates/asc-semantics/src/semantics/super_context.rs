@@ -106,6 +106,7 @@ impl Resolver {
                 scope,
                 kind: UseKind::SuperExpression,
                 receiver: None,
+                node: None,
                 file,
             });
         }
@@ -123,6 +124,7 @@ impl Resolver {
                 scope,
                 kind: UseKind::SuperStatement,
                 receiver: None,
+                node: None,
                 file,
             });
         }

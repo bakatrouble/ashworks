@@ -27,6 +27,7 @@ impl Resolver {
                     UseKind::Type
                 },
                 receiver: None,
+                node: None,
                 file,
             });
         }
@@ -43,6 +44,7 @@ impl Resolver {
                 scope,
                 kind: UseKind::Type,
                 receiver: None,
+                node: None,
                 file,
             });
         }

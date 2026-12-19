@@ -89,6 +89,7 @@ impl CollectVisitor<'_> {
                     scope,
                     kind: UseKind::Load,
                     receiver: None,
+                    node: Some(expr.id),
                     file,
                 });
             }
@@ -290,6 +291,7 @@ impl Resolver {
                 scope,
                 kind,
                 receiver: None,
+                node: None,
                 file,
             });
         }

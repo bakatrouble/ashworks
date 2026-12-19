@@ -270,6 +270,7 @@ impl Resolver {
             scope,
             kind: UseKind::AssignTarget,
             receiver: None,
+            node: None,
             file,
         };
         match declared {

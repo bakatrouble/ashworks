@@ -22,6 +22,7 @@ impl CollectVisitor<'_> {
                     scope,
                     kind: UseKind::BareCall,
                     receiver: None,
+                    node: None,
                     file,
                 });
             }
@@ -35,6 +36,7 @@ impl CollectVisitor<'_> {
                         scope,
                         kind: UseKind::CallBase,
                         receiver: None,
+                        node: None,
                         file,
                     });
                 } else if !self.resolver.note_static_call_receiver(file, scope, base) {
@@ -65,6 +67,7 @@ impl CollectVisitor<'_> {
                         scope,
                         kind: UseKind::MethodCall,
                         receiver: self.resolver.load_receiver_static(scope, base),
+                        node: None,
                         file,
                     });
                 } else {
@@ -103,6 +106,7 @@ impl CollectVisitor<'_> {
                 scope,
                 kind: UseKind::NewCall,
                 receiver: None,
+                node: None,
                 file,
             });
         } else {
@@ -140,6 +144,7 @@ impl CollectVisitor<'_> {
                     scope,
                     kind: UseKind::NamespaceQualifier,
                     receiver: None,
+                    node: None,
                     file,
                 });
             } else {

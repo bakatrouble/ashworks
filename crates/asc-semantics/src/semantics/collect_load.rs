@@ -5,7 +5,7 @@ use super::collect_visit::CollectVisitor;
 use super::core::{Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ScopeId};
 use super::util::after_dot;
-use asc_parser::ast::{Expr, ExprKind, SelectorKind};
+use asc_parser::ast::{Expr, ExprKind, NodeId, SelectorKind, UNNUMBERED_NODE};
 
 impl CollectVisitor<'_> {
     /// Collect one member expression: shared notes/selector collection
@@ -42,7 +42,7 @@ impl CollectVisitor<'_> {
             self.resolver.note_member_load(file, scope, base, selector);
         }
         if let ExprKind::Ident(_) = &base.kind {
-            self.resolver.note_member_base(file, base.span);
+            self.resolver.note_member_base(file, base.id);
         }
         self.collect_expr(base);
         self.collect_selector(selector);
@@ -50,6 +50,39 @@ impl CollectVisitor<'_> {
 }
 
 impl Resolver {
+    /// Mark `node` (a bare identifier expression) as a
+    /// member-expression base in the dense per-file table.
+    pub(crate) fn note_member_base(&mut self, file: usize, node: NodeId) {
+        // `UNNUMBERED_NODE` (0) is shared by every hand-built node in
+        // a file; keying on it would collide unrelated bases, so such
+        // entries are never recorded (`add_source` numbers first).
+        if node == UNNUMBERED_NODE {
+            return;
+        }
+        if self.member_bases.len() <= file {
+            self.member_bases.resize_with(file + 1, Vec::new);
+        }
+        let row = &mut self.member_bases[file];
+        let index = node.get() as usize;
+        if row.len() <= index {
+            row.resize(index + 1, false);
+        }
+        row[index] = true;
+    }
+
+    /// Whether `node` was recorded as a member-expression base.
+    pub(crate) fn is_member_base(&self, file: usize, node: Option<NodeId>) -> bool {
+        let Some(node) = node else { return false };
+        if node == UNNUMBERED_NODE {
+            return false;
+        }
+        self.member_bases
+            .get(file)
+            .and_then(|row| row.get(node.get() as usize))
+            .copied()
+            .unwrap_or(false)
+    }
+
     pub(crate) fn note_member_load(
         &mut self,
         file: usize,
@@ -66,6 +99,7 @@ impl Resolver {
                 scope,
                 kind: UseKind::LoadMember,
                 receiver: Some(receiver),
+                node: None,
                 file,
             });
         }
@@ -86,6 +120,7 @@ impl Resolver {
                 scope,
                 kind: UseKind::Load,
                 receiver: None,
+                node: Some(expr.id),
                 file,
             });
             return true;

@@ -12,15 +12,21 @@ use asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
 impl Resolver {
-    /// Add one compilation unit. `path` only labels diagnostics.
+    /// Add one compilation unit. `path` only labels diagnostics. The
+    /// retained clone is (re)numbered first (idempotent on parsed
+    /// trees), so NodeId-keyed tables never see the shared id 0.
     pub fn add_source(&mut self, path: &str, program: &Program) {
         let file = self.files.len();
         self.files.push(path.to_string());
         self.namespace_uris_by_file.push(HashMap::new());
-        self.programs.push(program.clone());
+        self.member_bases.push(Vec::new());
+        let mut owned = program.clone();
+        asc_parser::number_nodes(&mut owned);
         let file_scope = self.push_scope(ScopeKind::File, ScopeId(0), None, file);
         let mut visitor = CollectVisitor::new(self, file, file_scope);
-        asc_parser::visit::Visit::visit_program(&mut visitor, program);
+        asc_parser::visit::Visit::visit_program(&mut visitor, &owned);
+        drop(visitor);
+        self.programs.push(owned);
     }
 
     /// Folded `-define` const types for qualified cast types
@@ -46,19 +52,11 @@ impl Resolver {
         self.finish_with_catalog(None, None)
     }
 
-    /// Resolve with cross-unit tables: `catalog` answers "is this QName
-    /// defined anywhere" (SWC seeds, staged siblings) and `classes` answers
-    /// member/base queries for classes outside this resolver's own sources.
-    /// Trait boundary: neither table is read as SWC or driver state — both
-    /// come through [`DefinitionCatalog`] / [`ClassCatalog`], which the
-    /// driver implements over its symbol table (or over a merged
-    /// [`crate::typed::SharedTables`]).
-    ///
-    /// With both `None` this is exactly [`Resolver::finish`]: per-unit
-    /// isolation. The driver should resolve every unit, merge the finished
-    /// [`Resolution`]s into one [`crate::typed::SharedTables`], and
-    /// re-check each unit through this entry so staged siblings resolve
-    /// instead of warning.
+    /// Resolve with cross-unit tables (`catalog`: QName defined
+    /// anywhere; `classes`: outside member/base queries), both
+    /// through [`DefinitionCatalog`] / [`ClassCatalog`] — never SWC
+    /// or driver state. With both `None` this is exactly
+    /// [`Resolver::finish`] (per-unit isolation).
     #[must_use]
     pub fn finish_with_catalog(
         mut self,
