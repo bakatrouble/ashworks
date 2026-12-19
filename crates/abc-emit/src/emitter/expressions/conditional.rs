@@ -171,7 +171,21 @@ impl super::super::Emitter<'_> {
                 _ => None,
             },
             A::ExprKind::Ident(name) => {
-                let head = fr.local_types.get(name).map(A::TypeRef::head);
+                // Ident facts first for local-site bindings (S2);
+                // other sites keep the frame derivation.
+                let head = match self.fact_for(e.id) {
+                    Some(fact)
+                        if matches!(
+                            fact.site,
+                            asc_semantics::typed::IdentSite::Local
+                                | asc_semantics::typed::IdentSite::Param
+                                | asc_semantics::typed::IdentSite::Activation
+                        ) =>
+                    {
+                        fact.declared.as_ref().map(A::TypeRef::head)
+                    }
+                    _ => fr.local_types.get(name).map(A::TypeRef::head),
+                };
                 self.trace_recv(super::super::RecvLookup {
                     node: e.id,
                     name: name.as_str().to_string(),

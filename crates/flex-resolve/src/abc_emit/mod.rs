@@ -214,6 +214,13 @@ pub fn emit_program_abc_with_opts(
     chains: Option<&dyn abc::emitter::ClassChainSource>,
     opts: &EmitOptions,
 ) -> Result<Vec<u8>, String> {
+    // Number nodes at the emit boundary (FLEX-341): ident facts
+    // key by NodeId, so synthesized trees must carry the same ids
+    // the semantics collection assigned its clone. Idempotent on
+    // parsed trees; emission otherwise ignores ids.
+    let mut numbered = program.clone();
+    asc_frontend::visit::number_nodes(&mut numbered);
+    let program = &numbered;
     let mut emitter = abc::Emitter::new();
     emitter.set_strict(opts.strict);
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
@@ -236,6 +243,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_import_facts(lowering.imports);
     emitter.set_class_facts(lowering.classes);
     emitter.set_namespace_facts(lowering.namespaces);
+    emitter.set_ident_facts(lowering.ident_uses);
     emitter
         .emit_program_with(program, chains)
         .map_err(|e| e.to_string())?;
@@ -268,6 +276,11 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     source_name: Option<&str>,
     external_classes: &std::sync::Arc<abc::emitter::ExternalClasses>,
 ) -> Result<Vec<u8>, String> {
+    // Number nodes at the emit boundary (see
+    // `emit_program_abc_with_opts`).
+    let mut numbered = program.clone();
+    asc_frontend::visit::number_nodes(&mut numbered);
+    let program = &numbered;
     let chains = playerglobal_chains();
     let mut emitter = abc::Emitter::new();
     emitter.set_strict(opts.strict);
@@ -294,6 +307,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_import_facts(lowering.imports);
     emitter.set_class_facts(lowering.classes);
     emitter.set_namespace_facts(lowering.namespaces);
+    emitter.set_ident_facts(lowering.ident_uses);
     emitter
         .emit_program_with(
             program,

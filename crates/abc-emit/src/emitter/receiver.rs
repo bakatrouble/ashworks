@@ -6,6 +6,7 @@ use super::namespaces::qualify_pkg;
 use super::{MemberDecl, TRAIT_GETTER, TRAIT_METHOD};
 use abc_core::constant_pool::{C_NAMESPACE, Multiname};
 use asc_parser::ast as A;
+use asc_semantics::typed::{IdentSite, IdentUse};
 
 /// Which receiver lookup produced a [`RecvLookup`] (test-only
 /// dual-run trace, FLEX-341 S1).
@@ -44,6 +45,33 @@ impl super::Emitter<'_> {
     /// [`Emitter::take_lookup_log`]).
     pub fn set_trace_lookups(&mut self, on: bool) {
         self.trace_lookups.set(on);
+    }
+
+    /// Supply the per-point ident facts of the next single-program
+    /// emission (see [`Emitter::set_import_facts`]): the lowering's
+    /// `ident_uses` for exactly that program (FLEX-341 S2). Receiver
+    /// lookups consult them by node id when present; absent facts
+    /// (or unnumbered nodes, whose shared id 0 never keys) keep the
+    /// existing derivation.
+    pub fn set_ident_facts(&mut self, facts: Vec<IdentUse>) {
+        let map = facts
+            .into_iter()
+            .filter(|f| f.id != asc_parser::ast::UNNUMBERED_NODE)
+            .map(|f| (f.id, f))
+            .collect();
+        self.facts
+            .get_or_insert_with(super::import_facts::EmitFacts::default)
+            .ident_uses = Some(map);
+    }
+
+    /// The `IdentUse` fact for `node` when ident facts drive this
+    /// emission. Unnumbered nodes (`id == 0`, hand-built trees)
+    /// never resolve: every such node shares the id.
+    pub(super) fn fact_for(&self, node: asc_parser::ast::NodeId) -> Option<&IdentUse> {
+        if node == asc_parser::ast::UNNUMBERED_NODE {
+            return None;
+        }
+        self.active_facts.as_ref()?.ident_uses.as_ref()?.get(&node)
     }
 
     /// Drain the receiver-lookup trace recorded so far.
@@ -94,21 +122,38 @@ impl super::Emitter<'_> {
             A::ExprKind::Function(_) => true,
             A::ExprKind::Coerce { target, .. } => target.is_name("Function"),
             A::ExprKind::Ident(id) => {
-                if fr
-                    .local_types
-                    .get(id)
-                    .is_some_and(|t| t.is_name("Function"))
-                {
-                    true
-                } else if fr.locals.contains_key(id) || fr.act_slot_map.contains_key(id) {
-                    false
-                } else {
-                    match self
-                        .own_member(id)
-                        .or_else(|| self.chain_member(id).map(|(_, m)| m))
+                // Ident facts first for local-site bindings (S2);
+                // member/captured/unrecorded names keep the
+                // derivation below.
+                match self.fact_for(base.id) {
+                    Some(fact)
+                        if matches!(
+                            fact.site,
+                            IdentSite::Local | IdentSite::Param | IdentSite::Activation
+                        ) =>
                     {
-                        Some(m) => member_is_fn(&m),
-                        None => false,
+                        fact.declared
+                            .as_ref()
+                            .is_some_and(|t| t.is_name("Function"))
+                    }
+                    _ => {
+                        if fr
+                            .local_types
+                            .get(id)
+                            .is_some_and(|t| t.is_name("Function"))
+                        {
+                            true
+                        } else if fr.locals.contains_key(id) || fr.act_slot_map.contains_key(id) {
+                            false
+                        } else {
+                            match self
+                                .own_member(id)
+                                .or_else(|| self.chain_member(id).map(|(_, m)| m))
+                            {
+                                Some(m) => member_is_fn(&m),
+                                None => false,
+                            }
+                        }
                     }
                 }
             }
@@ -163,10 +208,14 @@ impl super::Emitter<'_> {
         let A::ExprKind::Ident(id) = &base.kind else {
             return None;
         };
-        let result = fr
-            .local_types
-            .get(id)
-            .cloned()
+        // Ident facts first (FLEX-341 S2): a recorded declared type
+        // is the emitter's own derivation by construction; absent
+        // facts keep the derivation below (incl. its member and
+        // library fallbacks).
+        let result = self
+            .fact_for(base.id)
+            .and_then(|fact| fact.declared.clone())
+            .or_else(|| fr.local_types.get(id).cloned())
             .or_else(|| {
                 fr.act_slot_list
                     .iter()

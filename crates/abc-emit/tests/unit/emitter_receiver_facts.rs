@@ -244,7 +244,7 @@ fn script_level_receiver() {
     dual_run("var top:Widget;\ntop.go();");
 }
 
-fn collect_as_files(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
+pub(super) fn collect_as_files(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };

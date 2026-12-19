@@ -19,7 +19,7 @@ use super::{
 use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
 use asc_parser::ast as A;
 use asc_semantics::typed::{
-    ClassFact, ImportContext, ImportFact, ImportFactKind, MemberFact, MemberFactKind,
+    ClassFact, IdentUse, ImportContext, ImportFact, ImportFactKind, MemberFact, MemberFactKind,
     NamespaceFact, NsDefKind,
 };
 use std::collections::{HashMap, HashSet};
@@ -46,6 +46,9 @@ pub(super) struct EmitFacts {
     pub(super) imports: Option<Vec<ImportFact>>,
     pub(super) classes: Option<Vec<ClassFact>>,
     pub(super) namespaces: Option<Vec<NamespaceFact>>,
+    /// Per-point ident facts keyed by node id (unnumbered nodes
+    /// excluded: their shared id 0 would collide).
+    pub(super) ident_uses: Option<HashMap<asc_parser::ast::NodeId, IdentUse>>,
 }
 
 impl super::Emitter<'_> {

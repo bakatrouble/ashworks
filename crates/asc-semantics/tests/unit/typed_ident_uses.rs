@@ -27,22 +27,35 @@ fn declared_head(use_: &IdentUse) -> Option<String> {
         .map(asc_parser::ast::TypeRef::qualified)
 }
 
-#[test]
-fn declared_only_per_point_rule() {
-    let lowering = lowering_of(
+fn per_point_lowering() -> Lowering {
+    lowering_of(
         "package p { public class T { public function m(a:String):void {\n\
              var w:Widget; w.paint();\n\
              var u = new Widget(); u.paint();\n\
              a.length;\n\
              var w2:String; var w2; w2.x;\n\
          } } }",
-    );
+    )
+}
+
+#[test]
+fn declared_only_per_point_rule() {
+    let lowering = per_point_lowering();
     let w = uses_named(&lowering, "w");
     assert_eq!(w.len(), 1, "{w:?}");
     assert_eq!(declared_head(w[0]).as_deref(), Some("Widget"));
     assert_eq!(w[0].site, IdentSite::Local);
     assert!(w[0].binding.is_some());
 
+    let a = uses_named(&lowering, "a");
+    assert_eq!(a.len(), 1, "{a:?}");
+    assert_eq!(declared_head(a[0]).as_deref(), Some("String"));
+    assert_eq!(a[0].site, IdentSite::Param);
+}
+
+#[test]
+fn untyped_decls_seed_and_clear_nothing() {
+    let lowering = per_point_lowering();
     // No flow narrowing and no entry for untyped declarations:
     // `new Widget()` assignment never types `u`, and the untyped
     // binding itself seeds/inserts nothing.
@@ -51,11 +64,6 @@ fn declared_only_per_point_rule() {
     assert_eq!(declared_head(u[0]), None);
     assert_eq!(u[0].site, IdentSite::None);
     assert_eq!(u[0].binding, None);
-
-    let a = uses_named(&lowering, "a");
-    assert_eq!(a.len(), 1, "{a:?}");
-    assert_eq!(declared_head(a[0]).as_deref(), Some("String"));
-    assert_eq!(a[0].site, IdentSite::Param);
 
     // An untyped redeclaration never clears the typed entry
     // (emitter seeding: only non-`*` annotations insert).

@@ -14,17 +14,17 @@ fn push_seed(
     seen: &mut HashSet<String>,
     name: &str,
     node: A::NodeId,
-    ty: &Option<A::TypeRef>,
+    ty: Option<&A::TypeRef>,
     is_param: bool,
 ) {
     if seen.insert(name.to_string()) {
-        out.push((name.to_string(), node, ty.clone(), is_param));
+        out.push((name.to_string(), node, ty.cloned(), is_param));
     }
 }
 
 fn seed_bindings(out: &mut Vec<SeedEntry>, seen: &mut HashSet<String>, bindings: &[A::VarBinding]) {
     for b in bindings {
-        push_seed(out, seen, b.name.as_str(), b.id, &b.ty, false);
+        push_seed(out, seen, b.name.as_str(), b.id, b.ty.as_ref(), false);
     }
 }
 
@@ -97,6 +97,10 @@ pub(crate) fn collect_first_var_tys(stmts: &[A::Stmt]) -> Vec<SeedEntry> {
 /// bindings, then nested bindings in encounter order; first
 /// declaration wins; named function declarations occupy their
 /// name with no type), mirroring `collect_act_slots`.
+#[expect(
+    clippy::match_same_arms,
+    reason = "phase-1 binding arms share the seed-bindings body by shape"
+)]
 pub(crate) fn collect_act_slot_tys(params: &[A::Param], body: &[A::Stmt]) -> Vec<SeedEntry> {
     fn occupy(seen: &mut HashSet<String>, name: &str) {
         seen.insert(name.to_string());
@@ -164,7 +168,14 @@ pub(crate) fn collect_act_slot_tys(params: &[A::Param], body: &[A::Stmt]) -> Vec
     let mut out: Vec<SeedEntry> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     for p in params {
-        push_seed(&mut out, &mut seen, p.name.as_str(), p.id, &p.ty, true);
+        push_seed(
+            &mut out,
+            &mut seen,
+            p.name.as_str(),
+            p.id,
+            p.ty.as_ref(),
+            true,
+        );
     }
     // Phase 1: top-level bindings only.
     for s in body {

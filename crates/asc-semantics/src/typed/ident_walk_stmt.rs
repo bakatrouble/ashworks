@@ -11,7 +11,6 @@ use crate::typed::ident_walk::{
     ClassInfo, Frame, FrameKind, MemberInfo, Walker, class_info, declared_ty, normalize_head,
     scan_activation,
 };
-use std::collections::HashSet;
 
 impl Walker {
     pub(crate) fn walk_function(&mut self, f: &A::FunctionDef, named_expr: bool) {
