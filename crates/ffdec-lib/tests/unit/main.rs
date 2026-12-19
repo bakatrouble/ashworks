@@ -147,6 +147,7 @@ mod push_registers_cleaner_test;
 mod reachability_cache_test;
 mod rename_heuristic_test;
 mod rename_identifiers_test;
+mod resolve_pops_test;
 mod scaling_grid_slices_test;
 mod script_pack_test;
 mod shape_fixer_test;

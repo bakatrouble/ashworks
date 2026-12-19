@@ -20,8 +20,8 @@
 //! Pop/If/Block/Binary/base-value and silently
 //! dropped assignments for pops nested in other
 //! command shapes (set-property targets, call
-//! arguments), leaving `§§pop()` in SDT output
-//! (6 files); the IR resolves those per upstream.
+//! arguments), leaving `§§pop()` in SDT output;
+//! the IR resolves those per upstream.
 //! `canMovePushedValues` side-effect checks use
 //! `query::has_side_effect`, whose child-OR
 //! default mirrors Java's base `hasSideEffect`
@@ -29,6 +29,21 @@
 //! trait default was plain `false` (e.g. missing
 //! GetProperty child-OR), so one further SDT file
 //! resolves-and-drops a push upstream keeps.
+//!
+//! Divergence record (lead ruling 2026-12-19:
+//! accept IR=Java, do not replicate legacy holes):
+//! SDT files differing from pre-step-4 master
+//! captures, all IR=upstream — A1 assignment
+//! identity (Graph.java:1650-1654; TemporaryItem
+//! descent per `visitRecursively`): obj/Rope.as,
+//! obj/Sweat.as, obj/InGameMenu.as,
+//! obj/CustomElementLoader.as, obj/her/
+//! HerPenisControl.as, obj/her/Tan.as. A2
+//! child-OR side effects (GraphTargetItem.java:
+//! 630-644; TemporaryItem delegation
+//! TemporaryItem.java:131-133): obj/dialogue/
+//! DialogueLibrary.as. Durable tests:
+//! conditional_tails_test resolve cases.
 
 use std::collections::HashSet;
 use std::rc::Rc;
