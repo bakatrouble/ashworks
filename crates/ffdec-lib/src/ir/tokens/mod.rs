@@ -5,6 +5,7 @@
 //! and statement kinds emit into one shared token stream.
 
 mod call;
+mod coerce;
 mod expr;
 mod ops;
 mod render;
