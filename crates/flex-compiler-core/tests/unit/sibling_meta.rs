@@ -363,11 +363,11 @@ fn sibling_deprecated_tag_warns() {
         .expect("document unit present");
     assert!(
         main_unit
-            .diagnostics
+            .diags
             .iter()
-            .any(|line| line.contains("has been deprecated since 4.16")),
+            .any(|line| line.text.contains("has been deprecated since 4.16")),
         "deprecation warning rides diagnostics: {:?}",
-        main_unit.diagnostics
+        main_unit.diags
     );
     std::fs::remove_dir_all(&dir).ok();
 }

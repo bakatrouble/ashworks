@@ -31,7 +31,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.dependency_kinds,
             unit.defined_classes,
             referenced,
-            unit.diagnostics,
+            unit.diags.clone(),
             attrs,
             unit.generated_text,
         ),

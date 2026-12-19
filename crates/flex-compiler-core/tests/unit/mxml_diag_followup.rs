@@ -160,7 +160,7 @@ fn source_path_import_class_seeds_chain_typing() {
     );
     let link = compile_mxml_with_adapter(&text, &MxmlAdapter::with_source_path(source_path))
         .expect("source-path Plain resolves");
-    let joined = link.units[0].diagnostics.join("\n");
+    let joined = link.units[0].diags.texts().collect::<Vec<_>>().join("\n");
     assert!(
         joined.contains("Data binding will not be able to detect assignments to \"plain\""),
         "{joined}"

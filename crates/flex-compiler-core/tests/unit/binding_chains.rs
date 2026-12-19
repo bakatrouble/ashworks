@@ -145,7 +145,7 @@ fn valid_chain_calls_compile_and_unwatchable_prop_warns() {
         r#"<fx:Declarations><mx:DateFormatter id="df" formatString="YYYY-MM-DD"/></fx:Declarations><s:Label text="{df.format(new Date())}"/><s:Label text="{df.formatString}"/>"#,
     );
     let link = compile_mxml(&flex, &text).expect("valid chains compile");
-    let joined = link.units[0].diagnostics.join("\n");
+    let joined = link.units[0].diags.texts().collect::<Vec<_>>().join("\n");
     assert!(
         joined.contains("Data binding will not be able to detect assignments to \"formatString\""),
         "{joined}"
@@ -164,7 +164,11 @@ fn show_binding_warnings_false_silences_segment_warnings() {
     };
     let text = app(r#"<fx:Script><![CDATA[ var s = "hi"; ]]></fx:Script><s:Label text="{s}"/>"#);
     let link_on = compile_mxml(&flex, &text).expect("valid script compiles");
-    let joined_on = link_on.units[0].diagnostics.join("\n");
+    let joined_on = link_on.units[0]
+        .diags
+        .texts()
+        .collect::<Vec<_>>()
+        .join("\n");
     assert!(
         joined_on.contains("Data binding will not be able to detect assignments to \"s\""),
         "{joined_on}"
@@ -175,7 +179,11 @@ fn show_binding_warnings_false_silences_segment_warnings() {
         &MxmlAdapter::new().with_show_binding_warnings(false),
     )
     .expect("valid script compiles");
-    let joined_off = link_off.units[0].diagnostics.join("\n");
+    let joined_off = link_off.units[0]
+        .diags
+        .texts()
+        .collect::<Vec<_>>()
+        .join("\n");
     assert!(
         !joined_off.contains("Data binding will not be able to detect"),
         "{joined_off}"

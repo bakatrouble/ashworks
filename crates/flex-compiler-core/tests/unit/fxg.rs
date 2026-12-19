@@ -92,10 +92,10 @@ fn fxg_adapter_rejects_non_fxg_root() {
 fn fxg_adapter_warns_on_major_version_drift() {
     let input = drive_fxg("fxg/views/bad4.fxg", BAD_VER).expect("drift warns");
     assert_eq!(input.units.len(), 1);
-    let diags = &input.units[0].diagnostics;
+    let diags = &input.units[0].diags.list;
     assert_eq!(diags.len(), 1, "{diags:?}");
     assert!(
-        diags[0].contains("(1): col: 61 Warning: Major version of this FXG file is greater than major version supported by this compiler."),
+        diags[0].text.contains("(1): col: 61 Warning: Major version of this FXG file is greater than major version supported by this compiler."),
         "{diags:?}"
     );
 }
@@ -270,10 +270,10 @@ fn fxg_warning_path_drops_dot_segments() {
             &mut pre,
         )
         .expect("drift warns");
-    let diags = &input.units[0].diagnostics;
+    let diags = &input.units[0].diags.list;
     let expected = format!("{}(1): col: 61 Warning", file.display());
-    assert!(diags[0].starts_with(&expected), "{diags:?}");
-    assert!(!diags[0].contains("/./"), "{diags:?}");
+    assert!(diags[0].text.starts_with(&expected), "{diags:?}");
+    assert!(!diags[0].text.contains("/./"), "{diags:?}");
     std::fs::remove_dir_all(&dir).ok();
 }
 

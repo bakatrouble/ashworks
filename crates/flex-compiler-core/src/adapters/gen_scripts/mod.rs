@@ -364,7 +364,7 @@ fn render_script_diagnostics(
     if blocks.is_empty() {
         // The Lint pass runs only with a clean ConstantEvaluator pass
         // (`As3Compiler.java:792-811`): warnings surface only if no error fired.
-        unit.diagnostics.extend(warning_blocks);
+        unit.diags.extend_texts(warning_blocks);
         return Ok(());
     }
     Err(CompileError::ReportedDiagnostics {

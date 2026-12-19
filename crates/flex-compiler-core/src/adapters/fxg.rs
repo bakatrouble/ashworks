@@ -140,7 +140,7 @@ impl SubCompiler for FxgAdapter {
         match flex_media::validate_fxg(text.as_bytes()) {
             Ok(validation) => {
                 for warning in &validation.warnings {
-                    unit.diagnostics.push(super::report::warn_col(
+                    unit.diags.push_text(super::report::warn_col(
                         &path,
                         warning.line,
                         warning.col,

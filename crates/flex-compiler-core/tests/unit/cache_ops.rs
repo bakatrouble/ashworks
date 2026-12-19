@@ -26,7 +26,7 @@ fn project(unit: &CompilationUnit) -> Projection {
         bytes: unit.bytes.clone().expect("bytes"),
         definitions: unit.definitions.clone(),
         dependencies: unit.dependencies.clone(),
-        diagnostics: unit.diagnostics.clone(),
+        diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
     }
 }
 

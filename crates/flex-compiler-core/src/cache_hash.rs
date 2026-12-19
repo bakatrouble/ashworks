@@ -296,7 +296,7 @@ pub(crate) fn unit_state_hash(
         None => hash.feed(&[0]),
     }
     hash.text(&format!("{:?}", unit.generated_kind));
-    hash.texts(unit.diagnostics.iter().map(String::as_str));
+    hash.texts(unit.diags.texts());
     hash.texts(unit.mixins.iter().map(String::as_str));
     hash.texts(unit.extra_classes.iter().map(String::as_str));
     hash.texts(unit.resource_bundle_history.iter().map(String::as_str));

@@ -130,7 +130,7 @@ impl SubCompiler for Fake {
                     .add_import_definition("util.Helper".to_string());
                 unit.resolve_state
                     .add_import_definition("nope.Thing".to_string());
-                unit.diagnostics.push("az-diag".to_string());
+                unit.diags.push_text("az-diag".to_string());
             }
             _ => {}
         }
@@ -208,7 +208,7 @@ fn project(unit: &CompilationUnit) -> Projection {
         definitions: unit.definitions.clone(),
         dependencies: unit.dependencies.clone(),
         kinds: unit.dependency_kinds.clone(),
-        diagnostics: unit.diagnostics.clone(),
+        diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
         context,
         census: unit.class_census.len(),
         resolve_summary: format!(

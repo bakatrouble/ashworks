@@ -19,7 +19,7 @@ use super::{class_qnames, qualified};
 pub(super) struct PrologueDelta {
     pub(super) dependencies: Vec<String>,
     pub(super) dependency_kinds: Vec<String>,
-    pub(super) diagnostics: Vec<String>,
+    pub(super) diags: crate::Diags,
     pub(super) generated_text: Option<String>,
     pub(super) extra_classes: Vec<String>,
     pub(super) resource_bundle_history: Vec<String>,
@@ -46,7 +46,7 @@ pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit)
     PrologueDelta {
         dependencies: clone.dependencies.clone(),
         dependency_kinds: clone.dependency_kinds.clone(),
-        diagnostics: clone.diagnostics.clone(),
+        diags: clone.diags.clone(),
         generated_text: clone.generated_text.clone(),
         extra_classes: clone.extra_classes.clone(),
         resource_bundle_history: clone.resource_bundle_history.clone(),
@@ -92,7 +92,7 @@ impl GenerateRecords {
         if let Some(prologue) = &self.prologue {
             unit.dependencies.clone_from(&prologue.dependencies);
             unit.dependency_kinds.clone_from(&prologue.dependency_kinds);
-            unit.diagnostics.clone_from(&prologue.diagnostics);
+            unit.diags.clone_from(&prologue.diags);
             unit.generated_text.clone_from(&prologue.generated_text);
             unit.extra_classes.clone_from(&prologue.extra_classes);
             unit.resource_bundle_history

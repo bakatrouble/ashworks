@@ -1,9 +1,11 @@
 //! Compilation units and their attribute/symbol tables.
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 use crate::resolve_state::UnitResolveState;
+
+pub mod diags;
+pub use diags::{Diagnostic, Diags};
 
 // `SymbolTable` lives in `resolve_state.rs` (with its MultiName cache);
 // re-exported here so `crate::unit::SymbolTable` keeps its path.
@@ -53,7 +55,7 @@ pub struct CompilationUnit {
     /// Diagnostic copy only — link input is [`CompilationUnit::bytes`].
     pub generated_text: Option<String>,
     /// Non-fatal diagnostics collected by sub-compiler passes.
-    pub diagnostics: Vec<String>,
+    pub diags: Diags,
     /// Mixin classes announced by `[Mixin]` metadata or style sources
     /// (mirrors `CompilationUnit.mixins`, consulted by the loader
     /// `info()` mixin list).
@@ -160,7 +162,7 @@ impl CompilationUnit {
             dependencies: Vec::new(),
             dependency_kinds: Vec::new(),
             generated_text: None,
-            diagnostics: Vec::new(),
+            diags: Diags::new(),
             mixins: Vec::new(),
             extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
@@ -303,24 +305,8 @@ fn frame_metadata_value(body: &str, key: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_string())
 }
 
-/// Attribute bag passed between phases. Mirrors
-/// `flex2.compiler.CompilerContext` (string attributes + ASC context slot).
-#[derive(Debug, Default, Clone)]
-pub struct CompilerContext {
-    pub attributes: HashMap<String, String>,
-    /// Placeholder for ASC's `Context` object reuse across phases.
-    pub has_asc_context: bool,
-}
-
-impl CompilerContext {
-    pub fn set(&mut self, key: impl Into<String>, value: impl Into<String>) {
-        self.attributes.insert(key.into(), value.into());
-    }
-
-    pub fn get(&self, key: &str) -> Option<&str> {
-        self.attributes.get(key).map(String::as_str)
-    }
-}
+pub mod context;
+pub use context::CompilerContext;
 
 /// Mark `units[idx]` as the compile's first interface dependency
 /// (only the first such unit): it defines an interface an

@@ -31,7 +31,7 @@ fn project(unit: &CompilationUnit) -> Projection {
         generated_text: unit.generated_text.clone(),
         definitions: unit.definitions.clone(),
         dependencies: unit.dependencies.clone(),
-        diagnostics: unit.diagnostics.clone(),
+        diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
         context,
     }
 }
@@ -185,7 +185,7 @@ fn mxml_memo_reuse_across_parse_stages() {
     adapter.parse2(&source, &mut second).expect("parse2 again");
     assert_eq!(adapter.parse_memo_stats(), (3, 1), "1 miss + 3 hits");
     assert_eq!(first.definitions, second.definitions);
-    assert_eq!(first.diagnostics, second.diagnostics);
+    assert_eq!(first.diags, second.diags);
     let ctx = |u: &CompilationUnit| {
         let mut attrs: Vec<(String, String)> = u
             .context
@@ -234,7 +234,7 @@ fn i18n_parse_cache_hit_and_embed_probe_miss() {
                 Ok((
                     unit.bytes.clone().expect("bytes"),
                     unit.definitions.clone(),
-                    unit.diagnostics.clone(),
+                    unit.diags.clone(),
                     driver.cache_stats(),
                 ))
             }

@@ -41,7 +41,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.interface_first_dep,
             unit.file_private_rank,
             unit.placeholders,
-            unit.diagnostics,
+            unit.diags.clone(),
             attrs,
             rs.inheritance_history,
             rs.namespace_history,

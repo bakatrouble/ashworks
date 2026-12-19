@@ -61,7 +61,7 @@ impl CssAdapter {
         if errors > 0 {
             return Err(embed::css_diagnostics_error(source, &ordered, errors));
         }
-        unit.diagnostics.extend(ordered);
+        unit.diags.extend_texts(ordered);
         let sheet = flex_css::parse_stylesheet(&text);
         let defs = flex_css::r#gen::build_style_defs(&sheet, self.advanced);
         for import in flex_css::r#gen::collect_imports(&defs) {
@@ -70,8 +70,8 @@ impl CssAdapter {
         let stem = file_stem(&source.name);
         unit.add_definition(format!("{stem}_StyleModule"));
         for warning in &sheet.warnings {
-            unit.diagnostics
-                .push(format!("{}: {}", warning.line, warning.message));
+            unit.diags
+                .push_text(format!("{}: {}", warning.line, warning.message));
         }
         // The generated `StyleModule` extends `ModuleBase` and drives
         // the style manager: record its framework references at

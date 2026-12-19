@@ -245,7 +245,7 @@ pub(crate) fn run_driver(
 /// `check_post_diagnostics` short-circuits the compile.
 fn print_unit_diagnostics(link_input: &LinkInput, stderr: &mut dyn std::fmt::Write) {
     for unit in &link_input.units {
-        for diag in &unit.diagnostics {
+        for diag in &unit.diags {
             let _ = writeln!(stderr, "{diag}");
         }
     }

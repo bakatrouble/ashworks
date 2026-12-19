@@ -31,7 +31,7 @@ fn project(unit: &CompilationUnit) -> Projection {
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
         definitions,
-        diagnostics: unit.diagnostics.clone(),
+        diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
     }
 }
 

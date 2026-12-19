@@ -38,7 +38,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.defined_classes,
             referenced,
             unit.implements_interfaces,
-            unit.diagnostics,
+            unit.diags.clone(),
             attrs,
             unit.resolve_state.inheritance_history,
             unit.resolve_state.ambiguous,

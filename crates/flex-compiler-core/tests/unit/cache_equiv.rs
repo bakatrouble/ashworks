@@ -30,7 +30,7 @@ fn project(unit: &CompilationUnit) -> Projection {
         definitions: unit.definitions.clone(),
         dependencies: unit.dependencies.clone(),
         dependency_kinds: unit.dependency_kinds.clone(),
-        diagnostics: unit.diagnostics.clone(),
+        diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
     }
 }
 

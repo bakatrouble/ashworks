@@ -59,8 +59,8 @@ pub(super) fn check_qualified_types(
                         ),
                     };
                     let lines: Vec<&str> = text.lines().collect();
-                    unit.diagnostics
-                        .push(embed::generic_block(&path, &lines, &diag));
+                    unit.diags
+                        .push_text(embed::generic_block(&path, &lines, &diag));
                 }
             }
         }
