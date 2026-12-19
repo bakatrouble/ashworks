@@ -35,6 +35,12 @@ impl<'a> Token<'a> {
     }
 }
 
+impl std::fmt::Display for Token<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.raw)
+    }
+}
+
 impl PartialEq<TokenKind> for Token<'_> {
     fn eq(&self, other: &TokenKind) -> bool {
         self.kind == *other

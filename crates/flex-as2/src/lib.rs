@@ -18,10 +18,12 @@
 pub mod ast;
 pub mod diag;
 pub mod lexer;
+pub mod parser;
 pub mod span;
 pub mod tokens;
 
 pub use diag::{Diagnostic, Severity};
 pub use lexer::Lexer;
+pub use parser::{parse_document, parse_tokens};
 pub use span::{FileId, Span, Spanned};
 pub use tokens::{Keyword, Operator, QuoteKind, Token, TokenKind};

@@ -67,3 +67,86 @@ fn lexer_matches_rascal_oracle_on_all_samples() {
     }
     assert_eq!(checked, 64, "expected 54 as2 + 10 as2_classes samples");
 }
+
+/// Normalize `HashMap` debug blocks (class-member attributes):
+/// upstream stores attributes in a `HashMap`, whose `Debug`
+/// iteration order is process-random. Sort single-entry-per-line
+/// attribute blocks in both texts before comparing — everything
+/// else must match byte-for-byte.
+fn normalize_attr_maps(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<String> = Vec::with_capacity(lines.len());
+    let mut i = 0;
+    while i < lines.len() {
+        if lines[i].trim() == "{" {
+            let mut j = i + 1;
+            let mut entries: Vec<&str> = vec![];
+            while j < lines.len() && lines[j].trim() != "}" && lines[j].trim() != "}," {
+                entries.push(lines[j]);
+                j += 1;
+            }
+            let is_attr_block = j < lines.len()
+                && !entries.is_empty()
+                && entries.iter().all(|l| {
+                    let t = l.trim_start();
+                    t.starts_with("Static:")
+                        || t.starts_with("Public:")
+                        || t.starts_with("Private:")
+                        || t.starts_with("Intrinsic:")
+                });
+            out.push(lines[i].to_string());
+            if is_attr_block {
+                let mut sorted = entries.clone();
+                sorted.sort_unstable();
+                out.extend(sorted.iter().map(ToString::to_string));
+            } else {
+                out.extend(entries.iter().map(ToString::to_string));
+            }
+            if j < lines.len() {
+                out.push(lines[j].to_string());
+                i = j + 1;
+            } else {
+                i = j;
+            }
+        } else {
+            out.push(lines[i].to_string());
+            i += 1;
+        }
+    }
+    let mut joined = out.join("\n");
+    joined.push('\n');
+    joined
+}
+
+#[test]
+fn ast_matches_rascal_oracle_on_all_samples() {
+    let fixtures = super::manifest_dir().join("tests/fixtures");
+    let mut checked = 0usize;
+    for rel_root in ["as2", "as2_classes"] {
+        for path in sample_files(rel_root) {
+            let src = std::fs::read_to_string(&path).unwrap();
+            let doc =
+                flex_as2::parse_document(&src, FileId::new(0), None).unwrap_or_else(|diags| {
+                    panic!(
+                        "new parser rejected {}: {:?}",
+                        path.display(),
+                        diags.iter().map(|d| d.message.clone()).collect::<Vec<_>>()
+                    )
+                });
+            let ours = normalize_attr_maps(&format!("{doc:#?}\n"));
+            let rel = path.strip_prefix(&fixtures).unwrap().with_extension("txt");
+            let oracle_path = fixtures.join("rascal-oracle/ast").join(&rel);
+            let oracle = std::fs::read_to_string(&oracle_path)
+                .unwrap_or_else(|e| panic!("missing oracle {}: {e}", oracle_path.display()));
+            let oracle = normalize_attr_maps(&oracle);
+            assert!(
+                ours == oracle,
+                "AST parity mismatch for {}:\n{}",
+                rel.display(),
+                first_diff_context(&ours, &oracle)
+            );
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 64, "expected 54 as2 + 10 as2_classes samples");
+}

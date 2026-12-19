@@ -107,7 +107,6 @@ pub enum BinaryOperator {
 }
 
 impl BinaryOperator {
-    #[expect(dead_code, reason = "used by the chumsky parser (next slice)")]
     pub(crate) fn for_keyword(keyword: Keyword) -> Option<BinaryOperator> {
         match keyword {
             Keyword::InstanceOf => Some(BinaryOperator::InstanceOf),

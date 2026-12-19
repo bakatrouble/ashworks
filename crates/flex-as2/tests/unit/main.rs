@@ -10,6 +10,7 @@
 mod diag_tests;
 mod lexer_tests;
 mod parity_tests;
+mod parser_tests;
 
 /// Runtime manifest-dir lookup (FLEX-262: never bake the
 /// manifest dir at compile time — reflink-copied targets would
