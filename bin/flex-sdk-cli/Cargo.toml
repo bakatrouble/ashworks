@@ -76,39 +76,24 @@ clap = { workspace = true, features = ["derive"] }
 flex-cli-kit = { workspace = true }
 flex-compiler = { workspace = true }
 flex-copylocale = { workspace = true }
-flex-as3 = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-config = { workspace = true }
-flex-config-derive = { workspace = true }
 flex-ids = { workspace = true }
-flex-linker = { workspace = true }
-flex-media = { workspace = true }
 flex-mxml = { workspace = true }
 flex-swc = { workspace = true }
-flex-swf = { workspace = true }
-flex-xfl-compile = { workspace = true }
-genco-as3 = { workspace = true }
 genco-xml = { workspace = true }
 quick-xml = { workspace = true }
 rayon = { workspace = true }
-roxmltree = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
-sha2 = { workspace = true }
 swf = { workspace = true }
-thiserror = { workspace = true }
-toml = { workspace = true }
 zip = { workspace = true }
 
 [dev-dependencies]
 abc = { workspace = true }
 flex-copylocale = { workspace = true }
-flex-media = { workspace = true }
 flex-swc = { workspace = true }
-flex-swf = { workspace = true }
 flate2 = "1"
 golden-harness = { path = "../../test/golden-harness" }
 quick-xml = { workspace = true }
-roxmltree = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }
 
