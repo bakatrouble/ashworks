@@ -21,8 +21,13 @@
 //!   `show-deprecation-warnings`, `warnings`,
 //!   `keep-generated-actionscript`, `allow-source-path-overlap`,
 //!   `keep-as3-metadata` (list), `locale` (list), `library-path`
-//!   (list), `mobile`). Variables outside the covered set are
-//!   ignored by this model; [`strict`] validates them separately.
+//!   (list), `mobile`), the FLEX-316 slice-2 sections
+//!   ([`MovieDefaultsSection`], [`SwcRslSection`],
+//!   [`MetadataSection`], [`OptimizerSection`]) and the remaining
+//!   compiler-affecting singles/lists — the full covered set is
+//!   [`FlexConfig::TYPED_CANONICALS`]. Variables outside the
+//!   covered set are ignored by this model; [`strict`] validates
+//!   them separately.
 //!   Every covered scalar/list records its [`Source`] so
 //!   `--dump-config` can show where each value came from, mirroring
 //!   how Java reports the source location of conflicting values
@@ -38,13 +43,25 @@
 //!   compat-flag models (namespaces, frames, RSL paths, resource
 //!   bundles) the drivers consult.
 
+mod canonicals;
 mod cli_layer;
+mod dump_helpers;
+mod dump_sections;
 #[path = "dump_template.generated.rs"]
 mod dump_template;
+mod dump_top;
 mod error;
 mod file;
+mod file_model;
+mod file_sections;
+mod file_shapes;
 mod locale_layer;
+mod sections;
 pub mod strict;
+
+pub use sections::{
+    CompilerSection, MetadataSection, MovieDefaultsSection, OptimizerSection, SwcRslSection,
+};
 
 mod tokens;
 pub use tokens::TokenContext;
@@ -91,46 +108,8 @@ impl<T> Tracked<T> {
     }
 }
 
-/// Covered `compiler` section of `flex-config.xml`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CompilerSection {
-    pub accessible: Tracked<bool>,
-    pub strict: Tracked<bool>,
-    pub as3: Tracked<bool>,
-    pub es: Tracked<bool>,
-    pub optimize: Tracked<bool>,
-    pub omit_trace_statements: Tracked<bool>,
-    pub debug: Tracked<bool>,
-    pub advanced_telemetry: Tracked<bool>,
-    pub show_actionscript_warnings: Tracked<bool>,
-    /// `compiler.show-binding-warnings` (default true:
-    /// `flex2/compiler/common/CompilerConfiguration.java:1610`; gates the
-    /// `BindableFirstPassEvaluator` warnings).
-    pub show_binding_warnings: Tracked<bool>,
-    /// `compiler.show-deprecation-warnings` (field default false).
-    pub show_deprecation_warnings: Tracked<bool>,
-    /// `-warnings` master switch (`ToolsConfiguration.getWarnings`), the
-    /// `ConsoleLogger` warning level: false hides every warning block.
-    pub warnings: Tracked<bool>,
-    pub keep_generated_actionscript: Tracked<bool>,
-    /// `compiler.allow-source-path-overlap` (field default false,
-    /// `CompilerConfiguration.java:436`): true skips ClasspathOverlap
-    /// collection in `SourcePath.addPathElements` (`:300`).
-    pub allow_source_path_overlap: Tracked<bool>,
-    /// `-compiler.keep-as3-metadata` names (Java `as3metadata`; empty
-    /// when unset). Layers union rather than replace.
-    pub keep_as3_metadata: Tracked<Vec<String>>,
-    pub locale: Tracked<Vec<String>>,
-    pub library_path: Tracked<Vec<String>>,
-    /// `compiler.mobile` (field default false,
-    /// `CompilerConfiguration.java:1355-1377`): the target runtime is
-    /// a mobile device (airmobile preset sets it; selects the FXG
-    /// mobile parser profile in Java — port FXG consumption tracked
-    /// in `docs/workflow/air-targets.md`).
-    pub mobile: Tracked<bool>,
-}
-
-/// Resolved `mxmlc` configuration (covered subset).
+/// Resolved `mxmlc` configuration (covered subset:
+/// [`FlexConfig::TYPED_CANONICALS`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FlexConfig {
     pub target_player: Tracked<String>,
@@ -146,6 +125,25 @@ pub struct FlexConfig {
     /// Raw Java int; level mapping lives in the CLIs/core.
     pub benchmark_compiler_details: Tracked<i64>,
     pub compiler: CompilerSection,
+    /// Movie defaults (`default-*`, `use-network`).
+    pub movie_defaults: MovieDefaultsSection,
+    /// SWC inclusion / RSL link settings.
+    pub swc_rsl: SwcRslSection,
+    /// SWF metadata block.
+    pub metadata: MetadataSection,
+    /// Stage-4 ABC optimizer flags.
+    pub optimizer: OptimizerSection,
+    /// `tools-locale` (unset by default).
+    pub tools_locale: Option<Tracked<String>>,
+    /// `projector` executable path (unset by default).
+    pub projector: Option<Tracked<String>>,
+    /// `generate-frame-loader` (field default true,
+    /// `Configuration.java:791`).
+    pub generate_frame_loader: Tracked<bool>,
+    /// `licenses.license` entries (`product,serial-number`).
+    pub licenses_license: Tracked<Vec<String>>,
+    /// `raw-metadata` XML text (unset by default).
+    pub raw_metadata: Option<Tracked<String>>,
 }
 
 fn tracked<T>(value: T) -> Tracked<T> {
@@ -180,31 +178,16 @@ impl FlexConfig {
             output: None,
             benchmark: tracked(false),
             benchmark_compiler_details: tracked(0),
-            compiler: CompilerSection {
-                accessible: tracked(false),
-                strict: tracked(true),
-                as3: tracked(true),
-                es: tracked(false),
-                optimize: tracked(true),
-                omit_trace_statements: tracked(true),
-                debug: tracked(false),
-                advanced_telemetry: tracked(false),
-                show_actionscript_warnings: tracked(true),
-                show_binding_warnings: tracked(true),
-                // `CompilerConfiguration.showDeprecationWarnings` field
-                // default is false.
-                show_deprecation_warnings: tracked(false),
-                warnings: tracked(true),
-                // Java's field default is true, but the shipped
-                // `flex-config.xml` pins it false (the effective
-                // reference behavior); hermetic default follows suit.
-                keep_generated_actionscript: tracked(false),
-                allow_source_path_overlap: tracked(false),
-                keep_as3_metadata: tracked(Vec::new()),
-                locale: tracked(vec!["en_US".to_string()]),
-                library_path: tracked(Vec::new()),
-                mobile: tracked(false),
-            },
+            compiler: CompilerSection::defaults(),
+            movie_defaults: MovieDefaultsSection::defaults(),
+            swc_rsl: SwcRslSection::defaults(),
+            metadata: MetadataSection::defaults(),
+            optimizer: OptimizerSection::defaults(),
+            tools_locale: None,
+            projector: None,
+            generate_frame_loader: tracked(true),
+            licenses_license: tracked(Vec::new()),
+            raw_metadata: None,
         }
     }
 
@@ -216,6 +199,7 @@ impl FlexConfig {
             quick_xml::de::from_str(xml).map_err(|e| ConfigError::Xml(e.to_string()))?;
 
         self.apply_file_top_level(&parsed)?;
+        self.apply_file_sections(&parsed, tokens)?;
         if let Some(compiler) = parsed.compiler {
             let c = &mut self.compiler;
             apply_file_bool(

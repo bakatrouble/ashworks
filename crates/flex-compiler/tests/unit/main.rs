@@ -6,4 +6,5 @@
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 mod compile;
+mod config_gap;
 mod typed_api;

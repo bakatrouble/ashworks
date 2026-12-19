@@ -3,7 +3,8 @@
 use std::fmt::Write as _;
 
 use super::{ConfigError, FlexConfig, Source, Tracked};
-use serde::Deserialize;
+
+pub(crate) use crate::file_model::FileConfig;
 
 /// Names from every `<keep-as3-metadata>` block in a config document
 /// (`<metadata name="…"/>` children; `cfgKeepAs3Metadata` unions
@@ -88,119 +89,6 @@ pub(crate) fn parse_int(name: &str, raw: &str) -> Result<i64, ConfigError> {
 // tolerates full-size SDK config files while only modeling a few fields.
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Deserialize, Default)]
-#[serde(rename = "flex-config")]
-pub(crate) struct FileConfig {
-    #[serde(rename = "target-player", default)]
-    pub(crate) target_player: Option<String>,
-    #[serde(rename = "swf-version", default)]
-    pub(crate) swf_version: Option<String>,
-    #[serde(default)]
-    pub(crate) benchmark: Option<String>,
-    #[serde(rename = "benchmark-compiler-details", default)]
-    pub(crate) benchmark_compiler_details: Option<String>,
-    #[serde(default)]
-    pub(crate) compiler: Option<CompilerXml>,
-}
-
-#[derive(Debug, Deserialize, Default)]
-pub(crate) struct CompilerXml {
-    #[serde(default)]
-    pub(crate) accessible: Option<String>,
-    #[serde(default)]
-    pub(crate) strict: Option<String>,
-    #[serde(rename = "allow-source-path-overlap", default)]
-    pub(crate) allow_source_path_overlap: Option<String>,
-    #[serde(default)]
-    pub(crate) as3: Option<String>,
-    #[serde(default)]
-    pub(crate) es: Option<String>,
-    #[serde(default)]
-    pub(crate) optimize: Option<String>,
-    #[serde(rename = "omit-trace-statements", default)]
-    pub(crate) omit_trace_statements: Option<String>,
-    #[serde(default)]
-    pub(crate) debug: Option<String>,
-    #[serde(rename = "advanced-telemetry", default)]
-    pub(crate) advanced_telemetry: Option<String>,
-    #[serde(default)]
-    pub(crate) mobile: Option<String>,
-    #[serde(rename = "show-actionscript-warnings", default)]
-    pub(crate) show_actionscript_warnings: Option<String>,
-    #[serde(rename = "show-binding-warnings", default)]
-    pub(crate) show_binding_warnings: Option<String>,
-    #[serde(rename = "show-deprecation-warnings", default)]
-    pub(crate) show_deprecation_warnings: Option<String>,
-    #[serde(rename = "keep-generated-actionscript", default)]
-    pub(crate) keep_generated_actionscript: Option<String>,
-    // `<locale>` is intentionally not modelled here: repeated
-    // elements are duplicate-field errors for serde, while the
-    // reference folds every occurrence (`scan_locale_occurrences`).
-    #[serde(rename = "library-path", default)]
-    pub(crate) library_path: Option<ListXml>,
-}
-
-/// A list wrapper accepting either repeated `<path-element>`/`<locale-element>`
-/// children (SDK style) or bare repeated text.
-#[derive(Debug, Deserialize, Default)]
-pub(crate) struct ListXml {
-    #[serde(rename = "path-element", default)]
-    pub(crate) path_elements: Vec<String>,
-    #[serde(rename = "locale-element", default)]
-    pub(crate) locale_elements: Vec<String>,
-    #[serde(rename = "$text", default)]
-    pub(crate) text: Option<String>,
-}
-
-impl ListXml {
-    pub(crate) fn file_elements(self) -> Vec<String> {
-        self.elements()
-    }
-
-    fn elements(self) -> Vec<String> {
-        let mut out: Vec<String> = self
-            .path_elements
-            .into_iter()
-            .chain(self.locale_elements)
-            .map(|e| e.trim().to_string())
-            .filter(|e| !e.is_empty())
-            .collect();
-        if out.is_empty()
-            && let Some(text) = self.text
-        {
-            let text = text.trim().to_string();
-            if !text.is_empty() {
-                out.push(text);
-            }
-        }
-        out
-    }
-}
-
-impl FlexConfig {
-    /// Top-level (non-`compiler`) scalar elements of one file layer:
-    /// `target-player`, `swf-version`, `benchmark`,
-    /// `benchmark-compiler-details` (Java `Configuration` vars).
-    pub(crate) fn apply_file_top_level(&mut self, parsed: &FileConfig) -> Result<(), ConfigError> {
-        if let Some(v) = &parsed.target_player {
-            self.target_player = Tracked::new(v.trim().to_string(), Source::File);
-        }
-        if let Some(v) = &parsed.swf_version {
-            self.swf_version = Tracked::new(v.trim().to_string(), Source::File);
-        }
-        // `<benchmark>` bool (missing/wrong shape errors like the
-        // `compiler.*` bools).
-        if let Some(v) = parsed.benchmark.as_deref() {
-            self.benchmark = Tracked::new(parse_bool("benchmark", v)?, Source::File);
-        }
-        if let Some(v) = &parsed.benchmark_compiler_details {
-            let details = parse_int("benchmark-compiler-details", v)?;
-            self.benchmark_compiler_details = Tracked::new(details, Source::File);
-        }
-        Ok(())
-    }
-}
-
 impl std::fmt::Display for super::Source {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -261,6 +149,7 @@ pub(crate) fn dump_xml(config: &FlexConfig) -> String {
         &c.library_path.value,
     );
     replace_keep_as3_metadata(&mut out, &c.keep_as3_metadata.value);
+    super::dump_sections::apply(&mut out, config);
     out
 }
 
@@ -286,7 +175,7 @@ fn replace_value(out: &mut String, name: &str, value: &str) {
 /// Bool variables whose template form is the usage comment (null in
 /// the SDK config): a file/CLI-set value renders the element form
 /// instead (Java `formatBuffer` values-present branch).
-fn switch_bool(
+pub(crate) fn switch_bool(
     out: &mut String,
     name: &str,
     fullname: &str,
@@ -305,7 +194,7 @@ fn switch_bool(
 
 /// Byte range of a `<!-- {fullname} usage: … -->` block (line start
 /// through the closing `-->\n`).
-fn usage_block_range(out: &str, fullname: &str) -> Option<std::ops::Range<usize>> {
+pub(crate) fn usage_block_range(out: &str, fullname: &str) -> Option<std::ops::Range<usize>> {
     let at = out.find(&format!("<!-- {fullname} usage:"))?;
     let start = out[..at].rfind('\n').map_or(0, |nl| nl + 1);
     let end = at + out[at..].find("-->\n")? + 4;

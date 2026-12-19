@@ -15,6 +15,7 @@ mod option_def;
 mod probe_config_exceptions;
 mod probe_tools;
 mod probe_utilconf;
+mod sections;
 mod strict;
 mod system;
 mod wire;
