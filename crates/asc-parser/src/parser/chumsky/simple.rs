@@ -110,9 +110,10 @@ pub(crate) fn use_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
         .ignore_then(kind_is(&TokenKind::KwNamespace))
         .ignore_then(dotted_name(ctx))
         .then_ignore(terminator(ctx))
-        .map(|(path, _last_dot, start)| {
+        .map(|(segments, _last_dot, start)| {
+            let joined: Vec<&str> = segments.iter().map(|s| s.as_str()).collect();
             Stmt::new(StmtKind::UseNamespace {
-                name: flex_ids::Symbol::intern(&path),
+                name: flex_ids::Symbol::intern(&joined.join(".")),
                 span: start,
             })
         });
@@ -139,9 +140,9 @@ pub(crate) fn import_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
     kind_is(&TokenKind::KwImport)
         .ignore_then(dotted_name(ctx))
         .then_ignore(terminator(ctx))
-        .map(|(path, last_dot, start)| {
+        .map(|(segments, last_dot, start)| {
             Stmt::new(StmtKind::Import(Import {
-                path,
+                path: crate::ast::ImportPath::from_segments(&segments),
                 span: start,
                 last_dot,
             }))

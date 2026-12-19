@@ -269,28 +269,32 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
 
 /// Dotted name with optional `*` segments (mirrors
 /// `Parser::parse_dotted_name_allow_star`): returns
-/// `(path, last_dot_span, start_span)`.
-pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (String, Option<Span>, Span)> {
+/// `(segments, last_dot_span, start_span)`.
+pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (Vec<flex_ids::Symbol>, Option<Span>, Span)> {
+    let star = || flex_ids::Symbol::intern("*");
     let first = kind_is(&TokenKind::Star)
-        .to("*".to_string())
-        .or(ident_tok().map(|tok| ident_text(&tok).to_string()));
+        .to(star())
+        .or(ident_tok().map(|tok| ident_text(&tok)));
     let segment = kind_is(&TokenKind::Dot).then(
         kind_is(&TokenKind::Star)
-            .to("*".to_string())
-            .or(ident_tok().map(|tok| ident_text(&tok).to_string())),
+            .to(star())
+            .or(ident_tok().map(|tok| ident_text(&tok))),
     );
     first
         .then(segment.repeated().collect::<Vec<_>>())
         .map_with(
-            |(head, segments): (String, Vec<(super::tokens::Tok<'_>, String)>), extra| {
+            |(head, segments): (
+                flex_ids::Symbol,
+                Vec<(super::tokens::Tok<'_>, flex_ids::Symbol)>,
+            ),
+             extra| {
                 let start_idx = extra.span().start;
                 let ctx = super::tokens::state_ctx(extra.state());
-                let mut path = head;
+                let mut path = vec![head];
                 let mut last_dot = None;
                 for (dot, seg) in &segments {
                     last_dot = Some(dot.span);
-                    path.push('.');
-                    path.push_str(seg);
+                    path.push(*seg);
                 }
                 let start = tok_at(ctx, start_idx).span;
                 (path, last_dot, start)

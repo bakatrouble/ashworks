@@ -1,7 +1,7 @@
 //! Program indexing: same-file tables, base chains, script assembly and package emission.
 
 use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
-use super::imports_scan::{bare_imports, explicit_imports, split_import, wildcard_imports};
+use super::imports_scan::{bare_imports, explicit_imports, explicit_short, wildcard_imports};
 use super::namespaces::{dotted_qname, qualify_pkg};
 use super::{EmitStats, Result};
 use asc_parser::ast as A;
@@ -278,32 +278,32 @@ fn emit_package_inner(
         let A::StmtKind::Import(import) = &stmt.kind else {
             continue;
         };
-        if let Some(wpkg) = import.path.strip_suffix(".*") {
-            if !wildcards.iter().any(|p| p == wpkg) {
-                wildcards.push(wpkg.to_string());
+        if let Some(wpkg) = import.path.wildcard_package() {
+            if !wildcards.iter().any(|p| p == wpkg.as_str()) {
+                wildcards.push(wpkg.as_str().to_string());
             }
-        } else if let Some((_, last)) = split_import(&import.path) {
+        } else if let Some(last) = explicit_short(&import.path) {
             explicit
-                .entry(last.to_string())
-                .or_insert_with(|| import.path.clone());
+                .entry(last)
+                .or_insert_with(|| import.path.to_string());
         } else {
-            bare.insert(import.path.clone());
+            bare.insert(import.path.to_string());
         }
     }
     for item in &pkg.items {
         match item {
             A::PackageItem::Import(import) => {
                 last_import_line = Some(import.span.line);
-                if let Some(wpkg) = import.path.strip_suffix(".*") {
-                    if !wildcards.iter().any(|p| p == wpkg) {
-                        wildcards.push(wpkg.to_string());
+                if let Some(wpkg) = import.path.wildcard_package() {
+                    if !wildcards.iter().any(|p| p == wpkg.as_str()) {
+                        wildcards.push(wpkg.as_str().to_string());
                     }
-                } else if let Some((_, last)) = split_import(&import.path) {
+                } else if let Some(last) = explicit_short(&import.path) {
                     explicit
-                        .entry(last.to_string())
-                        .or_insert_with(|| import.path.clone());
+                        .entry(last)
+                        .or_insert_with(|| import.path.to_string());
                 } else {
-                    bare.insert(import.path.clone());
+                    bare.insert(import.path.to_string());
                 }
             }
             A::PackageItem::Stmt(s) => items.push((**s).clone()),

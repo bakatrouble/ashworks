@@ -43,7 +43,7 @@ pub fn lower_asc_program(program: &asc_frontend::ast::Program) -> flex_as3::ast:
             .items
             .iter()
             .filter_map(|item| match item {
-                PackageItem::Import(import) => Some(import.path.clone()),
+                PackageItem::Import(import) => Some(import.path.to_string()),
                 PackageItem::Stmt(_) => None,
             })
             .collect();

@@ -48,7 +48,10 @@ pub(crate) fn package_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Pack
             .ignore_then(empty::<_, super::tokens::SpikeExtra>().to(None))
             .boxed(),
         dotted_name(ctx)
-            .map(|(path, _dot, _span)| Some(flex_ids::Symbol::intern(&path)))
+            .map(|(segments, _dot, _span)| {
+                let joined: Vec<&str> = segments.iter().map(|s| s.as_str()).collect();
+                Some(flex_ids::Symbol::intern(&joined.join(".")))
+            })
             .boxed(),
     ];
     kind_is(&TokenKind::KwPackage)

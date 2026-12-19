@@ -157,8 +157,7 @@ pub(crate) struct Use {
 
 #[derive(Debug)]
 pub(crate) struct ImportUse {
-    pub(crate) path: String,
-    pub(crate) wildcard: bool,
+    pub(crate) path: asc_parser::ast::ImportPath,
     /// Separator-dot span for the reference `(line): col:` import position
     /// (`None` for undotted paths — those keep the position-free shape).
     pub(crate) dot: Option<Span>,

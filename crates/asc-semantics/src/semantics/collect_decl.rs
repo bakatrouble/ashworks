@@ -1,12 +1,11 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
 use super::collect_visit::CollectVisitor;
-use super::core::{ImportUse, Resolver, Use, UseKind, is_external};
+use super::core::{ImportUse, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
-use super::util::{is_keyword_attr, qualify};
-use asc_parser::ast::{Import, Package, PackageItem, StmtKind, TypeExpression};
+use super::util::{is_external_path, is_keyword_attr, qualify};
+use asc_parser::ast::{Import, ImportPath, Package, PackageItem, StmtKind, TypeExpression};
 use asc_parser::lexer::Span;
-use flex_ids::QName;
 
 impl CollectVisitor<'_> {
     // ---------- collection ----------
@@ -87,44 +86,44 @@ impl CollectVisitor<'_> {
     pub(crate) fn collect_import(&mut self, import: &Import) {
         let file = self.file;
         let scope = self.scope;
-        let wildcard = import.path.ends_with(".*");
         self.resolver.imports.push(ImportUse {
-            path: import.path.clone(),
-            wildcard,
+            path: import.path,
             dot: import.last_dot,
             span: import.span,
             file,
         });
-        if wildcard {
-            let package = import.path.trim_end_matches(".*").to_string();
-            self.resolver.scopes[scope.0]
-                .wildcards
-                .push(WildcardImport {
-                    package,
-                    external: is_external(&import.path),
-                });
-        } else if let Some(qname) = QName::try_parse_dotted(&import.path) {
-            let last = qname.local().as_str();
-            self.resolver.bind(
-                scope,
-                last,
-                BindingKind::Import {
-                    path: import.path.clone(),
-                    external: is_external(&import.path),
-                },
-                import.span,
-            );
-        } else {
-            // `import Foo;` (top-level name).
-            self.resolver.bind(
-                scope,
-                &import.path,
-                BindingKind::Import {
-                    path: import.path.clone(),
-                    external: false,
-                },
-                import.span,
-            );
+        match import.path {
+            ImportPath::Wildcard(package) => {
+                self.resolver.scopes[scope.0]
+                    .wildcards
+                    .push(WildcardImport {
+                        package: package.as_str().to_string(),
+                        external: is_external_path(&import.path),
+                    });
+            }
+            ImportPath::Named(qname) if !qname.package.is_unnamed() => {
+                self.resolver.bind(
+                    scope,
+                    qname.local().as_str(),
+                    BindingKind::Import {
+                        path: import.path.to_string(),
+                        external: is_external_path(&import.path),
+                    },
+                    import.span,
+                );
+            }
+            ImportPath::Named(qname) => {
+                // `import Foo;` (top-level name).
+                self.resolver.bind(
+                    scope,
+                    qname.local().as_str(),
+                    BindingKind::Import {
+                        path: import.path.to_string(),
+                        external: false,
+                    },
+                    import.span,
+                );
+            }
         }
     }
 }

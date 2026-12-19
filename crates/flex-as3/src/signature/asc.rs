@@ -46,7 +46,7 @@ fn render(program: &A::Program, source: &str) -> String {
     for item in &pkg.items {
         if let A::PackageItem::Import(import) = item {
             out.push_str("I ");
-            out.push_str(&import.path);
+            out.push_str(&import.path.to_string());
         }
     }
     for item in &pkg.items {

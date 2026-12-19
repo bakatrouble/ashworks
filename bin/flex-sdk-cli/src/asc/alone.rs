@@ -59,13 +59,13 @@ pub fn import_names(program: &Program) -> HashSet<String> {
     let mut out = HashSet::new();
     for stmt in &program.statements {
         if let StmtKind::Import(imp) = &stmt.kind {
-            out.insert(imp.path.clone());
+            out.insert(imp.path.to_string());
         }
     }
     for pkg in &program.packages {
         for item in &pkg.items {
             if let PackageItem::Import(imp) = item {
-                out.insert(imp.path.clone());
+                out.insert(imp.path.to_string());
             }
         }
     }

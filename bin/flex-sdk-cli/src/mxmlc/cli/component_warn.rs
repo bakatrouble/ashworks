@@ -146,7 +146,7 @@ fn resolved_classes(programs: &[Program]) -> HashMap<String, ResolvedClass> {
                 .items
                 .iter()
                 .filter_map(|item| match item {
-                    PackageItem::Import(import) => Some(import.path.clone()),
+                    PackageItem::Import(import) => Some(import.path.to_string()),
                     PackageItem::Stmt(_) => None,
                 })
                 .collect();

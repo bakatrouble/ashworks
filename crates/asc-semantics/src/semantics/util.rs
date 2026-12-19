@@ -13,6 +13,15 @@ pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
         || p.variables.contains_key(name)
 }
 
+/// External-package test over a structured import path (segment-aware
+/// package-prefix test, equivalent on parser-produced paths).
+pub(crate) fn is_external_path(path: &asc_parser::ast::ImportPath) -> bool {
+    let package = path.package();
+    super::core::EXTERNAL_PREFIXES
+        .iter()
+        .any(|p| package.starts_with_package_str(p))
+}
+
 /// `true` for the keyword attributes the parser accepts in `parse_attrs`
 /// (`public`, `static`, …). Anything else in an attribute list is a
 /// user-namespace qualifier (`nsA function f`).

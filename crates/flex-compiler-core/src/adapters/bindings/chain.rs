@@ -65,7 +65,7 @@ pub(crate) fn script_vars(
                     });
                 }
             }
-            StmtKind::Import(import) => imports.push(import.path.clone()),
+            StmtKind::Import(import) => imports.push(import.path.to_string()),
             _ => {}
         };
     for program in programs {

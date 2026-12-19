@@ -170,10 +170,11 @@ fn sibling_imports(location: &str) -> Option<Vec<String>> {
         let mut imports = Vec::new();
         for package in &program.packages {
             for item in &package.items {
-                if let PackageItem::Import(imp) = item
-                    && !imports.contains(&imp.path)
-                {
-                    imports.push(imp.path.clone());
+                if let PackageItem::Import(imp) = item {
+                    let dotted = imp.path.to_string();
+                    if !imports.contains(&dotted) {
+                        imports.push(dotted);
+                    }
                 }
             }
         }
