@@ -7,7 +7,7 @@ use super::Visit;
 use crate::ast::{
     Case, Catch, ClassDef, ForInBinding, ForInit, FunctionDef, FunctionSig, Import, InterfaceDef,
     InterfaceMember, MetaData, Package, PackageItem, Param, Qualified, Selector, SelectorKind,
-    TypeExpression, VarBinding, VarDef,
+    TypeRef, VarBinding, VarDef,
 };
 
 /// Walk a `package` block's items in order.
@@ -34,10 +34,10 @@ pub fn walk_class_def<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Clas
         v.visit_meta_data(meta);
     }
     if let Some(base) = &node.base {
-        v.visit_type_expression(base);
+        v.visit_type_ref(base);
     }
     for interface in &node.interfaces {
-        v.visit_type_expression(interface);
+        v.visit_type_ref(interface);
     }
     for member in &node.members {
         v.visit_stmt(member);
@@ -50,7 +50,7 @@ pub fn walk_interface_def<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast 
         v.visit_meta_data(meta);
     }
     for base in &node.bases {
-        v.visit_type_expression(base);
+        v.visit_type_ref(base);
     }
     for member in &node.members {
         v.visit_interface_member(member);
@@ -96,14 +96,14 @@ pub fn walk_function_sig<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast F
         v.visit_param(param);
     }
     if let Some(return_type) = &node.return_type {
-        v.visit_type_expression(return_type);
+        v.visit_type_ref(return_type);
     }
 }
 
 /// Walk one formal parameter: type annotation, then default value.
 pub fn walk_param<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Param) {
     if let Some(ty) = &node.ty {
-        v.visit_type_expression(ty);
+        v.visit_type_ref(ty);
     }
     if let Some(default) = &node.default {
         v.visit_expr(default);
@@ -123,7 +123,7 @@ pub fn walk_var_def<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast VarDef
 /// Walk one `var` binding: type annotation, then initializer.
 pub fn walk_var_binding<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast VarBinding) {
     if let Some(ty) = &node.ty {
-        v.visit_type_expression(ty);
+        v.visit_type_ref(ty);
     }
     if let Some(init) = &node.init {
         v.visit_expr(init);
@@ -181,7 +181,7 @@ pub fn walk_selector_kind<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast 
         }
         SelectorKind::ApplyType(types) => {
             for ty in types {
-                v.visit_type_expression(ty);
+                v.visit_type_ref(ty);
             }
         }
     }
@@ -197,10 +197,13 @@ pub fn walk_qualified<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Qual
     }
 }
 
-/// Walk a type expression: applied-type arguments (the base is text).
-pub fn walk_type_expression<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast TypeExpression) {
-    for arg in &node.args {
-        v.visit_type_expression(arg);
+/// Walk a type reference: apply base then applied-type arguments.
+pub fn walk_type_ref<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast TypeRef) {
+    if let crate::ast::TypeKind::Apply { base, args } = &node.kind {
+        v.visit_type_ref(base);
+        for arg in args {
+            v.visit_type_ref(arg);
+        }
     }
 }
 

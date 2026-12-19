@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeExpression, UnOp, XmlPart};
+use asc_frontend::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef, UnOp, XmlPart};
 
 use crate::asdoc::constdefault::{LitTy, const_value};
 
@@ -345,13 +345,14 @@ fn comparison_message(lhs: &StaticTy, rhs: &StaticTy) -> Option<String> {
 /// `Object` values widen (subtype message), everything else
 /// is unrelated.
 pub(crate) fn field_coercion_message(
-    param_ty: Option<&TypeExpression>,
+    param_ty: Option<&TypeRef>,
     init: &Expr,
     locals: &HashMap<String, String>,
     members: Option<&HashMap<String, String>>,
 ) -> Option<String> {
     let target = param_ty?;
-    let leaf = target.base.rsplit('.').next().unwrap_or(&target.base);
+    let head = target.head();
+    let leaf = head.rsplit('.').next().unwrap_or(&head);
     let from = match const_value(init) {
         Some(cv) => StaticTy::from_lit(cv),
         None => operand_ty(init, locals, members)?,

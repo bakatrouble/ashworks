@@ -13,7 +13,8 @@ fn is_numeric_ty(ty: &str) -> bool {
 /// forms print in colon form, mirroring the Resolver's
 /// `printed_type`).
 fn printed_expected(ty: &str) -> String {
-    if ty.contains(':') || ty.contains(".<") {
+    let parsed = asc_parser::ast::TypeRef::from_printed(ty, asc_parser::lexer::Span::default());
+    if ty.contains(':') || parsed.is_apply() {
         return ty.to_string();
     }
     match ty.rsplit_once('.') {

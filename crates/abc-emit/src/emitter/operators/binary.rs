@@ -58,7 +58,7 @@ impl super::super::Emitter<'_> {
             A::ExprKind::Ident(name) => fr
                 .local_types
                 .get(name)
-                .is_some_and(|t| t.base == "Boolean"),
+                .is_some_and(|t| t.head_is("Boolean")),
             _ => false,
         }
     }
@@ -111,7 +111,7 @@ impl super::super::Emitter<'_> {
         }
         Self::static_is_bool(fr, left)
             || match &fr.expected_ty {
-                Some(ty) => ty.base == "Boolean",
+                Some(ty) => ty.head_is("Boolean"),
                 None => true,
             }
     }
@@ -177,10 +177,10 @@ impl super::super::Emitter<'_> {
         }
     }
 
-    fn ty3_of_type(ty: &A::TypeExpression) -> LogicalTy {
+    fn ty3_of_type(ty: &A::TypeRef) -> LogicalTy {
         if ty.is_star() {
             LogicalTy::Star
-        } else if ty.base == "Boolean" && ty.args.is_empty() {
+        } else if ty.is_name("Boolean") {
             LogicalTy::Boolean
         } else {
             LogicalTy::Object
@@ -232,9 +232,7 @@ impl super::super::Emitter<'_> {
                 }
             }
             A::ExprKind::Call { callee, .. } => self.call_return_ty(callee),
-            A::ExprKind::Coerce { target, .. } => {
-                Self::ty3_of_type(&A::TypeExpression::simple(target.clone(), e.span))
-            }
+            A::ExprKind::Coerce { target, .. } => Self::ty3_of_type(target),
             A::ExprKind::Null => LogicalTy::Star,
             A::ExprKind::Conditional {
                 then_branch,

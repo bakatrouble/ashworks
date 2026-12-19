@@ -1,7 +1,7 @@
 //! Expression nodes and operators.
 
 use super::member::{FunctionDef, Iterator, Qualified, Selector};
-use super::program::TypeExpression;
+use super::ty::TypeRef;
 use crate::lexer::Span;
 use flex_ids::Symbol;
 
@@ -106,7 +106,7 @@ pub enum ExprKind {
     },
     /// `new <T>[…]`. Mirrors `LiteralVectorNode`.
     Vector {
-        ty: TypeExpression,
+        ty: TypeRef,
         items: Vec<Expr>,
     },
     /// Wrappers with no surface syntax, inserted by later passes
@@ -116,7 +116,7 @@ pub enum ExprKind {
     Box(Box<Expr>),
     Coerce {
         expr: Box<Expr>,
-        target: String,
+        target: TypeRef,
     },
     ToObject(Box<Expr>),
     /// Lowered `for-in` test. Mirrors `HasNextNode` — the "Iterator" node
@@ -193,18 +193,18 @@ pub enum ExprKind {
     /// `UnaryExpressionNode` with `VOID_TOKEN`.
     Void(Box<Expr>),
     /// Coercion/type-test scaffolding: `x as T`, `x is T`, `x instanceof T`.
-    /// The type is a [`TypeExpression`] (mirrors `TypeExpressionNode`).
+    /// The type is a [`TypeRef`] (mirrors `TypeExpressionNode`).
     As {
         value: Box<Expr>,
-        ty: TypeExpression,
+        ty: TypeRef,
     },
     Is {
         value: Box<Expr>,
-        ty: TypeExpression,
+        ty: TypeRef,
     },
     InstanceOf {
         value: Box<Expr>,
-        ty: TypeExpression,
+        ty: TypeRef,
     },
 }
 

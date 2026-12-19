@@ -17,7 +17,7 @@ impl super::Emitter<'_> {
 
     /// Declared type of a slot/const member (own or inherited), if known.
     /// Methods and classes carry no storage type (`None`).
-    pub(super) fn member_type(&self, name: &str) -> Option<A::TypeExpression> {
+    pub(super) fn member_type(&self, name: &str) -> Option<A::TypeRef> {
         if let Some(m) = self.own_member(name) {
             return m.ty.clone();
         }
@@ -38,7 +38,7 @@ impl super::Emitter<'_> {
             } else {
                 m.ty.as_ref()
             };
-            ty.is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
+            ty.is_some_and(|t| t.is_name("int") && !t.is_star())
         }
         if self
             .cur_members
@@ -71,7 +71,7 @@ impl super::Emitter<'_> {
             }
         }
         self.external_cur_member_type(name, span)
-            .is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
+            .is_some_and(|t| t.is_name("int") && !t.is_star())
     }
 
     /// Multiname for an own member (namespace from its own attrs). Falls
@@ -192,11 +192,11 @@ impl super::Emitter<'_> {
         ty_base: &str,
         name: &str,
         span: asc_parser::lexer::Span,
-    ) -> Option<A::TypeExpression> {
+    ) -> Option<A::TypeRef> {
         let (pkg, short) = self.resolve_type_name(ty_base);
         let dotted = qualify_pkg(&pkg, &short);
         let (ret, _, _) = self.chain_src?.library_member_info(&dotted, name)?;
-        Some(A::TypeExpression::simple(ret, span))
+        Some(A::TypeRef::simple(ret, span))
     }
 
     /// Call target for a bare `name(...)`: the multiname plus whether to

@@ -16,7 +16,7 @@ impl super::super::Emitter<'_> {
         &mut self,
         fr: &mut Frame,
         e: &A::Expr,
-        ty: Option<A::TypeExpression>,
+        ty: Option<A::TypeRef>,
     ) -> Result<()> {
         let saved = std::mem::replace(&mut fr.expected_ty, ty);
         let r = self.gen_value(fr, e);
@@ -27,8 +27,8 @@ impl super::super::Emitter<'_> {
     /// The `*` (any) type expression used as the expected type in
     /// contexts the reference types as untyped (compound assignment
     /// right-hand sides, binary operands).
-    pub(in crate::emitter) fn star_ty(e: &A::Expr) -> A::TypeExpression {
-        A::TypeExpression::simple("*".to_string(), e.span)
+    pub(in crate::emitter) fn star_ty(e: &A::Expr) -> A::TypeRef {
+        A::TypeRef::simple("*".to_string(), e.span)
     }
 
     /// Ternary conditional in value position. Parenthesized comparison
@@ -80,7 +80,7 @@ impl super::super::Emitter<'_> {
     /// already converted; the reference emits no redundant coercion).
     /// Plain locals and literals always convert (`c ? x : 1` with `x:int`
     /// still emits `getlocal; convert_i`).
-    fn convert_branch(&mut self, fr: &mut Frame, branch: &A::Expr, common: &A::TypeExpression) {
+    fn convert_branch(&mut self, fr: &mut Frame, branch: &A::Expr, common: &A::TypeRef) {
         // Unwrap a single-element parenthesization so that a parenthesized
         // ternary is treated like the ternary itself.
         let branch = match &branch.kind {
@@ -94,7 +94,7 @@ impl super::super::Emitter<'_> {
         } = &branch.kind
         {
             let inner = Self::conditional_result_type(fr, then_branch, else_branch, cond.span);
-            if inner.base == common.base && inner.args == common.args {
+            if inner.same_head_args(common) {
                 return;
             }
         }
@@ -110,7 +110,7 @@ impl super::super::Emitter<'_> {
         then_branch: &A::Expr,
         else_branch: &A::Expr,
         span: Span,
-    ) -> A::TypeExpression {
+    ) -> A::TypeRef {
         let t = Self::branch_type_name(fr, then_branch);
         let e = Self::branch_type_name(fr, else_branch);
         let base = match (t.as_deref(), e.as_deref()) {
@@ -121,7 +121,7 @@ impl super::super::Emitter<'_> {
             }
             _ => "*".to_string(),
         };
-        A::TypeExpression::simple(base, span)
+        A::TypeRef::simple(base, span)
     }
 
     /// Syntactic value type of one ternary branch: literals by shape
@@ -169,7 +169,7 @@ impl super::super::Emitter<'_> {
                 }
                 _ => None,
             },
-            A::ExprKind::Ident(name) => fr.local_types.get(name).map(|t| t.base.clone()),
+            A::ExprKind::Ident(name) => fr.local_types.get(name).map(|t| t.head()),
             A::ExprKind::Conditional {
                 cond: _,
                 then_branch,

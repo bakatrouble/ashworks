@@ -29,9 +29,9 @@
 //! fields never change meaning. Severity rules (errors vs warnings) stay in
 //! [`crate::semantics`]; this module only *reports*.
 
-use std::collections::HashMap;
-
+use asc_parser::ast::TypeRef;
 use asc_parser::lexer::Span;
+use flex_ids::QName;
 
 /// How a call site invokes its callee.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,13 +59,24 @@ pub struct CallSite {
     /// Statically-known receiver type (simple class name, e.g. `Widget`):
     /// `this`-calls report the enclosing class, `Known.method()` calls the
     /// class name, and `w.m()` calls the declared/flow type of `w`.
+    /// Structured receiver type (written form; full dotted/applied
+    /// path where [`Self::receiver_static`] keeps only the short
+    /// name). `None` exactly when `receiver_static` is `None`.
+    /// Added in FLEX-294 S4; `receiver_static` is its derived string
+    /// view and keeps its v1 meaning.
+    pub receiver_ty: Option<TypeRef>,
     /// `None` when the receiver is dynamic (unknown type, `*`, locals
     /// without annotations, `with`/filter bodies) — the lowering must emit
     /// the dynamic call shape there.
     pub receiver_static: Option<String>,
+    /// Structured resolved definition name for [`CallKind::Bare`] and
+    /// [`CallKind::New`] callees; the typed counterpart of
+    /// `resolved_qname` (added in FLEX-294 S4).
+    pub resolved: Option<QName>,
     /// Resolved definition QName (dotted) for [`CallKind::Bare`] and
     /// [`CallKind::New`] callees, via imports/wildcards/package/catalog.
     /// `None` when unresolvable (the diagnostic side already reported it).
+    /// Derived from [`Self::resolved`]; v1 meaning unchanged.
     pub resolved_qname: Option<String>,
 }
 
@@ -77,11 +88,19 @@ pub struct VarType {
     /// Binding name.
     pub name: String,
     /// Declared annotation (`*` when absent), printed form.
+    /// Derived from [`Self::declared_ty`] (its head print form);
+    /// v1 meaning unchanged.
     pub declared: String,
     /// Flow-narrowed type at the end of the unit walk: assignments of
     /// `new C(…)` (or another typed local) refine an absent/`*`
     /// declaration to `C`. A declared (non-`*`) annotation always wins.
+    /// Derived from [`Self::flow_ty`] (its head print form).
     pub flow: String,
+    /// Structured declared annotation (the source of truth behind
+    /// [`Self::declared`]; added in FLEX-294 S4).
+    pub declared_ty: TypeRef,
+    /// Structured flow-narrowed type (behind [`Self::flow`]).
+    pub flow_ty: TypeRef,
 }
 
 /// The typed facts for one unit: everything the lowering needs that is not
@@ -273,127 +292,6 @@ impl ClassCatalog for () {
     }
 }
 
-/// An owned, driver-side shared symbol table built by merging any number of
-/// finished [`crate::semantics::Resolution`]s (plus SWC seeds, which the
-/// driver adds as [`ClassView`]s through the same boundary).
-///
-/// This is the "shared symbol table across units": adapters resolve each
-/// unit alone, merge into one `SharedTables`, then re-check with
-/// [`crate::semantics::Resolver::finish_with_catalog`] so staged siblings
-/// resolve instead of warning.
-#[derive(Clone, Debug, Default)]
-pub struct SharedTables {
-    classes: HashMap<String, ClassView>,
-}
+pub mod tables;
 
-impl SharedTables {
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Insert one class/interface view (dotted or colon-form QName).
-    pub fn insert(&mut self, view: ClassView) {
-        self.classes.insert(view.qname.replace(':', "."), view);
-    }
-
-    /// Merge one finished resolution's package tables (classes + interfaces
-    /// with their bases and member names).
-    pub fn insert_resolution(&mut self, resolution: &crate::semantics::Resolution) {
-        for symbols in resolution.packages.values() {
-            for (infos, is_interface) in [
-                (symbols.classes.values().collect::<Vec<_>>(), false),
-                (symbols.interfaces.values().collect::<Vec<_>>(), true),
-            ] {
-                for info in infos {
-                    self.insert(ClassView {
-                        qname: info.fqname.clone(),
-                        base: info.base.clone(),
-                        interfaces: if is_interface {
-                            info.bases.clone()
-                        } else {
-                            info.interfaces.clone()
-                        },
-                        members: info.sorted_member_names(),
-                        member_details: info.member_details.clone(),
-                        is_interface,
-                        is_final: info.is_final,
-                        is_dynamic: info.is_dynamic,
-                        partial_traits: false,
-                    });
-                }
-            }
-        }
-    }
-
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.classes.len()
-    }
-
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.classes.is_empty()
-    }
-
-    #[must_use]
-    pub fn contains(&self, qname: &str) -> bool {
-        let dotted = qname.replace(':', ".");
-        self.classes.contains_key(&dotted)
-    }
-}
-
-impl crate::semantics::DefinitionCatalog for SharedTables {
-    fn has_definition(&self, qname: &str) -> bool {
-        self.contains(qname)
-    }
-
-    fn has_package(&self, package: &str) -> bool {
-        let prefix = format!("{package}.");
-        self.classes.keys().any(|k| k.starts_with(&prefix))
-    }
-}
-
-impl ClassCatalog for SharedTables {
-    fn class_view(&self, qname: &str) -> Option<ClassView> {
-        let dotted = qname.replace(':', ".");
-        // Default-package entries insert under their colon form
-        // (`:Holder` → `.Holder`); a bare lookup must find them.
-        self.classes
-            .get(&dotted)
-            .or_else(|| self.classes.get(&format!(".{dotted}")))
-            .cloned()
-    }
-
-    fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
-        if let Some(pkg) = package_hint
-            && !pkg.is_empty()
-        {
-            let qname = format!("{pkg}.{short}");
-            if let Some(view) = self.classes.get(&qname) {
-                return Some(view.clone());
-            }
-        }
-        // Any package: first QName (alphabetical) for determinism.
-        let mut hits: Vec<&String> = self
-            .classes
-            .keys()
-            .filter(|k| k.rsplit('.').next() == Some(short))
-            .collect();
-        hits.sort();
-        hits.into_iter()
-            .next()
-            .and_then(|k| self.classes.get(k))
-            .cloned()
-    }
-}
-
-#[allow(
-    clippy::implicit_hasher,
-    reason = "concrete driver-side table; the standard hasher is fixed"
-)]
-impl ClassCatalog for HashMap<String, ClassView> {
-    fn class_view(&self, qname: &str) -> Option<ClassView> {
-        self.get(&qname.replace(':', ".")).cloned()
-    }
-}
+pub use tables::SharedTables;

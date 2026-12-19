@@ -177,7 +177,7 @@ fn build_program(
         metadata: Vec::new(),
         name: asc_frontend::Symbol::intern(class_name),
         name_span: None,
-        base: Some(A::TypeExpression::simple("flash.display.MovieClip", span)),
+        base: Some(A::TypeRef::simple("flash.display.MovieClip", span)),
         interfaces: Vec::new(),
         members,
         span,

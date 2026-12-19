@@ -47,11 +47,17 @@ impl Provider<'_> {
                     {
                         return Some(ClassView {
                             qname: fq,
-                            base: info.base.clone(),
+                            base: info.base.as_ref().map(asc_parser::ast::TypeRef::qualified),
                             interfaces: if is_interface {
-                                info.bases.clone()
+                                info.bases
+                                    .iter()
+                                    .map(asc_parser::ast::TypeRef::qualified)
+                                    .collect()
                             } else {
-                                info.interfaces.clone()
+                                info.interfaces
+                                    .iter()
+                                    .map(asc_parser::ast::TypeRef::qualified)
+                                    .collect()
                             },
                             members: info.sorted_member_names(),
                             member_details: info.member_details.clone(),

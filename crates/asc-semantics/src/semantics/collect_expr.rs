@@ -5,9 +5,7 @@ use super::core::{Receiver, Resolver, Use, UseKind};
 use super::super_context::SuperPos;
 use super::symbols::{ItemInfo, ScopeId};
 use super::util::classes_and_interfaces;
-use asc_parser::ast::{
-    Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeExpression, XmlPart,
-};
+use asc_parser::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeRef, XmlPart};
 
 impl CollectVisitor<'_> {
     #[expect(
@@ -190,12 +188,11 @@ impl Resolver {
                 scope,
                 class_name: ctx.name.clone(),
             }),
-            ExprKind::Ident(name) => Some(Receiver::Local {
-                scope,
-                name: name.to_string(),
-            }),
+            ExprKind::Ident(name) => Some(Receiver::Local { scope, name: *name }),
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(Receiver::Class(name.to_string())),
+                ExprKind::Ident(name) => {
+                    Some(Receiver::Class(asc_parser::ast::QNameRef::single(*name)))
+                }
                 _ => None,
             },
             _ => None,
@@ -281,12 +278,12 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        ty: &TypeExpression,
+        ty: &TypeRef,
         kind: UseKind,
     ) {
-        if !ty.is_star() && ty.base != "void" {
+        if !ty.is_star() && !ty.is_void() {
             self.uses.push(Use {
-                path: ty.base.clone(),
+                path: ty.head(),
                 span: ty.span,
                 scope,
                 kind,
@@ -295,7 +292,7 @@ impl Resolver {
                 file,
             });
         }
-        for a in &ty.args {
+        for a in ty.args() {
             self.collect_type(file, scope, a, UseKind::Type);
         }
     }

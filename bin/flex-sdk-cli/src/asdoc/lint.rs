@@ -37,7 +37,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use asc_frontend::ast::{
-    Expr, ExprKind, FunctionDef, FunctionSig, Param, TypeExpression, UnOp, VarBinding,
+    Expr, ExprKind, FunctionDef, FunctionSig, Param, TypeRef, UnOp, VarBinding,
 };
 
 use crate::asdoc::surface::{ClassInfo, Surface};
@@ -68,8 +68,8 @@ pub(crate) fn is_uint_token(token: &str) -> bool {
 
 /// Whether a declared type expression is the bare `uint` type.
 #[must_use]
-pub(crate) fn is_uint_ty(ty: &TypeExpression) -> bool {
-    ty.base == "uint"
+pub(crate) fn is_uint_ty(ty: &TypeRef) -> bool {
+    ty.head_is("uint")
 }
 
 /// Whether a numeric literal's value is strictly negative once
@@ -198,7 +198,7 @@ pub(crate) fn dup_var_warning(
     declared: &DeclaredMap,
 ) {
     let current_ty = binding.ty.as_ref().and_then(|ty| {
-        if ty.base == "*" {
+        if ty.is_star() {
             None
         } else {
             Some(ty.qualified())

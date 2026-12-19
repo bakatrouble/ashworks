@@ -25,7 +25,7 @@ pub use walk_decl::{
     walk_case, walk_catch, walk_class_def, walk_for_in_binding, walk_for_init, walk_function_def,
     walk_function_sig, walk_import, walk_interface_def, walk_interface_member, walk_meta_data,
     walk_package, walk_package_item, walk_param, walk_qualified, walk_selector, walk_selector_kind,
-    walk_type_expression, walk_var_binding, walk_var_def,
+    walk_type_ref, walk_var_binding, walk_var_def,
 };
 pub use walk_expr::{walk_expr, walk_xml_part};
 pub use walk_stmt::{walk_program, walk_stmt};
@@ -33,7 +33,7 @@ pub use walk_stmt::{walk_program, walk_stmt};
 use crate::ast::{
     Case, Catch, ClassDef, Expr, ForInBinding, ForInit, FunctionDef, FunctionSig, Import,
     InterfaceDef, InterfaceMember, MetaData, Package, PackageItem, Param, Program, Qualified,
-    Selector, SelectorKind, Stmt, TypeExpression, VarBinding, VarDef,
+    Selector, SelectorKind, Stmt, TypeRef, VarBinding, VarDef,
 };
 
 /// Immutable AST visitor. Override the `visit_*` methods you care
@@ -125,8 +125,8 @@ pub trait Visit<'ast> {
         walk_qualified(self, node);
     }
     /// Visit a type expression.
-    fn visit_type_expression(&mut self, node: &'ast TypeExpression) {
-        walk_type_expression(self, node);
+    fn visit_type_ref(&mut self, node: &'ast TypeRef) {
+        walk_type_ref(self, node);
     }
     /// Visit one metadata annotation (leaf: key/value text only).
     fn visit_meta_data(&mut self, node: &'ast MetaData) {

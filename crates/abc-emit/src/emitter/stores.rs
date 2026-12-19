@@ -143,7 +143,7 @@ impl super::Emitter<'_> {
     /// Expected type for a plain-assignment target: the declared local /
     /// activation-slot type, the `this` member type, else `*`. Carried
     /// into a top-level ternary RHS for its branch conversions.
-    pub(super) fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeExpression {
+    pub(super) fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeRef {
         match &target.kind {
             A::ExprKind::Ident(name) => fr
                 .local_types

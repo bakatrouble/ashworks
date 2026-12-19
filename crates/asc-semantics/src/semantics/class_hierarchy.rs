@@ -17,7 +17,8 @@ impl crate::type_lattice::ClassHierarchy for Resolver {
             .classes
             .get(qname.local().as_str())?
             .base
-            .clone()
+            .as_ref()
+            .map(asc_parser::ast::TypeRef::qualified)
     }
 
     /// Implemented interfaces (classes) or extended interfaces
@@ -31,12 +32,22 @@ impl crate::type_lattice::ClassHierarchy for Resolver {
             return Vec::new();
         };
         if let Some(class) = symbols.classes.get(qname.local().as_str()) {
-            return class.interfaces.clone();
+            return class
+                .interfaces
+                .iter()
+                .map(asc_parser::ast::TypeRef::qualified)
+                .collect();
         }
         symbols
             .interfaces
             .get(qname.local().as_str())
-            .map_or_else(Vec::new, |iface| iface.bases.clone())
+            .map_or_else(Vec::new, |iface| {
+                iface
+                    .bases
+                    .iter()
+                    .map(asc_parser::ast::TypeRef::qualified)
+                    .collect()
+            })
     }
 
     fn is_known(&self, qname: &str) -> bool {

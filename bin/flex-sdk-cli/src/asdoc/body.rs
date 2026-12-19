@@ -75,7 +75,7 @@ pub(crate) fn walk_function_body(
             .sig
             .return_type
             .as_ref()
-            .map(asc_frontend::ast::TypeExpression::qualified),
+            .map(asc_frontend::ast::TypeRef::qualified),
         slots: std::rc::Rc::new(std::cell::RefCell::new(slot_map)),
         rest_collided,
         catch_params: std::rc::Rc::new(HashSet::new()),

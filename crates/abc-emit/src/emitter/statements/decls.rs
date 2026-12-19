@@ -94,7 +94,7 @@ impl super::super::Emitter<'_> {
     /// `Number` → `pushnan`, `String` → `pushnull` + `coerce_s`, `void` →
     /// `pushundefined`, `*` → `pushundefined` + `coerce_a`, anything else
     /// nullable → `pushnull` + `coerce <mn>`.
-    fn emit_default_to(&mut self, fr: &mut Frame, r: u32, ty: Option<&A::TypeExpression>) {
+    fn emit_default_to(&mut self, fr: &mut Frame, r: u32, ty: Option<&A::TypeRef>) {
         self.push_default_value(fr, ty);
         fr.setlocal(r);
     }
@@ -108,7 +108,7 @@ impl super::super::Emitter<'_> {
     pub(in crate::emitter) fn push_default_value(
         &mut self,
         fr: &mut Frame,
-        ty: Option<&A::TypeExpression>,
+        ty: Option<&A::TypeRef>,
     ) {
         let Some(t) = ty else {
             fr.op0(OP_PUSHUNDEFINED, 1);
@@ -120,7 +120,7 @@ impl super::super::Emitter<'_> {
             fr.op0(OP_COERCE_A, 0);
             return;
         }
-        match t.base.as_str() {
+        match t.head().as_str() {
             "int" => {
                 fr.dbg_before_op(OP_PUSHBYTE);
                 fr.asm.u8(OP_PUSHBYTE);

@@ -37,6 +37,7 @@ pub(crate) mod probe;
 mod resource_bundle;
 mod source_class;
 mod source_class_meta;
+mod source_tables;
 mod source_type;
 mod sourcepath;
 mod sourcepath_overlap;

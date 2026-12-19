@@ -151,7 +151,7 @@ fn build_document_program(
                 ty: if slot.type_qname.is_empty() {
                     None
                 } else {
-                    Some(A::TypeExpression::simple(slot.type_qname, span))
+                    Some(A::TypeRef::simple(slot.type_qname, span))
                 },
                 init: None,
             }],
@@ -184,7 +184,7 @@ fn build_document_program(
         metadata: Vec::new(),
         name: asc_frontend::Symbol::intern("MainTimeline"),
         name_span: None,
-        base: Some(A::TypeExpression::simple("flash.display.MovieClip", span)),
+        base: Some(A::TypeRef::simple("flash.display.MovieClip", span)),
         interfaces: Vec::new(),
         members: all_members,
         span,

@@ -65,7 +65,7 @@ fn fn_lit_pos(src: &str, fun: &FunctionDef, fallback: usize) -> usize {
         return name_span.offset;
     }
     match &fun.sig.return_type {
-        Some(rt) if rt.base == "void" => rt.span.offset,
+        Some(rt) if rt.is_void() => rt.span.offset,
         Some(rt) => next_token_offset(src, rt.span.end()),
         None => fun
             .sig

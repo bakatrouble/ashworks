@@ -87,11 +87,11 @@ fn lower_stmt(
             def.super_class = class
                 .base
                 .as_ref()
-                .map(asc_frontend::ast::TypeExpression::qualified);
+                .map(asc_frontend::ast::TypeRef::qualified);
             def.interfaces = class
                 .interfaces
                 .iter()
-                .map(asc_frontend::ast::TypeExpression::qualified)
+                .map(asc_frontend::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             def.metadata = crate::metadata::attach_with_source(scraped, source, class.span.offset);
@@ -107,7 +107,7 @@ fn lower_stmt(
             def.interfaces = iface
                 .bases
                 .iter()
-                .map(asc_frontend::ast::TypeExpression::qualified)
+                .map(asc_frontend::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             def.metadata = crate::metadata::attach_with_source(scraped, source, iface.span.offset);
@@ -141,7 +141,7 @@ fn lower_member(
                     ty: binding
                         .ty
                         .as_ref()
-                        .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified),
+                        .map_or_else(|| "*".into(), asc_frontend::ast::TypeRef::qualified),
                     is_static: is_static(&var.attrs),
                     vis: visibility(&var.attrs),
                     is_const: var.is_const,
@@ -163,7 +163,7 @@ fn lower_member(
                 .sig
                 .return_type
                 .as_ref()
-                .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified);
+                .map_or_else(|| "*".into(), asc_frontend::ast::TypeRef::qualified);
             let vis = visibility(&func.attrs);
             let statik = is_static(&func.attrs);
             if func.is_getter {
@@ -183,7 +183,7 @@ fn lower_member(
                     .params
                     .first()
                     .and_then(|p| p.ty.as_ref())
-                    .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified);
+                    .map_or_else(|| "*".into(), asc_frontend::ast::TypeRef::qualified);
                 def.members.push(Member::Setter(SetterDef {
                     name: name.to_string(),
                     ty,

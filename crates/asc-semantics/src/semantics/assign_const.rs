@@ -21,7 +21,7 @@
 //! traits (`abc_sig.rs` in flex-compiler-core, same shape).
 //! The check itself lives in `assign_readonly.rs`.
 
-use super::core::{Resolver, Use, UseKind, type_head};
+use super::core::{Resolver, Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use crate::typed::{ClassCatalog, MemberDetail};
 use asc_parser::ast::{Expr, VarBinding};
@@ -43,10 +43,10 @@ pub(crate) fn trait_const_store(details: &[MemberDetail]) -> bool {
     !details.is_empty()
         && details.iter().all(|detail| {
             const_data_shape(detail)
-                && !detail
-                    .value_type
-                    .as_deref()
-                    .is_some_and(|value_type| matches!(type_head(value_type), "Class" | "Function"))
+                && !detail.value_type.as_deref().is_some_and(|value_type| {
+                    let ty = asc_parser::ast::TypeRef::from_printed(value_type, Span::default());
+                    ty.head_is("Class") || ty.head_is("Function")
+                })
         })
 }
 
@@ -81,10 +81,16 @@ pub(crate) fn trait_defined_const_store(details: &[MemberDetail]) -> Option<Defi
     }
     let kinds: Vec<Option<DefinedConst>> = details
         .iter()
-        .map(|detail| match detail.value_type.as_deref() {
-            Some(value_type) if type_head(value_type) == "Function" => Some(DefinedConst::Function),
-            Some(value_type) if type_head(value_type) == "Class" => Some(DefinedConst::Class),
-            _ => None,
+        .map(|detail| {
+            let ty = detail
+                .value_type
+                .as_deref()
+                .map(|v| asc_parser::ast::TypeRef::from_printed(v, Span::default()));
+            match ty {
+                Some(ty) if ty.head_is("Function") => Some(DefinedConst::Function),
+                Some(ty) if ty.head_is("Class") => Some(DefinedConst::Class),
+                _ => None,
+            }
         })
         .collect();
     let first = kinds.first().copied().flatten()?;
@@ -122,7 +128,7 @@ impl Resolver {
             let Some(base) = link.base.clone() else {
                 return false;
             };
-            current = self.trait_link(&base, use_.scope, use_.file, classes);
+            current = self.trait_link(&base.head(), use_.scope, use_.file, classes);
         }
         false
     }
@@ -156,7 +162,7 @@ impl Resolver {
             let Some(base) = found.base.clone() else {
                 return false;
             };
-            link = self.trait_link(&base, scope, file, classes);
+            link = self.trait_link(&base.head(), scope, file, classes);
         }
         false
     }
@@ -234,11 +240,11 @@ impl Resolver {
         _init: &Expr,
     ) {
         self.const_null_inits.insert((target, binding.name));
-        let declared = binding.ty.as_ref().map_or("", |ty| type_head(&ty.base));
-        match declared {
-            "Function" => self.push_function_assign_at(file, binding.span, &binding.name),
-            "Class" => self.push_class_assign_at(file, binding.span, &binding.name),
-            _ => {}
+        let declared = binding.ty.as_ref();
+        if declared.is_some_and(|ty| ty.head_is("Function")) {
+            self.push_function_assign_at(file, binding.span, &binding.name);
+        } else if declared.is_some_and(|ty| ty.head_is("Class")) {
+            self.push_class_assign_at(file, binding.span, &binding.name);
         }
     }
 
@@ -259,10 +265,8 @@ impl Resolver {
         if kind != BindingKind::Const {
             return;
         }
-        let declared = self
-            .decl_types
-            .get(&(bscope, name))
-            .map_or("", |ty| type_head(ty));
+        let declared = self.decl_types.get(&(bscope, name));
+        let declared_is = |want: &str| declared.is_some_and(|ty| ty.head_is(want));
         let null_init = self.const_null_inits.contains(&(bscope, name));
         let use_ = Use {
             path: name.to_string(),
@@ -273,11 +277,13 @@ impl Resolver {
             node: None,
             file,
         };
-        match declared {
-            "Function" if null_init => self.push_function_assign(&use_),
-            "Class" if null_init => self.push_class_assign(&use_),
-            "Function" | "Class" => {}
-            _ => self.push_const_assign(&use_),
+        if null_init && declared_is("Function") {
+            self.push_function_assign(&use_);
+        } else if null_init && declared_is("Class") {
+            self.push_class_assign(&use_);
+        } else if declared_is("Function") || declared_is("Class") {
+        } else {
+            self.push_const_assign(&use_);
         }
     }
 

@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use asc_frontend::ast::{Param, TypeExpression, VarBinding};
+use asc_frontend::ast::{Param, TypeRef, VarBinding};
 
 use crate::asdoc::conflict::{conflict_body, conflict_ref};
 use crate::asdoc::surface::Surface;
@@ -18,9 +18,9 @@ pub(crate) struct SlotInfo {
     pub is_const: bool,
 }
 
-fn concrete_ty(ty: Option<&TypeExpression>) -> Option<String> {
+fn concrete_ty(ty: Option<&TypeRef>) -> Option<String> {
     ty.and_then(|ty| {
-        if ty.base == "*" {
+        if ty.is_star() {
             None
         } else {
             Some(ty.qualified())

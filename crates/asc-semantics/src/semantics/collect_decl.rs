@@ -4,7 +4,7 @@ use super::collect_visit::CollectVisitor;
 use super::core::{ImportUse, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{is_external_path, is_keyword_attr, qualify};
-use asc_parser::ast::{Import, ImportPath, Package, PackageItem, StmtKind, TypeExpression};
+use asc_parser::ast::{Import, ImportPath, Package, PackageItem, StmtKind, TypeRef};
 use asc_parser::lexer::Span;
 
 impl CollectVisitor<'_> {
@@ -164,11 +164,11 @@ impl Resolver {
     /// Dotted QName for a written type name in `scope`: qualified forms
     /// pass through (colon-folded), short names resolve through the
     /// import binding in scope, then the same-package rule.
-    pub(crate) fn resolve_qname(&self, scope: ScopeId, ty: &TypeExpression) -> String {
-        let written = ty.base.clone();
-        if written.contains('.') || written.contains(':') {
-            return written.replace(':', ".");
+    pub(crate) fn resolve_qname(&self, scope: ScopeId, ty: &TypeRef) -> String {
+        if ty.is_dotted() || ty.has_qualified() {
+            return ty.head_dotted();
         }
+        let written = ty.head();
         if let Some((bscope, kind)) = self.binding_scope_of(scope, &written) {
             match kind {
                 BindingKind::Import { path, .. } => return path.replace(':', "."),

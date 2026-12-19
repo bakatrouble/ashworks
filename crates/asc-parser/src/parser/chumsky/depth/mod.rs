@@ -3,8 +3,8 @@
 //! overflow on adversarial left-deep or mixed nesting.
 
 use crate::ast::{
-    Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, StmtKind, TypeExpression,
-    VarDef, XmlPart,
+    Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, StmtKind, TypeRef, VarDef,
+    XmlPart,
 };
 use crate::diag::AscCode;
 use crate::lexer::Span;
@@ -14,7 +14,7 @@ use crate::parser::ParseError;
 enum DepthNode<'a> {
     S(&'a Stmt),
     E(&'a Expr),
-    T(&'a TypeExpression),
+    T(&'a TypeRef),
     F(&'a FunctionDef),
 }
 type Stack<'a> = Vec<(DepthNode<'a>, u32)>;

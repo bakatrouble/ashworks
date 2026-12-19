@@ -5,7 +5,7 @@
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, Import, InterfaceDef, InterfaceMember, MetaData, PackageItem, Param,
-    Program, StmtKind, TypeExpression, VarDef,
+    Program, StmtKind, TypeRef, VarDef,
 };
 
 use crate::asdoc::comment::{RawComment, doc_for_offset};
@@ -322,7 +322,7 @@ fn source_text(src: &str, start: usize, end: usize) -> String {
         .to_string()
 }
 
-fn type_name(ty: &TypeExpression) -> String {
+fn type_name(ty: &TypeRef) -> String {
     ty.qualified()
 }
 

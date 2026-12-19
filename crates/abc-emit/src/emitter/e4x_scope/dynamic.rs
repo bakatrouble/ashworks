@@ -25,10 +25,10 @@ impl super::super::Emitter<'_> {
         if ty.is_star() {
             return true;
         }
-        match ty.base.as_str() {
-            "XML" | "XMLList" | "XMLName" | "Object" => ty.args.is_empty(),
+        match ty.head().as_str() {
+            "XML" | "XMLList" | "XMLName" | "Object" => ty.args().is_empty(),
             _ => {
-                let (pkg, short) = self.resolve_type_name(&ty.base.clone());
+                let (pkg, short) = self.resolve_type_name(&ty.head());
                 let dotted = if pkg.is_empty() {
                     short.clone()
                 } else {

@@ -5,7 +5,7 @@
 use super::coerce_walk::WalkState;
 use super::core::Resolver;
 use crate::type_lattice::is_any;
-use asc_parser::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeExpression};
+use asc_parser::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef};
 
 fn is_numeric(ty: &str) -> bool {
     matches!(ty, "int" | "uint" | "Number" | "double" | "decimal")
@@ -60,6 +60,7 @@ impl Resolver {
                         .class_stack
                         .last()
                         .and_then(|class| self.member_decl_type(class, *name))
+                        .map(|t| t.head())
                 }),
             ExprKind::Paren(items) if items.len() == 1 => self.infer_type(&items[0], state),
             ExprKind::Box(inner) | ExprKind::ToObject(inner) => self.infer_type(inner, state),
@@ -67,10 +68,10 @@ impl Resolver {
                 expr: inner,
                 target,
             } => {
-                if is_any(target) {
+                if target.is_any() {
                     self.infer_type(inner, state)
                 } else {
-                    Some(target.clone())
+                    Some(target.qualified())
                 }
             }
             ExprKind::Member { base, selector } => {
@@ -81,7 +82,7 @@ impl Resolver {
                     ExprKind::This => state.class_stack.last()?.clone(),
                     _ => self.infer_type(base, state)?,
                 };
-                self.member_decl_type(&base_ty, *member)
+                self.member_decl_type(&base_ty, *member).map(|t| t.head())
             }
             ExprKind::Call { callee, .. } => match &callee.kind {
                 // Same-class bare calls carry their declared return
@@ -106,8 +107,7 @@ impl Resolver {
                             ExprKind::Ident(name) => name.to_string(),
                             _ => return None,
                         };
-                        let args: Vec<String> =
-                            types.iter().map(TypeExpression::qualified).collect();
+                        let args: Vec<String> = types.iter().map(TypeRef::qualified).collect();
                         Some(format!("{head}.<{}>", args.join(", ")))
                     }
                     _ => None,

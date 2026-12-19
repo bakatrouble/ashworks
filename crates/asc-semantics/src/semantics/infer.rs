@@ -12,8 +12,7 @@
 
 use super::core::Resolver;
 use super::symbols::{ScopeId, ScopeKind};
-use crate::type_lattice::is_any;
-use asc_parser::ast::{Expr, ExprKind, SelectorKind};
+use asc_parser::ast::{Expr, ExprKind, SelectorKind, TypeRef};
 
 impl Resolver {
     /// Declared type of `member` on the class named `class_name`, when the
@@ -26,13 +25,13 @@ impl Resolver {
         &self,
         class_name: &str,
         member: flex_ids::Symbol,
-    ) -> Option<String> {
+    ) -> Option<TypeRef> {
         self.scopes
             .iter()
             .enumerate()
             .find(|(_, s)| s.class_name.as_deref() == Some(class_name))
             .and_then(|(i, _)| self.decl_types.get(&(ScopeId(i), member)).cloned())
-            .filter(|t| !is_any(t))
+            .filter(|t| !t.is_any())
     }
 
     /// Scope id of the innermost class enclosing `scope` (`None` at
@@ -58,7 +57,7 @@ impl Resolver {
         scope: ScopeId,
         base: &Expr,
         member: flex_ids::Symbol,
-    ) -> Option<String> {
+    ) -> Option<TypeRef> {
         match &base.kind {
             ExprKind::This => {
                 let cs = self.enclosing_class_scope(scope)?;
@@ -67,14 +66,15 @@ impl Resolver {
                     .get(&(cs, member))
                     .cloned()
                     .or_else(|| self.member_decl_type(&class, member))
-                    .filter(|t| !is_any(t))
+                    .filter(|t| !t.is_any())
             }
             ExprKind::Ident(name) => {
                 let ty = self.static_type_of(scope, *name);
-                if is_any(&ty) {
+                if ty.is_any() {
                     return None;
                 }
-                self.member_decl_type(&ty, member)
+                // Head text is the class-chain lookup key, as before.
+                self.member_decl_type(&ty.head(), member)
             }
             ExprKind::New { callee, .. } => match &callee.kind {
                 ExprKind::Ident(name) => self.member_decl_type(name, member),
@@ -89,19 +89,22 @@ impl Resolver {
     /// read on a typed base yields the member's declared type (the
     /// reference's prototype-based member reference). Transparent
     /// wrappers (parens, box/coerce scaffolding) pass through. A
-    /// conditional whose two branches infer the *same* type keeps that
-    /// type; when they differ the reference forces a coerce to Object
+    /// conditional whose two branches infer the *same* head type keeps
+    /// that type; when they differ the reference forces a coerce to Object
     /// (`ConstantEvaluator.java:1198-1204`) and the result stays dynamic.
     /// Everything else is unknown (`None` — resets narrowing).
-    pub(crate) fn infer_value_type(&self, scope: ScopeId, expr: &Expr) -> Option<String> {
+    pub(crate) fn infer_value_type(&self, scope: ScopeId, expr: &Expr) -> Option<TypeRef> {
         match &expr.kind {
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(name.to_string()),
+                ExprKind::Ident(name) => Some(TypeRef::named(
+                    asc_parser::ast::QNameRef::single(*name),
+                    expr.span,
+                )),
                 _ => None,
             },
             ExprKind::Ident(name) => {
                 let t = self.static_type_of(scope, *name);
-                (!is_any(&t)).then_some(t)
+                (!t.is_any()).then_some(t)
             }
             ExprKind::Paren(items) if items.len() == 1 => self.infer_value_type(scope, &items[0]),
             ExprKind::Box(e) | ExprKind::ToObject(e) | ExprKind::Coerce { expr: e, .. } => {
@@ -118,7 +121,11 @@ impl Resolver {
             } => {
                 let then_ty = self.infer_value_type(scope, then_branch);
                 let else_ty = self.infer_value_type(scope, else_branch);
-                (then_ty == else_ty).then_some(then_ty).flatten()
+                let same_head =
+                    then_ty.as_ref().map(TypeRef::head) == else_ty.as_ref().map(TypeRef::head);
+                (same_head && then_ty.is_some())
+                    .then_some(then_ty)
+                    .flatten()
             }
             _ => None,
         }

@@ -1,6 +1,6 @@
 //! Type-lattice tests (was `type_lattice.rs` unit tests).
 
-use asc_parser::ast::TypeExpression;
+use asc_parser::ast::TypeRef;
 use asc_parser::lexer::Span;
 use asc_semantics::type_lattice::{
     ClassHierarchy, is_assignable, is_builtin, is_subclass_of, normalize_annotation, qualifier_of,
@@ -138,10 +138,10 @@ fn full_builtin_map_names_are_known_value_types() {
 #[test]
 fn nullable_annotation_is_preserved_and_admits_null() {
     // `normalize_annotation` keeps the trailing `?`
-    // (`TypeExpression.nullable`, Java `TypeInfo` nullability
+    // (`TypeRef.nullable`, Java `TypeInfo` nullability
     // `TypeInfo.java:83-93`): a nullable numeric accepts `Null`, a plain
     // numeric does not.
-    let mut ty = TypeExpression::simple("int", Span::default());
+    let mut ty = TypeRef::simple("int", Span::default());
     ty.nullable = true;
     let normalized = normalize_annotation(&ty);
     assert_eq!(normalized, "int?");

@@ -153,7 +153,11 @@ impl<'a> FileChecks<'a> {
         let Some(base_name) = &info.base else {
             return;
         };
-        if self.tables.find_class(&info.package, base_name).is_none() {
+        if self
+            .tables
+            .find_class(&info.package, &base_name.qualified())
+            .is_none()
+        {
             return;
         }
         let chain = self.tables.ancestors(info);
@@ -200,7 +204,7 @@ impl<'a> FileChecks<'a> {
         out: &mut Vec<CheckDiagnostic>,
     ) {
         for iface_name in &info.interfaces {
-            let Some(iface) = self.tables.find_iface(package, iface_name) else {
+            let Some(iface) = self.tables.find_iface(package, &iface_name.qualified()) else {
                 continue;
             };
             let iface = iface.clone();

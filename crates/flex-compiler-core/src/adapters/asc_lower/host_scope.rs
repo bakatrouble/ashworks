@@ -1,7 +1,7 @@
 //! Validation-scope augmentation for `[HostComponent]` vars (see
 //! `host_scope_program`).
 
-use asc_frontend::ast::{MetaData, TypeExpression, VarBinding, VarDef};
+use asc_frontend::ast::{MetaData, TypeRef, VarBinding, VarDef};
 
 /// Validation-scope view of `program` with the parse2-injected
 /// `hostComponent` vars declared (`HostComponentExtension.parse2`
@@ -83,7 +83,7 @@ pub fn host_scope_program(
                 id: asc_frontend::ast::UNNUMBERED_NODE,
                 name: asc_frontend::Symbol::intern("hostComponent"),
                 span: class.span,
-                ty: Some(TypeExpression::simple(host_ty, class.span)),
+                ty: Some(TypeRef::simple(host_ty, class.span)),
                 init: None,
             }],
             span: class.span,

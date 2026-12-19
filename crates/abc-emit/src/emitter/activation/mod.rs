@@ -36,7 +36,7 @@ impl super::Emitter<'_> {
                 params.len(),
                 ActSlot {
                     name: asc_parser::Symbol::intern("arguments"),
-                    ty: Some(A::TypeExpression::simple("Array", span)),
+                    ty: Some(A::TypeRef::simple("Array", span)),
                     is_fn: false,
                     is_rest: false,
                 },
@@ -60,7 +60,7 @@ impl super::Emitter<'_> {
     pub(super) fn declared_names(
         params: &[A::Param],
         body: &[A::Stmt],
-    ) -> Vec<(asc_parser::Symbol, Option<A::TypeExpression>, bool)> {
+    ) -> Vec<(asc_parser::Symbol, Option<A::TypeRef>, bool)> {
         super::act_slots::collect_act_slots(params, body)
             .into_iter()
             .map(|s| (s.name, if s.is_fn { None } else { s.ty }, s.is_fn))
@@ -171,7 +171,7 @@ impl super::Emitter<'_> {
     /// Captured variable from an enclosing frame: `(declared type,
     /// is_fn_decl)`, or `None` when the name is not captured. The
     /// innermost frame is the current one and is skipped.
-    pub(super) fn captured_var(&self, name: &str) -> Option<(Option<A::TypeExpression>, bool)> {
+    pub(super) fn captured_var(&self, name: &str) -> Option<(Option<A::TypeRef>, bool)> {
         let frames = self.cap_scopes.len();
         for scope in self.cap_scopes[..frames.saturating_sub(1)].iter().rev() {
             if let Some((_, ty, is_fn)) = scope.iter().find(|(n, _, _)| n.as_str() == name) {
@@ -207,6 +207,6 @@ impl super::Emitter<'_> {
             .iter()
             .find(|s| s.name == name)
             .and_then(|s| s.ty.as_ref())
-            .is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
+            .is_some_and(|t| t.is_name("int") && !t.is_star())
     }
 }

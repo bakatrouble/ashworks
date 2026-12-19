@@ -202,15 +202,15 @@ impl super::super::Emitter<'_> {
             }
         }
         let ty = self.expr_static_type(fr, base)?;
-        let methods: &[&str] = match ty.base.as_str() {
-            "Array" if ty.args.is_empty() => &ARRAY_METHODS,
+        let methods: &[&str] = match ty.head().as_str() {
+            "Array" if ty.args().is_empty() => &ARRAY_METHODS,
             "Vector" => &VECTOR_METHODS,
-            "String" if ty.args.is_empty() => &STRING_METHODS,
-            "Date" if ty.args.is_empty() => &DATE_METHODS,
-            "RegExp" if ty.args.is_empty() => &REGEXP_METHODS,
-            "Number" if ty.args.is_empty() => &NUMBER_METHODS,
-            "Boolean" if ty.args.is_empty() => &BOOLEAN_METHODS,
-            "int" | "uint" if ty.args.is_empty() => &INT_METHODS,
+            "String" if ty.args().is_empty() => &STRING_METHODS,
+            "Date" if ty.args().is_empty() => &DATE_METHODS,
+            "RegExp" if ty.args().is_empty() => &REGEXP_METHODS,
+            "Number" if ty.args().is_empty() => &NUMBER_METHODS,
+            "Boolean" if ty.args().is_empty() => &BOOLEAN_METHODS,
+            "int" | "uint" if ty.args().is_empty() => &INT_METHODS,
             _ => return None,
         };
         if !methods.contains(&name) {
@@ -238,10 +238,10 @@ impl super::super::Emitter<'_> {
         name: &str,
     ) -> Option<u32> {
         let ty = self.expr_static_type(fr, base)?;
-        if ty.base.is_empty() || !ty.args.is_empty() {
+        if ty.is_error() || !ty.args().is_empty() {
             return None;
         }
-        let dotted = self.receiver_interface_dotted(&ty.base)?;
+        let dotted = self.receiver_interface_dotted(&ty.head())?;
         let declaring = self.declaring_interface(&dotted, name)?;
         let (pkg, short) = match declaring.rfind('.') {
             Some(i) => (&declaring[..i], &declaring[i + 1..]),
@@ -374,7 +374,8 @@ impl super::super::Emitter<'_> {
     /// same-file index in the declaring interface's package, else the
     /// unique known interface of that short name.
     fn resolve_iface_base(&self, raw: &str, node: &str) -> String {
-        let head = raw.split_once(".<").map_or(raw, |(h, _)| h);
+        let head_owned = A::TypeRef::from_printed(raw, asc_parser::lexer::Span::default()).head();
+        let head = head_owned.as_str();
         if head.contains(['.', ':']) {
             return head.replace(':', ".");
         }

@@ -103,7 +103,7 @@ fn type_expressions_parse() {
         f.sig.params[1]
             .ty
             .as_ref()
-            .is_some_and(asc_parser::ast::TypeExpression::is_star)
+            .is_some_and(asc_parser::ast::TypeRef::is_star)
     );
     let body = f.body.as_ref().unwrap();
     let StmtKind::Var(ok) = &body[0].kind else {

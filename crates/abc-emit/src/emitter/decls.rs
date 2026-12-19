@@ -329,7 +329,7 @@ impl Emitter<'_> {
     ) -> (
         std::collections::HashMap<asc_parser::Symbol, u32>,
         std::collections::HashMap<asc_parser::Symbol, u32>,
-        std::collections::HashMap<asc_parser::Symbol, A::TypeExpression>,
+        std::collections::HashMap<asc_parser::Symbol, A::TypeRef>,
     ) {
         let body = f.body.clone().unwrap_or_default();
         let has_rest = f.sig.params.iter().any(|p| p.rest);

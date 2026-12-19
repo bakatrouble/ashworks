@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{FunctionDef, FunctionSig, Param, TypeExpression};
+use asc_frontend::ast::{FunctionDef, FunctionSig, Param, TypeRef};
 
 use crate::asdoc::resolve::candidates_for;
 use crate::asdoc::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, SurfaceRef};
@@ -222,7 +222,7 @@ pub(crate) fn type_refs(
     src: &str,
     pkg: &str,
     imports: &[String],
-    ty: &TypeExpression,
+    ty: &TypeRef,
     stage: RefStage,
     kind: RefKind,
     surface: &mut Surface,
@@ -241,14 +241,15 @@ fn type_refs_at(
     src: &str,
     pkg: &str,
     imports: &[String],
-    ty: &TypeExpression,
+    ty: &TypeRef,
     stage: RefStage,
     kind: RefKind,
     anchor: Option<usize>,
     surface: &mut Surface,
 ) {
     let _ = src;
-    let base = &ty.base;
+    let base_owned = ty.head();
+    let base = &base_owned;
     let (leaf, leaf_off) = leaf_of(base);
     let anchor = anchor.unwrap_or_else(|| ty.span.offset + leaf_off);
     let unqualified = !base.contains('.') && !base.contains(':');
@@ -266,7 +267,7 @@ fn type_refs_at(
             vec![(anchor, body)],
         ));
     }
-    for arg in &ty.args {
+    for arg in ty.args() {
         type_refs_at(
             src,
             pkg,

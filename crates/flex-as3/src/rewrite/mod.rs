@@ -113,10 +113,9 @@ fn apply_bindable(
                 .any(|i| i.qualified() == "flash.events.IEventDispatcher")
         {
             let span = target.span;
-            target.interfaces.push(A::TypeExpression::simple(
-                "flash.events.IEventDispatcher",
-                span,
-            ));
+            target
+                .interfaces
+                .push(A::TypeRef::simple("flash.events.IEventDispatcher", span));
         }
         for acc in &info.accessors {
             if acc.user_managed {

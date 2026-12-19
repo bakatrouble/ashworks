@@ -67,8 +67,7 @@ impl super::Emitter<'_> {
             A::ExprKind::Box(x) => self.gen_value(fr, x)?,
             A::ExprKind::Coerce { expr, target } => {
                 self.gen_value(fr, expr)?;
-                let t = A::TypeExpression::simple(target.clone(), e.span);
-                let mn = self.type_to_mn(&t);
+                let mn = self.type_to_mn(target);
                 if mn != 0 {
                     fr.op1(OP_COERCE, mn, 0);
                 }
@@ -171,7 +170,7 @@ impl super::Emitter<'_> {
                 // the value. The enclosing class itself resolves through
                 // its script slot (`getglobalscope; getslot`).
                 self.gen_value(fr, value)?;
-                if ty.args.is_empty() {
+                if ty.args().is_empty() {
                     if self.gen_enclosing_class_rhs(fr, ty) {
                         fr.op0(OP_ASTYPELATE, -1);
                     } else if let Some(mn) = self.late_type_mn(ty) {
@@ -203,21 +202,26 @@ impl super::Emitter<'_> {
     /// reference loads the class through its script slot
     /// (`getglobalscope; getslot`) instead of a name lookup.
     /// Returns whether the slot form was emitted.
-    fn gen_enclosing_class_rhs(&mut self, fr: &mut Frame, ty: &A::TypeExpression) -> bool {
-        if !ty.args.is_empty() || ty.is_star() {
+    fn gen_enclosing_class_rhs(&mut self, fr: &mut Frame, ty: &A::TypeRef) -> bool {
+        if !ty.args().is_empty() || ty.is_star() {
             return false;
         }
         let Some(cur) = &self.cur_class else {
             return false;
         };
-        if ty.base != cur.short
-            || fr.locals.contains_key(ty.base.as_str())
-            || fr.act_slot_map.contains_key(ty.base.as_str())
-            || self.captured_var(&ty.base).is_some()
+        if !ty.is_name(&cur.short) {
+            return false;
+        }
+        let Some(base_name) = ty.last_segment() else {
+            return false;
+        };
+        if fr.locals.contains_key(&base_name)
+            || fr.act_slot_map.contains_key(&base_name)
+            || self.captured_var(&base_name).is_some()
         {
             return false;
         }
-        let Some(&slot) = self.script_slots.get(ty.base.as_str()) else {
+        let Some(&slot) = self.script_slots.get(&base_name) else {
             return false;
         };
         fr.op0(OP_GETGLOBALSCOPE, 1);
@@ -229,16 +233,11 @@ impl super::Emitter<'_> {
     /// like a property (name-first), then `istypelate`. A missing type
     /// (`*`/unresolvable) pushes `false`. Parameterized types build the
     /// type value (e.g. `Vector.<int>` applytype) and check late.
-    fn gen_is_check(
-        &mut self,
-        fr: &mut Frame,
-        value: &A::Expr,
-        ty: &A::TypeExpression,
-    ) -> Result<()> {
+    fn gen_is_check(&mut self, fr: &mut Frame, value: &A::Expr, ty: &A::TypeRef) -> Result<()> {
         self.gen_value(fr, value)?;
         if self.gen_enclosing_class_rhs(fr, ty) {
             fr.op0(OP_ISTYPELATE, -1);
-        } else if !ty.args.is_empty() {
+        } else if !ty.args().is_empty() {
             let mn = self.type_to_mn(ty);
             if mn != 0 {
                 self.gen_multiname_value(fr, mn)?;

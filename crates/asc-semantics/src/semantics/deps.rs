@@ -299,8 +299,9 @@ impl Resolver {
         path: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<String> {
-        let base = path.split(".<").next().unwrap_or(path);
-        self.dotted_definition_qname(scope, base, catalog)
+        let base =
+            asc_parser::ast::TypeRef::from_printed(path, asc_parser::lexer::Span::default()).head();
+        self.dotted_definition_qname(scope, &base, catalog)
     }
 
     /// `true` when the dotted `candidate` names a definition in a known

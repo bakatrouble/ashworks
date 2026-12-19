@@ -8,7 +8,7 @@
 
 use asc_frontend::ast::{
     Expr, ExprKind, ForInBinding, ForInit, FunctionSig, InterfaceMember, PackageItem, Program,
-    Stmt, StmtKind, TypeExpression,
+    Stmt, StmtKind, TypeRef,
 };
 use asc_frontend::lexer::Span;
 
@@ -78,8 +78,8 @@ pub fn checks(program: &Program, file: &str, text: &str) -> Vec<DiagRow> {
     rows.into_iter().map(|(_, row)| row).collect()
 }
 
-fn is_void(ty: &TypeExpression) -> bool {
-    ty.base == "void"
+fn is_void(ty: &TypeRef) -> bool {
+    ty.is_void()
 }
 
 fn check_sig_void(sig: &FunctionSig, spans: &mut Vec<Span>) {

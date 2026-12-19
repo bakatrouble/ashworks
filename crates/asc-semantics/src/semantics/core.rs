@@ -2,7 +2,11 @@
 
 use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
-use asc_parser::{Symbol, ast::NodeId, lexer::Span};
+use asc_parser::{
+    Symbol,
+    ast::{NodeId, QNameRef, TypeRef},
+    lexer::Span,
+};
 use std::collections::{HashMap, HashSet};
 
 /// What a recorded name use means for diagnostics.
@@ -74,9 +78,9 @@ pub(crate) enum UseKind {
 #[derive(Clone, Debug)]
 pub(crate) enum ReceiverLink {
     /// A class/interface binding: check the named class's chain.
-    Class(String),
+    Class(QNameRef),
     /// A `var`/`param`/`const` with a class type: check the type's chain.
-    Type(String),
+    Type(TypeRef),
     /// Dynamic (untyped, builtin, unbound): silent (`isDynamic` guard).
     Dynamic,
 }
@@ -84,14 +88,9 @@ pub(crate) enum ReceiverLink {
 /// One inheritance-chain step for [`Resolver::chain_has_or_unknown`].
 #[derive(Clone, Debug)]
 pub(crate) struct ChainLink {
-    pub(crate) members: Vec<String>,
-    /// `extends` base / interface `extends` list (printed type forms).
-    pub(crate) parents: Vec<String>,
-}
-
-/// Head of a printed type: strips `.<…>` apply-type args.
-pub(crate) fn type_head(ty: &str) -> &str {
-    ty.split_once(".<").map_or(ty, |(head, _)| head)
+    pub(crate) members: Vec<Symbol>,
+    /// `extends` base / interface `extends` list (written types).
+    pub(crate) parents: Vec<TypeRef>,
 }
 
 /// A statically-known call receiver, resolved at check time against
@@ -102,17 +101,17 @@ pub(crate) enum Receiver {
     /// `this.method()` in class `class_name` (scope where it appeared).
     This {
         scope: ScopeId,
-        class_name: String,
+        class_name: Symbol,
     },
     /// `KnownClass.method()` — simple name; looked up in the package
     /// tables (same package first, then any package) plus the shared
     /// tables. This also covers explicit-import bindings (`Utils.check()`).
-    Class(String),
-    Cast(String),
-    StaticClass(String),
+    Class(QNameRef),
+    Cast(TypeRef),
+    StaticClass(QNameRef),
     Super {
         scope: ScopeId,
-        class_name: String,
+        class_name: Symbol,
     },
     /// Bare `w.method()` where `w` is a lexical name: resolved at check
     /// time, when every binding exists. A `var`/`param`/`const` binding with
@@ -123,7 +122,7 @@ pub(crate) enum Receiver {
     /// mirroring the `isDynamic` guard.
     Local {
         scope: ScopeId,
-        name: String,
+        name: Symbol,
     },
     /// A member read off another receiver (`a.b.prop = …` assignment
     /// targets): the base type of a further segment is that member's
@@ -133,7 +132,7 @@ pub(crate) enum Receiver {
     Member {
         scope: ScopeId,
         base: Box<Receiver>,
-        name: String,
+        name: Symbol,
     },
 }
 
@@ -169,7 +168,7 @@ pub(crate) struct ImportUse {
 /// name (empty stack at script/package level).
 #[derive(Clone, Debug)]
 pub(crate) struct ClassCtx {
-    pub(crate) name: String,
+    pub(crate) name: Symbol,
 }
 
 /// Duplicate-function lookup key: `(scope, name, namespace,
@@ -196,7 +195,7 @@ pub struct Resolver {
     /// Enclosing function return types, innermost last (`None` untyped):
     /// `return <value>;` inside `void` is `Return value must be undefined.`
     /// (Java `FlowAnalyzer` return check, same-file shape).
-    pub(crate) fn_returns: Vec<Option<String>>,
+    pub(crate) fn_returns: Vec<Option<TypeRef>>,
     /// Enclosing-function contexts for the `super`-context check.
     pub(crate) fn_ctxs: Vec<FnCtx>,
     /// Current `super`-head collection position (see `SuperPos`).
@@ -205,14 +204,14 @@ pub struct Resolver {
     /// `(scope, name)`: a name lookup within a scope (S3/S4), not a
     /// node identity — stores query it by the target's name.
     pub(crate) const_null_inits: HashSet<(ScopeId, Symbol)>,
-    /// Declared annotation per bound name (`(scope, name)` → printed
+    /// Declared annotation per bound name (`(scope, name)` → written
     /// type, `*` when absent): `var`/`const`, parameters, `catch`.
     /// Name lookup (S3/S4), queried by name from arbitrary uses.
-    pub(crate) decl_types: HashMap<(ScopeId, Symbol), String>,
+    pub(crate) decl_types: HashMap<(ScopeId, Symbol), TypeRef>,
     /// Flow-narrowed type per bound name (name lookup, as above):
     /// `new C(…)` assignments refine an absent/`*` declaration to
     /// `C`; declared annotations always win.
-    pub(crate) flow_types: HashMap<(ScopeId, Symbol), String>,
+    pub(crate) flow_types: HashMap<(ScopeId, Symbol), TypeRef>,
     /// First-declaration order for the lowering ([`crate::typed::VarType`]).
     pub(crate) var_order: Vec<(usize, ScopeId, Symbol)>,
     /// First function declaration per (scope, name, namespace, getter,

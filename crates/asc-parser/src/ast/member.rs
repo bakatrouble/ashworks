@@ -3,8 +3,9 @@
 use super::NodeId;
 use super::expr::Expr;
 use super::meta::MetaData;
-use super::program::{Attrs, TypeExpression};
+use super::program::Attrs;
 use super::stmt::Stmt;
+use super::ty::TypeRef;
 use crate::lexer::Span;
 use flex_ids::Symbol;
 
@@ -32,7 +33,7 @@ pub struct Selector {
 }
 
 /// Selector shapes. Each maps onto `parsePropertyOperator` / `parseBrackets` /
-/// `parseTemplatizedTypeExpression` / `filterOperator` in `Parser.java`.
+/// `parseTemplatizedTypeRef` / `filterOperator` in `Parser.java`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SelectorKind {
     /// `.name` / `.*`. Mirrors `GetExpressionNode(IdentifierNode)`.
@@ -49,8 +50,8 @@ pub enum SelectorKind {
     /// `[[CheckFilterOperand]]` loop; kept structural here).
     Filter(Vec<Expr>),
     /// `.<T, …>`. Mirrors `ApplyTypeExprNode`
-    /// (`parseTemplatizedTypeExpression`, `new Vector.<T>(…)` call form).
-    ApplyType(Vec<TypeExpression>),
+    /// (`parseTemplatizedTypeRef`, `new Vector.<T>(…)` call form).
+    ApplyType(Vec<TypeRef>),
 }
 
 /// Lowered `for-in` loop test. Mirrors `HasNextNode` (whose
@@ -77,8 +78,8 @@ pub struct ClassDef {
     /// Source span of the name token. Diagnostics point at the name,
     /// like the reference (`Duplicate class definition` is at the name).
     pub name_span: Option<Span>,
-    pub base: Option<TypeExpression>,
-    pub interfaces: Vec<TypeExpression>,
+    pub base: Option<TypeRef>,
+    pub interfaces: Vec<TypeRef>,
     pub members: Vec<Stmt>,
     pub span: Span,
 }
@@ -127,7 +128,7 @@ pub struct InterfaceDef {
     pub name: Symbol,
     /// Source span of the name token (mirrors `ClassDef::name_span`).
     pub name_span: Option<Span>,
-    pub bases: Vec<TypeExpression>,
+    pub bases: Vec<TypeRef>,
     pub members: Vec<InterfaceMember>,
     pub span: Span,
 }
@@ -244,7 +245,7 @@ impl std::fmt::Debug for FunctionDef {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FunctionSig {
     pub params: Vec<Param>,
-    pub return_type: Option<TypeExpression>,
+    pub return_type: Option<TypeRef>,
     /// Warning position for a missing return-type annotation: the
     /// Java `FunctionSignatureNode` position minus two
     /// (`LintEvaluator.java:2026`, `node.getPosition()-2` where the
@@ -261,7 +262,7 @@ pub struct Param {
     /// Source span of the parameter name (duplicate-parameter diagnostics
     /// point at the repeated name, like the reference).
     pub span: Span,
-    pub ty: Option<TypeExpression>,
+    pub ty: Option<TypeRef>,
     pub default: Option<Expr>,
     pub rest: bool,
 }
@@ -339,7 +340,7 @@ pub struct VarBinding {
     /// Source span of the binding name (duplicate-variable diagnostics
     /// point at the repeated name, like the reference).
     pub span: Span,
-    pub ty: Option<TypeExpression>,
+    pub ty: Option<TypeRef>,
     pub init: Option<Expr>,
 }
 

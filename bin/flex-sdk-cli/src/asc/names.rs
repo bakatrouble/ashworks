@@ -9,8 +9,7 @@ use std::collections::BTreeSet;
 
 use asc_frontend::ast::StmtKind;
 use asc_frontend::ast::{
-    Expr, ExprKind, FunctionDef, FunctionSig, InterfaceMember, PackageItem, Program, Stmt,
-    TypeExpression,
+    Expr, ExprKind, FunctionDef, FunctionSig, InterfaceMember, PackageItem, Program, Stmt, TypeRef,
 };
 use asc_frontend::lexer::Span;
 
@@ -130,7 +129,7 @@ fn collect_types(
     out
 }
 
-fn check_type(ty: &TypeExpression, defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
+fn check_type(ty: &TypeRef, defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
     check_type_inner(ty, defined, out, None);
 }
 
@@ -139,13 +138,14 @@ fn check_type(ty: &TypeExpression, defined: &BTreeSet<String>, out: &mut Vec<(St
 /// type's position with the argument's name (`ConstantEvaluator`
 /// diagnostic type name for the template).
 fn check_type_inner(
-    ty: &TypeExpression,
+    ty: &TypeRef,
     defined: &BTreeSet<String>,
     out: &mut Vec<(String, Span)>,
     anchor: Option<Span>,
 ) {
-    let short = ty.base.rsplit('.').next().unwrap_or(&ty.base);
-    let is_vector_template = short == "Vector" && !ty.args.is_empty();
+    let head = ty.head();
+    let short = head.rsplit('.').next().unwrap_or(&head);
+    let is_vector_template = short == "Vector" && !ty.args().is_empty();
     if !is_vector_template
         && !short.is_empty()
         && short != "*"
@@ -154,7 +154,7 @@ fn check_type_inner(
     {
         let span = anchor.unwrap_or_else(|| {
             let mut span = ty.span;
-            if let Some(dot) = ty.base.rfind('.') {
+            if let Some(dot) = head.rfind('.') {
                 span.column += u32::try_from(dot + 1).unwrap_or(0);
             }
             span
@@ -162,7 +162,7 @@ fn check_type_inner(
         out.push((short.to_string(), span));
     }
     let anchor = anchor.or(Some(ty.span));
-    for arg in &ty.args {
+    for arg in ty.args() {
         check_type_inner(arg, defined, out, anchor);
     }
 }

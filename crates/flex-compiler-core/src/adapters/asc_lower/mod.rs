@@ -74,11 +74,11 @@ fn lower_stmt(
             def.super_class = class
                 .base
                 .as_ref()
-                .map(asc_frontend::ast::TypeExpression::qualified);
+                .map(asc_frontend::ast::TypeRef::qualified);
             def.interfaces = class
                 .interfaces
                 .iter()
-                .map(asc_frontend::ast::TypeExpression::qualified)
+                .map(asc_frontend::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             def.metadata = class
@@ -94,7 +94,7 @@ fn lower_stmt(
             def.interfaces = iface
                 .bases
                 .iter()
-                .map(asc_frontend::ast::TypeExpression::qualified)
+                .map(asc_frontend::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             out.classes.push(def);

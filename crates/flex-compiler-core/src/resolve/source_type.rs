@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::TypeExpression;
+use asc_frontend::ast::TypeRef;
 
 /// Type names that never resolve through the sibling file's package.
 const GLOBAL_TYPES: &[&str] = &[
@@ -36,8 +36,8 @@ pub(super) struct TypeResolver<'a> {
 }
 
 impl TypeResolver<'_> {
-    pub(super) fn resolve(&self, ty: &TypeExpression) -> String {
-        let base = ty.base.replace("::", ".");
+    pub(super) fn resolve(&self, ty: &TypeRef) -> String {
+        let base = ty.head_dotted();
         if base.contains('.') {
             return ty.qualified().replace("::", ".");
         }

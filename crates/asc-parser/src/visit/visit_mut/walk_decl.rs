@@ -6,7 +6,7 @@ use super::VisitMut;
 use crate::ast::{
     Case, Catch, ClassDef, ForInBinding, ForInit, FunctionDef, FunctionSig, Import, InterfaceDef,
     InterfaceMember, MetaData, Package, PackageItem, Param, Qualified, Selector, SelectorKind,
-    TypeExpression, VarBinding, VarDef,
+    TypeRef, VarBinding, VarDef,
 };
 
 /// Walk a `package` block's items in order.
@@ -33,10 +33,10 @@ pub fn walk_class_def_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut ClassDef) 
         v.visit_meta_data(meta);
     }
     if let Some(base) = &mut node.base {
-        v.visit_type_expression(base);
+        v.visit_type_ref(base);
     }
     for interface in &mut node.interfaces {
-        v.visit_type_expression(interface);
+        v.visit_type_ref(interface);
     }
     for member in &mut node.members {
         v.visit_stmt(member);
@@ -49,7 +49,7 @@ pub fn walk_interface_def_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Interf
         v.visit_meta_data(meta);
     }
     for base in &mut node.bases {
-        v.visit_type_expression(base);
+        v.visit_type_ref(base);
     }
     for member in &mut node.members {
         v.visit_interface_member(member);
@@ -92,14 +92,14 @@ pub fn walk_function_sig_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Functio
         v.visit_param(param);
     }
     if let Some(return_type) = &mut node.return_type {
-        v.visit_type_expression(return_type);
+        v.visit_type_ref(return_type);
     }
 }
 
 /// Walk one formal parameter: type annotation, then default value.
 pub fn walk_param_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Param) {
     if let Some(ty) = &mut node.ty {
-        v.visit_type_expression(ty);
+        v.visit_type_ref(ty);
     }
     if let Some(default) = &mut node.default {
         v.visit_expr(default);
@@ -119,7 +119,7 @@ pub fn walk_var_def_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut VarDef) {
 /// Walk one `var` binding: type annotation, then initializer.
 pub fn walk_var_binding_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut VarBinding) {
     if let Some(ty) = &mut node.ty {
-        v.visit_type_expression(ty);
+        v.visit_type_ref(ty);
     }
     if let Some(init) = &mut node.init {
         v.visit_expr(init);
@@ -177,7 +177,7 @@ pub fn walk_selector_kind_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Select
         }
         SelectorKind::ApplyType(types) => {
             for ty in types {
-                v.visit_type_expression(ty);
+                v.visit_type_ref(ty);
             }
         }
     }
@@ -193,10 +193,13 @@ pub fn walk_qualified_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Qualified)
     }
 }
 
-/// Walk a type expression: applied-type arguments (the base is text).
-pub fn walk_type_expression_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut TypeExpression) {
-    for arg in &mut node.args {
-        v.visit_type_expression(arg);
+/// Walk a type reference: apply base then applied-type arguments.
+pub fn walk_type_ref_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut TypeRef) {
+    if let crate::ast::TypeKind::Apply { base, args } = &mut node.kind {
+        v.visit_type_ref(base);
+        for arg in args {
+            v.visit_type_ref(arg);
+        }
     }
 }
 

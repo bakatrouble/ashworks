@@ -170,7 +170,7 @@ fn type_expressions_nest_and_carry_nullability() {
     };
     let ty = def.bindings[0].ty.as_ref().expect("typed binding");
     assert!(ty.nullable);
-    assert_eq!(ty.base, "String");
+    assert!(ty.is_name("String"), "{ty:?}");
     // `*` is the any type.
     let stmt = only_stmt("var a:*;");
     let StmtKind::Var(def) = stmt.kind else {

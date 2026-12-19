@@ -4,7 +4,7 @@
 //! behavior is unchanged.
 
 use super::assign_readonly::is_dynamic_type;
-use super::core::{Receiver, Resolver, Use, UseKind, type_head};
+use super::core::{Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ScopeId};
 use crate::type_lattice::{is_any, short_name};
 use crate::typed::ClassCatalog;
@@ -74,16 +74,17 @@ impl Resolver {
                 let info = self
                     .packages
                     .get(&pkg)
-                    .and_then(|symbols| symbols.classes.get(class_name))
+                    .and_then(|symbols| symbols.classes.get(class_name.as_str()))
                     .filter(|info| info.file == use_.file)?;
                 if info.is_dynamic {
                     return None;
                 }
-                Some((class_name.clone(), false))
+                Some((class_name.as_str().to_string(), false))
             }
             // `new C()` and cast receivers: instance traits.
-            Receiver::Class(name) | Receiver::Cast(name) => Some((name.clone(), false)),
-            Receiver::StaticClass(name) => Some((name.clone(), true)),
+            Receiver::Class(qname) => Some((qname.dotted(), false)),
+            Receiver::Cast(ty) => Some((ty.head_dotted(), false)),
+            Receiver::StaticClass(qname) => Some((qname.dotted(), true)),
             Receiver::Super { scope, class_name } => {
                 if self.fn_depth(*scope) != 1 {
                     return None;
@@ -92,14 +93,14 @@ impl Resolver {
                 let info = self
                     .packages
                     .get(&pkg)
-                    .and_then(|symbols| symbols.classes.get(class_name))
+                    .and_then(|symbols| symbols.classes.get(class_name.as_str()))
                     .filter(|info| info.file == use_.file)?;
                 if info.is_dynamic {
                     return None;
                 }
                 let base = info.base.clone()?;
-                let head = type_head(&base).to_string();
-                if is_any(&head) || head == "void" || is_dynamic_type(&head) {
+                let head = base.head();
+                if base.is_any() || base.is_void() || is_dynamic_type(&head) {
                     None
                 } else {
                     Some((head, false))
@@ -112,7 +113,7 @@ impl Resolver {
                 // name directly — the trait lookup below stays
                 // silent when no such class/trait is known.
                 if let Some((_, BindingKind::Import { path, .. })) =
-                    self.binding_scope_of(*scope, name)
+                    self.binding_scope_of(*scope, name.as_str())
                 {
                     return Some((short_name(&path).to_string(), true));
                 }
@@ -120,22 +121,22 @@ impl Resolver {
                 // (`static_type_of`): an untyped local is `*` to the
                 // slot lookup even when its initializer's type is
                 // inferable (reference-probed silent above).
-                let (bscope, kind) = self.binding_scope_of(*scope, name)?;
+                let (bscope, kind) = self.binding_scope_of(*scope, name.as_str())?;
                 match kind {
-                    BindingKind::Class | BindingKind::Interface => Some((name.clone(), true)),
+                    BindingKind::Class | BindingKind::Interface => {
+                        Some((name.as_str().to_string(), true))
+                    }
                     // Playerglobal builtin class heads (`Number.MAX_VALUE`,
                     // `String.length`): the catalog is the only witness
                     // that the builtin name is a class at all.
                     BindingKind::Builtin => {
-                        self.catalog_view(name, *scope, classes?)?;
-                        Some((name.clone(), true))
+                        self.catalog_view(name.as_str(), *scope, classes?)?;
+                        Some((name.as_str().to_string(), true))
                     }
                     BindingKind::Var | BindingKind::Const | BindingKind::Param => {
-                        let ty = self
-                            .decl_types
-                            .get(&(bscope, flex_ids::Symbol::intern(name)))?;
-                        let head = type_head(ty).to_string();
-                        if is_any(ty) || ty == "void" || is_dynamic_type(&head) {
+                        let ty = self.decl_types.get(&(bscope, *name))?;
+                        let head = ty.head();
+                        if ty.is_any() || ty.is_void() || is_dynamic_type(&head) {
                             None
                         } else {
                             Some((head, false))
@@ -151,7 +152,7 @@ impl Resolver {
                 }
                 let lookup = self.lookup_traits(
                     &ty,
-                    name,
+                    name.as_str(),
                     is_static,
                     *scope,
                     use_.file,
@@ -162,7 +163,11 @@ impl Resolver {
                     .details
                     .iter()
                     .find_map(|d| d.value_type.clone().filter(|v| !v.is_empty()))?;
-                let head = type_head(&value_type).to_string();
+                let head = asc_parser::ast::TypeRef::from_printed(
+                    &value_type,
+                    asc_parser::lexer::Span::default(),
+                )
+                .head();
                 if is_any(&head) || value_type == "void" || is_dynamic_type(&head) {
                     None
                 } else {

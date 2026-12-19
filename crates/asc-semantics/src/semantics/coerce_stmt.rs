@@ -9,8 +9,7 @@
 use super::coerce_walk::WalkState;
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
-use crate::type_lattice::is_any;
-use asc_parser::ast::{Catch, Expr, ExprKind, FunctionDef, StmtKind, TypeExpression, VarDef};
+use asc_parser::ast::{Catch, Expr, ExprKind, FunctionDef, StmtKind, TypeRef, VarDef};
 use asc_parser::diag::AscCode;
 use asc_parser::visit::Visit;
 use std::collections::HashMap;
@@ -137,7 +136,7 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                             .sig
                             .return_type
                             .as_ref()
-                            .map_or_else(|| "*".to_string(), TypeExpression::qualified);
+                            .map_or_else(|| "*".to_string(), TypeRef::qualified);
                         methods.insert(name.to_string(), ret);
                         params.insert(
                             name.to_string(),
@@ -239,13 +238,15 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                     self.visit_expr(e);
                     if self.state.with_depth == 0
                         && let Some(Some(expected)) = self.state.fn_returns.last()
-                        && !is_any(expected)
-                        && expected != "void"
+                        && !expected.is_any()
+                        && !expected.is_void()
                     {
                         // Negative literal into `uint`: the Lint
                         // return check's uint branch
                         // (`LintEvaluator.java:1638-1644`).
-                        if expected == "uint" && super::coerce_walk::is_negative_number_literal(e) {
+                        if expected.is_name("uint")
+                            && super::coerce_walk::is_negative_number_literal(e)
+                        {
                             self.resolver.diagnostics.push(Diagnostic {
                                 path: self.resolver.files[self.file].clone(),
                                 message: "Negative value used where a uint (non-negative) value is expected.".to_string(),
@@ -254,8 +255,14 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                                 code: AscCode::NegativeUintLiteral,
                             });
                         } else if let Some(actual) = self.resolver.infer_type(e, &self.state) {
-                            self.resolver
-                                .coerce_diag_at(self.file, expected, &actual, e.span, true, false);
+                            self.resolver.coerce_diag_at(
+                                self.file,
+                                &expected.qualified(),
+                                &actual,
+                                e.span,
+                                true,
+                                false,
+                            );
                         }
                     }
                 }
@@ -296,9 +303,7 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
             }
         }
         self.state.locals.push(locals);
-        self.state
-            .fn_returns
-            .push(node.sig.return_type.as_ref().map(TypeExpression::qualified));
+        self.state.fn_returns.push(node.sig.return_type.clone());
         for p in &node.sig.params {
             if let Some(default) = &p.default {
                 self.visit_expr(default);

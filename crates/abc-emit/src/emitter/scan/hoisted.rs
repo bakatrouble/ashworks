@@ -11,7 +11,7 @@ use asc_parser::visit::Visit;
 /// initializer runs again as an assignment at loop entry).
 pub(in crate::emitter) struct HoistedVar {
     pub(in crate::emitter) name: asc_parser::Symbol,
-    pub(in crate::emitter) ty: Option<A::TypeExpression>,
+    pub(in crate::emitter) ty: Option<A::TypeRef>,
     pub(in crate::emitter) has_init: bool,
     pub(in crate::emitter) force_default: bool,
 }

@@ -81,19 +81,19 @@ impl super::Emitter<'_> {
     /// into typed locals). Mirrors the reference: numerics convert,
     /// `String` coerces (no operand), `*` coerces to Any, classes and
     /// parameterizations coerce to their multiname.
-    pub(super) fn convert_to_type(&mut self, fr: &mut Frame, ty: &A::TypeExpression) {
+    pub(super) fn convert_to_type(&mut self, fr: &mut Frame, ty: &A::TypeRef) {
         if ty.is_star() {
             fr.op0(OP_COERCE_A, 0);
             return;
         }
-        if !ty.args.is_empty() {
+        if !ty.args().is_empty() {
             let mn = self.type_to_mn(ty);
             if mn != 0 {
                 fr.op1(OP_COERCE, mn, 0);
             }
             return;
         }
-        match ty.base.as_str() {
+        match ty.head().as_str() {
             "int" => fr.op0(OP_CONVERT_I, 0),
             "uint" => fr.op0(OP_CONVERT_U, 0),
             "Number" => fr.op0(OP_CONVERT_D, 0),

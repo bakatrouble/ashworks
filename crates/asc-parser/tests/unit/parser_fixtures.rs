@@ -292,7 +292,7 @@ fn synthesized_nodes_construct() {
     assert_eq!(boxed, e(ExprKind::Box(Box::new(e(ExprKind::Null)))));
     let coerced = ExprKind::Coerce {
         expr: Box::new(e(ExprKind::Number("1".to_string()))),
-        target: "int".to_string(),
+        target: asc_parser::ast::TypeRef::simple("int", asc_parser::lexer::Span::default()),
     };
     assert!(matches!(coerced, ExprKind::Coerce { .. }));
     assert_eq!(

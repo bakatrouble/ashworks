@@ -1,17 +1,30 @@
-//! Semantics: Vector-family type-name helpers for the coercion
-//! walk (`Context.coerce` Vector arms, `Context.java:765-795`).
+//! Semantics: Vector-family type helpers for the coercion walk
+//! (`Context.coerce` Vector arms, `Context.java:765-795`).
+//!
+//! Structured on [`TypeRef`] (FLEX-294 S4): family membership and
+//! element extraction read the apply shape directly; printed
+//! diagnostic forms render from the structured value. The
+//! `&str` entry points parse the printed form once at the boundary
+//! (the coercion walk's printed lattice), preserving the historical
+//! texts.
 
-/// Printed form of a `Vector` (family) type name as written
+use asc_parser::ast::TypeRef;
+use asc_parser::lexer::Span;
+
+/// Printed form of a `Vector` (family) type as written
 /// (`Vector.<int>`, bare `Vector`, or qualified
 /// `__AS3__.vec.Vector.<int>`), or `None` for non-Vector types.
-pub(crate) fn vector_form(ty: &str) -> Option<&str> {
-    let base = ty.split_once(".<").map_or(ty, |(head, _)| head);
-    let simple = base.rsplit(['.', ':']).next().unwrap_or(base);
-    (simple == "Vector").then_some(ty)
+pub(crate) fn vector_form(ty: &str) -> Option<String> {
+    let ty = TypeRef::from_printed(ty, Span::default());
+    is_vector_ty(&ty).then(|| ty.qualified())
+}
+
+fn is_vector_ty(ty: &TypeRef) -> bool {
+    ty.last_segment().is_some_and(|s| s.as_str() == "Vector")
 }
 
 pub(crate) fn is_vector_type(ty: &str) -> bool {
-    vector_form(ty).is_some()
+    is_vector_ty(&TypeRef::from_printed(ty, Span::default()))
 }
 
 /// Whether the (`expected`, `actual`) Vector pairing reaches the
@@ -23,30 +36,44 @@ pub(crate) fn is_vector_type(ty: &str) -> bool {
 /// `Vector.<int>`), while initializer/assignment/argument sites
 /// reject every element-mismatched pairing.
 pub(crate) fn vector_widening(expected: &str, actual: &str) -> bool {
-    fn element(ty: &str) -> Option<&str> {
-        ty.split_once(".<")
-            .map(|(_, rest)| rest.trim_end_matches('>'))
+    fn element(ty: &TypeRef) -> Option<TypeRef> {
+        ty.args().first().cloned()
     }
-    if !is_vector_type(expected) || !is_vector_type(actual) {
+    fn untyped(ty: &TypeRef) -> bool {
+        // Historical text rule: bare `Vector` exactly, or element `*`.
+        (ty.is_name("Vector")) || element(ty).is_some_and(|e| e.is_star())
+    }
+    let expected = TypeRef::from_printed(expected, Span::default());
+    let actual = TypeRef::from_printed(actual, Span::default());
+    if !is_vector_ty(&expected) || !is_vector_ty(&actual) {
         return false;
     }
     // One side untyped (`Vector.<*>` or bare `Vector`): widening.
-    let untyped = |ty: &str| ty == "Vector" || element(ty) == Some("*");
-    untyped(expected) || untyped(actual)
+    untyped(&expected) || untyped(&actual)
 }
 
 /// Diagnostic printing for Vector types mirrors
 /// `TypeValue.getName` (`__AS3__.vec:Vector.<int>`; bare `Vector`
 /// prints without the element list).
 pub(crate) fn vector_printed(ty: &str) -> String {
+    let parsed = TypeRef::from_printed(ty, Span::default());
     match vector_form(ty) {
-        Some("Vector") => "__AS3__.vec:Vector".to_string(),
+        Some(form) if form == "Vector" => "__AS3__.vec:Vector".to_string(),
         Some(form) if form.starts_with("Vector.<") => {
-            let elem = form["Vector.<".len()..].trim_end_matches('>');
+            // Historical element extraction trimmed every trailing
+            // `>` from the element list text; preserved verbatim
+            // (nested applies lose their closing brackets here).
+            let elem = parsed
+                .args()
+                .iter()
+                .map(TypeRef::qualified)
+                .collect::<Vec<_>>()
+                .join(", ");
+            let elem = format!("{elem}>").trim_end_matches('>').to_string();
             format!("__AS3__.vec:Vector.<{elem}>")
         }
-        Some(form) => form.to_string(),
-        None => printed_type_name(ty),
+        Some(form) => form,
+        None => printed_type_name(&parsed),
     }
 }
 
@@ -119,12 +146,16 @@ pub(crate) fn check_vector_sort_arity(
     });
 }
 
-fn printed_type_name(ty: &str) -> String {
-    if ty.contains(".<") || ty.contains(':') {
-        return ty.to_string();
+fn printed_type_name(ty: &TypeRef) -> String {
+    if ty.is_apply() || ty.has_qualified() {
+        return ty.qualified();
     }
-    match ty.rsplit_once('.') {
-        Some((pkg, simple)) if !pkg.is_empty() => format!("{pkg}:{simple}"),
-        _ => ty.to_string(),
+    match ty.head_named() {
+        Some(qname) if qname.segment_count() > 1 => {
+            let segments: Vec<&str> = qname.segments().map(|s| s.as_str()).collect();
+            let (pkg, simple) = segments.split_at(segments.len() - 1);
+            format!("{}:{}", pkg.join("."), simple[0])
+        }
+        _ => ty.head(),
     }
 }

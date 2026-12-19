@@ -109,15 +109,16 @@ fn attrs_text(attrs: &[String], inject_internal: bool, trailing_space: bool) -> 
 
 /// Java `SignatureEvaluator` type-expression print: the last package dot
 /// becomes `::` (`flash.display::Sprite`), generic args join with spaces.
-fn type_text(ty: &A::TypeExpression) -> String {
-    let base = match ty.base.rfind('.') {
-        Some(dot) => format!("{}::{}", &ty.base[..dot], &ty.base[dot + 1..]),
-        None => ty.base.clone(),
+fn type_text(ty: &A::TypeRef) -> String {
+    let head = ty.head();
+    let base = match head.rfind('.') {
+        Some(dot) => format!("{}::{}", &head[..dot], &head[dot + 1..]),
+        None => head.clone(),
     };
-    if ty.args.is_empty() {
+    if ty.args().is_empty() {
         base
     } else {
-        let args: Vec<String> = ty.args.iter().map(type_text).collect();
+        let args: Vec<String> = ty.args().iter().map(type_text).collect();
         format!("{base}.<{}>", args.join(" "))
     }
 }

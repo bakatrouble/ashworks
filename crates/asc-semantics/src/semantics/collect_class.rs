@@ -36,9 +36,7 @@ impl CollectVisitor<'_> {
             c.name_span.unwrap_or(c.span),
         );
         self.collect_event_metadata(c);
-        self.resolver.enclosing.push(ClassCtx {
-            name: c.name.to_string(),
-        });
+        self.resolver.enclosing.push(ClassCtx { name: c.name });
         if let Some(base) = &c.base {
             self.resolver.collect_type(file, scope, base, UseKind::Base);
         }
@@ -126,7 +124,7 @@ impl CollectVisitor<'_> {
                         .sig
                         .return_type
                         .as_ref()
-                        .map(asc_parser::ast::TypeExpression::qualified),
+                        .map(asc_parser::ast::TypeRef::qualified),
                     pair_span,
                 });
             }
@@ -155,15 +153,8 @@ impl CollectVisitor<'_> {
                     ItemInfo {
                         fqname: qualify(Some(&pkg), &c.name),
                         file,
-                        base: c
-                            .base
-                            .as_ref()
-                            .map(asc_parser::ast::TypeExpression::qualified),
-                        interfaces: c
-                            .interfaces
-                            .iter()
-                            .map(asc_parser::ast::TypeExpression::qualified)
-                            .collect(),
+                        base: c.base.clone(),
+                        interfaces: c.interfaces.clone(),
                         bases: Vec::new(),
                         members,
                         member_details: member_details.clone(),

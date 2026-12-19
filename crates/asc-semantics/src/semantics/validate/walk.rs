@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use asc_parser::ast::{Expr, ExprKind, StmtKind, TypeExpression};
+use asc_parser::ast::{Expr, ExprKind, StmtKind, TypeRef};
 use asc_parser::visit::Visit;
 
 use super::CheckDiagnostic;
@@ -82,7 +82,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                         self.visit_expr(init);
                     }
                     let inferred = b.init.as_ref().and_then(|e| self.infer_new(e));
-                    let ty = b.ty.as_ref().map(TypeExpression::qualified).or(inferred);
+                    let ty = b.ty.as_ref().map(TypeRef::qualified).or(inferred);
                     if let Some(ty) = ty {
                         self.declare(&b.name, ty);
                     }
@@ -97,7 +97,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                 for p in &f.sig.params {
                     let ty =
                         p.ty.as_ref()
-                            .map_or_else(|| "*".to_string(), TypeExpression::qualified);
+                            .map_or_else(|| "*".to_string(), TypeRef::qualified);
                     self.declare(&p.name, ty);
                     if let Some(default) = &p.default {
                         self.visit_expr(default);
@@ -158,7 +158,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                                 }
                                 let ty =
                                     b.ty.as_ref()
-                                        .map_or_else(|| "*".to_string(), TypeExpression::qualified);
+                                        .map_or_else(|| "*".to_string(), TypeRef::qualified);
                                 self.declare(&b.name, ty);
                             }
                         }
@@ -219,7 +219,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                         .param
                         .ty
                         .as_ref()
-                        .map_or_else(|| "*".to_string(), TypeExpression::qualified);
+                        .map_or_else(|| "*".to_string(), TypeRef::qualified);
                     self.declare(&c.param.name, ty);
                     self.visit_stmt(&c.body);
                     self.locals_stack.pop();
@@ -312,7 +312,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                 for p in &f.sig.params {
                     let ty =
                         p.ty.as_ref()
-                            .map_or_else(|| "*".to_string(), TypeExpression::qualified);
+                            .map_or_else(|| "*".to_string(), TypeRef::qualified);
                     self.declare(&p.name, ty);
                 }
                 if let Some(body) = &f.body {

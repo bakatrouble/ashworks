@@ -36,7 +36,7 @@ pub(super) fn apply_managed(
             let span = target.span;
             target
                 .interfaces
-                .push(A::TypeExpression::simple("mx.data.IManaged", span));
+                .push(A::TypeRef::simple("mx.data.IManaged", span));
         }
         let uid_acc = info.accessors.iter().find(|a| a.name == "uid");
         let uid_override = uid_acc.is_some_and(|a| a.is_getter_setter)

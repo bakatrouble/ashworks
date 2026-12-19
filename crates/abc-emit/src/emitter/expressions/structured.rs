@@ -84,7 +84,7 @@ impl super::super::Emitter<'_> {
     pub(super) fn gen_vector_value(
         &mut self,
         fr: &mut Frame,
-        ty: &A::TypeExpression,
+        ty: &A::TypeRef,
         items: &[A::Expr],
     ) -> Result<()> {
         let vec_ns = self.pool.package_ns("__AS3__.vec");

@@ -233,7 +233,7 @@ impl Resolver {
         let in_void = self
             .fn_returns
             .last()
-            .is_some_and(|r| r.as_deref() == Some("void"));
+            .is_some_and(|r| r.as_ref().is_some_and(|t| t.is_void()));
         if !in_void {
             return;
         }
@@ -255,7 +255,7 @@ impl Resolver {
             .sig
             .return_type
             .as_ref()
-            .is_some_and(|t| t.base != "void" && t.base != "*");
+            .is_some_and(|t| !t.is_void() && !t.is_star());
         if !typed {
             return;
         }
