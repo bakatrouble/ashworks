@@ -296,6 +296,17 @@ pub fn action_translate(
         // Configuration.skipDetectionOfUninitializedClassFields
         // defaults false upstream (no comment item).
     }
+    // FLEX-282 AS2 seam: when the in-translate legacy
+    // finalProcessAll is skipped, the tell-target
+    // restructuring (the first finalProcess segment)
+    // still runs here on the legacy tree before
+    // define-registers-up, matching the legacy order
+    // (finalProcess, detector, promote, define-up) for
+    // the define-up scan; the remaining segments run
+    // on the IR at the conversion boundary.
+    if graph.skip_final_process {
+        super::tell_target::tell_target_pass(&mut ret);
+    }
     let mut defined: HashSet<i32> = {
         let borrowed = local_data.borrow();
         match borrowed.as_any().downcast_ref::<ActionLocalData>() {

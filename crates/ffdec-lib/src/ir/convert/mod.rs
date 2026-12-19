@@ -197,15 +197,13 @@ impl<'a> ConvertCtx<'a> {
     }
 }
 
-/// Converts an AS1/2 action tree to a token-printable `Body`
-/// (`Dialect::As2`), skipping a trailing `ScriptEndItem` like
-/// `Graph.graphToString`.
+/// Converts an AS1/2 action tree to a token-printable `Body`.
 #[must_use]
 pub fn convert_actions_body(
     tree: &[Box<dyn GraphTargetItem>],
     local_data: &LocalData,
-    _captured_final_data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
-    _version: i32,
+    captured_final_data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
+    version: i32,
 ) -> Body {
     let mut tree_size = tree.len();
     if tree
@@ -218,10 +216,20 @@ pub fn convert_actions_body(
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(size::COMPUTED_LIMIT);
     let mut stmts = stmt::convert_list(&mut ctx, &tree[..tree_size]);
-    // FLEX-282: `structureSharedConditionalTails` and the
-    // last `Graph.translate` passes run on the IR tree at
-    // this conversion boundary (see `ir::cond_tails` /
-    // `ir::final_passes`), in legacy order.
+    let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
+    let conversion_expr_positions = std::mem::take(&mut ctx.report.expr_positions);
+    drop(ctx);
+    // `finalProcessAll` runs on the IR tree here.
+    if let Some(data) = captured_final_data {
+        crate::ir::final_process_as2::run_boundary(
+            &mut stmts,
+            data,
+            version,
+            &conversion_expr_addrs,
+            &conversion_expr_positions,
+        );
+    }
+    // Tail passes run on the IR tree here (legacy order).
     let root_snapshot = stmts.clone();
     crate::ir::cond_tails::structure_shared_conditional_tails(
         &mut stmts,

@@ -61,6 +61,9 @@ impl ActionGraph {
         if let Some(usage) = self.get_register_usage() {
             data.as2_register_reads = usage.reads_by_address();
         }
+        data.as2_shared_operand_stack = *self.shares_operand_stack.borrow();
+        data.as2_reg_names
+            .clone_from(&self.source.register_names.borrow());
     }
 }
 

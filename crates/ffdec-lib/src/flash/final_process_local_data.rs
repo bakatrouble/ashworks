@@ -43,6 +43,13 @@ pub struct FinalProcessLocalData {
     /// (Java `ActionRegisterUsage.reads`; copied-key
     /// matching at the IR boundary).
     pub as2_register_reads: Vec<(i64, Vec<(i64, i32)>)>,
+    /// AS2 shared-operand-stack flag at capture
+    /// (Java `sharesOperandStack`; unpopped-push
+    /// promotion gate).
+    pub as2_shared_operand_stack: bool,
+    /// AS2 register names at capture
+    /// (`number -> name`; define-registers-up seed).
+    pub as2_reg_names: HashMap<i32, String>,
 }
 
 impl FinalProcessLocalData {
@@ -59,6 +66,8 @@ impl FinalProcessLocalData {
             as2_max_temp_index: 0,
             as2_frame_loaded_reserved_names: HashSet::new(),
             as2_register_reads: Vec::new(),
+            as2_shared_operand_stack: false,
+            as2_reg_names: HashMap::new(),
         }
     }
 

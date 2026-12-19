@@ -169,7 +169,13 @@ fn append_actions(
         start_ip: 0,
         register_usage: None,
         complete_code: None,
-        skip_final_process: false,
+        // FLEX-282 AS2 seam: DoInitAction translations
+        // keep the legacy in-translate final_process
+        // until the class detector runs on the IR path
+        // (detector input order); all other scripts skip
+        // it and run the IR AS2 final process at the
+        // conversion boundary.
+        skip_final_process: !inside_do_init_action,
     };
     let (mut tree, captured_final_data) = match actions_to_tree(&params) {
         Ok(pair) => pair,
