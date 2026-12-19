@@ -4,11 +4,9 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use super::chains::{ChainsError, dotted_multiname};
-use super::harvest::{each_abc, with_library_bytes};
-use super::member_data::{
-    MemberInfoMap, declared_member, insert_library_member, multiname_candidates,
-};
+use super::chains::ChainsError;
+use super::harvest::{class_catalog_from_library_swf, with_library_bytes};
+use super::member_data::{LibraryMember, LibraryMemberKind, MemberInfoMap, insert_library_member};
 use super::member_merge::merge_member_info_maps;
 
 /// Split member tables harvested from one `library.swf`: instance
@@ -41,61 +39,73 @@ pub struct LibraryMemberTables {
     pub interface_types: HashSet<String>,
 }
 
+fn to_library_member(m: &abc_core::catalog::CatalogLibraryMember) -> LibraryMember {
+    LibraryMember {
+        kind: match m.kind {
+            abc_core::catalog::LibraryMemberKindFact::Method => LibraryMemberKind::Method,
+            abc_core::catalog::LibraryMemberKindFact::Getter => LibraryMemberKind::Getter,
+            abc_core::catalog::LibraryMemberKindFact::Setter => LibraryMemberKind::Setter,
+            abc_core::catalog::LibraryMemberKindFact::Field => LibraryMemberKind::Field,
+        },
+        return_type: m.return_type.clone(),
+        namespace_uri: m.namespace_uri.clone(),
+        namespace_kind: m.namespace_kind,
+        is_final: m.is_final,
+        also_getter: m.also_getter,
+        also_setter: m.also_setter,
+    }
+}
+
 /// Split instance/static member tables from one `library.swf`.
 #[must_use]
 pub fn member_tables_from_library_swf(swf_bytes: &[u8]) -> LibraryMemberTables {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
+    member_tables_from_catalog(&catalog)
+}
+
+pub(crate) fn member_tables_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> LibraryMemberTables {
     let mut tables = LibraryMemberTables::default();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for inst in &abc.instances {
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            if !inst.is_sealed {
-                tables.dynamic.insert(dotted.clone());
-            }
-            if inst.is_interface {
-                tables.interface_types.insert(dotted.clone());
-            }
-            if let Some(super_name) = dotted_multiname(pool, inst.super_name) {
-                tables.supers.entry(dotted.clone()).or_insert(super_name);
-            }
-            if !inst.interfaces.is_empty() {
-                // Interface lists use scope-set Multinames;
-                // `multiname_candidates` expands each set to its
-                // Package namespaces (the consumer filters to
-                // candidates that actually declare the member).
-                let ifaces: Vec<String> = inst
-                    .interfaces
-                    .iter()
-                    .flat_map(|index| multiname_candidates(pool, *index))
-                    .collect();
-                if !ifaces.is_empty() {
-                    tables.interfaces.entry(dotted.clone()).or_insert(ifaces);
-                }
-            }
-            for trait_ref in &inst.traits {
-                if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    insert_library_member(&mut tables.instance, &dotted, local, &member);
-                }
-            }
+    for class in catalog.classes() {
+        let Some(dotted) = &class.qname_swc else {
+            continue;
+        };
+        if class.is_dynamic {
+            tables.dynamic.insert(dotted.clone());
         }
-        // Static members live in the class's `traits` (cinit side); the
-        // instance of the same index names the owning class.
-        for (idx, class) in abc.classes.iter().enumerate() {
-            let Some(inst) = abc.instances.get(idx) else {
-                continue;
-            };
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            for trait_ref in &class.traits {
-                if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    insert_library_member(&mut tables.statics, &dotted, local, &member);
-                }
-            }
+        if class.is_interface {
+            tables.interface_types.insert(dotted.clone());
         }
-    });
+        if let Some(super_name) = &class.base_swc {
+            tables
+                .supers
+                .entry(dotted.clone())
+                .or_insert_with(|| super_name.clone());
+        }
+        if !class.interface_candidates.is_empty() {
+            tables
+                .interfaces
+                .entry(dotted.clone())
+                .or_insert_with(|| class.interface_candidates.clone());
+        }
+        for (local, member) in &class.instance_members {
+            insert_library_member(
+                &mut tables.instance,
+                dotted,
+                local.clone(),
+                &to_library_member(member),
+            );
+        }
+        for (local, member) in &class.static_members {
+            insert_library_member(
+                &mut tables.statics,
+                dotted,
+                local.clone(),
+                &to_library_member(member),
+            );
+        }
+    }
     tables
 }
 

@@ -1,65 +1,43 @@
 //! Compiled-library harvests beyond superclass chains: namespace
 //! definition values (`mx.core.mx_internal` → its URI), `[SkinPart]`
 //! members per class, and interface class names. All read the same
-//! `library.swf` ABCs as [`super::chains`]; first entry wins when the
-//! driver merges maps across libraries.
+//! lazily built [`abc_core::catalog::ClassCatalog`] over one
+//! `library.swf` (FLEX-296); first entry wins when the driver
+//! merges maps across libraries.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::path::Path;
 
-use super::chains::{ChainsError, dotted_multiname};
+use super::chains::ChainsError;
 
-/// Iterate every ABC image of a `library.swf`, running `f` per image.
-pub(crate) fn each_abc(swf_bytes: &[u8], mut f: impl FnMut(&swf::avm2::types::AbcFile)) {
+/// Build the class catalog of one `library.swf` image: decompress,
+/// collect ABC payloads in tag order, decode through the unified
+/// model. Undecodable payloads are skipped (historical reader
+/// behaviour). One build serves every harvest projection.
+#[must_use]
+pub fn class_catalog_from_library_swf(swf_bytes: &[u8]) -> abc_core::catalog::ClassCatalog {
     let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
-        return;
+        return abc_core::catalog::ClassCatalog::default();
     };
     let Ok(movie) = swf::parse_swf(&dec) else {
-        return;
+        return abc_core::catalog::ClassCatalog::default();
     };
-    for tag in &movie.tags {
-        let data: &[u8] = match tag {
-            swf::Tag::DoAbc2(body) => body.data,
-            swf::Tag::DoAbc(bytes) => bytes,
-            _ => continue,
-        };
-        let Ok(abc) = flex_swf::limits::read_abc_checked(data) else {
-            continue;
-        };
-        f(&abc);
-    }
+    let payloads: Vec<&[u8]> = movie
+        .tags
+        .iter()
+        .filter_map(|tag| match tag {
+            swf::Tag::DoAbc2(body) => Some(body.data),
+            swf::Tag::DoAbc(bytes) => Some(&bytes[..]),
+            _ => None,
+        })
+        .collect();
+    abc_core::catalog::ClassCatalog::from_payloads(&payloads)
 }
 
-/// Pool string for a swf string index (`""` for index 0 / misses).
-pub(crate) fn pool_string(
-    pool: &swf::avm2::types::ConstantPool,
-    index: swf::avm2::types::Index<String>,
-) -> String {
-    if index.0 == 0 {
-        return String::new();
-    }
-    pool.strings
-        .get(usize::try_from(index.0).ok().unwrap_or(usize::MAX) - 1)
-        .map_or_else(String::new, |raw| String::from_utf8_lossy(raw).into_owned())
-}
-
-/// Local part of a QName multiname (`None` for other shapes).
-pub(crate) fn multiname_local(
-    pool: &swf::avm2::types::ConstantPool,
-    index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
-) -> Option<String> {
-    if index.0 == 0 {
-        return None;
-    }
-    let entry = pool.multinames.get(usize::try_from(index.0).ok()? - 1)?;
-    let swf::avm2::types::Multiname::QName { name, .. } = entry else {
-        return None;
-    };
-    if name.0 == 0 {
-        return None;
-    }
-    Some(pool_string(pool, *name))
+/// [`class_catalog_from_library_swf`] over a `.swc` path.
+pub fn class_catalog_from_swc(path: &Path) -> Result<abc_core::catalog::ClassCatalog, ChainsError> {
+    with_library_bytes(path, class_catalog_from_library_swf)
 }
 
 /// Namespace-definition values from one `library.swf`: dotted
@@ -67,51 +45,12 @@ pub(crate) fn multiname_local(
 /// traits whose constant value is a namespace.
 #[must_use]
 pub fn namespace_value_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, String> {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
     let mut map = HashMap::new();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for script in &abc.scripts {
-            for trait_ref in &script.traits {
-                let (swf::avm2::types::TraitKind::Slot { value, .. }
-                | swf::avm2::types::TraitKind::Const { value, .. }) = &trait_ref.kind
-                else {
-                    continue;
-                };
-                let Some(swf::avm2::types::DefaultValue::Namespace(ns)) = value else {
-                    continue;
-                };
-                let Some(dotted) = dotted_multiname(pool, trait_ref.name) else {
-                    continue;
-                };
-                let uri = namespace_uri(pool, *ns);
-                if let Some(uri) = uri {
-                    map.entry(dotted).or_insert(uri);
-                }
-            }
-        }
-    });
-    map
-}
-
-/// URI string of a pool namespace index (any namespace kind).
-pub(crate) fn namespace_uri(
-    pool: &swf::avm2::types::ConstantPool,
-    index: swf::avm2::types::Index<swf::avm2::types::Namespace>,
-) -> Option<String> {
-    if index.0 == 0 {
-        return None;
+    for (name, uri) in catalog.namespace_values() {
+        map.entry(name.clone()).or_insert_with(|| uri.clone());
     }
-    let entry = pool.namespaces.get(usize::try_from(index.0).ok()? - 1)?;
-    let s = match entry {
-        swf::avm2::types::Namespace::Namespace(s)
-        | swf::avm2::types::Namespace::Package(s)
-        | swf::avm2::types::Namespace::PackageInternal(s)
-        | swf::avm2::types::Namespace::Protected(s)
-        | swf::avm2::types::Namespace::StaticProtected(s)
-        | swf::avm2::types::Namespace::Explicit(s)
-        | swf::avm2::types::Namespace::Private(s) => s,
-    };
-    Some(pool_string(pool, *s))
+    map
 }
 
 /// [`namespace_value_map_from_library_swf`] over a `.swc` path.
@@ -133,57 +72,20 @@ pub fn merge_namespace_value_maps<S: BuildHasher>(
 /// class → `(part name, required)` in trait declaration order.
 #[must_use]
 pub fn skin_part_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Vec<(String, bool)>> {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
     let mut map: HashMap<String, Vec<(String, bool)>> = HashMap::new();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for inst in &abc.instances {
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            for trait_ref in &inst.traits {
-                if !matches!(
-                    trait_ref.kind,
-                    swf::avm2::types::TraitKind::Slot { .. }
-                        | swf::avm2::types::TraitKind::Getter { .. }
-                ) {
-                    continue;
-                }
-                let Some(required) = skin_part_required(abc, pool, trait_ref) else {
-                    continue;
-                };
-                let Some(local) = multiname_local(pool, trait_ref.name) else {
-                    continue;
-                };
-                let parts = map.entry(dotted.clone()).or_default();
-                if !parts.iter().any(|(name, _)| name == &local) {
-                    parts.push((local, required));
-                }
-            }
-        }
-    });
-    map
-}
-
-/// The `[SkinPart]` `required=` flag of one trait (`None` when the
-/// trait carries no `SkinPart` metadata).
-fn skin_part_required(
-    abc: &swf::avm2::types::AbcFile,
-    pool: &swf::avm2::types::ConstantPool,
-    trait_ref: &swf::avm2::types::Trait,
-) -> Option<bool> {
-    for index in &trait_ref.metadata {
-        let entry = abc.metadata.get(index.0 as usize)?;
-        if pool_string(pool, entry.name) != "SkinPart" {
+    for class in catalog.classes() {
+        let Some(dotted) = &class.qname_swc else {
             continue;
-        }
-        for item in &entry.items {
-            if pool_string(pool, item.key) == "required" {
-                return Some(pool_string(pool, item.value) == "true");
+        };
+        for (local, required) in &class.skin_parts {
+            let parts = map.entry(dotted.clone()).or_default();
+            if !parts.iter().any(|(name, _)| name == local) {
+                parts.push((local.clone(), *required));
             }
         }
-        return Some(false);
     }
-    None
+    map
 }
 
 /// [`skin_part_map_from_library_swf`] over a `.swc` path.
@@ -206,18 +108,15 @@ pub fn merge_skin_part_maps<S: BuildHasher>(
 /// Interface class names (dotted) from one `library.swf`.
 #[must_use]
 pub fn interface_set_from_library_swf(swf_bytes: &[u8]) -> HashSet<String> {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
     let mut set = HashSet::new();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for inst in &abc.instances {
-            if !inst.is_interface {
-                continue;
-            }
-            if let Some(dotted) = dotted_multiname(pool, inst.name) {
-                set.insert(dotted);
-            }
+    for class in catalog.classes() {
+        if class.is_interface
+            && let Some(dotted) = &class.qname_swc
+        {
+            set.insert(dotted.clone());
         }
-    });
+    }
     set
 }
 
@@ -236,82 +135,42 @@ pub struct LibraryInterface {
     pub returns: std::collections::HashMap<String, String>,
 }
 
-/// Dotted name of a multiname in QName or single-namespace Multiname
-/// shape (`None` otherwise): interface lists in compiled libraries
-/// use the Multiname shape.
-pub(crate) fn dotted_multiname_any(
-    pool: &swf::avm2::types::ConstantPool,
-    index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
-) -> Option<String> {
-    if let Some(dotted) = dotted_multiname(pool, index) {
-        return Some(dotted);
-    }
-    if index.0 == 0 {
-        return None;
-    }
-    let entry = pool.multinames.get(usize::try_from(index.0).ok()? - 1)?;
-    let swf::avm2::types::Multiname::Multiname {
-        namespace_set,
-        name,
-    } = entry
-    else {
-        return None;
-    };
-    let set = pool
-        .namespace_sets
-        .get(usize::try_from(namespace_set.0).ok()? - 1)?;
-    let [only] = set.as_slice() else {
-        return None;
-    };
-    let uri = namespace_uri(pool, *only)?;
-    let local = pool_string(pool, *name);
-    if local.is_empty() {
-        return None;
-    }
-    Some(if uri.is_empty() {
-        local
-    } else {
-        format!("{uri}.{local}")
-    })
-}
-
 /// Interface member/bases map from one `library.swf`: dotted interface
 /// name → declared members and direct base interfaces.
 #[must_use]
 pub fn interface_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, LibraryInterface> {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
+    interface_map_from_catalog(&catalog)
+}
+
+pub(crate) fn interface_map_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> HashMap<String, LibraryInterface> {
     let mut map: HashMap<String, LibraryInterface> = HashMap::new();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for inst in &abc.instances {
-            if !inst.is_interface {
-                continue;
-            }
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            let mut info = LibraryInterface::default();
-            for trait_ref in &inst.traits {
-                if let Some(local) = multiname_local(pool, trait_ref.name)
-                    && !info.members.contains(&local)
-                {
-                    info.members.push(local);
-                }
-                if let Some((local, ret)) =
-                    crate::member_data::declared_return(abc, pool, trait_ref)
-                {
-                    info.returns.entry(local).or_insert(ret);
-                }
-            }
-            for base in &inst.interfaces {
-                for dotted_base in crate::member_data::multiname_candidates(pool, *base) {
-                    if !info.bases.contains(&dotted_base) {
-                        info.bases.push(dotted_base);
-                    }
-                }
-            }
-            map.entry(dotted).or_insert(info);
+    for class in catalog.classes() {
+        if !class.is_interface {
+            continue;
         }
-    });
+        let Some(dotted) = &class.qname_swc else {
+            continue;
+        };
+        let mut info = LibraryInterface {
+            members: class.interface_members.clone(),
+            bases: Vec::new(),
+            returns: HashMap::new(),
+        };
+        for (local, ret) in &class.member_returns {
+            info.returns
+                .entry(local.clone())
+                .or_insert_with(|| ret.clone());
+        }
+        for cand in &class.interface_candidates {
+            if !info.bases.contains(cand) {
+                info.bases.push(cand.clone());
+            }
+        }
+        map.entry(dotted.clone()).or_insert(info);
+    }
     map
 }
 

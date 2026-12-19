@@ -1136,6 +1136,7 @@ dependencies = [
 name = "flex-swc"
 version = "0.1.0"
 dependencies = [
+ "abc-core",
  "crc32fast",
  "flate2",
  "flex-ids",

@@ -23,6 +23,7 @@ swf = { workspace = true }
 flex-ids = { workspace = true }
 flex-swf = { workspace = true }
 thiserror = { workspace = true }
+abc-core = { workspace = true }
 genco-xml = { workspace = true }
 
 [dev-dependencies]
