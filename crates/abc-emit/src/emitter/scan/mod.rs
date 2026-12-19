@@ -1,11 +1,14 @@
 //! Body pre-passes: nesting/`arguments` flags and nested-function collection.
 
 use asc_parser::ast as A;
+use asc_parser::visit::Visit;
 
 mod dxns;
+mod empty;
 mod hoisted;
 
 pub(super) use dxns::last_dxns_before_ctor;
+use empty::stmt_is_empty;
 pub(super) use hoisted::{HoistedVar, collect_hoisted_vars};
 
 /// Scan a body for the activation triggers: any nested function, any
@@ -19,16 +22,20 @@ pub(super) fn scan_body_flags(stmts: &[A::Stmt]) -> (bool, bool, bool, bool) {
         arguments: false,
         with_or_try: false,
         dxns: false,
+        depth: 0,
     };
     for s in stmts {
-        scan.stmt(s, 0);
+        scan.visit_stmt(s);
     }
     let needs_activation = scan.nested || scan.with_or_try;
     (scan.nested, scan.arguments, needs_activation, scan.dxns)
 }
 
 /// Activation-trigger scanner: records nesting and top-level `arguments`
-/// uses while walking statements and expressions.
+/// uses while walking statements and expressions. Formerly the hand
+/// `stmt`/`expr` recursion; now a `Visit` (FLEX-291 S1) — the `depth`
+/// threaded through the old signatures (incremented only inside filter
+/// predicates) is a field.
 #[allow(
     clippy::struct_excessive_bools,
     reason = "four independent body-scan trigger flags"
@@ -38,49 +45,126 @@ struct FlagScan {
     arguments: bool,
     with_or_try: bool,
     dxns: bool,
+    depth: u32,
 }
 
 impl FlagScan {
+    fn selector_exprs(&mut self, sel: &A::Selector) {
+        match &sel.kind {
+            // A selector named `arguments` (`temp.arguments = …`) is
+            // an identifier node to the reference factory and flags
+            // the enclosing function (`NodeFactory.java:900-903,915-918`),
+            // exactly like a bare `arguments` value.
+            A::SelectorKind::Name(name) => {
+                if self.depth == 0 && name == "arguments" {
+                    self.arguments = true;
+                }
+            }
+            A::SelectorKind::Computed(e) => self.visit_expr(e),
+            A::SelectorKind::Qualified(q) => {
+                if self.depth == 0 && q.name.as_deref() == Some("arguments") {
+                    self.arguments = true;
+                }
+                if let Some(x) = &q.qualifier {
+                    self.visit_expr(x);
+                }
+                if let Some(k) = &q.computed {
+                    self.visit_expr(k);
+                }
+            }
+            A::SelectorKind::Descendants(inner) => self.selector_inner(inner),
+            A::SelectorKind::Filter(es) => {
+                // The filter loop evaluates predicates under `pushwith`:
+                // the reference marks the frame `isWithUsed`.
+                self.with_or_try = true;
+                self.depth += 1;
+                for e in es {
+                    self.visit_expr(e);
+                }
+                self.depth -= 1;
+            }
+            A::SelectorKind::ApplyType(_) => {}
+        }
+    }
+
+    fn selector_inner(&mut self, sel: &A::SelectorKind) {
+        match sel {
+            A::SelectorKind::Name(name) => {
+                if self.depth == 0 && name == "arguments" {
+                    self.arguments = true;
+                }
+            }
+            A::SelectorKind::Computed(e) => self.visit_expr(e),
+            A::SelectorKind::Qualified(q) => {
+                if self.depth == 0 && q.name.as_deref() == Some("arguments") {
+                    self.arguments = true;
+                }
+                if let Some(x) = &q.qualifier {
+                    self.visit_expr(x);
+                }
+                if let Some(k) = &q.computed {
+                    self.visit_expr(k);
+                }
+            }
+            A::SelectorKind::Descendants(next) => self.selector_inner(next),
+            A::SelectorKind::Filter(es) => {
+                self.with_or_try = true;
+                self.depth += 1;
+                for e in es {
+                    self.visit_expr(e);
+                }
+                self.depth -= 1;
+            }
+            A::SelectorKind::ApplyType(_) => {}
+        }
+    }
+}
+
+impl<'ast> Visit<'ast> for FlagScan {
     #[allow(
         clippy::too_many_lines,
         reason = "statement walker mirrors the AST container shapes"
     )]
-    fn stmt(&mut self, s: &A::Stmt, depth: u32) {
+    fn visit_stmt(&mut self, s: &'ast A::Stmt) {
         match &s.kind {
             A::StmtKind::Function(_) => {
                 self.nested = true;
             }
             A::StmtKind::Block(ss) => {
                 for x in ss {
-                    self.stmt(x, depth);
+                    self.visit_stmt(x);
                 }
             }
             A::StmtKind::DefaultXmlNamespace(e) => {
                 self.dxns = true;
-                self.expr(e, depth);
+                self.visit_expr(e);
             }
             A::StmtKind::Expr(e)
             | A::StmtKind::Return { expr: Some(e), .. }
             | A::StmtKind::Throw(e) => {
-                self.expr(e, depth);
+                self.visit_expr(e);
             }
             A::StmtKind::Var(v) => {
-                self.binding_inits(&v.bindings, depth);
+                for b in &v.bindings {
+                    if let Some(e) = &b.init {
+                        self.visit_expr(e);
+                    }
+                }
             }
             A::StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
             } => {
-                self.expr(cond, depth);
-                self.stmt(then_branch, depth);
+                self.visit_expr(cond);
+                self.visit_stmt(then_branch);
                 if let Some(e) = else_branch {
-                    self.stmt(e, depth);
+                    self.visit_stmt(e);
                 }
             }
             A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
-                self.expr(cond, depth);
-                self.stmt(body, depth);
+                self.visit_expr(cond);
+                self.visit_stmt(body);
             }
             A::StmtKind::For {
                 init,
@@ -90,18 +174,22 @@ impl FlagScan {
             } => {
                 match init {
                     Some(A::ForInit::Var(v)) => {
-                        self.binding_inits(&v.bindings, depth);
+                        for b in &v.bindings {
+                            if let Some(e) = &b.init {
+                                self.visit_expr(e);
+                            }
+                        }
                     }
-                    Some(A::ForInit::Expr(e)) => self.expr(e, depth),
+                    Some(A::ForInit::Expr(e)) => self.visit_expr(e),
                     None => {}
                 }
                 if let Some(c) = cond {
-                    self.expr(c, depth);
+                    self.visit_expr(c);
                 }
                 if let Some(s) = step {
-                    self.expr(s, depth);
+                    self.visit_expr(s);
                 }
-                self.stmt(body, depth);
+                self.visit_stmt(body);
             }
             A::StmtKind::ForIn {
                 binding,
@@ -111,21 +199,25 @@ impl FlagScan {
             } => {
                 match binding {
                     A::ForInBinding::Var(v) => {
-                        self.binding_inits(&v.bindings, depth);
+                        for b in &v.bindings {
+                            if let Some(e) = &b.init {
+                                self.visit_expr(e);
+                            }
+                        }
                     }
-                    A::ForInBinding::Expr(e) => self.expr(e, depth),
+                    A::ForInBinding::Expr(e) => self.visit_expr(e),
                 }
-                self.expr(target, depth);
-                self.stmt(body, depth);
+                self.visit_expr(target);
+                self.visit_stmt(body);
             }
             A::StmtKind::Switch { scrutinee, cases } => {
-                self.expr(scrutinee, depth);
+                self.visit_expr(scrutinee);
                 for c in cases {
                     if let Some(v) = &c.value {
-                        self.expr(v, depth);
+                        self.visit_expr(v);
                     }
                     for x in &c.body {
-                        self.stmt(x, depth);
+                        self.visit_stmt(x);
                     }
                 }
             }
@@ -142,191 +234,124 @@ impl FlagScan {
                 if finally.is_some() || catches.iter().any(|c| !stmt_is_empty(&c.body)) {
                     self.with_or_try = true;
                 }
-                self.stmt(body, depth);
+                self.visit_stmt(body);
                 for c in catches {
-                    self.stmt(&c.body, depth);
+                    self.visit_stmt(&c.body);
                 }
                 if let Some(f) = finally {
-                    self.stmt(f, depth);
+                    self.visit_stmt(f);
                 }
             }
-            A::StmtKind::Labeled { body, .. } => self.stmt(body, depth),
+            A::StmtKind::Labeled { body, .. } => self.visit_stmt(body),
             A::StmtKind::With { target, body } => {
                 self.with_or_try = true;
-                self.expr(target, depth);
-                self.stmt(body, depth);
+                self.visit_expr(target);
+                self.visit_stmt(body);
             }
-            _ => {}
+            A::StmtKind::Empty
+            | A::StmtKind::Include(_)
+            | A::StmtKind::UsePragma(_)
+            | A::StmtKind::BinaryDef(_)
+            | A::StmtKind::Interface(_)
+            | A::StmtKind::Import(_)
+            | A::StmtKind::UseNamespace { .. }
+            | A::StmtKind::Break { .. }
+            | A::StmtKind::Continue { .. }
+            | A::StmtKind::Class(_)
+            | A::StmtKind::SuperCall { .. }
+            | A::StmtKind::NamespaceDef { .. }
+            | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::Error(_) => {}
         }
     }
 
-    /// Scan `var` binding initializers for activation triggers.
-    fn binding_inits(&mut self, bindings: &[A::VarBinding], depth: u32) {
-        for b in bindings {
-            if let Some(e) = &b.init {
-                self.expr(e, depth);
-            }
-        }
-    }
-
-    fn expr(&mut self, e: &A::Expr, depth: u32) {
+    fn visit_expr(&mut self, e: &'ast A::Expr) {
         match &e.kind {
             A::ExprKind::Ident(name) => {
-                if depth == 0 && name == "arguments" {
+                if self.depth == 0 && name == "arguments" {
                     self.arguments = true;
                 }
             }
-            A::ExprKind::Function(f) => {
+            A::ExprKind::Function(_) => {
                 self.nested = true;
-                let _ = f;
             }
             A::ExprKind::Array(items)
             | A::ExprKind::Paren(items)
             | A::ExprKind::Vector { items, .. } => {
                 for x in items {
-                    self.expr(x, depth);
+                    self.visit_expr(x);
                 }
             }
             A::ExprKind::Object(fields) => {
                 for (_, v) in fields {
-                    self.expr(v, depth);
+                    self.visit_expr(v);
                 }
             }
             A::ExprKind::Member { base, selector } => {
-                self.expr(base, depth);
-                self.selector_exprs(selector, depth);
+                self.visit_expr(base);
+                self.selector_exprs(selector);
             }
             A::ExprKind::Qualified(q) => {
                 // `ns::arguments`: the qualified-identifier factory
                 // flags `arguments` by name (`NodeFactory.java:1816-1819`).
-                if depth == 0 && q.name.as_deref() == Some("arguments") {
+                if self.depth == 0 && q.name.as_deref() == Some("arguments") {
                     self.arguments = true;
                 }
                 if let Some(x) = &q.qualifier {
-                    self.expr(x, depth);
+                    self.visit_expr(x);
                 }
                 if let Some(k) = &q.computed {
-                    self.expr(k, depth);
+                    self.visit_expr(k);
                 }
             }
             A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
-                self.expr(callee, depth);
+                self.visit_expr(callee);
                 for a in args {
-                    self.expr(a, depth);
+                    self.visit_expr(a);
                 }
             }
             A::ExprKind::Assign { target, value, .. } => {
-                self.expr(target, depth);
-                self.expr(value, depth);
+                self.visit_expr(target);
+                self.visit_expr(value);
             }
             A::ExprKind::Binary { left, right, .. } => {
-                self.expr(left, depth);
-                self.expr(right, depth);
+                self.visit_expr(left);
+                self.visit_expr(right);
             }
             A::ExprKind::Unary { operand, .. }
             | A::ExprKind::Delete(operand)
-            | A::ExprKind::Void(operand) => self.expr(operand, depth),
+            | A::ExprKind::Void(operand) => self.visit_expr(operand),
             A::ExprKind::Conditional {
                 cond,
                 then_branch,
                 else_branch,
             } => {
-                self.expr(cond, depth);
-                self.expr(then_branch, depth);
-                self.expr(else_branch, depth);
+                self.visit_expr(cond);
+                self.visit_expr(then_branch);
+                self.visit_expr(else_branch);
             }
             A::ExprKind::As { value, .. }
             | A::ExprKind::Is { value, .. }
-            | A::ExprKind::InstanceOf { value, .. } => self.expr(value, depth),
+            | A::ExprKind::InstanceOf { value, .. } => self.visit_expr(value),
             A::ExprKind::Box(x)
             | A::ExprKind::ToObject(x)
-            | A::ExprKind::Coerce { expr: x, .. } => self.expr(x, depth),
+            | A::ExprKind::Coerce { expr: x, .. } => self.visit_expr(x),
             A::ExprKind::Xml { parts, .. } => {
                 for p in parts {
                     if let A::XmlPart::Expr(x) = p {
-                        self.expr(x, depth);
+                        self.visit_expr(x);
                     }
                 }
             }
-            _ => {}
+            A::ExprKind::Null
+            | A::ExprKind::Bool(_)
+            | A::ExprKind::Number(_)
+            | A::ExprKind::Str(_)
+            | A::ExprKind::Regex { .. }
+            | A::ExprKind::Error(_)
+            | A::ExprKind::This
+            | A::ExprKind::Super
+            | A::ExprKind::Iterator(_) => {}
         }
-    }
-
-    fn selector_exprs(&mut self, sel: &A::Selector, depth: u32) {
-        match &sel.kind {
-            // A selector named `arguments` (`temp.arguments = …`) is
-            // an identifier node to the reference factory and flags
-            // the enclosing function (`NodeFactory.java:900-903,915-918`),
-            // exactly like a bare `arguments` value.
-            A::SelectorKind::Name(name) => {
-                if depth == 0 && name == "arguments" {
-                    self.arguments = true;
-                }
-            }
-            A::SelectorKind::Computed(e) => self.expr(e, depth),
-            A::SelectorKind::Qualified(q) => {
-                if depth == 0 && q.name.as_deref() == Some("arguments") {
-                    self.arguments = true;
-                }
-                if let Some(x) = &q.qualifier {
-                    self.expr(x, depth);
-                }
-                if let Some(k) = &q.computed {
-                    self.expr(k, depth);
-                }
-            }
-            A::SelectorKind::Descendants(inner) => self.selector_inner(inner, depth),
-            A::SelectorKind::Filter(es) => {
-                // The filter loop evaluates predicates under `pushwith`:
-                // the reference marks the frame `isWithUsed`.
-                self.with_or_try = true;
-                for e in es {
-                    self.expr(e, depth + 1);
-                }
-            }
-            A::SelectorKind::ApplyType(_) => {}
-        }
-    }
-
-    fn selector_inner(&mut self, sel: &A::SelectorKind, depth: u32) {
-        match sel {
-            A::SelectorKind::Name(name) => {
-                if depth == 0 && name == "arguments" {
-                    self.arguments = true;
-                }
-            }
-            A::SelectorKind::Computed(e) => self.expr(e, depth),
-            A::SelectorKind::Qualified(q) => {
-                if depth == 0 && q.name.as_deref() == Some("arguments") {
-                    self.arguments = true;
-                }
-                if let Some(x) = &q.qualifier {
-                    self.expr(x, depth);
-                }
-                if let Some(k) = &q.computed {
-                    self.expr(k, depth);
-                }
-            }
-            A::SelectorKind::Descendants(next) => self.selector_inner(next, depth),
-            A::SelectorKind::Filter(es) => {
-                self.with_or_try = true;
-                for e in es {
-                    self.expr(e, depth + 1);
-                }
-            }
-            A::SelectorKind::ApplyType(_) => {}
-        }
-    }
-}
-
-/// Whether a statement carries no handler work for the try-activation
-/// trigger: only (nested) empty blocks qualify. An `Empty` statement
-/// (`;`, or a stripped bare `trace(...)`) still counts as a statement
-/// in the reference and activates — probe-verified (`catch {}` and
-/// `catch { {} }` stay register-mode; `catch { ; }` activates).
-fn stmt_is_empty(s: &A::Stmt) -> bool {
-    match &s.kind {
-        A::StmtKind::Block(ss) => ss.iter().all(stmt_is_empty),
-        _ => false,
     }
 }

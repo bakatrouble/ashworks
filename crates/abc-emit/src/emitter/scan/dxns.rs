@@ -2,6 +2,7 @@
 //! class members declared before the constructor (source order).
 
 use asc_parser::ast as A;
+use asc_parser::visit::Visit;
 
 /// Last `default xml namespace` directive in class members declared
 /// before the constructor (source order), descending into nested
@@ -20,7 +21,7 @@ pub(in crate::emitter) fn last_dxns_before_ctor(
         if is_ctor_def(m, class) {
             break;
         }
-        scan.stmt(m);
+        scan.visit_stmt(m);
     }
     scan.last
 }
@@ -33,22 +34,45 @@ fn is_ctor_def(m: &A::Stmt, class: &str) -> bool {
             && f.name.as_deref() == Some(class))
 }
 
+/// `Visit` form of the former hand `stmt`/`expr` recursion
+/// (FLEX-291 S1); `fn_stack` clones keep the origin function defs.
 struct DxnsScan {
     last: Option<(A::Expr, A::FunctionDef)>,
     fn_stack: Vec<A::FunctionDef>,
 }
 
 impl DxnsScan {
-    fn in_fn(&mut self, f: &A::FunctionDef, walk: impl FnOnce(&mut Self)) {
-        self.fn_stack.push(f.clone());
-        walk(self);
-        self.fn_stack.pop();
-    }
-
-    fn body(&mut self, body: &[A::Stmt]) {
-        for s in body {
-            self.stmt(s);
+    fn selector_kind(&mut self, kind: &A::SelectorKind) {
+        match kind {
+            A::SelectorKind::Computed(e) => self.visit_expr(e),
+            A::SelectorKind::Descendants(inner) => self.selector_kind(inner),
+            A::SelectorKind::Qualified(q) => {
+                if let Some(x) = &q.qualifier {
+                    self.visit_expr(x);
+                }
+                if let Some(k) = &q.computed {
+                    self.visit_expr(k);
+                }
+            }
+            A::SelectorKind::Filter(es) => {
+                for x in es {
+                    self.visit_expr(x);
+                }
+            }
+            A::SelectorKind::Name(_) | A::SelectorKind::ApplyType(_) => {}
         }
+    }
+}
+
+impl<'ast> Visit<'ast> for DxnsScan {
+    fn visit_function_def(&mut self, f: &'ast A::FunctionDef) {
+        self.fn_stack.push(f.clone());
+        if let Some(b) = &f.body {
+            for s in b {
+                self.visit_stmt(s);
+            }
+        }
+        self.fn_stack.pop();
     }
 
     #[allow(
@@ -56,31 +80,29 @@ impl DxnsScan {
         clippy::cognitive_complexity,
         reason = "statement walker mirrors FlagScan container traversal"
     )]
-    fn stmt(&mut self, s: &A::Stmt) {
+    fn visit_stmt(&mut self, s: &'ast A::Stmt) {
         match &s.kind {
             A::StmtKind::DefaultXmlNamespace(e) => {
                 if let Some(origin) = self.fn_stack.last() {
                     self.last = Some((e.clone(), origin.clone()));
                 }
-                self.expr(e);
+                self.visit_expr(e);
             }
-            A::StmtKind::Function(f) => {
-                self.in_fn(f, |scan| {
-                    if let Some(b) = &f.body {
-                        scan.body(b);
-                    }
-                });
+            A::StmtKind::Function(f) => self.visit_function_def(f),
+            A::StmtKind::Block(ss) => {
+                for x in ss {
+                    self.visit_stmt(x);
+                }
             }
-            A::StmtKind::Block(ss) => self.body(ss),
             A::StmtKind::Expr(e)
             | A::StmtKind::Return { expr: Some(e), .. }
             | A::StmtKind::Throw(e) => {
-                self.expr(e);
+                self.visit_expr(e);
             }
             A::StmtKind::Var(v) => {
                 for b in &v.bindings {
                     if let Some(e) = &b.init {
-                        self.expr(e);
+                        self.visit_expr(e);
                     }
                 }
             }
@@ -89,15 +111,15 @@ impl DxnsScan {
                 then_branch,
                 else_branch,
             } => {
-                self.expr(cond);
-                self.stmt(then_branch);
+                self.visit_expr(cond);
+                self.visit_stmt(then_branch);
                 if let Some(e) = else_branch {
-                    self.stmt(e);
+                    self.visit_stmt(e);
                 }
             }
             A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
-                self.expr(cond);
-                self.stmt(body);
+                self.visit_expr(cond);
+                self.visit_stmt(body);
             }
             A::StmtKind::For {
                 init,
@@ -109,20 +131,20 @@ impl DxnsScan {
                     Some(A::ForInit::Var(v)) => {
                         for b in &v.bindings {
                             if let Some(e) = &b.init {
-                                self.expr(e);
+                                self.visit_expr(e);
                             }
                         }
                     }
-                    Some(A::ForInit::Expr(e)) => self.expr(e),
+                    Some(A::ForInit::Expr(e)) => self.visit_expr(e),
                     None => {}
                 }
                 if let Some(c) = cond {
-                    self.expr(c);
+                    self.visit_expr(c);
                 }
                 if let Some(s) = step {
-                    self.expr(s);
+                    self.visit_expr(s);
                 }
-                self.stmt(body);
+                self.visit_stmt(body);
             }
             A::StmtKind::ForIn {
                 binding,
@@ -134,22 +156,24 @@ impl DxnsScan {
                     A::ForInBinding::Var(v) => {
                         for b in &v.bindings {
                             if let Some(e) = &b.init {
-                                self.expr(e);
+                                self.visit_expr(e);
                             }
                         }
                     }
-                    A::ForInBinding::Expr(e) => self.expr(e),
+                    A::ForInBinding::Expr(e) => self.visit_expr(e),
                 }
-                self.expr(target);
-                self.stmt(body);
+                self.visit_expr(target);
+                self.visit_stmt(body);
             }
             A::StmtKind::Switch { scrutinee, cases } => {
-                self.expr(scrutinee);
+                self.visit_expr(scrutinee);
                 for c in cases {
                     if let Some(v) = &c.value {
-                        self.expr(v);
+                        self.visit_expr(v);
                     }
-                    self.body(&c.body);
+                    for x in &c.body {
+                        self.visit_stmt(x);
+                    }
                 }
             }
             A::StmtKind::Try {
@@ -157,123 +181,114 @@ impl DxnsScan {
                 catches,
                 finally,
             } => {
-                self.stmt(body);
+                self.visit_stmt(body);
                 for c in catches {
-                    self.stmt(&c.body);
+                    self.visit_stmt(&c.body);
                 }
                 if let Some(f) = finally {
-                    self.stmt(f);
+                    self.visit_stmt(f);
                 }
             }
-            A::StmtKind::Labeled { body, .. } => self.stmt(body),
+            A::StmtKind::Labeled { body, .. } => self.visit_stmt(body),
             A::StmtKind::With { target, body } => {
-                self.expr(target);
-                self.stmt(body);
+                self.visit_expr(target);
+                self.visit_stmt(body);
             }
-            _ => {}
+            A::StmtKind::Empty
+            | A::StmtKind::Include(_)
+            | A::StmtKind::UsePragma(_)
+            | A::StmtKind::BinaryDef(_)
+            | A::StmtKind::Interface(_)
+            | A::StmtKind::Import(_)
+            | A::StmtKind::UseNamespace { .. }
+            | A::StmtKind::Break { .. }
+            | A::StmtKind::Continue { .. }
+            | A::StmtKind::Class(_)
+            | A::StmtKind::SuperCall { .. }
+            | A::StmtKind::NamespaceDef { .. }
+            | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::Error(_) => {}
         }
     }
 
-    fn expr(&mut self, e: &A::Expr) {
+    fn visit_expr(&mut self, e: &'ast A::Expr) {
         match &e.kind {
-            A::ExprKind::Function(f) => {
-                self.in_fn(f, |scan| {
-                    if let Some(b) = &f.body {
-                        scan.body(b);
-                    }
-                });
-            }
+            A::ExprKind::Function(f) => self.visit_function_def(f),
             A::ExprKind::Array(items)
             | A::ExprKind::Paren(items)
             | A::ExprKind::Vector { items, .. } => {
                 for x in items {
-                    self.expr(x);
+                    self.visit_expr(x);
                 }
             }
             A::ExprKind::Object(fields) => {
                 for (_, v) in fields {
-                    self.expr(v);
+                    self.visit_expr(v);
                 }
             }
             A::ExprKind::Member { base, selector } => {
-                self.expr(base);
-                self.selector(selector);
+                self.visit_expr(base);
+                self.selector_kind(&selector.kind);
             }
             A::ExprKind::Qualified(q) => {
                 if let Some(x) = &q.qualifier {
-                    self.expr(x);
+                    self.visit_expr(x);
                 }
                 if let Some(k) = &q.computed {
-                    self.expr(k);
+                    self.visit_expr(k);
                 }
             }
             A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
-                self.expr(callee);
+                self.visit_expr(callee);
                 for a in args {
-                    self.expr(a);
+                    self.visit_expr(a);
                 }
             }
             A::ExprKind::Assign { target, value, .. } => {
-                self.expr(target);
-                self.expr(value);
+                self.visit_expr(target);
+                self.visit_expr(value);
             }
             A::ExprKind::Binary { left, right, .. } => {
-                self.expr(left);
-                self.expr(right);
+                self.visit_expr(left);
+                self.visit_expr(right);
             }
             A::ExprKind::Unary { operand, .. }
             | A::ExprKind::Delete(operand)
-            | A::ExprKind::Void(operand) => self.expr(operand),
+            | A::ExprKind::Void(operand) => self.visit_expr(operand),
             A::ExprKind::Conditional {
                 cond,
                 then_branch,
                 else_branch,
             } => {
-                self.expr(cond);
-                self.expr(then_branch);
-                self.expr(else_branch);
+                self.visit_expr(cond);
+                self.visit_expr(then_branch);
+                self.visit_expr(else_branch);
             }
             A::ExprKind::As { value, .. }
             | A::ExprKind::Is { value, .. }
-            | A::ExprKind::InstanceOf { value, .. } => self.expr(value),
+            | A::ExprKind::InstanceOf { value, .. } => self.visit_expr(value),
             A::ExprKind::Box(x)
             | A::ExprKind::ToObject(x)
             | A::ExprKind::Coerce { expr: x, .. } => {
-                self.expr(x);
+                self.visit_expr(x);
             }
             A::ExprKind::Xml { parts, .. } => {
                 for p in parts {
                     if let A::XmlPart::Expr(x) = p {
-                        self.expr(x);
+                        self.visit_expr(x);
                     }
                 }
             }
-            _ => {}
-        }
-    }
-
-    fn selector(&mut self, sel: &A::Selector) {
-        self.selector_kind(&sel.kind);
-    }
-
-    fn selector_kind(&mut self, kind: &A::SelectorKind) {
-        match kind {
-            A::SelectorKind::Computed(e) => self.expr(e),
-            A::SelectorKind::Descendants(inner) => self.selector_kind(inner),
-            A::SelectorKind::Qualified(q) => {
-                if let Some(x) = &q.qualifier {
-                    self.expr(x);
-                }
-                if let Some(k) = &q.computed {
-                    self.expr(k);
-                }
-            }
-            A::SelectorKind::Filter(es) => {
-                for x in es {
-                    self.expr(x);
-                }
-            }
-            _ => {}
+            A::ExprKind::Null
+            | A::ExprKind::Bool(_)
+            | A::ExprKind::Number(_)
+            | A::ExprKind::Str(_)
+            | A::ExprKind::Regex { .. }
+            | A::ExprKind::Error(_)
+            | A::ExprKind::This
+            | A::ExprKind::Super
+            | A::ExprKind::Ident(_)
+            | A::ExprKind::Iterator(_) => {}
         }
     }
 }
