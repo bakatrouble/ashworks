@@ -10,16 +10,10 @@ use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
-use ffdec_lib::graph::model::duplicate_item::DuplicateItem;
-use ffdec_lib::graph::model::duplicate_source_item::DuplicateSourceItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::goto_item::GotoItem;
 use ffdec_lib::graph::model::if_item::IfItem;
-use ffdec_lib::graph::model::not_item::NotItem;
-use ffdec_lib::graph::model::pop_item::PopItem;
-use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
-use ffdec_lib::graph::model::set_temporary_item::SetTemporaryItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::while_item::WhileItem;
 
@@ -244,57 +238,66 @@ fn remove_trailing_continues_strips_body_end() {
 
 #[test]
 fn merge_duplicated_conditionals_merges() {
-    let mut graph = graph();
-    let saved = SetTemporaryItem::new(None, None, None, true_box(), 5, "", 0);
-    let source = DuplicateSourceItem::new(None, None, None, true_box(), 5);
-    let push = PushItem::new(Box::new(source));
-    let duplicate = DuplicateItem::new(None, None, None, true_box(), 5);
-    let first = IfItem::new(
-        None,
-        None,
-        None,
-        Box::new(duplicate),
-        vec![true_box()],
-        Vec::new(),
-    );
-    let second = IfItem::new(
-        None,
-        None,
-        None,
-        Box::new(NotItem::new(
-            None,
-            None,
-            None,
-            Box::new(PopItem::new(None, None, None)),
-        )),
-        vec![false_box()],
-        Vec::new(),
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![
-        Box::new(saved),
-        Box::new(push),
-        Box::new(first),
-        Box::new(second),
-    ];
-    let root: Vec<Box<dyn GraphTargetItem>> = list.iter().map(|item| item.clone_box()).collect();
-    graph.merge_duplicated_conditionals(&mut list, &root);
+    // FLEX-282 step 5c: the pass runs on the IR tree
+    // (`ir::merge_conditionals::merge_duplicated_conditionals`).
+    use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt, UnOp};
+    fn lit(v: bool) -> ffdec_lib::ir::ExprRef {
+        Expr::new(ExprKind::Lit(Lit::Bool(v)))
+    }
+    fn temp(
+        index: i32,
+        dup: bool,
+        dup_src: bool,
+        value: ffdec_lib::ir::ExprRef,
+    ) -> ffdec_lib::ir::ExprRef {
+        Expr::new(ExprKind::Temp {
+            index,
+            value: Some(value),
+            dup_src,
+            dup,
+            set: false,
+            declaration: false,
+        })
+    }
+    let saved = Stmt::TempAssign {
+        index: 5,
+        value: Some(lit(true)),
+    };
+    let push = Stmt::Push {
+        value: Some(temp(5, false, true, lit(true))),
+        as_comment: false,
+    };
+    let first = Stmt::If {
+        cond: temp(5, true, false, lit(true)),
+        then_: vec![Stmt::Expr(lit(true))],
+        els: Vec::new(),
+    };
+    let second = Stmt::If {
+        cond: Expr::new(ExprKind::Unary {
+            op: UnOp::Not,
+            operand: Expr::new(ExprKind::Pop(None, 0)),
+            ty: None,
+        }),
+        then_: vec![Stmt::Expr(lit(false))],
+        els: Vec::new(),
+    };
+    let mut list: Vec<Stmt> = vec![saved, push, first, second];
+    let root = list.clone();
+    ffdec_lib::ir::merge_conditionals::merge_duplicated_conditionals(&mut list, &root);
     // SetTemporary + Push + second If removed; first If now
-    // carries the second's onTrue as onFalse.
+    // carries the second's then branch as its else branch.
     assert_eq!(list.len(), 1);
-    let ifi = list[0]
-        .as_any()
-        .downcast_ref::<IfItem>()
-        .expect("merged if kept");
-    assert_eq!(ifi.on_true.len(), 1);
-    assert_eq!(ifi.on_false.len(), 1);
+    let Stmt::If { cond, then_, els } = &list[0] else {
+        panic!("merged if kept");
+    };
+    assert_eq!(then_.len(), 1);
+    assert_eq!(els.len(), 1);
+    assert!(matches!(
+        &els[0],
+        Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(false)))
+    ));
     assert!(
-        ifi.on_false[0]
-            .as_any()
-            .downcast_ref::<FalseItem>()
-            .is_some()
-    );
-    assert!(
-        ifi.expression.as_any().downcast_ref::<TrueItem>().is_some(),
+        matches!(cond.kind, ExprKind::Lit(Lit::Bool(true))),
         "expression replaced by saved value"
     );
 }

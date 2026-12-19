@@ -261,7 +261,7 @@ pub fn resolve_pops_after_exit_ifs(list: &mut Vec<Stmt>) {
 /// (Java `containsPopItems`). `seen` memoizes expr
 /// pointers across the whole tree (shared temp
 /// value DAGs; see `collect_pop_ptrs_expr`).
-fn contains_pop(stmts: &[Stmt], seen: &mut HashSet<usize>) -> bool {
+pub(super) fn contains_pop(stmts: &[Stmt], seen: &mut HashSet<usize>) -> bool {
     stmts.iter().any(|stmt| {
         matches!(stmt, Stmt::Pop(None, _))
             || stmt

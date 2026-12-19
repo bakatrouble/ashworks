@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Small final-process hooks of `AVM2Graph`
-//! (`processOther`, `getPrintedChildren`,
-//! `finalProcessAfter`, `getFinalData`,
+//! (`processOther`, `finalProcessAfter`,
+//! `getFinalData`,
 //! `backupWalkedLocalData`/`restoreWalkedLocalData`,
 //! `prepareBranchLocalData`). The `finalProcess`
 //! body lives in `final_process` submodules.
@@ -10,11 +10,6 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
-use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
@@ -24,56 +19,6 @@ use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::scope_stack::ScopeStack;
 
 use super::Avm2Graph;
-
-/// Object of a set-type item (Java
-/// `SetTypeAVM2Item.getObject` over the five concrete
-/// set items).
-pub(super) fn set_type_object_full(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
-    let any = item.as_any();
-    if let Some(set_local) = any.downcast_ref::<SetLocalAvm2Item>() {
-        set_local.get_object()
-    } else if let Some(set_property) = any.downcast_ref::<SetPropertyAvm2Item>() {
-        set_property.get_object()
-    } else if let Some(set_slot) = any.downcast_ref::<SetSlotAvm2Item>() {
-        set_slot.get_object()
-    } else if let Some(set_super) = any.downcast_ref::<SetSuperAvm2Item>() {
-        set_super.get_object()
-    } else if let Some(init_property) = any.downcast_ref::<InitPropertyAvm2Item>() {
-        init_property.get_object()
-    } else {
-        Box::new(crate::graph::model::any_item::AnyItem::new())
-    }
-}
-
-/// Compound value of a set-type item (Java
-/// `SetTypeAVM2Item.getCompoundValue` over the five
-/// concrete set items).
-fn set_type_compound_value(item: &dyn GraphTargetItem) -> Option<Box<dyn GraphTargetItem>> {
-    let any = item.as_any();
-    if let Some(set_local) = any.downcast_ref::<SetLocalAvm2Item>() {
-        set_local
-            .get_compound_value()
-            .map(GraphTargetItem::clone_box)
-    } else if let Some(set_property) = any.downcast_ref::<SetPropertyAvm2Item>() {
-        set_property
-            .get_compound_value()
-            .map(GraphTargetItem::clone_box)
-    } else if let Some(set_slot) = any.downcast_ref::<SetSlotAvm2Item>() {
-        set_slot
-            .get_compound_value()
-            .map(GraphTargetItem::clone_box)
-    } else if let Some(set_super) = any.downcast_ref::<SetSuperAvm2Item>() {
-        set_super
-            .get_compound_value()
-            .map(GraphTargetItem::clone_box)
-    } else if let Some(init_property) = any.downcast_ref::<InitPropertyAvm2Item>() {
-        init_property
-            .get_compound_value()
-            .map(GraphTargetItem::clone_box)
-    } else {
-        None
-    }
-}
 
 impl Avm2Graph {
     /// Java `processOther`: strip trailing continues to
@@ -112,20 +57,6 @@ impl Avm2Graph {
         if let Some(finally_commands) = &mut try_item.finally_commands {
             strip_trailing_continue(finally_commands, last_loop_id);
         }
-    }
-
-    /// Java `getPrintedChildren`: compound assignments
-    /// print object + compound value.
-    pub(super) fn get_printed_children_impl(
-        &self,
-        item: &dyn GraphTargetItem,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
-        let _ = self;
-        if !crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(item) {
-            return None;
-        }
-        let compound = set_type_compound_value(item)?;
-        Some(vec![set_type_object_full(item), compound])
     }
 
     /// Java `getFinalData`: AVM2 final-process data over

@@ -246,15 +246,6 @@ impl GraphHooks for Avm2Graph {
         self.process_other_impl(list, last_loop_id);
     }
 
-    /// Java `getPrintedChildren`.
-    fn get_printed_children(
-        &self,
-        _graph: &Graph,
-        item: &dyn GraphTargetItem,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
-        self.get_printed_children_impl(item)
-    }
-
     /// Java `makeAllCommands`.
     fn make_all_commands(
         &self,
