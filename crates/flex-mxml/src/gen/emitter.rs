@@ -1,5 +1,14 @@
-//! Shared output buffer: owns every byte via [`Emitter::push_line`],
-//! counts lines, and logs line mappings. Every emitter takes `&mut Emitter`.
+//! Shared output buffer (FLEX-284: genco `Tokens`, was `String`):
+//! owns every token via [`Emitter::push_line`]/[`Emitter::push_tokens`],
+//! counts lines, and logs line mappings. Every emitter takes
+//! `&mut Emitter`.
+//!
+//! Line protocol: each logical line appends its tokens followed by
+//! a raw `"\n"` token (never `push()`), so blank lines, leading
+//! blanks and trailing-space lines render byte-identically (the
+//! genco formatter collapses empty `push()`s; raw newline tokens
+//! are emitted verbatim at indent level zero — verified against
+//! the pre-migration goldens, which stay byte-identical).
 
 /// One line-map entry, mirroring `VelocityUtil.mapLines` /
 /// `mapCompileErrorLines` (`DualModeLineNumberMap` in Java).
@@ -15,11 +24,11 @@ pub struct LineMapping {
     pub compile_only: bool,
 }
 
-/// Shared output buffer: owns every byte via [`Emitter::push_line`],
-/// counts lines, and logs line mappings. Every emitter takes `&mut Emitter`.
+/// Shared output buffer: owns every token, counts lines, and logs
+/// line mappings. Every emitter takes `&mut Emitter`.
 #[derive(Debug, Default)]
 pub struct Emitter {
-    out: String,
+    out: genco_as3::Tokens,
     line: usize,
     map: Vec<LineMapping>,
 }
@@ -30,10 +39,11 @@ impl Emitter {
     }
 
     /// Emit one full line (adds the newline; the template verdict's
-    /// "owns every byte" rule lives here).
+    /// "owns every byte" rule lives here). `s` is static template
+    /// text or an already-rendered carrier fragment.
     pub(crate) fn push_line(&mut self, s: &str) {
-        self.out.push_str(s);
-        self.out.push('\n');
+        self.out.append(s.to_string());
+        self.out.append("\n");
         self.line += 1;
     }
 
@@ -41,17 +51,16 @@ impl Emitter {
         self.push_line("");
     }
 
-    /// Emit one logical line built from genco tokens (FLEX-284):
-    /// renders via `genco_render` and pushes the single line, so
-    /// line counting/mappings are unchanged. `tokens` must render
-    /// to exactly one line.
+    /// Emit one logical line built from genco tokens (FLEX-284).
+    /// `tokens` must render to exactly one line.
     #[expect(
         clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
+        reason = "call sites build owned token lines; appending borrows internally"
     )]
     pub(crate) fn push_tokens(&mut self, tokens: genco_as3::Tokens) {
-        let rendered = super::genco_render::render_line(&tokens);
-        self.push_line(&rendered);
+        self.out.append(tokens);
+        self.out.append("\n");
+        self.line += 1;
     }
 
     /// [`Emitter::push_tokens`] for bodyless signature tokens
@@ -79,25 +88,45 @@ impl Emitter {
     /// mapping (the `embedText` carrier for token lines).
     #[expect(
         clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
+        reason = "call sites build owned token lines; appending borrows internally"
     )]
     pub(crate) fn embed_tokens(&mut self, tokens: genco_as3::Tokens, mxml_line: usize) {
-        let rendered = super::genco_render::render_line(&tokens);
-        self.embed_text(&rendered, mxml_line);
+        let gen_line = self.line + 1;
+        self.out.append(tokens);
+        self.out.append("\n");
+        self.line += 1;
+        if mxml_line > 0 {
+            self.map.push(LineMapping {
+                mxml_line,
+                gen_line,
+                gen_lines: 1,
+                compile_only: false,
+            });
+        }
     }
 
     /// [`Emitter::embed_tokens`] with a compile-errors-only mapping.
     #[expect(
         clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
+        reason = "call sites build owned token lines; appending borrows internally"
     )]
     pub(crate) fn embed_tokens_compile_only(
         &mut self,
         tokens: genco_as3::Tokens,
         mxml_line: usize,
     ) {
-        let rendered = super::genco_render::render_line(&tokens);
-        self.embed_text_compile_only(&rendered, mxml_line);
+        let gen_line = self.line + 1;
+        self.out.append(tokens);
+        self.out.append("\n");
+        self.line += 1;
+        if mxml_line > 0 {
+            self.map.push(LineMapping {
+                mxml_line,
+                gen_line,
+                gen_lines: 1,
+                compile_only: true,
+            });
+        }
     }
 
     /// `embedText` port: write `text` (may span lines), registering a
@@ -118,9 +147,7 @@ impl Emitter {
         let gen_line = self.line + 1;
         let gen_lines = text.lines().count().max(1);
         for line in text.split('\n') {
-            self.out.push_str(line);
-            self.out.push('\n');
-            self.line += 1;
+            self.push_line(line);
         }
         // `(line == 0)` rule from the ClassDefLib prototype: callers
         // without an owning MXML element pass 0 and record nothing;
@@ -137,11 +164,11 @@ impl Emitter {
     }
 
     pub(crate) fn finish(self) -> (String, Vec<LineMapping>) {
-        (self.out, self.map)
+        (super::genco_render::render_output(&self.out), self.map)
     }
 
     /// Skin-class entry point (`skin.rs`): code only, no line map.
     pub(crate) fn finish_code(self) -> String {
-        self.out
+        super::genco_render::render_output(&self.out)
     }
 }
