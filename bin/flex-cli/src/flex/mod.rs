@@ -33,12 +33,18 @@ pub mod library_args;
 pub(crate) mod library_translate;
 pub mod project;
 pub mod translate;
+pub(crate) mod typed_run;
 
 use std::process::ExitCode;
 
 use clap::{CommandFactory as _, Parser as _};
 
 use crate::flex::args::{Cli, Command};
+use typed_run::render_clap_error;
+
+/// Re-exported at this level for the project layer
+/// (`crate::flex::run_typed_app` etc.).
+pub(crate) use typed_run::{run_facade_app, run_typed_app, run_typed_lib};
 
 fn parse(raw: &[String]) -> Result<Cli, clap::Error> {
     Cli::try_parse_from(std::iter::once("flex".to_string()).chain(raw.iter().cloned()))
@@ -149,73 +155,6 @@ pub fn run(
     }
 }
 
-/// Materialize typed-compile artifacts to disk (FLEX-316 slice
-/// 1 made `compile_typed` emission in-memory; this front end is
-/// a CLI, so its outputs land on disk like the legacy bins —
-/// parent directories created as the pipeline would). Check-only
-/// results carry placeholder paths and write nothing. A failed
-/// write reports in the pipeline's `cannot write` shape, exit 2.
-fn materialize_artifacts(
-    result: &flex_compiler::CompileResult,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let _ = write!(stdout, "{}", result.stdout);
-    let _ = write!(stderr, "{}", result.stderr);
-    if result.check_only {
-        return ExitCode::SUCCESS;
-    }
-    for artifact in &result.artifacts {
-        let Some(path) = &artifact.path else {
-            continue;
-        };
-        let written = path
-            .parent()
-            .filter(|parent| !parent.as_os_str().is_empty())
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::write(path, &artifact.bytes));
-        if let Err(error) = written {
-            let _ = writeln!(stderr, "Error: cannot write '{}': {error}", path.display());
-            return ExitCode::from(2);
-        }
-    }
-    ExitCode::SUCCESS
-}
-
-/// Run application groups through the typed compile API,
-/// re-emitting captured text verbatim with the numeric exit code.
-pub(crate) fn run_typed_app(
-    groups: flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    match flex_compiler::compile_typed(&flex_compiler::CompileRequest::application(groups)) {
-        Ok(result) => materialize_artifacts(&result, stdout, stderr),
-        Err(diagnostics) => {
-            let _ = write!(stdout, "{}", diagnostics.stdout());
-            let _ = write!(stderr, "{}", diagnostics.stderr());
-            ExitCode::from(diagnostics.exit_code())
-        }
-    }
-}
-
-/// Run library groups through the typed compile API (see
-/// [`run_typed_app`]).
-pub(crate) fn run_typed_lib(
-    args: flex_compiler::compc::args::CompcArgs,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    match flex_compiler::compile_typed(&flex_compiler::CompileRequest::library(args)) {
-        Ok(result) => materialize_artifacts(&result, stdout, stderr),
-        Err(diagnostics) => {
-            let _ = write!(stdout, "{}", diagnostics.stdout());
-            let _ = write!(stderr, "{}", diagnostics.stderr());
-            ExitCode::from(diagnostics.exit_code())
-        }
-    }
-}
-
 /// Bare `build`/`check` (no positional targets, no `--target`
 /// specs) inside an XFL project directory: compile the cwd
 /// package through the application pipeline, which detects
@@ -257,27 +196,6 @@ fn run_xfl_cwd(
     Some(run_typed_app(groups, stdout, stderr))
 }
 
-/// Delegate one application pipeline argv to the `mxmlc`
-/// pipeline (the legacy fallback for front-end modes and
-/// empty-PathBuf rejections): run it with in-memory writers, then
-/// re-emit the captured stdout/stderr verbatim and return its
-/// exit code, so bytes and codes are exactly the direct
-/// pipeline's. `flex` has no watch surface, so one-shot capture
-/// is safe here (watch stays on the direct entries in the
-/// pipeline binaries).
-pub(crate) fn run_facade_app(
-    argv: &[String],
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let mut captured_stdout = String::new();
-    let mut captured_stderr = String::new();
-    let code = flex_compiler::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr);
-    let _ = write!(stdout, "{captured_stdout}");
-    let _ = write!(stderr, "{captured_stderr}");
-    code
-}
-
 /// The `(explicit --project, --no-project)` inputs of a pipeline
 /// subcommand, or `None` for subcommands the project layer never
 /// applies to (`completions`, `convert-config`, `library`).
@@ -298,21 +216,4 @@ fn project_inputs(command: &Command) -> Option<(Option<&str>, bool)> {
         common.invocation.project.as_deref(),
         common.invocation.no_project,
     ))
-}
-
-/// Render a `flex`-surface clap error the clap way: help/version to
-/// stdout with exit 0, everything else to stderr with exit 2.
-fn render_clap_error(
-    error: &clap::Error,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let text = error.render().to_string();
-    if error.use_stderr() {
-        let _ = write!(stderr, "{text}");
-    } else {
-        let _ = write!(stdout, "{text}");
-    }
-    let code = u8::try_from(error.exit_code()).unwrap_or(2);
-    ExitCode::from(code)
 }
