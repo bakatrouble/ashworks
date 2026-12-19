@@ -190,6 +190,8 @@ impl Avm2Code {
         ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
         drop(legacy_items);
+        let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
+        let pre_visible_reads = crate::ir::temp_reads::collect_temp_reads_list_visible(&stmts);
         drop(ctx);
         final_passes::drop_trailing_script_ends(&mut stmts);
         final_passes::remove_unreachable_commands(&mut stmts, Dialect::As3);
@@ -254,6 +256,20 @@ impl Avm2Code {
                 &used_deobfuscations,
                 &local_reg_names,
                 reg_count,
+            );
+        }
+        // Script/class promotion may have moved a temp's
+        // only readers into trait-slot-const values,
+        // orphaning its top-level declaration; sweep those
+        // orphans (regular method bodies are never
+        // recounted, matching the legacy order).
+        if initializer_type == TRAIT_CLASS_INITIALIZER
+            || initializer_type == TRAIT_SCRIPT_INITIALIZER
+        {
+            final_passes::remove_promoted_orphan_temporaries(
+                &mut stmts,
+                &conversion_dup_reads,
+                &pre_visible_reads,
             );
         }
         Body {

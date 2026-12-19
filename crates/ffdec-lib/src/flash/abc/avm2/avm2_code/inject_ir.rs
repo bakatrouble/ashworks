@@ -73,11 +73,17 @@ pub fn inject_declarations_ir(
     for trait_ in &body.traits {
         if is_slot_const_trait(trait_) {
             let name_index = i32::try_from(trait_.name).unwrap_or(i32::MAX);
+            // Printable form (dont_deobfuscate = false) to
+            // match converter-captured slot/member displays
+            // (legacy internal keys were raw; displays here
+            // are captured printable, so lookup keys must be
+            // printable too — section-sign names otherwise
+            // miss their trait types).
             let body_trait_name = state.constants.multiname_get_name(
                 name_index,
                 state.used_deobfuscations,
                 &[],
-                true,
+                false,
                 true,
             );
             trait_entries.push((body_trait_name, trait_.clone()));
@@ -113,7 +119,6 @@ fn inject_walk_stmts(
         let mut snapshot: Vec<Snap> = vec![Snap::Stmt(items[i].clone())];
         let mut visited: HashSet<usize> = HashSet::new();
         collect_from_stmt(&items[i], false, &mut snapshot, &mut visited);
-
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
             process_snap(

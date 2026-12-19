@@ -43,6 +43,7 @@ pub mod query_type;
 pub mod shape;
 pub mod simplify;
 pub mod stmt;
+pub mod temp_reads;
 pub mod temp_walk;
 pub mod tokens;
 pub mod traverse;

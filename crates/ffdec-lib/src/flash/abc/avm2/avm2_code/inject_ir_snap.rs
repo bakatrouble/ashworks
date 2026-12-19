@@ -11,13 +11,14 @@ use std::rc::Rc;
 use abc::structured::Trait;
 
 use crate::ir::query;
-use crate::ir::{Expr, ExprKind, ExprRef, Stmt, UnOp};
+use crate::ir::{ExprKind, ExprRef, Stmt, UnOp};
 
-use super::inject_declare_ir::{DeclAssign, DeclWrapped, handle_declare_reg_ir};
+use super::inject_declare_ir::{DeclAssign, handle_declare_reg_ir};
 use super::inject_handlers_ir::{
     ListCtx, handle_set_property_declaration_ir, handle_set_slot_declaration_ir,
 };
 use super::inject_ir::InjectState;
+use super::inject_ir_decl::{hide_value, insert_wrapped_before};
 
 /// Snapshot entry (statement or expression clone).
 #[derive(Debug, Clone)]
@@ -115,7 +116,17 @@ pub(super) fn collect_children_of_expr(
     match &expr.kind {
         // Legacy `visitChildren` on locals walks only the
         // base value slot (never computed), mirroring here.
-        ExprKind::Local { .. } => {}
+        // Java `DuplicateItem.visit` and
+        // `TemporaryItem.visit` are empty: dup-value
+        // subtrees (historical assignment chains) are not
+        // snapshot candidates. Only `DuplicateSourceItem`
+        // (`dup_src`) and set-temporary values walk.
+        ExprKind::Local { .. }
+        | ExprKind::Temp {
+            set: false,
+            dup_src: false,
+            ..
+        } => {}
         ExprKind::As2Function { body, .. } => {
             for s in body {
                 collect_from_stmt(s, true, out, visited);
@@ -159,91 +170,6 @@ fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>, Option<Rc<str>
             Some((target.clone(), value.clone(), compound.clone()))
         }
         _ => None,
-    }
-}
-
-/// Hides the assigned value on a declaration copy
-/// (Java `declaration.show_value = false`).
-fn hide_value(wrapped: DeclWrapped) -> DeclWrapped {
-    match wrapped {
-        DeclWrapped::Stmt(Stmt::AssignLocal {
-            reg,
-            compound_op,
-            compound_value,
-            ty,
-            hide_value,
-            declared,
-            ..
-        }) => DeclWrapped::Stmt(Stmt::AssignLocal {
-            reg,
-            value: None,
-            compound_op,
-            compound_value,
-            ty,
-            hide_value,
-            declared,
-        }),
-        DeclWrapped::Stmt(Stmt::Assign {
-            target,
-            compound,
-            ty,
-            declared,
-            ..
-        }) => DeclWrapped::Stmt(Stmt::Assign {
-            target,
-            value: None,
-            compound,
-            ty,
-            declared,
-        }),
-        DeclWrapped::Expr(e) => {
-            let kind = match &e.kind {
-                ExprKind::AssignLocal {
-                    reg,
-                    compound_op,
-                    compound_value,
-                    ty,
-                    hide_value,
-                    declared_ty,
-                    ..
-                } => ExprKind::AssignLocal {
-                    reg: *reg,
-                    value: None,
-                    compound_op: compound_op.clone(),
-                    compound_value: compound_value.clone(),
-                    ty: ty.clone(),
-                    hide_value: *hide_value,
-                    declared_ty: declared_ty.clone(),
-                },
-                ExprKind::Assign {
-                    target,
-                    compound,
-                    ty,
-                    declared_ty,
-                    init_property,
-                    ..
-                } => ExprKind::Assign {
-                    target: target.clone(),
-                    value: None,
-                    compound: compound.clone(),
-                    ty: ty.clone(),
-                    declared_ty: declared_ty.clone(),
-                    init_property: *init_property,
-                },
-                _ => return DeclWrapped::Expr(e),
-            };
-            DeclWrapped::Expr(Expr::at(kind, e.line))
-        }
-        other @ DeclWrapped::Stmt(_) => other,
-    }
-}
-
-fn insert_wrapped_before(ctx: &mut ListCtx<'_>, index: usize, wrapped: DeclWrapped) {
-    match (ctx, wrapped) {
-        (ListCtx::Stmts(items), DeclWrapped::Stmt(s)) => items.insert(index, s),
-        (ListCtx::Stmts(items), DeclWrapped::Expr(e)) => items.insert(index, Stmt::Expr(e)),
-        (ListCtx::Exprs(items), DeclWrapped::Expr(e)) => items.insert(index, e),
-        (ListCtx::Exprs(_), DeclWrapped::Stmt(_)) => {}
     }
 }
 

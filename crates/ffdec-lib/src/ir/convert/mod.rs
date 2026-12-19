@@ -68,6 +68,10 @@ pub struct ConvertReport {
     /// Print-render mismatches are measured by tests, not
     /// here; this counter tracks fallback renders.
     pub fallback_renders: usize,
+    /// Dup reads served from the recorded stack IR:
+    /// `(temp_index, shared expr)` per hit (temp-read
+    /// accounting for the post-inject unread sweep).
+    pub dup_reads: Vec<(i32, ExprRef)>,
 }
 
 /// Shared Rc-conversion memo (Weak retention both
@@ -244,16 +248,16 @@ pub fn convert_body_ctx(
 
 /// Recorded IR of a Dup-family item (`DuplicateItem` or
 /// `DuplicateSourceItem`), when the stack recorded one.
-fn recorded_dup_ir(item: &dyn GraphTargetItem) -> Option<ExprRef> {
+fn recorded_dup_ir(item: &dyn GraphTargetItem) -> Option<(i32, ExprRef)> {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     let any = item.as_any();
-    if any.downcast_ref::<DuplicateItem>().is_none()
-        && any.downcast_ref::<DuplicateSourceItem>().is_none()
-    {
-        return None;
-    }
-    item.base().recorded_ir.clone()
+    let temp_index = if let Some(dup) = any.downcast_ref::<DuplicateItem>() {
+        dup.temp_index
+    } else {
+        any.downcast_ref::<DuplicateSourceItem>()?.temp_index
+    };
+    item.base().recorded_ir.clone().map(|ir| (temp_index, ir))
 }
 
 /// Converts an old item to an expression, dispatching over
@@ -265,7 +269,8 @@ pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Exp
     // the DuplicateItem/DuplicateSourceItem was created; share
     // that node instead of re-walking the old subtree per
     // reference (the old walk exhausted the budget on idx17866).
-    if let Some(ir) = recorded_dup_ir(item) {
+    if let Some((temp_index, ir)) = recorded_dup_ir(item) {
+        ctx.report.dup_reads.push((temp_index, ir.clone()));
         return ir;
     }
     if let Some(budget) = &mut ctx.budget {

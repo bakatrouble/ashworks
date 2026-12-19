@@ -16,10 +16,10 @@
 
 use std::collections::HashSet;
 
+use super::temp_reads::collect_temp_reads_list;
 use super::temp_walk::{
     collect_nested_temps, collect_nested_temps_in_expr, has_side_effect_memo, temp_decl_header,
 };
-use super::traverse::collect_temp_reads_list;
 use super::{Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 /// Drops trailing script-end statements at the top level.
@@ -122,6 +122,52 @@ fn is_unconditional_transfer(stmt: &Stmt, dialect: Dialect) -> bool {
                     .is_some_and(|last| is_unconditional_transfer(last, dialect))
         }
         _ => false,
+    }
+}
+
+/// Removes top-level orphan set-temporaries left behind
+/// when trait promotion moved their only readers into
+/// trait-slot-const values (script/class initializer
+/// bodies only; the legacy pipeline never recounts after
+/// promotion, and its promotion step consumes the
+/// declaring statement with the trait value). A temp
+/// counts as read when a temp expression (incl. inside
+/// `Local` computed chains) or a surviving converter
+/// dup-read node (wrapper or its inner value, outside
+/// trait-slot-const values and temp statements) remains.
+/// Empty-value declaration copies stay (master prints
+/// them for nested temps in regular bodies).
+pub fn remove_promoted_orphan_temporaries<S: std::hash::BuildHasher>(
+    stmts: &mut Vec<Stmt>,
+    dup_reads: &[(i32, ExprRef)],
+    pre_visible_reads: &HashSet<i32, S>,
+) {
+    let mut read = super::temp_reads::collect_temp_reads_list_incl_local_computed(stmts);
+    if !dup_reads.is_empty() {
+        let mut ptrs: HashSet<usize> = HashSet::new();
+        super::temp_reads::collect_expr_ptrs_stmts(stmts, &mut ptrs);
+        for (index, node) in dup_reads {
+            if super::temp_reads::dup_node_survives(node, &ptrs) {
+                read.insert(*index);
+            }
+        }
+    }
+    let mut side_effect_memo = crate::graph::fast_hasher::fast_hash_map();
+    let mut idx = stmts.len();
+    while idx > 0 {
+        idx -= 1;
+        let removed = match &stmts[idx] {
+            Stmt::TempDecl { index, value, .. } => {
+                !matches!(value.kind, ExprKind::Empty)
+                    && !pre_visible_reads.contains(index)
+                    && !read.contains(index)
+                    && !has_side_effect_memo(value, &mut side_effect_memo)
+            }
+            _ => false,
+        };
+        if removed {
+            stmts.remove(idx);
+        }
     }
 }
 

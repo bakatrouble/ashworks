@@ -27,6 +27,7 @@ pub mod inject_declare_ir;
 pub mod inject_handlers_ir;
 pub mod inject_ir;
 pub mod inject_ir_begin;
+pub mod inject_ir_decl;
 pub mod inject_ir_snap;
 pub mod kill_segment;
 pub mod method_asm;
