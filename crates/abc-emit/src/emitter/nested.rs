@@ -1,6 +1,7 @@
 //! Directly-nested function collection (declarations and expressions).
 
 use asc_parser::ast as A;
+use asc_parser::visit::Visit;
 
 /// Directly-nested functions of a body (declarations and expressions),
 /// in source order. Every expression position is walked: the reference
@@ -13,242 +14,288 @@ use asc_parser::ast as A;
 /// reference scope chain carries a `WithBuilder`/`CatchBuilder` scope
 /// there (`FlowAnalyzer` snapshots the chain for hoisted functions),
 /// so a nested function's `init_scope` counts them.
+///
+/// Formerly the hand `collect_stmt`/`collect_expr` recursion with
+/// `depth`/`extra` threaded as parameters; now a `Visit` (FLEX-291 S1)
+/// with both as fields, saved/restored at the old parameter boundaries.
 pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, bool, u32)> {
-    let mut out = Vec::new();
-    for s in stmts {
-        collect_stmt(s, &mut out, 0, 0);
+    struct NestedScan {
+        out: Vec<(A::FunctionDef, bool, u32)>,
+        depth: u32,
+        extra: u32,
     }
-    out
-}
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "exhaustive single-function walk keeps nested-function order obvious; arms are independent"
-)]
-#[allow(
-    clippy::cognitive_complexity,
-    reason = "one match arm per statement/expression shape mirroring the reference AST walk"
-)]
-fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool, u32)>, depth: u32, extra: u32) {
-    match &s.kind {
-        A::StmtKind::Function(f) => {
-            if depth == 0 {
-                out.push((f.clone(), false, extra));
+    impl NestedScan {
+        fn collect_selector(&mut self, sel: &A::Selector) {
+            match &sel.kind {
+                A::SelectorKind::Computed(e) => self.visit_expr(e),
+                A::SelectorKind::Qualified(q) => self.collect_qualified(q),
+                A::SelectorKind::Descendants(inner) => self.collect_selector_inner(inner),
+                A::SelectorKind::Filter(es) => {
+                    for e in es {
+                        self.visit_expr(e);
+                    }
+                }
+                A::SelectorKind::ApplyType(_) | A::SelectorKind::Name(_) => {}
             }
         }
-        A::StmtKind::Block(ss) => {
-            for x in ss {
-                collect_stmt(x, out, depth, extra);
+
+        fn collect_selector_inner(&mut self, sel: &A::SelectorKind) {
+            match sel {
+                A::SelectorKind::Computed(e) => self.visit_expr(e),
+                A::SelectorKind::Qualified(q) => self.collect_qualified(q),
+                A::SelectorKind::Descendants(next) => self.collect_selector_inner(next),
+                A::SelectorKind::Filter(es) => {
+                    for e in es {
+                        self.visit_expr(e);
+                    }
+                }
+                A::SelectorKind::Name(_) | A::SelectorKind::ApplyType(_) => {}
             }
         }
-        A::StmtKind::Expr(e)
-        | A::StmtKind::Return { expr: Some(e), .. }
-        | A::StmtKind::Throw(e)
-        | A::StmtKind::DefaultXmlNamespace(e)
-        | A::StmtKind::NamespaceDef { value: Some(e), .. } => {
-            collect_expr(e, out, extra);
+
+        fn collect_qualified(&mut self, q: &A::Qualified) {
+            if let Some(x) = &q.qualifier {
+                self.visit_expr(x);
+            }
+            if let Some(k) = &q.computed {
+                self.visit_expr(k);
+            }
         }
-        A::StmtKind::Var(v) => {
-            for b in &v.bindings {
+
+        fn binding_inits(&mut self, bindings: &[A::VarBinding]) {
+            for b in bindings {
                 if let Some(e) = &b.init {
-                    collect_expr(e, out, extra);
+                    self.visit_expr(e);
                 }
             }
         }
-        A::StmtKind::If {
-            cond,
-            then_branch,
-            else_branch,
-        } => {
-            collect_expr(cond, out, extra);
-            collect_stmt(then_branch, out, depth + 1, extra);
-            if let Some(e) = else_branch {
-                collect_stmt(e, out, depth + 1, extra);
+    }
+
+    impl<'ast> Visit<'ast> for NestedScan {
+        #[allow(
+            clippy::too_many_lines,
+            clippy::cognitive_complexity,
+            reason = "one match arm per statement/expression shape mirroring the reference AST walk"
+        )]
+        fn visit_stmt(&mut self, s: &'ast A::Stmt) {
+            match &s.kind {
+                A::StmtKind::Function(f) => {
+                    if self.depth == 0 {
+                        self.out.push((f.clone(), false, self.extra));
+                    }
+                }
+                A::StmtKind::Block(ss) => {
+                    for x in ss {
+                        self.visit_stmt(x);
+                    }
+                }
+                A::StmtKind::Expr(e)
+                | A::StmtKind::Return { expr: Some(e), .. }
+                | A::StmtKind::Throw(e)
+                | A::StmtKind::DefaultXmlNamespace(e)
+                | A::StmtKind::NamespaceDef { value: Some(e), .. } => {
+                    self.visit_expr(e);
+                }
+                A::StmtKind::Var(v) => self.binding_inits(&v.bindings),
+                A::StmtKind::If {
+                    cond,
+                    then_branch,
+                    else_branch,
+                } => {
+                    self.visit_expr(cond);
+                    self.depth += 1;
+                    self.visit_stmt(then_branch);
+                    if let Some(e) = else_branch {
+                        self.visit_stmt(e);
+                    }
+                    self.depth -= 1;
+                }
+                A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
+                    self.visit_expr(cond);
+                    self.depth += 1;
+                    self.visit_stmt(body);
+                    self.depth -= 1;
+                }
+                A::StmtKind::For {
+                    init,
+                    cond,
+                    step,
+                    body,
+                } => {
+                    match init {
+                        Some(A::ForInit::Var(v)) => self.binding_inits(&v.bindings),
+                        Some(A::ForInit::Expr(e)) => self.visit_expr(e),
+                        None => {}
+                    }
+                    if let Some(c) = cond {
+                        self.visit_expr(c);
+                    }
+                    if let Some(st) = step {
+                        self.visit_expr(st);
+                    }
+                    self.depth += 1;
+                    self.visit_stmt(body);
+                    self.depth -= 1;
+                }
+                A::StmtKind::ForIn {
+                    binding,
+                    target,
+                    body,
+                    ..
+                } => {
+                    if let A::ForInBinding::Var(v) = binding {
+                        self.binding_inits(&v.bindings);
+                    }
+                    self.visit_expr(target);
+                    self.depth += 1;
+                    self.visit_stmt(body);
+                    self.depth -= 1;
+                }
+                A::StmtKind::Switch { scrutinee, cases } => {
+                    self.visit_expr(scrutinee);
+                    for c in cases {
+                        if let Some(v) = &c.value {
+                            self.visit_expr(v);
+                        }
+                        self.depth += 1;
+                        for x in &c.body {
+                            self.visit_stmt(x);
+                        }
+                        self.depth -= 1;
+                    }
+                }
+                A::StmtKind::Try {
+                    body,
+                    catches,
+                    finally,
+                } => {
+                    self.depth += 1;
+                    self.visit_stmt(body);
+                    for c in catches {
+                        self.extra += 1;
+                        self.visit_stmt(&c.body);
+                        self.extra -= 1;
+                    }
+                    if let Some(f) = finally {
+                        self.visit_stmt(f);
+                    }
+                    self.depth -= 1;
+                }
+                A::StmtKind::SuperCall { args, .. } => {
+                    for a in args {
+                        self.visit_expr(a);
+                    }
+                }
+                A::StmtKind::With { target, body } => {
+                    self.visit_expr(target);
+                    self.depth += 1;
+                    self.extra += 1;
+                    self.visit_stmt(body);
+                    self.depth -= 1;
+                    self.extra -= 1;
+                }
+                A::StmtKind::Labeled { body, .. } => self.visit_stmt(body),
+                A::StmtKind::Empty
+                | A::StmtKind::Class(_)
+                | A::StmtKind::Interface(_)
+                | A::StmtKind::Import(_)
+                | A::StmtKind::Include(_)
+                | A::StmtKind::UseNamespace { .. }
+                | A::StmtKind::Break { .. }
+                | A::StmtKind::Continue { .. }
+                | A::StmtKind::NamespaceDef { value: None, .. }
+                | A::StmtKind::UsePragma(_)
+                | A::StmtKind::BinaryDef(_)
+                | A::StmtKind::Return { expr: None, .. }
+                | A::StmtKind::Error(_) => {}
             }
         }
-        A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
-            collect_expr(cond, out, extra);
-            collect_stmt(body, out, depth + 1, extra);
-        }
-        A::StmtKind::For {
-            init,
-            cond,
-            step,
-            body,
-        } => {
-            match init {
-                Some(A::ForInit::Var(v)) => {
-                    for b in &v.bindings {
-                        if let Some(e) = &b.init {
-                            collect_expr(e, out, extra);
+
+        fn visit_expr(&mut self, e: &'ast A::Expr) {
+            match &e.kind {
+                A::ExprKind::Function(f) => {
+                    self.out.push(((**f).clone(), true, self.extra));
+                }
+                A::ExprKind::Array(items)
+                | A::ExprKind::Paren(items)
+                | A::ExprKind::Vector { items, .. } => {
+                    for x in items {
+                        self.visit_expr(x);
+                    }
+                }
+                A::ExprKind::Object(fields) => {
+                    for (_, v) in fields {
+                        self.visit_expr(v);
+                    }
+                }
+                A::ExprKind::Member { base, selector } => {
+                    self.visit_expr(base);
+                    self.collect_selector(selector);
+                }
+                A::ExprKind::Qualified(q) => self.collect_qualified(q),
+                A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
+                    self.visit_expr(callee);
+                    for a in args {
+                        self.visit_expr(a);
+                    }
+                }
+                A::ExprKind::Assign { target, value, .. } => {
+                    self.visit_expr(target);
+                    self.visit_expr(value);
+                }
+                A::ExprKind::Binary { left, right, .. } => {
+                    self.visit_expr(left);
+                    self.visit_expr(right);
+                }
+                A::ExprKind::Unary { operand, .. }
+                | A::ExprKind::Delete(operand)
+                | A::ExprKind::Void(operand) => self.visit_expr(operand),
+                A::ExprKind::Conditional {
+                    cond,
+                    then_branch,
+                    else_branch,
+                } => {
+                    self.visit_expr(cond);
+                    self.visit_expr(then_branch);
+                    self.visit_expr(else_branch);
+                }
+                A::ExprKind::As { value, .. }
+                | A::ExprKind::Is { value, .. }
+                | A::ExprKind::InstanceOf { value, .. } => self.visit_expr(value),
+                A::ExprKind::Box(x)
+                | A::ExprKind::ToObject(x)
+                | A::ExprKind::Coerce { expr: x, .. } => {
+                    self.visit_expr(x);
+                }
+                A::ExprKind::Xml { parts, .. } => {
+                    for p in parts {
+                        if let A::XmlPart::Expr(x) = p {
+                            self.visit_expr(x);
                         }
                     }
                 }
-                Some(A::ForInit::Expr(e)) => collect_expr(e, out, extra),
-                None => {}
-            }
-            if let Some(c) = cond {
-                collect_expr(c, out, extra);
-            }
-            if let Some(st) = step {
-                collect_expr(st, out, extra);
-            }
-            collect_stmt(body, out, depth + 1, extra);
-        }
-        A::StmtKind::ForIn {
-            binding,
-            target,
-            body,
-            ..
-        } => {
-            if let A::ForInBinding::Var(v) = binding {
-                for b in &v.bindings {
-                    if let Some(e) = &b.init {
-                        collect_expr(e, out, extra);
-                    }
-                }
-            }
-            collect_expr(target, out, extra);
-            collect_stmt(body, out, depth + 1, extra);
-        }
-        A::StmtKind::Switch { scrutinee, cases } => {
-            collect_expr(scrutinee, out, extra);
-            for c in cases {
-                if let Some(v) = &c.value {
-                    collect_expr(v, out, extra);
-                }
-                for x in &c.body {
-                    collect_stmt(x, out, depth + 1, extra);
-                }
+                A::ExprKind::Null
+                | A::ExprKind::Bool(_)
+                | A::ExprKind::Number(_)
+                | A::ExprKind::Str(_)
+                | A::ExprKind::Regex { .. }
+                | A::ExprKind::Error(_)
+                | A::ExprKind::This
+                | A::ExprKind::Super
+                | A::ExprKind::Ident(_)
+                | A::ExprKind::Iterator(_) => {}
             }
         }
-        A::StmtKind::Try {
-            body,
-            catches,
-            finally,
-        } => {
-            collect_stmt(body, out, depth + 1, extra);
-            for c in catches {
-                collect_stmt(&c.body, out, depth + 1, extra + 1);
-            }
-            if let Some(f) = finally {
-                collect_stmt(f, out, depth + 1, extra);
-            }
-        }
-        A::StmtKind::SuperCall { args, .. } => {
-            for a in args {
-                collect_expr(a, out, extra);
-            }
-        }
-        A::StmtKind::With { target, body } => {
-            collect_expr(target, out, extra);
-            collect_stmt(body, out, depth + 1, extra + 1);
-        }
-        A::StmtKind::Labeled { body, .. } => collect_stmt(body, out, depth, extra),
-        _ => {}
     }
-}
 
-fn collect_expr(e: &A::Expr, out: &mut Vec<(A::FunctionDef, bool, u32)>, extra: u32) {
-    match &e.kind {
-        A::ExprKind::Function(f) => out.push(((**f).clone(), true, extra)),
-        A::ExprKind::Array(items)
-        | A::ExprKind::Paren(items)
-        | A::ExprKind::Vector { items, .. } => {
-            for x in items {
-                collect_expr(x, out, extra);
-            }
-        }
-        A::ExprKind::Object(fields) => {
-            for (_, v) in fields {
-                collect_expr(v, out, extra);
-            }
-        }
-        A::ExprKind::Member { base, selector } => {
-            collect_expr(base, out, extra);
-            collect_selector(selector, out, extra);
-        }
-        A::ExprKind::Qualified(q) => collect_qualified(q, out, extra),
-        A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
-            collect_expr(callee, out, extra);
-            for a in args {
-                collect_expr(a, out, extra);
-            }
-        }
-        A::ExprKind::Assign { target, value, .. } => {
-            collect_expr(target, out, extra);
-            collect_expr(value, out, extra);
-        }
-        A::ExprKind::Binary { left, right, .. } => {
-            collect_expr(left, out, extra);
-            collect_expr(right, out, extra);
-        }
-        A::ExprKind::Unary { operand, .. }
-        | A::ExprKind::Delete(operand)
-        | A::ExprKind::Void(operand) => collect_expr(operand, out, extra),
-        A::ExprKind::Conditional {
-            cond,
-            then_branch,
-            else_branch,
-        } => {
-            collect_expr(cond, out, extra);
-            collect_expr(then_branch, out, extra);
-            collect_expr(else_branch, out, extra);
-        }
-        A::ExprKind::As { value, .. }
-        | A::ExprKind::Is { value, .. }
-        | A::ExprKind::InstanceOf { value, .. } => collect_expr(value, out, extra),
-        A::ExprKind::Box(x) | A::ExprKind::ToObject(x) | A::ExprKind::Coerce { expr: x, .. } => {
-            collect_expr(x, out, extra);
-        }
-        A::ExprKind::Xml { parts, .. } => {
-            for p in parts {
-                if let A::XmlPart::Expr(x) = p {
-                    collect_expr(x, out, extra);
-                }
-            }
-        }
-        _ => {}
+    let mut scan = NestedScan {
+        out: Vec::new(),
+        depth: 0,
+        extra: 0,
+    };
+    for s in stmts {
+        scan.visit_stmt(s);
     }
-}
-
-fn collect_selector(sel: &A::Selector, out: &mut Vec<(A::FunctionDef, bool, u32)>, extra: u32) {
-    match &sel.kind {
-        A::SelectorKind::Computed(e) => collect_expr(e, out, extra),
-        A::SelectorKind::Qualified(q) => collect_qualified(q, out, extra),
-        A::SelectorKind::Descendants(inner) => collect_selector_inner(inner, out, extra),
-        A::SelectorKind::Filter(es) => {
-            for e in es {
-                collect_expr(e, out, extra);
-            }
-        }
-        A::SelectorKind::ApplyType(_) | A::SelectorKind::Name(_) => {}
-    }
-}
-
-fn collect_selector_inner(
-    sel: &A::SelectorKind,
-    out: &mut Vec<(A::FunctionDef, bool, u32)>,
-    extra: u32,
-) {
-    match sel {
-        A::SelectorKind::Computed(e) => collect_expr(e, out, extra),
-        A::SelectorKind::Qualified(q) => collect_qualified(q, out, extra),
-        A::SelectorKind::Descendants(next) => collect_selector_inner(next, out, extra),
-        A::SelectorKind::Filter(es) => {
-            for e in es {
-                collect_expr(e, out, extra);
-            }
-        }
-        _ => {}
-    }
-}
-
-fn collect_qualified(q: &A::Qualified, out: &mut Vec<(A::FunctionDef, bool, u32)>, extra: u32) {
-    if let Some(x) = &q.qualifier {
-        collect_expr(x, out, extra);
-    }
-    if let Some(k) = &q.computed {
-        collect_expr(k, out, extra);
-    }
+    scan.out
 }

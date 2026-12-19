@@ -13,11 +13,9 @@
 //! first `arguments` identifier anywhere thus carry
 //! `METHOD_Arguments` — and the explicit `arguments` slot
 //! (`FlowAnalyzer.java:2375-2383`, `CodeGenerator.java:3747-3751`) —
-//! even when their own bodies never mention it. Pure-AS3 text
-//! compiles take the `Parser.parseFunctionCommon` path instead,
-//! which saves/restores the flag per function
-//! (`Parser.java:1666-1715`), so the driver gates this pre-pass on
-//! AST-built document units (the `mxml_document` emission knob).
+//! even when their own bodies never mention it. Pure-AS3 text compiles
+//! take the `Parser.parseFunctionCommon` path instead (saves/restores
+//! per function), so the driver gates this on AST-built document units.
 //!
 //! Construction order here is the unit's source order: class
 //! members in declaration order (constructor, accessors, scripts,
@@ -29,10 +27,17 @@
 //! (the parser save/restore above, applied to fragment-parsed
 //! nested functions); identifiers in the enclosing body before the
 //! nested function do count for it.
+//!
+//! Formerly the hand `walk_stmt`/`walk_expr`/`walk_function`
+//! recursion threading the sticky flag as return values; now a
+//! `Visit` (FLEX-291 S1) with the flag as a field — nested-function
+//! visits save/restore it (result dropped), top-level function
+//! visits let it propagate, exactly as the hand walk decided.
 
 use std::collections::HashMap;
 
 use asc_parser::ast as A;
+use asc_parser::visit::Visit;
 
 /// Clone-stable identity for one function definition: emission
 /// clones `FunctionDef`s (class-member split, body clones for
@@ -74,308 +79,322 @@ impl super::Emitter<'_> {
         if !self.programmatic_generation {
             return;
         }
-        let mut map: StickyMap = HashMap::new();
-        let mut sticky = false;
+        let mut scan = StickyScan {
+            map: HashMap::new(),
+            acc: false,
+        };
         for pkg in &prog.packages {
             for item in &pkg.items {
                 if let A::PackageItem::Stmt(s) = item {
-                    sticky = walk_top_stmt(s, sticky, &mut map);
+                    scan.walk_top_stmt(s);
                 }
             }
         }
         for s in &prog.statements {
-            sticky = walk_top_stmt(s, sticky, &mut map);
+            scan.walk_top_stmt(s);
         }
-        self.sticky_arguments = map;
+        self.sticky_arguments = scan.map;
     }
 }
 
-fn walk_top_stmt(s: &A::Stmt, sticky: bool, map: &mut StickyMap) -> bool {
-    match &s.kind {
-        A::StmtKind::Class(c) => {
-            let mut acc = sticky;
-            for m in &c.members {
-                acc = walk_top_stmt(m, acc, map);
-            }
-            acc
-        }
-        A::StmtKind::Function(f) => walk_function(f, sticky, map),
-        A::StmtKind::Interface(_) => sticky,
-        _ => walk_stmt(s, sticky, map),
-    }
+struct StickyScan {
+    map: StickyMap,
+    acc: bool,
 }
 
-/// Walk one function: returns the accumulated flag (its own verdict,
-/// also recorded in `map`); the caller decides whether the result
-/// becomes the running sticky (top-level functions) or is dropped
-/// (nested functions never leak into their enclosing body).
-fn walk_function(f: &A::FunctionDef, sticky_in: bool, map: &mut StickyMap) -> bool {
-    let mut acc = sticky_in;
-    for p in &f.sig.params {
-        if let Some(d) = &p.default {
-            acc = walk_expr(d, acc, map);
-        }
-    }
-    if let Some(body) = &f.body {
-        for s in body {
-            acc = walk_stmt(s, acc, map);
-        }
-    }
-    map.insert(sticky_key(f), acc);
-    acc
-}
-
-fn walk_bindings(bindings: &[A::VarBinding], mut acc: bool, map: &mut StickyMap) -> bool {
-    for b in bindings {
-        if let Some(e) = &b.init {
-            acc = walk_expr(e, acc, map);
-        }
-    }
-    acc
-}
-
-#[allow(
-    clippy::too_many_lines,
-    reason = "statement walker mirrors the AST container shapes in source order"
-)]
-fn walk_stmt(s: &A::Stmt, mut acc: bool, map: &mut StickyMap) -> bool {
-    match &s.kind {
-        A::StmtKind::Function(f) => {
-            let _ = walk_function(f, acc, map);
-        }
-        A::StmtKind::Class(c) => {
-            for m in &c.members {
-                acc = walk_top_stmt(m, acc, map);
-            }
-        }
-        A::StmtKind::Block(ss) => {
-            for x in ss {
-                acc = walk_stmt(x, acc, map);
-            }
-        }
-        A::StmtKind::Var(v) => {
-            acc = walk_bindings(&v.bindings, acc, map);
-        }
-        A::StmtKind::Expr(e)
-        | A::StmtKind::Throw(e)
-        | A::StmtKind::DefaultXmlNamespace(e)
-        | A::StmtKind::Return { expr: Some(e), .. } => {
-            acc = walk_expr(e, acc, map);
-        }
-        A::StmtKind::If {
-            cond,
-            then_branch,
-            else_branch,
-        } => {
-            acc = walk_expr(cond, acc, map);
-            acc = walk_stmt(then_branch, acc, map);
-            if let Some(e) = else_branch {
-                acc = walk_stmt(e, acc, map);
-            }
-        }
-        A::StmtKind::While { cond, body } => {
-            acc = walk_expr(cond, acc, map);
-            acc = walk_stmt(body, acc, map);
-        }
-        A::StmtKind::DoWhile { body, cond } => {
-            acc = walk_stmt(body, acc, map);
-            acc = walk_expr(cond, acc, map);
-        }
-        A::StmtKind::For {
-            init,
-            cond,
-            step,
-            body,
-        } => {
-            match init {
-                Some(A::ForInit::Var(v)) => acc = walk_bindings(&v.bindings, acc, map),
-                Some(A::ForInit::Expr(e)) => acc = walk_expr(e, acc, map),
-                None => {}
-            }
-            if let Some(c) = cond {
-                acc = walk_expr(c, acc, map);
-            }
-            if let Some(st) = step {
-                acc = walk_expr(st, acc, map);
-            }
-            acc = walk_stmt(body, acc, map);
-        }
-        A::StmtKind::ForIn {
-            binding,
-            target,
-            body,
-            ..
-        } => {
-            match binding {
-                A::ForInBinding::Var(v) => acc = walk_bindings(&v.bindings, acc, map),
-                A::ForInBinding::Expr(e) => acc = walk_expr(e, acc, map),
-            }
-            acc = walk_expr(target, acc, map);
-            acc = walk_stmt(body, acc, map);
-        }
-        A::StmtKind::Switch { scrutinee, cases } => {
-            acc = walk_expr(scrutinee, acc, map);
-            for c in cases {
-                if let Some(v) = &c.value {
-                    acc = walk_expr(v, acc, map);
-                }
-                for x in &c.body {
-                    acc = walk_stmt(x, acc, map);
+impl StickyScan {
+    fn walk_top_stmt(&mut self, s: &A::Stmt) {
+        match &s.kind {
+            A::StmtKind::Class(c) => {
+                for m in &c.members {
+                    self.walk_top_stmt(m);
                 }
             }
+            A::StmtKind::Function(f) => self.visit_function_def(f),
+            A::StmtKind::Interface(_) => {}
+            _ => self.visit_stmt(s),
         }
-        A::StmtKind::Try {
-            body,
-            catches,
-            finally,
-        } => {
-            acc = walk_stmt(body, acc, map);
-            for c in catches {
-                acc = walk_stmt(&c.body, acc, map);
-            }
-            if let Some(f) = finally {
-                acc = walk_stmt(f, acc, map);
-            }
-        }
-        A::StmtKind::Labeled { body, .. } => {
-            acc = walk_stmt(body, acc, map);
-        }
-        A::StmtKind::With { target, body } => {
-            acc = walk_expr(target, acc, map);
-            acc = walk_stmt(body, acc, map);
-        }
-        A::StmtKind::SuperCall { args, .. } => {
-            for a in args {
-                acc = walk_expr(a, acc, map);
-            }
-        }
-        _ => {}
     }
-    acc
-}
 
-fn walk_expr(e: &A::Expr, mut acc: bool, map: &mut StickyMap) -> bool {
-    match &e.kind {
-        A::ExprKind::Ident(name) => {
-            if name == "arguments" {
-                acc = true;
+    fn walk_bindings(&mut self, bindings: &[A::VarBinding]) {
+        for b in bindings {
+            if let Some(e) = &b.init {
+                self.visit_expr(e);
             }
-            acc
         }
-        A::ExprKind::Function(f) => {
-            let _ = walk_function(f, acc, map);
-            acc
-        }
-        A::ExprKind::Array(items)
-        | A::ExprKind::Paren(items)
-        | A::ExprKind::Vector { items, .. } => {
-            for x in items {
-                acc = walk_expr(x, acc, map);
-            }
-            acc
-        }
-        A::ExprKind::Object(fields) => {
-            for (_, v) in fields {
-                acc = walk_expr(v, acc, map);
-            }
-            acc
-        }
-        A::ExprKind::Member { base, selector } => {
-            acc = walk_expr(base, acc, map);
-            walk_selector(&selector.kind, acc, map)
-        }
-        A::ExprKind::Qualified(q) => {
-            if q.name.as_deref() == Some("arguments") {
-                acc = true;
-            }
-            if let Some(x) = &q.qualifier {
-                acc = walk_expr(x, acc, map);
-            }
-            if let Some(k) = &q.computed {
-                acc = walk_expr(k, acc, map);
-            }
-            acc
-        }
-        A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
-            acc = walk_expr(callee, acc, map);
-            for a in args {
-                acc = walk_expr(a, acc, map);
-            }
-            acc
-        }
-        A::ExprKind::Assign { target, value, .. } => {
-            acc = walk_expr(target, acc, map);
-            walk_expr(value, acc, map)
-        }
-        A::ExprKind::Binary { left, right, .. } => {
-            acc = walk_expr(left, acc, map);
-            walk_expr(right, acc, map)
-        }
-        A::ExprKind::Unary { operand, .. }
-        | A::ExprKind::Delete(operand)
-        | A::ExprKind::Void(operand) => walk_expr(operand, acc, map),
-        A::ExprKind::Conditional {
-            cond,
-            then_branch,
-            else_branch,
-        } => {
-            acc = walk_expr(cond, acc, map);
-            acc = walk_expr(then_branch, acc, map);
-            walk_expr(else_branch, acc, map)
-        }
-        A::ExprKind::As { value, .. }
-        | A::ExprKind::Is { value, .. }
-        | A::ExprKind::InstanceOf { value, .. } => walk_expr(value, acc, map),
-        A::ExprKind::Box(x) | A::ExprKind::ToObject(x) | A::ExprKind::Coerce { expr: x, .. } => {
-            walk_expr(x, acc, map)
-        }
-        A::ExprKind::Xml { parts, .. } => {
-            for p in parts {
-                if let A::XmlPart::Expr(x) = p {
-                    acc = walk_expr(x, acc, map);
+    }
+
+    fn walk_selector(&mut self, sel: &A::SelectorKind) {
+        match sel {
+            A::SelectorKind::Name(name) => {
+                if name == "arguments" {
+                    self.acc = true;
                 }
             }
-            acc
+            A::SelectorKind::Computed(e) => self.visit_expr(e),
+            A::SelectorKind::Qualified(q) => {
+                if q.name.as_deref() == Some("arguments") {
+                    self.acc = true;
+                }
+                if let Some(x) = &q.qualifier {
+                    self.visit_expr(x);
+                }
+                if let Some(k) = &q.computed {
+                    self.visit_expr(k);
+                }
+            }
+            A::SelectorKind::Descendants(inner) => self.walk_selector(inner),
+            A::SelectorKind::Filter(es) => {
+                // Predicates run as their own frame in the reference
+                // (the `[[CheckFilterOperand]]` closure): register any
+                // nested functions with the entry accumulation, but do
+                // not let predicate identifiers flag the enclosing body
+                // (mirrors the depth rule in `scan_body_flags`).
+                let saved = self.acc;
+                for e in es {
+                    self.visit_expr(e);
+                    self.acc = saved;
+                }
+            }
+            A::SelectorKind::ApplyType(_) => {}
         }
-        _ => acc,
     }
 }
 
-fn walk_selector(sel: &A::SelectorKind, mut acc: bool, map: &mut StickyMap) -> bool {
-    match sel {
-        A::SelectorKind::Name(name) => {
-            if name == "arguments" {
-                acc = true;
+impl<'ast> Visit<'ast> for StickyScan {
+    fn visit_function_def(&mut self, f: &'ast A::FunctionDef) {
+        for p in &f.sig.params {
+            if let Some(d) = &p.default {
+                self.visit_expr(d);
             }
         }
-        A::SelectorKind::Computed(e) => {
-            acc = walk_expr(e, acc, map);
-        }
-        A::SelectorKind::Qualified(q) => {
-            if q.name.as_deref() == Some("arguments") {
-                acc = true;
-            }
-            if let Some(x) = &q.qualifier {
-                acc = walk_expr(x, acc, map);
-            }
-            if let Some(k) = &q.computed {
-                acc = walk_expr(k, acc, map);
+        if let Some(body) = &f.body {
+            for s in body {
+                self.visit_stmt(s);
             }
         }
-        A::SelectorKind::Descendants(inner) => {
-            acc = walk_selector(inner, acc, map);
-        }
-        A::SelectorKind::Filter(es) => {
-            // Predicates run as their own frame in the reference
-            // (the `[[CheckFilterOperand]]` closure): register any
-            // nested functions with the entry accumulation, but do
-            // not let predicate identifiers flag the enclosing body
-            // (mirrors the depth rule in `scan_body_flags`).
-            for e in es {
-                let _ = walk_expr(e, acc, map);
-            }
-        }
-        A::SelectorKind::ApplyType(_) => {}
+        self.map.insert(sticky_key(f), self.acc);
     }
-    acc
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "statement walker mirrors the AST container shapes in source order"
+    )]
+    fn visit_stmt(&mut self, s: &'ast A::Stmt) {
+        match &s.kind {
+            A::StmtKind::Function(f) => {
+                let saved = self.acc;
+                self.visit_function_def(f);
+                self.acc = saved;
+            }
+            A::StmtKind::Class(c) => {
+                for m in &c.members {
+                    self.walk_top_stmt(m);
+                }
+            }
+            A::StmtKind::Block(ss) => {
+                for x in ss {
+                    self.visit_stmt(x);
+                }
+            }
+            A::StmtKind::Var(v) => self.walk_bindings(&v.bindings),
+            A::StmtKind::Expr(e)
+            | A::StmtKind::Throw(e)
+            | A::StmtKind::DefaultXmlNamespace(e)
+            | A::StmtKind::Return { expr: Some(e), .. } => {
+                self.visit_expr(e);
+            }
+            A::StmtKind::If {
+                cond,
+                then_branch,
+                else_branch,
+            } => {
+                self.visit_expr(cond);
+                self.visit_stmt(then_branch);
+                if let Some(e) = else_branch {
+                    self.visit_stmt(e);
+                }
+            }
+            A::StmtKind::While { cond, body } => {
+                self.visit_expr(cond);
+                self.visit_stmt(body);
+            }
+            A::StmtKind::DoWhile { body, cond } => {
+                self.visit_stmt(body);
+                self.visit_expr(cond);
+            }
+            A::StmtKind::For {
+                init,
+                cond,
+                step,
+                body,
+            } => {
+                match init {
+                    Some(A::ForInit::Var(v)) => self.walk_bindings(&v.bindings),
+                    Some(A::ForInit::Expr(e)) => self.visit_expr(e),
+                    None => {}
+                }
+                if let Some(c) = cond {
+                    self.visit_expr(c);
+                }
+                if let Some(st) = step {
+                    self.visit_expr(st);
+                }
+                self.visit_stmt(body);
+            }
+            A::StmtKind::ForIn {
+                binding,
+                target,
+                body,
+                ..
+            } => {
+                match binding {
+                    A::ForInBinding::Var(v) => self.walk_bindings(&v.bindings),
+                    A::ForInBinding::Expr(e) => self.visit_expr(e),
+                }
+                self.visit_expr(target);
+                self.visit_stmt(body);
+            }
+            A::StmtKind::Switch { scrutinee, cases } => {
+                self.visit_expr(scrutinee);
+                for c in cases {
+                    if let Some(v) = &c.value {
+                        self.visit_expr(v);
+                    }
+                    for x in &c.body {
+                        self.visit_stmt(x);
+                    }
+                }
+            }
+            A::StmtKind::Try {
+                body,
+                catches,
+                finally,
+            } => {
+                self.visit_stmt(body);
+                for c in catches {
+                    self.visit_stmt(&c.body);
+                }
+                if let Some(f) = finally {
+                    self.visit_stmt(f);
+                }
+            }
+            A::StmtKind::Labeled { body, .. } => {
+                self.visit_stmt(body);
+            }
+            A::StmtKind::With { target, body } => {
+                self.visit_expr(target);
+                self.visit_stmt(body);
+            }
+            A::StmtKind::SuperCall { args, .. } => {
+                for a in args {
+                    self.visit_expr(a);
+                }
+            }
+            A::StmtKind::Empty
+            | A::StmtKind::Interface(_)
+            | A::StmtKind::Import(_)
+            | A::StmtKind::Include(_)
+            | A::StmtKind::UseNamespace { .. }
+            | A::StmtKind::Break { .. }
+            | A::StmtKind::Continue { .. }
+            | A::StmtKind::NamespaceDef { .. }
+            | A::StmtKind::UsePragma(_)
+            | A::StmtKind::BinaryDef(_)
+            | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::Error(_) => {}
+        }
+    }
+
+    fn visit_expr(&mut self, e: &'ast A::Expr) {
+        match &e.kind {
+            A::ExprKind::Ident(name) => {
+                if name == "arguments" {
+                    self.acc = true;
+                }
+            }
+            A::ExprKind::Function(f) => {
+                let saved = self.acc;
+                self.visit_function_def(f);
+                self.acc = saved;
+            }
+            A::ExprKind::Array(items)
+            | A::ExprKind::Paren(items)
+            | A::ExprKind::Vector { items, .. } => {
+                for x in items {
+                    self.visit_expr(x);
+                }
+            }
+            A::ExprKind::Object(fields) => {
+                for (_, v) in fields {
+                    self.visit_expr(v);
+                }
+            }
+            A::ExprKind::Member { base, selector } => {
+                self.visit_expr(base);
+                self.walk_selector(&selector.kind);
+            }
+            A::ExprKind::Qualified(q) => {
+                if q.name.as_deref() == Some("arguments") {
+                    self.acc = true;
+                }
+                if let Some(x) = &q.qualifier {
+                    self.visit_expr(x);
+                }
+                if let Some(k) = &q.computed {
+                    self.visit_expr(k);
+                }
+            }
+            A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
+                self.visit_expr(callee);
+                for a in args {
+                    self.visit_expr(a);
+                }
+            }
+            A::ExprKind::Assign { target, value, .. } => {
+                self.visit_expr(target);
+                self.visit_expr(value);
+            }
+            A::ExprKind::Binary { left, right, .. } => {
+                self.visit_expr(left);
+                self.visit_expr(right);
+            }
+            A::ExprKind::Unary { operand, .. }
+            | A::ExprKind::Delete(operand)
+            | A::ExprKind::Void(operand) => self.visit_expr(operand),
+            A::ExprKind::Conditional {
+                cond,
+                then_branch,
+                else_branch,
+            } => {
+                self.visit_expr(cond);
+                self.visit_expr(then_branch);
+                self.visit_expr(else_branch);
+            }
+            A::ExprKind::As { value, .. }
+            | A::ExprKind::Is { value, .. }
+            | A::ExprKind::InstanceOf { value, .. } => self.visit_expr(value),
+            A::ExprKind::Box(x)
+            | A::ExprKind::ToObject(x)
+            | A::ExprKind::Coerce { expr: x, .. } => {
+                self.visit_expr(x);
+            }
+            A::ExprKind::Xml { parts, .. } => {
+                for p in parts {
+                    if let A::XmlPart::Expr(x) = p {
+                        self.visit_expr(x);
+                    }
+                }
+            }
+            A::ExprKind::Null
+            | A::ExprKind::Bool(_)
+            | A::ExprKind::Number(_)
+            | A::ExprKind::Str(_)
+            | A::ExprKind::Regex { .. }
+            | A::ExprKind::Error(_)
+            | A::ExprKind::This
+            | A::ExprKind::Super
+            | A::ExprKind::Iterator(_) => {}
+        }
+    }
 }
