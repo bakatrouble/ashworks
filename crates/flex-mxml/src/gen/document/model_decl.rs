@@ -110,9 +110,11 @@ impl Codegen<'_> {
     /// `AbstractBuilder.java:420`; text leaves,
     /// `AnonymousObjectGraphBuilder.java:67`), so `strType` is false
     /// (`AbstractBuilder.java:173`) and the carrier is `:Class`.
-    fn model_value_expr(&mut self, value: &str) -> String {
-        self.attr_embed_expr(value, Some("Object"))
-            .unwrap_or_else(|| value_expr(value))
+    fn model_value_expr(&mut self, value: &str) -> genco_as3::Tokens {
+        self.attr_embed_expr(value, Some("Object")).map_or_else(
+            || value_expr(value),
+            |prop| super::super::genco_render::raw(&prop),
+        )
     }
 
     /// Dynamic properties of one model element
@@ -127,7 +129,7 @@ impl Codegen<'_> {
         &mut self,
         node: &Node,
         attrs_processed: bool,
-    ) -> (Vec<(String, String, u32)>, Vec<SupportDef>) {
+    ) -> (Vec<(String, genco_as3::Tokens, u32)>, Vec<SupportDef>) {
         let Some((_, _, attrs, children)) = element_parts(node) else {
             return (Vec::new(), Vec::new());
         };
@@ -145,7 +147,7 @@ impl Codegen<'_> {
                 }
             }
         }
-        let mut assigns: Vec<(String, String, u32)> = Vec::new();
+        let mut assigns: Vec<(String, genco_as3::Tokens, u32)> = Vec::new();
         let mut defs: Vec<SupportDef> = Vec::new();
         let node_line = element_parts(node).map_or(0, |(_, tag, _, _)| tag.line);
         if attrs_processed {
@@ -168,7 +170,15 @@ impl Codegen<'_> {
         }
         for name in array_order {
             if let Some((_, entries)) = arrays.iter().find(|(n, _)| *n == name) {
-                assigns.push((name, format!("[{}]", entries.join(", ")), node_line));
+                let mut joined = super::super::genco_render::raw("[");
+                for (i, entry) in entries.iter().enumerate() {
+                    if i > 0 {
+                        joined.append(", ");
+                    }
+                    joined.append(entry.clone());
+                }
+                joined.append("]");
+                assigns.push((name, joined, node_line));
             }
         }
         (assigns, defs)
@@ -183,7 +193,7 @@ impl Codegen<'_> {
         &mut self,
         attrs: &[Attribute],
         elements: &[&Node],
-    ) -> Vec<(String, Vec<String>)> {
+    ) -> Vec<(String, Vec<genco_as3::Tokens>)> {
         let mut counts: Vec<(String, usize)> = Vec::new();
         let mut bump = |name: &str| {
             if let Some(slot) = counts.iter_mut().find(|(n, _)| n == name) {
@@ -219,9 +229,9 @@ impl Codegen<'_> {
     fn model_child(
         &mut self,
         child: &Node,
-        arrays: &mut [(String, Vec<String>)],
+        arrays: &mut [(String, Vec<genco_as3::Tokens>)],
         array_order: &mut Vec<String>,
-        assigns: &mut Vec<(String, String, u32)>,
+        assigns: &mut Vec<(String, genco_as3::Tokens, u32)>,
         defs: &mut Vec<SupportDef>,
     ) {
         let Some((local, tag, _, _)) = element_parts(child) else {
@@ -246,9 +256,9 @@ impl Codegen<'_> {
     /// others are nested anonymous models with their own `_c`
     /// definition. Attributes on a text leaf build a `Primitive`
     /// whose properties the assignment rendering drops (`:91-101`).
-    fn model_value(&mut self, node: &Node, defs: &mut Vec<SupportDef>) -> String {
+    fn model_value(&mut self, node: &Node, defs: &mut Vec<SupportDef>) -> genco_as3::Tokens {
         let Some((_, mtag, _, children)) = element_parts(node) else {
-            return "null".to_string();
+            return super::super::genco_render::raw("null");
         };
         let text: String = children
             .iter()
@@ -281,7 +291,7 @@ impl Codegen<'_> {
             body_lines,
         });
         defs.extend(subdefs);
-        format!("{fname}()")
+        quote!($fname())
     }
 }
 

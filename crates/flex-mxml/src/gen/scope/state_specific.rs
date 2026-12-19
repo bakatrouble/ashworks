@@ -127,12 +127,13 @@ pub(crate) struct ContentSibling {
 pub(crate) fn content_sibling_id(
     codegen: &super::super::Codegen<'_>,
     attributes: &[crate::dom::Attribute],
-    call: &str,
+    call: &genco_as3::Tokens,
 ) -> Option<String> {
     if let Some(id) = codegen.id_value(attributes) {
         return Some(id);
     }
-    let base = call.strip_suffix("()")?;
+    let call_text = super::super::genco_render::render_line(call);
+    let base = call_text.strip_suffix("()")?;
     base.strip_suffix("_i")
         .or_else(|| base.strip_suffix("_c"))
         .map(ToString::to_string)

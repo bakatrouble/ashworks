@@ -35,7 +35,6 @@
 use super::super::Codegen;
 use super::super::explicit_states::text_default_target;
 use super::super::model::{ComponentInfo, ValidationError};
-use super::super::values::escape_as3_string;
 use crate::dom::{Attribute, Node};
 
 /// How one descriptor node's text runs map onto its default
@@ -56,7 +55,7 @@ pub(super) enum TextDefault {
     Scalar((String, genco_as3::Tokens)),
     /// An Array-typed default property: each run is one string
     /// element (`OkCoerceToArray`).
-    ArrayItems(Vec<String>),
+    ArrayItems(Vec<genco_as3::Tokens>),
 }
 
 /// Resolve the text-run disposition for descriptor node `class`
@@ -82,7 +81,7 @@ pub(super) fn descriptor_text_default(
         TextDefault::ArrayItems(
             texts
                 .iter()
-                .map(|t| format!("\"{}\"", escape_as3_string(t)))
+                .map(|t| super::super::genco_render::quoted(t))
                 .collect(),
         )
     } else {
@@ -178,7 +177,7 @@ pub(super) fn apply_text_default(
     info: Option<&ComponentInfo>,
     texts: &[String],
     has_elements: bool,
-    default_items: &mut Vec<String>,
+    default_items: &mut Vec<genco_as3::Tokens>,
 ) -> Option<(String, genco_as3::Tokens)> {
     match descriptor_text_default(class, info, texts, has_elements) {
         TextDefault::ArrayItems(items) => {
@@ -247,7 +246,7 @@ pub(super) fn resolve_text_runs(
     child_count: usize,
     texts: &[String],
     has_elements: bool,
-    default_items: &mut Vec<String>,
+    default_items: &mut Vec<genco_as3::Tokens>,
     validation_errors: &mut Vec<ValidationError>,
 ) -> Option<(String, genco_as3::Tokens)> {
     validation_errors.extend(check_descriptor_text_runs(

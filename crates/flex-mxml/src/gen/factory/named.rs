@@ -70,7 +70,14 @@ impl Codegen<'_> {
                     // assignment targets the percent-proxy property.
                     let ty = super::super::values::resolved_value_type(&prop, info.as_ref());
                     if let Some(expr) = self.attr_embed_expr(&t, ty.as_deref()) {
-                        self.emit_named_value(lines, target, &prop, &expr, scoped.as_ref(), member);
+                        self.emit_named_value(
+                            lines,
+                            target,
+                            &prop,
+                            &super::super::genco_render::raw(&expr),
+                            scoped.as_ref(),
+                            member,
+                        );
                     } else {
                         let (name, expr) = super::super::values::prop_assignment(
                             &prop,
@@ -93,7 +100,7 @@ impl Codegen<'_> {
                         lines,
                         target,
                         &prop,
-                        &format!("[{expr}]"),
+                        &super::super::genco_render::array_tokens(&[expr]),
                         scoped.as_ref(),
                         member,
                     );
@@ -112,7 +119,7 @@ impl Codegen<'_> {
                     lines,
                     target,
                     &prop,
-                    &format!("[{}]", parts.join(", ")),
+                    &super::super::genco_render::array_tokens(&parts),
                     scoped.as_ref(),
                     member,
                 );
@@ -134,12 +141,15 @@ impl Codegen<'_> {
         lines: &mut Vec<genco_as3::Tokens>,
         target: &str,
         prop: &str,
-        expr: &str,
+        expr: &genco_as3::Tokens,
         scoped: Option<&String>,
         member: Option<&str>,
     ) {
         match scoped {
-            Some(state) => self.push_scoped_named_value(member, state, prop, expr),
+            Some(state) => {
+                let expr_text = super::super::genco_render::render_line(expr);
+                self.push_scoped_named_value(member, state, prop, &expr_text);
+            }
             None => lines.push(quote!($target.$prop = $expr;)),
         }
     }

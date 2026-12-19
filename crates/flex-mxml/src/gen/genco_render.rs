@@ -74,6 +74,26 @@ pub(crate) fn binding_head(indent: &str, callee: &str, idx: usize) -> Tokens {
     indented(indent, tokens)
 }
 
+/// Join token fragments with a separator token between items.
+pub(crate) fn join_tokens(parts: &[Tokens], sep: &str) -> Tokens {
+    let mut tokens = Tokens::new();
+    for (i, part) in parts.iter().enumerate() {
+        if i > 0 {
+            tokens.append(sep.to_string());
+        }
+        tokens.append(part.clone());
+    }
+    tokens
+}
+
+/// `[a, b, c]` array-literal tokens from fragments.
+pub(crate) fn array_tokens(parts: &[Tokens]) -> Tokens {
+    let mut tokens = raw("[");
+    tokens.append(join_tokens(parts, ", "));
+    tokens.append("]");
+    tokens
+}
+
 /// `item` prefixed with its manual leading indentation (quote
 /// templates carry none; rendering runs at indent level zero).
 pub(crate) fn indented(indent: &str, item: Tokens) -> Tokens {
