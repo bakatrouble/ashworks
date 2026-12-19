@@ -13,12 +13,6 @@ use super::printer::Printer;
 use super::syntax::Syntax;
 
 impl Printer<'_, As2> {
-    /// AS2 has no pre-built declaration tokens.
-    #[expect(clippy::unused_self, reason = "dialect hook shared with as3.rs")]
-    pub(super) fn dialect_decl(&self, _tokens: &genco_as3::Tokens) -> Tokens {
-        Tokens::new()
-    }
-
     /// Source text of an expression, for the item constructors that
     /// take trusted source fragments (class/interface names).
     fn expr_text(&self, expr: &ExprRef) -> String {

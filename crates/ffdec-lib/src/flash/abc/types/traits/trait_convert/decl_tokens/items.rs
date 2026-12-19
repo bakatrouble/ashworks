@@ -19,64 +19,6 @@ use crate::ir::tokens::expr_tokens;
 
 use super::common::new_function_tokens;
 
-/// Tokens for a `TraitSlotConstAvm2Item` declaration item
-/// (visibility gate + fabricated `ConvertData`).
-#[must_use]
-pub fn slot_const_item_tokens(
-    item: &crate::flash::abc::avm2::model::trait_slot_const_avm2_item::TraitSlotConstAvm2Item,
-    local_data: &LocalData,
-    indexing: &AbcIndexing,
-) -> Tokens {
-    let Some(abc) = &local_data.abc else {
-        return Tokens::new();
-    };
-    let pool = Avm2ConstantPool::new(abc.clone());
-    let name_index = i32::try_from(item.trait_.name).unwrap_or(0);
-    let hide_skin_parts = item.is_static
-        && item.trait_.tag() == 0
-        && pool.multiname_get_name(
-            name_index,
-            &std::collections::HashSet::new(),
-            &[],
-            true,
-            true,
-        ) == "_skinParts"
-        && pool.multiname_simple_namespace_kind(name_index) == 5;
-    if hide_skin_parts {
-        return Tokens::new();
-    }
-    let assigned = item.assigned_value.as_ref().map(|value| {
-        let mut ctx = crate::ir::convert::ConvertCtx::new(local_data, crate::ir::Dialect::As3);
-        ctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-        crate::flash::abc::types::assigned_value::AssignedValueIr::new(
-            None,
-            crate::ir::convert::convert_expr(&mut ctx, value.as_ref()),
-            item.initializer,
-            item.method_index,
-        )
-    });
-    let inside_interface = item.class_index > -1
-        && abc
-            .instances
-            .get(usize::try_from(item.class_index).unwrap_or(usize::MAX))
-            .is_some_and(|instance| instance.flags & 0x04 != 0);
-    let mut generated = GeneratedNamespaces::new();
-    super::slotconst::slot_const_tokens(
-        abc,
-        indexing,
-        &item.trait_,
-        assigned.as_ref(),
-        local_data.swf_version,
-        item.is_static,
-        item.class_index,
-        item.script_index,
-        inside_interface,
-        &local_data.fully_qualified_names,
-        &mut generated,
-    )
-}
-
 /// Text for a `ClassAvm2Item` (Java `appendTo`).
 #[must_use]
 pub fn class_item_text(

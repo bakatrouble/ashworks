@@ -83,9 +83,32 @@ pub mod temp_walk;
 pub mod tokens;
 pub mod traverse;
 
+pub mod as3_decl;
+
+pub use as3_decl::{As3Metadata, As3MethodBody, As3MethodKind, As3Param};
 pub use expr::{As2ClassMember, As2ClassMemberKind, ExprKind, Lit, ObjectPair, TypeExpr};
 pub use ops::{BinOp, UnOp};
-pub use stmt::{Catch, Stmt, SwitchCase};
+pub use stmt::Stmt;
+
+/// One catch clause.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Catch {
+    /// Variable name text.
+    pub var: String,
+    /// Type name text.
+    pub ty: String,
+    /// Catch body.
+    pub body: Vec<Stmt>,
+}
+
+/// One switch case (values sharing one body).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SwitchCase {
+    /// Case values (each prints its own label line).
+    pub values: Vec<ExprRef>,
+    /// Case body.
+    pub body: Vec<Stmt>,
+}
 
 /// Shared expression node (Java item reference).
 pub type ExprRef = Rc<Expr>;
@@ -123,7 +146,7 @@ pub enum Dialect {
 }
 
 /// One converted method body.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Body {
     /// Statements.
     pub stmts: Vec<Stmt>,

@@ -103,6 +103,7 @@ pub fn finish_trait_list_ir(
                 initializer: TRAIT_SCRIPT_INITIALIZER,
                 method_index: script_init_method,
                 trait_index: init_trait_index(init_traits, key),
+                fqn_snapshot: None,
             });
         }
     }
@@ -143,6 +144,7 @@ pub fn finish_trait_list_ir(
                 initializer: initializer_type,
                 method_index,
                 trait_index: init_trait_index(init_traits, &key),
+                fqn_snapshot: None,
             };
         }
         i += 1;

@@ -170,13 +170,23 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
             variable.as_ref().is_none_or(|v| supports(v)) && supports(obj) && stmts_supported(body)
         }
         Stmt::Block(body) | Stmt::Package { body, .. } => stmts_supported(body),
+        Stmt::As3Package { body, .. }
+        | Stmt::As3Class { members: body, .. }
+        | Stmt::As3Interface { members: body, .. } => stmts_supported(body),
+        Stmt::As3Method { body, .. } => {
+            body.as_ref().is_none_or(|b| stmts_supported(&b.body.stmts))
+        }
+        Stmt::As3InlineBody(method_body) => stmts_supported(&method_body.body.stmts),
         Stmt::Push { value, .. } => value.as_ref().is_none_or(|v| supports(v)),
         Stmt::Goto { body, .. } => body.as_deref().is_none_or(stmts_supported),
         Stmt::Return(None)
         | Stmt::Break { .. }
         | Stmt::Continue { .. }
         | Stmt::Label(_)
-        | Stmt::Decl(_)
+        | Stmt::As3Import(_)
+        | Stmt::As3UseNamespace(_)
+        | Stmt::As3UsePragma(_)
+        | Stmt::As3Include(_)
         | Stmt::Empty
         | Stmt::Comment(_)
         | Stmt::ScriptEnd(_)

@@ -121,13 +121,6 @@ fn collect_temp_reads_stmt(
                 read.extend(reads.iter().copied());
             }
         }
-        // Declaration tokens lose their assigned-value
-        // subtree at conversion (same captured-text rule).
-        Stmt::Decl(tokens) => {
-            if incl_captured_text {
-                scan_temp_refs(&super::tokens::tokens_to_string(tokens), read);
-            }
-        }
         // `SetTemporaryItem` itself is not a read; its value
         // subtree is walked (a dup chain to the same index
         // still counts, as upstream).

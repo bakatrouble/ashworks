@@ -28,7 +28,15 @@ impl Stmt {
             | Self::As2IfFrameLoaded { body, .. }
             | Self::As2TellTarget { body, .. }
             | Self::Package { body, .. }
+            | Self::As3Package { body, .. }
+            | Self::As3Class { members: body, .. }
+            | Self::As3Interface { members: body, .. }
             | Self::Block(body) => vec![body],
+            Self::As3InlineBody(method_body) => vec![&method_body.body.stmts],
+            Self::As3Method {
+                body: Some(method_body),
+                ..
+            } => vec![&method_body.body.stmts],
             Self::Switch { cases, .. } => cases.iter().map(|case| &case.body).collect(),
             Self::Try {
                 body,
@@ -61,7 +69,15 @@ impl Stmt {
             | Self::As2IfFrameLoaded { body, .. }
             | Self::As2TellTarget { body, .. }
             | Self::Package { body, .. }
+            | Self::As3Package { body, .. }
+            | Self::As3Class { members: body, .. }
+            | Self::As3Interface { members: body, .. }
             | Self::Block(body) => vec![body],
+            Self::As3InlineBody(method_body) => vec![&mut method_body.body.stmts],
+            Self::As3Method {
+                body: Some(method_body),
+                ..
+            } => vec![&mut method_body.body.stmts],
             Self::Switch { cases, .. } => cases.iter_mut().map(|case| &mut case.body).collect(),
             Self::Try {
                 body,
@@ -86,7 +102,6 @@ impl Stmt {
     pub fn is_empty_stmt(&self) -> bool {
         match self {
             Self::Empty => true,
-            Self::Decl(tokens) => tokens.is_empty(),
             Self::Text(text, _) | Self::ScriptEnd(text) | Self::CapturedDecl { text, .. } => {
                 text.is_empty()
             }
@@ -194,7 +209,15 @@ impl Stmt {
             | Self::Goto { .. }
             | Self::CapturedDecl { .. }
             | Self::Package { .. }
-            | Self::Decl(_) => {}
+            | Self::As3Import(_)
+            | Self::As3UseNamespace(_)
+            | Self::As3UsePragma(_)
+            | Self::As3Include(_)
+            | Self::As3Package { .. }
+            | Self::As3Class { .. }
+            | Self::As3Interface { .. }
+            | Self::As3Method { .. }
+            | Self::As3InlineBody(_) => {}
         }
         out
     }
@@ -218,8 +241,7 @@ impl Stmt {
             | Self::Text(..)
             | Self::ScriptEnd(_)
             | Self::Goto { .. }
-            | Self::CapturedDecl { .. }
-            | Self::Decl(_) => Vec::new(),
+            | Self::CapturedDecl { .. } => Vec::new(),
             _ => self.direct_exprs(),
         }
     }

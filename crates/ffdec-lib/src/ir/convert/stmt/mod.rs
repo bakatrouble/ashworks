@@ -55,7 +55,7 @@ use crate::graph::model::switch_item::SwitchItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::model::while_item::WhileItem;
 
-use super::decl_item::decl_item_tokens;
+use super::decl_item::decl_item_stmts;
 use super::{ConvertCtx, convert_expr, has_children};
 use crate::ir::expr::ExprKind;
 use crate::ir::{Catch, Dialect, ExprRef, Stmt, SwitchCase};
@@ -76,8 +76,8 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(stmts) = helpers::carrier_stmts(item) {
         return stmts;
     }
-    if let Some(tokens) = decl_item_tokens(ctx, item) {
-        return vec![Stmt::Decl(tokens)];
+    if let Some(stmts) = decl_item_stmts(ctx, item) {
+        return stmts;
     }
     let any = item.as_any();
     if let Some(while_item) = any.downcast_ref::<WhileItem>() {

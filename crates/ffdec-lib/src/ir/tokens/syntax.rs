@@ -71,8 +71,6 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
     fn while_(cond: &Toks<Self>, body: &Toks<Self>) -> Toks<Self>;
     fn with(target: &Toks<Self>, body: &Toks<Self>) -> Toks<Self>;
 
-    /// A pre-built script-level declaration (`Stmt::Decl`, AS3 only).
-    fn decl(printer: &Printer<'_, Self>, tokens: &genco_as3::Tokens) -> Toks<Self>;
     /// Dialect-only expression kinds (AS2 store/var/class/...).
     fn extension_expr(printer: &Printer<'_, Self>, expr: &ExprRef) -> Toks<Self>;
     /// Dialect-only statement kinds (AS2 for-in/tellTarget/...).
@@ -81,9 +79,9 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
 
 /// Implements [`Syntax`] for one dialect. Both dialects use this
 /// exact shape: the genco item constructors of `$krate`, the
-/// `try` clause mapping `$catch_ty`, and the three dialect hooks
-/// (`dialect_expr`, `dialect_stmt`, `dialect_decl`) defined by the
-/// dialect's own module (`as3.rs` / `as2.rs`).
+/// `try` clause mapping `$catch_ty`, and the two dialect hooks
+/// (`dialect_expr`, `dialect_stmt`) defined by the dialect's own
+/// module (`as3.rs` / `as2.rs`).
 macro_rules! impl_syntax {
     ($lang:ty, $krate:ident, $catch_ty:path) => {
         impl Syntax for $lang {
@@ -196,10 +194,6 @@ macro_rules! impl_syntax {
                     })
                     .collect();
                 $krate::TryItem::tokens(body, &catches, finally)
-            }
-
-            fn decl(printer: &Printer<'_, Self>, tokens: &genco_as3::Tokens) -> Toks<Self> {
-                printer.dialect_decl(tokens)
             }
 
             fn extension_expr(printer: &Printer<'_, Self>, expr: &ExprRef) -> Toks<Self> {

@@ -7,27 +7,8 @@ use abc::structured::Trait;
 
 use crate::graph::graph_part::GraphPartRef;
 
-use super::{ExprRef, TypeExpr};
-
-/// One catch clause.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Catch {
-    /// Variable name text.
-    pub var: String,
-    /// Type name text.
-    pub ty: String,
-    /// Catch body.
-    pub body: Vec<Stmt>,
-}
-
-/// One switch case (values sharing one body).
-#[derive(Debug, Clone, PartialEq)]
-pub struct SwitchCase {
-    /// Case values (each prints its own label line).
-    pub values: Vec<ExprRef>,
-    /// Case body.
-    pub body: Vec<Stmt>,
-}
+use super::as3_decl::{As3Metadata, As3MethodBody, As3MethodKind, As3Param};
+use super::{Catch, ExprRef, SwitchCase, TypeExpr};
 
 /// Statement kinds.
 #[derive(Debug, Clone, PartialEq)]
@@ -271,9 +252,81 @@ pub enum Stmt {
     /// Pop statement (resolved value or `§§pop()`;
     /// `order` = retained legacy creation order).
     Pop(Option<ExprRef>, i64),
-    /// Script-level declaration tokens (direct ABC declaration
-    /// items embedded in initializer bodies).
-    Decl(genco_as3::Tokens),
+    /// AS3 `import` directive (script-pack form).
+    As3Import(Rc<str>),
+    /// AS3 `use namespace` directive (script-pack form).
+    As3UseNamespace(Rc<str>),
+    /// AS3 `use` pragma directive (script-pack form).
+    As3UsePragma(Rc<str>),
+    /// AS3 `include` directive (script-pack form).
+    As3Include(Rc<str>),
+    /// AS3 script package with import directives (script-pack
+    /// form; distinct from the finish-pass `Package`).
+    As3Package {
+        /// Package name text.
+        name: Rc<str>,
+        /// Import directive names.
+        imports: Vec<Rc<str>>,
+        /// `use namespace` names.
+        use_names: Vec<Rc<str>>,
+        /// `use` pragma text.
+        pragma: Option<Rc<str>>,
+        /// Grouped declarations.
+        body: Vec<Stmt>,
+    },
+    /// AS3 class declaration (script-pack form).
+    As3Class {
+        /// Header modifiers text.
+        modifiers: Rc<str>,
+        /// Class name text.
+        name: Rc<str>,
+        /// Superclass name text.
+        extends: Option<Rc<str>>,
+        /// Implemented interface names.
+        interfaces: Vec<Rc<str>>,
+        /// Member statements (traits, inline bodies, ctor).
+        members: Vec<Stmt>,
+        /// Metadata entries wrapping the declaration.
+        metadata: Vec<As3Metadata>,
+        /// Raw lines printed before the declaration.
+        prefix_lines: Vec<Rc<str>>,
+    },
+    /// AS3 interface declaration (script-pack form).
+    As3Interface {
+        /// Header modifiers text.
+        modifiers: Rc<str>,
+        /// Interface name text.
+        name: Rc<str>,
+        /// Extended interface names.
+        supers: Vec<Rc<str>>,
+        /// Member statements.
+        members: Vec<Stmt>,
+        /// Metadata entries wrapping the declaration.
+        metadata: Vec<As3Metadata>,
+        /// Raw lines printed before the declaration.
+        prefix_lines: Vec<Rc<str>>,
+    },
+    /// AS3 method/getter/setter/function declaration
+    /// (script-pack form).
+    As3Method {
+        /// Modifiers text.
+        modifiers: Rc<str>,
+        /// Method name text (no `get `/`set ` prefix).
+        name: Rc<str>,
+        /// Declaration kind.
+        kind: As3MethodKind,
+        /// Parameters.
+        parameters: Vec<As3Param>,
+        /// Return type text.
+        return_type: Option<Rc<str>>,
+        /// Body (`None` prints the signature-only form).
+        body: Option<As3MethodBody>,
+        /// Metadata entries wrapping the declaration.
+        metadata: Vec<As3Metadata>,
+    },
+    /// Inline converted body spliced among declarations
+    /// (class/script initializer bodies).
+    As3InlineBody(As3MethodBody),
     /// Trait slot/const declaration (finish-pass form of
     /// legacy `TraitSlotConstAvm2Item`; prints through the
     /// slot/const token builder from the IR value).
@@ -294,6 +347,10 @@ pub enum Stmt {
         method_index: i32,
         /// Trait index within its trait list.
         trait_index: i32,
+        /// Fully-qualified-names snapshot for declaration
+        /// printing (script-pack conversion; `None` falls
+        /// back to the print context).
+        fqn_snapshot: Option<Rc<Vec<crate::graph::dotted_chain::DottedChain>>>,
     },
     /// Package grouping block (script finish pass form of
     /// legacy `PackageAvm2Item`).
