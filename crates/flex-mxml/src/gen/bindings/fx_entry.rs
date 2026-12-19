@@ -29,23 +29,32 @@ impl Codegen<'_> {
         let dest_text = super::super::genco_render::render_line(dest);
         let public_src = self.is_public_source(&source_text);
         if public_src {
-            e.raw_line("            null,");
+            e.push_tokens(super::super::genco_render::indented(
+                "            ",
+                genco::quote!(null,),
+            ));
         } else {
-            e.raw_line("            function():*");
-            e.raw_line("            {");
+            e.push_tokens(super::super::genco_render::indented(
+                "            ",
+                genco::quote!(function():*),
+            ));
+            e.push_tokens(super::super::genco_render::open_brace("            "));
             e.embed_tokens_compile_only(
                 indented("                ", quote!(return ($source);)),
                 usize::try_from(line).unwrap_or(0),
             );
-            e.raw_line("            },");
+            e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
         }
-        e.raw_line("            function(value:*):void");
-        e.raw_line("            {");
+        e.push_tokens(super::super::genco_render::indented(
+            "            ",
+            genco::quote!(function(value:*):void),
+        ));
+        e.push_tokens(super::super::genco_render::open_brace("            "));
         e.embed_tokens_compile_only(
             indented("                ", quote!($dest = value;)),
             usize::try_from(line).unwrap_or(0),
         );
-        e.raw_line("            },");
+        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
         if public_src {
             e.push_tokens(indented("            ", quote!($(quoted(&dest_text)),)));
             let mut close = quoted(&source_text);

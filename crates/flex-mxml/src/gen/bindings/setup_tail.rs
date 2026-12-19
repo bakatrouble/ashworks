@@ -51,8 +51,11 @@ impl Codegen<'_> {
             ));
         }
         e.push_blank();
-        e.raw_line("        return result;");
-        e.raw_line("    }");
+        e.push_tokens(super::super::genco_render::indented(
+            "        ",
+            genco::quote!(return result;),
+        ));
+        e.push_tokens(super::super::genco_render::close_brace("    "));
     }
 
     /// One attribute two-way reverse entry (appended after every
@@ -70,13 +73,19 @@ impl Codegen<'_> {
             "mx.binding.Binding",
             idx,
         ));
-        e.raw_line("            function():*");
-        e.raw_line("            {");
+        e.push_tokens(super::super::genco_render::indented(
+            "            ",
+            genco::quote!(function():*),
+        ));
+        e.push_tokens(super::super::genco_render::open_brace("            "));
         e.push_blank();
         e.push_tokens(indented("                ", quote!(return $dest;)));
-        e.raw_line("            },");
-        e.raw_line("            function(_sourceFunctionReturnValue:*):void");
-        e.raw_line("            {");
+        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
+        e.push_tokens(super::super::genco_render::indented(
+            "            ",
+            genco::quote!(function(_sourceFunctionReturnValue:*):void),
+        ));
+        e.push_tokens(super::super::genco_render::open_brace("            "));
         e.push_blank();
         // Compile-only line map (`DualModeLineNumberMap`): the
         // reference anchors this generated store at the owning
@@ -89,10 +98,10 @@ impl Codegen<'_> {
             ),
             usize::try_from(line).unwrap_or(0),
         );
-        e.raw_line("            },");
+        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
         let source_text = super::super::genco_render::render_line(source);
         e.push_tokens(indented("            ", quote!($(quoted(&source_text)))));
-        e.raw_line("            );");
+        e.push_tokens(super::super::genco_render::punct_line("            ", ");"));
         e.push_blank();
     }
 }

@@ -99,36 +99,47 @@ impl Codegen<'_> {
             "mx.binding.RepeatableBinding",
             idx,
         ));
-        e.raw_line("            function(instanceIndices:Array,");
+        e.push_tokens(indented(
+            "            ",
+            raw("function(instanceIndices:Array,"),
+        ));
         let dest_ty_ref = &dest_ty;
         let mut sig2 = raw("repeaterIndices:Array):");
         sig2.append(raw(dest_ty_ref));
         e.push_tokens(indented("                     ", sig2));
-        e.raw_line("            {");
+        e.push_tokens(super::super::genco_render::open_brace("            "));
         if dest_ty == "String" {
             e.push_tokens(indented(
                 "                ",
                 quote!(var result:* = ($source);),
             ));
-            e.raw_line("                return (result == undefined ? null : String(result));");
+            e.push_tokens(super::super::genco_render::indented(
+                "                ",
+                genco::quote!(return (result == undefined ? null : String(result));),
+            ));
         } else if dest_ty == "Array" {
             e.push_tokens(indented(
                 "                ",
                 quote!(var result:* = ($source);),
             ));
-            e.raw_line(
-                "                return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);",
-            );
+            e.push_tokens(indented(
+                "                ",
+                quote!(return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);),
+            ));
         } else {
             e.push_tokens(indented("                ", quote!(return ($source);)));
         }
-        e.raw_line("            },");
+        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
         e.push_tokens(indented(
             "            ",
             quote!(function(_sourceFunctionReturnValue:$dest_ty_ref,)),
         ));
-        e.raw_line("                     instanceIndices:Array):void");
-        e.raw_line("            {");
+        e.push_tokens(indented("                     ", {
+            let mut tail = quote!(instanceIndices:Array);
+            tail.append("):void");
+            tail
+        }));
+        e.push_tokens(super::super::genco_render::open_brace("            "));
         if binding_dest_is_style(&dest_prop, dest_info.as_ref())
             && let Some((root, name)) = dest_text.rsplit_once('.')
         {
@@ -144,7 +155,7 @@ impl Codegen<'_> {
                 quote!($dest = _sourceFunctionReturnValue;),
             ));
         }
-        e.raw_line("            },");
+        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
         let mut close = quoted(&dest_text);
         close.append(");");
         e.push_tokens(indented("            ", close));
