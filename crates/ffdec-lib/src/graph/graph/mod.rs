@@ -17,7 +17,6 @@ pub mod finalize;
 pub mod form_if;
 pub mod get_loops;
 pub mod goto_processing;
-pub mod goto_processing_ifs;
 pub mod graph_to_string;
 pub mod graphreach_memo;
 pub mod handle_loop;

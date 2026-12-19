@@ -11,7 +11,6 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
-use ffdec_lib::graph::model::goto_item::GotoItem;
 use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::while_item::WhileItem;
@@ -97,30 +96,35 @@ fn process_script_end_strips_trailing() {
 
 #[test]
 fn process_if_gotos_merges_branch_gotos() {
-    let goto_true = GotoItem::new(None, None, None, Some("a".to_string()));
-    let goto_false = GotoItem::new(None, None, None, Some("a".to_string()));
-    let ifi = IfItem::new(
-        None,
-        None,
-        None,
-        true_box(),
-        vec![Box::new(goto_true)],
-        vec![Box::new(goto_false)],
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(ifi), true_box()];
-    let mut all_gotos: Vec<GotoItem> = Vec::new();
-    Graph::process_if_gotos(&mut all_gotos, &mut list);
+    // FLEX-282 step 6c: the pass runs on the IR tree
+    // (`ir::goto_ifs::process_if_gotos`).
+    use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
+    let goto = |label: &str| Stmt::Goto {
+        label: Some(label.into()),
+        body: None,
+    };
+    let mut list: Vec<Stmt> = vec![
+        Stmt::If {
+            cond: Expr::new(ExprKind::Lit(Lit::Bool(true))),
+            then_: vec![goto("a")],
+            els: vec![goto("a")],
+        },
+        Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(true)))),
+    ];
+    let mut all_gotos: Vec<Option<String>> = vec![Some("a".to_string())];
+    ffdec_lib::ir::goto_ifs::process_if_gotos(&mut all_gotos, &mut list);
     // Java phase 1 drops items after the if; phase 2 inserts
     // the merged goto right after it.
     assert_eq!(list.len(), 2);
-    let ifi = list[0].as_any().downcast_ref::<IfItem>().expect("if kept");
-    assert!(ifi.on_true.is_empty() && ifi.on_false.is_empty());
-    assert!(
-        list[1]
-            .as_any()
-            .downcast_ref::<GotoItem>()
-            .is_some_and(|gi| gi.label_name.as_deref() == Some("a"))
-    );
+    let Stmt::If { then_, els, .. } = &list[0] else {
+        panic!("if kept");
+    };
+    assert!(then_.is_empty() && els.is_empty());
+    assert!(matches!(
+        &list[1],
+        Stmt::Goto { label: Some(name), .. } if &**name == "a"
+    ));
+    assert!(all_gotos.is_empty(), "merged label removed from records");
 }
 
 #[test]

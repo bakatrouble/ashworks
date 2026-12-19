@@ -55,11 +55,11 @@ pub struct FinalProcessLocalData {
     /// `stack.finishBlock` inputs; drained on the IR
     /// at the conversion boundary).
     pub stack_snapshot: Option<crate::graph::translate_stack::StackSnapshot>,
-    /// Goto labels used exactly once (Java
-    /// single-use label un-naming set, counted over
-    /// the print-phase gotos in `Graph.translate`;
-    /// applied on the IR at the boundary, step 6b).
-    pub goto_single_use_labels: HashSet<String>,
+    /// Print-phase goto labels in discovery order
+    /// (Java `gotos` records; the boundary runs
+    /// `processIfGotos` merges over them, then
+    /// counts single-use labels, steps 6b/6c).
+    pub goto_labels: Vec<Option<String>>,
 }
 
 impl FinalProcessLocalData {
@@ -79,7 +79,7 @@ impl FinalProcessLocalData {
             as2_shared_operand_stack: false,
             as2_reg_names: HashMap::new(),
             stack_snapshot: None,
-            goto_single_use_labels: HashSet::new(),
+            goto_labels: Vec::new(),
         }
     }
 

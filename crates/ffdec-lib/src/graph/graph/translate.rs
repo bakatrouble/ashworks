@@ -9,7 +9,6 @@
 //! (Java dereferences `heads`).
 
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
@@ -125,23 +124,13 @@ impl Graph {
         }
 
         Self::process_if_gotos2(&mut Vec::new(), &mut gotos, &mut ret);
-        Self::process_if_gotos(&mut gotos, &mut ret);
-        // FLEX-282 step 6b: `processScriptEnd` and the
-        // single-use label un-naming run on the IR at
-        // the conversion boundaries; the label counts
-        // are still computed here over the print-phase
-        // gotos and carried in the captured data.
-        let mut label_counts: std::collections::HashMap<String, i32> =
-            std::collections::HashMap::new();
-        for goto in &gotos {
-            if let Some(label) = &goto.label_name {
-                *label_counts.entry(label.clone()).or_insert(0) += 1;
-            }
-        }
-        let single_use: HashSet<String> = label_counts
-            .into_iter()
-            .filter_map(|(label, count)| (count == 1).then_some(label))
-            .collect();
+        // FLEX-282 step 6c: `processIfGotos`, the
+        // single-use counts, `processScriptEnd`, and
+        // the label un-naming run on the IR at the
+        // conversion boundaries; the print-phase goto
+        // labels ride along in the captured data.
+        let goto_labels: Vec<Option<String>> =
+            gotos.iter().map(|goto| goto.label_name.clone()).collect();
 
         // FLEX-282 step 6a: `expandGotos` runs on the
         // IR at the conversion boundaries.
@@ -169,7 +158,7 @@ impl Graph {
         // FLEX-282: the IR final process at the
         // conversion boundary consumes this data.
         final_data.do_not_process_ifs = self.do_not_process_ifs;
-        final_data.goto_single_use_labels = single_use;
+        final_data.goto_labels = goto_labels;
         final_data.stack_snapshot = Some(stack.take_snapshot());
         self.captured_final_data = Some(final_data);
         // FLEX-282: `structureSharedConditionalTails` and
