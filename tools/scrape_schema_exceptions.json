@@ -1,0 +1,19 @@
+{
+  "comment": "Baseline exceptions for tools/scrape_schema.py (FLEX-309 audit). These variables are in the checked-in schema.generated.rs (and therefore accepted by the strict walker) but are NOT derivable from live Java reflection: their setters sit inside Java block comments, so ConfigurationBuffer never registers them. They are retained explicitly so regeneration does not silently change the accepted config surface; removing any of them is a behavior change requiring its own decision. The scraper fails if an exception becomes live-derivable or stops matching the checked-in entry exactly.",
+  "variables": {
+    "compiler.local-fonts-snapshot": {
+      "arg_count": 1,
+      "arg_names": ["Str"],
+      "arg_types": ["Str"],
+      "comment": "// flex2/compiler/common/CompilerConfiguration.java:1279 (getInfo flex2/compiler/common/CompilerConfiguration.java:1296)",
+      "reason": "cfgLocalFontsSnapshot (CompilerConfiguration.java:1279) and getLocalFontsSnapshotInfo (:1296) are inside the block comment opened at :1272 and closed at :1306. Java runtime probe (ConfigurationBuffer.isValidVar against bin-SDK mxmlc.jar): valid=false; live analogue compiler.fonts.local-fonts-snapshot valid=true."
+    },
+    "generated-output": {
+      "arg_count": 1,
+      "arg_names": ["directory"],
+      "arg_types": ["Str"],
+      "comment": "// flex2/compiler/common/Configuration.java:822 (getInfo flex2/compiler/common/Configuration.java:828)",
+      "reason": "cfgGeneratedOutput (Configuration.java:822) and getGeneratedOutputInfo (:828) are inside the TODO block comment opened at :813 and closed at :844. Java runtime probe: isValidVar('generated-output') == false."
+    }
+  }
+}

@@ -27,13 +27,17 @@ cannot derive instead of silently guessing.
 Regeneration emits one-line entries and formats them with rustfmt
 (wrapping + trailing-comment alignment are rustfmt's, matching how
 the checked-in file was produced; byte-identical output verified).
-Setter discovery is comment-blind regex over raw class text: the
-checked-in schema includes two setters that live inside Java block
-comments (cfgLocalFontsSnapshot, cfgGeneratedOutput), and dropping
-them would change the accepted config surface. Class-body ranges
-for scoping still come from comment-blanked text. getArgName
-overrides without ctor argnames are evaluated for argnum 0..=10
-(the runtime-shared-library-path shape; see ARGNAME_EVAL_BOUND).
+Setter discovery is comment-faithful (blanked text), matching Java
+reflection: setters inside Java block comments are NOT live vars.
+Two checked-in entries come from such commented-out setters
+(compiler.local-fonts-snapshot, generated-output); removing them
+would silently change the accepted config surface, so they are
+carried as explicit baseline exceptions in
+scrape_schema_exceptions.json: generation re-inserts them verbatim,
+and --check reports them as known discrepancies on every run
+instead of hiding them. getArgName overrides without ctor argnames
+are evaluated for argnum 0..=10 (runtime-shared-library-path shape;
+see ARGNAME_EVAL_BOUND).
 """
 
 import argparse
@@ -433,12 +437,13 @@ class JavaClass:
             r"(cfg\w+|get\w+)\s*\((.*?)\)\s*(?:throws[^{;]*)?\{",
             re.S,
         )
-        # Raw text, not blanked: the checked-in schema includes
-        # setters inside Java block comments (cfgLocalFontsSnapshot,
-        # cfgGeneratedOutput), i.e. the original scrape was
-        # comment-blind regex. Class ranges above still come from
-        # blanked text so brace matching stays sound.
-        for m in pattern.finditer(self.text, self.body_open, self.body_close):
+        # Blanked text: discovery is comment-faithful, matching
+        # Java reflection semantics (commented-out setters are not
+        # compiled, hence never registered). The two commented-out
+        # setters in the checked-in schema are carried as explicit
+        # baseline exceptions (scrape_schema_exceptions.json),
+        # not rediscovered here — see load_exceptions().
+        for m in pattern.finditer(self.clean, self.body_open, self.body_close):
             params = []
             for raw in split_top_level(m.group(5)):
                 tokens = raw.split()
@@ -698,10 +703,52 @@ def format_with_rustfmt(text):
         pathlib.Path(tmp.name).unlink(missing_ok=True)
 
 
-def generate(java_root):
+def collect_entries(java_root):
+    """Live (comment-faithful) schema data: (entries, children)."""
     index = ClassIndex(java_root)
     entries, children = {}, {}
     walk(index, ROOT_CLASS, "", entries, children, set())
+    return entries, children
+
+
+def load_exceptions(path):
+    """Baseline exceptions: name -> (count, names, types, comment, reason)."""
+    try:
+        data = json.loads(pathlib.Path(path).read_text(errors="replace"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ScrapeError(f"cannot load exceptions {path}: {error}") from error
+    variables = data.get("variables")
+    if not isinstance(variables, dict):
+        raise ScrapeError(f"{path}: missing top-level 'variables' object")
+    loaded = {}
+    for name, spec in variables.items():
+        try:
+            loaded[name] = (
+                int(spec["arg_count"]),
+                [str(item) for item in spec["arg_names"]],
+                [str(item) for item in spec["arg_types"]],
+                str(spec["comment"]),
+                str(spec["reason"]),
+            )
+        except (KeyError, TypeError, ValueError) as error:
+            raise ScrapeError(f"{path}: malformed exception for {name!r}: {error}") from error
+    return loaded
+
+
+def merge_exceptions(entries, exceptions):
+    """Re-insert baseline exceptions; fail if one became live-derivable."""
+    merged = dict(entries)
+    for name, (count, names, types, comment, _reason) in exceptions.items():
+        if name in merged:
+            raise ScrapeError(
+                f"baseline exception {name!r} is now derivable from live Java; "
+                "remove it from the exceptions manifest"
+            )
+        merged[name] = (count, names, types, comment)
+    return merged
+
+
+def render_entries(entries, children):
     lines = [HEADER.rstrip("\n"), "pub(crate) const SCHEMA: &[(&str, i32, &[&str], &[&str])] = &["]
     for name in sorted(entries):
         count, names, types, comment = entries[name]
@@ -713,6 +760,80 @@ def generate(java_root):
         lines.append(format_child(name, children[name]))
     lines.append("];")
     return "\n".join(lines) + "\n"
+
+
+def parse_schema_entries(text):
+    """Data-level parse of a formatted schema file.
+
+    Returns (entries, children): entries maps name ->
+    (count, names-tuple, types-tuple, comment); children maps
+    name -> location string. Used to diff checked-in vs live
+    data for the transparent discrepancy report.
+    """
+    schema_part = text.split("pub(crate) const SCHEMA", 1)[1].split("];", 1)[0]
+    child_part = text.split("pub(crate) const CHILD_CONFIGS", 1)[1].split("];", 1)[0]
+    entries = {}
+    entry_re = re.compile(
+        r'\(\s*"((?:[^"\\]|\\.)*)",\s*(-?\d+),\s*&\[([^\]]*)\],\s*'
+        r"&\[([^\]]*)\]\s*,?\s*\)\s*,\s*(//[^\n]*)",
+        re.S,
+    )
+    for name, count, names, types, comment in entry_re.findall(schema_part):
+        entries[name] = (
+            int(count),
+            tuple(string_literals(names)),
+            tuple(string_literals(types)),
+            comment.strip(),
+        )
+    children = {}
+    for name, location in re.findall(r'\(\s*"([^"]+)",\s*"([^"]+)"\s*,?\s*\)', child_part):
+        children[name] = location
+    return entries, children
+
+
+def discrepancy_report(live_entries, checked_entries, exceptions):
+    """(problems, retained) comparing live scrape vs checked-in data.
+
+    retained: exception names present in checked-in but not live,
+    with tuples exactly matching the manifest. problems: every
+    other divergence (must be empty for --check to pass).
+    """
+    live_entries = {
+        name: (count, tuple(names), tuple(types), comment)
+        for name, (count, names, types, comment) in live_entries.items()
+    }
+    problems = []
+    retained = []
+    checked_only = sorted(set(checked_entries) - set(live_entries))
+    for name in checked_only:
+        if name not in exceptions:
+            problems.append(f"checked-in entry {name!r} is not live-derivable and not in the exceptions manifest")
+            continue
+        count, names, types, comment, _reason = exceptions[name]
+        expected = (count, tuple(names), tuple(types), comment)
+        if checked_entries[name] == expected:
+            retained.append(name)
+        else:
+            problems.append(
+                f"baseline exception {name!r} does not match the manifest: "
+                f"checked-in={checked_entries[name]!r} manifest={expected!r}"
+            )
+    for name in sorted(exceptions):
+        if name not in checked_only and name not in live_entries:
+            problems.append(f"baseline exception {name!r} is missing from the checked-in schema")
+    for name in sorted(set(live_entries) - set(checked_entries)):
+        problems.append(f"live entry {name!r} is missing from the checked-in schema (regenerate)")
+    for name in sorted(set(live_entries) & set(checked_entries)):
+        if live_entries[name] != checked_entries[name]:
+            problems.append(f"entry {name!r} differs: live={live_entries[name]!r} checked-in={checked_entries[name]!r}")
+    return problems, retained
+
+
+def generate(java_root, exceptions=None):
+    entries, children = collect_entries(java_root)
+    if exceptions:
+        entries = merge_exceptions(entries, exceptions)
+    return render_entries(entries, children)
 
 
 def default_sdk_src(repo_root):
@@ -731,35 +852,56 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk-src", type=pathlib.Path, help="Java source root (flex2/...)")
     parser.add_argument("--output", type=pathlib.Path, help="output .rs (default: checked-in file)")
-    parser.add_argument("--check", action="store_true", help="exit 1 if output differs from checked-in file")
+    parser.add_argument("--exceptions", type=pathlib.Path, help="baseline exceptions JSON (default: tools/scrape_schema_exceptions.json)")
+    parser.add_argument("--check", action="store_true", help="exit 1 on unexplained drift vs checked-in file")
     args = parser.parse_args(argv)
     repo_root = pathlib.Path(__file__).resolve().parent.parent
     output = args.output or repo_root / "crates/flex-config/src/strict/schema.generated.rs"
+    exceptions_path = args.exceptions or (pathlib.Path(__file__).resolve().parent / "scrape_schema_exceptions.json")
     sdk_src = args.sdk_src or default_sdk_src(repo_root)
     if not sdk_src.is_dir():
         print(f"error: Java sources not found at {sdk_src} (pass --sdk-src)", file=sys.stderr)
         return 2
     try:
-        generated = format_with_rustfmt(generate(sdk_src))
+        exceptions = load_exceptions(exceptions_path) if pathlib.Path(exceptions_path).exists() else {}
+        live_entries, live_children = collect_entries(sdk_src)
+        merged = merge_exceptions(live_entries, exceptions)
+        generated = format_with_rustfmt(render_entries(merged, live_children))
     except ScrapeError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     if args.check:
         current = output.read_text(errors="replace") if output.exists() else ""
-        if current == generated:
-            print(f"ok: {output} matches regenerated schema")
+        problems = []
+        retained = []
+        try:
+            checked_entries, checked_children = parse_schema_entries(current)
+            problems, retained = discrepancy_report(live_entries, checked_entries, exceptions)
+            if checked_children != live_children:
+                problems.append(
+                    f"child configs differ: live={sorted(live_children)} checked-in={sorted(checked_children)}"
+                )
+        except (IndexError, ValueError) as error:
+            problems.append(f"cannot parse checked-in schema: {error}")
+        for name in retained:
+            print(f"baseline exception retained (not Java-live): {name} — {exceptions[name][4]}")
+        if current == generated and not problems:
+            print(f"ok: {output} matches regenerated schema ({len(retained)} baseline exception(s) disclosed above)")
             return 0
-        diff = difflib.unified_diff(
-            current.splitlines(keepends=True),
-            generated.splitlines(keepends=True),
-            fromfile=str(output),
-            tofile="regenerated",
-        )
-        sys.stdout.writelines(list(diff)[:200])
+        if current != generated:
+            diff = difflib.unified_diff(
+                current.splitlines(keepends=True),
+                generated.splitlines(keepends=True),
+                fromfile=str(output),
+                tofile="regenerated",
+            )
+            sys.stdout.writelines(list(diff)[:200])
+        for problem in problems:
+            print(f"error: {problem}", file=sys.stderr)
         print("error: schema drift — regenerate with tools/scrape_schema.py", file=sys.stderr)
         return 1
     output.write_text(generated)
-    print(f"wrote {output} from {sdk_src}")
+    print(f"wrote {output} from {sdk_src} ({len(exceptions)} baseline exception(s) merged)")
     return 0
 
 
