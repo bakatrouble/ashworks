@@ -36,7 +36,7 @@ pub fn lower_typed(program: &A::Program, source: &str) -> Program {
         classes: Vec::new(),
     };
     for pkg in &program.packages {
-        let package = pkg.name.clone().unwrap_or_default();
+        let package = pkg.name.unwrap_or_default();
         let imports: Vec<String> = pkg
             .items
             .iter()
@@ -137,7 +137,7 @@ fn lower_member(
             let metadata = crate::metadata::attach_with_source(scraped, source, var.span.offset);
             for binding in &var.bindings {
                 def.members.push(Member::Var(VarDef {
-                    name: binding.name.clone(),
+                    name: binding.name.to_string(),
                     ty: binding
                         .ty
                         .as_ref()
@@ -155,7 +155,7 @@ fn lower_member(
             }
         }
         A::StmtKind::Function(func) => {
-            let Some(name) = func.name.clone() else {
+            let Some(name) = func.name else {
                 return;
             };
             let metadata = crate::metadata::attach_with_source(scraped, source, func.span.offset);
@@ -168,7 +168,7 @@ fn lower_member(
             let statik = is_static(&func.attrs);
             if func.is_getter {
                 def.members.push(Member::Getter(GetterDef {
-                    name,
+                    name: name.to_string(),
                     ty,
                     is_static: statik,
                     vis,
@@ -185,7 +185,7 @@ fn lower_member(
                     .and_then(|p| p.ty.as_ref())
                     .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified);
                 def.members.push(Member::Setter(SetterDef {
-                    name,
+                    name: name.to_string(),
                     ty,
                     is_static: statik,
                     vis,
@@ -196,7 +196,7 @@ fn lower_member(
                 let mini_name = if name == *class_name {
                     "ctor".to_string()
                 } else {
-                    name
+                    name.to_string()
                 };
                 def.members.push(Member::Method(MethodDef {
                     name: mini_name,

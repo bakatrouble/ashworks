@@ -5,5 +5,5 @@
 //! `asc-semantics` directly; this crate exists so downstream
 //! `asc_frontend::...` paths keep working unchanged.
 
-pub use asc_parser::{AscCode, ast, diag, lexer, parser};
+pub use asc_parser::{AscCode, Symbol, ast, diag, lexer, parser};
 pub use asc_semantics::{semantics, type_lattice, typed};

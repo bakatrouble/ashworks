@@ -44,7 +44,7 @@ fn member_names(class: &A::ClassDef) -> Vec<String> {
                 "var {}",
                 v.bindings
                     .iter()
-                    .map(|b| b.name.clone())
+                    .map(|b| b.name)
                     .collect::<Vec<_>>()
                     .join(",")
             )),
@@ -57,7 +57,7 @@ fn member_names(class: &A::ClassDef) -> Vec<String> {
                 } else {
                     ""
                 },
-                f.name.clone().unwrap_or_default(),
+                f.name.unwrap_or_default(),
                 if f.body.is_some() { "{body}" } else { "" }
             )),
             _ => None,

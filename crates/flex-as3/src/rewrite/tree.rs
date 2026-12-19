@@ -34,17 +34,20 @@ pub(crate) fn member_key_for_method(m: &MethodDef) -> (MemberKey, String) {
 
 pub(crate) fn member_key_of(stmt: &A::Stmt, class_name: &str) -> Option<MemberKey> {
     match &stmt.kind {
-        A::StmtKind::Var(var) => var.bindings.first().map(|b| MemberKey::Var(b.name.clone())),
+        A::StmtKind::Var(var) => var
+            .bindings
+            .first()
+            .map(|b| MemberKey::Var(b.name.to_string())),
         A::StmtKind::Function(func) => {
-            let name = func.name.clone()?;
+            let name = func.name?;
             if func.is_getter {
-                Some(MemberKey::Getter(name))
+                Some(MemberKey::Getter(name.to_string()))
             } else if func.is_setter {
-                Some(MemberKey::Setter(name))
+                Some(MemberKey::Setter(name.to_string()))
             } else if name == *class_name {
                 Some(MemberKey::Ctor)
             } else {
-                Some(MemberKey::Method(name))
+                Some(MemberKey::Method(name.to_string()))
             }
         }
         _ => None,
@@ -80,7 +83,7 @@ pub(crate) fn rename_binding(
         let mut member_found = false;
         for binding in &mut var.bindings {
             if binding.name == *from {
-                binding.name = to.to_string();
+                binding.name = flex_ids::Symbol::intern(to);
                 member_found = true;
                 found = true;
             } else if binding.name == *to {
@@ -227,7 +230,7 @@ fn rename_function(
             continue;
         };
         if matches_kind(func) && func.name.as_deref() == Some(from) {
-            func.name = Some(to.to_string());
+            func.name = Some(flex_ids::Symbol::intern(to));
             hide_attrs(&mut func.attrs);
             return Ok(());
         }

@@ -178,7 +178,7 @@ pub(crate) fn rename_binding_managed(
         }
         for binding in &mut var.bindings {
             if binding.name == from {
-                binding.name = to.to_string();
+                binding.name = flex_ids::Symbol::intern(to);
             }
         }
         tree::hide_attrs(&mut var.attrs);
