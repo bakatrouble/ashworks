@@ -40,7 +40,7 @@ mod cache_refs;
 mod cache_store;
 pub use flex_prelink::codegen;
 mod driver;
-mod implements;
+pub(crate) use flex_resolve::implements;
 mod placeholders;
 pub use flex_prelink::prelink;
 pub use flex_resolve::resolve;
@@ -52,10 +52,7 @@ pub(crate) use flex_resolve::symbol_table;
 pub(crate) use flex_resolve::unit;
 pub mod watch;
 
-pub use adapters::{
-    AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, STANDARD_EXTERNS, SwcAdapter,
-    included_file_paths, seed_factory_stubs,
-};
+pub use adapters::{FxgAdapter, I18nAdapter, SwcAdapter};
 pub use api::{
     CompilerSlot, NoPreLink, PreCompileExtension, PreCompileInputs, PreLink, Stage, SubCompiler,
     mime,
@@ -70,7 +67,13 @@ pub use cache_store::{CacheStats, PersistentCache};
 pub use codegen::PreLinkConfig;
 pub use driver::next_source::{MAX_BUDGET, calculate_budget, select_targets};
 pub use driver::{Driver, LinkInput, MAX_EXTRA_SOURCE_ROUNDS, MAX_PRELINK_ROUNDS};
+pub use flex_as3::adapters::{
+    AscAdapter, CssAdapter, MxmlAdapter, STANDARD_EXTERNS, included_file_paths, seed_factory_stubs,
+};
 pub use flex_resolve::config::{CompileConfig, CompileError, SubCompilerFailureKind};
+pub use flex_resolve::implements::{
+    fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
+};
 pub use flex_resolve::source::{
     GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
 };
@@ -80,9 +83,6 @@ pub use flex_resolve::unit::{
     UnitImage,
 };
 pub use flex_resolve::workflow::Workflow;
-pub use implements::{
-    fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
-};
 pub use placeholders::{placeholder_holders, record_generate_census};
 pub use prelink::DependencyPreLink;
 pub use resolve::{

@@ -131,7 +131,7 @@ impl SubCompiler for SwcAdapter {
         source: &Source,
         unit: &CompilationUnit,
         _symbols: &crate::SymbolTable,
-    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+    ) -> Result<flex_resolve::prepared::PreparedGenerate, CompileError> {
         let payload = if unit.generated.has_bytes() {
             None
         } else {
@@ -139,7 +139,7 @@ impl SubCompiler for SwcAdapter {
                 load_bytes(source).map_err(|message| fail(source, Stage::Generate, message))?,
             ))
         };
-        Ok(crate::adapters::asc_lower::PreparedGenerate::payload_only(
+        Ok(flex_resolve::prepared::PreparedGenerate::payload_only(
             payload,
         ))
     }
@@ -149,7 +149,7 @@ impl SubCompiler for SwcAdapter {
         items: &[(&Source, &CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
         Some(crate::api::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
@@ -159,7 +159,7 @@ impl SubCompiler for SwcAdapter {
         &self,
         _source: &Source,
         unit: &mut CompilationUnit,
-        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        prepared: &flex_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         if let Some(bytes) = prepared.payload() {
@@ -171,7 +171,7 @@ impl SubCompiler for SwcAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
@@ -194,7 +194,7 @@ impl SubCompiler for SwcAdapter {
         &self,
         _source: &Source,
         unit: &mut CompilationUnit,
-        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        prepared: flex_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         if let Some(bytes) = prepared.payload() {

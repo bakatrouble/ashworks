@@ -29,10 +29,10 @@ use std::collections::{HashMap, HashSet};
 use super::cache_hook;
 use super::parse1_parallel::same_compiler;
 use super::unit_setup;
-use crate::adapters::asc_lower::PreparedGenerate;
 use crate::{
     CompilationUnit, CompileError, Driver, PreLink, Source, Stage, SubCompiler, SymbolTable,
 };
+use flex_resolve::prepared::PreparedGenerate;
 
 /// Replay outcomes aligned by pending position.
 struct ReplayState {

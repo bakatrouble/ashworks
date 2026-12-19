@@ -17,9 +17,9 @@
 //! contribute empty content, like a missing translation set).
 //!
 
-use super::asc_lower::finish_generate_with;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use flex_as3::asc_lower::finish_generate_with;
 
 mod constructors;
 pub use constructors::I18nAdapter;
@@ -246,7 +246,7 @@ impl SubCompiler for I18nAdapter {
         source: &Source,
         unit: &CompilationUnit,
         _symbols: &crate::SymbolTable,
-    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+    ) -> Result<flex_resolve::prepared::PreparedGenerate, CompileError> {
         self.prepare_generate(source, unit)
     }
 
@@ -254,7 +254,7 @@ impl SubCompiler for I18nAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        prepared: &flex_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, prepared)
@@ -264,7 +264,7 @@ impl SubCompiler for I18nAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        prepared: flex_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, &prepared)
@@ -275,7 +275,7 @@ impl SubCompiler for I18nAdapter {
         items: &[(&Source, &CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
         Some(crate::api::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
@@ -284,7 +284,7 @@ impl SubCompiler for I18nAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {

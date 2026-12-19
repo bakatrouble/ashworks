@@ -2,7 +2,11 @@
 //! the driver crate's `adapters::asc_lower` in FLEX-289; the
 //! shared `generate` tail stays in the driver).
 
+mod collect;
 pub mod external_chains;
+pub mod tail;
+
+pub use tail::{emit_prepared, finish_generate_with, prepare_finish};
 pub mod host_scope;
 pub use host_scope::host_scope_program;
 

@@ -9,10 +9,10 @@
 //! ride `unit.diagnostics`, and `generate` emits the skeleton AS3 through
 //! the shared ASC → ABC path.
 
-use super::asc_lower::finish_generate_with;
-use super::embed;
 use super::{fail, sanitize_ident};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use flex_as3::adapters::embed;
+use flex_as3::asc_lower::finish_generate_with;
 
 /// `FXGCompiler` codegen path (slot [`CompilerSlot::Fxg`]).
 #[derive(Debug, Default)]
@@ -255,7 +255,7 @@ impl SubCompiler for FxgAdapter {
         source: &Source,
         unit: &CompilationUnit,
         _symbols: &crate::SymbolTable,
-    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+    ) -> Result<flex_resolve::prepared::PreparedGenerate, CompileError> {
         self.prepare_generate(source, unit)
     }
 
@@ -263,7 +263,7 @@ impl SubCompiler for FxgAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        prepared: &flex_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, prepared)
@@ -273,7 +273,7 @@ impl SubCompiler for FxgAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        prepared: flex_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, &prepared)
@@ -284,7 +284,7 @@ impl SubCompiler for FxgAdapter {
         items: &[(&Source, &CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
         Some(crate::api::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
@@ -293,7 +293,7 @@ impl SubCompiler for FxgAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {

@@ -11,9 +11,11 @@
 //! [`pool`] seam every parallel stage executes on.
 
 pub mod abc_emit;
+pub mod adapter_support;
 pub mod api;
 pub mod cache_hash;
 pub mod config;
+pub mod implements;
 pub mod mime;
 pub mod pool;
 pub mod prepared;
@@ -25,11 +27,15 @@ pub mod symbol_table;
 pub mod unit;
 pub mod workflow;
 
-pub use api::{CompilerSlot, NoPreLink, PreLink, Stage};
+pub use api::{
+    CompilerSlot, NoPreLink, PreCompileExtension, PreCompileInputs, PreLink, Stage, SubCompiler,
+};
 pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
-pub use resolve::{ClasspathOverlap, SwcLibpath};
+pub use resolve::{ClasspathOverlap, NamespaceManifests, SwcLibpath};
 pub use resolve_state::{MultiName, UnitResolveState};
-pub use source::{GeneratedKind, Source, SourceList, SourcePath, SourceResolver};
+pub use source::{
+    GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
+};
 pub use symbol_table::{SymbolIndex, SymbolTable};
 pub use unit::{
     Assets, CompilationUnit, CompilerContext, DefKind, Definition, Defs, Dependency, Deps,

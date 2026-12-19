@@ -10,12 +10,18 @@ name = "flex_as3"
 path = "src/lib.rs"
 
 [dependencies]
+abc = { workspace = true }
 asc-frontend = { workspace = true }
 flex-css = { workspace = true }
 flex-ids = { workspace = true }
 flex-resolve = { workspace = true }
 flex-swc = { workspace = true }
+flex-media = { workspace = true }
 flex-mxml = { workspace = true }
+flex-prelink = { workspace = true }
+genco-as3 = { workspace = true }
+rayon = { workspace = true }
+swf = { workspace = true }
 
 [lints]
 workspace = true

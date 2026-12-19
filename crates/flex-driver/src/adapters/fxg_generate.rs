@@ -2,10 +2,11 @@
 //! post-finish text-wrapper deltas collected as records.
 
 use super::FxgAdapter;
-use super::asc_lower::{PreparedGenerate, emit_prepared, prepare_finish};
 use super::fail;
 use super::fxg::{SPRITE_VISUAL_ELEMENT, graphic_dim, interface_source};
 use crate::{CompilationUnit, CompileError, Source, Stage};
+use flex_as3::asc_lower::{emit_prepared, prepare_finish};
+use flex_resolve::prepared::PreparedGenerate;
 use std::fmt::Write as _;
 
 impl FxgAdapter {

@@ -958,12 +958,18 @@ dependencies = [
 name = "flex-as3"
 version = "0.1.0"
 dependencies = [
+ "abc",
  "asc-frontend",
  "flex-css",
  "flex-ids",
+ "flex-media",
  "flex-mxml",
+ "flex-prelink",
  "flex-resolve",
  "flex-swc",
+ "genco-as3",
+ "rayon",
+ "swf",
 ]
 
 [[package]]

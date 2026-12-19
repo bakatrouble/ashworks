@@ -4,8 +4,9 @@
 
 use super::props::{ParsedProperties, PropDiag, PropValue};
 
-use crate::adapters::{embed, report};
 use crate::{CompileError, Source};
+use flex_as3::adapters::embed;
+use flex_prelink::report;
 
 /// Render `PropertyText`/`OrderedProperties` diagnostics in reference
 /// shape. Returns the error to fail with, or the warning blocks to

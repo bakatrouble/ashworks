@@ -16,10 +16,10 @@
 //! `sourcepath_resolve.rs`, and leading-slash `SourcePath.resolve`
 //! there too.
 
-use flex_driver::adapters::derive_mxml_class_in;
 use flex_driver::{
     CompilationUnit, MultiName, NamespaceManifests, Source, UnitResolveState, mime_extension,
 };
+use flex_prelink::mxml_class::derive_mxml_class_in;
 
 #[test]
 fn mime_extension_covers_default_table_rows_not_yet_pinned() {

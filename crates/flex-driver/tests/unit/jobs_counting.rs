@@ -119,14 +119,14 @@ impl SubCompiler for Counting {
         i: &[(&Source, &CompilationUnit)],
         t: &SymbolTable,
         j: usize,
-    ) -> Option<Vec<Result<flex_driver::adapters::asc_lower::PreparedGenerate, CE>>> {
+    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CE>>> {
         self.counts.prepare.fetch_add(1, Ordering::SeqCst);
         self.inner.generate_prepare_batch(i, t, j)
     }
     fn generate_emit_batch(
         &self,
         i: &mut [(&Source, &mut CompilationUnit)],
-        p: &mut [Option<flex_driver::adapters::asc_lower::PreparedGenerate>],
+        p: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
         t: &SymbolTable,
         j: usize,
     ) -> Option<Vec<Result<(), CE>>> {
@@ -136,7 +136,7 @@ impl SubCompiler for Counting {
         &self,
         s: &Source,
         u: &mut CompilationUnit,
-        p: flex_driver::adapters::asc_lower::PreparedGenerate,
+        p: flex_resolve::prepared::PreparedGenerate,
         t: &SymbolTable,
     ) -> Result<(), CE> {
         self.inner.generate_emit(s, u, p, t)

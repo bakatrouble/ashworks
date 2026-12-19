@@ -168,8 +168,8 @@ impl Driver<'_> {
         }
         // Port provisioning (thin configs only): minimal stubs for the
         // generated factory's bare framework references; see
-        // `adapters/asc/symbols.rs` `seed_factory_stubs`.
-        crate::adapters::seed_factory_stubs(symbols);
+        // `flex_as3::adapters::asc::symbols` `seed_factory_stubs`.
+        flex_as3::adapters::seed_factory_stubs(symbols);
         self.replay_promotions(units, symbols, |s| &s.inheritance_history, committed);
         for unit in units.iter_mut() {
             if !committed(unit) || unit.resolve_state.inheritance.is_empty() {

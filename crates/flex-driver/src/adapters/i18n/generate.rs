@@ -3,12 +3,13 @@
 //! prologue, shared by the serial trait methods and the batch
 //! hooks. See `mxml/generate.rs` for the pattern.
 
-use super::super::asc_lower::{PreparedGenerate, emit_prepared, prepare_finish};
 use super::super::fail;
 use super::I18nAdapter;
 use super::props::PropEntry;
 use super::{bundle_package, bundle_short_name, diag, emit_bundle_source_typed};
 use crate::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
+use flex_as3::asc_lower::{emit_prepared, prepare_finish};
+use flex_resolve::prepared::PreparedGenerate;
 
 impl I18nAdapter {
     /// Analyze pass effects against a read-only snapshot (the
