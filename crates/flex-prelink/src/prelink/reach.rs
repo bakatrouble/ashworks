@@ -8,7 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::{CompilationUnit, SwcLibpath};
+use flex_resolve::{CompilationUnit, SwcLibpath};
 
 /// Reachability roots from compiled units: dependency edges to *used*
 /// names only — kinds containing `i` (inheritance), `s` (types), or

@@ -1028,6 +1028,7 @@ dependencies = [
  "flex-ids",
  "flex-media",
  "flex-mxml",
+ "flex-prelink",
  "flex-resolve",
  "flex-swc",
  "flex-xfl",
@@ -1234,6 +1235,23 @@ dependencies = [
  "roxmltree",
  "serde",
  "thiserror",
+]
+
+[[package]]
+name = "flex-prelink"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "flex-css",
+ "flex-ids",
+ "flex-media",
+ "flex-mxml",
+ "flex-resolve",
+ "flex-swc",
+ "genco",
+ "genco-as3",
+ "genco-xml",
+ "rayon",
 ]
 
 [[package]]

@@ -11,9 +11,9 @@ use super::harvest::{
 use super::main_role::MainRole;
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
 use super::styles_unit::push_styles_unit;
-use crate::CompilationUnit;
-use crate::GeneratedKind;
 use crate::codegen::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
+use flex_resolve::CompilationUnit;
+use flex_resolve::GeneratedKind;
 
 /// One generated batch entry: `(source name, code, save-generated
 /// rename?, creation-site kind)`.

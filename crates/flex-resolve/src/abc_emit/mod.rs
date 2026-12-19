@@ -263,7 +263,7 @@ pub fn emit_source_abc(text: &str) -> Result<Vec<u8>, String> {
 }
 
 /// Tiny ABC for the synthetic `_framework_version` stamp unit (see
-/// [`crate::prelink`]): a default-package class with no members, so the
+/// the flex-prelink crate): a default-package class with no members, so the
 /// linker never sees non-ABC bytes from this crate.
 pub fn emit_version_stamp_abc() -> Result<Vec<u8>, String> {
     emit_source_abc("package { public class _FrameworkVersion { } }")

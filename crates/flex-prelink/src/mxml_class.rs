@@ -2,7 +2,7 @@
 //! (`DocumentInfo` semantics, split from `mxml_model` for the layout
 //! cap).
 
-use super::sanitize_ident;
+use flex_resolve::sanitize_ident;
 
 /// Derive `(package, ClassName)` from a source path, mirroring `DocumentInfo`
 /// (package from relative path, class from short name).

@@ -10,8 +10,10 @@
 //! the slot MIME constants ([`mime`]), and the shared rayon
 //! [`pool`] seam every parallel stage executes on.
 
+pub mod abc_emit;
 pub mod api;
 pub mod cache_hash;
+pub mod config;
 pub mod mime;
 pub mod pool;
 pub mod resolve;
@@ -21,8 +23,9 @@ pub mod symbol_table;
 pub mod unit;
 pub mod workflow;
 
-pub use api::{CompilerSlot, Stage};
-pub use resolve::ClasspathOverlap;
+pub use api::{CompilerSlot, NoPreLink, PreLink, Stage};
+pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
+pub use resolve::{ClasspathOverlap, SwcLibpath};
 pub use resolve_state::{MultiName, UnitResolveState};
 pub use source::{GeneratedKind, Source, SourceList, SourcePath, SourceResolver};
 pub use symbol_table::{SymbolIndex, SymbolTable};
@@ -32,3 +35,22 @@ pub use unit::{
     UnitImage,
 };
 pub use workflow::Workflow;
+
+/// Sanitize one path segment into a valid AS3 identifier fragment
+/// (non-alphanumeric runs collapse to a single `_`; a leading digit
+/// is escaped with a preceding `_`).
+#[must_use]
+pub fn sanitize_ident(part: &str) -> String {
+    let mut out = String::with_capacity(part.len());
+    for (index, char) in part.chars().enumerate() {
+        if char.is_ascii_alphanumeric() || char == '_' {
+            if index == 0 && char.is_ascii_digit() {
+                out.push('_');
+            }
+            out.push(char);
+        } else if out.is_empty() || !out.ends_with('_') {
+            out.push('_');
+        }
+    }
+    out
+}

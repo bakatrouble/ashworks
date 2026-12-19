@@ -4,9 +4,9 @@
 
 use super::batch::GeneratedBatch;
 use super::rsl_harvest::{loader_rsl_groups, qualified_type_selectors};
-use crate::CompilationUnit;
-use crate::GeneratedKind;
 use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig, WatcherData};
+use flex_resolve::CompilationUnit;
+use flex_resolve::GeneratedKind;
 use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
@@ -73,7 +73,7 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
 pub(super) type HarvestedMetadata = (Vec<String>, Vec<String>, Vec<String>, Vec<(String, String)>);
 
 pub(super) fn harvested_metadata(
-    swc: &crate::resolve::SwcLibpath,
+    swc: &flex_resolve::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
     jobs: usize,
@@ -87,7 +87,7 @@ pub(super) fn harvested_metadata(
     // by location order (fold stays serial: first-wins, mixin
     // extend). (FLEX-253: always pool, never inline.)
     let locations = swc.locations();
-    let pool = crate::pool::resolve_pool(jobs, locations.len());
+    let pool = flex_resolve::pool::resolve_pool(jobs, locations.len());
     let per_file: Vec<Option<flex_swc::SwcClassMetadata>> = {
         use rayon::prelude::*;
         pool.install(|| {
@@ -219,7 +219,7 @@ pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>
 pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
     let mut roots: Vec<String> = Vec::new();
     if let Ok(program) = asc_frontend::parser::parse(code) {
-        roots = crate::resolve::asc_dependency_qnames(&program, "_Styles", None, true)
+        roots = flex_resolve::resolve::asc_dependency_qnames(&program, "_Styles", None, true)
             .into_iter()
             .map(|dep| dep.qname)
             .collect();

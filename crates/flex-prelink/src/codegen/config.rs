@@ -126,7 +126,7 @@ pub fn select_defaults_css(
         .cloned()
 }
 
-/// Knobs for the generated units [`crate::DependencyPreLink`] injects.
+/// Knobs for the generated units [`crate::prelink::DependencyPreLink`] injects.
 ///
 /// Mirrors the `Configuration` / `CompilerConfiguration` slice `PreLink`
 /// reads: `generateFrameLoader` (`-generate-frame-loader`, default true),

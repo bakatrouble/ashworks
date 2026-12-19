@@ -119,7 +119,7 @@ pub fn watcher_setup_source(class: &str) -> String {
 /// dep (`CompilerAPI.java:3740-3780`). The host is the unit defining
 /// `X` — for a generated renderer AS unit, that unit itself, not
 /// the enclosing MXML document.
-pub fn record_watcher_dependency(unit: &mut crate::CompilationUnit, text: &str) {
+pub fn record_watcher_dependency(unit: &mut flex_resolve::CompilationUnit, text: &str) {
     for watcher in watcher_dependency_names(&unit.defs.definitions().collect::<Vec<_>>(), text) {
         unit.deps.add_kinded(
             flex_ids::QName::parse_any(&watcher),

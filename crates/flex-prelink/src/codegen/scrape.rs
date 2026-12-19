@@ -178,7 +178,7 @@ pub fn scrape_as3_imports(text: &str) -> Vec<String> {
 /// `compiledResourceBundleNames` (`PreLink.java:848-857`,
 /// `SyntaxTreeEvaluator.java:365-378`).
 #[must_use]
-pub fn embed_class_import_roots(units: &[crate::CompilationUnit]) -> Vec<String> {
+pub fn embed_class_import_roots(units: &[flex_resolve::CompilationUnit]) -> Vec<String> {
     let mut out = Vec::new();
     for unit in units {
         for embed_class in &unit.assets.embed_classes {

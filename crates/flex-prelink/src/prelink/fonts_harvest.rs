@@ -1,6 +1,6 @@
 //! `@font-face` / `[Embed]` font harvests for the loader fonts list.
 
-use crate::CompilationUnit;
+use flex_resolve::CompilationUnit;
 
 /// `@font-face` declarations scraped from unit contexts
 /// (`mxml.fonts`: `family\\tbold\\titalic` records joined by `;`).

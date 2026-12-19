@@ -22,7 +22,7 @@ use genco::tokens::quoted as quoted_lit;
 use genco_as3::helpers::SequenceItem;
 
 /// Token stream type for generated AS3 in this module tree.
-pub(crate) type Tokens = genco_as3::Tokens;
+pub type Tokens = genco_as3::Tokens;
 
 /// Formatting options for generated units (see module docs).
 pub(crate) fn options() -> genco_as3::FormatOptions {
@@ -37,25 +37,29 @@ pub(crate) fn options() -> genco_as3::FormatOptions {
 /// Render a token stream as a complete generated source file.
 /// Formatting failures yield an empty string (the parse/analyze
 /// tests surface that loudly; static templates do not fail).
-pub(crate) fn render(tokens: &Tokens) -> String {
+#[must_use]
+pub fn render(tokens: &Tokens) -> String {
     options().format_file(tokens).unwrap_or_default()
 }
 
 /// A double-quoted AS3 string literal token (genco AS3 escaping:
 /// `\"`, `\\`, `\n`/`\r`/`\t`/`\b`/`\f`, `\uXXXX` controls — the
 /// value round-trips through the ASC lexer).
-pub(crate) fn quoted(value: &str) -> Tokens {
+#[must_use]
+pub fn quoted(value: &str) -> Tokens {
     quote!($(quoted_lit(value)))
 }
 
 /// Join items each starting on its own line (`SequenceItem`).
-pub(crate) fn seq(items: &[Tokens]) -> Tokens {
+#[must_use]
+pub fn seq(items: &[Tokens]) -> Tokens {
     SequenceItem::tokens(items)
 }
 
 /// A braced block body: `{`, indented items one per line, `}`.
 /// Used for object literals the templates write multi-line.
-pub(crate) fn braced(items: &[Tokens]) -> Tokens {
+#[must_use]
+pub fn braced(items: &[Tokens]) -> Tokens {
     let mut tokens = Tokens::new();
     tokens.append("{");
     tokens.indent();
@@ -72,7 +76,8 @@ pub(crate) fn braced(items: &[Tokens]) -> Tokens {
 /// Raw source fragment token (block comments, pre-generated carrier
 /// text such as splash `@Embed` vars, already-rewritten expression
 /// fragments): emitted verbatim as one token stream.
-pub(crate) fn raw(text: &str) -> Tokens {
+#[must_use]
+pub fn raw(text: &str) -> Tokens {
     let mut tokens = Tokens::new();
     tokens.append(text.to_string());
     tokens

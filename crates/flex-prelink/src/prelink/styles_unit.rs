@@ -2,8 +2,8 @@
 
 use super::PreLinkConfig;
 use super::batch::GeneratedBatch;
-use crate::GeneratedKind;
 use crate::codegen::{self, StylesData};
+use flex_resolve::GeneratedKind;
 
 /// `_<Class>_Styles` unit: the generated body (linked SWCs' `defaults.css`
 /// StyleDef port, with its embed classes) when available, else the

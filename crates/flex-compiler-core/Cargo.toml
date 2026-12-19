@@ -39,6 +39,7 @@ flex-css = { workspace = true }
 flex-media = { workspace = true }
 flex-xfl-compile = { workspace = true }
 flex-ids = { workspace = true, features = ["serde"] }
+flex-prelink = { workspace = true }
 flex-resolve = { workspace = true }
 flex-swc = { workspace = true }
 flex-xfl = { workspace = true }

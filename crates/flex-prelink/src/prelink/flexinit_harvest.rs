@@ -34,7 +34,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::CompilationUnit;
+use flex_resolve::CompilationUnit;
 
 /// Harvested FlexInit registration surface for one generated batch.
 #[derive(Debug, Clone, Default)]
@@ -105,7 +105,7 @@ fn is_player(location: &str) -> bool {
 /// Non-player catalog scripts' definition lists (dotted) in
 /// location/library/script order — the catalog tail of
 /// [`closure_groups`].
-fn catalog_script_defs(swc: &crate::resolve::SwcLibpath) -> Vec<Vec<String>> {
+fn catalog_script_defs(swc: &flex_resolve::resolve::SwcLibpath) -> Vec<Vec<String>> {
     let mut scripts: Vec<Vec<String>> = Vec::new();
     for location in swc.locations() {
         if is_player(location) {
@@ -135,7 +135,7 @@ fn catalog_script_defs(swc: &crate::resolve::SwcLibpath) -> Vec<Vec<String>> {
 /// wins), mirroring the former inventory walk without simulating
 /// Java's batch2 wave append order (FLEX-283).
 pub(super) fn closure_groups(
-    swc: &crate::resolve::SwcLibpath,
+    swc: &flex_resolve::resolve::SwcLibpath,
     units: &[CompilationUnit],
     closure: &std::collections::HashSet<String>,
 ) -> Vec<Vec<String>> {
@@ -169,7 +169,7 @@ pub(super) fn closure_groups(
 /// Harvest effects and inheriting styles over the reachable SWC
 /// closure in deterministic unit/catalog order (see module docs).
 pub(super) fn harvested_flex_init(
-    swc: &crate::resolve::SwcLibpath,
+    swc: &flex_resolve::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
 ) -> FlexInitHarvest {

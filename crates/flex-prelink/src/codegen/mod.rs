@@ -42,7 +42,7 @@
 //! Every emitted source parses with `asc-frontend`, passes
 //! `AscAdapter::analyze` with zero errors (all framework references are
 //! imports the resolver tolerates open-world), and emits real ABC via
-//! [`crate::abc_emit`] — the same asc→abc path the adapters use.
+//! [`flex_resolve::abc_emit`] — the same asc→abc path the adapters use.
 //!
 //! One deliberate deviation from the reference text: the loader classes
 //! do not `implement ISWFContext` (and do not import it). `flashx.*` is
@@ -76,7 +76,7 @@
 mod bundles;
 mod config;
 mod flex_init;
-pub(crate) mod genco_render;
+pub mod genco_render;
 mod loader;
 mod names;
 mod scrape;

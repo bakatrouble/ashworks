@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::{CompilationUnit, GeneratedKind, Source, SymbolTable};
+use flex_resolve::{CompilationUnit, GeneratedKind, Source, SymbolTable};
 
 /// Whether a QName is already provided by a staged source or symbol.
 #[must_use]

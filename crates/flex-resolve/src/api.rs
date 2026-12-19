@@ -4,6 +4,7 @@
 //! in the FLEX-289 split; the driver re-exports both names.)
 
 use crate::mime;
+use crate::{CompilationUnit, Source};
 
 /// Canonical sub-compiler slot order from `WebTierAPI.getCompilers`:
 /// `{ asc, mxmlc, abc, fxg, prop(i18n), css }`.
@@ -61,4 +62,27 @@ pub enum Stage {
     Generate,
     Postprocess,
     ResolveExpression,
+}
+
+/// Pre-link hook (mirrors `flex2.compiler.PreLink`).
+pub trait PreLink: Send {
+    /// Returns `true` if more sources were injected (run again).
+    fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
+    fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
+    /// Source-path overlap warnings (`SourcePath.displayWarnings`,
+    /// `SourcePath.java:601-605`) for the driver to surface at
+    /// compile start (`CompilerAPI.java:1449-1452`); default none.
+    fn source_path_warnings(&self) -> Vec<String> {
+        Vec::new()
+    }
+}
+
+/// No-op pre-link used when no `PreLink` is configured.
+pub struct NoPreLink;
+
+impl PreLink for NoPreLink {
+    fn run(&mut self, _sources: &mut Vec<Source>, _units: &mut Vec<CompilationUnit>) -> bool {
+        false
+    }
+    fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}
 }

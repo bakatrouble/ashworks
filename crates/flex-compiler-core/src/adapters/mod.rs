@@ -33,6 +33,8 @@ use std::sync::Mutex;
 use crate::cache_hash::Hash64;
 use crate::{CompileError, Source, Stage, SubCompilerFailureKind};
 
+pub(crate) use flex_resolve::sanitize_ident;
+
 mod asc;
 pub mod asc_lower;
 mod bindings;
@@ -55,7 +57,6 @@ mod gen_scripts;
 mod i18n;
 mod mxml;
 mod mxml_builder_checks;
-mod mxml_class;
 mod mxml_halo;
 mod mxml_model;
 mod mxml_model_checks;
@@ -68,7 +69,7 @@ pub(super) mod mxml_styles_external;
 mod mxml_syntax_checks;
 mod mxml_vector_checks;
 mod parse1_twophase;
-pub mod report;
+pub use flex_prelink::report;
 mod source_text;
 mod states_checks;
 mod swc;
@@ -339,21 +340,6 @@ fn dotted(package: &str, name: &str) -> String {
     } else {
         format!("{package}.{name}")
     }
-}
-
-fn sanitize_ident(part: &str) -> String {
-    let mut out = String::with_capacity(part.len());
-    for (index, char) in part.chars().enumerate() {
-        if char.is_ascii_alphanumeric() || char == '_' {
-            if index == 0 && char.is_ascii_digit() {
-                out.push('_');
-            }
-            out.push(char);
-        } else if out.is_empty() || !out.ends_with('_') {
-            out.push('_');
-        }
-    }
-    out
 }
 
 fn file_stem(source_name: &str) -> String {

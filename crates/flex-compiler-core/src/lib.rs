@@ -21,7 +21,7 @@
 //! reaches them through the [`SubCompiler`] and [`SourceResolver`]
 //! seams rather than depending on their internals.
 
-pub mod abc_emit;
+pub use flex_resolve::abc_emit;
 pub mod adapters;
 mod api;
 mod benchmark;
@@ -36,12 +36,11 @@ mod cache_payload;
 mod cache_probe;
 mod cache_refs;
 mod cache_store;
-pub mod codegen;
-mod config;
+pub use flex_prelink::codegen;
 mod driver;
 mod implements;
 mod placeholders;
-pub mod prelink;
+pub use flex_prelink::prelink;
 pub use flex_resolve::resolve;
 pub(crate) use flex_resolve::resolve_state;
 pub mod structdiag;
@@ -67,9 +66,9 @@ pub use cache::{Freshness, IncrementalCache};
 pub use cache_ops::{CacheDirSize, CachePrunePolicy, PruneReport};
 pub use cache_store::{CacheStats, PersistentCache};
 pub use codegen::PreLinkConfig;
-pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
 pub use driver::next_source::{MAX_BUDGET, calculate_budget, select_targets};
 pub use driver::{Driver, LinkInput, MAX_EXTRA_SOURCE_ROUNDS, MAX_PRELINK_ROUNDS};
+pub use flex_resolve::config::{CompileConfig, CompileError, SubCompilerFailureKind};
 pub use flex_resolve::source::{
     GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
 };

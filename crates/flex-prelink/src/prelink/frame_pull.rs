@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use super::DependencyPreLink;
 use super::helpers;
-use crate::{CompilationUnit, Source, SymbolTable};
+use flex_resolve::{CompilationUnit, Source, SymbolTable};
 
 impl DependencyPreLink {
     /// Stage `[Frame]` loader/extra classes that are provided

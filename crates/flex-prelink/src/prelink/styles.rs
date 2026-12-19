@@ -6,7 +6,8 @@ use std::collections::HashSet;
 use super::DependencyPreLink;
 use super::main_role::MainRole;
 use super::reach;
-use crate::{CompilationUnit, codegen};
+use crate::codegen;
+use flex_resolve::CompilationUnit;
 
 /// Java re-parses each SWC sheet on every PreLink pass, and
 /// `addDefaultsCssFiles` accumulates the same sheet again on each pass
@@ -218,7 +219,7 @@ fn legacy_styles_warnings(
         for _ in 0..LEGACY_SHEET_REPLAYS {
             for diag in &check.diags {
                 if diag.level == flex_css::CheckLevel::Warning {
-                    warnings.push(crate::adapters::report::generic(
+                    warnings.push(crate::report::generic(
                         &format!("{location}$defaults.css"),
                         diag.line,
                         true,

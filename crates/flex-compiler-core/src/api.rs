@@ -1,7 +1,7 @@
 //! Driver contracts: slots, stages, and the sub-compiler / pre-link / benchmark seams.
 
 use crate::{CompilationUnit, CompileConfig, CompileError, Source, SymbolTable};
-pub use flex_resolve::api::{CompilerSlot, Stage};
+pub use flex_resolve::api::{CompilerSlot, NoPreLink, PreLink, Stage};
 pub use flex_resolve::mime;
 
 /// FLEX-253 contract for the three `rayon_batch*` helpers
@@ -237,29 +237,6 @@ pub trait SubCompiler: Send + Sync {
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
-}
-
-/// Pre-link hook (mirrors `flex2.compiler.PreLink`).
-pub trait PreLink: Send {
-    /// Returns `true` if more sources were injected (run again).
-    fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
-    fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
-    /// Source-path overlap warnings (`SourcePath.displayWarnings`,
-    /// `SourcePath.java:601-605`) for the driver to surface at
-    /// compile start (`CompilerAPI.java:1449-1452`); default none.
-    fn source_path_warnings(&self) -> Vec<String> {
-        Vec::new()
-    }
-}
-
-/// No-op pre-link used when no `PreLink` is configured.
-pub struct NoPreLink;
-
-impl PreLink for NoPreLink {
-    fn run(&mut self, _sources: &mut Vec<Source>, _units: &mut Vec<CompilationUnit>) -> bool {
-        false
-    }
-    fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}
 }
 
 /// Compile inputs handed to a pre-compile extension.

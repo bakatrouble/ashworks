@@ -2,8 +2,8 @@
 //! required/placeholder split (`calculateUnusedRsls` mirror), and the
 //! external resource-bundle set (`processResourceBundleNames`).
 
-use crate::CompilationUnit;
 use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig};
+use flex_resolve::CompilationUnit;
 
 fn swc_basename(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_string()
@@ -15,7 +15,7 @@ fn swc_basename(path: &str) -> String {
 pub(super) fn mark_required_rsls(
     config: &mut PreLinkConfig,
     units: &[CompilationUnit],
-    swc: Option<&crate::SwcLibpath>,
+    swc: Option<&flex_resolve::SwcLibpath>,
 ) {
     if config.rsls.is_empty() {
         return;
@@ -76,7 +76,7 @@ pub(super) fn loader_rsl_groups(
 pub(super) fn harvest_loader_config(
     config: &mut PreLinkConfig,
     units: &[CompilationUnit],
-    swc: Option<&crate::SwcLibpath>,
+    swc: Option<&flex_resolve::SwcLibpath>,
 ) {
     for unit in units {
         if let Some(preloader) = unit.context.get("mxml.preloader") {

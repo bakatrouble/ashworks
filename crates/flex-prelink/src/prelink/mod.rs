@@ -2,7 +2,7 @@
 //!
 //! Java sources: `flex2.compiler.PreLink` (interface), `flex2.tools.PreLink` (`run` returning whether new sources arrived, `postRun` emitting synthetic link-in units), driven by `CompilerAPI.compile`'s `count < 1000` loop, fed by `getMessagingClasses` / `getIncludeClasses` / `getIncludeResources`.
 //!
-//! [`DependencyPreLink`] covers the dependency-injection core over [`crate::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
+//! [`DependencyPreLink`] covers the dependency-injection core over [`flex_resolve::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
 //! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
 //! embedding, style/deps loops, license classes, `displayWarnings`;
@@ -11,7 +11,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::codegen::{self, PreLinkConfig};
-use crate::{
+use flex_resolve::{
     CompilationUnit, GeneratedKind, PreLink, Source, SourcePath, SymbolTable, mime,
     resolve::{SwcLibpath, discover_missing_sources},
 };
@@ -308,8 +308,8 @@ impl PreLink for DependencyPreLink {
             clippy::expect_used,
             reason = "fixed stamp source always emits ABC; failure is a programming error"
         )]
-        let bytes =
-            crate::abc_emit::emit_version_stamp_abc().expect("fixed stamp source must emit ABC");
+        let bytes = flex_resolve::abc_emit::emit_version_stamp_abc()
+            .expect("fixed stamp source must emit ABC");
         let mut stamp = CompilationUnit::for_source(&Source::inline(
             "_framework_version",
             mime::AS,
@@ -318,7 +318,7 @@ impl PreLink for DependencyPreLink {
         stamp.workflow.mark_done();
         stamp.context.set("prelink.version_stamp", "4.16.1");
         stamp.context.set("abc.bytes", bytes.len().to_string());
-        stamp.generated = crate::GeneratedArtifact::new(GeneratedKind::FrameworkVersion);
+        stamp.generated = flex_resolve::GeneratedArtifact::new(GeneratedKind::FrameworkVersion);
         stamp.generated.set_bytes(bytes);
         stamp
             .defs

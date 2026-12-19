@@ -16,10 +16,10 @@ use flex_mxml::dom::Node;
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::mxml::component_tags::component_tags;
-pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
 use crate::resolve::{AbcCache, AbcMemberTables, component_info, component_info_with_sources};
 use crate::{Source, SourcePath, SymbolTable};
+pub use flex_prelink::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 
 /// Driver-side [`ComponentModel`]: parse1-built class views plus the parse1 definition set for existence checks.
 #[derive(Debug, Clone)]
