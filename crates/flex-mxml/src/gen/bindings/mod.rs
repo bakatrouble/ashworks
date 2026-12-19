@@ -59,42 +59,36 @@ impl Codegen<'_> {
                 self.opts.class_name
             )
         };
-        let bindings_decl = super::genco_render::var_or(
-            "",
-            "bindings",
-            Some("Array"),
-            Some(&format!("{setup_fn}()")),
-            format!("var bindings:Array = {setup_fn}();"),
-        );
-        e.push_line(&format!("        {bindings_decl}"));
-        let watchers_decl = super::genco_render::var_or(
-            "",
-            "watchers",
-            Some("Array"),
-            Some("[]"),
-            "var watchers:Array = [];".to_string(),
-        );
-        e.push_line(&format!("        {watchers_decl}"));
+        e.push_tokens(super::genco_render::indented(
+            "        ",
+            super::genco_render::var_tokens_expr(
+                "",
+                "bindings",
+                Some("Array"),
+                Some(genco::quote!($setup_fn())),
+            ),
+        ));
+        e.push_tokens(super::genco_render::indented(
+            "        ",
+            super::genco_render::var_tokens("", "watchers", Some("Array"), Some("[]")),
+        ));
         e.push_blank();
-        let target_decl = super::genco_render::var_or(
-            "",
-            "target",
-            Some("Object"),
-            Some("this"),
-            "var target:Object = this;".to_string(),
-        );
-        e.push_line(&format!("        {target_decl}"));
+        e.push_tokens(super::genco_render::indented(
+            "        ",
+            super::genco_render::var_tokens("", "target", Some("Object"), Some("this")),
+        ));
         e.push_blank();
         e.push_line("        if (_watcherSetupUtil == null)");
         e.push_line("        {");
-        let util_decl = super::genco_render::var_or(
-            "",
-            "watcherSetupUtilClass",
-            Some("Object"),
-            Some(&format!("getDefinitionByName(\"{watcher_name}\")")),
-            format!("var watcherSetupUtilClass:Object = getDefinitionByName(\"{watcher_name}\");"),
-        );
-        e.push_line(&format!("            {util_decl}"));
+        e.push_tokens(super::genco_render::indented(
+            "            ",
+            super::genco_render::var_tokens_expr(
+                "",
+                "watcherSetupUtilClass",
+                Some("Object"),
+                Some(genco::quote!(getDefinitionByName($(super::genco_render::quoted(&watcher_name))))),
+            ),
+        ));
         e.push_line("            watcherSetupUtilClass[\"init\"](null);");
         e.push_line("        }");
         e.push_blank();
@@ -102,9 +96,10 @@ impl Codegen<'_> {
         e.push_line(
             "                    function(propertyName:String):* { return target[propertyName]; },",
         );
-        e.push_line(&format!(
-            "                    function(propertyName:String):* {{ return {}[propertyName]; }},",
-            self.opts.class_name
+        let class_name = &self.opts.class_name;
+        e.push_tokens(super::genco_render::indented(
+            "                    ",
+            genco::quote!(function(propertyName:String):* { return $class_name[propertyName]; },),
         ));
         e.push_line("                    bindings,");
         e.push_line("                    watchers);");
@@ -125,23 +120,16 @@ impl Codegen<'_> {
     /// `null` source function plus the source name instead).
     pub(crate) fn emit_bindings_setup(&mut self, e: &mut Emitter) {
         let class_name = self.opts.class_name.clone();
-        let setup_sig = super::genco_render::signature_or(
-            "private",
-            &format!("_{class_name}_bindingsSetup"),
-            &[],
-            Some("Array"),
-            format!("private function _{class_name}_bindingsSetup():Array"),
-        );
-        e.push_line(&format!("    {setup_sig}"));
+        let setup_fn_name = format!("_{class_name}_bindingsSetup");
+        e.push_signature_tokens(super::genco_render::indented(
+            "    ",
+            super::genco_render::signature_tokens("private", &setup_fn_name, &[], Some("Array")),
+        ));
         e.push_line("    {");
-        let result_decl = super::genco_render::var_or(
-            "",
-            "result",
-            Some("Array"),
-            Some("[]"),
-            "var result:Array = [];".to_string(),
-        );
-        e.push_line(&format!("        {result_decl}"));
+        e.push_tokens(super::genco_render::indented(
+            "        ",
+            super::genco_render::var_tokens("", "result", Some("Array"), Some("[]")),
+        ));
         e.push_blank();
         let mut idx = 0usize;
         let mut pairs: Vec<(usize, usize)> = Vec::new();
@@ -178,8 +166,10 @@ impl Codegen<'_> {
                 }
                 continue;
             }
-            e.push_line(&format!(
-                "        result[{idx}] = new mx.binding.Binding(this,"
+            e.push_tokens(super::genco_render::binding_head(
+                "        ",
+                "mx.binding.Binding",
+                idx,
             ));
             let dest_prop = b.dest.rsplit('.').next().unwrap_or(&b.dest).to_string();
             let dest_info = self.binding_dest_info(&b.dest);
@@ -211,13 +201,21 @@ impl Codegen<'_> {
             {
                 e.push_line("            null,");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
-                e.push_line(&format!("            \"{}\"", b.dest));
-                e.push_line(&format!("            , \"{}\");", b.source));
+                e.push_tokens(super::genco_render::indented(
+                    "            ",
+                    super::genco_render::quoted(&b.dest),
+                ));
+                let mut close = genco::quote!(, $(super::genco_render::quoted(&b.source)));
+                close.append(");");
+                e.push_tokens(super::genco_render::indented("            ", close));
             } else {
                 Self::emit_binding_source_fn(e, &dest_ty, &b.source, b.line);
                 e.push_line("            },");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
-                e.push_line(&format!("            \"{}\"", b.dest));
+                e.push_tokens(super::genco_render::indented(
+                    "            ",
+                    super::genco_render::quoted(&b.dest),
+                ));
                 Self::emit_binding_close(e, self.is_public_source(&b.source), &b.source);
             }
             e.push_blank();
@@ -265,43 +263,39 @@ impl Codegen<'_> {
     pub(crate) fn emit_binding_exprs(&mut self, e: &mut Emitter) {
         let class_name = self.opts.class_name.clone();
         e.push_blank();
-        let exprs_sig = super::genco_render::signature_or(
-            "private",
-            &format!("_{class_name}_bindingExprs"),
-            &[],
-            Some("void"),
-            format!("private function _{class_name}_bindingExprs():void"),
-        );
-        e.push_line(&format!("    {exprs_sig}"));
+        let exprs_fn_name = format!("_{class_name}_bindingExprs");
+        e.push_signature_tokens(super::genco_render::indented(
+            "    ",
+            super::genco_render::signature_tokens("private", &exprs_fn_name, &[], Some("void")),
+        ));
         e.push_line("    {");
         // `generateBindingExprsFunction` seeds the body with an
         // untyped `var destination;` (`ImplementationGenerator.java:
         // 778-785`); ASC materializes it as the prologue local even
         // though no statement assigns it.
-        let destination_decl = super::genco_render::var_or(
-            "",
-            "destination",
-            None,
-            None,
-            "var destination;".to_string(),
-        );
-        e.push_line(&format!("        {destination_decl}"));
+        e.push_tokens(super::genco_render::indented(
+            "        ",
+            super::genco_render::var_tokens("", "destination", None, None),
+        ));
         for b in &self.bindings {
             if b.explicit_setter {
-                e.embed_text_compile_only(
-                    &format!("        {} = {};", b.dest, b.source),
+                let (dest, source) = (&b.dest, &b.source);
+                e.embed_tokens_compile_only(
+                    super::genco_render::indented("        ", genco::quote!($dest = $source;)),
                     usize::try_from(b.line).unwrap_or(0),
                 );
                 if b.two_way == super::TwoWayDest::FxRootOnly {
-                    e.embed_text_compile_only(
-                        &format!("        {} = {};", b.source, b.dest),
+                    let (source, dest) = (&b.source, &b.dest);
+                    e.embed_tokens_compile_only(
+                        super::genco_render::indented("        ", genco::quote!($source = $dest;)),
                         usize::try_from(b.line).unwrap_or(0),
                     );
                 }
             }
             if b.two_way == super::TwoWayDest::AttrPath {
-                e.embed_text_compile_only(
-                    &format!("        {} = {};", b.source, b.dest),
+                let (source, dest) = (&b.source, &b.dest);
+                e.embed_tokens_compile_only(
+                    super::genco_render::indented("        ", genco::quote!($source = $dest;)),
                     usize::try_from(b.line).unwrap_or(0),
                 );
             }

@@ -1,5 +1,8 @@
 //! Class tail scaffolding: fixed `ClassDef.vm` blocks.
 
+use genco::quote;
+
+use super::genco_render::{indented, quoted, raw};
 use super::values::StyleRule;
 use super::{Emitter, EventMethod};
 
@@ -27,15 +30,16 @@ fn emit_selector_chain(e: &mut Emitter, chain: &[flex_css::r#gen::SelectorNodeIr
         } else {
             e.push_line("        conditions = [];");
             for (kind, value) in &node.conditions {
-                e.push_line(&format!(
-                    "        condition = new \"mx.styles\"::CSSCondition(\"{kind}\", \"{value}\");"
+                e.push_tokens(indented(
+                    "        ",
+                    quote!(condition = new $(quoted("mx.styles"))::CSSCondition($(quoted(kind)), $(quoted(value)));),
                 ));
                 e.push_line("        conditions.push(condition);");
             }
         }
-        e.push_line(&format!(
-            "        selector = new \"mx.styles\"::CSSSelector(\"{}\", conditions, selector);",
-            node.value
+        e.push_tokens(indented(
+            "        ",
+            quote!(selector = new $(quoted("mx.styles"))::CSSSelector($(quoted(&node.value)), conditions, selector);),
         ));
     }
 }
@@ -52,9 +56,9 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
         e.push_line("            {");
         for block in &rule.blocks {
             let indent = if block.media.is_some() {
-                e.push_line(&format!(
-                    "                if (styleManager.acceptMediaList(\"{}\"))",
-                    block.media.as_deref().unwrap_or_default()
+                e.push_tokens(indented(
+                    "                ",
+                    quote!(if (styleManager.acceptMediaList($(quoted(block.media.as_deref().unwrap_or_default()))))),
                 ));
                 e.push_line("                {");
                 "                    "
@@ -62,7 +66,9 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
                 "                "
             };
             for prop in flex_css::r#gen::source_ordered_props(&block.props) {
-                e.push_line(&format!("{indent}this.{} = {};", prop.name, prop.value));
+                let name = &prop.name;
+                let value = &prop.value;
+                e.push_tokens(indented(indent, quote!(this.$name = $value;)));
             }
             if block.media.is_some() {
                 e.push_line("                }");
@@ -78,10 +84,12 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
         e.push_line("        selector = null;");
         e.push_line("        conditions = null;");
         emit_selector_chain(e, &rule.chain);
-        e.push_line(&format!("        // {}", rule.selector_text));
-        e.push_line(&format!(
-            "        style = styleManager.getStyleDeclaration(\"{}\");",
-            rule.selector_text
+        let mut comment_line = raw("        // ");
+        comment_line.append(rule.selector_text.clone());
+        e.push_tokens(comment_line);
+        e.push_tokens(indented(
+            "        ",
+            quote!(style = styleManager.getStyleDeclaration($(quoted(&rule.selector_text)));),
         ));
         e.push_line("        if (!style)");
         e.push_line("        {");
@@ -103,9 +111,9 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
                     continue;
                 }
                 let indent = if block.media.is_some() {
-                    e.push_line(&format!(
-                        "        if (styleManager.acceptMediaList(\"{}\"))",
-                        block.media.as_deref().unwrap_or_default()
+                    e.push_tokens(indented(
+                        "        ",
+                        quote!(if (styleManager.acceptMediaList($(quoted(block.media.as_deref().unwrap_or_default()))))),
                     ));
                     e.push_line("        {");
                     "            "
@@ -113,7 +121,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
                     "        "
                 };
                 for effect in &block.effects {
-                    e.push_line(&format!("{indent}effects.push(\"{effect}\");"));
+                    e.push_tokens(indented(indent, quote!(effects.push($(quoted(effect)));)));
                 }
                 if block.media.is_some() {
                     e.push_line("        }");
@@ -151,14 +159,15 @@ pub(crate) fn emit_module_factory(
     e.push_line("    /**");
     e.push_line("     * @private");
     e.push_line("     **/ ");
-    let initialized_decl = super::genco_render::var_or(
-        "private",
-        "__moduleFactoryInitialized",
-        Some("Boolean"),
-        Some("false"),
-        "private var __moduleFactoryInitialized:Boolean = false;".to_string(),
-    );
-    e.push_line(&format!("    {initialized_decl}"));
+    e.push_tokens(indented(
+        "    ",
+        super::genco_render::var_tokens(
+            "private",
+            "__moduleFactoryInitialized",
+            Some("Boolean"),
+            Some("false"),
+        ),
+    ));
     e.push_blank();
     e.push_line("    /**");
     e.push_line("     * @private");
@@ -166,14 +175,15 @@ pub(crate) fn emit_module_factory(
     e.push_line("     * until a module factory is set. Without the correct module factory set");
     e.push_line("     * the style declaration will end up in the wrong style manager.");
     e.push_line("     **/ ");
-    let setter_sig = super::genco_render::signature_or(
-        "override public",
-        "set moduleFactory",
-        &[("factory", Some("IFlexModuleFactory"))],
-        Some("void"),
-        "override public function set moduleFactory(factory:IFlexModuleFactory):void".to_string(),
-    );
-    e.push_line(&format!("    {setter_sig}"));
+    e.push_signature_tokens(indented(
+        "    ",
+        super::genco_render::signature_tokens(
+            "override public",
+            "set moduleFactory",
+            &[("factory", Some("IFlexModuleFactory"))],
+            Some("void"),
+        ),
+    ));
     e.push_line("    {");
     e.push_line("        super.moduleFactory = factory;");
     e.push_line("        ");
@@ -203,7 +213,7 @@ pub(crate) fn emit_module_factory(
         e.push_line("        this.styleDeclaration.defaultFactory = function():void");
         e.push_line("        {");
         for init in style_inits {
-            e.push_line(&format!("            {init}"));
+            e.push_tokens(indented("            ", raw(init)));
         }
         e.push_line("        };");
         e.push_blank();
@@ -214,7 +224,8 @@ pub(crate) fn emit_module_factory(
     // function (`ClassDefLib.vm:587`).
     if styles_init && !renderer {
         e.push_line("        // ambient styles");
-        e.push_line(&format!("        mx_internal::_{class_name}_StylesInit();"));
+        let init_fn = format!("_{class_name}_StylesInit");
+        e.push_tokens(indented("        ", quote!(mx_internal::$init_fn();)));
     }
     e.push_blank();
     e.push_line("                         ");
@@ -230,14 +241,10 @@ pub(crate) fn emit_initialize(e: &mut Emitter, halo: bool) {
     e.push_line("    /**");
     e.push_line("     * @private");
     e.push_line("     **/");
-    let initialize_sig = super::genco_render::signature_or(
-        "override public",
-        "initialize",
-        &[],
-        Some("void"),
-        "override public function initialize():void".to_string(),
-    );
-    e.push_line(&format!("    {initialize_sig}"));
+    e.push_signature_tokens(indented(
+        "    ",
+        super::genco_render::signature_tokens("override public", "initialize", &[], Some("void")),
+    ));
     e.push_line("    {");
     if halo {
         e.push_line("        mx_internal::setDocumentDescriptor(_documentDescriptor_);");
@@ -258,25 +265,21 @@ pub(crate) fn emit_event_method(e: &mut Emitter, method: &EventMethod) {
     e.push_line("/**");
     e.push_line(" * @private");
     e.push_line(" **/");
-    let event_sig = super::genco_render::signature_or(
+    let event_sig = super::genco_render::signature_tokens(
         "public",
         &method.name,
         &[("event", Some(method.event_ty.as_str()))],
         Some("void"),
-        format!(
-            "public function {}(event:{}):void",
-            method.name, method.event_ty
-        ),
     );
     // Signature, braces and body all carry the owning element's
     // line (AST-mode `EventHandler` position, not the attribute's
     // line): the entry flush, the body flush and the implicit-return
     // flush (closing-brace line) land there in the reference.
     let mxml_line = usize::try_from(method.line).unwrap_or(0);
-    e.embed_text(&event_sig, mxml_line);
+    e.embed_signature_tokens(event_sig, mxml_line);
     e.embed_text("{", mxml_line);
     for line in method.body.split('\n') {
-        e.embed_text(&format!("\t{line}"), mxml_line);
+        e.embed_tokens(indented("\t", raw(line)), mxml_line);
     }
     e.embed_text("}", mxml_line);
 }
@@ -294,14 +297,15 @@ pub(crate) fn emit_binding_vars(e: &mut Emitter) {
         e.push_line("    /**");
         e.push_line("     * @private");
         e.push_line("     **/");
-        let decl = super::genco_render::var_or(
-            "mx_internal",
-            fixed_name,
-            Some(fixed_ty),
-            Some(fixed_init),
-            format!("mx_internal var {fixed_name} : {fixed_ty} = {fixed_init};"),
-        );
-        e.push_line(&format!("    {decl}"));
+        e.push_tokens(indented(
+            "    ",
+            super::genco_render::var_tokens(
+                "mx_internal",
+                fixed_name,
+                Some(fixed_ty),
+                Some(fixed_init),
+            ),
+        ));
     }
     e.push_blank();
 }

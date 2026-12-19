@@ -302,25 +302,22 @@ impl<'a> InterfaceGen<'a> {
         if self.opts.package.is_empty() {
             e.push_line("package ");
         } else {
-            e.push_line(&format!("package {}", self.opts.package));
+            let package = &self.opts.package;
+            e.push_tokens(genco::quote!(package $package));
         }
         e.push_line("{");
         for import in &self.imports {
-            let line = super::genco_render::import_or(import);
-            e.embed_text_compile_only(&line, 0);
+            e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(import), 0);
         }
         e.push_blank();
-        e.embed_text(
-            &format!("public class {class_name} extends {super_class}"),
-            0,
-        );
+        let (class_ref, super_ref) = (&class_name, &super_class);
+        e.embed_tokens(genco::quote!(public class $class_ref extends $super_ref), 0);
         e.push_line("{");
-        let ctor = super::genco_render::empty_function_or(
-            "public",
-            &class_name,
-            format!("public function {class_name}() {{}}"),
-        );
-        e.push_line(&format!("\t{ctor}"));
+        let ctor = super::genco_render::empty_function_line("public", &class_name);
+        e.push_tokens(super::genco_render::indented(
+            "\t",
+            super::genco_render::raw(&ctor),
+        ));
         e.push_blank();
         e.push_blank();
         for (id, ty) in &self.members {
@@ -337,18 +334,13 @@ impl<'a> InterfaceGen<'a> {
             // The reference imports member types without dots verbatim
             // (`import Object;`); dotted ones are already collected.
             if !ty.contains('.') {
-                let line = super::genco_render::import_or(ty);
-                e.embed_text_compile_only(&line, 0);
+                e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(ty), 0);
             }
             e.push_line("\t[Bindable]");
-            let decl = super::genco_render::var_or(
-                "public",
-                id,
-                Some(ty),
-                None,
-                format!("public var {id} : {ty};"),
-            );
-            e.push_line(&format!("\t{decl}"));
+            e.push_tokens(super::genco_render::indented(
+                "\t",
+                super::genco_render::var_tokens("public", id, Some(ty), None),
+            ));
         }
         e.push_blank();
         for (fixed_name, fixed_ty) in [
@@ -357,19 +349,15 @@ impl<'a> InterfaceGen<'a> {
             ("_bindingsByDestination", "Object"),
             ("_bindingsBeginWithWord", "Object"),
         ] {
-            let decl = super::genco_render::var_or(
-                "mx_internal",
-                fixed_name,
-                Some(fixed_ty),
-                None,
-                format!("mx_internal var {fixed_name} : {fixed_ty};"),
-            );
-            e.push_line(&format!("\t{decl}"));
+            e.push_tokens(super::genco_render::indented(
+                "\t",
+                super::genco_render::var_tokens("mx_internal", fixed_name, Some(fixed_ty), None),
+            ));
         }
         e.push_blank();
         if self.has_script {
-            let include = super::genco_render::include_or(&format!("{class_name}.mxml:0,0"));
-            e.push_line(&include);
+            let include_path = format!("{class_name}.mxml:0,0");
+            e.push_tokens(genco_as3::IncludeItem::tokens(&include_path));
             e.push_blank();
         }
         e.push_line("}}");

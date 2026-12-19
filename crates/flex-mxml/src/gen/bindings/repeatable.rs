@@ -8,6 +8,9 @@
 //! `repeaterIndices`-rewritten source
 //! (`getRepeatableSourceExpression`, `:626-658`).
 
+use genco::quote;
+
+use super::super::genco_render::{indented, quoted, raw};
 use std::fmt::Write as _;
 
 use super::super::names::binding_dest_type;
@@ -86,28 +89,38 @@ impl Codegen<'_> {
         let dest_info = self.binding_dest_info(&b.dest);
         let dest_ty = binding_dest_type(&dest_prop, dest_info.as_ref());
         let source = Self::repeatable_source(&b.source, parents);
-        e.push_line(&format!(
-            "        result[{idx}] = new mx.binding.RepeatableBinding(this,"
+        e.push_tokens(super::super::genco_render::binding_head(
+            "        ",
+            "mx.binding.RepeatableBinding",
+            idx,
         ));
         e.push_line("            function(instanceIndices:Array,");
-        e.push_line(&format!(
-            "                     repeaterIndices:Array):{dest_ty}"
-        ));
+        let dest_ty_ref = &dest_ty;
+        let mut sig2 = raw("repeaterIndices:Array):");
+        sig2.append(raw(dest_ty_ref));
+        e.push_tokens(indented("                     ", sig2));
         e.push_line("            {");
         if dest_ty == "String" {
-            e.push_line(&format!("                var result:* = ({source});"));
+            e.push_tokens(indented(
+                "                ",
+                quote!(var result:* = ($source);),
+            ));
             e.push_line("                return (result == undefined ? null : String(result));");
         } else if dest_ty == "Array" {
-            e.push_line(&format!("                var result:* = ({source});"));
+            e.push_tokens(indented(
+                "                ",
+                quote!(var result:* = ($source);),
+            ));
             e.push_line(
                 "                return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);",
             );
         } else {
-            e.push_line(&format!("                return ({source});"));
+            e.push_tokens(indented("                ", quote!(return ($source);)));
         }
         e.push_line("            },");
-        e.push_line(&format!(
-            "            function(_sourceFunctionReturnValue:{dest_ty},"
+        e.push_tokens(indented(
+            "            ",
+            quote!(function(_sourceFunctionReturnValue:$dest_ty_ref,)),
         ));
         e.push_line("                     instanceIndices:Array):void");
         e.push_line("            {");
@@ -115,16 +128,20 @@ impl Codegen<'_> {
             && let Some((root, name)) = b.dest.rsplit_once('.')
         {
             let root = Self::dest_with_indices(root, parents);
-            e.push_line(&format!(
-                "                {root}.setStyle(\"{name}\", _sourceFunctionReturnValue);"
+            e.push_tokens(indented(
+                "                ",
+                quote!($root.setStyle($(quoted(name)), _sourceFunctionReturnValue);),
             ));
         } else {
             let dest = Self::dest_with_indices(&b.dest, parents);
-            e.push_line(&format!(
-                "                {dest} = _sourceFunctionReturnValue;"
+            e.push_tokens(indented(
+                "                ",
+                quote!($dest = _sourceFunctionReturnValue;),
             ));
         }
         e.push_line("            },");
-        e.push_line(&format!("            \"{}\");", b.dest));
+        let mut close = quoted(&b.dest);
+        close.append(");");
+        e.push_tokens(indented("            ", close));
     }
 }

@@ -41,6 +41,65 @@ impl Emitter {
         self.push_line("");
     }
 
+    /// Emit one logical line built from genco tokens (FLEX-284):
+    /// renders via `genco_render` and pushes the single line, so
+    /// line counting/mappings are unchanged. `tokens` must render
+    /// to exactly one line.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
+    pub(crate) fn push_tokens(&mut self, tokens: genco_as3::Tokens) {
+        let rendered = super::genco_render::render_line(&tokens);
+        self.push_line(&rendered);
+    }
+
+    /// [`Emitter::push_tokens`] for bodyless signature tokens
+    /// (rendered without a terminating semicolon).
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
+    pub(crate) fn push_signature_tokens(&mut self, tokens: genco_as3::Tokens) {
+        let rendered = super::genco_render::render_signature_tokens(&tokens);
+        self.push_line(&rendered);
+    }
+
+    /// [`Emitter::embed_tokens`] for bodyless signature tokens.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
+    pub(crate) fn embed_signature_tokens(&mut self, tokens: genco_as3::Tokens, mxml_line: usize) {
+        let rendered = super::genco_render::render_signature_tokens(&tokens);
+        self.embed_text(&rendered, mxml_line);
+    }
+
+    /// [`Emitter::push_tokens`] with a permanent/smaller line
+    /// mapping (the `embedText` carrier for token lines).
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
+    pub(crate) fn embed_tokens(&mut self, tokens: genco_as3::Tokens, mxml_line: usize) {
+        let rendered = super::genco_render::render_line(&tokens);
+        self.embed_text(&rendered, mxml_line);
+    }
+
+    /// [`Emitter::embed_tokens`] with a compile-errors-only mapping.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
+    pub(crate) fn embed_tokens_compile_only(
+        &mut self,
+        tokens: genco_as3::Tokens,
+        mxml_line: usize,
+    ) {
+        let rendered = super::genco_render::render_line(&tokens);
+        self.embed_text_compile_only(&rendered, mxml_line);
+    }
+
     /// `embedText` port: write `text` (may span lines), registering a
     /// permanent mapping when `mxml_line > 0`.
     pub(crate) fn embed_text(&mut self, text: &str, mxml_line: usize) {

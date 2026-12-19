@@ -1,6 +1,9 @@
 //! Attribute-binding source functions (`generateSourceFunction`):
 //! destination-type-directed bodies for `emitBindingsSetup`.
 
+use genco::quote;
+
+use super::super::genco_render::{indented, quoted};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {
@@ -13,17 +16,17 @@ impl Codegen<'_> {
     /// `ClassDefLib.vm:489-491`), anything else returns the source.
     pub(crate) fn emit_binding_source_fn(e: &mut Emitter, dest_ty: &str, source: &str, line: u32) {
         let mxml_line = usize::try_from(line).unwrap_or(0);
-        e.push_line(&format!("            function():{dest_ty}"));
+        e.push_tokens(indented("            ", quote!(function():$dest_ty)));
         e.push_line("            {");
         if dest_ty == "String" {
-            e.embed_text_compile_only(
-                &format!("                var result:* = ({source});"),
+            e.embed_tokens_compile_only(
+                indented("                ", quote!(var result:* = ($source);)),
                 mxml_line,
             );
             e.push_line("                return (result == undefined ? null : String(result));");
         } else if dest_ty == "Array" {
-            e.embed_text_compile_only(
-                &format!("                var result:* = ({source});"),
+            e.embed_tokens_compile_only(
+                indented("                ", quote!(var result:* = ($source);)),
                 mxml_line,
             );
             e.push_line(
@@ -31,7 +34,10 @@ impl Codegen<'_> {
             );
         } else {
             e.push_blank();
-            e.embed_text_compile_only(&format!("                return ({source});"), mxml_line);
+            e.embed_tokens_compile_only(
+                indented("                ", quote!(return ($source);)),
+                mxml_line,
+            );
         }
     }
 
@@ -45,7 +51,9 @@ impl Codegen<'_> {
     pub(crate) fn emit_binding_close(e: &mut Emitter, public: bool, source: &str) {
         if public {
             let name = source.trim().trim_start_matches('(').trim_end_matches(')');
-            e.push_line(&format!("            , \"{name}\");"));
+            let mut close = quote!(, $(quoted(name)));
+            close.append(");");
+            e.push_tokens(indented("            ", close));
         } else {
             e.push_line("            );");
         }

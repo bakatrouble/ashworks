@@ -1,6 +1,9 @@
 //! `fx:Binding` entry emission and public-source detection
 //! (split from `mod.rs` for the 400-line cap).
 
+use genco::quote;
+
+use super::super::genco_render::{indented, quoted};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {
@@ -17,8 +20,10 @@ impl Codegen<'_> {
         dest: &str,
         line: u32,
     ) {
-        e.push_line(&format!(
-            "        result[{idx}] = new mx.binding.Binding(this,"
+        e.push_tokens(super::super::genco_render::binding_head(
+            "        ",
+            "mx.binding.Binding",
+            idx,
         ));
         let public_src = self.is_public_source(source);
         if public_src {
@@ -26,24 +31,28 @@ impl Codegen<'_> {
         } else {
             e.push_line("            function():*");
             e.push_line("            {");
-            e.embed_text_compile_only(
-                &format!("                return ({source});"),
+            e.embed_tokens_compile_only(
+                indented("                ", quote!(return ($source);)),
                 usize::try_from(line).unwrap_or(0),
             );
             e.push_line("            },");
         }
         e.push_line("            function(value:*):void");
         e.push_line("            {");
-        e.embed_text_compile_only(
-            &format!("                {dest} = value;"),
+        e.embed_tokens_compile_only(
+            indented("                ", quote!($dest = value;)),
             usize::try_from(line).unwrap_or(0),
         );
         e.push_line("            },");
         if public_src {
-            e.push_line(&format!("            \"{dest}\","));
-            e.push_line(&format!("            \"{source}\");"));
+            e.push_tokens(indented("            ", quote!($(quoted(dest)),)));
+            let mut close = quoted(source);
+            close.append(");");
+            e.push_tokens(indented("            ", close));
         } else {
-            e.push_line(&format!("            \"{dest}\");"));
+            let mut close = quoted(dest);
+            close.append(");");
+            e.push_tokens(indented("            ", close));
         }
         e.push_blank();
     }

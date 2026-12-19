@@ -1062,6 +1062,7 @@ name = "flex-mxml"
 version = "0.1.0"
 dependencies = [
  "flex-css",
+ "genco",
  "genco-as3",
  "genco-xml",
  "quick-xml",

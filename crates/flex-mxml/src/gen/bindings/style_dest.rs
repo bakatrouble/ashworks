@@ -2,7 +2,10 @@
 //! `setStyle` destination closure (split from `mod.rs` for the
 //! 400-line cap).
 
+use genco::quote;
+
 use super::super::Emitter;
+use super::super::genco_render::{indented, quoted};
 use super::super::model::ComponentInfo;
 
 /// Whether a binding destination is a style destination (Java
@@ -41,12 +44,14 @@ pub(super) fn emit_binding_dest(
 ) {
     match style_dest {
         Some((root, name)) => {
-            e.push_line(&format!(
-                "            function(_sourceFunctionReturnValue:{dest_ty}):void"
+            e.push_tokens(indented(
+                "            ",
+                quote!(function(_sourceFunctionReturnValue:$dest_ty):void),
             ));
             e.push_line("            {");
-            e.push_line(&format!(
-                "                {root}.setStyle(\"{name}\", _sourceFunctionReturnValue);"
+            e.push_tokens(indented(
+                "                ",
+                quote!($root.setStyle($(quoted(name)), _sourceFunctionReturnValue);),
             ));
             e.push_line("            },");
         }

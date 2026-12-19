@@ -159,14 +159,14 @@ impl Codegen<'_> {
         if self.opts.package.is_empty() {
             e.push_line("package ");
         } else {
-            e.push_line(&format!("package {}", self.opts.package));
+            let package = &self.opts.package;
+            e.push_tokens(genco::quote!(package $package));
         }
         e.push_line("{");
         e.push_blank();
         for import in &self.imports {
             // Compile-error-only mapping, like ClassDef.vm's import loop.
-            let line = super::genco_render::import_or(import);
-            e.embed_text_compile_only(&line, 0);
+            e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(import), 0);
         }
         if !self.imports.is_empty() {
             // `[ResourceBundle]` occupies the leading metadata blank.
@@ -196,10 +196,18 @@ impl Codegen<'_> {
         e.push_blank();
         let super_class = self.super_class.clone().unwrap_or_default();
         // `ClassDef.vm` keyword lines always break (4-space continuations).
-        e.embed_text(&format!("public class {class_name}"), 0);
-        e.embed_text(&format!("    extends {super_class}"), 0);
+        let (class_ref, super_ref) = (class_name, &super_class);
+        e.embed_tokens(genco::quote!(public class $class_ref), 0);
+        e.embed_tokens(
+            super::genco_render::indented("    ", genco::quote!(extends $super_ref)),
+            0,
+        );
         if !self.interfaces.is_empty() {
-            e.embed_text(&format!("    implements {}", self.interfaces.join(", ")), 0);
+            let implements = self.interfaces.join(", ");
+            e.embed_tokens(
+                super::genco_render::indented("    ", genco::quote!(implements $implements)),
+                0,
+            );
         }
         e.push_line("{");
         e.push_blank();
@@ -247,8 +255,9 @@ impl Codegen<'_> {
             "    public static function set watcherSetupUtil(watcherSetupUtil:IWatcherSetupUtil2):void",
         );
         e.push_line("    {");
-        e.push_line(&format!(
-            "        ({class_name})._watcherSetupUtil = watcherSetupUtil;"
+        e.push_tokens(super::genco_render::indented(
+            "        ",
+            genco::quote!(($class_name)._watcherSetupUtil = watcherSetupUtil;),
         ));
         e.push_line("    }");
         e.push_blank();
@@ -301,8 +310,8 @@ impl Codegen<'_> {
             }
             match entry {
                 super::SupportEntry::Def(def) => {
-                    // Genco-as3 signature surface with manual
-                    // fallback (FLEX-30 follow-up 2). Every line
+                    // Genco-as3 signature surface (FLEX-30 follow-up
+                    // 2, FLEX-284 fallback removal). Every line
                     // maps to the built element's line: in the
                     // reference AST mode (default) the factory AST
                     // nodes all carry the element position, so the
@@ -311,18 +320,7 @@ impl Codegen<'_> {
                     // `return`), and the temp slot all land there
                     // (bin-SDK ABC probe). Model assignments carry
                     // per-line overrides (`body_lines`).
-                    let lines: Vec<String> =
-                        if let Some(lines) = super::genco_render::render_support_def(def) {
-                            lines
-                        } else {
-                            let mut manual = vec![
-                                format!("private function {}() : {}", def.name, def.ret),
-                                "{".to_string(),
-                            ];
-                            manual.extend(def.body.iter().map(|line| format!("\t{line}")));
-                            manual.push("}".to_string());
-                            manual
-                        };
+                    let lines = super::genco_render::support_def_lines(def);
                     let aligned = lines.len() == def.body.len() + 3;
                     for (idx, line) in lines.iter().enumerate() {
                         let override_line = if aligned && (2..lines.len() - 1).contains(&idx) {

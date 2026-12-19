@@ -3,6 +3,9 @@
 //! (split from `mod.rs` for the 400-line cap, comments kept
 //! with their code).
 
+use genco::quote;
+
+use super::super::genco_render::{indented, quoted};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {
@@ -21,21 +24,30 @@ impl Codegen<'_> {
             idx += 1;
         }
         for (fwd, rev) in pairs {
-            e.push_line(&format!(
-                "        result[{rev}].twoWayCounterpart = result[{fwd}];"
+            let (fwd, rev) = (*fwd, *rev);
+            e.push_tokens(indented(
+                "        ",
+                quote!(result[$rev].twoWayCounterpart = result[$fwd];),
             ));
-            e.push_line(&format!(
-                "        result[{fwd}].twoWayCounterpart = result[{rev}];"
+            e.push_tokens(indented(
+                "        ",
+                quote!(result[$fwd].twoWayCounterpart = result[$rev];),
             ));
         }
         for (fwd, rev) in &attr_pairs {
-            e.push_line(&format!(
-                "        result[{rev}].twoWayCounterpart = result[{fwd}];"
+            let (fwd, rev) = (*fwd, *rev);
+            e.push_tokens(indented(
+                "        ",
+                quote!(result[$rev].twoWayCounterpart = result[$fwd];),
             ));
             e.push_blank();
-            e.push_line(&format!("        result[{fwd}].isTwoWayPrimary = true;"));
-            e.push_line(&format!(
-                "        result[{fwd}].twoWayCounterpart = result[{rev}];"
+            e.push_tokens(indented(
+                "        ",
+                quote!(result[$fwd].isTwoWayPrimary = true;),
+            ));
+            e.push_tokens(indented(
+                "        ",
+                quote!(result[$fwd].twoWayCounterpart = result[$rev];),
             ));
         }
         e.push_blank();
@@ -53,13 +65,15 @@ impl Codegen<'_> {
         dest: &str,
         line: u32,
     ) {
-        e.push_line(&format!(
-            "        result[{idx}] = new mx.binding.Binding(this,"
+        e.push_tokens(super::super::genco_render::binding_head(
+            "        ",
+            "mx.binding.Binding",
+            idx,
         ));
         e.push_line("            function():*");
         e.push_line("            {");
         e.push_blank();
-        e.push_line(&format!("                return {dest};"));
+        e.push_tokens(indented("                ", quote!(return $dest;)));
         e.push_line("            },");
         e.push_line("            function(_sourceFunctionReturnValue:*):void");
         e.push_line("            {");
@@ -68,12 +82,15 @@ impl Codegen<'_> {
         // reference anchors this generated store at the owning
         // element's MXML line (`AbstractSyntaxTreeLogAdapter.java:
         // 88-119`), which is where ASC reports a read-only source.
-        e.embed_text_compile_only(
-            &format!("                {source} = _sourceFunctionReturnValue;"),
+        e.embed_tokens_compile_only(
+            indented(
+                "                ",
+                quote!($source = _sourceFunctionReturnValue;),
+            ),
             usize::try_from(line).unwrap_or(0),
         );
         e.push_line("            },");
-        e.push_line(&format!("            \"{source}\""));
+        e.push_tokens(indented("            ", quote!($(quoted(source)))));
         e.push_line("            );");
         e.push_blank();
     }

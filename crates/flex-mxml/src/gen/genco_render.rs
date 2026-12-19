@@ -1,19 +1,26 @@
-//! Genco-as3 rendering for migrated signature surfaces
-//! (FLEX-30 follow-up 2): supporting-function definitions and
-//! member variable declarations. Bodies stay raw text lines;
-//! only headers/signatures are item-rendered. Callers push the
-//! rendered lines through the shared `Emitter` (line counting
-//! and mappings unchanged) and fall back to the manual
-//! `format!` lines when rendering returns `None`.
+//! Genco-as3 rendering for generated signature/leaf surfaces
+//! (FLEX-30 follow-ups 2/4; FLEX-284 fallback removal): items and
+//! `genco::quote!` templates render one logical line (or one
+//! supporting-function definition) and callers push the rendered
+//! lines through the shared `Emitter` (line counting and mappings
+//! unchanged). The manual `format!` fallbacks are deleted: render
+//! failure yields an empty string, which the suite surfaces loudly
+//! (FLEX-231 `compiler-core/codegen/genco_render` precedent).
 //!
-//! Enumerated delta vs the manual shapes: type-colon spacing
-//! (`name : Ty` / `() : Ret` becomes `name: Ty` / `(): Ret`,
-//! the genco author's spaced-after-colon default). Line
-//! structure is preserved: brace on its own line
-//! (`open_brace_new_line`), tab indentation (matching the
-//! manual `\t` body prefix), one rendered line per manual line.
+//! Enumerated delta vs the pre-genco manual shapes: type-colon
+//! spacing (`name : Ty` / `() : Ret` becomes `name: Ty` / `(): Ret`,
+//! the genco author's spaced-after-colon default) on item-rendered
+//! declarations. Line structure is preserved: brace on its own line
+//! (`open_brace_new_line`), tab indentation where the templates
+//! carry it, one rendered line per manual line.
+
+use genco::quote;
+use genco::tokens::quoted as quoted_lit;
 
 use super::SupportDef;
+
+/// Genco-as3 token stream type for generated MXML units.
+pub(crate) type Tokens = genco_as3::Tokens;
 
 /// Options for signature rendering: tab indentation and
 /// brace-on-own-line match the manual/ClassDef.vm line shape;
@@ -27,96 +34,90 @@ fn options() -> genco_as3::FormatOptions {
     }
 }
 
+/// Render tokens to text (no trailing newline added beyond what
+/// the tokens carry). Formatting failure yields an empty string.
+pub(crate) fn render_line(tokens: &Tokens) -> String {
+    let rendered = options().format(tokens).unwrap_or_default();
+    rendered.trim_end_matches('\n').to_string()
+}
+
+/// A double-quoted AS3 string literal token (genco AS3 escaping).
+pub(crate) fn quoted(value: &str) -> Tokens {
+    quote!($(quoted_lit(value)))
+}
+
+/// Raw source fragment token (already-rendered carrier text such as
+/// value fragments and user script lines): emitted verbatim.
+pub(crate) fn raw(text: &str) -> Tokens {
+    let mut tokens = Tokens::new();
+    tokens.append(text.to_string());
+    tokens
+}
+
+/// `result[{idx}] = new {callee}(this,` head line tokens (the
+/// call stays open across continuation lines, so it cannot be a
+/// balanced quote template; built from raw token appends).
+pub(crate) fn binding_head(indent: &str, callee: &str, idx: usize) -> Tokens {
+    let mut tokens = raw("result[");
+    tokens.append(idx.to_string());
+    tokens.append("] = new ");
+    tokens.append(callee);
+    tokens.append("(this,");
+    indented(indent, tokens)
+}
+
+/// `item` prefixed with its manual leading indentation (quote
+/// templates carry none; rendering runs at indent level zero).
+pub(crate) fn indented(indent: &str, item: Tokens) -> Tokens {
+    let mut tokens = Tokens::new();
+    tokens.append(indent.to_string());
+    tokens.append(item);
+    tokens
+}
+
 /// Render one supporting-function definition (`private function
-/// {name}() : {ret}` + braced raw body lines). `None` on render
-/// failure (caller falls back to the manual lines).
-pub(super) fn render_support_def(def: &SupportDef) -> Option<Vec<String>> {
-    let mut body = genco_as3::Tokens::new();
+/// {name}() : {ret}` + braced raw body lines). Empty on failure.
+pub(super) fn support_def_lines(def: &SupportDef) -> Vec<String> {
+    let mut body = Tokens::new();
     for line in &def.body {
         body.push();
         body.append(line.clone());
     }
     let tokens = genco_as3::FunctionItem::tokens("private", &def.name, &[], Some(&def.ret), &body);
-    let rendered = options().format(&tokens).ok()?;
-    Some(rendered.lines().map(str::to_string).collect())
+    let rendered = options().format(&tokens).unwrap_or_default();
+    rendered.lines().map(str::to_string).collect()
 }
 
-/// Render one member variable declaration (`public var {name} :
-/// {ty};` manual shape). `None` on render failure.
-pub(super) fn render_member_var(name: &str, ty: &str) -> Option<String> {
-    render_var("public", name, Some(ty), None)
-}
-
-/// [`render_var`] with the manual line as fallback (eager
-/// string; the fallback shapes are short literals).
-pub(super) fn var_or(
+/// Variable declaration tokens (`{modifiers} var {name}[: {ty}]
+/// [= {init}];` — genco colon spacing). `init` is a raw
+/// expression fragment.
+pub(super) fn var_tokens(
     modifiers: &str,
     name: &str,
     ty: Option<&str>,
     init: Option<&str>,
-    fallback: String,
-) -> String {
-    render_var(modifiers, name, ty, init).unwrap_or(fallback)
-}
-
-/// [`render_import`] with the manual line as fallback.
-pub(super) fn import_or(name: &str) -> String {
-    render_import(name).unwrap_or_else(|| format!("import {name};"))
-}
-
-/// [`render_signature`] with the manual line as fallback.
-pub(super) fn signature_or(
-    modifiers: &str,
-    name: &str,
-    params: &[(&str, Option<&str>)],
-    ret: Option<&str>,
-    fallback: String,
-) -> String {
-    render_signature(modifiers, name, params, ret).unwrap_or(fallback)
-}
-
-/// [`render_include`] with the manual line as fallback.
-pub(super) fn include_or(path: &str) -> String {
-    render_include(path).unwrap_or_else(|| format!("include \"{path}\";"))
-}
-
-/// [`render_empty_function`] with the manual line as fallback.
-pub(super) fn empty_function_or(modifiers: &str, name: &str, fallback: String) -> String {
-    render_empty_function(modifiers, name).unwrap_or(fallback)
-}
-
-/// Render one variable declaration line (`{modifiers} var {name}
-/// [: {ty}] [= {init}];` — genco colon spacing). `init` is a raw
-/// expression fragment. `None` on render failure.
-pub(super) fn render_var(
-    modifiers: &str,
-    name: &str,
-    ty: Option<&str>,
-    init: Option<&str>,
-) -> Option<String> {
+) -> Tokens {
     let init_tokens = init.map(|text| {
-        let mut tokens = genco_as3::Tokens::new();
+        let mut tokens = Tokens::new();
         tokens.append(text.to_string());
         tokens
     });
-    let tokens = genco_as3::VariableItem::tokens(modifiers, false, name, ty, init_tokens.as_ref());
-    let rendered = options().format(&tokens).ok()?;
-    Some(rendered.trim_end_matches('\n').to_string())
+    genco_as3::VariableItem::tokens(modifiers, false, name, ty, init_tokens.as_ref())
 }
 
-/// Render one import line (`import {name};`). `None` on failure.
-pub(super) fn render_import(name: &str) -> Option<String> {
-    let tokens = genco_as3::ImportDirectiveItem::tokens(name);
-    let rendered = options().format(&tokens).ok()?;
-    Some(rendered.trim_end_matches('\n').to_string())
-}
-
-/// Render one include directive line (`include "{path}";` with
-/// AS string escaping). `None` on failure.
-pub(super) fn render_include(path: &str) -> Option<String> {
-    let tokens = genco_as3::IncludeItem::tokens(path);
-    let rendered = options().format(&tokens).ok()?;
-    Some(rendered.trim_end_matches('\n').to_string())
+/// Variable declaration tokens with a token-built initializer
+/// (instead of a raw fragment string).
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "call sites build owned initializer tokens; the item borrows them"
+)]
+pub(super) fn var_tokens_expr(
+    modifiers: &str,
+    name: &str,
+    ty: Option<&str>,
+    init: Option<Tokens>,
+) -> Tokens {
+    genco_as3::VariableItem::tokens(modifiers, false, name, ty, init.as_ref())
 }
 
 /// Options for bodyless signature lines: no terminating
@@ -129,14 +130,14 @@ fn signature_options() -> genco_as3::FormatOptions {
     }
 }
 
-/// Render one bodyless signature line (`{modifiers} function
-/// {name}({params})[: {ret}]`, no semicolon). `None` on failure.
-pub(super) fn render_signature(
+/// Bodyless signature tokens (`{modifiers} function {name}({params})
+/// [: {ret}]`, no semicolon — see [`signature_options`]).
+pub(super) fn signature_tokens(
     modifiers: &str,
     name: &str,
     params: &[(&str, Option<&str>)],
     ret: Option<&str>,
-) -> Option<String> {
+) -> Tokens {
     let owned: Vec<genco_as3::Parameter<'_>> = params
         .iter()
         .map(|(n, ty)| genco_as3::Parameter {
@@ -145,16 +146,24 @@ pub(super) fn render_signature(
             default: None,
         })
         .collect();
-    let tokens = genco_as3::SignatureItem::tokens(modifiers, name, &owned, ret);
-    let rendered = signature_options().format(&tokens).ok()?;
-    Some(rendered.trim_end_matches('\n').to_string())
+    genco_as3::SignatureItem::tokens(modifiers, name, &owned, ret)
+}
+
+/// Render signature tokens with [`signature_options`] (no
+/// terminating semicolon). Empty on failure.
+pub(crate) fn render_signature_tokens(tokens: &Tokens) -> String {
+    let rendered = signature_options().format(tokens).unwrap_or_default();
+    rendered.trim_end_matches('\n').to_string()
 }
 
 /// Render an empty-body function on one line (`{modifiers}
-/// function {name}() {}`). `None` on failure.
-pub(super) fn render_empty_function(modifiers: &str, name: &str) -> Option<String> {
-    let tokens =
-        genco_as3::FunctionItem::tokens(modifiers, name, &[], None, &genco_as3::Tokens::new());
+/// function {name}() {}`). Empty on failure.
+pub(super) fn empty_function_line(modifiers: &str, name: &str) -> String {
+    render_empty_function(modifiers, name).unwrap_or_default()
+}
+
+fn render_empty_function(modifiers: &str, name: &str) -> Option<String> {
+    let tokens = genco_as3::FunctionItem::tokens(modifiers, name, &[], None, &Tokens::new());
     let collapsed = genco_as3::FormatOptions {
         collapse_empty_blocks: true,
         open_brace_new_line: false,
