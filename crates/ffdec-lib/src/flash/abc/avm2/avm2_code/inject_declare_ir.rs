@@ -137,8 +137,8 @@ pub enum DeclWrapped {
 /// Unbounded declared type as an expression `TypeExpr`
 /// (`*` distinguishable from not-declared `None`).
 #[must_use]
-pub fn declared_ty(ty: &Option<TypeExpr>) -> TypeExpr {
-    ty.clone().unwrap_or_else(|| TypeExpr::new("*"))
+pub fn declared_ty(ty: Option<&TypeExpr>) -> TypeExpr {
+    ty.cloned().unwrap_or_else(|| TypeExpr::new("*"))
 }
 
 /// Return type of an expression as `TypeExpr` (`None` =
@@ -153,13 +153,12 @@ fn return_ty(expr: &ExprRef) -> Option<TypeExpr> {
     })
 }
 
-fn is_unknown_ty(ty: &Option<TypeExpr>) -> bool {
-    ty.as_ref()
-        .is_some_and(|t| t.as_str().contains("--UNKNOWN--"))
+fn is_unknown_ty(ty: Option<&TypeExpr>) -> bool {
+    ty.is_some_and(|t| t.as_str().contains("--UNKNOWN--"))
 }
 
-fn ty_is_null_chain(ty: &Option<TypeExpr>) -> bool {
-    ty.as_ref().is_some_and(|t| t.as_str() == "null")
+fn ty_is_null_chain(ty: Option<&TypeExpr>) -> bool {
+    ty.is_some_and(|t| t.as_str() == "null")
 }
 
 /// Handles declaration of a register (Java
@@ -167,9 +166,11 @@ fn ty_is_null_chain(ty: &Option<TypeExpr>) -> bool {
 /// and wraps the assignment when newly declared.
 /// Returns the wrapped form (when applicable) and whether
 /// this call declared the register.
-#[allow(
+#[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java type-inference/refinement branches"
+    clippy::cognitive_complexity,
+    clippy::expect_used,
+    reason = "faithful port of the Java type-inference/refinement branches; the dereferenced slot was just null-checked in the same branch"
 )]
 pub fn handle_declare_reg_ir(
     minreg: i32,
@@ -210,15 +211,14 @@ pub fn handle_declare_reg_ir(
             _ => unreachable!(),
         }
     } else if let Some(value_item) = &value {
-        if query::is_simple(value_item) {
-            return_ty(value_item)
-        } else if matches!(value_item.kind, ExprKind::GetLex { .. })
+        if query::is_simple(value_item)
+            || matches!(value_item.kind, ExprKind::GetLex { .. })
             || matches!(value_item.kind, ExprKind::Local { .. })
         {
             return_ty(value_item)
         } else {
             let returned = return_ty(value_item);
-            if is_unknown_ty(&returned) {
+            if is_unknown_ty(returned.as_ref()) {
                 None
             } else {
                 returned
@@ -229,7 +229,7 @@ pub fn handle_declare_reg_ir(
     };
 
     let mut is_null = false;
-    if ty_is_null_chain(&vtype) {
+    if ty_is_null_chain(vtype.as_ref()) {
         vtype = None;
         is_null = true;
     }
@@ -263,7 +263,7 @@ pub fn handle_declare_reg_ir(
             is_numeric_default,
         };
         declared_registers[reg_index] = Some(master.clone());
-        return (wrap_assignment(assignment, &master.ty), true);
+        return (Some(wrap_assignment(assignment, master.ty.as_ref())), true);
     }
 
     // Existing declaration: refine its type/flags.
@@ -277,7 +277,7 @@ pub fn handle_declare_reg_ir(
                 .as_ref()
                 .is_some_and(|t| ["int", "uint", "Number"].contains(&t.as_str()))
         {
-            master.ty = vtype.clone();
+            master.ty.clone_from(&vtype);
         }
     }
     if master.is_undefined {
@@ -286,23 +286,23 @@ pub fn handle_declare_reg_ir(
             master.ty = if is_coerced { vtype.clone() } else { None };
         }
     } else if master.is_null {
-        master.ty = vtype.clone();
+        master.ty.clone_from(&vtype);
         master.is_null = is_null;
     } else if master.ty.is_none() {
         // empty (already unbounded)
     } else if master.ty != vtype {
         master.ty = None;
     }
-    (wrap_assignment(assignment, &master.ty.clone()), false)
+    (Some(wrap_assignment(assignment, master.ty.as_ref())), false)
 }
 
 /// Builds the declaration-wrapped form for an assignment
 /// under master type `master_ty` (`None` = unbounded).
 /// `show_value` controls value visibility for statement
 /// forms (nested copies hide it at the call site).
-fn wrap_assignment(assignment: &DeclAssign, master_ty: &Option<TypeExpr>) -> Option<DeclWrapped> {
+fn wrap_assignment(assignment: &DeclAssign, master_ty: Option<&TypeExpr>) -> DeclWrapped {
     let dtype = declared_ty(master_ty);
-    Some(match assignment {
+    match assignment {
         DeclAssign::AssignLocalStmt {
             reg,
             value,
@@ -315,7 +315,9 @@ fn wrap_assignment(assignment: &DeclAssign, master_ty: &Option<TypeExpr>) -> Opt
             value: value.clone(),
             compound_op: compound_op.clone(),
             compound_value: compound_value.clone(),
-            ty: master_ty.clone(),
+            // Statement declaration forms always print the
+            // colon type (unbounded as `*`).
+            ty: Some(dtype.clone()),
             hide_value: *hide_value,
             declared: true,
         }),
@@ -343,7 +345,7 @@ fn wrap_assignment(assignment: &DeclAssign, master_ty: &Option<TypeExpr>) -> Opt
             target: target.clone(),
             value: value.clone(),
             compound: None,
-            ty: master_ty.clone(),
+            ty: Some(dtype.clone()),
             declared: true,
         }),
         DeclAssign::AssignExpr { target, value, ty } => {
@@ -369,5 +371,5 @@ fn wrap_assignment(assignment: &DeclAssign, master_ty: &Option<TypeExpr>) -> Opt
             declared_ty: Some(dtype),
         })),
         DeclAssign::PostInc { expr } => DeclWrapped::Expr(expr.clone()),
-    })
+    }
 }

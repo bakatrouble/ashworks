@@ -213,7 +213,7 @@ impl<S: Syntax> Printer<'_, S> {
         } else if declared {
             // `DeclarationAvm2Item` SetLocal form: `var
             // name:ty = value` (value via set-coerce elision).
-            let ty_text = ty.map(|t| t.as_str());
+            let ty_text = ty.map(TypeExpr::as_str);
             let child = value.map(|v| self.expr(set_value_inner(v, ty)));
             match (ty_text, child) {
                 (Some(t), Some(c)) => quote!(var $name:$t = $c),
@@ -244,11 +244,11 @@ impl<S: Syntax> Printer<'_, S> {
             ExprKind::Member {
                 eval_name: Some(name),
                 ..
-            } => quote!($(&**name)),
-            ExprKind::Member { display, .. } => quote!($(&**display)),
+            }
+            | ExprKind::Member { display: name, .. } => quote!($(&**name)),
             _ => self.expr(target),
         };
-        let ty_text = ty.map(|t| t.as_str());
+        let ty_text = ty.map(TypeExpr::as_str);
         let child = value.map(|v| self.expr(set_value_inner(v, ty)));
         match (ty_text, child) {
             (Some(t), Some(c)) => quote!(var $(name_t):$t = $c),

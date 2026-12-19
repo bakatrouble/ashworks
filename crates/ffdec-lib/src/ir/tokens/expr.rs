@@ -67,6 +67,10 @@ impl<S: Syntax> Printer<'_, S> {
     }
 
     /// Tokens for an expression.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive ExprKind dispatch table kept in one match"
+    )]
     pub(super) fn expr(&self, expr: &ExprRef) -> Toks<S> {
         match &expr.kind {
             ExprKind::Lit(lit) => Self::lit(lit),
