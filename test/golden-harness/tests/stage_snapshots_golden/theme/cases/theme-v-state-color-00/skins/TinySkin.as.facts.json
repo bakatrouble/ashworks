@@ -1,4 +1,21 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "imports": [
+    {
+      "file": "theme/cases/theme-v-state-color-00/skins/TinySkin.as",
+      "path": "spark.skins.spark.ButtonSkin",
+      "kind": "Explicit",
+      "local": "ButtonSkin",
+      "context": {
+        "Package": "skins"
+      },
+      "span": {
+        "offset": 24,
+        "len": 5,
+        "line": 2,
+        "column": 9
+      }
+    }
+  ]
 }

@@ -1,4 +1,21 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "imports": [
+    {
+      "file": "link-swc/cases/ls-v-mx-compiled-component-00/src/SubApp.as",
+      "path": "spark.components.Application",
+      "kind": "Explicit",
+      "local": "Application",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 19,
+        "len": 5,
+        "line": 2,
+        "column": 10
+      }
+    }
+  ]
 }

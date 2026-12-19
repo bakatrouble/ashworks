@@ -106,5 +106,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

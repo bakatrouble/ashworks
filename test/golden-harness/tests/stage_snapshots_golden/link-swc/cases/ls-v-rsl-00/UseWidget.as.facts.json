@@ -106,5 +106,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "link-swc/cases/ls-v-rsl-00/UseWidget.as",
+      "path": "com.rsl.Widget",
+      "kind": "Explicit",
+      "local": "Widget",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 19,
+        "len": 3,
+        "line": 2,
+        "column": 10
+      }
+    }
   ]
 }

@@ -91,5 +91,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
+      "path": "flash.text.Font",
+      "kind": "Explicit",
+      "local": "Font",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 19,
+        "len": 5,
+        "line": 2,
+        "column": 10
+      }
+    }
   ]
 }

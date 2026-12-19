@@ -1,7 +1,8 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
 use super::collect_visit::CollectVisitor;
-use super::core::{ImportUse, Resolver, Use, UseKind};
+use super::core::{Resolver, Use, UseKind};
+use super::import_use::ImportUse;
 use super::symbols::{BindingKind, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{is_external_path, qualify};
 use asc_parser::ast::{Import, ImportPath, Package, PackageItem, StmtKind, TypeRef};
@@ -91,6 +92,8 @@ impl CollectVisitor<'_> {
             dot: import.last_dot,
             span: import.span,
             file,
+            scope,
+            class_body: self.class_body.clone(),
         });
         match import.path {
             ImportPath::Wildcard(package) => {

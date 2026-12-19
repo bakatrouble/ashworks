@@ -133,5 +133,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "link-swc/assets/libB/com/beta/Baz.as",
+      "path": "com.acme.Foo",
+      "kind": "Explicit",
+      "local": "Foo",
+      "context": {
+        "Package": "com.beta"
+      },
+      "span": {
+        "offset": 28,
+        "len": 3,
+        "line": 2,
+        "column": 10
+      }
+    }
   ]
 }

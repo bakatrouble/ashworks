@@ -10,6 +10,7 @@
 //! | Every call in the unit (bare `f(…)`, member `o.m(…)`, `new X(…)`) with its statically-known receiver type and resolved QName | [`Lowering::calls`] ([`CallSite`]) |
 //! | Declared + flow-narrowed type of every variable/parameter (for `this`- and receiver-typed codegen) | [`Lowering::vars`] ([`VarType`]) |
 //! | Per-use dependency QNames (`i`/`n`/`s`/`e`) | [`crate::semantics::Resolver::referenced_definitions`] |
+//! | Every `import` statement with its lexical site (package / outside-package / class body) | [`Lowering::imports`] ([`ImportFact`]) |
 //! | Assignability (`is`/`as`/coerce insertion) | [`crate::type_lattice::is_assignable`] over any [`crate::type_lattice::ClassHierarchy`] |
 //! | Cross-unit member/base lookup without touching SWC or driver tables | [`ClassCatalog`] (+ [`SharedTables`]) |
 //! | Compiler-known top-level intrinsics (bare-call arity + lowering kind) | [`BUILTIN_CALLS`] / [`CallSite::builtin`] |
@@ -127,6 +128,12 @@ pub struct Lowering {
     pub calls: Vec<CallSite>,
     /// Every variable/parameter/catch binding, in first-declaration order.
     pub vars: Vec<VarType>,
+    /// Every `import` statement, in collection (source) order
+    /// (FLEX-330; additive — empty for units without imports).
+    /// Serialized only when non-empty so import-free units keep
+    /// their stage-snapshot shape.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub imports: Vec<ImportFact>,
 }
 
 impl Lowering {
@@ -309,7 +316,9 @@ impl ClassCatalog for () {
 }
 
 pub mod builtin_calls;
+pub mod imports;
 pub mod tables;
 
 pub use builtin_calls::{BUILTIN_CALLS, BuiltinCall, BuiltinKind};
+pub use imports::{ImportContext, ImportFact, ImportFactKind};
 pub use tables::SharedTables;

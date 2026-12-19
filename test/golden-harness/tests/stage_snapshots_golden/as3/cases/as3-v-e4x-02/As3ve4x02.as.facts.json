@@ -74,5 +74,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "as3/cases/as3-v-e4x-02/As3ve4x02.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

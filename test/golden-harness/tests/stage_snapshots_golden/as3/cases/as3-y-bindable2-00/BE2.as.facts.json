@@ -203,5 +203,37 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "path": "flash.events.Event",
+      "kind": "Explicit",
+      "local": "Event",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "path": "flash.events.EventDispatcher",
+      "kind": "Explicit",
+      "local": "EventDispatcher",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 44,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

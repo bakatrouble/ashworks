@@ -64,6 +64,7 @@ pub mod driver_imports;
 pub mod driver_resolve;
 pub mod dup_init;
 pub mod flow_checks;
+pub mod import_use;
 pub mod infer;
 pub mod inherit_conflict;
 pub mod inherit_match;

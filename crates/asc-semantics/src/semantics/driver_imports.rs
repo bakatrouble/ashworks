@@ -1,8 +1,9 @@
 //! Semantics: import resolution checks for the resolver driver
 //! (`resolveImportStatements` shape, `As3Compiler.java:611-616`).
 
-use super::core::{ImportUse, Resolver};
+use super::core::Resolver;
 use super::deps::{DefinitionCatalog, normalize_qname};
+use super::import_use::ImportUse;
 use super::symbols::{Diagnostic, Severity};
 use super::util::{is_external_path, package_has, position_trailer};
 use asc_parser::ast::ImportPath;

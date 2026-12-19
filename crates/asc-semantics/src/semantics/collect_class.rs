@@ -204,7 +204,16 @@ impl CollectVisitor<'_> {
                 | StmtKind::NamespaceDef { .. } => class_scope,
                 _ => scope,
             };
+            // Direct `import` members carry the class-body site into
+            // the recorded import uses (FLEX-330 facts); every other
+            // member collects with `None` (save/restore so a nested
+            // class inside a member sees only its own imports marked).
+            let saved_class_body = self.class_body.take();
+            if matches!(m.kind, StmtKind::Import(_)) {
+                self.class_body = Some(qualify(Some(&package), &c.name));
+            }
             self.collect_stmt(m);
+            self.class_body = saved_class_body;
             self.scope = saved_scope;
         }
         self.resolver.enclosing.pop();

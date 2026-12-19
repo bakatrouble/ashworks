@@ -302,5 +302,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
+      "path": "flash.utils.getTimer",
+      "kind": "Explicit",
+      "local": "getTimer",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

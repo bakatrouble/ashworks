@@ -195,5 +195,37 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
+      "path": "com.acme.Bar",
+      "kind": "Explicit",
+      "local": "Bar",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 19,
+        "len": 3,
+        "line": 2,
+        "column": 10
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
+      "path": "com.acme.Foo",
+      "kind": "Explicit",
+      "local": "Foo",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 42,
+        "len": 3,
+        "line": 3,
+        "column": 10
+      }
+    }
   ]
 }

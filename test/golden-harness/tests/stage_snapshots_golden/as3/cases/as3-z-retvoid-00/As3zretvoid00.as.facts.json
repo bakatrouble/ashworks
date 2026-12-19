@@ -31,5 +31,22 @@
       "resolved_qname": null
     }
   ],
-  "vars": []
+  "vars": [],
+  "imports": [
+    {
+      "file": "as3/cases/as3-z-retvoid-00/As3zretvoid00.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

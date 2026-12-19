@@ -421,5 +421,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

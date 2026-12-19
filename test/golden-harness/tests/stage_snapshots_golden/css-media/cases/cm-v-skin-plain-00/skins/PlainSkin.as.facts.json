@@ -1,4 +1,21 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "imports": [
+    {
+      "file": "css-media/cases/cm-v-skin-plain-00/skins/PlainSkin.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": "skins"
+      },
+      "span": {
+        "offset": 23,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

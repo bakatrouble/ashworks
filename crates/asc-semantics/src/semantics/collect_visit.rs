@@ -21,6 +21,11 @@ pub(crate) struct CollectVisitor<'r> {
     pub(crate) resolver: &'r mut Resolver,
     pub(crate) file: usize,
     pub(crate) scope: ScopeId,
+    /// Dotted name of the class whose direct import members are being
+    /// collected (`None` at every other site); stamped onto the
+    /// recorded import uses so the typed facts can tell class-body
+    /// imports from package imports (FLEX-330).
+    pub(crate) class_body: Option<String>,
 }
 
 impl<'r> CollectVisitor<'r> {
@@ -29,6 +34,7 @@ impl<'r> CollectVisitor<'r> {
             resolver,
             file,
             scope,
+            class_body: None,
         }
     }
 }

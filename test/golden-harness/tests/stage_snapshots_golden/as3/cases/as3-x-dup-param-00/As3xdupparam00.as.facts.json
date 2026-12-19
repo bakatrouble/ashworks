@@ -74,5 +74,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "as3/cases/as3-x-dup-param-00/As3xdupparam00.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

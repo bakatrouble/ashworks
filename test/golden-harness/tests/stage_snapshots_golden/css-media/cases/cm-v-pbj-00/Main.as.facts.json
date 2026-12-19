@@ -43,5 +43,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "css-media/cases/cm-v-pbj-00/Main.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

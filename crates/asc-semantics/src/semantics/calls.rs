@@ -253,7 +253,11 @@ impl Resolver {
                 flow_ty,
             });
         }
-        Lowering { calls, vars }
+        Lowering {
+            calls,
+            vars,
+            imports: self.import_facts(),
+        }
     }
 
     /// Bare `x` / `f(…)` in a class: resolve through the enclosing instance

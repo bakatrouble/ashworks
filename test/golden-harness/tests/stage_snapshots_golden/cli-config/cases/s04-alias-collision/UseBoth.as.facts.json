@@ -85,5 +85,37 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "cli-config/cases/s04-alias-collision/UseBoth.as",
+      "path": "rcls.A",
+      "kind": "Explicit",
+      "local": "A",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 4,
+        "line": 2,
+        "column": 8
+      }
+    },
+    {
+      "file": "cli-config/cases/s04-alias-collision/UseBoth.as",
+      "path": "rcls.B",
+      "kind": "Explicit",
+      "local": "B",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 32,
+        "len": 4,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

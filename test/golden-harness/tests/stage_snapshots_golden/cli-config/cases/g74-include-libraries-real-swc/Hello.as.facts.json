@@ -43,5 +43,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "cli-config/cases/g74-include-libraries-real-swc/Hello.as",
+      "path": "com.acme.Foo",
+      "kind": "Explicit",
+      "local": "Foo",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 3,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

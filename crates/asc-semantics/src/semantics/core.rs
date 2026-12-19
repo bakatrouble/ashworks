@@ -1,5 +1,6 @@
 //! Semantics: Resolver core types, constants, and trait impls.
 
+use super::import_use::ImportUse;
 use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
 use asc_parser::{
@@ -152,16 +153,6 @@ pub(crate) struct Use {
     /// or member chain (the [`Resolver::member_bases`] identity).
     /// `None` for name-only/synthetic uses; those never match.
     pub(crate) node: Option<NodeId>,
-}
-
-#[derive(Debug)]
-pub(crate) struct ImportUse {
-    pub(crate) path: asc_parser::ast::ImportPath,
-    /// Separator-dot span for the reference `(line): col:` import position
-    /// (`None` for undotted paths — those keep the position-free shape).
-    pub(crate) dot: Option<Span>,
-    pub(crate) span: Span,
-    pub(crate) file: usize,
 }
 
 /// Class context for `this`-receiver calls: the innermost enclosing class

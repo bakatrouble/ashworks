@@ -59,5 +59,22 @@
         }
       }
     }
+  ],
+  "imports": [
+    {
+      "file": "optimizer/cases/opt-r2-meta-bindable-00/Main.as",
+      "path": "flash.display.Sprite",
+      "kind": "Explicit",
+      "local": "Sprite",
+      "context": {
+        "Package": ""
+      },
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 1,
+        "column": 18
+      }
+    }
   ]
 }

@@ -2,7 +2,9 @@
 
 use asc_parser::parser::parse;
 use asc_semantics::semantics::{DefinitionCatalog, Resolver};
-use asc_semantics::typed::{CallKind, ClassCatalog, Lowering, SharedTables};
+use asc_semantics::typed::{
+    CallKind, ClassCatalog, ImportContext, ImportFactKind, Lowering, SharedTables,
+};
 
 fn lowering_of(src: &str) -> Lowering {
     let program = parse(src).expect("fixture parses");
@@ -92,6 +94,107 @@ fn lowering_vars_carry_declared_and_flow_types() {
     // `new Widget()` narrows the absent declaration.
     assert_eq!(var("inferred").flow, "Widget");
     assert_eq!(var("plain").flow, "*");
+}
+
+#[test]
+fn lowering_imports_classify_package_sites() {
+    let lowering = lowering_of(
+        r"
+            package p.q {
+                import a.b.Widget;
+                import a.util.*;
+                import Top;
+                public class T {}
+            }
+            package {
+                import flash.events.Event;
+                public class U {}
+            }
+        ",
+    );
+    let got: Vec<(String, ImportFactKind, Option<String>, ImportContext)> = lowering
+        .imports
+        .iter()
+        .map(|f| (f.path.clone(), f.kind, f.local.clone(), f.context.clone()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (
+                "a.b.Widget".to_string(),
+                ImportFactKind::Explicit,
+                Some("Widget".to_string()),
+                ImportContext::Package("p.q".to_string()),
+            ),
+            (
+                "a.util".to_string(),
+                ImportFactKind::Wildcard,
+                None,
+                ImportContext::Package("p.q".to_string()),
+            ),
+            (
+                "Top".to_string(),
+                ImportFactKind::Bare,
+                None,
+                ImportContext::Package("p.q".to_string()),
+            ),
+            (
+                "flash.events.Event".to_string(),
+                ImportFactKind::Explicit,
+                Some("Event".to_string()),
+                ImportContext::Package(String::new()),
+            ),
+        ]
+    );
+}
+
+#[test]
+fn lowering_imports_classify_outside_package_and_class_body() {
+    let lowering = lowering_of(
+        r"
+            import outside.Thing;
+            package p {
+                import inpkg.Kept;
+                public class T {
+                    import inner.body.Used;
+                    import inner.wild.*;
+                    public function m():void {}
+                }
+            }
+        ",
+    );
+    let got: Vec<(String, ImportFactKind, ImportContext)> = lowering
+        .imports
+        .iter()
+        .map(|f| (f.path.clone(), f.kind, f.context.clone()))
+        .collect();
+    // Collection walks packages before outside-package statements.
+    assert_eq!(
+        got,
+        [
+            (
+                "inpkg.Kept".to_string(),
+                ImportFactKind::Explicit,
+                ImportContext::Package("p".to_string()),
+            ),
+            (
+                "inner.body.Used".to_string(),
+                ImportFactKind::Explicit,
+                ImportContext::ClassBody("p.T".to_string()),
+            ),
+            (
+                "inner.wild".to_string(),
+                ImportFactKind::Wildcard,
+                ImportContext::ClassBody("p.T".to_string()),
+            ),
+            (
+                "outside.Thing".to_string(),
+                ImportFactKind::Explicit,
+                ImportContext::OutsidePackage,
+            ),
+        ],
+        "{got:?}"
+    );
 }
 
 #[test]
