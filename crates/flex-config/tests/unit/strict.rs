@@ -135,6 +135,24 @@ fn full_schema_child_config_and_single_string_are_accepted() {
         .expect("schema child config and string var must pass");
 }
 
+// FLEX-309 audit pins: these two vars are NOT live in Java reflection
+// (their cfg setters sit inside Java block comments;
+// ConfigurationBuffer.isValidVar == false, probed against the bin-SDK
+// mxmlc.jar). They remain accepted here via the disclosed baseline
+// exceptions in tools/scrape_schema_exceptions.json so regeneration
+// does not silently change the accepted surface. Removing them is
+// a deliberate behavior change and must update these pins.
+#[test]
+fn baseline_exception_vars_are_accepted() {
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><local-fonts-snapshot>localFonts.ser</local-fonts-snapshot></compiler></flex-config>\n")
+        .expect("baseline exception compiler.local-fonts-snapshot must pass");
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><generated-output>/tmp/gen</generated-output></flex-config>\n")
+        .expect("baseline exception generated-output must pass");
+    // Live analogue under compiler.fonts stays accepted too.
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><fonts><local-fonts-snapshot>localFonts.ser</local-fonts-snapshot></fonts></compiler></flex-config>\n")
+        .expect("live compiler.fonts.local-fonts-snapshot must pass");
+}
+
 #[test]
 fn long_type_mismatch_is_reported() {
     let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><benchmark-time-filter>abc</benchmark-time-filter></flex-config>\n").unwrap_err();
