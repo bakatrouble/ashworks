@@ -14,9 +14,12 @@ use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::type_lattice::is_any;
 use crate::typed::{ClassCatalog, ClassView};
-use asc_parser::ast::{Expr, ExprKind, ForInit, SelectorKind, Stmt, StmtKind};
+use asc_parser::ast::{
+    Catch, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, SelectorKind, StmtKind, VarDef,
+};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
+use asc_parser::visit::Visit;
 use std::collections::HashMap;
 
 fn is_numeric(ty: &str) -> bool {
@@ -106,7 +109,7 @@ impl Resolver {
         }
         let programs = std::mem::take(&mut self.programs);
         for (file, program) in programs.iter().enumerate() {
-            let mut state = WalkState {
+            let state = WalkState {
                 classes,
                 locals: vec![HashMap::new()],
                 class_stack: Vec::new(),
@@ -120,18 +123,12 @@ impl Resolver {
                 walker_cache: HashMap::new(),
                 alias_cache: HashMap::new(),
             };
-            for pkg in &program.packages {
-                state.current_package = pkg.name.clone().unwrap_or_default();
-                for item in &pkg.items {
-                    if let asc_parser::ast::PackageItem::Stmt(stmt) = item {
-                        self.walk_stmt(file, &mut state, stmt);
-                    }
-                }
-            }
-            state.current_package.clear();
-            for stmt in &program.statements {
-                self.walk_stmt(file, &mut state, stmt);
-            }
+            let mut visitor = super::coerce_stmt::CoerceVisitor {
+                resolver: self,
+                file,
+                state,
+            };
+            asc_parser::visit::Visit::visit_program(&mut visitor, program);
         }
         self.programs = programs;
     }
@@ -328,66 +325,37 @@ impl Resolver {
     }
 }
 
-pub(crate) fn precollect_vars(stmts: &[Stmt], locals: &mut HashMap<String, String>) {
-    for stmt in stmts {
-        match &stmt.kind {
-            StmtKind::Var(v) => {
-                for b in &v.bindings {
-                    if let Some(ty) = &b.ty {
-                        locals.insert(b.name.clone(), ty.qualified());
-                    }
-                }
+/// Hoisted-local precollection for one function body (formerly
+/// `precollect_vars`): collects declared types of `var`/`const`
+/// bindings in the current function scope, without descending into
+/// nested function/class bodies. `for-in` binding vars are not
+/// collected (the hand walk recursed only into the loop body).
+pub(crate) struct PrecollectVisitor<'a> {
+    pub(crate) locals: &'a mut HashMap<String, String>,
+}
+
+impl<'ast> Visit<'ast> for PrecollectVisitor<'_> {
+    fn visit_var_def(&mut self, node: &'ast VarDef) {
+        for b in &node.bindings {
+            if let Some(ty) = &b.ty {
+                self.locals.insert(b.name.clone(), ty.qualified());
             }
-            StmtKind::Block(inner) => precollect_vars(inner, locals),
-            StmtKind::If {
-                then_branch,
-                else_branch,
-                ..
-            } => {
-                precollect_vars(std::slice::from_ref(then_branch), locals);
-                if let Some(other) = else_branch {
-                    precollect_vars(std::slice::from_ref(other), locals);
-                }
-            }
-            StmtKind::Labeled { body, .. }
-            | StmtKind::While { body, .. }
-            | StmtKind::DoWhile { body, .. }
-            | StmtKind::ForIn { body, .. }
-            | StmtKind::With { body, .. } => {
-                precollect_vars(std::slice::from_ref(body), locals);
-            }
-            StmtKind::For { init, body, .. } => {
-                if let Some(ForInit::Var(v)) = init {
-                    for b in &v.bindings {
-                        if let Some(ty) = &b.ty {
-                            locals.insert(b.name.clone(), ty.qualified());
-                        }
-                    }
-                }
-                precollect_vars(std::slice::from_ref(body), locals);
-            }
-            StmtKind::Switch { cases, .. } => {
-                for case in cases {
-                    precollect_vars(&case.body, locals);
-                }
-            }
-            StmtKind::Try {
-                body,
-                catches,
-                finally,
-            } => {
-                precollect_vars(std::slice::from_ref(body), locals);
-                for catch in catches {
-                    if let Some(ty) = &catch.param.ty {
-                        locals.insert(catch.param.name.clone(), ty.qualified());
-                    }
-                    precollect_vars(std::slice::from_ref(&catch.body), locals);
-                }
-                if let Some(fin) = finally {
-                    precollect_vars(std::slice::from_ref(fin), locals);
-                }
-            }
-            _ => {}
         }
+        asc_parser::visit::walk_var_def(self, node);
     }
+
+    fn visit_for_in_binding(&mut self, _node: &'ast asc_parser::ast::ForInBinding) {}
+
+    fn visit_catch(&mut self, node: &'ast Catch) {
+        if let Some(ty) = &node.param.ty {
+            self.locals.insert(node.param.name.clone(), ty.qualified());
+        }
+        asc_parser::visit::walk_catch(self, node);
+    }
+
+    fn visit_function_def(&mut self, _node: &'ast FunctionDef) {}
+
+    fn visit_class_def(&mut self, _node: &'ast ClassDef) {}
+
+    fn visit_interface_def(&mut self, _node: &'ast InterfaceDef) {}
 }
