@@ -222,6 +222,7 @@ fn collection_read_and_serialize() {
                         init_property: false,
                     }))],
                     label: None,
+                    loop_id: 0,
                 },
                 Stmt::Expr(Expr::new(ExprKind::Call {
                     callee: member(Some(local(1)), Some("addItem"), None),
@@ -236,6 +237,7 @@ fn collection_read_and_serialize() {
             ],
             label: None,
             line: 0,
+            loop_id: 0,
         },
         Stmt::Expr(Expr::new(ExprKind::Assign {
             target: member(Some(string_expr("target")), None, None),

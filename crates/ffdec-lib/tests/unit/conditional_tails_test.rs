@@ -213,6 +213,87 @@ fn structure_shared_tail_nested_form() {
 }
 
 #[test]
+fn base_final_process_flattens_true_if() {
+    let mut list: Vec<Stmt> = vec![
+        Stmt::If {
+            cond: lit_bool(true),
+            then_: vec![Stmt::Expr(lit_bool(true))],
+            els: vec![Stmt::Expr(lit_bool(false))],
+        },
+        Stmt::Expr(lit_bool(false)),
+    ];
+    ffdec_lib::ir::final_process::base_final_process(&mut list);
+    assert_eq!(list.len(), 2);
+    assert!(matches!(&list[0], Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(true)))));
+    assert!(matches!(&list[1], Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(false)))));
+}
+
+#[test]
+fn base_final_process_recognizes_for_from_while() {
+    // init item and while on line 7; trailing body item on line 7
+    // becomes the step. cond list [init-expr, test] -> for init
+    // [prev, init-expr], cond test.
+    let init_expr = Expr::at(ExprKind::Lit(Lit::Int(0, "0".into(), false)), 7);
+    let test_expr = Expr::at(
+        ExprKind::Binary {
+            op: ffdec_lib::ir::BinOp::Lt,
+            left: Expr::new(ExprKind::Local {
+                reg: 1,
+                computed: None,
+                ty: None,
+                declared_ty: None,
+            }),
+            right: Expr::new(ExprKind::Lit(Lit::Int(10, "10".into(), false))),
+            coerce_left: None,
+            coerce_right: None,
+        },
+        7,
+    );
+    let step_stmt = Stmt::Expr(Expr::at(
+        ExprKind::Unary {
+            op: ffdec_lib::ir::UnOp::PostInc,
+            operand: Expr::new(ExprKind::Local {
+                reg: 1,
+                computed: None,
+                ty: None,
+                declared_ty: None,
+            }),
+            ty: None,
+        },
+        7,
+    ));
+    let mut list: Vec<Stmt> = vec![
+        Stmt::Expr(Expr::at(ExprKind::Lit(Lit::Int(0, "0".into(), false)), 7)),
+        Stmt::While {
+            cond: vec![init_expr, test_expr],
+            body: vec![
+                Stmt::Expr(Expr::at(ExprKind::Lit(Lit::Int(1, "1".into(), false)), 8)),
+                step_stmt,
+            ],
+            label: None,
+            line: 7,
+            loop_id: 3,
+        },
+    ];
+    ffdec_lib::ir::final_process::base_final_process(&mut list);
+    assert_eq!(list.len(), 1, "prev item moved into for init: {list:?}");
+    let Stmt::For {
+        init,
+        step,
+        body,
+        loop_id,
+        ..
+    } = &list[0]
+    else {
+        panic!("while converted to for, got {:?}", list[0]);
+    };
+    assert_eq!(init.len(), 2, "prev + cond init expr: {init:?}");
+    assert_eq!(step.len(), 1, "trailing same-line body item: {step:?}");
+    assert_eq!(body.len(), 1, "remaining body: {body:?}");
+    assert_eq!(*loop_id, 3);
+}
+
+#[test]
 fn remove_unreachable_if_both_branches_transfer() {
     let brk = || Stmt::Break {
         label: None,

@@ -171,13 +171,18 @@ impl Avm2Graph {
             swf_version,
             abc_index,
         });
-        Graph::new_with_hooks(
+        let mut graph = Graph::new_with_hooks(
             Some(Avm2GraphTargetDialect::instance()),
             Some(Rc::new(source) as Rc<dyn GraphSource>),
             exceptions,
             0,
             hooks,
-        )
+        );
+        // FLEX-282 D3 slice: base final_process runs on IR
+        // at the conversion boundary; AVM2 segments still
+        // run legacy here until the whole-skip slice.
+        graph.skip_base_final_process = true;
+        graph
     }
 }
 

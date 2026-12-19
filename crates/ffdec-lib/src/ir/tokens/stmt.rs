@@ -228,6 +228,7 @@ impl<S: Syntax> Printer<'_, S> {
                 expr,
                 body,
                 label,
+                ..
             } => Self::labeled(*label, self.for_in(*each, expr, &self.commands(body))),
             _ => Toks::new(),
         }
@@ -278,6 +279,7 @@ impl<S: Syntax> Printer<'_, S> {
                 scrutinee,
                 cases,
                 label,
+                ..
             } => self.switch_stmt(scrutinee, cases, *label),
             Stmt::Try { .. } => self.try_stmt(stmt),
             Stmt::With { target, body } => S::with(&self.expr(target), &self.commands(body)),

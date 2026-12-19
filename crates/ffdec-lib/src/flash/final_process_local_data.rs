@@ -8,7 +8,7 @@ use crate::graph::loop_::LoopRef;
 
 /// Final decompilation processing local data (Java
 /// `FinalProcessLocalData`).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct FinalProcessLocalData {
     /// Temporary registers used in the code (Java
     /// `temporaryRegisters`).
@@ -27,6 +27,9 @@ pub struct FinalProcessLocalData {
     /// AVM2 local register names (Java
     /// `AVM2FinalProcessLocalData.localRegNames`).
     pub avm2_local_reg_names: HashMap<i32, String>,
+    /// `doNotProcessIfs` at capture time (FLEX-282 D3:
+    /// first-pass bodies skip final processing entirely).
+    pub do_not_process_ifs: bool,
 }
 
 impl FinalProcessLocalData {
@@ -39,6 +42,7 @@ impl FinalProcessLocalData {
             register_usage: crate::graph::fast_hasher::fast_hash_map(),
             avm2_bottom_set_locals: Vec::new(),
             avm2_local_reg_names: HashMap::new(),
+            do_not_process_ifs: false,
         }
     }
 

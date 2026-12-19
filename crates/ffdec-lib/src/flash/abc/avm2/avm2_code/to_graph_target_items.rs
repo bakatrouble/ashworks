@@ -148,12 +148,9 @@ impl Avm2Code {
                 this_has_default_to_primitive,
             )
         };
-        let legacy_items = match translate(None) {
-            Ok((items, _final_data)) => items,
-            Err(second_pass) => match translate(Some(second_pass.get_data().clone())) {
-                Ok((items, _final_data)) => items,
-                Err(_) => Vec::new(),
-            },
+        let (legacy_items, final_data) = match translate(None) {
+            Ok(pair) => pair,
+            Err(second_pass) => translate(Some(second_pass.get_data().clone())).unwrap_or_default(),
         };
 
         // Plan D cut: convert to IR with the print-pass
@@ -195,6 +192,19 @@ impl Avm2Code {
         drop(legacy_items);
         let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
         drop(ctx);
+        // Base `finalProcess` (Java Graph.finalProcess base
+        // segment; legacy call guarded by
+        // `skip_base_final_process` in translate): runs on
+        // the IR tree here, before tail structuring, in
+        // legacy order. First-pass bodies
+        // (`do_not_process_ifs`) skip it, as legacy did.
+        if !final_data
+            .as_ref()
+            .is_some_and(|data| data.do_not_process_ifs)
+        {
+            crate::ir::final_process::base_final_process_all(&mut stmts, Dialect::As3);
+        }
+        drop(final_data);
         // `structureSharedConditionalTails` (Java Graph tail,
         // legacy call in Graph.translate deleted): runs on
         // the IR tree here, before the final passes, exactly

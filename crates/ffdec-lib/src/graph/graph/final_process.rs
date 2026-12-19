@@ -90,6 +90,11 @@ impl Graph {
         _local_data: &mut FinalProcessLocalData,
         _path: Option<&str>,
     ) {
+        if self.skip_base_final_process {
+            // FLEX-282 D3 seam: IR base final_process at
+            // the AVM2 conversion boundary runs instead.
+            return;
+        }
         // Flatten constant branches first (Java comment).
         let mut i = 0;
         while i < list.len() {

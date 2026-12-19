@@ -163,8 +163,14 @@ impl Graph {
         if self.skip_final_process {
             // FLEX-282 D3 seam: IR final_process at the
             // conversion boundary consumes this data.
+            final_data.do_not_process_ifs = self.do_not_process_ifs;
             self.captured_final_data = Some(final_data);
         } else {
+            if self.skip_base_final_process {
+                let mut captured = final_data.clone();
+                captured.do_not_process_ifs = self.do_not_process_ifs;
+                self.captured_final_data = Some(captured);
+            }
             self.final_process_all(None, &mut ret, 0, &mut final_data, path);
         }
         // FLEX-282: `structureSharedConditionalTails` and

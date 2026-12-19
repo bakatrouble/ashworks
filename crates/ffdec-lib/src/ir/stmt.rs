@@ -99,6 +99,8 @@ pub enum Stmt {
         label: Option<i64>,
         /// Source line (Java `getLine()`; 0 when absent).
         line: i32,
+        /// Retained loop id (Java `Loop.id`).
+        loop_id: i64,
     },
     /// `while (true)` universal loop from CFG structuring
     /// (`UniversalLoopItem`); kept distinct from `While`
@@ -127,6 +129,8 @@ pub enum Stmt {
         label: Option<i64>,
         /// Source line (Java `getLine()`; 0 when absent).
         line: i32,
+        /// Retained loop id (Java `Loop.id`).
+        loop_id: i64,
     },
     /// For loop.
     For {
@@ -142,6 +146,8 @@ pub enum Stmt {
         label: Option<i64>,
         /// Source line (Java `getLine()`; 0 when absent).
         line: i32,
+        /// Retained loop id (Java `Loop.id`).
+        loop_id: i64,
     },
     /// For-increment loop (`for (expr)`, expr is `in`).
     ForIn {
@@ -153,6 +159,8 @@ pub enum Stmt {
         body: Vec<Stmt>,
         /// Pre-assigned loop label.
         label: Option<i64>,
+        /// Retained loop id (Java `Loop.id`).
+        loop_id: i64,
     },
     /// Switch statement.
     Switch {
@@ -162,6 +170,8 @@ pub enum Stmt {
         cases: Vec<SwitchCase>,
         /// Pre-assigned loop label.
         label: Option<i64>,
+        /// Retained loop id (Java `Loop.id`).
+        loop_id: i64,
     },
     /// Try/catch/finally.
     Try {

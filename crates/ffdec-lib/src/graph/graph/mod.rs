@@ -101,12 +101,12 @@ pub struct Graph {
     pub start_ip: i32,
     /// Do not process ifs (Java `doNotProcessIfs`).
     pub do_not_process_ifs: bool,
-    /// Skip the in-translate `finalProcessAll` (FLEX-282
-    /// D3 temporary seam): the AVM2 boundary runs the IR
-    /// `final_process` instead, with the data captured
-    /// into `captured_final_data`. Deleted with the AS2
-    /// boundary port (see ffdec-structuring-ir-design.md).
+    /// Skip in-translate `finalProcessAll` (FLEX-282 D3
+    /// seam; see ffdec-structuring-ir-design.md §9).
     pub skip_final_process: bool,
+    /// Skip only base `finalProcess` (FLEX-282 D3 seam;
+    /// deleted with `skip_final_process` when AS2 lands).
+    pub skip_base_final_process: bool,
     /// Final-process data captured at the skip point
     /// (Java `getFinalData` result) for the IR boundary.
     pub captured_final_data: Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
@@ -173,6 +173,7 @@ impl Graph {
             start_ip,
             do_not_process_ifs: false,
             skip_final_process: false,
+            skip_base_final_process: false,
             captured_final_data: None,
             goto_target_ips: std::collections::HashSet::new(),
             hooks: None,

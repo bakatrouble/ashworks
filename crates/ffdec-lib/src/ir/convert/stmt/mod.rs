@@ -88,6 +88,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
                 .label_used()
                 .then_some(while_item.loop_base().loop_id()),
             line: while_item.get_line(),
+            loop_id: while_item.loop_base().loop_id(),
         }];
     }
     if let Some(v) = any.downcast_ref::<WithAvm2Item>() {
@@ -172,6 +173,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             cond: opt_exprs(ctx, v.expression.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
             line: v.get_line(),
+            loop_id: v.loop_base().loop_id(),
         }];
     }
     if let Some(v) = any.downcast_ref::<ForItem>() {
@@ -182,6 +184,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             body: list(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
             line: v.get_line(),
+            loop_id: v.loop_base().loop_id(),
         }];
     }
     if let Some(v) = any.downcast_ref::<ForInAvm2Item>() {
@@ -190,6 +193,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             expr: convert_expr(ctx, v.expression.as_ref()),
             body: list(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
+            loop_id: v.loop_base().loop_id(),
         }];
     }
     if let Some(v) = any.downcast_ref::<ForEachInAvm2Item>() {
@@ -198,6 +202,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             expr: convert_expr(ctx, v.expression.as_ref()),
             body: list(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
+            loop_id: v.loop_base().loop_id(),
         }];
     }
     if let Some(v) = any.downcast_ref::<SwitchItem>() {
@@ -219,6 +224,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             scrutinee: convert_expr(ctx, v.switched_object.as_ref()),
             cases,
             label: v.label_used().then_some(v.loop_base().loop_id()),
+            loop_id: v.loop_base().loop_id(),
         }];
     }
     if let Some(v) = any.downcast_ref::<TryAvm2Item>() {
