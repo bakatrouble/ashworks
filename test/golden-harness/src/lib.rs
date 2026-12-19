@@ -51,6 +51,7 @@ pub mod spec;
 pub mod sprite3_cmp;
 pub mod sprite_cmp;
 pub mod stage_snapshot;
+mod stage_snapshot_kind;
 pub mod swf;
 pub mod swf_diff;
 pub mod swf_parity;

@@ -183,11 +183,9 @@ pub fn render_tokens(src: &str) -> String {
     for token in &tokens {
         let span = &token.span;
         let nl = if token.newline_before { " NL" } else { "" };
-        let _ = writeln!(
-            out,
-            "@{} {}:{}+{} {:?}{}",
-            span.offset, span.line, span.column, span.len, token.kind, nl
-        );
+        let kind = crate::stage_snapshot_kind::render_kind(token, src);
+        let (off, line, col, len) = (span.offset, span.line, span.column, span.len);
+        let _ = writeln!(out, "@{off} {line}:{col}+{len} {kind}{nl}");
     }
     for error in &errors {
         let _ = writeln!(out, "! {error} {:?}", error.code);
