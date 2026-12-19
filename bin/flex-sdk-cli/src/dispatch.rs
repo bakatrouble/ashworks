@@ -75,7 +75,7 @@ pub fn run_named(
     out: &mut dyn std::fmt::Write,
     err: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    match name {
+    let code = match name {
         "asc" => code_of(crate::asc::run(args, out, err)),
         "asdoc" => crate::asdoc::run(args, out, err),
         "asformat" => crate::asformat::cli::run(
@@ -119,5 +119,23 @@ pub fn run_named(
             let _ = writeln!(err, "available tools: {}", TOOL_NAMES.join(", "));
             ExitCode::from(2)
         }
+    };
+    report_ids_stats(err);
+    code
+}
+
+/// S0 measurement hook (design section 6): with `FLEX_IDS_STATS`
+/// set in the environment, print the process-wide `flex-ids`
+/// interner footprint (`distinct_count`/`arena_bytes`) to `err`
+/// after the tool ran. Unset (the norm), this prints nothing and
+/// compiled behavior is unchanged.
+fn report_ids_stats(err: &mut dyn std::fmt::Write) {
+    if std::env::var_os("FLEX_IDS_STATS").is_some() {
+        let _ = writeln!(
+            err,
+            "flex-ids stats: distinct_symbols={} arena_bytes={}",
+            flex_ids::symbol::distinct_count(),
+            flex_ids::symbol::arena_bytes()
+        );
     }
 }
