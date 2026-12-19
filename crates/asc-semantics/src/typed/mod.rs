@@ -11,6 +11,7 @@
 //! | Declared + flow-narrowed type of every variable/parameter (for `this`- and receiver-typed codegen) | [`Lowering::vars`] ([`VarType`]) |
 //! | Per-use dependency QNames (`i`/`n`/`s`/`e`) | [`crate::semantics::Resolver::referenced_definitions`] |
 //! | Every `import` statement with its lexical site (package / outside-package / class body) | [`Lowering::imports`] ([`ImportFact`]) |
+//! | Every top-level `namespace` definition + class-body namespace defaults | [`Lowering::namespaces`] ([`NamespaceFact`]), [`ClassFact::ns_defs`] ([`NsDefFact`]) |
 //! | Assignability (`is`/`as`/coerce insertion) | [`crate::type_lattice::is_assignable`] over any [`crate::type_lattice::ClassHierarchy`] |
 //! | Cross-unit member/base lookup without touching SWC or driver tables | [`ClassCatalog`] (+ [`SharedTables`]) |
 //! | Compiler-known top-level intrinsics (bare-call arity + lowering kind) | [`BUILTIN_CALLS`] / [`CallSite::builtin`] |
@@ -139,6 +140,12 @@ pub struct Lowering {
     /// defining none).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub classes: Vec<ClassFact>,
+    /// Every top-level `namespace` definition in the unit, in
+    /// emitter-index order (FLEX-341; additive — empty for units
+    /// defining none). Serialized only when non-empty so
+    /// namespace-free units keep their stage-snapshot shape.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub namespaces: Vec<NamespaceFact>,
 }
 
 impl Lowering {
@@ -331,9 +338,11 @@ impl ClassCatalog for () {
 pub mod builtin_calls;
 pub mod classes;
 pub mod imports;
+pub mod namespaces;
 pub mod tables;
 
 pub use builtin_calls::{BUILTIN_CALLS, BuiltinCall, BuiltinKind};
 pub use classes::{ClassFact, MemberFact, MemberFactKind};
 pub use imports::{ImportContext, ImportFact, ImportFactKind};
+pub use namespaces::{NamespaceFact, NsDefFact, NsDefKind};
 pub use tables::SharedTables;

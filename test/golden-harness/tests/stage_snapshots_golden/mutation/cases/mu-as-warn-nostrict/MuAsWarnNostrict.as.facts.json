@@ -371,7 +371,14 @@
         "len": 5,
         "line": 5,
         "column": 8
-      }
+      },
+      "ns_defs": [
+        {
+          "name": "NS1",
+          "kind": "PackageInternal",
+          "uri": "MuAsWarnNostrict/NS1"
+        }
+      ]
     }
   ]
 }

@@ -1,4 +1,18 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "namespaces": [
+    {
+      "file": "as3/cases/as3-v-namespaces-00/nsA.as",
+      "name": "nsA",
+      "uri_literal": null,
+      "pkg_uri": "",
+      "span": {
+        "offset": 27,
+        "len": 3,
+        "line": 2,
+        "column": 18
+      }
+    }
+  ]
 }

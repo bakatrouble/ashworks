@@ -258,6 +258,7 @@ impl Resolver {
             vars,
             imports: self.import_facts(),
             classes: self.class_facts(),
+            namespaces: self.namespace_facts(),
         }
     }
 

@@ -1352,7 +1352,14 @@
         "len": 5,
         "line": 3,
         "column": 8
-      }
+      },
+      "ns_defs": [
+        {
+          "name": "NS1",
+          "kind": "PackageInternal",
+          "uri": "MuLintGym/NS1"
+        }
+      ]
     }
   ]
 }

@@ -19,6 +19,7 @@ use std::collections::HashSet;
 
 use crate::semantics::Resolver;
 use crate::typed::MemberDetail;
+use crate::typed::namespaces::NsDefFact;
 
 /// ABC trait shape of one member, mirroring the emitter's
 /// `MemberDecl` kinds.
@@ -78,6 +79,12 @@ pub struct ClassFact {
     /// the cross-unit census covers packaged definitions only).
     #[serde(default, skip_serializing_if = "is_false")]
     pub outside_package: bool,
+    /// Class-body `namespace` definitions with their resolved
+    /// defaults, in member order (additive, FLEX-341: the rows of
+    /// the emitter's `class_ns_defs` table for this class; empty
+    /// for interfaces and namespace-free classes).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ns_defs: Vec<NsDefFact>,
 }
 
 #[expect(
@@ -170,6 +177,9 @@ impl Resolver {
                     .get(file)
                     .is_some_and(|nodes| nodes.contains(&node))
         };
+        // Class-body namespace defaults per top-level definition
+        // (FLEX-341; keyed by the same node ids as the records).
+        let ns_defs = self.top_level_class_ns_defs();
         // Project the per-definition collection records (which
         // cover outside-`package` definitions and duplicates the
         // package tables skip/overwrite).
@@ -203,6 +213,10 @@ impl Resolver {
                     members: rec.member_details.iter().map(member_fact).collect(),
                     span: rec.span,
                     outside_package: !packaged,
+                    ns_defs: ns_defs
+                        .get(&(rec.file, rec.node))
+                        .cloned()
+                        .unwrap_or_default(),
                 },
             ));
         }
