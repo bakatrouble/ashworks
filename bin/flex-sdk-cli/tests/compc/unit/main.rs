@@ -24,6 +24,7 @@ mod incremental_cache;
 mod jobs;
 mod jobs_multiroots;
 mod namespace_roots;
+mod option_def_meta;
 mod order;
 mod output;
 mod overlap;

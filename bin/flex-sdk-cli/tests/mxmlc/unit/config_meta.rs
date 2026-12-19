@@ -5,7 +5,9 @@
 
 use std::collections::BTreeSet;
 
+use flex_config::option_def::{Arity, Merge, ValueKind};
 use flex_sdk_cli::mxmlc::cli::config_args::all_metadata;
+use flex_sdk_cli::mxmlc::cli::config_args::all_option_defs;
 use flex_sdk_cli::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 #[test]
@@ -30,6 +32,59 @@ fn metadata_ids_equal_command_arg_ids() {
     // No duplicate registrations (skip fields included).
     let all_ids: BTreeSet<String> = metadata.iter().map(|e| e.id.to_string()).collect();
     assert_eq!(metadata.len(), all_ids.len());
+}
+
+// FLEX-310 phase 0: derive-emitted OptionDef rows must agree
+// with FieldMeta on every shared fact, in the same order.
+#[test]
+fn option_defs_agree_with_all_metadata() {
+    let metadata = all_metadata();
+    let defs = all_option_defs();
+    assert_eq!(defs.len(), metadata.len(), "option-def row count");
+    for (def, meta) in defs.iter().zip(metadata.iter()) {
+        assert_eq!(def.id, meta.id, "id");
+        assert_eq!(def.canonical, meta.canonical, "canonical for {}", def.id);
+        assert_eq!(def.toml, meta.toml, "toml for {}", def.id);
+        assert_eq!(def.env, meta.env, "env for {}", def.id);
+        assert_eq!(def.list, meta.list, "list for {}", def.id);
+        assert_eq!(def.skip, meta.skip, "skip for {}", def.id);
+    }
+    spot_check_option_def_shapes(&defs);
+}
+
+fn spot_check_option_def_shapes(defs: &[flex_config::option_def::OptionDef]) {
+    spot_check_scalar_shapes(defs);
+    spot_check_list_shapes(defs);
+}
+
+fn spot_check_scalar_shapes(defs: &[flex_config::option_def::OptionDef]) {
+    let by_id = |id: &str| defs.iter().find(|d| d.id == id).expect("def present");
+    let jobs = by_id("jobs");
+    assert_eq!(jobs.kind, ValueKind::OptionalAutoString);
+    assert_eq!(jobs.arity, Arity::OptionalEquals);
+    assert_eq!(jobs.default_missing, Some("auto"));
+    assert_eq!(jobs.short, Some('j'));
+    let version = by_id("version");
+    assert_eq!(version.kind, ValueKind::FlagBool);
+    assert_eq!(version.merge, Merge::OrBool);
+    let append = by_id("load_config_append");
+    assert!(append.skip);
+    assert_eq!(append.kind, ValueKind::FlagBool);
+}
+
+fn spot_check_list_shapes(defs: &[flex_config::option_def::OptionDef]) {
+    let by_id = |id: &str| defs.iter().find(|d| d.id == id).expect("def present");
+    let locale = by_id("locale");
+    assert_eq!(locale.kind, ValueKind::ListString);
+    assert_eq!(locale.merge, Merge::ReplaceListWhenNonEmpty);
+    assert!(locale.list);
+    let default_size = by_id("default_size");
+    assert_eq!(default_size.kind, ValueKind::PairString);
+    assert_eq!(default_size.arity, Arity::OneToTwo);
+    assert_eq!(default_size.value_names, &["width", "height"]);
+    let help = by_id("help");
+    assert_eq!(help.kind, ValueKind::ListString);
+    assert_eq!(help.arity, Arity::ZeroOrMore);
 }
 
 #[test]

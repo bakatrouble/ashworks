@@ -11,6 +11,7 @@ mod convert_values;
 mod defs;
 mod locale;
 mod normalize;
+mod option_def;
 mod probe_config_exceptions;
 mod probe_tools;
 mod probe_utilconf;

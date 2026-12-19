@@ -9,7 +9,7 @@
 pub mod args;
 pub mod assets;
 pub mod config;
-pub(crate) mod config_args;
+pub mod config_args;
 pub mod deps;
 pub mod help;
 pub(crate) mod jobs_flag;

@@ -33,6 +33,7 @@ pub mod paths;
 pub mod swc_rsl;
 
 use flex_config::group::{FieldMeta, FlexConfigGroup};
+use flex_config::option_def::OptionDef;
 
 /// Metadata for every field of every group (`flex_config::defs`
 /// groups included here so the coherence test sees the whole
@@ -60,4 +61,25 @@ pub fn all_metadata() -> Vec<FieldMeta> {
 #[must_use]
 pub fn lookup(id: &str) -> Option<FieldMeta> {
     all_metadata().into_iter().find(|entry| entry.id == id)
+}
+
+/// Option-table rows for every field of every group (FLEX-310;
+/// same composition as [`all_metadata`]).
+#[must_use]
+pub fn all_option_defs() -> Vec<OptionDef> {
+    let mut out = Vec::new();
+    out.extend_from_slice(invocation::Invocation::option_defs());
+    out.extend_from_slice(flex_config::defs::InvocationTokens::option_defs());
+    out.extend_from_slice(flex_config::defs::OutputFile::option_defs());
+    out.extend_from_slice(flex_config::defs::TargetPlayer::option_defs());
+    out.extend_from_slice(output::OutputExtras::option_defs());
+    out.extend_from_slice(flex_config::defs::Diagnostics::option_defs());
+    out.extend_from_slice(diagnostics::DiagnosticsExtras::option_defs());
+    out.extend_from_slice(paths::Paths::option_defs());
+    out.extend_from_slice(compiler::Compiler::option_defs());
+    out.extend_from_slice(defaults::MovieDefaults::option_defs());
+    out.extend_from_slice(swc_rsl::SwcRsl::option_defs());
+    out.extend_from_slice(dotted::DottedExtras::option_defs());
+    out.extend_from_slice(optimizer::Optimizer::option_defs());
+    out
 }
