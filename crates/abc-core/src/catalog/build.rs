@@ -27,6 +27,11 @@ pub struct ClassCatalog {
     package_functions: HashSet<String>,
     /// `(dotted namespace name, URI)` in encounter order.
     namespace_values: Vec<(String, String)>,
+    /// `(dotted class, metadata name, items)` for every
+    /// script-trait metadata entry, in encounter order. Items are
+    /// `(key, value)` with `None` where a pool index is 0 or
+    /// unresolvable (the flex-swc metadata-maps projection).
+    script_metadata: Vec<super::ScriptMetadataEntry>,
 }
 
 impl ClassCatalog {
@@ -79,6 +84,11 @@ impl ClassCatalog {
         &self.namespace_values
     }
 
+    #[must_use]
+    pub fn script_metadata(&self) -> &[super::ScriptMetadataEntry] {
+        &self.script_metadata
+    }
+
     fn add_abc(&mut self, abc: &Abc) {
         let base_idx = self.classes.len();
         for (inst, cls) in abc.instances.iter().zip(&abc.classes) {
@@ -113,6 +123,30 @@ impl ClassCatalog {
         {
             self.namespace_values.push((dotted, uri));
         }
+        if let Some(dotted) = dotted_multiname(pool, t.name)
+            && let Some(metas) = &t.metadata
+        {
+            for idx in metas {
+                let Some(md) = abc.metadata.get(idx.get()) else {
+                    continue;
+                };
+                let Some(name) = super::qname::pool_str(pool, md.name) else {
+                    continue;
+                };
+                let items = md
+                    .keys
+                    .iter()
+                    .zip(&md.values)
+                    .map(|(k, v)| {
+                        (
+                            super::qname::pool_str(pool, *k),
+                            super::qname::pool_str(pool, *v),
+                        )
+                    })
+                    .collect();
+                self.script_metadata.push((dotted.clone(), name, items));
+            }
+        }
         let Some(qname) = multiname_qname(pool, t.name) else {
             return;
         };
@@ -136,6 +170,8 @@ fn build_class(abc: &Abc, inst: &crate::model::Instance, cls: &crate::model::Cla
     let mut member_details: Vec<CatalogMemberDetail> = Vec::new();
     let mut meta = CatalogClassMeta::default();
     let mut library_members: Vec<(String, super::CatalogLibraryMember)> = Vec::new();
+    let mut instance_members: Vec<(String, super::CatalogLibraryMember)> = Vec::new();
+    let mut static_members: Vec<(String, super::CatalogLibraryMember)> = Vec::new();
     let mut member_returns: Vec<(String, String)> = Vec::new();
     let mut interface_members: Vec<String> = Vec::new();
     let mut skin_parts: Vec<(String, bool)> = Vec::new();
@@ -160,7 +196,13 @@ fn build_class(abc: &Abc, inst: &crate::model::Instance, cls: &crate::model::Cla
                 }
             }
             if let Some((local, member)) = declared_member(pool, abc, t) {
-                insert_library_member(&mut library_members, local, &member);
+                insert_library_member(&mut library_members, local.clone(), &member);
+                let split = if is_static {
+                    &mut static_members
+                } else {
+                    &mut instance_members
+                };
+                insert_library_member(split, local, &member);
             }
             let Some(name) = multiname_name(pool, t.name) else {
                 continue;
@@ -184,13 +226,11 @@ fn build_class(abc: &Abc, inst: &crate::model::Instance, cls: &crate::model::Cla
             }
         }
     }
+    // Raw flattened candidates (consumers dedup where their
+    // historical harvest did; member_tables keeps duplicates).
     let mut interface_candidates: Vec<String> = Vec::new();
     for iface in &inst.interfaces {
-        for cand in multiname_candidates(pool, *iface) {
-            if !interface_candidates.contains(&cand) {
-                interface_candidates.push(cand);
-            }
-        }
+        interface_candidates.extend(multiname_candidates(pool, *iface));
     }
     ClassInfo {
         qname: multiname_qname(pool, inst.name),
@@ -213,6 +253,8 @@ fn build_class(abc: &Abc, inst: &crate::model::Instance, cls: &crate::model::Cla
         library_members,
         member_returns,
         interface_members,
+        instance_members,
+        static_members,
     }
 }
 

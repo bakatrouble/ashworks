@@ -142,6 +142,14 @@ pub struct CatalogClassMeta {
     pub frame_factory_class: Option<String>,
 }
 
+/// One resolved metadata item: `(key, value)`, `None` where a
+/// pool index is 0 or unresolvable.
+pub type MetadataItemFact = (Option<String>, Option<String>);
+
+/// One script-trait metadata entry: `(dotted class, metadata
+/// name, resolved items)`.
+pub type ScriptMetadataEntry = (String, String, Vec<MetadataItemFact>);
+
 /// One catalogued class/interface.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClassInfo {
@@ -155,7 +163,8 @@ pub struct ClassInfo {
     pub base_swc: Option<String>,
     /// Direct interfaces, compiler rule (unresolvable dropped).
     pub interfaces: Vec<String>,
-    /// Direct interfaces, flex-swc candidate expansion (deduped).
+    /// Direct interfaces, flex-swc candidate expansion (raw
+    /// flattened, duplicates kept).
     pub interface_candidates: Vec<String>,
     pub is_interface: bool,
     pub is_final: bool,
@@ -176,4 +185,8 @@ pub struct ClassInfo {
     /// Declared instance-trait local names (interface projection),
     /// in declaration order, deduped.
     pub interface_members: Vec<String>,
+    /// Declared members from instance traits only (split tables).
+    pub instance_members: Vec<(String, CatalogLibraryMember)>,
+    /// Declared members from class (static) traits only.
+    pub static_members: Vec<(String, CatalogLibraryMember)>,
 }

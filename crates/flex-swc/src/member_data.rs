@@ -1,15 +1,13 @@
 //! Per-type member-return harvest: declared method/getter return
 //! base names and implemented-interface edges for every compiled
-//! library type (classes and interfaces).
+//! library type (classes and interfaces). Since FLEX-296 these
+//! project from the shared [`abc_core::catalog::ClassCatalog`].
 
 use std::collections::HashMap;
 use std::path::Path;
 
-use super::chains::{ChainsError, dotted_multiname};
-use super::harvest::each_abc;
-use super::harvest::{
-    dotted_multiname_any, multiname_local, namespace_uri, pool_string, with_library_bytes,
-};
+use super::chains::ChainsError;
+use super::harvest::{class_catalog_from_library_swf, with_library_bytes};
 
 /// Dotted type → member name → declared return base name (`"*"` untyped).
 pub type MemberReturns = HashMap<String, HashMap<String, String>>;
@@ -72,122 +70,40 @@ pub enum LibraryMemberKind {
     Field,
 }
 
-/// Namespace URI and AVM2 kind byte of a QName multiname.
-pub(crate) fn multiname_ns_kind(
-    pool: &swf::avm2::types::ConstantPool,
-    index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
-) -> Option<(String, u8)> {
-    if index.0 == 0 {
-        return None;
-    }
-    let entry = pool.multinames.get(usize::try_from(index.0).ok()? - 1)?;
-    let swf::avm2::types::Multiname::QName { namespace, .. } = entry else {
-        return None;
-    };
-    let ns = pool
-        .namespaces
-        .get(usize::try_from(namespace.0).ok()? - 1)?;
-    let (s, kind) = match ns {
-        swf::avm2::types::Namespace::Namespace(s) => (s, 0x08),
-        swf::avm2::types::Namespace::Package(s) => (s, 0x16),
-        swf::avm2::types::Namespace::PackageInternal(s) => (s, 0x17),
-        swf::avm2::types::Namespace::Protected(s) => (s, 0x18),
-        swf::avm2::types::Namespace::StaticProtected(s) => (s, 0x1a),
-        swf::avm2::types::Namespace::Explicit(s) => (s, 0x19),
-        swf::avm2::types::Namespace::Private(s) => (s, 0x05),
-    };
-    Some((pool_string(pool, *s), kind))
-}
-
-/// Declared member of one trait: `(local name, return/slot type, ns)`.
-pub(crate) fn declared_member(
-    abc: &swf::avm2::types::AbcFile,
-    pool: &swf::avm2::types::ConstantPool,
-    trait_ref: &swf::avm2::types::Trait,
-) -> Option<(String, LibraryMember)> {
-    let local = multiname_local(pool, trait_ref.name)?;
-    let (namespace_uri, namespace_kind) = multiname_ns_kind(pool, trait_ref.name)?;
-    let kind = match &trait_ref.kind {
-        swf::avm2::types::TraitKind::Method { .. } => LibraryMemberKind::Method,
-        swf::avm2::types::TraitKind::Getter { .. } => LibraryMemberKind::Getter,
-        swf::avm2::types::TraitKind::Setter { .. } => LibraryMemberKind::Setter,
-        swf::avm2::types::TraitKind::Slot { .. } | swf::avm2::types::TraitKind::Const { .. } => {
-            LibraryMemberKind::Field
-        }
-        _ => return None,
-    };
-    let return_type = match &trait_ref.kind {
-        swf::avm2::types::TraitKind::Method { method, .. }
-        | swf::avm2::types::TraitKind::Getter { method, .. }
-        | swf::avm2::types::TraitKind::Setter { method, .. } => {
-            let method = abc.methods.get(method.0 as usize)?;
-            if method.return_type.0 == 0 {
-                "*".to_string()
-            } else {
-                multiname_local(pool, method.return_type)
-                    .or_else(|| {
-                        dotted_multiname_any(pool, method.return_type)
-                            .map(|d| d.rsplit('.').next().unwrap_or(&d).to_string())
-                    })
-                    .unwrap_or_else(|| "*".to_string())
-            }
-        }
-        swf::avm2::types::TraitKind::Slot { type_name, .. }
-        | swf::avm2::types::TraitKind::Const { type_name, .. } => {
-            if type_name.0 == 0 {
-                "*".to_string()
-            } else {
-                multiname_local(pool, *type_name).unwrap_or_else(|| "*".to_string())
-            }
-        }
-        _ => return None,
-    };
-    Some((
-        local,
-        LibraryMember {
-            kind,
-            return_type,
-            namespace_uri,
-            namespace_kind,
-            is_final: trait_ref.is_final,
-            also_getter: false,
-            also_setter: false,
+fn to_library_member(m: &abc_core::catalog::CatalogLibraryMember) -> LibraryMember {
+    LibraryMember {
+        kind: match m.kind {
+            abc_core::catalog::LibraryMemberKindFact::Method => LibraryMemberKind::Method,
+            abc_core::catalog::LibraryMemberKindFact::Getter => LibraryMemberKind::Getter,
+            abc_core::catalog::LibraryMemberKindFact::Setter => LibraryMemberKind::Setter,
+            abc_core::catalog::LibraryMemberKindFact::Field => LibraryMemberKind::Field,
         },
-    ))
+        return_type: m.return_type.clone(),
+        namespace_uri: m.namespace_uri.clone(),
+        namespace_kind: m.namespace_kind,
+        is_final: m.is_final,
+        also_getter: m.also_getter,
+        also_setter: m.also_setter,
+    }
 }
 
 /// Per-class instance and static member data from one `library.swf`.
 #[must_use]
 pub fn member_info_from_library_swf(swf_bytes: &[u8]) -> MemberInfoMap {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
+    member_info_from_catalog(&catalog)
+}
+
+pub(crate) fn member_info_from_catalog(catalog: &abc_core::catalog::ClassCatalog) -> MemberInfoMap {
     let mut map: MemberInfoMap = HashMap::new();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for inst in &abc.instances {
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            for trait_ref in &inst.traits {
-                if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    insert_library_member(&mut map, &dotted, local, &member);
-                }
-            }
+    for class in catalog.classes() {
+        let Some(dotted) = &class.qname_swc else {
+            continue;
+        };
+        for (local, member) in &class.library_members {
+            insert_library_member(&mut map, dotted, local.clone(), &to_library_member(member));
         }
-        // Static members live in the class's `traits` (cinit side); the
-        // instance of the same index names the owning class.
-        for (idx, class) in abc.classes.iter().enumerate() {
-            let Some(inst) = abc.instances.get(idx) else {
-                continue;
-            };
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            for trait_ref in &class.traits {
-                if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    insert_library_member(&mut map, &dotted, local, &member);
-                }
-            }
-        }
-    });
+    }
     map
 }
 
@@ -196,137 +112,42 @@ pub fn member_info_from_swc(path: &Path) -> Result<MemberInfoMap, ChainsError> {
     with_library_bytes(path, member_info_from_library_swf)
 }
 
-/// Declared return-type base name (`"*"` for untyped) of a method/getter
-/// trait: `(member local name, return base name)`.
-pub(crate) fn declared_return(
-    abc: &swf::avm2::types::AbcFile,
-    pool: &swf::avm2::types::ConstantPool,
-    trait_ref: &swf::avm2::types::Trait,
-) -> Option<(String, String)> {
-    let local = multiname_local(pool, trait_ref.name)?;
-    let method_idx = match &trait_ref.kind {
-        swf::avm2::types::TraitKind::Method { method, .. }
-        | swf::avm2::types::TraitKind::Getter { method, .. } => method.0,
-        _ => return None,
-    };
-    if method_idx == 0 {
-        return None;
-    }
-    // `Trait.method` is a 0-based index into `abc.methods` (the reader
-    // indexes the Vec directly in `read.rs`, both for bodies and traits).
-    let method = abc.methods.get(method_idx as usize)?;
-    let ret = if method.return_type.0 == 0 {
-        "*".to_string()
-    } else {
-        multiname_local(pool, method.return_type)
-            .or_else(|| {
-                dotted_multiname_any(pool, method.return_type)
-                    .map(|d| d.rsplit('.').next().unwrap_or(&d).to_string())
-            })
-            .unwrap_or_else(|| "*".to_string())
-    };
-    Some((local, ret))
-}
-
-/// Candidate dotted names for an interface-list multiname: a `QName`
-/// resolves exactly; a scope-set `Multiname` yields one candidate per
-/// non-empty `Package` namespace in its set.
-pub(crate) fn multiname_candidates(
-    pool: &swf::avm2::types::ConstantPool,
-    index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
-) -> Vec<String> {
-    if index.0 == 0 {
-        return Vec::new();
-    }
-    let Some(entry) = pool
-        .multinames
-        .get(usize::try_from(index.0).ok().unwrap_or(usize::MAX) - 1)
-    else {
-        return Vec::new();
-    };
-    let (local, uris): (String, Vec<String>) = match entry {
-        swf::avm2::types::Multiname::QName { namespace, name }
-        | swf::avm2::types::Multiname::QNameA { namespace, name } => (
-            pool_string(pool, *name),
-            vec![namespace_uri(pool, *namespace).unwrap_or_default()],
-        ),
-        swf::avm2::types::Multiname::Multiname {
-            namespace_set,
-            name,
-            ..
-        }
-        | swf::avm2::types::Multiname::MultinameA {
-            namespace_set,
-            name,
-            ..
-        } => {
-            let uris = pool
-                .namespace_sets
-                .get(usize::try_from(namespace_set.0).ok().unwrap_or(usize::MAX) - 1)
-                .map_or_else(Vec::new, |set| {
-                    set.iter()
-                        .filter(|ns| {
-                            matches!(
-                                pool.namespaces
-                                    .get(usize::try_from(ns.0).ok().unwrap_or(usize::MAX) - 1),
-                                Some(swf::avm2::types::Namespace::Package(_))
-                            )
-                        })
-                        .filter_map(|ns| namespace_uri(pool, *ns))
-                        .filter(|uri| !uri.is_empty())
-                        .collect::<Vec<_>>()
-                });
-            (pool_string(pool, *name), uris)
-        }
-        _ => (String::new(), Vec::new()),
-    };
-    if local.is_empty() {
-        return Vec::new();
-    }
-    if uris.is_empty() {
-        return vec![local];
-    }
-    uris.iter()
-        .map(|uri| format!("{uri}.{local}"))
-        .collect::<Vec<_>>()
-}
-
 /// Interface member/bases map from one `library.swf`: dotted interface
 /// name → declared members and direct base interfaces.
 #[must_use]
 pub fn member_data_from_library_swf(swf_bytes: &[u8]) -> (MemberReturns, ImplementsMap) {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
+    member_data_from_catalog(&catalog)
+}
+
+pub(crate) fn member_data_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> (MemberReturns, ImplementsMap) {
     let mut returns: MemberReturns = HashMap::new();
     let mut implements: ImplementsMap = HashMap::new();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for inst in &abc.instances {
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            for trait_ref in &inst.traits {
-                if let Some((local, ret)) = declared_return(abc, pool, trait_ref) {
-                    returns
-                        .entry(dotted.clone())
-                        .or_default()
-                        .entry(local)
-                        .or_insert(ret);
+    for class in catalog.classes() {
+        let Some(dotted) = &class.qname_swc else {
+            continue;
+        };
+        for (local, ret) in &class.member_returns {
+            returns
+                .entry(dotted.clone())
+                .or_default()
+                .entry(local.clone())
+                .or_insert_with(|| ret.clone());
+        }
+        if !class.is_interface {
+            let mut ifaces: Vec<String> = Vec::new();
+            for cand in &class.interface_candidates {
+                if !ifaces.contains(cand) {
+                    ifaces.push(cand.clone());
                 }
             }
-            if !inst.is_interface {
-                let mut ifaces: Vec<String> = Vec::new();
-                for b in &inst.interfaces {
-                    for cand in multiname_candidates(pool, *b) {
-                        if !ifaces.contains(&cand) {
-                            ifaces.push(cand);
-                        }
-                    }
-                }
-                if !ifaces.is_empty() {
-                    implements.entry(dotted).or_insert(ifaces);
-                }
+            if !ifaces.is_empty() {
+                implements.entry(dotted.clone()).or_insert(ifaces);
             }
         }
-    });
+    }
     (returns, implements)
 }
 
@@ -341,32 +162,34 @@ pub fn member_data_from_swc(path: &Path) -> Result<(MemberReturns, ImplementsMap
 pub fn implements_and_bases_from_library_swf(
     swf_bytes: &[u8],
 ) -> (ImplementsMap, HashMap<String, Vec<String>>) {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
+    implements_and_bases_from_catalog(&catalog)
+}
+
+pub(crate) fn implements_and_bases_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> (ImplementsMap, HashMap<String, Vec<String>>) {
     let mut implements: ImplementsMap = HashMap::new();
     let mut bases: HashMap<String, Vec<String>> = HashMap::new();
-    each_abc(swf_bytes, |abc| {
-        let pool = &abc.constant_pool;
-        for inst in &abc.instances {
-            let Some(dotted) = dotted_multiname(pool, inst.name) else {
-                continue;
-            };
-            let mut edges: Vec<String> = Vec::new();
-            for b in &inst.interfaces {
-                for cand in multiname_candidates(pool, *b) {
-                    if !edges.contains(&cand) {
-                        edges.push(cand);
-                    }
-                }
-            }
-            if edges.is_empty() {
-                continue;
-            }
-            if inst.is_interface {
-                bases.entry(dotted).or_insert(edges);
-            } else {
-                implements.entry(dotted).or_insert(edges);
+    for class in catalog.classes() {
+        let Some(dotted) = &class.qname_swc else {
+            continue;
+        };
+        let mut edges: Vec<String> = Vec::new();
+        for cand in &class.interface_candidates {
+            if !edges.contains(cand) {
+                edges.push(cand.clone());
             }
         }
-    });
+        if edges.is_empty() {
+            continue;
+        }
+        if class.is_interface {
+            bases.entry(dotted.clone()).or_insert(edges);
+        } else {
+            implements.entry(dotted.clone()).or_insert(edges);
+        }
+    }
     (implements, bases)
 }
 

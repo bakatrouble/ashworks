@@ -15,7 +15,7 @@
 use std::path::Path;
 
 use crate::chains::ChainsError;
-use crate::metadata_maps::for_each_class_metadata;
+use crate::harvest::class_catalog_from_library_swf;
 
 /// One `[Effect]` entry's `(trigger, event)` pair (Java
 /// `processEffectTriggerMetaData`: trigger from the `name` item else the
@@ -55,12 +55,15 @@ pub fn inheriting_style_from_items(items: &[(Option<String>, Option<String>)]) -
 /// `library.swf` image, in ABC encounter order.
 #[must_use]
 pub fn class_effect_triggers_from_library_swf(swf_bytes: &[u8]) -> Vec<EffectTriggerEntry> {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
     let mut out = Vec::new();
-    for_each_class_metadata(swf_bytes, "Effect", &mut |class, items| {
-        if let Some((trigger, event)) = effect_trigger_from_items(items) {
-            out.push((class.to_string(), trigger, event));
+    for (class, name, items) in catalog.script_metadata() {
+        if name == "Effect"
+            && let Some((trigger, event)) = effect_trigger_from_items(items)
+        {
+            out.push((class.clone(), trigger, event));
         }
-    });
+    }
     out
 }
 
@@ -68,12 +71,15 @@ pub fn class_effect_triggers_from_library_swf(swf_bytes: &[u8]) -> Vec<EffectTri
 /// `library.swf` image, in ABC encounter order.
 #[must_use]
 pub fn class_inheriting_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String, String)> {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
     let mut out = Vec::new();
-    for_each_class_metadata(swf_bytes, "Style", &mut |class, items| {
-        if let Some(name) = inheriting_style_from_items(items) {
-            out.push((class.to_string(), name));
+    for (class, name, items) in catalog.script_metadata() {
+        if name == "Style"
+            && let Some(style) = inheriting_style_from_items(items)
+        {
+            out.push((class.clone(), style));
         }
-    });
+    }
     out
 }
 
@@ -103,12 +109,15 @@ pub fn style_from_items(items: &[(Option<String>, Option<String>)]) -> Option<(S
 /// (`StyleEvaluator.java:86-98`), inheriting and non-inheriting alike.
 #[must_use]
 pub fn class_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String, String, bool)> {
+    let catalog = class_catalog_from_library_swf(swf_bytes);
     let mut out = Vec::new();
-    for_each_class_metadata(swf_bytes, "Style", &mut |class, items| {
-        if let Some((name, inheriting)) = style_from_items(items) {
-            out.push((class.to_string(), name, inheriting));
+    for (class, name, items) in catalog.script_metadata() {
+        if name == "Style"
+            && let Some((style, inheriting)) = style_from_items(items)
+        {
+            out.push((class.clone(), style, inheriting));
         }
-    });
+    }
     out
 }
 
