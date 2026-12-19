@@ -63,6 +63,7 @@ pub mod merge_conditionals;
 pub mod names;
 pub mod node;
 pub mod ops;
+pub mod print_arena;
 pub mod process_ifs;
 pub mod propagate_breaks;
 pub mod propagate_loops;
