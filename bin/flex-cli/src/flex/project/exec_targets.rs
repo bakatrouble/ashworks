@@ -53,7 +53,8 @@ pub(crate) fn parts(command: &Command) -> Option<Parts<'_>> {
         | Command::Digest(_)
         | Command::Font(_)
         | Command::Deps(_)
-        | Command::Locale(_) => None,
+        | Command::Locale(_)
+        | Command::Asc(_) => None,
     }
 }
 

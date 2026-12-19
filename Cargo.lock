@@ -1005,6 +1005,7 @@ dependencies = [
  "abc",
  "clap",
  "clap_complete",
+ "flex-asc",
  "flex-cli-kit",
  "flex-compiler",
  "flex-config",

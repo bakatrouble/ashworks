@@ -21,6 +21,7 @@ use super::config_args::{
 use super::library_args::{
     LibraryIncludes, LibraryInvocation, LibraryOutput, LibraryPaths, LibraryToggles,
 };
+use super::tool_asc::AscArgs;
 use super::tool_deps::DepsArgs;
 use super::tool_digest::DigestArgs;
 use super::tool_font::FontArgs;
@@ -84,6 +85,9 @@ pub enum Command {
     /// destination locale (the legacy `copylocale` tool;
     /// `flex-copylocale` library).
     Locale(LocaleArgs),
+    /// Compile ActionScript sources to ABC (the legacy `asc`
+    /// tool; `flex-asc` library).
+    Asc(AscArgs),
 }
 
 /// Flags shared by `build`, `check` and `dump-config`: pure

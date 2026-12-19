@@ -11,6 +11,7 @@
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
+mod asc_parity;
 mod build_equivalence;
 mod check_and_diagnostics;
 mod compiler_flags_equivalence;

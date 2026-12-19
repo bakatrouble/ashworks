@@ -33,6 +33,7 @@ pub(crate) mod kit_bridge;
 pub mod library_args;
 pub(crate) mod library_translate;
 pub mod project;
+pub mod tool_asc;
 pub mod tool_deps;
 pub mod tool_digest;
 pub mod tool_font;
@@ -99,6 +100,10 @@ pub fn translate(raw: &[String]) -> Result<Vec<String>, clap::Error> {
             clap::error::ErrorKind::InvalidValue,
             "`flex locale` delegates to the flex-copylocale library directly and has no mxmlc argv",
         )),
+        Command::Asc(_) => Err(Cli::command().error(
+            clap::error::ErrorKind::InvalidValue,
+            "`flex asc` delegates to the flex-asc library directly and has no mxmlc argv",
+        )),
         command => Ok(translate::command_argv(command)),
     }
 }
@@ -151,6 +156,9 @@ pub fn run(
     }
     if let Command::Locale(args) = &parsed.command {
         return tool_locale::run(args, stdout, stderr);
+    }
+    if let Command::Asc(args) = &parsed.command {
+        return tool_asc::run(args, stdout, stderr);
     }
     // Project layer (`build`/`check`/`dump-config` only): an
     // explicit `--project` or an auto-discovered `flex.toml` is
@@ -217,6 +225,7 @@ fn run_xfl_cwd(
         | Command::Font(_)
         | Command::Deps(_)
         | Command::Locale(_)
+        | Command::Asc(_)
         | Command::Completions(_) => return None,
     };
     if !positionals.is_empty() || !specs.is_empty() {
@@ -252,7 +261,8 @@ fn project_inputs(command: &Command) -> Option<(Option<&str>, bool)> {
         | Command::Digest(_)
         | Command::Font(_)
         | Command::Deps(_)
-        | Command::Locale(_) => {
+        | Command::Locale(_)
+        | Command::Asc(_) => {
             return None;
         }
     };
