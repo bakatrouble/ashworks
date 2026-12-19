@@ -13,7 +13,10 @@ use crate::constant_pool::{
 };
 use crate::model::{Abc, Method, MultinameIdx, NsIdx, Trait, TraitTag};
 
-const METHOD_NEED_REST: u8 = 0x10;
+// MethodInfo flags: NEED_REST (0x04) marks a rest/`arguments`
+// parameter (SET_REST 0x10 is the distinct trailing-rest shape;
+// the historical `trait_sig_types` keyed on NEED_REST).
+const METHOD_NEED_REST: u8 = 0x04;
 
 pub(crate) fn meta_entry<'a>(abc: &'a Abc, t: &Trait) -> Vec<&'a crate::model::Metadata> {
     t.metadata
