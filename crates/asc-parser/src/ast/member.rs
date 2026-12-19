@@ -66,7 +66,7 @@ pub struct Iterator {
 /// Mirrors `ClassDefinitionNode` + `ClassNameNode` + `InheritanceNode`.
 /// `id` is the per-file node id assigned by the post-parse numbering
 /// pass (equality ignores it, like [`super::Expr`]).
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct ClassDef {
     pub id: NodeId,
     pub attrs: Attrs,
@@ -95,10 +95,25 @@ impl PartialEq for ClassDef {
     }
 }
 
+impl std::fmt::Debug for ClassDef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ClassDef")
+            .field("attrs", &self.attrs)
+            .field("metadata", &self.metadata)
+            .field("name", &self.name)
+            .field("name_span", &self.name_span)
+            .field("base", &self.base)
+            .field("interfaces", &self.interfaces)
+            .field("members", &self.members)
+            .field("span", &self.span)
+            .finish()
+    }
+}
+
 /// `interface Name [extends I…] { … }` (signatures plus tolerated
 /// initializer blocks — the Java body is a general `parseBlock`).
 /// Mirrors `InterfaceDefinitionNode`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct InterfaceDef {
     pub id: NodeId,
     pub attrs: Attrs,
@@ -124,6 +139,20 @@ impl PartialEq for InterfaceDef {
     }
 }
 
+impl std::fmt::Debug for InterfaceDef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InterfaceDef")
+            .field("attrs", &self.attrs)
+            .field("metadata", &self.metadata)
+            .field("name", &self.name)
+            .field("name_span", &self.name_span)
+            .field("bases", &self.bases)
+            .field("members", &self.members)
+            .field("span", &self.span)
+            .finish()
+    }
+}
+
 /// One interface-body member.
 #[derive(Clone, Debug, PartialEq)]
 pub enum InterfaceMember {
@@ -146,7 +175,7 @@ pub enum InterfaceMember {
 
 /// `function [get|set] name(params): ret { body }` or `function(params)…`.
 /// Mirrors `FunctionDefinitionNode` + `FunctionCommonNode` + `FunctionNameNode`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct FunctionDef {
     pub id: NodeId,
     pub attrs: Attrs,
@@ -181,6 +210,23 @@ impl PartialEq for FunctionDef {
     }
 }
 
+impl std::fmt::Debug for FunctionDef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FunctionDef")
+            .field("attrs", &self.attrs)
+            .field("metadata", &self.metadata)
+            .field("name", &self.name)
+            .field("name_span", &self.name_span)
+            .field("sig", &self.sig)
+            .field("body", &self.body)
+            .field("close_span", &self.close_span)
+            .field("is_getter", &self.is_getter)
+            .field("is_setter", &self.is_setter)
+            .field("span", &self.span)
+            .finish()
+    }
+}
+
 /// Parameter list + return type. Mirrors `FunctionSignatureNode`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FunctionSig {
@@ -195,7 +241,7 @@ pub struct FunctionSig {
 }
 
 /// One formal parameter. Mirrors `ParameterNode` + `RestParameterNode`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Param {
     pub id: NodeId,
     pub name: String,
@@ -217,8 +263,20 @@ impl PartialEq for Param {
     }
 }
 
+impl std::fmt::Debug for Param {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Param")
+            .field("name", &self.name)
+            .field("span", &self.span)
+            .field("ty", &self.ty)
+            .field("default", &self.default)
+            .field("rest", &self.rest)
+            .finish()
+    }
+}
+
 /// `var` / `const` declaration. Mirrors `VariableDefinitionNode`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct VarDef {
     pub id: NodeId,
     pub attrs: Attrs,
@@ -240,8 +298,20 @@ impl PartialEq for VarDef {
     }
 }
 
+impl std::fmt::Debug for VarDef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VarDef")
+            .field("attrs", &self.attrs)
+            .field("metadata", &self.metadata)
+            .field("is_const", &self.is_const)
+            .field("bindings", &self.bindings)
+            .field("span", &self.span)
+            .finish()
+    }
+}
+
 /// One `name[: Type] [= init]`. Mirrors `VariableBindingNode`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct VarBinding {
     pub id: NodeId,
     pub name: String,
@@ -258,5 +328,16 @@ impl PartialEq for VarBinding {
             && self.span == other.span
             && self.ty == other.ty
             && self.init == other.init
+    }
+}
+
+impl std::fmt::Debug for VarBinding {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VarBinding")
+            .field("name", &self.name)
+            .field("span", &self.span)
+            .field("ty", &self.ty)
+            .field("init", &self.init)
+            .finish()
     }
 }

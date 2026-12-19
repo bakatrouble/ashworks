@@ -275,6 +275,10 @@ fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseE
                 span: tokens::tok_at(&ctx, 0).span,
             };
             let (checked, depth_error) = depth_check(prog);
+            let checked = checked.map(|mut prog| {
+                crate::visit::number_nodes(&mut prog);
+                prog
+            });
             if let Some(error) = depth_error {
                 errors.push(error);
             }
@@ -307,7 +311,10 @@ pub(crate) fn parse_unit_inner(
             if let Some(error) = depth_error {
                 errors.push(error);
             }
-            checked
+            checked.map(|mut prog| {
+                crate::visit::number_nodes(&mut prog);
+                prog
+            })
         }
         None => None,
     };
@@ -328,7 +335,10 @@ fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Ve
             if let Some(error) = depth_error {
                 errors.push(error);
             }
-            checked.map(|prog| prog.statements)
+            checked.map(|mut prog| {
+                crate::visit::number_nodes(&mut prog);
+                prog.statements
+            })
         }
         None => None,
     };

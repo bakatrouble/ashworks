@@ -35,3 +35,4 @@ mod probe_nodes;
 mod recovery_cascades;
 mod trivia_audit;
 mod user_namespace_attrs;
+mod visit_numbering;

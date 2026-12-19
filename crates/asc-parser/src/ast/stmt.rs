@@ -9,9 +9,9 @@ use crate::lexer::Span;
 
 /// A statement with its per-file [`NodeId`] (assigned by the post-parse
 /// numbering pass, `crate::number_nodes`; hand-built statements carry
-/// [`UNNUMBERED_NODE`]). Equality ignores `id`, mirroring [`Expr`]:
-/// identity is not content. Mirrors the `Expr { id, kind, span }` shape.
-#[derive(Clone, Debug)]
+/// [`UNNUMBERED_NODE`]). Equality and `Debug` ignore `id`, mirroring
+/// [`Expr`]: identity is not content. Mirrors the `Expr` shape.
+#[derive(Clone)]
 pub struct Stmt {
     pub id: NodeId,
     pub kind: StmtKind,
@@ -20,6 +20,12 @@ pub struct Stmt {
 impl PartialEq for Stmt {
     fn eq(&self, other: &Self) -> bool {
         self.kind == other.kind
+    }
+}
+
+impl std::fmt::Debug for Stmt {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Stmt").field("kind", &self.kind).finish()
     }
 }
 

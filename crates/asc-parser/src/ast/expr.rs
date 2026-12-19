@@ -10,9 +10,10 @@ use crate::lexer::Span;
 ///
 /// `id` is the per-file [`super::NodeId`] assigned by the post-parse
 /// numbering pass (`crate::number_nodes`); hand-built nodes carry
-/// [`super::UNNUMBERED_NODE`]. Equality ignores `id` (identity is not
-/// content: numbering must not change tree comparison).
-#[derive(Clone, Debug)]
+/// [`super::UNNUMBERED_NODE`]. Equality and `Debug` ignore `id`
+/// (identity is not content: numbering must not change tree
+/// comparison or shape dumps).
+#[derive(Clone)]
 pub struct Expr {
     pub id: super::NodeId,
     pub kind: ExprKind,
@@ -22,6 +23,15 @@ pub struct Expr {
 impl PartialEq for Expr {
     fn eq(&self, other: &Self) -> bool {
         self.kind == other.kind && self.span == other.span
+    }
+}
+
+impl std::fmt::Debug for Expr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Expr")
+            .field("kind", &self.kind)
+            .field("span", &self.span)
+            .finish()
     }
 }
 
