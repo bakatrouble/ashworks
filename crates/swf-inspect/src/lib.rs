@@ -2,6 +2,12 @@
 //! for closing Flex parity gaps (reference behaviour: Apache
 //! `swfdump`, subset needed here).
 //!
+//! Library crate (FLEX-303; `docs/workflow/arch-review-cli.md`
+//! section 3.5): the `swf-inspect`/`swc-inspect` binaries are thin
+//! mains in `bin/swf-inspect` (`swf-inspect-cli` package) forwarding
+//! to [`cli::run`]; `golden-harness`, `abc-verify` and
+//! `abc-transplant` consume this library directly.
+//!
 //! ```text
 //! swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
 //! swf-inspect diff <a.swf> <b.swf> [--json]

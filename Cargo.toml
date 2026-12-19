@@ -4,6 +4,7 @@ members = [
     "crates/abc",
     "crates/abc-core",
     "crates/abc-emit",
+    "crates/abc-transplant",
     "bin/abc-transplant",
     "bin/abc-verify",
     "crates/asc-frontend",
@@ -25,6 +26,7 @@ members = [
     "crates/flex-linker",
     "crates/flex-localization",
     "bin/flex-lsp",
+    "crates/flex-lsp",
     "crates/flex-media",
     "crates/flex-mxml",
     "crates/flex-swc",
@@ -33,6 +35,7 @@ members = [
     "crates/flex-xfl-compile",
     "crates/flex-config-derive",
     "test/golden-harness",
+    "crates/swf-inspect",
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
     "bin/flex-cli",
@@ -125,7 +128,9 @@ flex-config-derive = { path = "crates/flex-config-derive" }
 flex-xfl = { path = "crates/flex-xfl" }
 flex-xfl-compile = { path = "crates/flex-xfl-compile" }
 ffdec-lib = { path = "crates/ffdec-lib" }
-swf-inspect = { path = "bin/swf-inspect" }
+swf-inspect = { path = "crates/swf-inspect" }
+abc-transplant = { path = "crates/abc-transplant" }
+flex-lsp = { path = "crates/flex-lsp" }
 flex-sdk-cli = { path = "bin/flex-sdk-cli" }
 golden-harness = { path = "test/golden-harness" }
 

@@ -1,34 +1,13 @@
 [package]
-name = "abc-transplant"
+name = "abc-transplant-cli"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license = "LGPL-3.0-or-later"
 
-[lib]
-name = "abc_transplant"
-path = "src/lib.rs"
-
 [[bin]]
 name = "abc-transplant"
 path = "src/main.rs"
-
-[dependencies]
-abc = { workspace = true }
-bitter = { workspace = true }
-clap = { workspace = true, features = ["derive"] }
-flex-swf = { workspace = true }
-rayon = { workspace = true }
-swf = { workspace = true }
-swf-inspect = { workspace = true }
-thiserror = { workspace = true }
-
-[dev-dependencies]
-proptest = { workspace = true }
-
-[[test]]
-name = "unit"
-path = "tests/unit/main.rs"
 
 [[test]]
 name = "e2e"
@@ -37,6 +16,15 @@ path = "tests/e2e.rs"
 [[test]]
 name = "valves"
 path = "tests/valves.rs"
+
+[dependencies]
+abc-transplant = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+flex-swf = { workspace = true }
+swf = { workspace = true }
+swf-inspect = { workspace = true }
 
 [lints]
 workspace = true

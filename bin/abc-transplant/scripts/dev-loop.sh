@@ -21,7 +21,7 @@ if [ -z "${FLEX_HOME:-}" ]; then
 fi
 
 cd "$ROOT"
-cargo build --release -p mxmlc-cli -p abc-transplant -p swf-inspect
+cargo build --release -p mxmlc-cli -p abc-transplant-cli -p swf-inspect-cli
 
 MXMLC="$ROOT/target/release/mxmlc-cli"
 TRANSPLANT="$ROOT/target/release/abc-transplant"

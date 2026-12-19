@@ -42,4 +42,4 @@ for that build. The repository document
 references, ABC version mismatch, newly broken method bodies, …).
 
 Development loop details and the crate README in
-`bin/abc-transplant/README.md` go beyond this page.
+`crates/abc-transplant/README.md` go beyond this page.

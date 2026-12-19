@@ -8,7 +8,7 @@ checkout of this repository, build every shipped binary with:
 
 ```sh
 cargo build -p flex-sdk-cli -p flex-cli -p ffdec-cli \
-            -p swf-inspect -p abc-verify -p abc-transplant -p flex-lsp
+            -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli
 ```
 
 That command succeeds on the tree this book was written against and

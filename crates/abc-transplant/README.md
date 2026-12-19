@@ -73,7 +73,7 @@ Garbage already present in the input is tolerated.
 
 | Path | Role |
 |---|---|
-| `src/main.rs` | CLI arguments and exit-code mapping only |
+| `bin/abc-transplant/src/main.rs` (`abc-transplant-cli` package) | CLI arguments and exit-code mapping only |
 | `src/plan.rs`, `src/spec.rs` | `--replace` parsing, routing to tags, lazy ABC parsing, output validation |
 | `src/doabc.rs` | DoABC2 payload split/join + lazy fresh-ABC entries (container framing is `flex_swf::raw`) |
 | `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode; thin wrapper over Apache `abc::operands` layout table |
@@ -123,9 +123,9 @@ equivalent:
 ## Build and test
 
 ```sh
-cargo test -p abc-transplant
-cargo clippy -p abc-transplant --all-targets -- -D warnings
-cargo run -p swf-inspect -- dump APP.SWF --abc-symbolic > APP.symbolic.txt
+cargo test -p abc-transplant -p abc-transplant-cli
+cargo clippy -p abc-transplant -p abc-transplant-cli --all-targets -- -D warnings
+cargo run -p swf-inspect-cli --bin swf-inspect -- dump APP.SWF --abc-symbolic > APP.symbolic.txt
 ```
 
 Unit tests live in `tests/unit/` (entry `tests/unit/main.rs`). The

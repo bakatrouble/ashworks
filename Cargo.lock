@@ -57,13 +57,23 @@ version = "0.1.0"
 dependencies = [
  "abc",
  "bitter",
- "clap",
  "flex-swf",
  "proptest",
  "rayon",
  "swf",
  "swf-inspect",
  "thiserror",
+]
+
+[[package]]
+name = "abc-transplant-cli"
+version = "0.1.0"
+dependencies = [
+ "abc-transplant",
+ "clap",
+ "flex-swf",
+ "swf",
+ "swf-inspect",
 ]
 
 [[package]]
@@ -1128,6 +1138,13 @@ dependencies = [
  "flex-swc",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "flex-lsp-cli"
+version = "0.1.0"
+dependencies = [
+ "flex-lsp",
 ]
 
 [[package]]
@@ -2680,6 +2697,13 @@ dependencies = [
  "swf",
  "thiserror",
  "zip",
+]
+
+[[package]]
+name = "swf-inspect-cli"
+version = "0.1.0"
+dependencies = [
+ "swf-inspect",
 ]
 
 [[package]]

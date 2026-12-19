@@ -1,0 +1,30 @@
+[package]
+name = "flex-lsp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_lsp"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+asc-frontend = { workspace = true }
+flex-format = { workspace = true }
+flex-compiler-core = { workspace = true }
+flex-mxml = { workspace = true }
+flex-ids = { workspace = true }
+flex-swc = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

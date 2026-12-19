@@ -1,0 +1,30 @@
+[package]
+name = "swf-inspect"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "swf_inspect"
+path = "src/lib.rs"
+
+[dependencies]
+abc = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+flex-linker = { workspace = true }
+flex-swc = { workspace = true }
+flex-swf = { workspace = true }
+swf = { workspace = true }
+zip = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+golden-harness = { workspace = true }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

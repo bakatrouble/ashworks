@@ -5,6 +5,10 @@
 //! rename, formatting — whole-document and range — plus
 //! SWC-backed symbols and on-disk project context).
 //!
+//! Library crate (FLEX-303): the `flex-lsp` binary is a thin main
+//! in `bin/flex-lsp` (`flex-lsp-cli` package) wiring real stdio
+//! into [`server::run`].
+//!
 //! The binary speaks the LSP base protocol over stdio
 //! ([`framing`]). ActionScript diagnostics come from the
 //! `asc-frontend` parser plus its sibling-source semantic check;
