@@ -17,5 +17,35 @@
         "column": 9
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "theme/cases/theme-v-state-alph-00/skins/TinySkin.as",
+      "dotted": "skins.TinySkin",
+      "short": "TinySkin",
+      "package": "skins",
+      "base": "ButtonSkin",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "TinySkin",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 62,
+        "len": 5,
+        "line": 3,
+        "column": 9
+      }
+    }
   ]
 }

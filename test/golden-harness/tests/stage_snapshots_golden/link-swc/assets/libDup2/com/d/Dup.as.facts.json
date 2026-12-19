@@ -43,5 +43,55 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "link-swc/assets/libDup2/com/d/Dup.as",
+      "dotted": "com.d.Dup",
+      "short": "Dup",
+      "package": "com.d",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "b",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "Dup",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "extra",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 25,
+        "len": 5,
+        "line": 2,
+        "column": 10
+      }
+    }
   ]
 }

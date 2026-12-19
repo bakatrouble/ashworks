@@ -91,5 +91,35 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-z-circular-00/As3zcircular00.as",
+      "dotted": "As3zcircular00",
+      "short": "As3zcircular00",
+      "package": "",
+      "base": "Sprite",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "As3zcircular00",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 46,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

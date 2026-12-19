@@ -134,6 +134,11 @@ pub struct Lowering {
     /// their stage-snapshot shape.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub imports: Vec<ImportFact>,
+    /// Every class/interface definition in the unit, in
+    /// emitter-index order (FLEX-330; additive — empty for units
+    /// defining none).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<ClassFact>,
 }
 
 impl Lowering {
@@ -255,6 +260,14 @@ pub struct MemberDetail {
     pub value_type: Option<String>,
     /// Const trait initialized with literal `null` (`:935-967` gate).
     pub init_null: bool,
+    /// Written attribute words in source order, keywords included
+    /// (the user-namespace qualifier keeps its written short name;
+    /// additive, FLEX-330 — lets facts consumers reconstruct the
+    /// member's `Attrs` exactly).
+    pub attr_words: Vec<String>,
+    /// Nested class/interface member (ABC trait kind Class;
+    /// additive, FLEX-330).
+    pub is_class: bool,
 }
 
 /// One class/interface entry visible across units: the shape member checks
@@ -316,9 +329,11 @@ impl ClassCatalog for () {
 }
 
 pub mod builtin_calls;
+pub mod classes;
 pub mod imports;
 pub mod tables;
 
 pub use builtin_calls::{BUILTIN_CALLS, BuiltinCall, BuiltinKind};
+pub use classes::{ClassFact, MemberFact, MemberFactKind};
 pub use imports::{ImportContext, ImportFact, ImportFactKind};
 pub use tables::SharedTables;

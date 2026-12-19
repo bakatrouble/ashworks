@@ -43,5 +43,36 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-z-noreturn-00/NoRet300.as",
+      "dotted": "NoRet300",
+      "short": "NoRet300",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "noRet300",
+          "kind": "Method",
+          "is_static": true,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "public",
+            "static"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

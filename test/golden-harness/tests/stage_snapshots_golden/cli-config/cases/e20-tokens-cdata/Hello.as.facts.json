@@ -1,4 +1,44 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "cli-config/cases/e20-tokens-cdata/Hello.as",
+      "dotted": "Hello",
+      "short": "Hello",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "Hello",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "run",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

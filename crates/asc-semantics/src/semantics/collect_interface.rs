@@ -4,6 +4,7 @@
 
 use super::collect_visit::CollectVisitor;
 use super::core::UseKind;
+use super::inherit_provider::ClassNodeRec;
 use super::symbols::{BindingKind, ItemInfo};
 use super::util::qualify;
 use asc_parser::ast::{InterfaceDef, InterfaceMember};
@@ -81,6 +82,8 @@ impl CollectVisitor<'_> {
                             .as_ref()
                             .map(asc_parser::ast::TypeRef::qualified),
                         init_null: false,
+                        attr_words: attrs.words.iter().map(|w| w.as_str().to_string()).collect(),
+                        is_class: false,
                     });
                 }
                 for p in &sig.params {
@@ -101,6 +104,7 @@ impl CollectVisitor<'_> {
         for b in &i.bases {
             self.resolver.collect_type(file, scope, b, UseKind::Base);
         }
+        self.record_interface_node(i, file, &iface_package, &info);
         if let Some(pkg) = self.resolver.scopes[scope.0].package.clone()
             && let Some(symbols) = self.resolver.packages.get_mut(&pkg)
         {
@@ -112,5 +116,29 @@ impl CollectVisitor<'_> {
                 self.collect_block(stmts);
             }
         }
+    }
+
+    /// Record the interface definition for the typed class facts
+    /// (FLEX-330), including outside-`package` definitions the
+    /// package tables skip.
+    fn record_interface_node(
+        &mut self,
+        i: &InterfaceDef,
+        file: usize,
+        package: &str,
+        info: &ItemInfo,
+    ) {
+        self.resolver.class_nodes.push(ClassNodeRec {
+            file,
+            node: i.id,
+            span: i.span,
+            name: i.name.to_string(),
+            package: package.to_string(),
+            is_interface: true,
+            is_dynamic: false,
+            base: None,
+            bases: i.bases.clone(),
+            member_details: info.member_details.clone(),
+        });
     }
 }

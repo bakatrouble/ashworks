@@ -120,16 +120,17 @@ pub struct EmitOptions {
     pub omit_trace_authored: bool,
 }
 
-/// Import facts for the exact program being emitted, from a fresh
-/// semantics collection over it (FLEX-330, R5 imports slice): the
-/// emitter's import tables build from these instead of re-scanning
-/// the AST. Collection only — no catalog, so no cross-unit lookups
-/// (the emitter's tables are syntactic); the file label is unused
-/// by the single-program consumer.
-fn import_facts_for(program: &Program) -> Vec<asc_frontend::typed::ImportFact> {
+/// Semantics facts (imports + class index) for the exact program
+/// being emitted, from a fresh collection over it (FLEX-330, R5):
+/// the emitter's import and same-file class tables build from
+/// these instead of re-scanning the AST. Collection only — no
+/// catalog, so no cross-unit lookups (the emitter's tables are
+/// syntactic); the file label is unused by the single-program
+/// consumer.
+fn lowering_facts_for(program: &Program) -> asc_frontend::typed::Lowering {
     let mut resolver = asc_frontend::semantics::Resolver::new();
     resolver.add_source("", program);
-    resolver.lowering(None, None).imports
+    resolver.lowering(None, None)
 }
 
 impl Default for EmitOptions {
@@ -205,7 +206,9 @@ pub fn emit_program_abc_with_opts(
     emitter.set_source_eof_line(opts.source_eof_line);
     emitter.set_file_private_rank(opts.file_private_rank);
     emitter.set_embed_css_asset(opts.embed_css_asset);
-    emitter.set_import_facts(import_facts_for(program));
+    let lowering = lowering_facts_for(program);
+    emitter.set_import_facts(lowering.imports);
+    emitter.set_class_facts(lowering.classes);
     emitter
         .emit_program_with(program, chains)
         .map_err(|e| e.to_string())?;
@@ -260,7 +263,9 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_file_private_rank(opts.file_private_rank);
     emitter.set_embed_css_asset(opts.embed_css_asset);
     emitter.set_external_classes(external_classes.clone());
-    emitter.set_import_facts(import_facts_for(program));
+    let lowering = lowering_facts_for(program);
+    emitter.set_import_facts(lowering.imports);
+    emitter.set_class_facts(lowering.classes);
     emitter
         .emit_program_with(
             program,

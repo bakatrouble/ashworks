@@ -257,6 +257,7 @@ impl Resolver {
             calls,
             vars,
             imports: self.import_facts(),
+            classes: self.class_facts(),
         }
     }
 

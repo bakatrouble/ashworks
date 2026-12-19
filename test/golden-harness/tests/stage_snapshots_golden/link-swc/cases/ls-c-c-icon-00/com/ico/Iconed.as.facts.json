@@ -1,4 +1,34 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "link-swc/cases/ls-c-c-icon-00/com/ico/Iconed.as",
+      "dotted": "com.ico.Iconed",
+      "short": "Iconed",
+      "package": "com.ico",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "Iconed",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 50,
+        "len": 5,
+        "line": 3,
+        "column": 9
+      }
+    }
+  ]
 }

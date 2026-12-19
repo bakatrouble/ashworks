@@ -34,9 +34,12 @@ impl super::Emitter<'_> {
         }
     }
 
-    /// Index one class/interface/namespace definition under `pkg_uri`
-    /// (the empty package for outside-`package` definitions).
-    fn index_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
+    /// Index the namespace side tables of one definition
+    /// (`user_namespaces`/`namespace_values` from namespace
+    /// definitions, `class_ns_defs` from class bodies): the part
+    /// of the index no facts carry yet, kept on the AST walk in
+    /// both paths (FLEX-330 classes slice).
+    fn index_namespace_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
         match &stmt.kind {
             A::StmtKind::NamespaceDef { name, value, .. } => {
                 self.user_namespaces.insert(name.to_string());
@@ -46,6 +49,24 @@ impl super::Emitter<'_> {
                         .or_insert_with(|| uri.clone());
                 }
             }
+            A::StmtKind::Class(c) => {
+                index_class_ns_defs(
+                    &mut self.class_ns_defs,
+                    &qualify_pkg(pkg_uri, &c.name),
+                    pkg_uri,
+                    &c.name,
+                    &c.members,
+                );
+            }
+            _ => {}
+        }
+    }
+
+    /// Index one class/interface/namespace definition under `pkg_uri`
+    /// (the empty package for outside-`package` definitions).
+    fn index_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
+        self.index_namespace_definition(stmt, pkg_uri);
+        match &stmt.kind {
             A::StmtKind::Class(c) => {
                 self.same_file
                     .entry(c.name.to_string())
@@ -61,13 +82,6 @@ impl super::Emitter<'_> {
                 self.same_file_members
                     .entry(qname.clone())
                     .or_insert_with(|| class_member_decls(&c.members));
-                index_class_ns_defs(
-                    &mut self.class_ns_defs,
-                    &qname,
-                    pkg_uri,
-                    &c.name,
-                    &c.members,
-                );
             }
             A::StmtKind::Interface(i) => {
                 self.same_file
@@ -154,7 +168,40 @@ impl super::Emitter<'_> {
         self.dynamic_classes.clear();
         self.namespace_values.clear();
         self.class_ns_defs.clear();
-        self.index_program(prog);
+        // Facts arm (FLEX-330): class tables from the semantics
+        // index; namespace side tables still walk the AST. The
+        // classes vec is taken out and restored so the facts stay
+        // active for the rest of the emission.
+        let classes = self
+            .active_facts
+            .as_mut()
+            .and_then(|facts| facts.classes.take());
+        match classes {
+            Some(classes) => {
+                self.index_class_facts(&classes);
+                if let Some(active) = &mut self.active_facts {
+                    active.classes = Some(classes);
+                }
+                self.index_namespace_tables(prog);
+            }
+            None => self.index_program(prog),
+        }
+    }
+
+    /// Namespace side tables over a whole program (statements
+    /// first, then packages — `index_program`'s walk order).
+    fn index_namespace_tables(&mut self, prog: &A::Program) {
+        for stmt in &prog.statements {
+            self.index_namespace_definition(stmt, "");
+        }
+        for pkg in &prog.packages {
+            let uri = pkg.name.unwrap_or_default();
+            for item in &pkg.items {
+                if let A::PackageItem::Stmt(s) = item {
+                    self.index_namespace_definition(s, &uri);
+                }
+            }
+        }
     }
 
     /// Full base chain for `class` in `pkg_uri`: same-file walk first,

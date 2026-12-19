@@ -17,5 +17,35 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "css-media/cases/cm-v-skin-plain-00/skins/PlainSkin.as",
+      "dotted": "skins.PlainSkin",
+      "short": "PlainSkin",
+      "package": "skins",
+      "base": "Sprite",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "PlainSkin",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 52,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

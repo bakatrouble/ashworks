@@ -391,9 +391,9 @@ pub struct Emitter<'a> {
     /// Per-function `NEED_ARGUMENTS` verdicts precomputed by the
     /// stickiness pre-pass, keyed by clone-stable span identity.
     sticky_arguments: HashMap<(usize, u32, u32, String, bool, bool), bool>,
-    /// Semantics import facts for the next single-program emission
-    /// (`Emitter::set_import_facts`); taken into `active_*` below.
-    import_facts: Option<Vec<asc_semantics::typed::ImportFact>>,
+    /// Semantics facts for the next emission
+    /// (`Emitter::set_import_facts`/`set_class_facts`).
+    facts: Option<import_facts::EmitFacts>,
     /// Facts driving the emission in progress; `None` = AST scan.
-    active_import_facts: Option<Vec<asc_semantics::typed::ImportFact>>,
+    active_facts: Option<import_facts::EmitFacts>,
 }

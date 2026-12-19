@@ -3,9 +3,9 @@
 //! the 1152 check in `inherit_conflict.rs`.
 
 use super::core::Resolver;
-use super::util::accessor_name;
+use super::member_details::normalize_ns_with;
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
-use asc_parser::ast::{NodeId, Stmt, StmtKind};
+use asc_parser::ast::NodeId;
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashMap;
@@ -28,6 +28,27 @@ pub(crate) struct ClassVarRec {
     /// inherited-var-slot clash check (`FlowAnalyzer.java:3745-3895`).
     pub(crate) funcs: Vec<ClassFuncBinding>,
     pub(crate) own_members: Vec<(u32, MemberDetail)>,
+}
+
+/// One class/interface definition as collected, for the typed
+/// class facts (FLEX-330): recorded for every definition —
+/// including outside-`package` ones the package tables skip and
+/// duplicate definitions the tables overwrite — in collection
+/// order, with the written base(s) and member details.
+#[derive(Clone, Debug)]
+pub(crate) struct ClassNodeRec {
+    pub(crate) file: usize,
+    pub(crate) node: NodeId,
+    pub(crate) span: Span,
+    pub(crate) name: String,
+    pub(crate) package: String,
+    pub(crate) is_interface: bool,
+    pub(crate) is_dynamic: bool,
+    /// Written `extends` target (classes only).
+    pub(crate) base: Option<asc_parser::ast::TypeRef>,
+    /// Written `extends` targets (interfaces only).
+    pub(crate) bases: Vec<asc_parser::ast::TypeRef>,
+    pub(crate) member_details: Vec<MemberDetail>,
 }
 
 /// One class-level `function` definition (method or accessor).
@@ -192,64 +213,6 @@ pub(crate) struct Provider<'a> {
     pub(crate) ns_file: Option<usize>,
 }
 
-/// Normalize a legacy `user:{package}:{name}` view to its defining
-/// URI from `primary` (per-file snapshot), falling back to
-/// `fallback` (compilation-wide map). Non-user views and unknown
-/// definitions pass through unchanged.
-pub(crate) fn normalize_ns_with(
-    view: &NamespaceView,
-    primary: Option<&HashMap<(String, String), String>>,
-    fallback: &HashMap<(String, String), String>,
-) -> NamespaceView {
-    if view.kind == NsKind::Custom
-        && let Some(rest) = view.uri.strip_prefix("user:")
-        && let Some((pkg, name)) = rest.rsplit_once(':')
-    {
-        let key = (pkg.to_string(), name.to_string());
-        let uri = primary
-            .and_then(|m| m.get(&key))
-            .or_else(|| fallback.get(&key));
-        if let Some(uri) = uri {
-            return NamespaceView {
-                kind: NsKind::Custom,
-                uri: uri.clone(),
-            };
-        }
-    }
-    view.clone()
-}
-
-/// Member namespace for a source-defined class member (`FlowAnalyzer`
-/// attribute evaluation, `FlowAnalyzer.java:3208-3247`): a user-namespace
-/// qualifier keys by its defining package + name (identity within one
-/// compilation), `private`/`protected` by the declaring class, explicit
-/// `internal` and the no-attribute default by the package-internal
-/// namespace, and `public` by the empty public namespace.
-pub(crate) fn member_namespace_view(
-    attrs: &asc_parser::ast::Attrs,
-    package: &str,
-    colon_qname: &str,
-) -> NamespaceView {
-    if let Some(user) = super::util::first_user_namespace_word(attrs) {
-        return NamespaceView {
-            kind: NsKind::Custom,
-            uri: format!("user:{package}:{}", user.as_str()),
-        };
-    }
-    if attrs.has_modifier(asc_parser::ast::Modifiers::PRIVATE) {
-        NamespaceView {
-            kind: NsKind::Private,
-            uri: colon_qname.to_string(),
-        }
-    } else if attrs.has_modifier(asc_parser::ast::Modifiers::PROTECTED) {
-        NamespaceView::protected(colon_qname)
-    } else if attrs.has_modifier(asc_parser::ast::Modifiers::PUBLIC) {
-        NamespaceView::public()
-    } else {
-        NamespaceView::internal(package)
-    }
-}
-
 /// Printed parameter types for one signature, encoding the
 /// `decl_styles` the argument checks need: `...` for the rest
 /// parameter (always last), a `?` prefix for optional (defaulted)
@@ -274,65 +237,4 @@ pub(crate) fn sig_param_types(params: &[asc_parser::ast::Param]) -> Vec<String> 
             }
         })
         .collect()
-}
-
-/// Trait detail for one class member statement. User-namespace
-/// views normalize to their defining URI from the collecting
-/// file's snapshot (`uris`), so later same-name definitions in
-/// other files cannot rewrite this trait's identity.
-pub(crate) fn member_details_of(
-    stmt: &Stmt,
-    package: &str,
-    colon_qname: &str,
-    uris: &HashMap<(String, String), String>,
-) -> Vec<MemberDetail> {
-    match &stmt.kind {
-        StmtKind::Var(v) => {
-            let raw = member_namespace_view(&v.attrs, package, colon_qname);
-            let ns = normalize_ns_with(&raw, Some(uris), uris);
-            let is_static = v.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC);
-            v.bindings
-                .iter()
-                .map(|b| MemberDetail {
-                    name: b.name.to_string(),
-                    namespaces: vec![ns.clone()],
-                    has_get: true,
-                    has_set: !v.is_const,
-                    has_method: false,
-                    is_static,
-                    is_const: v.is_const,
-                    is_final: false,
-                    is_data: true,
-                    param_types: Vec::new(),
-                    value_type: b.ty.as_ref().map(asc_parser::ast::TypeRef::qualified),
-                    init_null: v.is_const
-                        && b.init.as_ref().is_some_and(|init| {
-                            matches!(init.kind, asc_parser::ast::ExprKind::Null)
-                        }),
-                })
-                .collect()
-        }
-        StmtKind::Function(f) => accessor_name(f).map_or_else(Vec::new, |name| {
-            let raw = member_namespace_view(&f.attrs, package, colon_qname);
-            vec![MemberDetail {
-                name,
-                namespaces: vec![normalize_ns_with(&raw, Some(uris), uris)],
-                has_get: !f.is_setter,
-                has_set: f.is_setter,
-                has_method: !f.is_getter && !f.is_setter,
-                is_static: f.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
-                is_const: false,
-                is_final: f.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
-                is_data: false,
-                param_types: sig_param_types(&f.sig.params),
-                value_type: f
-                    .sig
-                    .return_type
-                    .as_ref()
-                    .map(asc_parser::ast::TypeRef::qualified),
-                init_null: false,
-            }]
-        }),
-        _ => Vec::new(),
-    }
 }

@@ -69,8 +69,8 @@ impl<'a> super::Emitter<'a> {
             ext_classes: std::sync::Arc::default(),
             programmatic_generation: false,
             sticky_arguments: HashMap::new(),
-            import_facts: None,
-            active_import_facts: None,
+            facts: None,
+            active_facts: None,
         }
     }
 
@@ -284,13 +284,13 @@ impl<'a> super::Emitter<'a> {
         chains: Option<&'a dyn ClassChainSource>,
     ) -> Result<EmitStats> {
         self.chain_src = chains;
-        // Facts supplied for this program drive its import tables
-        // (consumed once, cleared even on emission error).
-        self.active_import_facts = self.import_facts.take();
+        // Facts supplied for this program drive its import/class
+        // tables (consumed once, cleared even on emission error).
+        self.active_facts = self.facts.take();
         self.collect_same_file(prog);
         self.compute_sticky_arguments(prog);
         let stats = self.emit_indexed(prog);
-        self.active_import_facts = None;
+        self.active_facts = None;
         let stats = stats?;
         self.chain_src = None;
         Ok(stats)

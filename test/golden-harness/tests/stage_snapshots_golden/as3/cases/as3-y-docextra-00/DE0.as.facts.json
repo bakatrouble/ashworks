@@ -43,5 +43,35 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-y-docextra-00/DE0.as",
+      "dotted": "DE0",
+      "short": "DE0",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "run",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 94,
+        "len": 5,
+        "line": 4,
+        "column": 8
+      }
+    }
   ]
 }

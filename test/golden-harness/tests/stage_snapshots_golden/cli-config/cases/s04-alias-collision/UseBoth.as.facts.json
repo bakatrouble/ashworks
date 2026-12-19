@@ -117,5 +117,55 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "cli-config/cases/s04-alias-collision/UseBoth.as",
+      "dotted": "UseBoth",
+      "short": "UseBoth",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "a",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "A",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "b",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "B",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "UseBoth",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 47,
+        "len": 5,
+        "line": 4,
+        "column": 8
+      }
+    }
   ]
 }

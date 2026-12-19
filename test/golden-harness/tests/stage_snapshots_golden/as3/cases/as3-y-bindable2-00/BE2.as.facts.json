@@ -235,5 +235,76 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "dotted": "BE2",
+      "short": "BE2",
+      "package": "",
+      "base": "EventDispatcher",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "v",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "sv",
+          "kind": "Slot",
+          "is_static": true,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "public",
+            "static"
+          ]
+        },
+        {
+          "name": "_w",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "w",
+          "kind": "Getter",
+          "is_static": false,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "w",
+          "kind": "Setter",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 81,
+        "len": 5,
+        "line": 4,
+        "column": 8
+      }
+    }
   ]
 }

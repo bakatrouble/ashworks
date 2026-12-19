@@ -1,4 +1,34 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "as3/cases/as3-v-namespaces-00/NSHelp.as",
+      "dotted": "NSHelp",
+      "short": "NSHelp",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "getV",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "nsA"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

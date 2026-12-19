@@ -160,5 +160,35 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "dotted": "As3ytokmix00",
+      "short": "As3ytokmix00",
+      "package": "",
+      "base": "Sprite",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "As3ytokmix00",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 46,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

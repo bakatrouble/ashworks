@@ -60,5 +60,45 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "css-media/cases/cm-i-jpg-trunc-00/Main.as",
+      "dotted": "Main",
+      "short": "Main",
+      "package": "",
+      "base": "Sprite",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "A",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "Class",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "Main",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 46,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

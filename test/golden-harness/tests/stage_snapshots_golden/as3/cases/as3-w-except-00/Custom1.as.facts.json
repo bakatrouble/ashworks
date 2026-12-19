@@ -43,5 +43,45 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-w-except-00/Custom1.as",
+      "dotted": "Custom1",
+      "short": "Custom1",
+      "package": "",
+      "base": "Error",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "Custom1",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "kind",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

@@ -198,6 +198,96 @@ fn lowering_imports_classify_outside_package_and_class_body() {
 }
 
 #[test]
+fn lowering_classes_index_top_level_definitions() {
+    let lowering = lowering_of(
+        r"
+        package a {
+            dynamic public class Widget {
+                public var n:int;
+                public function fa():void {}
+                public function get g():int { return n; }
+            }
+            public interface I {
+                function m():void;
+            }
+        }
+        package b {
+            public class T extends a.Widget {
+                public class Inner {}
+            }
+        }
+        class Outside {
+            function fo():void {}
+        }
+        ",
+    );
+    let got: Vec<(String, String, bool, bool, Vec<String>)> = lowering
+        .classes
+        .iter()
+        .map(|c| {
+            (
+                c.dotted.clone(),
+                c.package.clone(),
+                c.is_interface,
+                c.is_dynamic,
+                c.members.iter().map(|m| m.name.clone()).collect(),
+            )
+        })
+        .collect();
+    // Outside-`package` definitions index first; the nested
+    // `Inner` is a member fact of `b.T`, not a top-level fact.
+    assert_eq!(
+        got,
+        [
+            (
+                "Outside".to_string(),
+                String::new(),
+                false,
+                false,
+                vec!["fo".to_string()],
+            ),
+            (
+                "a.Widget".to_string(),
+                "a".to_string(),
+                false,
+                true,
+                vec!["n".to_string(), "fa".to_string(), "g".to_string()],
+            ),
+            (
+                "a.I".to_string(),
+                "a".to_string(),
+                true,
+                false,
+                vec!["m".to_string()],
+            ),
+            (
+                "b.T".to_string(),
+                "b".to_string(),
+                false,
+                false,
+                vec!["Inner".to_string()],
+            ),
+        ],
+        "{got:?}"
+    );
+    let widget = &lowering.classes[1];
+    assert_eq!(widget.base, None);
+    let t = &lowering.classes[3];
+    assert_eq!(t.base.as_deref(), Some("a.Widget"));
+    assert_eq!(
+        t.members[0].kind,
+        asc_semantics::typed::MemberFactKind::Class
+    );
+    let n = &lowering.classes[1].members[0];
+    assert_eq!(n.kind, asc_semantics::typed::MemberFactKind::Slot);
+    assert_eq!(n.ty.as_deref(), Some("int"));
+    assert_eq!(n.attr_words, ["public"]);
+    let g = &lowering.classes[1].members[2];
+    assert_eq!(g.kind, asc_semantics::typed::MemberFactKind::Getter);
+    assert_eq!(g.ret.as_deref(), Some("int"));
+}
+
+#[test]
 fn shared_tables_merge_and_resolve() {
     let mut r1 = Resolver::new();
     r1.add_source(

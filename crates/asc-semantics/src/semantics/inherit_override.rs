@@ -23,8 +23,8 @@ use super::inherit_match::{
 };
 use super::inherit_provider::{
     AccessKind, ClassFuncBinding, ClassVarRec, OpenEntry, Provider, colon_qname,
-    member_namespace_view,
 };
+use super::member_details::member_namespace_view;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::{ClassView, NamespaceView, NsKind};

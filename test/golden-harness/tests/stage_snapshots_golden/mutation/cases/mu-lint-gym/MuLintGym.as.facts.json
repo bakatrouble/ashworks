@@ -1274,5 +1274,85 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "dotted": "MuLintGym",
+      "short": "MuLintGym",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "nsv",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "String",
+          "ret": null,
+          "attr_words": [
+            "NS1"
+          ]
+        },
+        {
+          "name": "vec",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "Vector.<int>",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "doc",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "XML",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "old",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "MuLintGym",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "go",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 46,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

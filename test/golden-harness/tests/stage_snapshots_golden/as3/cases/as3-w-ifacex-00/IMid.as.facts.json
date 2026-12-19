@@ -1,4 +1,42 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "as3/cases/as3-w-ifacex-00/IMid.as",
+      "dotted": "IMid",
+      "short": "IMid",
+      "package": "",
+      "base": null,
+      "iface_bases": [
+        "IBase"
+      ],
+      "is_interface": true,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "getName",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": []
+        },
+        {
+          "name": "setName",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": []
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 9,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

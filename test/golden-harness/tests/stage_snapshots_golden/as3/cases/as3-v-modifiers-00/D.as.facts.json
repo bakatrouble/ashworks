@@ -101,5 +101,57 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-v-modifiers-00/D.as",
+      "dotted": "D",
+      "short": "D",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": true,
+      "members": [
+        {
+          "name": "S",
+          "kind": "Const",
+          "is_static": true,
+          "ty": "String",
+          "ret": null,
+          "attr_words": [
+            "public",
+            "static"
+          ]
+        },
+        {
+          "name": "fin",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public",
+            "final"
+          ]
+        },
+        {
+          "name": "a",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 25,
+        "len": 5,
+        "line": 2,
+        "column": 16
+      }
+    }
   ]
 }

@@ -56,7 +56,11 @@ impl super::Emitter<'_> {
     /// packages precede package-level wildcards (innermost first),
     /// undotted imports join the bare set.
     pub(super) fn merge_class_member_imports(&mut self, c: &A::ClassDef) {
-        if self.active_import_facts.is_some() {
+        if self
+            .active_facts
+            .as_ref()
+            .is_some_and(|f| f.imports.is_some())
+        {
             self.merge_class_member_import_facts(c);
             return;
         }

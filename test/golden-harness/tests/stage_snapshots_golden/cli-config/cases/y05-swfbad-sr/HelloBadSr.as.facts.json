@@ -1,4 +1,34 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "cli-config/cases/y05-swfbad-sr/HelloBadSr.as",
+      "dotted": "HelloBadSr",
+      "short": "HelloBadSr",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "HelloBadSr",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 52,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
+  ]
 }

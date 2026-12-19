@@ -59,5 +59,35 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "builtin_errors/isNaN.as",
+      "dotted": "IsNaNBuiltinError",
+      "short": "IsNaNBuiltinError",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "IsNaNBuiltinError",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

@@ -1,4 +1,32 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "as3/cases/as3-z-newiface-00/NI300.as",
+      "dotted": "NI300",
+      "short": "NI300",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": true,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "f",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": []
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 9,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

@@ -1,0 +1,205 @@
+//! Class/interface index facts for the lowering (FLEX-330,
+//! Rascal-comparison R5, classes slice).
+//!
+//! The resolver's package tables already index every class and
+//! interface it collected (direct base, interface bases, dynamic
+//! flag, per-member kind/static/type/attribute detail); the
+//! emitter historically rebuilt the same index by scanning the
+//! AST (`collect_same_file`). These facts publish the resolver's
+//! index so the emitter consumes it instead. Ordering matches
+//! the emitter's index walk — outside-`package` definitions
+//! first (per file), then packaged definitions in source order —
+//! and duplicate definitions keep the emitter's first-wins
+//! entries downstream.
+
+use asc_parser::ast::{NodeId, PackageItem, StmtKind};
+use asc_parser::lexer::Span;
+use serde::Serialize;
+use std::collections::HashSet;
+
+use crate::semantics::Resolver;
+use crate::typed::MemberDetail;
+
+/// ABC trait shape of one member, mirroring the emitter's
+/// `MemberDecl` kinds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub enum MemberFactKind {
+    Slot,
+    Const,
+    Method,
+    Getter,
+    Setter,
+    /// Nested class/interface member.
+    Class,
+}
+
+/// One member declaration in a class/interface fact.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct MemberFact {
+    pub name: String,
+    pub kind: MemberFactKind,
+    pub is_static: bool,
+    /// Declared storage type, qualified printed form (vars only;
+    /// `None` when unannotated or not a data member).
+    pub ty: Option<String>,
+    /// Declared return type, qualified printed form (methods and
+    /// accessors only).
+    pub ret: Option<String>,
+    /// Written attribute words in source order (keywords and any
+    /// user-namespace qualifier short name).
+    pub attr_words: Vec<String>,
+}
+
+/// One class/interface definition in the unit.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ClassFact {
+    /// Source path passed to `add_source`.
+    pub file: String,
+    /// Dotted name (`pkg.Class`; bare name in the default package).
+    pub dotted: String,
+    /// Short (local) name.
+    pub short: String,
+    /// Defining package uri (`""` for the default package and for
+    /// outside-`package` definitions).
+    pub package: String,
+    /// Printed direct base head (`None` = implicit `Object` base;
+    /// always `None` for interfaces).
+    pub base: Option<String>,
+    /// Printed direct base-interface heads (interfaces only).
+    pub iface_bases: Vec<String>,
+    pub is_interface: bool,
+    /// `dynamic class` flag.
+    pub is_dynamic: bool,
+    /// Member declarations in source order.
+    pub members: Vec<MemberFact>,
+    pub span: Span,
+}
+
+fn member_fact(detail: &MemberDetail) -> MemberFact {
+    let (kind, ty, ret) = if detail.is_class {
+        (MemberFactKind::Class, None, None)
+    } else if detail.is_data {
+        (
+            if detail.is_const {
+                MemberFactKind::Const
+            } else {
+                MemberFactKind::Slot
+            },
+            detail.value_type.clone(),
+            None,
+        )
+    } else if detail.has_method {
+        (MemberFactKind::Method, None, detail.value_type.clone())
+    } else if detail.has_get {
+        (MemberFactKind::Getter, None, detail.value_type.clone())
+    } else {
+        (MemberFactKind::Setter, None, detail.value_type.clone())
+    };
+    MemberFact {
+        name: detail.name.clone(),
+        kind,
+        is_static: detail.is_static,
+        ty,
+        ret,
+        attr_words: detail.attr_words.clone(),
+    }
+}
+
+impl Resolver {
+    /// Class/interface facts for every source added so far, in
+    /// per-file emitter-index order (outside-`package` definitions
+    /// first). Pure projection of the per-definition collection
+    /// records (`ClassNodeRec`).
+    #[must_use]
+    pub(crate) fn class_facts(&self) -> Vec<ClassFact> {
+        // Node identities of top-level definitions, per file: the
+        // definition node ids (`ClassDef`/`InterfaceDef` ids, which
+        // `ItemInfo.node` carries) of direct package items and of
+        // outside-`package` statements. Nested definitions are in
+        // neither set and drop out (the emitter index only covers
+        // top-level definitions); outside definitions sort first
+        // (the emitter indexes them first).
+        let mut packaged_nodes: Vec<HashSet<NodeId>> = Vec::new();
+        let mut outside_nodes: Vec<HashSet<NodeId>> = Vec::new();
+        for prog in &self.programs {
+            let mut packaged = HashSet::new();
+            let mut outside = HashSet::new();
+            let add = |stmt: &asc_parser::ast::Stmt, set: &mut HashSet<NodeId>| match &stmt.kind {
+                StmtKind::Class(c) => {
+                    set.insert(c.id);
+                }
+                StmtKind::Interface(i) => {
+                    set.insert(i.id);
+                }
+                _ => {}
+            };
+            for pkg in &prog.packages {
+                for item in &pkg.items {
+                    if let PackageItem::Stmt(stmt) = item {
+                        add(stmt, &mut packaged);
+                    }
+                }
+            }
+            for stmt in &prog.statements {
+                add(stmt, &mut outside);
+            }
+            packaged_nodes.push(packaged);
+            outside_nodes.push(outside);
+        }
+        let is_packaged = |file: usize, node: NodeId| {
+            packaged_nodes
+                .get(file)
+                .is_some_and(|nodes| nodes.contains(&node))
+        };
+        let is_top = |file: usize, node: NodeId| {
+            is_packaged(file, node)
+                || outside_nodes
+                    .get(file)
+                    .is_some_and(|nodes| nodes.contains(&node))
+        };
+        // Project the per-definition collection records (which
+        // cover outside-`package` definitions and duplicates the
+        // package tables skip/overwrite).
+        let mut rows: Vec<(usize, bool, ClassFact)> = Vec::new();
+        for rec in &self.class_nodes {
+            if !is_top(rec.file, rec.node) {
+                continue;
+            }
+            let dotted = if rec.package.is_empty() {
+                rec.name.clone()
+            } else {
+                format!("{}.{}", rec.package, rec.name)
+            };
+            rows.push((
+                rec.file,
+                is_packaged(rec.file, rec.node),
+                ClassFact {
+                    file: self.files[rec.file].clone(),
+                    dotted,
+                    short: rec.name.clone(),
+                    package: rec.package.clone(),
+                    base: rec.base.as_ref().map(asc_parser::ast::TypeRef::head),
+                    iface_bases: rec
+                        .bases
+                        .iter()
+                        .map(asc_parser::ast::TypeRef::head)
+                        .collect(),
+                    is_interface: rec.is_interface,
+                    is_dynamic: rec.is_dynamic,
+                    members: rec.member_details.iter().map(member_fact).collect(),
+                    span: rec.span,
+                },
+            ));
+        }
+        rows.sort_by_key(|(file, packaged, fact)| {
+            (
+                *file,
+                *packaged,
+                fact.span.offset,
+                fact.span.line,
+                fact.span.column,
+            )
+        });
+        rows.into_iter().map(|(_, _, fact)| fact).collect()
+    }
+}

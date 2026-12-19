@@ -1,4 +1,23 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "as3/cases/as3-z-circular-00/CB300.as",
+      "dotted": "CB300",
+      "short": "CB300",
+      "package": "",
+      "base": "CA300",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

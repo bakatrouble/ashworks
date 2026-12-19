@@ -1,4 +1,44 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "link-swc/cases/ls-v-mx-dpi-00/src/com/rsl/MyDPI.as",
+      "dotted": "com.rsl.MyDPI",
+      "short": "MyDPI",
+      "package": "com.rsl",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "MyDPI",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "runtimeDPI",
+          "kind": "Getter",
+          "is_static": false,
+          "ty": null,
+          "ret": "Number",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 26,
+        "len": 5,
+        "line": 2,
+        "column": 9
+      }
+    }
+  ]
 }

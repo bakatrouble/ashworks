@@ -127,5 +127,85 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "mutation/cases/mu-doc-mega/MuDocMega.as",
+      "dotted": "MuDocMega",
+      "short": "MuDocMega",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "count",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "label",
+          "kind": "Getter",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "label",
+          "kind": "Setter",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "go",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "XMLList",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "emptyDoc",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "oneLiner",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 522,
+        "len": 5,
+        "line": 15,
+        "column": 8
+      }
+    }
   ]
 }

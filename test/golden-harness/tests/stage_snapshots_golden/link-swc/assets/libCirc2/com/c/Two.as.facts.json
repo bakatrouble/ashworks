@@ -43,5 +43,55 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "link-swc/assets/libCirc2/com/c/Two.as",
+      "dotted": "com.c.Two",
+      "short": "Two",
+      "package": "com.c",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "one",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "One",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "Two",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "name",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 25,
+        "len": 5,
+        "line": 2,
+        "column": 10
+      }
+    }
   ]
 }

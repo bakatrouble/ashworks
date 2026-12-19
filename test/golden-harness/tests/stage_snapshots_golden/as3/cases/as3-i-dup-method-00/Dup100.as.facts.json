@@ -1,4 +1,44 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "as3/cases/as3-i-dup-method-00/Dup100.as",
+      "dotted": "Dup100",
+      "short": "Dup100",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "m",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "m",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

@@ -59,5 +59,36 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-w-except-00/Stack1.as",
+      "dotted": "Stack1",
+      "short": "Stack1",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "run",
+          "kind": "Method",
+          "is_static": true,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public",
+            "static"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

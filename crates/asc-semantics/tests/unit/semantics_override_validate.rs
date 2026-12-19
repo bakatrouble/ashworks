@@ -53,6 +53,8 @@ fn detail(
         param_types: Vec::new(),
         value_type: None,
         init_null: false,
+        attr_words: Vec::new(),
+        is_class: false,
     }
 }
 

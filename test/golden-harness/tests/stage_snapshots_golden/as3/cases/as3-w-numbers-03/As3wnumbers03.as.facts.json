@@ -193,5 +193,35 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
+      "dotted": "As3wnumbers03",
+      "short": "As3wnumbers03",
+      "package": "",
+      "base": "Sprite",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "As3wnumbers03",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 46,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

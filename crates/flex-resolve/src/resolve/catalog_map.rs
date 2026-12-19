@@ -135,6 +135,10 @@ fn to_detail(d: &CatalogMemberDetail) -> asc_frontend::typed::MemberDetail {
         param_types: d.param_types.clone(),
         value_type: d.value_type.clone(),
         init_null: d.init_null,
+        // Catalog details carry no written attribute words (SWC
+        // traits); nested-class members do not surface here.
+        attr_words: Vec::new(),
+        is_class: false,
     }
 }
 

@@ -43,5 +43,35 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "mutation/cases/mu-lx-num-exp-huge/MuLxNumExpHuge.as",
+      "dotted": "MuLxNumExpHuge",
+      "short": "MuLxNumExpHuge",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "run",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

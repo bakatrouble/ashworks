@@ -76,6 +76,7 @@ pub mod literal_coercion;
 pub mod lookup;
 pub mod lookup_item;
 pub mod lookup_search;
+pub mod member_details;
 pub mod multi_names;
 pub mod namespaces;
 pub mod receiver;

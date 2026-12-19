@@ -1,4 +1,40 @@
 {
   "calls": [],
-  "vars": []
+  "vars": [],
+  "classes": [
+    {
+      "file": "as3/cases/as3-i-iface-missing-00/I100.as",
+      "dotted": "I100",
+      "short": "I100",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": true,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "a",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": []
+        },
+        {
+          "name": "b",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": []
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 9,
+        "line": 2,
+        "column": 8
+      }
+    }
+  ]
 }

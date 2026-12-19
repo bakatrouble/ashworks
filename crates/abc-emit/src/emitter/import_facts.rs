@@ -13,8 +13,13 @@
 
 use super::imports_scan::explicit_short;
 use super::namespaces::qualify_pkg;
+use super::{
+    MemberDecl, TRAIT_CLASS, TRAIT_CONST, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT,
+};
 use asc_parser::ast as A;
-use asc_semantics::typed::{ImportContext, ImportFact, ImportFactKind};
+use asc_semantics::typed::{
+    ClassFact, ImportContext, ImportFact, ImportFactKind, MemberFact, MemberFactKind,
+};
 use std::collections::{HashMap, HashSet};
 
 /// Import tables for one script scope, as built by
@@ -28,6 +33,17 @@ pub(super) type ImportTables = (
     Option<u32>,
 );
 
+/// Semantics facts driving one single-program emission (the
+/// lowering's import facts and class index), consumed once by
+/// `emit_program_with`.
+#[derive(Default)]
+pub(super) struct EmitFacts {
+    /// `None` until `set_import_facts` supplies them (the two
+    /// fact kinds activate their scan replacements independently).
+    pub(super) imports: Option<Vec<ImportFact>>,
+    pub(super) classes: Option<Vec<ClassFact>>,
+}
+
 impl super::Emitter<'_> {
     /// Supply the import facts of the *next* single-program
     /// emission (the program passed to the following
@@ -37,15 +53,30 @@ impl super::Emitter<'_> {
     /// (`index_program` + `emit_indexed` used directly) never
     /// activates facts and keeps the AST scan.
     pub fn set_import_facts(&mut self, facts: Vec<ImportFact>) {
-        self.import_facts = Some(facts);
+        self.facts.get_or_insert_with(EmitFacts::default).imports = Some(facts);
+    }
+
+    /// Supply the class-index facts of the next single-program
+    /// emission (see [`Emitter::set_import_facts`]): the lowering's
+    /// `classes` for exactly that program. When set (even empty),
+    /// the same-file tables build from facts; the namespace side
+    /// tables still index from the AST (no facts carry them yet).
+    pub fn set_class_facts(&mut self, facts: Vec<ClassFact>) {
+        self.facts.get_or_insert_with(EmitFacts::default).classes = Some(facts);
     }
 
     /// Facts of the given context group (`Package(uri)` /
     /// `OutsidePackage`), cloned in collection order; `None` when
     /// no facts drive this emission.
     fn facts_group(&self, pick: impl Fn(&ImportContext) -> bool) -> Option<Vec<ImportFact>> {
-        let facts = self.active_import_facts.as_ref()?;
-        Some(facts.iter().filter(|f| pick(&f.context)).cloned().collect())
+        let imports = self.active_facts.as_ref()?.imports.as_ref()?;
+        Some(
+            imports
+                .iter()
+                .filter(|f| pick(&f.context))
+                .cloned()
+                .collect(),
+        )
     }
 
     /// Import tables for package `uri` (outside-package facts
@@ -108,7 +139,7 @@ impl super::Emitter<'_> {
     /// Class-body import facts for `c` (direct members only, as
     /// recorded), or `None` when no facts drive this emission.
     fn class_body_facts(&self, c: &A::ClassDef) -> Option<Vec<ImportFact>> {
-        let dotted = qualify_pkg(&self.imports.package, &c.name.to_string());
+        let dotted = qualify_pkg(&self.imports.package, c.name.as_str());
         self.facts_group(|ctx| matches!(ctx, ImportContext::ClassBody(d) if *d == dotted))
     }
 
@@ -241,4 +272,65 @@ fn scan_package_imports(extra_stmts: &[A::Stmt], pkg: &A::Package) -> (ImportTab
     }
     items.extend(extra_stmts.iter().cloned());
     ((explicit, bare, wildcards, last_import_line), items)
+}
+
+/// One facts member as an emitter [`MemberDecl`] (printed types
+/// re-parsed; attribute words rebuild modifiers exactly).
+fn member_decl_of(fact: &MemberFact) -> MemberDecl {
+    let printed = |text: &Option<String>| {
+        text.as_deref()
+            .map(|t| A::TypeRef::from_printed(t, asc_parser::lexer::Span::default()))
+    };
+    MemberDecl {
+        name: fact.name.clone(),
+        attrs: A::Attrs::from_words(
+            fact.attr_words
+                .iter()
+                .map(|w| asc_parser::Symbol::intern(w)),
+        ),
+        is_static: fact.is_static,
+        kind: match fact.kind {
+            MemberFactKind::Slot => TRAIT_SLOT,
+            MemberFactKind::Const => TRAIT_CONST,
+            MemberFactKind::Method => TRAIT_METHOD,
+            MemberFactKind::Getter => TRAIT_GETTER,
+            MemberFactKind::Setter => TRAIT_SETTER,
+            MemberFactKind::Class => TRAIT_CLASS,
+        },
+        ty: printed(&fact.ty),
+        ret: printed(&fact.ret),
+    }
+}
+
+impl super::Emitter<'_> {
+    /// Build the same-file class tables from class facts (the
+    /// facts arm of `collect_same_file`): per-definition inserts
+    /// mirror `index_definition` arm for arm (push short→uri,
+    /// dynamic insert, first-wins bases/members/iface bases).
+    pub(super) fn index_class_facts(&mut self, facts: &[ClassFact]) {
+        for fact in facts {
+            self.same_file
+                .entry(fact.short.clone())
+                .or_default()
+                .push(fact.package.clone());
+            let qname = fact.dotted.clone();
+            if fact.is_dynamic {
+                self.dynamic_classes.insert(qname.clone());
+            }
+            if fact.is_interface {
+                self.same_file_interfaces.insert(qname.clone());
+                self.same_file_iface_bases
+                    .entry(qname.clone())
+                    .or_insert_with(|| fact.iface_bases.clone());
+                self.same_file_bases.entry(qname.clone()).or_insert(None);
+            } else {
+                self.same_file_bases
+                    .entry(qname.clone())
+                    .or_insert_with(|| fact.base.clone());
+            }
+            self.same_file_members
+                .entry(qname)
+                .or_insert_with(|| fact.members.iter().map(member_decl_of).collect());
+        }
+    }
 }

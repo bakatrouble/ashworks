@@ -33,5 +33,35 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-z-breakout-01/As3zbreakout01.as",
+      "dotted": "As3zbreakout01",
+      "short": "As3zbreakout01",
+      "package": "",
+      "base": "Sprite",
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "As3zbreakout01",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 46,
+        "len": 5,
+        "line": 3,
+        "column": 8
+      }
+    }
   ]
 }

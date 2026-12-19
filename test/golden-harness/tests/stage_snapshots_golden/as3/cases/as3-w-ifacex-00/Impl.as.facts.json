@@ -169,5 +169,105 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "dotted": "Impl",
+      "short": "Impl",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "_n",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "String",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "_p",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "base",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "myProp",
+          "kind": "Getter",
+          "is_static": false,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "myProp",
+          "kind": "Setter",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "getName",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "String",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "setName",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "extra",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

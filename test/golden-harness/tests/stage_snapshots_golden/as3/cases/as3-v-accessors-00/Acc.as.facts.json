@@ -127,5 +127,66 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-v-accessors-00/Acc.as",
+      "dotted": "Acc",
+      "short": "Acc",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "_v",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "count",
+          "kind": "Slot",
+          "is_static": true,
+          "ty": "int",
+          "ret": null,
+          "attr_words": [
+            "public",
+            "static"
+          ]
+        },
+        {
+          "name": "val",
+          "kind": "Getter",
+          "is_static": false,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "val",
+          "kind": "Setter",
+          "is_static": false,
+          "ty": null,
+          "ret": "void",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 17,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }

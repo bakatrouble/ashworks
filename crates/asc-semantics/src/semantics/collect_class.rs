@@ -2,7 +2,8 @@
 //! `collect_decl.rs` for the line cap; FLEX-291 S1 visitor port).
 use super::collect_visit::CollectVisitor;
 use super::core::{ClassCtx, Use, UseKind};
-use super::inherit_provider::{ClassFuncBinding, ClassVarBinding, ClassVarRec, member_details_of};
+use super::inherit_provider::{ClassFuncBinding, ClassNodeRec, ClassVarBinding, ClassVarRec};
+use super::member_details::member_details_of;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::{accessor_name, qualify};
 use crate::typed::MemberDetail;
@@ -167,6 +168,18 @@ impl CollectVisitor<'_> {
                 );
             }
         }
+        self.resolver.class_nodes.push(ClassNodeRec {
+            file,
+            node: c.id,
+            span: c.span,
+            name: c.name.to_string(),
+            package: package.clone(),
+            is_interface: false,
+            is_dynamic: c.attrs.has_modifier(asc_parser::ast::Modifiers::DYNAMIC),
+            base: c.base.clone(),
+            bases: Vec::new(),
+            member_details: member_details.clone(),
+        });
         self.resolver.class_vars.push(ClassVarRec {
             file,
             name: c.name.to_string(),

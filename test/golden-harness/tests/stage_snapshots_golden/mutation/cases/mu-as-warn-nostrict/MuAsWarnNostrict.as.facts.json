@@ -303,5 +303,75 @@
         "column": 8
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
+      "dotted": "MuAsWarnNostrict",
+      "short": "MuAsWarnNostrict",
+      "package": "",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "rx",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "RegExp",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "doc",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "XML",
+          "ret": null,
+          "attr_words": [
+            "private"
+          ]
+        },
+        {
+          "name": "name",
+          "kind": "Slot",
+          "is_static": false,
+          "ty": "String",
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "MuAsWarnNostrict",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": null,
+          "attr_words": [
+            "public"
+          ]
+        },
+        {
+          "name": "go",
+          "kind": "Method",
+          "is_static": false,
+          "ty": null,
+          "ret": "XMLList",
+          "attr_words": [
+            "public"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 77,
+        "len": 5,
+        "line": 5,
+        "column": 8
+      }
+    }
   ]
 }

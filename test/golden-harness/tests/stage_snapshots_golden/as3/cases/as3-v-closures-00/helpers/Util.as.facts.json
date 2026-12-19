@@ -118,5 +118,36 @@
         }
       }
     }
+  ],
+  "classes": [
+    {
+      "file": "as3/cases/as3-v-closures-00/helpers/Util.as",
+      "dotted": "helpers.Util",
+      "short": "Util",
+      "package": "helpers",
+      "base": null,
+      "iface_bases": [],
+      "is_interface": false,
+      "is_dynamic": false,
+      "members": [
+        {
+          "name": "run",
+          "kind": "Method",
+          "is_static": true,
+          "ty": null,
+          "ret": "int",
+          "attr_words": [
+            "public",
+            "static"
+          ]
+        }
+      ],
+      "span": {
+        "offset": 25,
+        "len": 5,
+        "line": 2,
+        "column": 8
+      }
+    }
   ]
 }
