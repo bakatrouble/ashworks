@@ -5,8 +5,8 @@
 //!
 //! Buckets mirror the allow-list module: `byte-identical` (raw equal),
 //! `tag-stream-identical` (names equal), `allow-listed` (names equal and
-//! every payload difference is A1/A2/A3), `divergent` (anything else —
-//! the 7 documented inventory gaps). The divergent SET is pinned by name:
+//! every payload difference is allow-listed), `divergent` (anything else —
+//! the pinned inventory gaps). The divergent SET is pinned by name:
 //! any case entering or leaving it fails the test — and the pinned counts
 //! below fail on ANY change, better or worse, so the allow-list, the pins
 //! and the spike doc stay in sync deliberately.
@@ -35,16 +35,17 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-// Parity pins, measured 2026-12-18 on the 277-case compiling corpus
-// after the FLEX-277 product fixes and the user-approved comparator
-// masks (see docs/workflow/spike-linker.md §12 and
+// Parity pins, measured 2026-12-19 on the 277-case compiling corpus
+// after FLEX-278 closed the last SWF-embed DefineShape cases (see
+// docs/workflow/spike-linker.md §12 and
 // docs/workflow/swf-parity-divergence.md): byte-identical 0/277,
-// tag-stream 277/277, allow-listed 267/277, divergent exactly the
-// 10 cases in DIVERGENT_PIN below (9 SWF-embed DefineShape payload
-// diffs + fxg-compile-tests ExportAssets random names).
+// tag-stream 277/277, allow-listed 276/277, divergent exactly the
+// 1 case in DIVERGENT_PIN below (fxg-compile-tests ExportAssets
+// random names).
 // Before/after on this corpus: divergent 95 (master) → 50 (product
 // fixes: FrameLabel 56→0, NO-OUTPUT 2→0) → 14 (masks A5/A6) → 10
-// (grid-identity dedup).
+// (grid-identity dedup) → 1 (A5 trigger covers define-run
+// permutations hidden inside an equal tag-name sequence, FLEX-278).
 // Most cases differ from the blessed SWFs
 // only in SymbolClass entry order (allow entry A4 — the reference
 // order is a HashMap walk) plus the A1–A3 fields.
@@ -76,19 +77,8 @@ use std::process::Command;
 // these on purpose.
 const BYTE_PIN: usize = 0;
 const TAG_PIN: usize = 277;
-const ALLOW_PIN: usize = 267;
-const DIVERGENT_PIN: &[&str] = &[
-    "arcade-dropdownlistbuttonskin",
-    "arcade-hsliderthumbskin",
-    "arcade-scrollbarleftbuttonskin",
-    "arcade-scrollbarrightbuttonskin",
-    "arcade-scrollbarupbuttonskin",
-    "arcade-spinnerincrbuttonskin",
-    "arcade-videoplayervolumebarthumbskin-fullscreen",
-    "arcade-videoplayervolumebarthumbskin-normal",
-    "arcade-vscrollbarthumbskin",
-    "fxg-compile-tests",
-];
+const ALLOW_PIN: usize = 276;
+const DIVERGENT_PIN: &[&str] = &["fxg-compile-tests"];
 
 fn exe() -> PathBuf {
     golden_harness::corpus::bin_exe("CARGO_BIN_EXE_mxmlc-cli")
