@@ -30,7 +30,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                     out.push(MemberDecl {
                         name: name.to_string(),
                         attrs: f.attrs.clone(),
-                        is_static: f.attrs.iter().any(|a| a == "static"),
+                        is_static: f.attrs.has_modifier(A::Modifiers::STATIC),
                         kind,
                         ty: None,
                         ret: f.sig.return_type.clone(),
@@ -38,7 +38,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 }
             }
             A::StmtKind::Var(v) => {
-                let is_static = v.attrs.iter().any(|a| a == "static");
+                let is_static = v.attrs.has_modifier(A::Modifiers::STATIC);
                 for b in &v.bindings {
                     out.push(MemberDecl {
                         name: b.name.to_string(),
@@ -53,7 +53,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
             A::StmtKind::Class(k) => out.push(MemberDecl {
                 name: k.name.to_string(),
                 attrs: k.attrs.clone(),
-                is_static: k.attrs.iter().any(|a| a == "static"),
+                is_static: k.attrs.has_modifier(A::Modifiers::STATIC),
                 kind: TRAIT_CLASS,
                 ty: None,
                 ret: None,
@@ -61,7 +61,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
             A::StmtKind::Interface(k) => out.push(MemberDecl {
                 name: k.name.to_string(),
                 attrs: k.attrs.clone(),
-                is_static: k.attrs.iter().any(|a| a == "static"),
+                is_static: k.attrs.has_modifier(A::Modifiers::STATIC),
                 kind: TRAIT_CLASS,
                 ty: None,
                 ret: None,
@@ -81,9 +81,9 @@ pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<Memb
         } = m
             && let Some(name) = *name
         {
-            let kind = if attrs.iter().any(|a| a == "get") {
+            let kind = if attrs.has_modifier(A::Modifiers::GET) {
                 TRAIT_GETTER
-            } else if attrs.iter().any(|a| a == "set") {
+            } else if attrs.has_modifier(A::Modifiers::SET) {
                 TRAIT_SETTER
             } else {
                 TRAIT_METHOD
@@ -137,12 +137,12 @@ pub(super) fn encode_traits(w: &mut Writer, traits: &[TraitRec]) {
     }
 }
 
-pub(super) fn method_trait_flags(attrs: &[String]) -> u8 {
+pub(super) fn method_trait_flags(attrs: &A::Attrs) -> u8 {
     let mut f = 0u8;
-    if attrs.iter().any(|a| a == "final") {
+    if attrs.has_modifier(A::Modifiers::FINAL) {
         f |= 0x01;
     }
-    if attrs.iter().any(|a| a == "override") {
+    if attrs.has_modifier(A::Modifiers::OVERRIDE) {
         f |= 0x02;
     }
     f
@@ -211,7 +211,7 @@ pub(super) fn number_const(em: &mut Emitter<'_>, raw: &str) -> Option<(u32, u8)>
 /// a plain `Namespace` with that URI. `None` for non-literal
 /// initializers (those keep the slot + ctor-init shape).
 pub(super) fn ns_def_default(
-    attrs: &[String],
+    attrs: &A::Attrs,
     pkg_uri: &str,
     class: &str,
     name: &str,
@@ -228,9 +228,9 @@ pub(super) fn ns_def_default(
     } else {
         format!("{pkg_uri}:{class}")
     };
-    let suffix = if attrs.iter().any(|a| a == "private") {
+    let suffix = if attrs.has_modifier(A::Modifiers::PRIVATE) {
         format!("private:{name}")
-    } else if attrs.iter().any(|a| a == "public") || pkg_uri.is_empty() {
+    } else if attrs.has_modifier(A::Modifiers::PUBLIC) || pkg_uri.is_empty() {
         name.to_string()
     } else {
         format!("{pkg_uri}:{name}")
@@ -248,7 +248,7 @@ impl Emitter<'_> {
     )]
     pub(super) fn ns_def_ctrait(
         &mut self,
-        attrs: &[String],
+        attrs: &A::Attrs,
         n: &str,
         value: Option<&A::Expr>,
         pkg_uri: &str,

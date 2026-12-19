@@ -28,7 +28,7 @@ pub(in crate::emitter) fn last_dxns_before_ctor(
 
 fn is_ctor_def(m: &A::Stmt, class: &str) -> bool {
     matches!(&m.kind, A::StmtKind::Function(f)
-        if !f.attrs.iter().any(|a| a == "static")
+        if !f.attrs.has_modifier(A::Modifiers::STATIC)
             && !f.is_getter
             && !f.is_setter
             && f.name.as_deref() == Some(class))

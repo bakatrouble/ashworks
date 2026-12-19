@@ -89,9 +89,11 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, 
         }
         tok
     })
-    .map(|t| ident_text(&t).to_string())
+    .map(|t| ident_text(&t))
     .boxed();
-    let star_attr = kind_is(&TokenKind::Star).to("*".to_string()).boxed();
+    let star_attr = kind_is(&TokenKind::Star)
+        .to(flex_ids::Symbol::intern("*"))
+        .boxed();
     let metadata = metadata_array(ctx, expr).boxed();
     custom::<_, &[Token], (Attrs, Vec<MetaData>), SpikeExtra>(move |inp| {
         let mut attrs = Vec::new();
@@ -123,7 +125,7 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, 
         // (mirrors `parse_stmt_or_decl_with_attrs`: metadata alone
         // still routes through the general statement dispatch).
         inp.state().has_attrs = !attrs.is_empty();
-        Ok((attrs, metadata_out))
+        Ok((Attrs::from_words(attrs), metadata_out))
     })
     .boxed()
 }
@@ -135,7 +137,7 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, 
 /// error at the *following* token would win furthest-error merging
 /// over the real committed failure that follows (for example
 /// `expecting function before garbage` in an interface body).
-pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Attrs> {
+pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Vec<flex_ids::Symbol>> {
     let peek_def = empty::<_, SpikeExtra>().try_map_with(move |(), extra| {
         let idx = extra.span().start;
         let ctx = super::tokens::state_ctx(extra.state());
@@ -166,6 +168,6 @@ pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Attrs> {
     });
     let qualifier = peek_def
         .ignore_then(super::tokens::any_tok())
-        .map(|tok| super::primary::member_text(&tok).to_string());
+        .map(|tok| super::primary::member_text(&tok));
     qualifier.repeated().collect::<Vec<_>>().boxed()
 }

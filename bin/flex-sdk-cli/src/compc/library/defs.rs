@@ -10,7 +10,7 @@ use asc_frontend::ast as A;
 /// `As3Compiler.isNotPrivate` (`As3Compiler.java:996-1008`): a
 /// definition transfers unless its attribute list carries `private`.
 fn is_not_private(attrs: &A::Attrs) -> bool {
-    !attrs.iter().any(|attr| attr == "private")
+    !attrs.has_modifier(A::Modifiers::PRIVATE)
 }
 
 /// Every non-private top-level definition inside a package, in source

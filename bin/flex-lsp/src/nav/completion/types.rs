@@ -216,8 +216,8 @@ fn detail_text<'a>(cand: &TypeCand<'a>, cursor_doc: &Document, modified: &'a str
     }
 }
 
-fn has_attr(attrs: &[String], attr: &str) -> bool {
-    attrs.iter().any(|candidate| candidate == attr)
+fn has_attr(attrs: &asc_frontend::ast::Attrs, attr: &str) -> bool {
+    attrs.has_word(attr)
 }
 
 fn add_member_stmt(stmt: &Stmt, cand: &TypeCand<'_>, text: &str, out: &mut Vec<Member>) {

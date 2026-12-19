@@ -58,13 +58,13 @@ pub(super) enum Decl<'a> {
     Class(&'a ClassDef),
     Interface(&'a InterfaceDef),
     Method {
-        attrs: &'a [String],
+        attrs: &'a asc_frontend::ast::Attrs,
         name: &'a str,
         sig: &'a FunctionSig,
     },
     Var(&'a VarDef, &'a VarBinding),
     Param(&'a Param),
-    Namespace(&'a [String], &'a str),
+    Namespace(&'a asc_frontend::ast::Attrs, &'a str),
 }
 
 /// Find the declaration whose name span is `span`, descending

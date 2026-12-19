@@ -88,11 +88,10 @@ fn attach(
     true
 }
 
-fn attrs_text(attrs: &[String], inject_internal: bool, trailing_space: bool) -> String {
-    let mut sorted: Vec<&str> = attrs.iter().map(String::as_str).collect();
-    let has_access = sorted
-        .iter()
-        .any(|a| matches!(*a, "public" | "private" | "protected"));
+fn attrs_text(attrs: &A::Attrs, inject_internal: bool, trailing_space: bool) -> String {
+    let mut sorted: Vec<&str> = attrs.words().map(asc_frontend::Symbol::as_str).collect();
+    let has_access =
+        attrs.has_modifier(A::Modifiers::PUBLIC | A::Modifiers::PRIVATE | A::Modifiers::PROTECTED);
     if inject_internal && !has_access {
         sorted.push("internal");
     }

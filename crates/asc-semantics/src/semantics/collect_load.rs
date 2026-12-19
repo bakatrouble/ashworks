@@ -198,7 +198,7 @@ impl Resolver {
                 }
                 self.enclosing.last().map(|ctx| Receiver::Super {
                     scope,
-                    class_name: ctx.name.clone(),
+                    class_name: ctx.name,
                 })
             }
             ExprKind::Member {

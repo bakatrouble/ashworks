@@ -72,7 +72,7 @@ pub fn host_scope_program(
         }
         class.members.push(Stmt::new(StmtKind::Var(VarDef {
             id: asc_frontend::ast::UNNUMBERED_NODE,
-            attrs: vec!["public".to_string()],
+            attrs: asc_frontend::ast::Attrs::from_strs(&["public"]),
             metadata: vec![MetaData {
                 id: asc_frontend::Symbol::intern("Bindable"),
                 items: Vec::new(),

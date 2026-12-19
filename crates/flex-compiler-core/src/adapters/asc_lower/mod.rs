@@ -83,8 +83,8 @@ fn lower_stmt(
             def.imports = imports.to_vec();
             def.metadata = class
                 .attrs
-                .iter()
-                .map(|attr| flex_as3::ast::Metadata::plain(attr))
+                .words()
+                .map(|attr| flex_as3::ast::Metadata::plain(attr.as_str()))
                 .collect();
             out.classes.push(def);
         }

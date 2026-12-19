@@ -33,7 +33,7 @@ pub(crate) struct FnCtx {
 impl FnCtx {
     pub(crate) fn for_def(f: &FunctionDef, enclosing_class: Option<&str>) -> Self {
         Self {
-            is_static: f.attrs.iter().any(|a| a == "static"),
+            is_static: f.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
             is_named: f.name.is_some(),
             is_ctor: f
                 .name

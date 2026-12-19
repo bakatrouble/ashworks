@@ -162,7 +162,7 @@ fn collect_import_occurrences(
             if import
                 .path
                 .name()
-                .map_or(true, |n| n.as_str() != hit.name.as_str())
+                .is_none_or(|n| n.as_str() != hit.name.as_str())
             {
                 continue;
             }

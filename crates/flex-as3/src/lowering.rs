@@ -83,7 +83,11 @@ fn lower_stmt(
         A::StmtKind::Class(class) => {
             let mut def = ClassDef::new(&class.name);
             def.package = package.to_string();
-            def.attrs.clone_from(&class.attrs);
+            def.attrs = class
+                .attrs
+                .words()
+                .map(|w| w.as_str().to_string())
+                .collect();
             def.super_class = class
                 .base
                 .as_ref()
@@ -103,7 +107,11 @@ fn lower_stmt(
         A::StmtKind::Interface(iface) => {
             let mut def = ClassDef::new(&iface.name);
             def.package = package.to_string();
-            def.attrs.clone_from(&iface.attrs);
+            def.attrs = iface
+                .attrs
+                .words()
+                .map(|w| w.as_str().to_string())
+                .collect();
             def.interfaces = iface
                 .bases
                 .iter()
@@ -117,12 +125,12 @@ fn lower_stmt(
     }
 }
 
-fn visibility(attrs: &[String]) -> crate::ast::Visibility {
+fn visibility(attrs: &A::Attrs) -> crate::ast::Visibility {
     crate::ast::Visibility::from_attrs(attrs)
 }
 
-fn is_static(attrs: &[String]) -> bool {
-    attrs.iter().any(|a| a == "static")
+fn is_static(attrs: &A::Attrs) -> bool {
+    attrs.has_modifier(A::Modifiers::STATIC)
 }
 
 fn lower_member(

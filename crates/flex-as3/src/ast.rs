@@ -121,12 +121,12 @@ impl Visibility {
     /// Visibility from an ASC attribute list (`public`/`protected`/
     /// `private`/`internal` token; anything else is internal).
     #[must_use]
-    pub fn from_attrs(attrs: &[String]) -> Self {
-        if attrs.iter().any(|a| a == "public") {
+    pub fn from_attrs(attrs: &asc_frontend::ast::Attrs) -> Self {
+        if attrs.has_modifier(asc_frontend::ast::Modifiers::PUBLIC) {
             Self::Public
-        } else if attrs.iter().any(|a| a == "protected") {
+        } else if attrs.has_modifier(asc_frontend::ast::Modifiers::PROTECTED) {
             Self::Protected
-        } else if attrs.iter().any(|a| a == "private") {
+        } else if attrs.has_modifier(asc_frontend::ast::Modifiers::PRIVATE) {
             Self::Private
         } else {
             Self::Internal

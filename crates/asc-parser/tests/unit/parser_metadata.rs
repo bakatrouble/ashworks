@@ -134,7 +134,7 @@ fn metadata_interleaves_with_attribute_keywords() {
     let StmtKind::Var(var) = &class.members[0].kind else {
         panic!("first member must be the var");
     };
-    assert!(var.attrs.iter().any(|a| a == "public"), "{:?}", var.attrs);
+    assert!(var.attrs.has_word("public"), "{:?}", var.attrs);
     assert_eq!(
         var.metadata
             .iter()

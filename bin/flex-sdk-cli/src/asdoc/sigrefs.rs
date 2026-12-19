@@ -204,8 +204,13 @@ pub(crate) fn literal_sig_refs(
     }
 }
 
-pub(crate) fn push_definition(surface: &mut Surface, pkg: &str, name: &str, attrs: &[String]) {
-    if attrs.iter().any(|a| a == "private") {
+pub(crate) fn push_definition(
+    surface: &mut Surface,
+    pkg: &str,
+    name: &str,
+    attrs: &asc_frontend::ast::Attrs,
+) {
+    if attrs.has_modifier(asc_frontend::ast::Modifiers::PRIVATE) {
         return;
     }
     let qualified = if pkg.is_empty() {

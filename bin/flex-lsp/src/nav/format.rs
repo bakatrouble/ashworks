@@ -25,11 +25,11 @@ pub(super) fn fallback(hit: &SymbolHit) -> String {
     }
 }
 
-pub(super) fn attrs_prefix(attrs: &[String]) -> String {
+pub(super) fn attrs_prefix(attrs: &asc_frontend::ast::Attrs) -> String {
     if attrs.is_empty() {
         String::new()
     } else {
-        format!("{} ", attrs.join(" "))
+        format!("{attrs} ")
     }
 }
 

@@ -38,7 +38,7 @@ impl super::Emitter<'_> {
         names.extend(self.same_file_interfaces.iter().map(|name| short(name)));
         for member in &c.members {
             if let A::StmtKind::Import(import) = &member.kind
-                && let Some(last) = explicit_short(&import.path)
+                && let Some(last) = explicit_short(import.path)
             {
                 names.insert(last);
             }
@@ -62,7 +62,7 @@ impl super::Emitter<'_> {
                 if !wildcards.iter().any(|p| p == pkg) {
                     wildcards.push(pkg.to_string());
                 }
-            } else if let Some(last) = explicit_short(&import.path) {
+            } else if let Some(last) = explicit_short(import.path) {
                 self.imports.explicit.insert(last, import.path.to_string());
             } else {
                 self.imports.bare_imports.insert(import.path.to_string());
@@ -84,7 +84,7 @@ impl super::Emitter<'_> {
 /// Short (local) name of an explicit (dotted, non-wildcard)
 /// import path (`a.b.C` → `C`); `None` for wildcards and bare
 /// top-level imports.
-pub(super) fn explicit_short(path: &A::ImportPath) -> Option<String> {
+pub(super) fn explicit_short(path: A::ImportPath) -> Option<String> {
     path.named()
         .filter(|q| !q.package.is_unnamed())
         .map(|q| q.local().as_str().to_string())
@@ -113,7 +113,7 @@ pub(super) fn bare_imports(stmts: &[A::Stmt]) -> std::collections::HashSet<Strin
     for stmt in stmts {
         if let A::StmtKind::Import(import) = &stmt.kind
             && !import.path.is_wildcard()
-            && explicit_short(&import.path).is_none()
+            && explicit_short(import.path).is_none()
         {
             out.insert(import.path.to_string());
         }
@@ -127,7 +127,7 @@ pub(super) fn explicit_imports(stmts: &[A::Stmt]) -> HashMap<String, String> {
     for stmt in stmts {
         if let A::StmtKind::Import(import) = &stmt.kind
             && !import.path.is_wildcard()
-            && let Some(last) = explicit_short(&import.path)
+            && let Some(last) = explicit_short(import.path)
         {
             out.entry(last).or_insert_with(|| import.path.to_string());
         }

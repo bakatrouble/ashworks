@@ -185,7 +185,9 @@ fn script_function(
                     crate::asdoc::conflict::MemberFnKind::Setter => DeclKind::Setter,
                 },
                 is_static: crate::asdoc::conflict::is_static(&fun.attrs),
-                is_override: fun.attrs.iter().any(|a| a == "override"),
+                is_override: fun
+                    .attrs
+                    .has_modifier(asc_frontend::ast::Modifiers::OVERRIDE),
                 offset: fun.name_span.map_or(fun.span.offset, |s| s.offset),
                 attrs_offset: fun.span.offset,
                 access: DeclAccess::Public,

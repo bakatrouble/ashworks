@@ -22,9 +22,9 @@ impl Resolver {
         // resolver cannot prove absence, so external prefixes stay
         // lenient (per-unit isolation).
         let ok = if catalog.is_some() {
-            self.import_resolvable(&import.path, catalog, false)
+            self.import_resolvable(import.path, catalog, false)
         } else {
-            self.import_ok(&import.path, catalog)
+            self.import_ok(import.path, catalog)
         };
         if !ok {
             // Dotted imports carry the separator position for the
@@ -59,7 +59,7 @@ impl Resolver {
     /// top-level `import Foo;` is accepted as dynamic.
     pub(crate) fn import_ok(
         &self,
-        path: &ImportPath,
+        path: ImportPath,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
         self.import_resolvable(path, catalog, true)
@@ -71,7 +71,7 @@ impl Resolver {
     /// present so packages/definitions must actually exist.
     fn import_resolvable(
         &self,
-        path: &ImportPath,
+        path: ImportPath,
         catalog: Option<&dyn DefinitionCatalog>,
         external_shortcut: bool,
     ) -> bool {

@@ -299,9 +299,9 @@ fn collect_interface(
             sig,
         } = member
         {
-            let suffix = if attrs.iter().any(|a| a == "get") {
+            let suffix = if attrs.has_modifier(asc_frontend::ast::Modifiers::GET) {
                 "/get"
-            } else if attrs.iter().any(|a| a == "set") {
+            } else if attrs.has_modifier(asc_frontend::ast::Modifiers::SET) {
                 "/set"
             } else {
                 ""
@@ -342,7 +342,7 @@ fn stmt_span_offset(stmt: &Stmt) -> Option<usize> {
 }
 
 pub(crate) fn has_attr(attrs: &Attrs, name: &str) -> bool {
-    attrs.iter().any(|a| a == name)
+    attrs.has_word(name)
 }
 
 /// Doc units for one filespec compile, in splice order

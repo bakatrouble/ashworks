@@ -152,7 +152,7 @@ fn printed_type_name(ty: &TypeRef) -> String {
     }
     match ty.head_named() {
         Some(qname) if qname.segment_count() > 1 => {
-            let segments: Vec<&str> = qname.segments().map(|s| s.as_str()).collect();
+            let segments: Vec<&str> = qname.segments().map(flex_ids::Symbol::as_str).collect();
             let (pkg, simple) = segments.split_at(segments.len() - 1);
             format!("{}:{}", pkg.join("."), simple[0])
         }

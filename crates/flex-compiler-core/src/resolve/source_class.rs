@@ -112,7 +112,7 @@ fn upsert_property(info: &mut ComponentInfo, name: &str, prop: PropertyInfo) {
 fn merge_var(info: &mut ComponentInfo, var: &VarDef, resolver: &TypeResolver) {
     let events = decl_events(&var.metadata);
     let bindable = has_meta(&var.metadata, "Bindable");
-    let is_static = var.attrs.iter().any(|attr| attr == "static");
+    let is_static = var.attrs.has_modifier(asc_frontend::ast::Modifiers::STATIC);
     for binding in &var.bindings {
         upsert_property(
             info,
@@ -134,7 +134,9 @@ fn merge_function(info: &mut ComponentInfo, func: &FunctionDef, resolver: &TypeR
     let Some(name) = func.name.as_deref() else {
         return;
     };
-    let is_static = func.attrs.iter().any(|attr| attr == "static");
+    let is_static = func
+        .attrs
+        .has_modifier(asc_frontend::ast::Modifiers::STATIC);
     if func.is_getter || func.is_setter {
         upsert_property(
             info,

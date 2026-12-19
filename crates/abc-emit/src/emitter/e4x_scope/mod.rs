@@ -47,7 +47,7 @@ impl super::Emitter<'_> {
             return None;
         }
         let decl = self.own_member(name)?;
-        if !decl.attrs.iter().any(|a| a == "private") {
+        if !decl.attrs.has_modifier(A::Modifiers::PRIVATE) {
             return None;
         }
         let n = self.pool.string(name);

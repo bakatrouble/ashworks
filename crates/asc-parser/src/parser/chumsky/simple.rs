@@ -172,7 +172,7 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
                 extra.state().extra_config_ns.push(name);
             }
             Stmt::new(StmtKind::NamespaceDef {
-                attrs: Vec::new(),
+                attrs: crate::ast::Attrs::default(),
                 metadata: Vec::new(),
                 name,
                 name_span: Some(name_tok.span),

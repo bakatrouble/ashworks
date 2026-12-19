@@ -123,7 +123,7 @@ pub(crate) fn unit_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Program
 /// Dispatch result before attribute filling.
 enum Dispatched {
     Config(Stmt),
-    Normal(Attrs, Stmt),
+    Normal(Vec<flex_ids::Symbol>, Stmt),
 }
 
 /// Parsed attribute prefix plus the dispatched item and its start index.
@@ -239,18 +239,24 @@ fn finish_dispatched<'a>(parser: BP<'a, DispatchedParts>, _ctx: &Ctx) -> BP<'a, 
                     // for a keyword attribute that is the first qualifier
                     // token; for a user-namespace attribute it is the
                     // statement starter itself.
-                    let first = attrs.first().or_else(|| quals.first()).cloned().unwrap_or_default();
+                    let first = attrs
+                        .first_word()
+                        .or_else(|| quals.first().copied())
+                        .map_or_else(String::new, |s| s.as_str().to_string());
                     let stmt_idx = start_idx.saturating_add(quals.len());
                     let stmt_tok = tok_at(super::tokens::state_ctx(extra.state()), stmt_idx);
                     // Java captures `directiveString` (the token right after
                     // the first attribute) before `parseAttributeList`
                     // swallows the rest of the qualifier chain.
                     let not = if attrs.is_empty() {
-                        quals.get(1).cloned()
+                        quals.get(1).copied()
                     } else {
-                        quals.first().cloned()
+                        quals.first().copied()
                     }
-                    .unwrap_or_else(|| stmt_tok.kind.reference_found());
+                    .map_or_else(
+                        || stmt_tok.kind.reference_found(),
+                        |s| s.as_str().to_string(),
+                    );
                     // Java's `*` attribute reports at the mark after the
                     // identifier it swallows (`Parser.java:4341`, `:4370`).
                     let error_idx = if first == "*" && matches!(stmt_tok.kind, TokenKind::Ident(_)) {
@@ -274,9 +280,9 @@ fn finish_dispatched<'a>(parser: BP<'a, DispatchedParts>, _ctx: &Ctx) -> BP<'a, 
         .map(|((attrs, metadata), (dispatched, _start))| {
             let (combined, stmt) = match dispatched {
                 Dispatched::Config(stmt) => (attrs, stmt),
-                Dispatched::Normal(mut quals, stmt) => {
+                Dispatched::Normal(quals, stmt) => {
                     let mut combined = attrs;
-                    combined.append(&mut quals);
+                    combined.extend_words(quals);
                     (combined, stmt)
                 }
             };

@@ -285,14 +285,10 @@ impl super::Emitter<'_> {
         // (`chain[..len-2]`; `Object` stays a link when an explicit base
         // walks through it — only implicit/`extends Object` roots yield
         // no links).
-        let links: Vec<&str> = if chain.len() >= 2 {
-            chain[..chain.len() - 2]
-                .iter()
-                .map(String::as_str)
-                .collect()
-        } else {
-            Vec::new()
-        };
+        let links: Vec<&str> = chain[..chain.len().saturating_sub(2)]
+            .iter()
+            .map(String::as_str)
+            .collect();
         let (chain_mns, base_mn) =
             self.preintern_chain(c, pkg_uri, &links, placeholder, embed_css_asset);
         // Leading scope object for the final `initproperty`: placeholder
@@ -352,15 +348,11 @@ impl super::Emitter<'_> {
         let second_mn = if self.strict {
             base_mn
         } else {
-            let printed = c
-                .base
-                .as_ref()
-                .map_or_else(|| "Object".to_string(), |t| t.head());
-            let short = printed
-                .rsplit(['.', ':'])
-                .next()
-                .filter(|s| !s.is_empty())
-                .unwrap_or("Object");
+            let segment = c.base.as_ref().and_then(A::TypeRef::last_segment);
+            let short = match &c.base {
+                Some(t) if t.is_star() => "*",
+                _ => segment.map_or("Object", |s| s.as_str()),
+            };
             self.package_scope_mn(pkg_uri, short)
         };
         frame.op1(OP_FINDPROPSTRICT, second_mn, 1);

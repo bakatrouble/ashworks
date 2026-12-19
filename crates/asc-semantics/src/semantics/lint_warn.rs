@@ -66,7 +66,7 @@ impl Resolver {
         scope: ScopeId,
         kind: &str,
         name: &str,
-        attrs: &[String],
+        attrs: &asc_parser::ast::Attrs,
         span: Span,
     ) {
         if !matches!(
@@ -75,8 +75,8 @@ impl Resolver {
         ) {
             return;
         }
-        let has_access = attrs.iter().any(|a| {
-            !super::util::is_keyword_attr(a)
+        let has_access = attrs.words().any(|a| {
+            !asc_parser::ast::Modifiers::is_core_keyword(a)
                 || matches!(a.as_str(), "public" | "private" | "protected" | "internal")
         });
         if has_access {

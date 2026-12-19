@@ -74,14 +74,15 @@ fn collect_document_members(
                 A::StmtKind::Import(_) => {}
                 A::StmtKind::Function(func) if func.name.is_some() => {
                     let mut func = func.clone();
-                    func.attrs.retain(|attr| {
+                    func.attrs.retain_words(|attr| {
                         !matches!(
                             attr.as_str(),
                             "static" | "private" | "protected" | "internal"
                         )
                     });
-                    if !func.attrs.iter().any(|attr| attr == "public") {
-                        func.attrs.insert(0, "public".to_string());
+                    if !func.attrs.has_modifier(A::Modifiers::PUBLIC) {
+                        func.attrs
+                            .insert_word_first(flex_ids::Symbol::intern("public"));
                     }
                     members.push(A::Stmt::new(StmtKind::Function(func)));
                 }
@@ -89,7 +90,7 @@ fn collect_document_members(
                     for binding in &def.bindings {
                         members.push(A::Stmt::new(StmtKind::Var(A::VarDef {
                             id: asc_frontend::ast::UNNUMBERED_NODE,
-                            attrs: vec!["public".to_string()],
+                            attrs: A::Attrs::from_strs(&["public"]),
                             metadata: Vec::new(),
                             is_const: def.is_const,
                             bindings: vec![A::VarBinding {
@@ -141,7 +142,7 @@ fn build_document_program(
     for slot in instance_slots {
         all_members.push(A::Stmt::new(StmtKind::Var(A::VarDef {
             id: asc_frontend::ast::UNNUMBERED_NODE,
-            attrs: vec!["public".to_string()],
+            attrs: A::Attrs::from_strs(&["public"]),
             metadata: Vec::new(),
             is_const: false,
             bindings: vec![A::VarBinding {
@@ -162,7 +163,7 @@ fn build_document_program(
     for (index, body) in frame_bodies {
         all_members.push(A::Stmt::new(StmtKind::Function(A::FunctionDef {
             id: asc_frontend::ast::UNNUMBERED_NODE,
-            attrs: Vec::new(),
+            attrs: A::Attrs::default(),
             metadata: Vec::new(),
             name: Some(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
             name_span: None,
@@ -180,7 +181,7 @@ fn build_document_program(
     }
     let class = A::ClassDef {
         id: asc_frontend::ast::UNNUMBERED_NODE,
-        attrs: vec!["public".to_string()],
+        attrs: A::Attrs::from_strs(&["public"]),
         metadata: Vec::new(),
         name: asc_frontend::Symbol::intern("MainTimeline"),
         name_span: None,

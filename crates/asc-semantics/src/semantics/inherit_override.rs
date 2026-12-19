@@ -72,7 +72,9 @@ impl Resolver {
             } else {
                 AccessKind::Get
             };
-            let marked = func.attrs.iter().any(|a| a == "override");
+            let marked = func
+                .attrs
+                .has_modifier(asc_parser::ast::Modifiers::OVERRIDE);
             let def_ns = provider.normalize_user_ns(&member_namespace_view(
                 &func.attrs,
                 &rec.package,

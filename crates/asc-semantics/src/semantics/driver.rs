@@ -109,7 +109,7 @@ impl Resolver {
         let imports = std::mem::take(&mut self.imports);
         for import in &imports {
             // Same import recorded once per file (script + package dupes).
-            if !seen_imports.insert((import.file, import.path.clone())) {
+            if !seen_imports.insert((import.file, import.path)) {
                 continue;
             }
             self.check_import(import, catalog);

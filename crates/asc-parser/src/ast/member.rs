@@ -1,9 +1,9 @@
 //! Member, name, and declaration nodes.
 
 use super::NodeId;
+use super::attrs::Attrs;
 use super::expr::Expr;
 use super::meta::MetaData;
-use super::program::Attrs;
 use super::stmt::Stmt;
 use super::ty::TypeRef;
 use crate::lexer::Span;

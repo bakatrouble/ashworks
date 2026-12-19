@@ -141,7 +141,10 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                 let deps = if def.bases.is_empty() {
                     vec!["Object".to_string()]
                 } else {
-                    def.bases.iter().map(|ty| ty.head()).collect()
+                    def.bases
+                        .iter()
+                        .map(asc_frontend::ast::TypeRef::head)
+                        .collect()
                 };
                 out.push(DefSite {
                     qualified: qualified(package, &def.name),

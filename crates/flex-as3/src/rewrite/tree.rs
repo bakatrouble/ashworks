@@ -154,21 +154,16 @@ pub(crate) fn move_var_metadata_to_getter(
 /// renamed override accessors keep the default namespace in ABC),
 /// otherwise `public` becomes `private` in place; protected and
 /// internal survive untouched.
-pub(super) fn hide_attrs(attrs: &mut Vec<String>) {
-    if attrs.iter().any(|a| a == "override") {
-        attrs.retain(|a| {
-            a != "override"
-                && a != "public"
-                && a != "protected"
-                && a != "internal"
-                && a != "private"
+pub(super) fn hide_attrs(attrs: &mut A::Attrs) {
+    if attrs.has_modifier(A::Modifiers::OVERRIDE) {
+        attrs.retain_words(|a| {
+            !matches!(
+                a.as_str(),
+                "override" | "public" | "protected" | "internal" | "private"
+            )
         });
     } else {
-        for attr in attrs.iter_mut() {
-            if attr == "public" {
-                *attr = "private".to_string();
-            }
-        }
+        attrs.replace_word("public", flex_ids::Symbol::intern("private"));
     }
 }
 
