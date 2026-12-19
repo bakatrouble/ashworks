@@ -14,8 +14,24 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
+abc = { workspace = true }
+asc-frontend = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+flex-as3 = { workspace = true }
+flex-cli-kit = { workspace = true }
 flex-compiler-core = { workspace = true }
-flex-sdk-cli = { workspace = true }
+flex-config = { workspace = true }
+flex-config-derive = { workspace = true }
+flex-ids = { workspace = true }
+flex-linker = { workspace = true }
+flex-media = { workspace = true }
+flex-swc = { workspace = true }
+flex-xfl-compile = { workspace = true }
+rayon = { workspace = true }
+roxmltree = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+swf = { workspace = true }
+toml = { workspace = true }
 
 [lints]
 workspace = true

@@ -122,6 +122,7 @@ flex-as3 = { path = "crates/flex-as3" }
 flex-format = { path = "crates/flex-format" }
 flex-lint = { path = "crates/flex-lint" }
 flex-ids = { path = "crates/flex-ids" }
+flex-compiler = { path = "crates/flex-compiler" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
 flex-config = { path = "crates/flex-config" }
 flex-cli-kit = { path = "crates/flex-cli-kit" }

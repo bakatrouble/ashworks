@@ -995,8 +995,24 @@ dependencies = [
 name = "flex-compiler"
 version = "0.1.0"
 dependencies = [
+ "abc",
+ "asc-frontend",
+ "clap",
+ "flex-as3",
+ "flex-cli-kit",
  "flex-compiler-core",
- "flex-sdk-cli",
+ "flex-config",
+ "flex-config-derive",
+ "flex-ids",
+ "flex-linker",
+ "flex-media",
+ "flex-swc",
+ "flex-xfl-compile",
+ "rayon",
+ "roxmltree",
+ "serde",
+ "swf",
+ "toml",
 ]
 
 [[package]]
@@ -1227,6 +1243,7 @@ dependencies = [
  "flate2",
  "flex-as3",
  "flex-cli-kit",
+ "flex-compiler",
  "flex-compiler-core",
  "flex-config",
  "flex-config-derive",

@@ -55,8 +55,8 @@ fn run_capture(kind: TargetKind, argv: &[String]) -> (u8, String, String) {
     let mut stdout = String::new();
     let mut stderr = String::new();
     let code = match kind {
-        TargetKind::Application => flex_sdk_cli::mxmlc::cli::run(argv, &mut stdout, &mut stderr),
-        TargetKind::Library => flex_sdk_cli::compc::run(argv, &mut stdout, &mut stderr),
+        TargetKind::Application => crate::mxmlc::cli::run(argv, &mut stdout, &mut stderr),
+        TargetKind::Library => crate::compc::run(argv, &mut stdout, &mut stderr),
     };
     (exit_code_of(code), stdout, stderr)
 }

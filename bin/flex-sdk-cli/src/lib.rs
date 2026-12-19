@@ -30,17 +30,21 @@
 
 pub mod asc;
 pub mod asdoc;
-pub mod compc;
 pub mod copylocale;
 pub mod dispatch;
 pub mod fdb;
-pub mod mxmlc;
+
+// FLEX-289 slice 1 (temporary shim, removed in slice 2): the
+// `mxmlc`/`compc` orchestration moved to `flex-compiler`; these
+// re-exports keep this crate's `crate::mxmlc` / `crate::compc`
+// call sites (dispatch, copylocale) and its tests working for
+// one step.
+pub use flex_compiler::{compc, mxmlc};
 
 /// The crate's rayon pool helper (FLEX-253: every seam
 /// executes on a pool executor — `1` = pool of one worker,
 /// tiny/empty inputs included, no sequential fallback;
 /// build failure panics). Since FLEX-302 the implementation
 /// is `flex_cli_kit::pool`, shared with the kit-based tools;
-/// call sites keep using `crate::build_pool` /
-/// `crate::resolve_threads`.
-pub(crate) use flex_cli_kit::pool::{build_pool, resolve_threads};
+/// call sites keep using `crate::build_pool`.
+pub(crate) use flex_cli_kit::pool::build_pool;

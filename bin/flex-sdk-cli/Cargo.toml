@@ -82,6 +82,7 @@ abc = { workspace = true }
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 flex-cli-kit = { workspace = true }
+flex-compiler = { workspace = true }
 flex-copylocale = { workspace = true }
 flex-as3 = { workspace = true }
 flex-compiler-core = { workspace = true }
