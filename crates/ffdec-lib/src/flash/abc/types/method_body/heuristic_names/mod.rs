@@ -158,7 +158,7 @@ fn multiname_name(abc: &Abc, index: u32) -> Option<String> {
     usize::try_from(name_index)
         .ok()
         .and_then(|idx| abc.pool.strings.get(idx))
-        .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
+        .map(|bytes| crate::flash::helpers::utf8_helper::utf8_decode(bytes))
 }
 
 /// Register stored to immediately after

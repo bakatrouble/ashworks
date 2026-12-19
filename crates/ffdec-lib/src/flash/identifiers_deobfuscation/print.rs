@@ -220,6 +220,48 @@ pub fn print_identifier(
     ret
 }
 
+/// `printIdentifier` with no SWF and a scratch
+/// used-set: the adapter form for output paths that
+/// carry no SWF (Java passes `abc.getSwf()`; at the
+/// shipped `autoDeobfuscateIdentifiers=false` the
+/// SWF only feeds embed-name assignments, which the
+/// scratch map still resolves deterministically).
+#[must_use]
+pub fn print_identifier_detached(as3: bool, text: &str) -> String {
+    let mut used: HashSet<String> = HashSet::new();
+    print_identifier(None, &mut used, as3, text, &[])
+}
+
+/// Printable type text (Java `TypeItem.appendTo`,
+/// TypeItem.java:164-172): the full printable chain
+/// when the bare last segment is in
+/// `fully_qualified_names`, else the printable last
+/// segment. A lone `*` chain stays bare (Java
+/// `UnboundedTypeItem` prints `*` directly).
+#[expect(
+    clippy::implicit_hasher,
+    reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
+)]
+#[must_use]
+pub fn print_type_text(
+    used: &mut HashSet<String>,
+    swf: Option<&Swf>,
+    as3: bool,
+    full: &crate::graph::dotted_chain::DottedChain,
+    fully_qualified_names: &[crate::graph::dotted_chain::DottedChain],
+) -> String {
+    if full.len() == 1 && full.get_last() == "*" {
+        return "*".to_string();
+    }
+    let last_chain =
+        crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(full.get_last()));
+    if fully_qualified_names.contains(&last_chain) {
+        full.to_printable_string(used, swf, as3)
+    } else {
+        print_identifier(swf, used, as3, full.get_last(), &[])
+    }
+}
+
 /// Appends an obfuscated identifier (Java static
 /// `appendObfuscatedIdentifier`, :642).
 #[allow(

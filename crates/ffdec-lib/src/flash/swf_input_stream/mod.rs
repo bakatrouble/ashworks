@@ -7,8 +7,8 @@
 //! - DumpInfo `name` parameters and progress
 //!   listeners are dropped (no dump-tree/progress
 //!   port; same stance as the decode slice).
-//! - Charset is always UTF-8 (lossy decode); SWF
-//!   charset detection lands with the `SWF` port.
+//! - Charset is always UTF-8 (`Utf8Helper.decode`
+//!   markers); detection lands with the `SWF` port.
 //! - AMF3 reads land in `amf3_io`; byte-range reads are
 //!   deferred. Zlib byte reads are ported (flate2).
 //! - The `InputStream` constructor (old-GFX hack)
@@ -104,7 +104,7 @@ impl<'a> SwfInputStream<'a> {
     }
 
     /// Reads one null-terminated string (Java
-    /// `readString`; UTF-8 lossy — see module doc).
+    /// `readString` via `Utf8Helper.decode`, :660).
     pub fn read_string(&mut self) -> Result<String, EndOfStreamException> {
         let mut bytes: Vec<u8> = Vec::new();
         loop {
@@ -114,7 +114,7 @@ impl<'a> SwfInputStream<'a> {
             }
             bytes.push(byte);
         }
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+        Ok(crate::flash::helpers::utf8_helper::utf8_decode(&bytes))
     }
 
     /// Reads one netstring (Java `readNetString`;

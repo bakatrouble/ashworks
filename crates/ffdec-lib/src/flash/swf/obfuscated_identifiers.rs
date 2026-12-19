@@ -80,7 +80,7 @@ impl Swf {
                 .strings
                 .iter()
                 .skip(1)
-                .any(|entry| String::from_utf8_lossy(entry) == value)
+                .any(|entry| crate::flash::helpers::utf8_helper::utf8_decode(entry) == value)
         })
     }
 }

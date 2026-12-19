@@ -163,7 +163,7 @@ fn qname_id_exists(abc: &Abc, name: &str, kind: i32, pkg: &str) -> bool {
 
     let mut name_id = 0_u32;
     for (index, entry) in abc.pool.strings.iter().enumerate() {
-        if String::from_utf8_lossy(entry) == name {
+        if crate::flash::helpers::utf8_helper::utf8_decode(entry) == name {
             name_id = u32::try_from(index).unwrap_or(u32::MAX);
             break;
         }
@@ -173,7 +173,7 @@ fn qname_id_exists(abc: &Abc, name: &str, kind: i32, pkg: &str) -> bool {
     }
     let mut pkg_id = 0_u32;
     for (index, entry) in abc.pool.strings.iter().enumerate() {
-        if String::from_utf8_lossy(entry) == pkg {
+        if crate::flash::helpers::utf8_helper::utf8_decode(entry) == pkg {
             pkg_id = u32::try_from(index).unwrap_or(u32::MAX);
             break;
         }

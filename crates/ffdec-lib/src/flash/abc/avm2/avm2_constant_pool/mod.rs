@@ -249,7 +249,7 @@ impl Avm2ConstantPool {
         let Some(entry) = self.abc.pool.strings.get(position) else {
             return String::new();
         };
-        String::from_utf8_lossy(entry).into_owned()
+        crate::flash::helpers::utf8_helper::utf8_decode(entry)
     }
 
     /// Appends a string and returns its index (Java

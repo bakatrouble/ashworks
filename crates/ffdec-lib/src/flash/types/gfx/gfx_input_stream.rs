@@ -193,8 +193,8 @@ impl GFxInputStream {
         }
     }
 
-    /// NUL-terminated string (Java `readString`;
-    /// UTF-8 lossy like the other SWF readers).
+    /// NUL-terminated string (Java `readString`
+    /// via `Utf8Helper.decode`, SWFInputStream.java:660).
     pub fn read_string(&mut self) -> Result<String, EndOfStreamException> {
         let mut bytes: Vec<u8> = Vec::new();
         loop {
@@ -204,6 +204,6 @@ impl GFxInputStream {
             }
             bytes.push(byte);
         }
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+        Ok(crate::flash::helpers::utf8_helper::utf8_decode(&bytes))
     }
 }

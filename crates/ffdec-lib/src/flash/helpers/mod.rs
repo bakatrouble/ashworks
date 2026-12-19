@@ -12,6 +12,7 @@ pub mod loop_with_type;
 pub mod md5_crypt;
 pub mod nul_writer;
 pub mod swf_decompiler_plugin;
+pub mod utf8_helper;
 
 use std::collections::HashMap;
 

@@ -20,14 +20,14 @@ use abc::structured::Abc;
 
 use crate::flash::abc::usages::get_colliding_multiname_usages;
 
-/// Multiname string at an index (lossy UTF-8, as
+/// Multiname string at an index (`Utf8Helper.decode`, as
 /// elsewhere in the port's pool adapters).
 fn pool_string(abc: &Abc, index: u32) -> String {
     abc.pool
         .strings
         .get(usize::try_from(index).unwrap_or(usize::MAX))
         .map_or_else(String::new, |bytes| {
-            String::from_utf8_lossy(bytes).into_owned()
+            crate::flash::helpers::utf8_helper::utf8_decode(bytes)
         })
 }
 

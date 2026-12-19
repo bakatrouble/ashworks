@@ -148,7 +148,7 @@ fn get_qname_id(abc: &Abc, name: &str, kind: i32, pkg: &str) -> i32 {
 
 fn pool_string_id(abc: &Abc, value: &str) -> i32 {
     for (index, entry) in abc.pool.strings.iter().enumerate() {
-        if String::from_utf8_lossy(entry) == value {
+        if crate::flash::helpers::utf8_helper::utf8_decode(entry) == value {
             return i32::try_from(index).unwrap_or(i32::MAX);
         }
     }

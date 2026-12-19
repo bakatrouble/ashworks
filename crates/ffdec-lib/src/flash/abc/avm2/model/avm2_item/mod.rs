@@ -261,7 +261,7 @@ pub fn has_trait_named(abc: &Abc, traits: &[Trait], name: &str) -> bool {
             && usize::try_from(name_index)
                 .ok()
                 .and_then(|idx| abc.pool.strings.get(idx))
-                .is_some_and(|bytes| String::from_utf8_lossy(bytes) == name)
+                .is_some_and(|bytes| crate::flash::helpers::utf8_helper::utf8_decode(bytes) == name)
     })
 }
 
