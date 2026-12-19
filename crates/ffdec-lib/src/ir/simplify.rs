@@ -145,10 +145,15 @@ fn rebuild(expr: &ExprRef, ctx: &mut EvalCtx) -> ExprRef {
             },
             expr.line,
         ),
-        ExprKind::Call { callee, args } => Expr::at(
+        ExprKind::Call {
+            callee,
+            args,
+            receiver,
+        } => Expr::at(
             ExprKind::Call {
                 callee: simplify(callee, "", ctx),
                 args: args.iter().map(|a| simplify(a, "", ctx)).collect(),
+                receiver: receiver.as_ref().map(|r| simplify(r, "", ctx)),
             },
             expr.line,
         ),
@@ -160,6 +165,8 @@ fn rebuild(expr: &ExprRef, ctx: &mut EvalCtx) -> ExprRef {
             eval_name,
             ty,
             call_type,
+            name,
+            namespace,
         } => Expr::at(
             ExprKind::Member {
                 base: base.as_ref().map(|b| simplify(b, "", ctx)),
@@ -169,6 +176,8 @@ fn rebuild(expr: &ExprRef, ctx: &mut EvalCtx) -> ExprRef {
                 eval_name: eval_name.clone(),
                 ty: ty.clone(),
                 call_type: call_type.clone(),
+                name: name.as_ref().map(|n| simplify(n, "", ctx)),
+                namespace: namespace.as_ref().map(|n| simplify(n, "", ctx)),
             },
             expr.line,
         ),

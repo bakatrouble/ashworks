@@ -34,12 +34,23 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<CallAvm2Item>() {
         let callee = convert_expr(ctx, v.function.as_ref());
+        let receiver = Some(convert_expr(ctx, v.receiver.as_ref()));
         let args = v
             .arguments
             .iter()
             .map(|a| convert_expr(ctx, a.as_ref()))
             .collect();
-        return Some(("CallAvm2Item", lit(ExprKind::Call { callee, args }, item)));
+        return Some((
+            "CallAvm2Item",
+            lit(
+                ExprKind::Call {
+                    callee,
+                    args,
+                    receiver,
+                },
+                item,
+            ),
+        ));
     }
     if let Some(v) = any.downcast_ref::<CallMethodAvm2Item>() {
         let receiver = convert_expr(ctx, v.receiver.as_ref());

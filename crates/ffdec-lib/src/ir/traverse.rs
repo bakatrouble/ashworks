@@ -173,6 +173,7 @@ impl Stmt {
             | Self::Text(..)
             | Self::ScriptEnd(_)
             | Self::Goto { .. }
+            | Self::CapturedDecl { .. }
             | Self::Decl(_) => {}
         }
         out
@@ -197,6 +198,7 @@ impl Stmt {
             | Self::Text(..)
             | Self::ScriptEnd(_)
             | Self::Goto { .. }
+            | Self::CapturedDecl { .. }
             | Self::Decl(_) => Vec::new(),
             _ => self.direct_exprs(),
         }
@@ -251,6 +253,12 @@ fn collect_temp_reads_stmt(stmt: &Stmt, read: &mut HashSet<i32>, visited: &mut H
         // count as reads (conservative superset of the
         // legacy `visitChildren` walk over those subtrees).
         Stmt::Text(text, _) => scan_temp_refs(text, read),
+        Stmt::CapturedDecl { reads, .. } => {
+            read.extend(reads.iter().copied());
+        }
+        // Declaration tokens lose their assigned-value
+        // subtree at conversion (same captured-text rule).
+        Stmt::Decl(tokens) => scan_temp_refs(&super::tokens::tokens_to_string(tokens), read),
         // `SetTemporaryItem` itself is not a read; its value
         // subtree is walked (a dup chain to the same index
         // still counts, as upstream).

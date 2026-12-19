@@ -118,7 +118,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             ExprKind::ObjectLit(pairs) if pairs.is_empty() => Some(EcmaValue::Undefined),
             _ => None,
         },
-        ExprKind::Call { callee, args } => {
+        ExprKind::Call { callee, args, .. } => {
             // Java CallAVM2Item.getResult: compile-time
             // gate, null arg result -> Bool(false) quirk.
             if !is_compile_time(expr) {

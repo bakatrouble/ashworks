@@ -144,7 +144,7 @@ fn supports_as2(expr: &Expr) -> bool {
 /// Call/construct/super/variable-access kinds.
 fn supports_calls(expr: &Expr) -> bool {
     match &expr.kind {
-        ExprKind::Call { callee, args } | ExprKind::New { callee, args } => {
+        ExprKind::Call { callee, args, .. } | ExprKind::New { callee, args } => {
             supports(callee) && args.iter().all(|a| supports(a))
         }
         ExprKind::CallMethod { receiver, args, .. } => {

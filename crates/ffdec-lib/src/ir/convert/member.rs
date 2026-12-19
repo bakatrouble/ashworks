@@ -57,6 +57,20 @@ fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
     false
 }
 
+/// Runtime name/namespace items of a full multiname
+/// (retained for traversals; printing uses the display).
+fn name_items(
+    ctx: &mut ConvertCtx<'_>,
+    full: &FullMultinameAvm2Item,
+) -> (Option<ExprRef>, Option<ExprRef>) {
+    (
+        full.name.as_ref().map(|n| convert_expr(ctx, n.as_ref())),
+        full.namespace
+            .as_ref()
+            .map(|n| convert_expr(ctx, n.as_ref())),
+    )
+}
+
 /// Converts `object.property` access (GetProperty shape).
 #[allow(clippy::too_many_lines, reason = "formatProperty algorithm kept whole")]
 pub(super) fn convert_member_like(
@@ -82,6 +96,10 @@ pub(super) fn convert_member_like(
             ctx.render_text(&synthetic)
         };
         ctx.report.name_captured += 1;
+        let (name, namespace) = property
+            .as_any()
+            .downcast_ref::<FullMultinameAvm2Item>()
+            .map_or((None, None), |f| name_items(ctx, f));
         return Expr::at(
             ExprKind::Member {
                 base: None,
@@ -95,6 +113,8 @@ pub(super) fn convert_member_like(
                     .map(|s| Rc::from(s.as_str())),
                 ty: convert_ty_opt(type_item),
                 call_type: convert_ty_opt(call_type),
+                name,
+                namespace,
             },
             whole.get_line(),
         );
@@ -129,6 +149,7 @@ pub(super) fn convert_member_like(
             ctx.render_text(&synthetic)
         };
         ctx.report.name_captured += 1;
+        let (name, namespace) = name_items(ctx, full);
         return Expr::at(
             ExprKind::Member {
                 base: None,
@@ -141,6 +162,8 @@ pub(super) fn convert_member_like(
                     .map(|s| Rc::from(s.as_str())),
                 ty: convert_ty_opt(type_item),
                 call_type: convert_ty_opt(call_type),
+                name,
+                namespace,
             },
             whole.get_line(),
         );
@@ -166,6 +189,7 @@ pub(super) fn convert_member_like(
     // NaN/undefined return-type special (GetProperty
     // return_type, get_property_avm2_item.rs).
     let ty = nan_undefined_ty(object, property).or_else(|| convert_ty_opt(type_item));
+    let (name, namespace) = name_items(ctx, full);
     Expr::at(
         ExprKind::Member {
             base: Some(base),
@@ -178,6 +202,8 @@ pub(super) fn convert_member_like(
                 .map(|s| Rc::from(s.as_str())),
             ty,
             call_type: convert_ty_opt(call_type),
+            name,
+            namespace,
         },
         whole.get_line(),
     )

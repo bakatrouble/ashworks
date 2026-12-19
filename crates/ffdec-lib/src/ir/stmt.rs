@@ -190,6 +190,20 @@ pub enum Stmt {
     /// rendered text, `return;`). Kept distinct from `Text` so
     /// unconditional-transfer checks see the exit item.
     ScriptEnd(Rc<str>),
+    /// Captured declaration statement (`DeclarationAvm2Item`
+    /// rendered text) with the temp indices read/defined in
+    /// its assignment subtree (retained for the final-pass
+    /// walks; the subtree itself is not modelled).
+    CapturedDecl {
+        /// Rendered declaration text.
+        text: Rc<str>,
+        /// Old `needsSemicolon` flag.
+        semi: bool,
+        /// Temp indices read in the subtree.
+        reads: Rc<[i32]>,
+        /// Set-temporary indices defined in the subtree.
+        defs: Rc<[i32]>,
+    },
     /// `goto` with an inlined target body.
     Goto {
         /// Label name.

@@ -261,6 +261,7 @@ fn ir_bundled_call_parse_int_radix_bug() {
             Expr::new(ExprKind::Lit(Lit::Str(Rc::from("42")))),
             Expr::new(ExprKind::Lit(Lit::Int(10, Rc::from("10"), false))),
         ],
+        receiver: None,
     });
     let mut ctx = EvalCtx::new();
     let got = eval_const(&call, &mut ctx);
@@ -290,6 +291,7 @@ fn ir_bundled_call_parse_int_radix_bug() {
             computed: None,
             ty: None,
         })],
+        receiver: None,
     });
     assert_eq!(eval_const(&call2, &mut ctx), None);
 }

@@ -64,8 +64,11 @@ use crate::ir::expr::ExprKind;
 use crate::ir::{Catch, Dialect, ExprRef, Stmt, SwitchCase};
 
 mod helpers;
+use helpers::{
+    collect_captured_temps, convert_try, list, opt_exprs, set_type_object, strip_quotes_expr,
+    text_stmt,
+};
 pub(in crate::ir::convert) use helpers::{convert_list, convert_trimmed};
-use helpers::{convert_try, list, opt_exprs, set_type_object, strip_quotes_expr, text_stmt};
 
 #[allow(
     clippy::too_many_lines,
@@ -309,13 +312,16 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         let rendered = ctx.render_text(item);
         return vec![Stmt::ScriptEnd(Rc::from(rendered.as_str()))];
     }
-    if any.downcast_ref::<DeclarationAvm2Item>().is_some() {
+    if let Some(decl) = any.downcast_ref::<DeclarationAvm2Item>() {
         let rendered = ctx.render_text(item);
         ctx.report.name_captured += 1;
-        return vec![Stmt::Text(
-            Rc::from(rendered.as_str()),
-            item.needs_semicolon(),
-        )];
+        let (reads, defs) = collect_captured_temps(decl.assignment.as_ref());
+        return vec![Stmt::CapturedDecl {
+            text: Rc::from(rendered.as_str()),
+            semi: item.needs_semicolon(),
+            reads: Rc::from(reads),
+            defs: Rc::from(defs),
+        }];
     }
     if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
         if let Some(value) = v.value() {

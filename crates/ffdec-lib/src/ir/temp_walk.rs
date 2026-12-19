@@ -72,6 +72,17 @@ fn collect_nested_temps_stmt(
             collect_nested_temps_expr(value, dialect, out, visited);
             return;
         }
+        Stmt::CapturedDecl { defs, .. } => {
+            out.extend(defs.iter().copied());
+            return;
+        }
+        // Declaration tokens lose assigned-value subtrees
+        // at conversion; assignment-form temp references
+        // in the rendered text count as nested definitions.
+        Stmt::Decl(tokens) => {
+            scan_set_temp_defs(&super::tokens::tokens_to_string(tokens), out);
+            return;
+        }
         _ => {}
     }
     for expr in stmt.no_block_exprs() {
@@ -121,6 +132,53 @@ fn collect_nested_temps_expr(
     }
     for child in super::query::children(expr) {
         collect_nested_temps_expr(&child, dialect, out, visited);
+    }
+}
+
+/// Collects indices of assignment-form temp definitions
+/// (`_temp_N = …` / `var _temp_N:* = …`) in captured text.
+fn scan_set_temp_defs(text: &str, out: &mut Vec<i32>) {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i + 6 <= bytes.len() {
+        if bytes[i..].starts_with(b"_temp_") {
+            let mut j = i + 6;
+            let negative = j < bytes.len() && bytes[j] == b'-';
+            if negative {
+                j += 1;
+            }
+            let start = j;
+            while j < bytes.len() && bytes[j].is_ascii_digit() {
+                j += 1;
+            }
+            if j > start
+                && let Ok(mut n) = text[start..j].parse::<i32>()
+            {
+                if negative {
+                    n = -n;
+                }
+                // Definition forms only: `_temp_N =` or
+                // `_temp_N:* =` (rendered spacing may vary:
+                // accept optional `:*` then optional spaces
+                // then `=` not followed by `=`).
+                let mut k = j;
+                if bytes[k..].starts_with(b":*") {
+                    k += 2;
+                }
+                while k < bytes.len() && bytes[k] == b' ' {
+                    k += 1;
+                }
+                if k < bytes.len()
+                    && bytes[k] == b'='
+                    && !(k + 1 < bytes.len() && bytes[k + 1] == b'=')
+                {
+                    out.push(n);
+                }
+            }
+            i = j.max(i + 6);
+        } else {
+            i += 1;
+        }
     }
 }
 

@@ -98,6 +98,8 @@ pub(super) fn convert_new_method(
                         eval_name: None,
                         ty: None,
                         call_type: None,
+                        name: None,
+                        namespace: None,
                     },
                     line,
                 )
@@ -203,6 +205,8 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
                         eval_name: None,
                         ty: None,
                         call_type: None,
+                        name: None,
+                        namespace: None,
                     },
                     line,
                 )

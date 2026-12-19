@@ -42,22 +42,51 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
                 push(c);
             }
         }
-        ExprKind::Slot { scope, .. } => {
+        ExprKind::Slot {
+            scope, slot_object, ..
+        } => {
             if let Some(s) = scope {
                 push(s);
             }
+            if let Some(o) = slot_object {
+                push(o);
+            }
         }
-        ExprKind::Member { base, .. } => {
+        ExprKind::Member {
+            base,
+            name,
+            namespace,
+            ..
+        } => {
             if let Some(b) = base {
                 push(b);
+            }
+            if let Some(n) = name {
+                push(n);
+            }
+            if let Some(ns) = namespace {
+                push(ns);
             }
         }
         ExprKind::Index { base, index } => {
             push(base);
             push(index);
         }
-        ExprKind::Call { callee, args }
-        | ExprKind::New { callee, args }
+        ExprKind::Call {
+            callee,
+            args,
+            receiver,
+        } => {
+            // Legacy visit order: receiver, function, args.
+            if let Some(r) = receiver {
+                push(r);
+            }
+            push(callee);
+            for arg in args {
+                push(arg);
+            }
+        }
+        ExprKind::New { callee, args }
         | ExprKind::CallMethod {
             receiver: callee,
             args,

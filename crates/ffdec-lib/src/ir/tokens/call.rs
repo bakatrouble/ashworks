@@ -37,7 +37,7 @@ impl<S: Syntax> Printer<'_, S> {
 
     pub(super) fn call_family(&self, expr: &ExprRef) -> Toks<S> {
         match &expr.kind {
-            ExprKind::Call { callee, args } => {
+            ExprKind::Call { callee, args, .. } => {
                 let wrap = shape::precedence(callee) > Prec::Primary
                     || matches!(callee.kind, ExprKind::FunctionRef { .. });
                 let callee_t = Self::group_if(wrap, self.expr(callee));

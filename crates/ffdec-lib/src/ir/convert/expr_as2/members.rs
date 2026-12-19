@@ -40,6 +40,8 @@ pub(super) fn convert_member(
                 eval_name: None,
                 ty: None,
                 call_type: None,
+                name: None,
+                namespace: None,
             },
             line,
         );
@@ -67,6 +69,8 @@ pub(super) fn convert_member(
                 eval_name: None,
                 ty: None,
                 call_type: None,
+                name: None,
+                namespace: None,
             },
             line,
         )
@@ -113,6 +117,8 @@ pub(super) fn convert_set_member(
                         eval_name: None,
                         ty: None,
                         call_type: None,
+                        name: None,
+                        namespace: None,
                     },
                     line,
                 )
@@ -163,7 +169,14 @@ pub(super) fn convert_call_function(
         .iter()
         .map(|a| convert_expr(ctx, a.as_ref()))
         .collect();
-    Expr::at(ExprKind::Call { callee, args }, line)
+    Expr::at(
+        ExprKind::Call {
+            callee,
+            args,
+            receiver: None,
+        },
+        line,
+    )
 }
 
 pub(super) fn convert_call_method(
@@ -189,6 +202,7 @@ pub(super) fn convert_call_method(
                 ExprKind::Call {
                     callee: receiver,
                     args,
+                    receiver: None,
                 },
                 line,
             );
@@ -203,6 +217,7 @@ pub(super) fn convert_call_method(
                 ExprKind::Call {
                     callee: name_expr(&text, line),
                     args,
+                    receiver: None,
                 },
                 line,
             );
@@ -230,6 +245,7 @@ pub(super) fn convert_call_method(
                     line,
                 ),
                 args,
+                receiver: None,
             },
             line,
         );
@@ -245,6 +261,7 @@ pub(super) fn convert_call_method(
                 line,
             ),
             args,
+            receiver: None,
         },
         line,
     )

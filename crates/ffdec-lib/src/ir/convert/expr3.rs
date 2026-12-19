@@ -131,6 +131,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         let target = Expr::new(ExprKind::Slot {
             display: Rc::from(v.get_name_as_str(ctx.ld()).as_str()),
             scope,
+            slot_object: Some(convert_expr(ctx, v.slot_object.as_ref())),
             ty: None,
         });
         ctx.report.name_captured += 1;
@@ -172,7 +173,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             .collect();
         return Some((
             "CallPropertyAvm2Item",
-            Expr::at(ExprKind::Call { callee, args }, line),
+            Expr::at(
+                ExprKind::Call {
+                    callee,
+                    args,
+                    receiver: None,
+                },
+                line,
+            ),
         ));
     }
     if let Some(v) = any.downcast_ref::<IncLocalAvm2Item>() {

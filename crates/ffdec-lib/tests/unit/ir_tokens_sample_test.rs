@@ -179,6 +179,7 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         | Stmt::Empty
         | Stmt::Comment(_)
         | Stmt::ScriptEnd(_)
+        | Stmt::CapturedDecl { .. }
         | Stmt::Text(..) => true,
     })
 }

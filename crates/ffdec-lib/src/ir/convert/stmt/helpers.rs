@@ -226,3 +226,39 @@ pub(in crate::ir::convert) fn convert_trimmed(
     }
     convert_list(ctx, &items[..len])
 }
+
+/// Collects temp reads/definitions in a captured
+/// declaration assignment subtree (mirrors the legacy
+/// `collectTempReads` / nested-set-temporary walks over
+/// `visitChildren`).
+pub(in crate::ir::convert) fn collect_captured_temps(
+    item: &dyn GraphTargetItem,
+) -> (Vec<i32>, Vec<i32>) {
+    struct Collector {
+        reads: Vec<i32>,
+        defs: Vec<i32>,
+    }
+    impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collector {
+        fn visit(&mut self, visited: &dyn GraphTargetItem) -> bool {
+            if let Some(st) = visited
+                .as_any()
+                .downcast_ref::<crate::graph::model::set_temporary_item::SetTemporaryItem>(
+            ) {
+                if !self.defs.contains(&st.temp_index) {
+                    self.defs.push(st.temp_index);
+                }
+            } else if let Some(idx) = crate::graph::model::has_temp_index::temp_index_of(visited) {
+                self.reads.push(idx);
+            }
+            visited.visit_children(&mut *self);
+            true
+        }
+    }
+    use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface as _;
+    let mut collector = Collector {
+        reads: Vec::new(),
+        defs: Vec::new(),
+    };
+    collector.visit(item);
+    (collector.reads, collector.defs)
+}

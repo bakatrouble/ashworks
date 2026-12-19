@@ -29,7 +29,7 @@ pub fn is_compile_time(expr: &Expr) -> bool {
             .as_ref()
             .is_some_and(|c| matches!(c.kind, ExprKind::Lit(Lit::Undefined))),
         ExprKind::Member { .. } => member_compile_time(expr),
-        ExprKind::Call { callee, args } => {
+        ExprKind::Call { callee, args, .. } => {
             args.iter().all(|a| is_compile_time(a))
                 && matches!(&callee.kind, ExprKind::GetLex { raw, .. } if BUNDLED_FUNCTION_NAMES.contains(&raw.as_ref()))
         }

@@ -48,6 +48,9 @@ pub enum ExprKind {
         display: Rc<str>,
         /// Scope item (traversal only).
         scope: Option<ExprRef>,
+        /// Slot object item (traversal only; retained for
+        /// temp-read walks, `GetSlotAvm2Item.slotObject`).
+        slot_object: Option<ExprRef>,
         /// Slot type.
         ty: Option<TypeExpr>,
     },
@@ -60,6 +63,12 @@ pub enum ExprKind {
         eval_name: Option<Rc<str>>,
         ty: Option<TypeExpr>,
         call_type: Option<TypeExpr>,
+        /// Runtime name item (traversal only;
+        /// `FullMultinameAvm2Item.name`).
+        name: Option<ExprRef>,
+        /// Runtime namespace item (traversal only;
+        /// `FullMultinameAvm2Item.namespace`).
+        namespace: Option<ExprRef>,
     },
     /// Computed member `base[index]`.
     Index {
@@ -74,6 +83,11 @@ pub enum ExprKind {
         callee: ExprRef,
         /// Arguments.
         args: Vec<ExprRef>,
+        /// Legacy call receiver (`CallAvm2Item.receiver`),
+        /// retained for traversals (temp reads); printing
+        /// and evaluation ignore it (the callee encodes the
+        /// base in modelled forms).
+        receiver: Option<ExprRef>,
     },
     /// Method call `receiver.name(args)`.
     CallMethod {
@@ -273,13 +287,9 @@ pub enum ExprKind {
         dup_src: bool,
         /// Plain duplicate flavour.
         dup: bool,
-        /// Set-temporary flavour (`SetTemporaryItem` in
-        /// expression position; prints `_temp_N = value` or
-        /// the declaration form).
+        /// Set-temporary flavour (`SetTemporaryItem` expr).
         set: bool,
-        /// Declaration form (`SetTemporaryItem.declaration`,
-        /// or marked by the FLEX-282 handle pass via the
-        /// print context's marked set).
+        /// Declaration form (own flag or handle-pass mark).
         declaration: bool,
     },
     /// AS2 variable read (name item prints bare).

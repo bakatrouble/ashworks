@@ -14,7 +14,9 @@ fn stmt_is_empty(stmt: &Stmt) -> bool {
     match stmt {
         Stmt::Empty => true,
         Stmt::Decl(tokens) => tokens.is_empty(),
-        Stmt::Text(text, _) | Stmt::ScriptEnd(text) => text.is_empty(),
+        Stmt::Text(text, _) | Stmt::ScriptEnd(text) | Stmt::CapturedDecl { text, .. } => {
+            text.is_empty()
+        }
         Stmt::Expr(expr) => matches!(expr.kind, ExprKind::Empty),
         _ => false,
     }
@@ -59,7 +61,7 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::Decl(_)
         | Stmt::ScriptEnd(_)
         | Stmt::Empty => false,
-        Stmt::Text(_, semi) => *semi,
+        Stmt::Text(_, semi) | Stmt::CapturedDecl { semi, .. } => *semi,
         Stmt::Goto { body, .. } => body.is_none(),
     }
 }
@@ -268,7 +270,7 @@ impl<S: Syntax> Printer<'_, S> {
             Stmt::Decl(tokens) => S::decl(self, tokens),
             Stmt::Empty => Toks::new(),
             Stmt::Comment(text) => S::comment(text),
-            Stmt::Text(text, semi) => {
+            Stmt::Text(text, semi) | Stmt::CapturedDecl { text, semi, .. } => {
                 if *semi {
                     quote!($(&**text);)
                 } else {

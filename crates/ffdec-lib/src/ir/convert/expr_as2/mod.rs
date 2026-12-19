@@ -60,6 +60,7 @@ pub(super) fn call_name(name: &str, args: Vec<ExprRef>, line: i32) -> ExprRef {
         ExprKind::Call {
             callee: name_expr(name, line),
             args,
+            receiver: None,
         },
         line,
     )
