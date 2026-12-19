@@ -1,5 +1,6 @@
 //! E4X literal probing plus entity/escape decoding.
 
+use super::token::sat_u32;
 use super::xml_scan::{scan_xml_content, scan_xml_markup_decl, scan_xml_open};
 
 // ---------- E4X raw scanner (mirrors `parseXMLLiteral` + `Scanner` XML states) ----------
@@ -52,13 +53,57 @@ pub enum XmlProbe {
     NotXml,
 }
 
+/// Why an XML literal scan failed past a valid open tag. `at` is the
+/// byte offset where the failure was detected (the lexer anchors its
+/// diagnostic at the `<` that opened the literal, so `at` is for
+/// callers that probe the scanner directly). `Display` keeps the
+/// historic message text verbatim.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum XmlScanError {
+    /// `kError_Lexical_SyntaxError` shape (unterminated markup
+    /// section, stray `<!…>`, …).
+    #[error("Syntax error.")]
+    Syntax { at: usize },
+    /// No XML name where one is required.
+    #[error("invalid xml name")]
+    InvalidName { at: usize },
+    /// Input ended inside an open tag.
+    #[error("unterminated XML literal")]
+    UnterminatedLiteral { at: usize },
+    /// Attribute name missing in an open tag.
+    #[error("expected attribute name or `>` in XML tag")]
+    ExpectedAttributeName { at: usize },
+    /// Attribute value is neither a quoted string nor `{expression}`.
+    #[error("expected string or `{{expression}}` for XML attribute value")]
+    ExpectedAttributeValue { at: usize },
+    /// `</` not followed by a tag name.
+    #[error("expected tag name in XML close tag")]
+    ExpectedCloseTagName { at: usize },
+    /// Close tag not terminated by `>`.
+    #[error("expected `>` to close XML tag")]
+    ExpectedCloseTagEnd { at: usize },
+    /// Element nesting past the scanner's depth cap.
+    #[error("XML literal nesting too deep")]
+    NestingTooDeep { at: usize },
+    /// `{…}` embedded expression never closed (or its block comment
+    /// never terminated).
+    #[error("unterminated `{{…}}` in XML literal")]
+    UnterminatedEmbedded { at: usize },
+    /// `{…}` embedded expression nesting past the scanner's cap.
+    #[error("embedded expression nesting too deep")]
+    EmbeddedNestingTooDeep { at: usize },
+    /// Quoted attribute value never closed.
+    #[error("unterminated string in XML tag")]
+    UnterminatedQuoted { at: usize },
+}
+
 /// Why an open tag did not parse.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum XmlOpen {
     /// No tag name at all (fall back to `<` as an operator).
     NotXml,
     /// A tag started but is malformed (a real error, not a fallback).
-    Bad(String),
+    Bad(XmlScanError),
 }
 
 /// Scan one XML literal starting at `start` (which holds `<`). Structural
@@ -81,7 +126,7 @@ pub(crate) enum XmlOpen {
 /// A `<` with no valid open tag is `NotXml` (the caller falls back to `<`
 /// as an operator). Anything past a valid open tag that fails is a hard
 /// error.
-pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
+pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, XmlScanError> {
     if src.get(start..start + 1) != Some("<") {
         return Ok(XmlProbe::NotXml);
     }
@@ -129,7 +174,7 @@ pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
         out.push(XmlSeg::Text(std::mem::take(&mut text)));
     }
     decode_xml_texts(&mut out);
-    let (line, column) = super::xml_scan::line_col_at(src, mark);
+    let (line, column) = line_col_at(src, mark);
     Ok(XmlProbe::Xml {
         segs: out,
         is_list,
@@ -144,6 +189,18 @@ pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
             })
         },
     })
+}
+
+/// 1-based line and column of `offset` in `src` (clamped to its end).
+pub(crate) fn line_col_at(src: &str, offset: usize) -> (u32, u32) {
+    let prefix = &src[..offset.min(src.len())];
+    let line = sat_u32(prefix.bytes().filter(|&b| b == b'\n').count()) + 1;
+    let column = prefix
+        .rfind('\n')
+        .map_or(sat_u32(prefix.chars().count()) + 1, |nl| {
+            sat_u32(prefix[nl + 1..].chars().count()) + 1
+        });
+    (line, column)
 }
 
 /// Decode entities/escapes in every text segment.

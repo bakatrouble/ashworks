@@ -5,7 +5,7 @@
 use super::cursor::Cursor;
 use super::regex::PrevClass;
 use super::token::{LexError, Token, TokenKind, lex_error, push_token, sat_u32};
-use super::xml::{XmlProbe, scan_xml};
+use super::xml::{XmlProbe, XmlScanError, scan_xml};
 
 impl Cursor<'_> {
     /// Probes `<` for an XML literal; true when consumed.
@@ -84,12 +84,13 @@ impl Cursor<'_> {
                 Ok(XmlProbe::NotXml) => {
                     // Fall through to `<` as an operator.
                 }
-                Err(message) => {
+                Err(error) => {
                     // An unterminated `<!--` swallows to end of input (mirrors
                     // Java `skiperror(XML)` after the lexical error): later
                     // closes are reported missing instead of lexing comment
                     // text as code.
-                    if message == "Syntax error." && self.src.get(start..start + 4) == Some("<!--")
+                    if matches!(error, XmlScanError::Syntax { .. })
+                        && self.src.get(start..start + 4) == Some("<!--")
                     {
                         let slice = &self.src[start..];
                         let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
@@ -101,7 +102,7 @@ impl Cursor<'_> {
                         };
                         self.i = self.src.len();
                     }
-                    return Err(lex_error(start, start_line, start_col, &message));
+                    return Err(lex_error(start, start_line, start_col, &error.to_string()));
                 }
             }
         }
