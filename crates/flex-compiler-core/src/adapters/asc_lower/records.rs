@@ -23,7 +23,7 @@ pub(super) struct PrologueDelta {
     pub(super) diags: crate::Diags,
     pub(super) generated_text: Option<String>,
     pub(super) extra_classes: Vec<QName>,
-    pub(super) resource_bundle_history: Vec<String>,
+    pub(super) resource_bundle_history: Vec<QName>,
     pub(super) context_sets: Vec<(String, String)>,
     pub(super) context_removes: Vec<String>,
 }
@@ -49,7 +49,7 @@ pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit)
         diags: clone.diags.clone(),
         generated_text: clone.generated_text.clone(),
         extra_classes: clone.defs.extra_classes().collect(),
-        resource_bundle_history: clone.resource_bundle_history.clone(),
+        resource_bundle_history: clone.assets.resource_bundle_history.clone(),
         context_sets,
         context_removes,
     }
@@ -98,7 +98,8 @@ impl GenerateRecords {
             unit.generated_text.clone_from(&prologue.generated_text);
             unit.defs
                 .replace_kind(DefKind::ExtraClass, prologue.extra_classes.clone());
-            unit.resource_bundle_history
+            unit.assets
+                .resource_bundle_history
                 .clone_from(&prologue.resource_bundle_history);
             for key in &prologue.context_removes {
                 unit.context.attributes.remove(key);
@@ -110,8 +111,9 @@ impl GenerateRecords {
         for dep in &self.deps {
             unit.deps.add_kinded(dep.name, dep.kind);
         }
-        unit.embeds.extend(self.embeds.iter().cloned());
-        unit.embed_classes
+        unit.assets.embeds.extend(self.embeds.iter().cloned());
+        unit.assets
+            .embed_classes
             .extend(self.embed_classes.iter().cloned());
         unit.defs
             .replace_defined_classes(self.defined_classes.clone());
@@ -151,7 +153,7 @@ pub(super) fn collect_embed_records(
             };
             records.dep_kinded(&asset.asset_class, "e");
             records.embeds.push(UnitEmbed {
-                class_name: asset.asset_class.clone(),
+                class_name: flex_ids::QName::parse_any(&asset.asset_class),
                 args: super::super::embed_source::system_font_args(asset, &path),
             });
             continue;
@@ -162,8 +164,12 @@ pub(super) fn collect_embed_records(
             records.dep(&format!("{}ByteArray", asset.asset_class));
         }
         records.embeds.push(UnitEmbed {
-            class_name: asset.asset_class.clone(),
-            args: asset.embed_map.clone(),
+            class_name: flex_ids::QName::parse_any(&asset.asset_class),
+            args: asset
+                .embed_map
+                .iter()
+                .map(|(k, v)| (flex_ids::Symbol::intern(k), v.clone()))
+                .collect(),
         });
     }
     for (qname, code) in &embed.generated {
@@ -174,8 +180,9 @@ pub(super) fn collect_embed_records(
         // (SkinTranscoder.java:77 → `EmbedExtension` dep), so the host
         // depends on the synthetic class even without a staged asset.
         records.dep(qname);
-        let known = unit.embed_classes.iter().any(|c| &c.qname == qname)
-            || records.embed_classes.iter().any(|c| &c.qname == qname);
+        let parsed = flex_ids::QName::parse_any(qname);
+        let known = unit.assets.embed_classes.iter().any(|c| c.qname == parsed)
+            || records.embed_classes.iter().any(|c| c.qname == parsed);
         if !known {
             // Bare `{` default-package classes need the `package` keyword.
             let code = match code.strip_prefix('{') {
@@ -202,7 +209,7 @@ pub(super) fn collect_embed_records(
                     }
                 });
             records.embed_classes.push(UnitEmbedClass {
-                qname: qname.clone(),
+                qname: flex_ids::QName::parse_any(qname),
                 code,
                 kind,
             });

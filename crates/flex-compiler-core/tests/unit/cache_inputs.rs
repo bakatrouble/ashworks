@@ -79,12 +79,12 @@ impl SubCompiler for Fake {
         for line in text.lines() {
             if let Some(qname) = line.strip_prefix("asset ") {
                 let bytes = self.asset_bytes.lock().unwrap().as_bytes().to_vec();
-                unit.assets.push(UnitAsset {
-                    class_name: qname.trim().to_string(),
+                unit.assets.assets.push(UnitAsset {
+                    class_name: flex_ids::QName::parse_any(qname.trim()),
                     mime: "image/png".to_string(),
                     bytes: bytes.clone(),
                     images: vec![UnitImage {
-                        source: "img.png".to_string(),
+                        source: std::path::PathBuf::from("img.png"),
                         bytes,
                     }],
                 });
@@ -131,7 +131,7 @@ impl SubCompiler for Fake {
                 out.push_str(&String::from_utf8_lossy(&bytes));
             }
         }
-        for asset in &unit.assets {
+        for asset in &unit.assets.assets {
             out.push_str(&String::from_utf8_lossy(&asset.bytes));
             for image in &asset.images {
                 out.push_str(&String::from_utf8_lossy(&image.bytes));

@@ -365,9 +365,10 @@ fn write_resource_bundle_list(driven: &Driven, args: &MxmlcArgs, stderr: &mut dy
     if let Some(list_path) = &args.swc_rsl.resource_bundle_list {
         let mut names: Vec<String> = Vec::new();
         for unit in &driven.link_input.units {
-            for name in &unit.resource_bundle_history {
-                if !names.contains(name) {
-                    names.push(name.clone());
+            for name in &unit.assets.resource_bundle_history {
+                let name = name.to_string();
+                if !names.contains(&name) {
+                    names.push(name);
                 }
             }
         }

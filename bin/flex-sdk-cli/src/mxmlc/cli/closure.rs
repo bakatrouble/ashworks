@@ -304,9 +304,9 @@ pub(crate) fn user_bundle_roots(driven: &super::drive::Driven) -> Vec<String> {
         if !all_defs.is_empty() && all_defs.iter().all(|name| name.to_string().contains('$')) {
             continue;
         }
-        for name in &unit.resource_bundle_history {
+        for name in &unit.assets.resource_bundle_history {
             for locale in &driven.locales {
-                let id = flex_linker::resource_bundle_id(locale, name);
+                let id = flex_linker::resource_bundle_id(locale, name.name.as_str());
                 if !out.contains(&id) {
                     out.push(id);
                 }

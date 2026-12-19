@@ -57,8 +57,8 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             rs.import_packages,
             rs.import_definitions,
             unit.generated_text,
-            unit.embeds,
-            unit.embed_classes,
+            unit.assets.embeds.clone(),
+            unit.assets.embed_classes.clone(),
         ),
         unit.bytes.clone(),
     )

@@ -141,8 +141,8 @@ fn contributions_of(unit: &CompilationUnit) -> Contributions {
         out.late.insert(Symbol::intern(short));
     }
     let mut text_xml_shorts = std::collections::HashSet::new();
-    for embed in &unit.embeds {
-        let short = QName::parse_any(&embed.class_name).local();
+    for embed in &unit.assets.embeds {
+        let short = embed.class_name.local();
         let is_text_xml = embed
             .args
             .iter()
@@ -153,8 +153,8 @@ fn contributions_of(unit: &CompilationUnit) -> Contributions {
             out.embeds.insert(short);
         }
     }
-    for row in &unit.embed_classes {
-        let short = QName::parse_any(&row.qname).local();
+    for row in &unit.assets.embed_classes {
+        let short = row.qname.local();
         if !text_xml_shorts.contains(&short) {
             out.embed_classes.insert(short);
         }
@@ -307,8 +307,8 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<QName> 
                     .any(|qname| qname.local() == short_symbol)
                     && !early_generated_class(&units[idx]))
                     || late_staged_reference(other, short_symbol.as_str())
-                    || other.embeds.iter().any(|e| {
-                        QName::parse_any(&e.class_name).local() == short_symbol
+                    || other.assets.embeds.iter().any(|e| {
+                        e.class_name.local() == short_symbol
                             // `text/xml` assets are generated as normal
                             // classes in the reference joint compile.
                             && !e.args
@@ -318,12 +318,12 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<QName> 
                     // Sourceless `[Embed(skinClass)]` generated subclasses
                     // ride `embed_classes` with no `UnitEmbed` asset row;
                     // their defining unit still sees them as forward refs.
-                    || other.embed_classes.iter().any(|c| {
-                        QName::parse_any(&c.qname).local() == short_symbol
+                    || other.assets.embed_classes.iter().any(|c| {
+                        c.qname.local() == short_symbol
                             // `XMLTranscoder` classes are normal (slot-1)
                             // definitions, not forward references.
-                            && !other.embeds.iter().any(|e| {
-                                QName::parse_any(&e.class_name).local() == short_symbol
+                            && !other.assets.embeds.iter().any(|e| {
+                                e.class_name.local() == short_symbol
                                     && e.args.iter().any(|(k, v)| {
                                         k == "mimeType" && v == "text/xml"
                                     })

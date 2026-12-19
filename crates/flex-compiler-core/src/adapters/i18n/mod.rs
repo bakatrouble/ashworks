@@ -152,7 +152,8 @@ impl SubCompiler for I18nAdapter {
                     locale, &short,
                 )));
         }
-        unit.add_resource_bundle(short);
+        unit.assets
+            .add_resource_bundle(flex_ids::QName::from_parts("", &short));
         unit.context
             .set("i18n.entries", parsed.entries.len().to_string());
         Ok(())

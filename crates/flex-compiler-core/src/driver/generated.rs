@@ -29,9 +29,9 @@ impl Driver<'_> {
         let mut appended = false;
         for host in &hosts {
             let idx = unit_setup::unit_idx(units, host);
-            let embeds = units[idx].embed_classes.clone();
+            let embeds = units[idx].assets.embed_classes.clone();
             for embed in embeds {
-                let gname = format!("{}.as", embed.qname.replace('.', "/"));
+                let gname = format!("{}.as", embed.qname.to_string().replace('.', "/"));
                 let generated = Source::generated_with_kind(gname.clone(), embed.code, embed.kind);
                 // Java stages the source unconditionally but its
                 // phase functions skip sources with no compiler
@@ -45,19 +45,18 @@ impl Driver<'_> {
                     sources.push(generated);
                     appended = true;
                     // `registerMultiName` + `registerQName` (`:3535-3538`).
-                    symbols.register_qname(&embed.qname, &gname);
-                    let (namespace, local) = match embed.qname.rfind('.') {
-                        Some(at) => (&embed.qname[..at], &embed.qname[at + 1..]),
-                        None => ("", embed.qname.as_str()),
+                    let dotted = embed.qname.to_string();
+                    symbols.register_qname(&dotted, &gname);
+                    let (namespace, local) = match dotted.rfind('.') {
+                        Some(at) => (&dotted[..at], &dotted[at + 1..]),
+                        None => ("", dotted.as_str()),
                     };
                     symbols.register_multi_name(
                         &MultiName::new(vec![namespace.to_string()], local.to_string()),
-                        &embed.qname,
+                        &dotted,
                     );
                 }
-                units[idx]
-                    .deps
-                    .add(flex_ids::QName::parse_any(&embed.qname));
+                units[idx].deps.add(embed.qname);
             }
         }
         if appended {

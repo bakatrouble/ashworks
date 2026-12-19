@@ -31,11 +31,17 @@ pub(super) fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage
         let Some(key) = parse_source_key(raw) else {
             continue;
         };
-        if images.iter().any(|image| image.source == key) {
+        if images
+            .iter()
+            .any(|image| image.source == std::path::Path::new(&key))
+        {
             continue;
         }
         if let Ok(bytes) = std::fs::read(dir.join(&key)) {
-            images.push(crate::UnitImage { source: key, bytes });
+            images.push(crate::UnitImage {
+                source: std::path::PathBuf::from(key),
+                bytes,
+            });
         }
     }
     images

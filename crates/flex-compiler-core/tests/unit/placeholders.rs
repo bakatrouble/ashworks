@@ -13,6 +13,7 @@ fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
+        assets: flex_compiler_core::Assets::default(),
         defs: flex_compiler_core::Defs {
             list: defs
                 .iter()
@@ -31,12 +32,6 @@ fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        resource_bundle_history: Vec::new(),
-        licensed_class_reqs: Vec::new(),
-        resource_bundles: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
@@ -46,12 +41,12 @@ fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
 }
 
 fn embed(class_name: &str, mime: Option<&str>) -> UnitEmbed {
-    let mut args = vec![("source".to_string(), "asset".to_string())];
+    let mut args = vec![(flex_ids::Symbol::intern("source"), "asset".to_string())];
     if let Some(mime) = mime {
-        args.push(("mimeType".to_string(), mime.to_string()));
+        args.push((flex_ids::Symbol::intern("mimeType"), mime.to_string()));
     }
     UnitEmbed {
-        class_name: class_name.to_string(),
+        class_name: flex_ids::QName::parse_any(class_name),
         args,
     }
 }
@@ -62,9 +57,13 @@ fn text_xml_embed_asset_is_not_a_placeholder() {
     // (allocated slot, `getscopeobject 0`), unlike a byte/image asset.
     let mut referrer = unit(&[]);
     referrer
+        .assets
         .embeds
         .push(embed("Main_D", Some("application/octet-stream")));
-    referrer.embeds.push(embed("Main_X", Some("text/xml")));
+    referrer
+        .assets
+        .embeds
+        .push(embed("Main_X", Some("text/xml")));
     let units = vec![referrer, unit(&[("", "Main_D"), ("", "Main_X")])];
     assert_eq!(
         placeholder_holders(&units, 1)
@@ -80,7 +79,7 @@ fn image_embed_asset_stays_a_placeholder() {
     // Image/byte embed assets keep the placeholder slot-0 path; narrowing
     // the census must leave them there.
     let mut referrer = unit(&[]);
-    referrer.embeds.push(embed("Main_ImgP", None));
+    referrer.assets.embeds.push(embed("Main_ImgP", None));
     let units = vec![referrer, unit(&[("", "Main_ImgP")])];
     assert_eq!(
         placeholder_holders(&units, 1)

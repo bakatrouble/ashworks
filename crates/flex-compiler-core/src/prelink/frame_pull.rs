@@ -37,9 +37,10 @@ impl DependencyPreLink {
             // Licensed handlers pull like frame classes
             // (`CompilerAPI.java:4326-4338` graph-add).
             frame_classes.extend(
-                unit.licensed_class_reqs
+                unit.assets
+                    .licensed_class_reqs
                     .iter()
-                    .map(|(_, handler)| handler.clone()),
+                    .map(|req| req.handler.to_string()),
             );
             for class in frame_classes {
                 if self.injected.contains(&class)

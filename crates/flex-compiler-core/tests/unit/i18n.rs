@@ -202,7 +202,11 @@ fn adapter_compiles_bundle_to_real_abc() {
             .definitions()
             .any(|q| q == flex_ids::QName::parse_any("ja_JP$core_properties"))
     );
-    assert!(unit.resource_bundle_history.contains(&"core".to_string()));
+    assert!(
+        unit.assets
+            .resource_bundle_history
+            .contains(&flex_ids::QName::from_parts("", "core"))
+    );
     let code = unit.generated_text.as_ref().expect("generated text");
     asc_frontend::parser::parse(code).expect("generated parses");
     // ABC wire header retained (format); bundle content checked in

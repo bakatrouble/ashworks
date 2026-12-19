@@ -11,7 +11,8 @@ use flex_ids::{QName, Symbol};
 
 use crate::resolve_state::UnitResolveState;
 use crate::{
-    CompilationUnit, Definition, Dependency, Diagnostic, UnitAsset, UnitEmbed, UnitEmbedClass,
+    CompilationUnit, Definition, Dependency, Diagnostic, LicensedClassReq, UnitAsset, UnitEmbed,
+    UnitEmbedClass,
 };
 
 /// The persisted effects of one unit's `generate` (see module docs).
@@ -29,9 +30,9 @@ pub(crate) struct UnitPayload {
     pub(crate) interface_first_dep: bool,
     pub(crate) implements_interfaces: Vec<Symbol>,
     pub(crate) implements_entry_ordinal: u64,
-    pub(crate) licensed_class_reqs: Vec<(String, String)>,
-    pub(crate) resource_bundle_history: Vec<String>,
-    pub(crate) resource_bundles: Vec<String>,
+    pub(crate) licensed_class_reqs: Vec<LicensedClassReq>,
+    pub(crate) resource_bundle_history: Vec<QName>,
+    pub(crate) resource_bundles: Vec<QName>,
     pub(crate) embeds: Vec<UnitEmbed>,
     pub(crate) embed_classes: Vec<UnitEmbedClass>,
     pub(crate) assets: Vec<UnitAsset>,
@@ -75,12 +76,12 @@ impl UnitPayload {
             implements_interfaces: unit.deps.implements.clone(),
             implements_entry_ordinal: u64::try_from(unit.deps.implements_entry_ordinal)
                 .unwrap_or(0),
-            licensed_class_reqs: unit.licensed_class_reqs.clone(),
-            resource_bundle_history: unit.resource_bundle_history.clone(),
-            resource_bundles: unit.resource_bundles.clone(),
-            embeds: unit.embeds.clone(),
-            embed_classes: unit.embed_classes.clone(),
-            assets: unit.assets.clone(),
+            licensed_class_reqs: unit.assets.licensed_class_reqs.clone(),
+            resource_bundle_history: unit.assets.resource_bundle_history.clone(),
+            resource_bundles: unit.assets.resource_bundles.clone(),
+            embeds: unit.assets.embeds.clone(),
+            embed_classes: unit.assets.embed_classes.clone(),
+            assets: unit.assets.assets.clone(),
             probes: {
                 let mut probes: Vec<StoredProbe> = unit
                     .parse_probes
@@ -118,14 +119,18 @@ impl UnitPayload {
         unit.deps.implements.clone_from(&self.implements_interfaces);
         unit.deps.implements_entry_ordinal =
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
-        unit.licensed_class_reqs
+        unit.assets
+            .licensed_class_reqs
             .clone_from(&self.licensed_class_reqs);
-        unit.resource_bundle_history
+        unit.assets
+            .resource_bundle_history
             .clone_from(&self.resource_bundle_history);
-        unit.resource_bundles.clone_from(&self.resource_bundles);
-        unit.embeds.clone_from(&self.embeds);
-        unit.embed_classes.clone_from(&self.embed_classes);
-        unit.assets.clone_from(&self.assets);
+        unit.assets
+            .resource_bundles
+            .clone_from(&self.resource_bundles);
+        unit.assets.embeds.clone_from(&self.embeds);
+        unit.assets.embed_classes.clone_from(&self.embed_classes);
+        unit.assets.assets.clone_from(&self.assets);
         unit.parse_probes = self.probes.iter().map(StoredProbe::to_record).collect();
         unit.class_census.clone_from(&self.census);
     }
@@ -152,9 +157,9 @@ pub(crate) struct ParsedPayload {
     pub(crate) referenced_names: Vec<QName>,
     pub(crate) implements_interfaces: Vec<Symbol>,
     pub(crate) implements_entry_ordinal: u64,
-    pub(crate) licensed_class_reqs: Vec<(String, String)>,
-    pub(crate) resource_bundle_history: Vec<String>,
-    pub(crate) resource_bundles: Vec<String>,
+    pub(crate) licensed_class_reqs: Vec<LicensedClassReq>,
+    pub(crate) resource_bundle_history: Vec<QName>,
+    pub(crate) resource_bundles: Vec<QName>,
     pub(crate) embeds: Vec<UnitEmbed>,
     pub(crate) assets: Vec<UnitAsset>,
     pub(crate) census: Vec<abc::emitter::ClassCensus>,
@@ -265,11 +270,11 @@ impl ParsedPayload {
             implements_interfaces: unit.deps.implements.clone(),
             implements_entry_ordinal: u64::try_from(unit.deps.implements_entry_ordinal)
                 .unwrap_or(u64::MAX),
-            licensed_class_reqs: unit.licensed_class_reqs.clone(),
-            resource_bundle_history: unit.resource_bundle_history.clone(),
-            resource_bundles: unit.resource_bundles.clone(),
-            embeds: unit.embeds.clone(),
-            assets: unit.assets.clone(),
+            licensed_class_reqs: unit.assets.licensed_class_reqs.clone(),
+            resource_bundle_history: unit.assets.resource_bundle_history.clone(),
+            resource_bundles: unit.assets.resource_bundles.clone(),
+            embeds: unit.assets.embeds.clone(),
+            assets: unit.assets.assets.clone(),
             census: unit.class_census.clone(),
             resolve_state: unit.resolve_state.clone(),
             mxml_components: unit.mxml_components.clone(),
@@ -312,13 +317,17 @@ impl ParsedPayload {
         unit.deps.implements.clone_from(&self.implements_interfaces);
         unit.deps.implements_entry_ordinal =
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
-        unit.licensed_class_reqs
+        unit.assets
+            .licensed_class_reqs
             .clone_from(&self.licensed_class_reqs);
-        unit.resource_bundle_history
+        unit.assets
+            .resource_bundle_history
             .clone_from(&self.resource_bundle_history);
-        unit.resource_bundles.clone_from(&self.resource_bundles);
-        unit.embeds.clone_from(&self.embeds);
-        unit.assets.clone_from(&self.assets);
+        unit.assets
+            .resource_bundles
+            .clone_from(&self.resource_bundles);
+        unit.assets.embeds.clone_from(&self.embeds);
+        unit.assets.assets.clone_from(&self.assets);
         unit.class_census.clone_from(&self.census);
         unit.resolve_state = self.resolve_state.clone();
         unit.mxml_components.clone_from(&self.mxml_components);

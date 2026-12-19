@@ -165,7 +165,8 @@ impl MxmlAdapter {
         // scrape the generated source here as the ASC adapter does for plain
         // sources (`adapters/asc/mod.rs:150-161`).
         for name in crate::codegen::scrape_resource_bundles(&generated.code) {
-            unit.add_resource_bundle(name);
+            unit.assets
+                .add_resource_bundle(flex_ids::QName::from_parts("", &name));
         }
         unit.record_frame_metadata(&generated.code);
         // Application roots (their generated `[Frame(extraClass=_X_FlexInit)]`

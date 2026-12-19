@@ -139,16 +139,21 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
 fn fxg_adapter_emits_text_wrapper_units() {
     let input = drive_fxg("fxg/views/x9.fxg", RICH_TEXT_X9).expect("rich text fxg compiles");
     let unit = &input.units[0];
-    assert_eq!(unit.embed_classes.len(), 1, "{:?}", unit.embed_classes);
-    let embed_class = &unit.embed_classes[0];
+    assert_eq!(
+        unit.assets.embed_classes.len(),
+        1,
+        "{:?}",
+        unit.assets.embed_classes
+    );
+    let embed_class = &unit.assets.embed_classes[0];
     let (qname, source) = (&embed_class.qname, &embed_class.code);
     assert!(
-        qname.starts_with("fxg.views.x9_Text"),
+        qname.to_string().starts_with("fxg.views.x9_Text"),
         "wrapper qname: {qname}"
     );
     assert!(source.contains("createText()"), "wrapper source: {source}");
     assert!(
-        unit.deps.contains_name(&flex_ids::QName::parse_any(qname)),
+        unit.deps.contains_name(qname),
         "skeleton must depend on the wrapper: {:?}",
         unit.deps.list.clone()
     );
@@ -163,9 +168,10 @@ fn fxg_adapter_emits_text_wrapper_units() {
     );
     // No-text views emit no wrapper units and no roots.
     let plain = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("plain fxg compiles");
-    assert!(plain.units[0].embed_classes.is_empty());
+    assert!(plain.units[0].assets.embed_classes.is_empty());
     assert!(
         plain.units[0]
+            .assets
             .embed_classes
             .iter()
             .flat_map(|c| flex_compiler_core::codegen::scrape_as3_imports(&c.code))
@@ -290,11 +296,11 @@ fn fxg_unit_registers_its_view_as_a_movie_asset() {
     // authored source is retained — lossy carriage would change
     // what the linker sees.
     let input = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("view compiles");
-    let assets = &input.units[0].assets;
+    let assets = &input.units[0].assets.assets;
     assert_eq!(assets.len(), 1, "{assets:?}");
     let asset = assets
         .iter()
-        .find(|a| a.class_name == "fxg.views.x0")
+        .find(|a| a.class_name == flex_ids::QName::parse_any("fxg.views.x0"))
         .expect("view asset registered by class name");
     assert_eq!(asset.mime, mime::FXG);
     assert_eq!(asset.bytes, GOOD_X0.as_bytes());
@@ -303,8 +309,11 @@ fn fxg_unit_registers_its_view_as_a_movie_asset() {
     // Negative: a different view registers different bytes under its
     // own class name (registration is per-view, not a shared stub).
     let other = drive_fxg("fxg/views/x9.fxg", RICH_TEXT_X9).expect("other view compiles");
-    let other_asset = &other.units[0].assets[0];
-    assert_eq!(other_asset.class_name, "fxg.views.x9");
+    let other_asset = &other.units[0].assets.assets[0];
+    assert_eq!(
+        other_asset.class_name,
+        flex_ids::QName::parse_any("fxg.views.x9")
+    );
     assert_ne!(other_asset.bytes, asset.bytes);
 }
 
@@ -330,9 +339,9 @@ fn fxg_bitmap_image_is_read_beside_the_view() {
     let input = driver
         .compile(vec![Source::file(&view, mime::FXG)], &mut symbols, &mut pre)
         .expect("view compiles");
-    let assets = &input.units[0].assets;
+    let assets = &input.units[0].assets.assets;
     assert_eq!(assets[0].images.len(), 1, "{assets:?}");
-    assert_eq!(assets[0].images[0].source, "a.png");
+    assert_eq!(assets[0].images[0].source, std::path::Path::new("a.png"));
     assert_eq!(assets[0].images[0].bytes, b"PNG-BYTES");
     std::fs::remove_dir_all(&dir).ok();
 }

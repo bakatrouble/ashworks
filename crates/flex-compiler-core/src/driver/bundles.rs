@@ -37,7 +37,8 @@ pub(super) fn register_resource_bundles(units: &[CompilationUnit], symbols: &mut
         })
         .collect();
     for unit in units {
-        for name in &unit.resource_bundle_history {
+        for name in &unit.assets.resource_bundle_history {
+            let name = name.name.as_str();
             if symbols.find_source_by_resource_bundle_name(name).is_some() {
                 continue;
             }
@@ -69,8 +70,9 @@ pub(super) fn check_resource_bundles(units: &mut [CompilationUnit], symbols: &Sy
         .iter()
         .map(|unit| {
             let mut resolved: Vec<String> = Vec::new();
-            for name in &unit.resource_bundle_history {
-                if let Some(source) = symbols.find_source_by_resource_bundle_name(name)
+            for name in &unit.assets.resource_bundle_history {
+                if let Some(source) =
+                    symbols.find_source_by_resource_bundle_name(name.name.as_str())
                     && source != unit.source_name
                     && let Some(defs) = by_source.get(source)
                 {
@@ -85,8 +87,11 @@ pub(super) fn check_resource_bundles(units: &mut [CompilationUnit], symbols: &Sy
         })
         .collect();
     for (unit, resolved) in units.iter_mut().zip(resolved_per_unit) {
-        if !unit.resource_bundle_history.is_empty() {
-            unit.resource_bundles = resolved;
+        if !unit.assets.resource_bundle_history.is_empty() {
+            unit.assets.resource_bundles = resolved
+                .iter()
+                .map(|d| flex_ids::QName::parse_any(d))
+                .collect();
         }
     }
 }
@@ -188,11 +193,14 @@ pub(super) fn get_extra_sources(
                 &format!("Unable to resolve a class for factoryClass: {loader}."),
             ));
         }
-        for (_id, handler) in unit.licensed_class_reqs.clone() {
-            if !class_resolves(&census, symbols, &handler) {
+        for req in unit.assets.licensed_class_reqs.clone() {
+            if !class_resolves(&census, symbols, &req.handler.to_string()) {
                 errors.push(unresolved(
                     &unit.source_name,
-                    &format!("Unable to resolve a class for RequiresLicense handler: {handler}."),
+                    &format!(
+                        "Unable to resolve a class for RequiresLicense handler: {}.",
+                        req.handler.colon()
+                    ),
                 ));
             }
         }

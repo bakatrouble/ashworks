@@ -65,15 +65,15 @@ pub(super) fn resolve_system_font(asset: &flex_as3::embed::EmbedAsset) -> Option
 pub(super) fn system_font_args(
     asset: &flex_as3::embed::EmbedAsset,
     path: &str,
-) -> Vec<(String, String)> {
+) -> Vec<(flex_ids::Symbol, String)> {
     asset
         .embed_map
         .iter()
         .map(|(k, v)| {
             if k == "systemFont" {
-                ("source".to_string(), path.to_string())
+                (flex_ids::Symbol::intern("source"), path.to_string())
             } else {
-                (k.clone(), v.clone())
+                (flex_ids::Symbol::intern(k), v.clone())
             }
         })
         .collect()

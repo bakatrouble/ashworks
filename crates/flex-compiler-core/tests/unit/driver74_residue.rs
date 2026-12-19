@@ -190,14 +190,16 @@ impl SubCompiler for FrameFakeCompiler {
                 "DEFB"
             };
             unit.defs.add_top_level(flex_ids::QName::parse_any(marker));
-            unit.add_resource_bundle("Bar".to_string());
+            unit.assets
+                .add_resource_bundle(flex_ids::QName::from_parts("", "Bar"));
         } else if unit.source_name == "Main.as" {
             unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
             unit.context.set("frame.loader_class", "a.foo.Loader");
             unit.defs
                 .add_extra_class(flex_ids::QName::parse_any("a.foo.Extra"));
             for name in ["a.foo.Bar", "Bar", "zzz.Bar", "Missing.Thing"] {
-                unit.add_resource_bundle(name.to_string());
+                unit.assets
+                    .add_resource_bundle(flex_ids::QName::from_parts("", name));
             }
         } else if unit.source_name.ends_with("Extra.as") {
             unit.defs
@@ -273,14 +275,21 @@ fn extra_sources_registers_bundles_and_marks_units() {
         .iter()
         .find(|u| u.source_name == "Main.as")
         .expect("main unit");
-    assert_eq!(main.resource_bundles, vec!["DEFA".to_string()]);
+    assert_eq!(
+        main.assets
+            .resource_bundles
+            .iter()
+            .map(std::string::ToString::to_string)
+            .collect::<Vec<_>>(),
+        vec!["DEFA".to_string()]
+    );
     let bundle_a = link
         .units
         .iter()
         .find(|u| u.source_name == "a/foo/Bar.properties")
         .expect("bundle a unit");
     assert!(
-        bundle_a.resource_bundles.is_empty(),
+        bundle_a.assets.resource_bundles.is_empty(),
         "bundle unit carries no self edge: {bundle_a:?}"
     );
     assert!(

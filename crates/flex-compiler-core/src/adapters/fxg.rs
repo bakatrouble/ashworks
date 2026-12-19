@@ -173,8 +173,8 @@ impl SubCompiler for FxgAdapter {
         // `FXGCompiler`: the transcoded sprite is an asset of the component
         // class (`unit.getAssets().add(qname, …)`); the linker transcodes the
         // raw FXG bytes into the DefineShape + DefineSprite pair.
-        unit.assets.push(crate::UnitAsset {
-            class_name: qname.clone(),
+        unit.assets.assets.push(crate::UnitAsset {
+            class_name: flex_ids::QName::parse_any(&qname),
             mime: crate::mime::FXG.to_string(),
             bytes: text.as_bytes().to_vec(),
             images: super::fxg_images::bitmap_images(&text, source),
@@ -242,7 +242,7 @@ impl SubCompiler for FxgAdapter {
         for dep in deps {
             unit.deps.add(flex_ids::QName::parse_any(&dep));
         }
-        unit.embed_classes.extend(classes);
+        unit.assets.embed_classes.extend(classes);
         Ok(())
     }
 

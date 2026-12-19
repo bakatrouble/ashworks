@@ -252,9 +252,9 @@ impl PreLink for DependencyPreLink {
         }
         // `[Embed]` asset classes the units declare (generated sources).
         for unit in units.iter() {
-            for embed_class in &unit.embed_classes {
+            for embed_class in &unit.assets.embed_classes {
                 // Generated names are file paths (dots as separators).
-                let name = format!("{}.as", embed_class.qname.replace('.', "/"));
+                let name = format!("{}.as", embed_class.qname.to_string().replace('.', "/"));
                 // Already staged by the driver's same-batch drain — don't stage twice.
                 if sources.iter().any(|s| s.name == name) {
                     continue;

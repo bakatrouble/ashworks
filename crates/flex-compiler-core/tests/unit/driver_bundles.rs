@@ -33,11 +33,14 @@ impl SubCompiler for BundleFakeCompiler {
         if unit.source_name.ends_with(".properties") {
             unit.defs
                 .add_top_level(flex_ids::QName::parse_any("en_US$MyBundle_properties"));
-            unit.add_resource_bundle("MyBundle".to_string());
+            unit.assets
+                .add_resource_bundle(flex_ids::QName::from_parts("", "MyBundle"));
         } else {
             unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
-            unit.add_resource_bundle("MyBundle".to_string());
-            unit.add_resource_bundle("Missing".to_string());
+            unit.assets
+                .add_resource_bundle(flex_ids::QName::from_parts("", "MyBundle"));
+            unit.assets
+                .add_resource_bundle(flex_ids::QName::from_parts("", "Missing"));
         }
         Ok(())
     }
@@ -99,11 +102,18 @@ fn check_resource_bundles_resolves_history_to_bundle_defs() {
         .iter()
         .find(|u| u.source_name == "Main.as")
         .expect("main unit");
-    assert_eq!(main.resource_bundles, vec!["en_US$MyBundle_properties"]);
+    assert_eq!(
+        main.assets
+            .resource_bundles
+            .iter()
+            .map(std::string::ToString::to_string)
+            .collect::<Vec<_>>(),
+        vec!["en_US$MyBundle_properties"]
+    );
     let bundle = link
         .units
         .iter()
         .find(|u| u.source_name.ends_with("MyBundle.properties"))
         .expect("bundle unit");
-    assert!(bundle.resource_bundles.is_empty(), "{bundle:?}");
+    assert!(bundle.assets.resource_bundles.is_empty(), "{bundle:?}");
 }
