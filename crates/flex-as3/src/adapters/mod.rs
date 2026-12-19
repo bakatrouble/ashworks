@@ -55,6 +55,15 @@ pub use embed_source::top_level_swf_loader_source;
 pub use mxml::MxmlAdapter;
 pub use mxml_model::{derive_mxml_class, derive_mxml_class_in, mxml_root_local, script_imports};
 
+/// Parse ActionScript text or map the failure onto `stage`.
+///
+/// Recovery (`parse_all`): every syntax/lexical diagnostic in the file is
+/// reported in reference order instead of bailing on the first, and the
+/// failure carries pre-rendered reference blocks with the `Error:` count
+/// as the exit code (the driver rule). Semantics live in `asc-frontend`;
+/// this only wires the multi-error call and renders its diagnostics.
+/// `CONFIG::name` define values (`-define` pairs; the `AscAdapter` path
+/// passes the CLI set, other adapters the empty set).
 /// ASC memo key: include-expanded text + define pairs, in order.
 fn asc_memo_key(expanded: &str, defines: &[(String, String)]) -> u64 {
     let mut hash = Hash64::new("flex-asc-parse-memo-v1");
@@ -67,15 +76,6 @@ fn asc_memo_key(expanded: &str, defines: &[(String, String)]) -> u64 {
     hash.finish()
 }
 
-/// Parse ActionScript text or map the failure onto `stage`.
-///
-/// Recovery (`parse_all`): every syntax/lexical diagnostic in the file is
-/// reported in reference order instead of bailing on the first, and the
-/// failure carries pre-rendered reference blocks with the `Error:` count
-/// as the exit code (the driver rule). Semantics live in `asc-frontend`;
-/// this only wires the multi-error call and renders its diagnostics.
-/// `CONFIG::name` define values (`-define` pairs; the `AscAdapter` path
-/// passes the CLI set, other adapters the empty set).
 fn parse_asc_with(
     source: &Source,
     stage: Stage,

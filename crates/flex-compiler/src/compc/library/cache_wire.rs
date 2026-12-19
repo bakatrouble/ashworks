@@ -45,9 +45,7 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
     }
     CompileConfig {
         jobs: args.effective_jobs(),
-        benchmark_details: flex_driver::benchmark_details_level(
-            config.benchmark_compiler_details,
-        ),
+        benchmark_details: flex_driver::benchmark_details_level(config.benchmark_compiler_details),
         incremental_cache_dir,
         incremental_options,
         incremental_source_path: args
