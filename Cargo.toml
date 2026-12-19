@@ -2,6 +2,8 @@
 resolver = "3"
 members = [
     "crates/abc",
+    "crates/abc-core",
+    "crates/abc-emit",
     "bin/abc-transplant",
     "bin/abc-verify",
     "crates/asc-frontend",
@@ -89,6 +91,8 @@ usvg = "0.51"
 zip = "9"
 
 abc = { path = "crates/abc" }
+abc-core = { path = "crates/abc-core" }
+abc-emit = { path = "crates/abc-emit" }
 genco-as2 = { path = "crates/genco-as2" }
 genco-as3 = { path = "crates/genco-as3" }
 genco-xml = { path = "crates/genco-xml" }

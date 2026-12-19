@@ -1,0 +1,218 @@
+//! Structured expression values: XML/object literals, vectors,
+//! nested functions and identifier loads.
+
+use super::super::Result;
+use super::super::frame::Frame;
+use abc_core::constant_pool::Multiname;
+use abc_core::op::{
+    OP_ADD, OP_APPLYTYPE, OP_CONSTRUCT, OP_DUP, OP_ESC_XELEM, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE,
+    OP_GETPROPERTY, OP_GETSLOT, OP_NEWFUNCTION, OP_PUSHSTRING, OP_SETPROPERTY,
+};
+use asc_parser::ast as A;
+
+impl super::super::Emitter<'_> {
+    /// Enclosing-class object load (`Main` as a value, or as a member
+    /// receiver): the reference loads it through its script slot
+    /// (`getglobalscope; getslot`). Shadowed names (locals, activation
+    /// slots, captured vars) keep the ordinary load paths.
+    pub(super) fn gen_own_class_object(&mut self, fr: &mut Frame, name: &str) -> bool {
+        let Some(cur) = &self.cur_class else {
+            return false;
+        };
+        if cur.short != name
+            || fr.locals.contains_key(name)
+            || fr.act_slot_map.contains_key(name)
+            || self.captured_var(name).is_some()
+        {
+            return false;
+        }
+        let Some(&slot) = self.script_slots.get(name) else {
+            return false;
+        };
+        fr.op0(OP_GETGLOBALSCOPE, 1);
+        fr.op1(OP_GETSLOT, slot, 0);
+        true
+    }
+
+    /// XML literal: class lookup, part pushes, `+` folds and construction.
+    pub(super) fn gen_xml_value(
+        &mut self,
+        fr: &mut Frame,
+        parts: &[A::XmlPart],
+        is_list: bool,
+    ) -> Result<()> {
+        let cls = if is_list { "XMLList" } else { "XML" };
+        let qn = self.qname_public(cls);
+        // The reference resolves the class as a property and `construct`s
+        // it (not `constructprop`): `findpropstrict; getproperty; …; construct`.
+        fr.op1(OP_FINDPROPSTRICT, qn, 1);
+        fr.op1(OP_GETPROPERTY, qn, 0);
+        let mut n = 0u32;
+        for part in parts {
+            match part {
+                A::XmlPart::Text(t) => {
+                    let i = self.pool.string(t);
+                    fr.op1(OP_PUSHSTRING, i, 1);
+                }
+                A::XmlPart::Expr(x) => {
+                    self.gen_value(fr, x)?;
+                    // Element context escaping (attribute embeddings
+                    // share the flat part list; see module docs).
+                    fr.op0(OP_ESC_XELEM, 0);
+                }
+            }
+            n += 1;
+        }
+        if n == 0 {
+            let i = self.pool.string("");
+            fr.op1(OP_PUSHSTRING, i, 1);
+            n = 1;
+        }
+        for _ in 1..n {
+            fr.op0(OP_ADD, -1);
+        }
+        fr.op1(OP_CONSTRUCT, 1, -1);
+        Ok(())
+    }
+
+    /// `new <T>[a, …]` (reference shape, probe-verified): the class
+    /// lookup is `findpropstrict` over the single-namespace
+    /// `__AS3__.vec` multiname, then `getproperty` with the scope-set
+    /// multiname (the two operands differ, so no `getlex` fusion);
+    /// `applytype`, `construct` with the element *count*, then per
+    /// element `dup; <index>; <value>; setproperty MultinameL`.
+    pub(super) fn gen_vector_value(
+        &mut self,
+        fr: &mut Frame,
+        ty: &A::TypeExpression,
+        items: &[A::Expr],
+    ) -> Result<()> {
+        let vec_ns = self.pool.package_ns("__AS3__.vec");
+        let find_set = self.pool.ns_set(&[vec_ns]);
+        let vec_name = self.pool.string("Vector");
+        let find_mn = self.pool.multiname(Multiname::Multiname {
+            ns_set: find_set,
+            name: vec_name,
+        });
+        fr.op1(OP_FINDPROPSTRICT, find_mn, 1);
+        let vec = self.vector_callee_mn();
+        fr.op1(OP_GETPROPERTY, vec, 0);
+        let mn = self.type_to_mn(ty);
+        self.gen_multiname_value(fr, mn)?;
+        fr.op1(OP_APPLYTYPE, 1, -1);
+        self.gen_int_value(fr, i32::try_from(items.len()).unwrap_or(i32::MAX));
+        fr.op1(OP_CONSTRUCT, 1, -1);
+        if !items.is_empty() {
+            let pkg_ns = self.pool.package_ns("");
+            let elem_set = self.pool.ns_set(&[pkg_ns]);
+            let elem_mn = self
+                .pool
+                .multiname(Multiname::MultinameL { ns_set: elem_set });
+            for (i, it) in items.iter().enumerate() {
+                fr.op0(OP_DUP, 1);
+                self.gen_int_value(fr, i32::try_from(i).unwrap_or(i32::MAX));
+                self.gen_value(fr, it)?;
+                fr.op1(OP_SETPROPERTY, elem_mn, -3);
+            }
+        }
+        Ok(())
+    }
+
+    /// Closure value: reuse the pre-built method or build inline.
+    /// Named function expressions take their pending entry by the same
+    /// nested key as declarations (building inline instead would leave
+    /// the pre-built method orphaned in the table). A named function
+    /// expression binds its name in a fresh `with` object around the
+    /// closure creation (reference shape): `newobject; pushwith;
+    /// newfunction; dup; getscopeobject <act+1>; swap; setproperty
+    /// <name>; popscope`, leaving the closure on the stack.
+    pub(super) fn gen_function_value(&mut self, fr: &mut Frame, f: &A::FunctionDef) -> Result<()> {
+        // Definition-site depth: the frame's declared init depth plus
+        // one per enclosing `with`/`catch` body (the reference scope
+        // chain at the definition; prologue pushes are not counted —
+        // they are already inside `init_scope`).
+        let scope = fr.init_scope + fr.with_depth + fr.catch_depth;
+        let region = self.region_path();
+        let key = super::super::functions::nested_key(&region, f);
+        let named = f.name.is_some();
+        let emit_scope = if named { scope + 1 } else { scope };
+        let mi = if let Some(mi) = fr.take_pending(key.as_ref()) {
+            mi
+        } else {
+            // Lazy build inside a body: nested by definition (see
+            // `gen_function_decl`); named expressions keep their
+            // `this` push via the `is_expr` flag regardless.
+            self.fn_depth += 1;
+            let r = self.emit_function(f, key.as_deref(), emit_scope, true);
+            self.fn_depth -= 1;
+            r?
+        };
+        if let Some(name) = &f.name {
+            fr.op1(abc_core::op::OP_NEWOBJECT, 0, 1);
+            fr.op0(abc_core::op::OP_PUSHWITH, -1);
+            fr.push_scope_extra(1);
+            fr.op1(OP_NEWFUNCTION, mi, 1);
+            fr.op0(abc_core::op::OP_DUP, 1);
+            fr.op1(abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+            fr.op0(abc_core::op::OP_SWAP, 0);
+            let mn = self.qname_public(name);
+            fr.op1(abc_core::op::OP_SETPROPERTY, mn, -2);
+            fr.op0(abc_core::op::OP_POPSCOPE, 0);
+            fr.pop_scope_extra(1);
+            return Ok(());
+        }
+        fr.op1(OP_NEWFUNCTION, mi, 1);
+        // Evaluating the nested function re-dirties the debug file
+        // (the reference resets its origin after nested evaluation).
+        fr.dbg.file_dirty = true;
+        Ok(())
+    }
+
+    /// Identifier value: `undefined`, `arguments`, locals, else bare load.
+    pub(super) fn gen_ident_value(&mut self, fr: &mut Frame, name: &str) {
+        if name == "undefined"
+            && !fr.locals.contains_key(name)
+            && !fr.act_slot_map.contains_key(name)
+        {
+            // Bare `undefined` resolves through the scope chain like any
+            // other global name (reference: findpropstrict + getproperty,
+            // fused to getlex by the peephole), unless user-shadowed.
+            let mn = self.qname_public(name);
+            Self::emit_getlex(fr, mn);
+        } else if (fr.filter_depth > 0 || fr.with_depth > 0)
+            && let Some(mn) = self.scope_set_mn(name, false)
+        {
+            // Filter predicate / `with` body: bare names resolve
+            // dynamically through the scope chain (optimizer-fused
+            // lexical load), ahead of any static slot/local.
+            Self::emit_getlex(fr, mn);
+        } else if name == "arguments" && fr.act_slot_map.contains_key(name) {
+            // Reserved pseudo-param slot (activation frames with a
+            // direct `arguments` use).
+            Self::act_load(fr, fr.act_slot_map[name]);
+        } else if name == "arguments" && fr.locals.contains_key(name) {
+            // Reserved arguments register (register frames).
+            fr.getlocal(fr.locals[name]);
+        } else if name == "arguments" {
+            fr.needs_activation = true;
+            let qn = self.qname_public(name);
+            Self::emit_getlex(fr, qn);
+        } else if fr.is_catch_param(name) {
+            // Catch variable: exception object slot 1, one scope deeper
+            // than the activation object (`getscopeobject act+1;
+            // getslot 1`).
+            fr.op1(abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+            fr.op1(abc_core::op::OP_GETSLOT, 1, 0);
+        } else if let Some(&slot) = fr.act_slot_map.get(name) {
+            Self::act_load(fr, slot);
+        } else if let Some(&r) = fr.locals.get(name) {
+            fr.getlocal(r);
+        } else if self.gen_own_class_object(fr, name) {
+            // Enclosing class name as a value: the reference loads
+            // the class object through its script slot
+            // (`getglobalscope; getslot`), never a name lookup.
+        } else {
+            self.gen_bare_load(fr, name);
+        }
+    }
+}

@@ -1,32 +1,22 @@
-//! `abc`: `macromedia.abc` codec + `adobe.abc` optimizer flag.
-//!
-//! Spike status: constant-pool + full-file section-walk decode with
-//! byte-exact re-encode, validated against real `DoAbc2` payloads (see
-//! `docs/workflow/spike-abc.md`). The global optimizer is a flag + design
-//! doc only (`optimizer`).
+//! `abc`: facade re-exporting `abc-core` (codec, structured model,
+//! merge, optimizer, verify) and `abc-emit` (the AS3 AST -> ABC
+//! emitter) at their original public paths (split in FLEX-288).
+//! New code should depend on `abc-core` and/or `abc-emit`
+//! directly; this crate exists so downstream `abc::...` paths keep
+//! working unchanged.
 
-pub mod abc;
-pub mod constant_pool;
-pub mod emitter;
-pub mod merge;
-pub mod op;
-pub mod operands;
-pub mod optimizer;
-pub mod reader;
-pub mod structured;
-pub mod verify;
+pub use abc_core::{
+    abc, constant_pool, merge, op, operands, optimizer, reader, structured, verify,
+};
+pub use abc_emit::emitter;
 
-pub use abc::{AbcFile, MAJOR_DEFAULT, MINOR_DEFAULT, SectionCounts};
-pub use constant_pool::{ConstantPool, MINOR_WITH_DECIMAL, Multiname};
-pub use emitter::{
+pub use abc_core::{
+    AbcFile, ConstantPool, DEFAULT_KEEP_METADATA, EffectiveMode, Error, IrError, MAJOR_DEFAULT,
+    MINOR_DEFAULT, MINOR_WITH_DECIMAL, MergeError, MergeOptions, Multiname, OptimizeConfig,
+    OptimizeOutcome, OptimizePass, OptimizeReport, OptimizeSkip, PassSelection, Reader,
+    SectionCounts, TreeShakeRoots, UnknownOptimizePass, VerifyError, VerifyReport, Writer,
+    default_keep_metadata, merge_abcs, verify_abc, verify_body,
+};
+pub use abc_emit::{
     EmitError, EmitStats, Emitter, emit_program, emit_program_with, emit_program_with_placeholders,
 };
-pub use merge::{
-    DEFAULT_KEEP_METADATA, MergeError, MergeOptions, default_keep_metadata, merge_abcs,
-};
-pub use optimizer::{
-    EffectiveMode, IrError, OptimizeConfig, OptimizeOutcome, OptimizePass, OptimizeReport,
-    OptimizeSkip, PassSelection, TreeShakeRoots, UnknownOptimizePass,
-};
-pub use reader::{Error, Reader, Writer};
-pub use verify::{VerifyError, VerifyReport, verify_abc, verify_body};

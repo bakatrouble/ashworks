@@ -22,14 +22,32 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 name = "abc"
 version = "0.1.0"
 dependencies = [
- "asc-frontend",
- "flex-ids",
- "flex-swc",
+ "abc-core",
+ "abc-emit",
+]
+
+[[package]]
+name = "abc-core"
+version = "0.1.0"
+dependencies = [
  "golden-harness",
  "rayon",
  "swf",
  "thiserror",
  "zip",
+]
+
+[[package]]
+name = "abc-emit"
+version = "0.1.0"
+dependencies = [
+ "abc-core",
+ "asc-parser",
+ "flex-ids",
+ "flex-swc",
+ "golden-harness",
+ "swf",
+ "thiserror",
 ]
 
 [[package]]
