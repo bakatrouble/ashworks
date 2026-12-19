@@ -51,4 +51,6 @@ pub mod sprite3_cmp;
 pub mod sprite_cmp;
 pub mod swf;
 pub mod swf_diff;
+pub mod swf_parity;
+mod swf_parity_runs;
 pub mod verify;

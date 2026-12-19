@@ -1276,6 +1276,9 @@ name = "golden-harness"
 version = "0.1.0"
 dependencies = [
  "abc",
+ "flex-linker",
+ "flex-swf",
+ "swf",
  "swf-inspect",
 ]
 

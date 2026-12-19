@@ -9,3 +9,5 @@ mod reference_swfstable;
 mod shape_cmp;
 mod staging;
 mod swc_digest;
+mod swf_parity;
+mod swf_parity_masks;

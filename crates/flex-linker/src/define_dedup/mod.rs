@@ -135,7 +135,7 @@ pub fn dedup_defines_by_frame<'a, S: std::hash::BuildHasher>(
 /// equal payloads — references resolved recursively — render
 /// equal regardless of the ids either side assigned). Used by the
 /// SWF parity comparator's define-run reorder rule (A5 in
-/// `crate::swf_parity`): character ids are file-local labels, so
+/// `golden_harness::swf_parity`): character ids are file-local labels, so
 /// payload identity must be structural. `DefineScalingGrid` and
 /// `DefineFontName` share their target's id and are excluded
 /// (callers key them by their id-erased rect/name payloads).

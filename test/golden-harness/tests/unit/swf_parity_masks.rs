@@ -1,7 +1,8 @@
 //! SWF parity mask tests (A5 define-run reorder, A6 embed-hash).
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 use flex_linker::link::minimal_abc_bytes;
 use flex_linker::movie::{FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie};
-use flex_linker::swf_parity::{SwfParity, compare_swf};
+use golden_harness::swf_parity::{SwfParity, compare_swf};
 
 fn swf_with_symbols(symbols: Vec<FlexSymbol>) -> Vec<u8> {
     emit_movie(FlexMovieSpec {
