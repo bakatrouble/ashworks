@@ -104,6 +104,16 @@ pub struct DiagnosticRecord {
     /// Owning compile target when known (FLEX-5 seam); the current
     /// single-target drivers leave this `None`.
     pub target: Option<String>,
+    /// Byte-offset span `(start, end)` into the source file,
+    /// when the typed source carried one (FLEX-325 pretty
+    /// threading): `asc-frontend` resolution diagnostics carry
+    /// their full `Span { offset, len }`; text-parsed records
+    /// and line/column-only sources (MXML validation, semantic
+    /// checks) leave it `None` — a span is never derived from
+    /// message text. Not emitted in JSON/SARIF (the
+    /// `flex-diagnostics/1` schema is unchanged); pretty
+    /// renderers consume it with the file's source text.
+    pub byte_span: Option<(usize, usize)>,
 }
 
 impl DiagnosticRecord {
@@ -118,6 +128,7 @@ impl DiagnosticRecord {
             message: message.into(),
             code: None,
             target: None,
+            byte_span: None,
         }
     }
 
@@ -151,6 +162,9 @@ impl DiagnosticRecord {
             message: error.message.clone(),
             code: None,
             target: None,
+            // `ValidationError` carries a line only; no byte
+            // offset exists to thread.
+            byte_span: None,
         }
     }
 
@@ -180,6 +194,11 @@ impl DiagnosticRecord {
             message: diagnostic.body.clone(),
             code: None,
             target: None,
+            // `CheckDiagnostic` carries line/column (and an
+            // excerpt) but no byte offset; deriving one here
+            // would need the full source the caller may not
+            // have paired with the diagnostic.
+            byte_span: None,
         }
     }
 
@@ -207,6 +226,37 @@ impl DiagnosticRecord {
             message: diagnostic.message.clone(),
             code,
             target: None,
+            // The typed span is already in byte offsets
+            // (`asc_parser::lexer::Span`): thread it verbatim.
+            byte_span: (diagnostic.span.line > 0)
+                .then_some((diagnostic.span.offset, diagnostic.span.end())),
+        }
+    }
+
+    /// From an `asc-parser` parse error
+    /// (`asc_frontend::parser::ParseError`): the parser's
+    /// token-index error spans are converted to byte offsets
+    /// at `to_parse_error` (`chumsky/error.rs`), so the error
+    /// carries a byte `offset` but no length — the byte span
+    /// is the point there, and pretty renderers widen it to
+    /// the token at the offset. The ASC code maps like
+    /// [`Self::from_asc_diagnostic`]'s.
+    #[must_use]
+    pub fn from_parse_error(file: &str, error: &asc_frontend::parser::ParseError) -> Self {
+        let code = if error.code == asc_frontend::AscCode::Uncoded {
+            None
+        } else {
+            Some(format!("{:?}", error.code))
+        };
+        Self {
+            file: (!file.is_empty()).then(|| file.to_string()),
+            line: (error.line > 0).then_some(error.line),
+            column: (error.column > 0).then_some(error.column),
+            severity: Severity::Error,
+            message: error.message.clone(),
+            code,
+            target: None,
+            byte_span: Some((error.offset, error.offset)),
         }
     }
 }

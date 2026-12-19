@@ -216,6 +216,7 @@ fn compile_typed_inner(
                 severity: Severity::Error,
                 message,
                 code: Some(OUTPUT_UNREADABLE_CODE.to_string()),
+                byte_span: None,
             });
             return Err(all);
         }

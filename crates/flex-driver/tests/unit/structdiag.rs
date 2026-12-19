@@ -45,6 +45,7 @@ fn parse_covers_reference_header_shapes() {
             message: "Definition a:B could not be found.".to_string(),
             code: None,
             target: None,
+            byte_span: None,
         }
     );
     assert_eq!(records[1].severity, Severity::Warning);
@@ -304,6 +305,56 @@ fn group_by_target_preserves_first_appearance_order() {
     assert_eq!(groups[1].1.len(), 2);
     assert_eq!(groups[2].0, Some("U.as"));
     assert_eq!(groups[2].1.len(), 1);
+}
+
+#[test]
+fn typed_conversions_thread_byte_spans() {
+    // asc-semantics diagnostics carry a full byte span.
+    let asc = asc_frontend::semantics::Diagnostic {
+        path: "/work/src/B.as".to_string(),
+        message: "Access of undefined property i.".to_string(),
+        span: asc_frontend::lexer::Span {
+            offset: 40,
+            len: 3,
+            line: 4,
+            column: 7,
+        },
+        severity: asc_frontend::semantics::Severity::Warning,
+        code: asc_frontend::AscCode::Uncoded,
+    };
+    let record = DiagnosticRecord::from_asc_diagnostic(&asc);
+    assert_eq!(record.byte_span, Some((40, 43)));
+    assert_eq!(record.severity, Severity::Warning);
+    // Spanless (line 0) diagnostics carry no byte span.
+    let unpositioned = asc_frontend::semantics::Diagnostic {
+        span: asc_frontend::lexer::Span::default(),
+        ..asc.clone()
+    };
+    assert_eq!(
+        DiagnosticRecord::from_asc_diagnostic(&unpositioned).byte_span,
+        None
+    );
+    // Parse errors carry a byte point span + typed code.
+    let error = asc_frontend::parser::ParseError {
+        offset: 12,
+        line: 2,
+        column: 5,
+        message: "Syntax error: expecting semicolon.".to_string(),
+        code: asc_frontend::AscCode::Uncoded,
+    };
+    let record = DiagnosticRecord::from_parse_error("/work/T.as", &error);
+    assert_eq!(record.byte_span, Some((12, 12)));
+    assert_eq!(record.line, Some(2));
+    assert_eq!(record.column, Some(5));
+    assert_eq!(record.code, None);
+    // Text-parsed and line-only sources never invent spans,
+    // and the span never leaks into the JSON schema.
+    for record in parse_text_diagnostics(SAMPLE_TEXT) {
+        assert_eq!(record.byte_span, None);
+    }
+    let json = render_json(&[record], "mxmlc", "0.1.0");
+    assert!(!json.contains("byte_span"), "{json}");
+    assert!(!json.contains("\"span\""), "{json}");
 }
 
 #[test]

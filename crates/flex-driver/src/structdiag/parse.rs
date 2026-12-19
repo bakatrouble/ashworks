@@ -54,6 +54,11 @@ fn parse_header(line: &str) -> Option<DiagnosticRecord> {
         message: message.to_string(),
         code: None,
         target: None,
+        // Text headers carry line/column only; a byte span
+        // would have to be derived against the file's source
+        // (the modern CLI's pretty path does that at render
+        // time, from the record's line/column).
+        byte_span: None,
     })
 }
 

@@ -151,6 +151,7 @@ fn as_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
                     message: error.message.clone(),
                     code: asc_code_name(error.code),
                     target: None,
+                    byte_span: Some((error.offset, error.offset)),
                 },
                 offset: Some(error.offset),
             })
@@ -197,6 +198,7 @@ fn mxml_records(doc: &Document) -> Vec<Anchored> {
                         message: error.to_string(),
                         code: None,
                         target: None,
+                        byte_span: None,
                     },
                     offset: None,
                 }
@@ -262,6 +264,7 @@ fn script_records(doc: &Document) -> Vec<Anchored> {
                     message: error.message.clone(),
                     code: asc_code_name(error.code),
                     target: None,
+                    byte_span: Some((start + error.offset, start + error.offset)),
                 },
                 offset: Some(start + error.offset),
             });

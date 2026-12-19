@@ -60,6 +60,10 @@ pub struct Diagnostic {
     /// text-parsed path always `None`, and for facade-validation
     /// failures the `flex-compiler.*` code (see `Diagnostics`).
     pub code: Option<String>,
+    /// Byte-offset span `(start, end)` into `file`'s source,
+    /// when the typed source carried one (FLEX-325; the
+    /// text-parsed path leaves it `None` — line/column only).
+    pub byte_span: Option<(usize, usize)>,
 }
 
 impl From<&DiagnosticRecord> for Diagnostic {
@@ -71,6 +75,7 @@ impl From<&DiagnosticRecord> for Diagnostic {
             severity: record.severity.into(),
             message: record.message.clone(),
             code: record.code.clone(),
+            byte_span: record.byte_span,
         }
     }
 }
@@ -125,6 +130,7 @@ impl Diagnostics {
                 severity: Severity::Error,
                 message,
                 code: None,
+                byte_span: None,
             });
         }
         Self {
@@ -167,6 +173,7 @@ impl Diagnostics {
                 severity: Severity::Error,
                 message: message.to_string(),
                 code: Some(code.to_string()),
+                byte_span: None,
             }],
             exit_code: 1,
             stdout: String::new(),
