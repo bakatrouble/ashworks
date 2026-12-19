@@ -123,7 +123,8 @@ impl Graph {
             }
         }
 
-        Self::process_if_gotos2(&mut Vec::new(), &mut gotos, &mut ret);
+        // FLEX-282 step 6d: `processIfGotos2` runs on
+        // the IR at the conversion boundaries.
         // FLEX-282 step 6c: `processIfGotos`, the
         // single-use counts, `processScriptEnd`, and
         // the label un-naming run on the IR at the
