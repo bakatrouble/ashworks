@@ -147,8 +147,9 @@ pub(super) fn tree_for(
         start_ip: 0,
         register_usage: None,
         complete_code: None,
+        skip_final_process: false,
     };
-    actions_to_tree(&params).ok()
+    actions_to_tree(&params).ok().map(|(tree, _captured)| tree)
 }
 
 /// Place-object shape (Java

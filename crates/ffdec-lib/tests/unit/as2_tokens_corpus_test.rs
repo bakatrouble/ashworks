@@ -161,11 +161,12 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
                 start_ip: 0,
                 register_usage: None,
                 complete_code: None,
+                skip_final_process: false,
             };
             let tree = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 actions_to_tree(&params)
             })) {
-                Ok(Ok(t)) => t,
+                Ok(Ok((t, _captured))) => t,
                 Ok(Err(failure)) => {
                     let mut retry = params.clone();
                     retry.second_pass_data = Some(failure.data);
@@ -174,7 +175,7 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
                             &retry,
                         )
                     })) {
-                        Ok(Ok(t)) => t,
+                        Ok(Ok((t, _captured))) => t,
                         _ => continue,
                     }
                 }

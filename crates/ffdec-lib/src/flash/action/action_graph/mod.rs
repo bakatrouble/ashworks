@@ -107,6 +107,10 @@ impl ActionGraph {
         clippy::too_many_arguments,
         reason = "mirrors the Java ActionGraph constructor"
     )]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the Java ActionGraph constructor; skip flag is the FLEX-282 seam bool"
+    )]
     pub fn make_graph(
         needs_uninitialized_class_fields_detection: bool,
         uninitialized_class_traits: UninitializedClassTraits,
@@ -120,6 +124,7 @@ impl ActionGraph {
         version: i32,
         charset: &str,
         start_ip: i32,
+        skip_final_process: bool,
     ) -> (Graph, Rc<Self>) {
         let source = Rc::new(ActionGraphSource::new(
             path,
@@ -148,13 +153,14 @@ impl ActionGraph {
             prepared_second_pass: RefCell::new(None),
         });
         let hooks: Rc<dyn crate::graph::graph::hooks_trait::GraphHooks> = state.clone();
-        let graph = Graph::new_with_hooks(
+        let mut graph = Graph::new_with_hooks(
             Some(ActionGraphTargetDialect::instance()),
             Some(source as Rc<dyn GraphSource>),
             Vec::new(),
             start_ip,
             hooks,
         );
+        graph.skip_final_process = skip_final_process;
         (graph, state)
     }
 
@@ -203,7 +209,7 @@ impl ActionGraph {
             let mut reserved: HashSet<String> = HashSet::new();
             if let Some(scope) = self.frame_loaded_scope.borrow().as_ref() {
                 for item in scope {
-                    collect_direct_strings(item.as_ref(), &mut reserved);
+                    frame_loaded::collect_direct_strings(item.as_ref(), &mut reserved);
                 }
             }
             *self.frame_loaded_reserved_names.borrow_mut() = Some(reserved);
@@ -341,6 +347,7 @@ impl ActionGraph {
                         version,
                         &charset,
                         start_ips[index],
+                        false,
                     );
                     subgraph_state
                         .source
@@ -378,22 +385,5 @@ impl std::ops::Deref for RefCellGuardLabels<'_> {
 impl std::ops::DerefMut for RefCellGuardLabels<'_> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
-    }
-}
-
-/// Collects direct-value string constants under an
-/// item (Java allocateFrameLoadedFlag visitor, which
-/// checks each item and recurses into its subs).
-fn collect_direct_strings(item: &dyn GraphTargetItem, reserved: &mut HashSet<String>) {
-    if let Some(dv) = item
-        .as_any()
-        .downcast_ref::<super::model::direct_value_action_item::DirectValueActionItem>()
-        && dv.is_string()
-        && let Some(text) = dv.get_as_string()
-    {
-        reserved.insert(text);
-    }
-    for sub in item.get_all_sub_items() {
-        collect_direct_strings(sub.as_ref(), reserved);
     }
 }

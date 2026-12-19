@@ -91,15 +91,19 @@ pub(crate) fn translate_wait_body(
         start_ip: 0,
         register_usage: None,
         complete_code: None,
+        skip_final_process: false,
     };
     match translate_via_graph(&params) {
-        Ok(body) => body,
+        Ok((body, _captured)) => body,
         Err(failure) => {
             restore(&variables, &variables_backup);
             restore(&functions, &functions_backup);
             let mut retry = params.clone();
             retry.second_pass_data = Some(failure.data);
-            translate_via_graph(&retry).unwrap_or_else(|_failure| panic!("SecondPassException"))
+            translate_via_graph(&retry).map_or_else(
+                |_failure| panic!("SecondPassException"),
+                |(body, _captured)| body,
+            )
         }
     }
 }

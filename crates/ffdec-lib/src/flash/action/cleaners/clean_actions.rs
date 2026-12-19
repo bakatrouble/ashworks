@@ -150,7 +150,8 @@ fn cripple_actions_class_header(actions: Vec<Box<dyn Action>>) -> Vec<Box<dyn Ac
 )]
 pub fn actions_to_tree(
     params: &TranslateViaGraphParams,
-) -> Result<Vec<Box<dyn GraphTargetItem>>, ActionSecondPassFailure> {
+) -> Result<crate::flash::action::action_graph::translate::TranslateResult, ActionSecondPassFailure>
+{
     let cleaned = {
         let code = params.code.borrow();
         cripple_actions_class_header(clean_actions_for_decompilation(

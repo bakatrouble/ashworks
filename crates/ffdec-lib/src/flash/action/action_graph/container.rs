@@ -115,14 +115,16 @@ pub(super) fn handle_container(
                     start_ip: range_start,
                     register_usage: register_usage.clone(),
                     complete_code: Some(complete.clone()),
+                    skip_final_process: false,
                 };
             match translate_via_graph(&make_params(None, variables2.clone())) {
-                Ok(ret) => ret,
+                Ok((ret, _captured)) => ret,
                 Err(failure) => {
                     let retried_variables =
                         prepare_variables(is_define_function, &source.variables);
                     translate_via_graph(&make_params(Some(failure.data), retried_variables))
-                        .unwrap_or_default()
+                        .ok()
+                        .map_or_else(Vec::new, |(ret, _captured)| ret)
                 }
             }
         };

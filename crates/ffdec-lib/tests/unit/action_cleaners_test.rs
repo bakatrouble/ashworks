@@ -236,6 +236,7 @@ fn params_for(actions: Vec<Box<dyn Action>>) -> TranslateViaGraphParams {
         start_ip: 0,
         register_usage: None,
         complete_code: None,
+        skip_final_process: false,
     }
 }
 
@@ -250,13 +251,15 @@ fn actions_to_tree_cleans_wrappers_and_preserves_input() {
     let params = params_for(actions);
     let result = actions_to_tree(&params);
     let items = match result {
-        Ok(items) => items,
+        Ok((items, _captured)) => items,
         Err(failure) => {
             // Single retry with the collected payload,
             // mirroring the detector entry pattern.
             let mut retry = params.clone();
             retry.second_pass_data = Some(failure.data);
-            translate_via_graph(&retry).unwrap_or_default()
+            translate_via_graph(&retry)
+                .ok()
+                .map_or_else(Vec::new, |(ret, _captured)| ret)
         }
     };
     assert!(

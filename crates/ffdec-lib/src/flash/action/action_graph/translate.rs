@@ -39,6 +39,10 @@ pub struct ActionSecondPassFailure {
 /// overload chain; ports merge the three overloads:
 /// `complete_code` defaults to `code`, `register_usage`
 /// to `None`).
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Java overload bundle; skip_final_process is the FLEX-282 seam bool"
+)]
 pub struct TranslateViaGraphParams {
     /// Used deobfuscations (Java `usedDeobfuscations`).
     pub used_deobfuscations: HashSet<String>,
@@ -74,6 +78,11 @@ pub struct TranslateViaGraphParams {
     pub register_usage: Option<Rc<ActionRegisterUsage>>,
     /// Complete code list (`None` = `code`).
     pub complete_code: Option<SharedActions>,
+    /// Skip the in-translate legacy `finalProcessAll`
+    /// (FLEX-282 AS2 seam): captured final-process data
+    /// is returned alongside the items for the IR
+    /// boundary (`convert_actions_body`).
+    pub skip_final_process: bool,
 }
 
 impl Clone for TranslateViaGraphParams {
@@ -100,6 +109,7 @@ impl Clone for TranslateViaGraphParams {
             start_ip: self.start_ip,
             register_usage: self.register_usage.clone(),
             complete_code: self.complete_code.clone(),
+            skip_final_process: self.skip_final_process,
         }
     }
 }
@@ -113,6 +123,14 @@ impl TranslateViaGraphParams {
     }
 }
 
+/// Translation result: legacy items plus the captured
+/// final-process data when the in-translate legacy
+/// `finalProcessAll` was skipped (FLEX-282 seam).
+pub type TranslateResult = (
+    Vec<Box<dyn GraphTargetItem>>,
+    Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
+);
+
 /// Translates via graph (Java `translateViaGraph`).
 #[allow(
     clippy::result_large_err,
@@ -120,7 +138,7 @@ impl TranslateViaGraphParams {
 )]
 pub fn translate_via_graph(
     params: &TranslateViaGraphParams,
-) -> Result<Vec<Box<dyn GraphTargetItem>>, ActionSecondPassFailure> {
+) -> Result<TranslateResult, ActionSecondPassFailure> {
     let context = ActionSecondPassContext::current();
     if let Some(ctx) = &context
         && params.second_pass_data.is_none()
@@ -132,7 +150,7 @@ pub fn translate_via_graph(
                 Err(failure) => {
                     let first = failure.first_pass_result;
                     ctx.put(key, failure.data);
-                    Ok(first)
+                    Ok((first, None))
                 }
             };
         }
@@ -177,7 +195,7 @@ fn restore_items(cell: &SharedActionItems, backup: Vec<(String, Box<dyn GraphTar
 )]
 fn translate_via_graph_once(
     params: &TranslateViaGraphParams,
-) -> Result<Vec<Box<dyn GraphTargetItem>>, ActionSecondPassFailure> {
+) -> Result<TranslateResult, ActionSecondPassFailure> {
     let (mut graph, state) = ActionGraph::make_graph(
         params.needs_uninitialized_class_fields_detection,
         params.uninitialized_class_traits.clone(),
@@ -191,6 +209,7 @@ fn translate_via_graph_once(
         params.version,
         &params.charset,
         params.start_ip,
+        params.skip_final_process,
     );
     if let Some(complete) = &params.complete_code {
         state.source.set_complete_actions(complete.clone());
@@ -226,7 +245,7 @@ fn translate_via_graph_once(
         params.static_operation,
         Some(&params.path),
     ) {
-        Ok(ret) => Ok(ret),
+        Ok(ret) => Ok((ret, graph.captured_final_data.take())),
         Err(spe) => {
             let (base, first) = spe.into_parts();
             let mut data = state

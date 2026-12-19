@@ -169,16 +169,17 @@ fn append_actions(
         start_ip: 0,
         register_usage: None,
         complete_code: None,
+        skip_final_process: false,
     };
-    let mut tree = match actions_to_tree(&params) {
-        Ok(tree) => tree,
+    let (mut tree, captured_final_data) = match actions_to_tree(&params) {
+        Ok(pair) => pair,
         Err(failure) => {
             // Single retry with the collected payload,
             // mirroring the detector entry pattern.
             let mut retry = params.clone();
             retry.second_pass_data = Some(failure.data);
             match crate::flash::action::action_graph::translate::translate_via_graph(&retry) {
-                Ok(tree) => tree,
+                Ok(pair) => pair,
                 Err(_) => return None,
             }
         }
@@ -196,7 +197,8 @@ fn append_actions(
     local_data
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    let body = crate::ir::convert::convert_actions_body(&tree, &local_data);
+    let body =
+        crate::ir::convert::convert_actions_body(&tree, &local_data, captured_final_data.as_ref());
     let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As2);
     Some(as2_body_tokens(&print_ctx, &body))
 }

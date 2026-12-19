@@ -81,11 +81,13 @@ fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
 
 fn translate_full(params: &TranslateViaGraphParams) -> Vec<Box<dyn GraphTargetItem>> {
     match translate_via_graph(params) {
-        Ok(ret) => ret,
+        Ok((ret, _captured)) => ret,
         Err(failure) => {
             let mut retry = params.clone();
             retry.second_pass_data = Some(failure.data);
-            translate_via_graph(&retry).unwrap_or_default()
+            translate_via_graph(&retry)
+                .ok()
+                .map_or_else(Vec::new, |(ret, _captured)| ret)
         }
     }
 }
@@ -110,6 +112,7 @@ fn params_for(bytes: &[u8], version: i32) -> TranslateViaGraphParams {
         start_ip: 0,
         register_usage: None,
         complete_code: None,
+        skip_final_process: false,
     }
 }
 

@@ -196,7 +196,11 @@ impl<'a> ConvertCtx<'a> {
 /// (`Dialect::As2`), skipping a trailing `ScriptEndItem` like
 /// `Graph.graphToString`.
 #[must_use]
-pub fn convert_actions_body(tree: &[Box<dyn GraphTargetItem>], local_data: &LocalData) -> Body {
+pub fn convert_actions_body(
+    tree: &[Box<dyn GraphTargetItem>],
+    local_data: &LocalData,
+    _captured_final_data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
+) -> Body {
     let mut tree_size = tree.len();
     if tree
         .last()

@@ -23,6 +23,24 @@ use super::ActionGraph;
 
 type ItemList = Vec<Box<dyn GraphTargetItem>>;
 
+/// Collects direct-value string constants under an
+/// item (Java allocateFrameLoadedFlag visitor, which
+/// checks each item and recurses into its subs).
+pub(super) fn collect_direct_strings(
+    item: &dyn GraphTargetItem,
+    reserved: &mut std::collections::HashSet<String>,
+) {
+    if let Some(dv) = item.as_any().downcast_ref::<DirectValueActionItem>()
+        && dv.is_string()
+        && let Some(text) = dv.get_as_string()
+    {
+        reserved.insert(text);
+    }
+    for sub in item.get_all_sub_items() {
+        collect_direct_strings(sub.as_ref(), reserved);
+    }
+}
+
 pub(super) fn has_frame_loaded_boolean_value(
     version: i32,
     item: &dyn GraphTargetItem,
