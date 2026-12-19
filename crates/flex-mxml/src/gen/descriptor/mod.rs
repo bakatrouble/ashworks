@@ -25,10 +25,12 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
         root_line: u32,
-    ) -> Result<Vec<String>, GenError> {
+    ) -> Result<Vec<genco_as3::Tokens>, GenError> {
         let mut lines = vec![
-            "private var _documentDescriptor_ : mx.core.UIComponentDescriptor = ".to_string(),
-            "new mx.core.UIComponentDescriptor({".to_string(),
+            super::genco_render::raw(
+                "private var _documentDescriptor_ : mx.core.UIComponentDescriptor = ",
+            ),
+            super::genco_render::raw("new mx.core.UIComponentDescriptor({"),
         ];
         let (entries, _) = self.descriptor_entries(
             class,
@@ -41,7 +43,7 @@ impl Codegen<'_> {
             &[],
         )?;
         lines.extend(entries);
-        lines.push("})".to_string());
+        lines.push(super::genco_render::raw("})"));
         Ok(lines)
     }
 
@@ -62,10 +64,10 @@ impl Codegen<'_> {
         line: u32,
         force_member: bool,
         chain: &[super::LayerInfo],
-    ) -> Result<(Vec<String>, Option<String>), GenError> {
+    ) -> Result<(Vec<genco_as3::Tokens>, Option<String>), GenError> {
         self.import("mx.core.UIComponentDescriptor");
         let info = self.component_info_for(class);
-        let mut lines = vec![format!("{indent}type: {class}")];
+        let mut lines = vec![super::genco_render::indented(indent, quote!(type: $class))];
         // Every non-root descriptor model consumes its type's anon
         // index (`MxmlDocument.ensureId`/`getAnonIndex`,
         // MxmlDocument.java:807-835), whether or not a supporting
@@ -144,8 +146,14 @@ impl Codegen<'_> {
         }
         let id = member;
         if let Some(id) = &id {
-            lines.push(format!("{indent},"));
-            lines.push(format!("{indent}id: \"{id}\""));
+            lines.push(super::genco_render::indented(
+                indent,
+                super::genco_render::raw(","),
+            ));
+            lines.push(super::genco_render::indented(
+                indent,
+                quote!(id: $(super::genco_render::quoted(id))),
+            ));
         }
         // Build phases (numbering + support stream) first. A
         // repeater node parents its subtree (`InterfaceCompiler.
@@ -169,8 +177,9 @@ impl Codegen<'_> {
             let states = self.explicit_states.clone().unwrap_or_default();
             let joined = states.join(", ");
             self.body.push(quote!(this.states = [$joined];));
-            props.retain(|prop| {
-                if let Some(value) = prop.strip_prefix("transitions: ") {
+            props.retain(|(key, value)| {
+                if key == "transitions" {
+                    let value = value.clone();
                     self.body.push(quote!(this.transitions = $value;));
                     false
                 } else {
@@ -205,7 +214,7 @@ impl Codegen<'_> {
             if let Some(parent) = &layer_parent_id
                 && Self::is_visual_element(class, info.as_ref())
             {
-                props.push(format!("designLayer: {parent}"));
+                props.push(("designLayer".to_string(), super::genco_render::raw(parent)));
             }
         }
         if !top {
@@ -261,8 +270,8 @@ impl Codegen<'_> {
         &mut self,
         children: &[Node],
         class: &str,
-    ) -> Result<Vec<String>, GenError> {
-        let mut props = Vec::new();
+    ) -> Result<Vec<(String, genco_as3::Tokens)>, GenError> {
+        let mut props: Vec<(String, genco_as3::Tokens)> = Vec::new();
         for fc in super::flatten(children) {
             let child = fc.node;
             if let Node::Component { tag, .. } = child
@@ -274,7 +283,7 @@ impl Codegen<'_> {
                     continue;
                 }
                 let value = self.descriptor_prop_value(child, class, &fc.chain)?;
-                props.push(format!("{}: {value}", tag.local));
+                props.push((tag.local.clone(), super::genco_render::raw(&value)));
             }
         }
         Ok(props)
