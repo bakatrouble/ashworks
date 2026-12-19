@@ -337,19 +337,26 @@ pub(crate) fn var_binding<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, VarBindin
 fn pragma_arg<'a>() -> BP<'a, Option<PragmaArg>> {
     let b_true = kind_is(&TokenKind::KwTrue).to(Some(PragmaArg::Bool(true)));
     let b_false = kind_is(&TokenKind::KwFalse).to(Some(PragmaArg::Bool(false)));
-    let number =
-        token_if("numberliteral", |t| matches!(t.kind, TokenKind::Number(_))).map(|tok| match &tok
-            .kind
-        {
-            TokenKind::Number(s) => Some(PragmaArg::Number(s.clone())),
-            _ => Some(PragmaArg::Ident(flex_ids::Symbol::empty())),
-        });
-    let string = token_if("stringliteral", |t| matches!(t.kind, TokenKind::Str(_))).map(|tok| {
-        match &tok.kind {
-            TokenKind::Str(s) => Some(PragmaArg::Str(s.clone())),
-            _ => Some(PragmaArg::Ident(flex_ids::Symbol::empty())),
-        }
-    });
+    let number = token_if("numberliteral", |t| matches!(t.kind, TokenKind::Number(_))).map_with(
+        |tok, extra| {
+            let src = super::tokens::state_ctx(extra.state()).src.clone();
+            match &tok.kind {
+                TokenKind::Number(span) => Some(PragmaArg::Number(span.text(&src).to_string())),
+                _ => Some(PragmaArg::Ident(flex_ids::Symbol::empty())),
+            }
+        },
+    );
+    let string = token_if("stringliteral", |t| matches!(t.kind, TokenKind::Str(_))).map_with(
+        |tok, extra| {
+            let src = super::tokens::state_ctx(extra.state()).src.clone();
+            match &tok.kind {
+                TokenKind::Str(span) => Some(PragmaArg::Str(
+                    crate::lexer::string::decode_string_escapes(span.text(&src)).into_owned(),
+                )),
+                _ => Some(PragmaArg::Ident(flex_ids::Symbol::empty())),
+            }
+        },
+    );
     let ident = ident_tok().map(|tok| Some(PragmaArg::Ident(ident_text(&tok))));
     choice_bp![
         b_true.boxed(),

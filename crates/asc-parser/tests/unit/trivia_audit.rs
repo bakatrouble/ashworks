@@ -12,11 +12,26 @@ use asc_parser::lexer::{TokenKind, tokenize};
 use asc_parser::parser::parse;
 
 /// Kinds plus the one retained trivia bit, spans excluded.
-fn kinds_and_newlines(src: &str) -> Vec<(TokenKind, bool)> {
+/// Literal payloads render resolved against `src` (span-carried
+/// payloads would otherwise compare by offset, FLEX-331).
+fn kinds_and_newlines(src: &str) -> Vec<(String, bool)> {
     tokenize(src)
         .unwrap()
         .iter()
-        .map(|t| (t.kind.clone(), t.newline_before))
+        .map(|t| {
+            let rendered = match &t.kind {
+                TokenKind::Number(_) => {
+                    format!("Number({:?})", t.number_text(src).unwrap_or_default())
+                }
+                TokenKind::Str(_) => format!(
+                    "Str({:?})",
+                    t.string_text(src)
+                        .map_or_else(String::new, std::borrow::Cow::into_owned)
+                ),
+                other => format!("{other:?}"),
+            };
+            (rendered, t.newline_before)
+        })
         .collect()
 }
 
@@ -117,7 +132,7 @@ fn string_tokens_are_decoded_and_quote_style_is_lost() {
         .iter()
         .find(|t| matches!(t.kind, TokenKind::Str(_)))
         .unwrap();
-    assert!(matches!(&tok.kind, TokenKind::Str(s) if s == "AAB"));
+    assert!(tok.string_text(src).is_some_and(|s| s == "AAB"));
     assert_eq!(&src[tok.span.offset..tok.span.end()], "\"A\\x41B\"");
     // Single- and double-quoted forms are the same token modulo spans.
     assert_eq!(

@@ -1,6 +1,6 @@
 //! Regex-vs-division lookback and regex scanning (mirrors `Scanner.slash_state`).
 
-use super::token::{LexError, TokenKind, is_ident_part};
+use super::token::{LexError, LitSpan, TokenKind, is_ident_part};
 use crate::diag::AscCode;
 
 /// What the previous significant token was, driving the two contextual
@@ -123,8 +123,12 @@ pub(crate) fn scan_regex(
         }
         j += 1;
     }
-    let pattern = src[start + 1..j - 1].to_string();
-    let mut flags = String::new();
+    // Span-carried payloads (FLEX-331): pattern is the raw range
+    // between the slashes, flags the validated subset after it.
+    let pattern = LitSpan {
+        offset: start + 1,
+        len: j - 1 - (start + 1),
+    };
     let mut seen = [false; 5];
     let mut k = j;
     while k < bytes.len() {
@@ -140,7 +144,6 @@ pub(crate) fn scan_regex(
             return Err(fail(k + 1));
         }
         seen[idx] = true;
-        flags.push(bytes[k] as char);
         k += 1;
     }
     if let Some(ch) = src.get(k..).and_then(|rest| rest.chars().next())
@@ -148,5 +151,9 @@ pub(crate) fn scan_regex(
     {
         return Err(fail(k + ch.len_utf8()));
     }
+    let flags = LitSpan {
+        offset: j,
+        len: k - j,
+    };
     Ok((TokenKind::Regex { pattern, flags }, k - start))
 }

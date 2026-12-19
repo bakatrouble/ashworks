@@ -24,17 +24,27 @@ fn xml_kind(
 }
 
 /// Leaf kind for one token (mirrors `parse_primary`'s match arms).
-fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeError> {
+/// Span-carried literal payloads materialize against `src` here —
+/// the one owned-String allocation per AST literal (FLEX-331).
+fn leaf_kind(tok: &Token, span: SimpleSpan<usize>, src: &str) -> Result<ExprKind, SpikeError> {
     match &tok.kind {
         TokenKind::KwNull => Ok(ExprKind::Null),
         TokenKind::KwTrue => Ok(ExprKind::Bool(true)),
         TokenKind::KwFalse => Ok(ExprKind::Bool(false)),
-        TokenKind::Number(s) => Ok(ExprKind::Number(s.clone())),
-        TokenKind::Str(s) => Ok(ExprKind::Str(s.clone())),
-        TokenKind::Regex { pattern, flags } => Ok(ExprKind::Regex {
-            pattern: pattern.clone(),
-            flags: flags.clone(),
-        }),
+        TokenKind::Number(_) => Ok(ExprKind::Number(
+            tok.number_text(src).unwrap_or_default().to_string(),
+        )),
+        TokenKind::Str(_) => Ok(ExprKind::Str(
+            tok.string_text(src)
+                .map_or_else(String::new, std::borrow::Cow::into_owned),
+        )),
+        TokenKind::Regex { .. } => {
+            let (pattern, flags) = tok.regex_texts(src).unwrap_or_default();
+            Ok(ExprKind::Regex {
+                pattern: pattern.to_string(),
+                flags: flags.to_string(),
+            })
+        }
         // `Xml` tokens are intercepted in `leaf_primary` (recovered
         // diagnostics); reaching here is unreachable in practice.
         TokenKind::Ident(s) => Ok(ExprKind::Ident(*s)),
@@ -48,7 +58,7 @@ fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeErro
                 span,
                 format!(
                     "Syntax error: {} is unexpected.",
-                    tok.kind.reference_found()
+                    tok.kind.reference_found(src)
                 ),
             ))
         }
@@ -97,7 +107,8 @@ fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
                     }
                 };
             }
-            leaf_kind(&tok, span).map(|kind| (kind, start))
+            let src = super::tokens::state_ctx(extra.state()).src.clone();
+            leaf_kind(&tok, span, &src).map(|kind| (kind, start))
         })
         .map_with(|(kind, start): (ExprKind, crate::lexer::Span), extra| {
             Expr::new(kind, super::tokens::thru_extra(extra, start))

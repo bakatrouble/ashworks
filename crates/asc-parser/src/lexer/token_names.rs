@@ -132,13 +132,82 @@ impl TokenKind {
 
     /// Found side of `kError_Parser_ExpectedToken`: the token text when
     /// the reference reports text (identifiers, numbers, string contents),
-    /// else the [`TokenKind::reference_name`] class name.
+    /// else the [`TokenKind::reference_name`] class name. Literal text
+    /// resolves against the lexed source (span-carried payloads,
+    /// FLEX-331).
     #[must_use]
-    pub(crate) fn reference_found(&self) -> String {
+    pub(crate) fn reference_found(&self, src: &str) -> String {
         match self {
             TokenKind::Ident(text) => text.to_string(),
-            TokenKind::Number(text) | TokenKind::Str(text) => text.clone(),
+            TokenKind::Number(span) => span.text(src).to_string(),
+            TokenKind::Str(span) => {
+                super::string::decode_string_escapes(span.text(src)).into_owned()
+            }
             _ => self.reference_name().to_string(),
         }
+    }
+}
+
+impl TokenKind {
+    /// Keyword text, if this kind is a keyword.
+    #[must_use]
+    pub fn keyword_text(&self) -> Option<&'static str> {
+        let s = match self {
+            TokenKind::KwAs => "as",
+            TokenKind::KwBreak => "break",
+            TokenKind::KwCase => "case",
+            TokenKind::KwCatch => "catch",
+            TokenKind::KwClass => "class",
+            TokenKind::KwConst => "const",
+            TokenKind::KwContinue => "continue",
+            TokenKind::KwDefault => "default",
+            TokenKind::KwDelete => "delete",
+            TokenKind::KwDo => "do",
+            TokenKind::KwElse => "else",
+            TokenKind::KwExtends => "extends",
+            TokenKind::KwFalse => "false",
+            TokenKind::KwFinally => "finally",
+            TokenKind::KwFinal => "final",
+            TokenKind::KwFor => "for",
+            TokenKind::KwFunction => "function",
+            TokenKind::KwGet => "get",
+            TokenKind::KwIf => "if",
+            TokenKind::KwImplements => "implements",
+            TokenKind::KwImport => "import",
+            TokenKind::KwIn => "in",
+            TokenKind::KwInclude => "include",
+            TokenKind::KwInstanceof => "instanceof",
+            TokenKind::KwInterface => "interface",
+            TokenKind::KwInternal => "internal",
+            TokenKind::KwIs => "is",
+            TokenKind::KwNative => "native",
+            TokenKind::KwNew => "new",
+            TokenKind::KwNull => "null",
+            TokenKind::KwOverride => "override",
+            TokenKind::KwPackage => "package",
+            TokenKind::KwPrivate => "private",
+            TokenKind::KwProtected => "protected",
+            TokenKind::KwPublic => "public",
+            TokenKind::KwReturn => "return",
+            TokenKind::KwSet => "set",
+            TokenKind::KwStatic => "static",
+            TokenKind::KwSuper => "super",
+            TokenKind::KwSwitch => "switch",
+            TokenKind::KwThis => "this",
+            TokenKind::KwThrow => "throw",
+            TokenKind::KwTrue => "true",
+            TokenKind::KwTry => "try",
+            TokenKind::KwUse => "use",
+            TokenKind::KwVar => "var",
+            TokenKind::KwVoid => "void",
+            TokenKind::KwWhile => "while",
+            TokenKind::KwWith => "with",
+            TokenKind::KwEach => "each",
+            TokenKind::KwNamespace => "namespace",
+            TokenKind::KwDynamic => "dynamic",
+            TokenKind::KwTypeof => "typeof",
+            _ => return None,
+        };
+        Some(s)
     }
 }

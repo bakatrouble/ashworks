@@ -9,6 +9,7 @@
 
 pub mod cursor;
 pub(crate) mod cursor_xml;
+pub mod lit_span;
 /// Numeric literals are recognized by the Logos token definitions.
 pub mod number {}
 /// Operators are recognized by the Logos token definitions.
@@ -23,5 +24,5 @@ pub mod xml;
 pub mod xml_scan;
 
 pub use scanner::{tokenize, tokenize_all};
-pub use token::{LexError, Span, Symbol, Token, TokenKind};
+pub use token::{LexError, LitSpan, Span, Symbol, Token, TokenKind};
 pub use xml::{XmlMark, XmlProbe, XmlScanError, XmlSeg, decode_xml_text, scan_xml};

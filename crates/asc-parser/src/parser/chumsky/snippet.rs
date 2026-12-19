@@ -249,7 +249,7 @@ fn expect_rbrace(ctx: &Ctx, at: usize, snippet_len: usize) -> (Option<ParseError
         column: tok.span.column,
         message: format!(
             "Syntax error: expecting rightbrace before {}.",
-            tok.kind.reference_found()
+            tok.kind.reference_found(ctx.source())
         ),
         code: AscCode::Uncoded,
     };

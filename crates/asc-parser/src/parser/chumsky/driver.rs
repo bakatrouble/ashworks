@@ -8,7 +8,6 @@ use crate::lexer::{Token, TokenKind, tokenize_all};
 use crate::parser::ParseError;
 use chumsky::Parser as _;
 use chumsky::cache::{Cache, Cached};
-use std::sync::Arc;
 
 fn first_deep_token(ctx: &Ctx) -> Option<Token> {
     let limit = i32::try_from(crate::parser::chumsky::tokens::MAX_PARSE_DEPTH).unwrap_or(i32::MAX);
@@ -46,7 +45,7 @@ impl Cached for GrammarMaker {
     type Parser<'src> = Grammars<'src>;
 
     fn make_parser<'src>(self) -> Self::Parser<'src> {
-        let dummy: Ctx = Arc::from(Vec::<Token>::new());
+        let dummy: Ctx = Ctx::empty();
         let expr_b = expr::expr_parser(&dummy);
         let stmt_b = stmt::stmt_parser(&dummy, expr_b.clone());
         let unit = program::unit_parser(&dummy, stmt_b.clone());
@@ -135,7 +134,7 @@ fn run<'a, O: Clone + Send>(
             offset: front.span.offset,
             line: front.span.line,
             column: front.span.column,
-            message: tokens::expecting_message("end of program", &front.kind),
+            message: tokens::expecting_message("end of program", &front.kind, ctx.source()),
             code: AscCode::Uncoded,
         });
     }
@@ -196,7 +195,7 @@ pub fn on_worker<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) ->
 
 pub(crate) fn setup(src: &str) -> (Ctx, Vec<ParseError>) {
     let (toks, lex_errors) = tokenize_all(src);
-    let ctx: Ctx = Arc::from(toks.into_boxed_slice());
+    let ctx = Ctx::new(toks, src);
     let errors: Vec<ParseError> = lex_errors
         .into_iter()
         .map(|e| ParseError {

@@ -2,10 +2,10 @@
 //! grammar unconditionally (the sole parser since FLEX-237).
 
 use super::driver::{on_worker, parse_unit_inner, setup};
+use super::tokens::Ctx;
 use crate::ast::Program;
 use crate::diag::AscCode;
 use crate::parser::ParseError;
-use std::sync::Arc;
 
 /// Defensive diagnostic for a Chumsky parse that produced neither
 /// output nor errors (should not happen; loud rather than silent).
@@ -47,7 +47,7 @@ fn dispatch_unit(
                 );
             }
         };
-        (Arc::from(tokens.into_boxed_slice()), Vec::new())
+        (Ctx::new(tokens, src), Vec::new())
     } else {
         setup(src)
     };

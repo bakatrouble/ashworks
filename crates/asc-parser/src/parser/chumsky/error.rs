@@ -6,9 +6,9 @@
 //! only a lightweight expected/found token description until the final
 //! conversion, so speculative alternatives do not allocate messages.
 
-use super::tokens::{expecting_message, format_expected_found};
+use super::tokens::{Ctx, expecting_message, format_expected_found};
 use crate::diag::AscCode;
-use crate::lexer::Token;
+use crate::lexer::{LitSpan, Symbol, Token, TokenKind};
 use crate::parser::ParseError;
 use chumsky::DefaultExpected;
 use chumsky::error::{Error, LabelError};
@@ -25,8 +25,51 @@ pub enum SpikeMessage {
         expected: &'static str,
         found: Option<String>,
     },
+    /// Chumsky expected/found list, resolved against the source at
+    /// conversion time (span-carried literal payloads carry no text
+    /// until then, FLEX-331).
+    ExpectedFound {
+        names: Vec<String>,
+        found: FoundText,
+    },
     /// Fully formatted message.
     Text(String),
+}
+
+/// The `found` side of an expected/found diagnostic, kept cheap to
+/// clone on speculative paths: literal payloads stay as spans.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FoundText {
+    /// Token-class name (`Tokens.tokenClassNames` entry).
+    Class(&'static str),
+    /// Identifier text.
+    Ident(Symbol),
+    /// Raw number-literal span.
+    Number(LitSpan),
+    /// Raw string-literal contents span (decoded on resolve).
+    Str(LitSpan),
+}
+
+impl FoundText {
+    fn from_kind(kind: &TokenKind) -> Self {
+        match kind {
+            TokenKind::Ident(s) => Self::Ident(*s),
+            TokenKind::Number(span) => Self::Number(*span),
+            TokenKind::Str(span) => Self::Str(*span),
+            other => Self::Class(other.reference_name()),
+        }
+    }
+
+    fn resolve(&self, src: &str) -> String {
+        match self {
+            Self::Class(name) => (*name).to_string(),
+            Self::Ident(s) => s.to_string(),
+            Self::Number(span) => span.text(src).to_string(),
+            Self::Str(span) => {
+                crate::lexer::string::decode_string_escapes(span.text(src)).into_owned()
+            }
+        }
+    }
 }
 
 /// One diagnostic in token-index space.
@@ -86,8 +129,8 @@ impl SpikeError {
     /// Convert to the production [`ParseError`] using token `idx`
     /// (clamped to the trailing `Eof` token at end of input).
     #[must_use]
-    pub fn to_parse_error(&self, toks: &[Token]) -> ParseError {
-        let tok = &toks[self.start.min(toks.len() - 1)];
+    pub(crate) fn to_parse_error(&self, ctx: &Ctx) -> ParseError {
+        let tok = &ctx[self.start.min(ctx.len() - 1)];
         let message = match &self.message {
             SpikeMessage::Expected {
                 expected,
@@ -96,7 +139,10 @@ impl SpikeError {
             SpikeMessage::Expected {
                 expected,
                 found: None,
-            } => expecting_message(expected, &tok.kind),
+            } => expecting_message(expected, &tok.kind, ctx.source()),
+            SpikeMessage::ExpectedFound { names, found } => {
+                format_expected_found(names, &found.resolve(ctx.source()))
+            }
             SpikeMessage::Text(text) => text.clone(),
         };
         ParseError {
@@ -119,6 +165,13 @@ impl fmt::Display for SpikeError {
                 write!(
                     f,
                     "token {}: expecting {expected} before {found:?}",
+                    self.start
+                )
+            }
+            SpikeMessage::ExpectedFound { names, found } => {
+                write!(
+                    f,
+                    "token {}: expecting {names:?} before {found:?}",
                     self.start
                 )
             }
@@ -161,11 +214,18 @@ impl<'a> LabelError<'a, &'a [Token], DefaultExpected<'a, Token>> for SpikeError 
                 _ => "nothing else".to_string(),
             })
             .collect();
-        let found_text = match found {
-            Some(Maybe::Ref(r)) => r.kind.reference_found(),
-            Some(Maybe::Val(v)) => v.kind.reference_found(),
-            None => "end of program".to_string(),
+        // Lazy (FLEX-331): span-carried literal payloads have no
+        // text until the diagnostic converts against the source.
+        let found = match found {
+            Some(Maybe::Ref(r)) => FoundText::from_kind(&r.kind),
+            Some(Maybe::Val(v)) => FoundText::from_kind(&v.kind),
+            None => FoundText::Class("end of program"),
         };
-        Self::at(span, format_expected_found(&names, &found_text))
+        Self {
+            start: span.start,
+            end: span.end,
+            message: SpikeMessage::ExpectedFound { names, found },
+            code: AscCode::Uncoded,
+        }
     }
 }

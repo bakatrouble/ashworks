@@ -1,43 +1,39 @@
 //! Lexer tests (was `lexer.rs` unit tests).
 
 use asc_parser::Symbol;
+use asc_parser::lexer::string::decode_string_escapes;
 use asc_parser::lexer::{TokenKind, tokenize};
 
 #[test]
 fn logos_longest_matches_and_number_boundaries() {
-    let tokens = tokenize("café >>>= 0x12; x = .5e+2; y = 1e+z;").unwrap();
+    let src = "café >>>= 0x12; x = .5e+2; y = 1e+z;";
+    let tokens = tokenize(src).unwrap();
     let kinds: Vec<_> = tokens.iter().map(|token| &token.kind).collect();
     assert_eq!(*kinds[0], TokenKind::Ident(Symbol::intern("café")));
     assert_eq!(*kinds[1], TokenKind::ShrUAssign);
-    assert_eq!(*kinds[2], TokenKind::Number("0x12".to_string()));
-    assert_eq!(*kinds[6], TokenKind::Number(".5e+2".to_string()));
-    assert_eq!(*kinds[10], TokenKind::Number("1".to_string()));
+    assert_eq!(tokens[2].number_text(src), Some("0x12"));
+    assert_eq!(tokens[6].number_text(src), Some(".5e+2"));
+    assert_eq!(tokens[10].number_text(src), Some("1"));
     assert_eq!(*kinds[11], TokenKind::Ident(Symbol::intern("e")));
     assert_eq!((tokens[1].span.offset, tokens[1].span.column), (6, 6));
 }
 
 #[test]
 fn decimal_and_double_suffixes_tokenize_as_numbers() {
-    // Slice 36: `m` (decimal) / `d` (double) suffixes are part
-    // of the number token (Java `Scanner.java` numeric states,
-    // lowercase only, never on hex), accepted unconditionally
-    // in the port (no `es4_numerics` switch exists here).
-    let toks = tokenize("1.5m 1m 1.5e3m .5m 123.m 1.5d 5d").unwrap();
-    let numbers: Vec<String> = toks
-        .iter()
-        .filter_map(|t| match &t.kind {
-            TokenKind::Number(s) => Some(s.clone()),
-            _ => None,
-        })
-        .collect();
+    // Slice 36: `m`/`d` suffixes are part of the number token
+    // (lowercase only, never on hex; accepted unconditionally).
+    let src = "1.5m 1m 1.5e3m .5m 123.m 1.5d 5d";
+    let toks = tokenize(src).unwrap();
+    let numbers: Vec<&str> = toks.iter().filter_map(|t| t.number_text(src)).collect();
     assert_eq!(
         numbers,
         ["1.5m", "1m", "1.5e3m", ".5m", "123.m", "1.5d", "5d"]
     );
     // Uppercase `M` is not a suffix: number, then identifier.
-    let toks = tokenize("1.5M").unwrap();
+    let src = "1.5M";
+    let toks = tokenize(src).unwrap();
     let kinds: Vec<&TokenKind> = toks.iter().map(|t| &t.kind).collect();
-    assert_eq!(*kinds[0], TokenKind::Number("1.5".to_string()));
+    assert_eq!(toks[0].number_text(src), Some("1.5"));
     assert_eq!(*kinds[1], TokenKind::Ident(Symbol::intern("M")));
 }
 
@@ -119,12 +115,9 @@ fn unterminated_cdata_is_plain_syntax_error() {
 #[test]
 fn regex_vs_division() {
     // Value position → regex (after `=`, `(`, `,`, `return`, start).
-    let toks = tokenize("var re = /ab+c*/gi;").unwrap();
-    assert!(matches!(
-        &toks[3].kind,
-        TokenKind::Regex { pattern, flags }
-        if pattern == "ab+c*" && flags == "gi"
-    ));
+    let src = "var re = /ab+c*/gi;";
+    let toks = tokenize(src).unwrap();
+    assert_eq!(toks[3].regex_texts(src), Some(("ab+c*", "gi")));
     // Division after identifier / number / `)` / `]` / `}`.
     for (src, want) in [
         ("a / b", TokenKind::Slash),
@@ -142,12 +135,9 @@ fn regex_vs_division() {
         );
     }
     // Escaped `/` inside the body does not terminate it.
-    let toks = tokenize("var r = /a\\/b/m;").unwrap();
-    assert!(matches!(
-        &toks[3].kind,
-        TokenKind::Regex { pattern, flags }
-        if pattern == "a\\/b" && flags == "m"
-    ));
+    let src = "var r = /a\\/b/m;";
+    let toks = tokenize(src).unwrap();
+    assert_eq!(toks[3].regex_texts(src), Some(("a\\/b", "m")));
     // No flags is fine; `==` after a regex still lexes.
     let toks = tokenize("var ok = /x/ == y;").unwrap();
     assert!(matches!(&toks[3].kind, TokenKind::Regex { .. }));
@@ -183,11 +173,12 @@ fn unicode_identifiers_lex_without_panic() {
         TokenKind::Ident(name) if name == "caf\u{e9}"
     )));
     // String content keeps non-ASCII chars intact.
-    let toks = tokenize("var s = \"caf\u{e9}\";").unwrap();
-    assert!(toks.iter().any(|t| matches!(
-        &t.kind,
-        TokenKind::Str(text) if text == "caf\u{e9}"
-    )));
+    let src = "var s = \"caf\u{e9}\";";
+    let toks = tokenize(src).unwrap();
+    assert!(
+        toks.iter()
+            .any(|t| t.string_text(src).is_some_and(|text| text == "caf\u{e9}"))
+    );
 }
 
 #[test]
@@ -197,11 +188,9 @@ fn hex_literal_needs_a_digit() {
     assert_eq!((err.line, err.column), (1, 11));
     assert_eq!(err.message, "Syntax error.");
     // Sanity: real hex still lexes.
-    let toks = tokenize("var v:* = 0x1F;").unwrap();
-    assert!(toks.iter().any(|t| matches!(
-        &t.kind,
-        TokenKind::Number(n) if n == "0x1F"
-    )));
+    let src = "var v:* = 0x1F;";
+    let toks = tokenize(src).unwrap();
+    assert!(toks.iter().any(|t| t.number_text(src) == Some("0x1F")));
 }
 
 #[test]
@@ -231,24 +220,35 @@ fn byte_order_mark_is_skipped() {
     assert!(matches!(&only[..], [t] if matches!(t.kind, TokenKind::Eof)));
 }
 
-/// Token kinds with the trailing `Eof` stripped.
-fn kinds(src: &str) -> Vec<TokenKind> {
+fn render_kind(kind: &TokenKind, src: &str) -> String {
+    match kind {
+        TokenKind::Number(span) => format!("Number({:?})", span.text(src)),
+        TokenKind::Str(span) => format!("Str({:?})", decode_string_escapes(span.text(src))),
+        TokenKind::Ident(s) => format!("Ident({:?})", s.as_str()),
+        other => format!("{other:?}"),
+    }
+}
+
+fn kinds(src: &str) -> Vec<String> {
     let mut toks = tokenize(src).unwrap();
     assert!(matches!(toks.pop().map(|t| t.kind), Some(TokenKind::Eof)));
-    toks.into_iter().map(|t| t.kind).collect()
+    toks.iter().map(|t| render_kind(&t.kind, src)).collect()
 }
 
-fn num(s: &str) -> TokenKind {
-    TokenKind::Number(s.to_string())
+fn num(s: &str) -> String {
+    format!("Number({s:?})")
 }
 
-fn ident(s: &str) -> TokenKind {
-    TokenKind::Ident(Symbol::intern(s))
+fn ident(s: &str) -> String {
+    format!("Ident({s:?})")
+}
+
+fn tok(name: &str) -> String {
+    name.to_string()
 }
 
 #[test]
 fn number_edge_forms() {
-    use TokenKind::*;
     // Exponent needs a digit after `e`/`E` and optional sign, exactly like
     // the reference number states: the rejected tail lexes as new tokens.
     for (src, want) in [
@@ -257,11 +257,11 @@ fn number_edge_forms() {
         ("1.e3", vec![num("1.e3")]),
         ("5.e", vec![num("5."), ident("e")]),
         ("1e", vec![num("1"), ident("e")]),
-        ("1e+", vec![num("1"), ident("e"), Plus]),
-        ("1e-", vec![num("1"), ident("e"), Minus]),
+        ("1e+", vec![num("1"), ident("e"), tok("Plus")]),
+        ("1e-", vec![num("1"), ident("e"), tok("Minus")]),
         ("1e-2", vec![num("1e-2")]),
         (".5e", vec![num(".5"), ident("e")]),
-        (".e5", vec![Dot, ident("e5")]),
+        (".e5", vec![tok("Dot"), ident("e5")]),
         // No octal/binary/underscore/suffix forms: the literal text ends
         // where the reference states end, the rest is an identifier.
         ("0777", vec![num("0777")]),
@@ -288,7 +288,7 @@ fn number_edge_forms() {
         ("1.5.6", vec![num("1.5"), num(".6")]),
         ("1.5e2.3", vec![num("1.5e2"), num(".3")]),
         ("1..2", vec![num("1."), num(".2")]),
-        ("1...2", vec![num("1."), DotDot, num("2")]),
+        ("1...2", vec![num("1."), tok("DotDot"), num("2")]),
         // A Unicode letter after a number starts a new identifier.
         ("1\u{e9}", vec![num("1"), ident("\u{e9}")]),
         ("0x1\u{e9}", vec![num("0x1"), ident("\u{e9}")]),
@@ -297,12 +297,12 @@ fn number_edge_forms() {
             "x = 1.toString();",
             vec![
                 ident("x"),
-                Assign,
+                tok("Assign"),
                 num("1."),
                 ident("toString"),
-                LParen,
-                RParen,
-                Semi,
+                tok("LParen"),
+                tok("RParen"),
+                tok("Semi"),
             ],
         ),
     ] {
@@ -324,13 +324,13 @@ fn bare_hex_prefix_is_error_at_the_zero() {
     }
     // Recovery skips the `0`, so `x` still surfaces as an identifier.
     let (toks, errs) = asc_parser::lexer::tokenize_all("0x");
-    assert_eq!(toks[0].kind, ident("x"));
+    assert_eq!(render_kind(&toks[0].kind, "0x"), ident("x"));
     assert_eq!(errs.len(), 1);
     assert_eq!((errs[0].offset, errs[0].line, errs[0].column), (0, 1, 1));
     // The skipped `0` leaves the rest of the would-be literal intact.
     for (src, tail) in [("0xZ9", "xZ9"), ("0x_1", "x_1")] {
         let (toks, errs) = asc_parser::lexer::tokenize_all(src);
-        assert_eq!(toks[0].kind, ident(tail), "{src}");
+        assert_eq!(render_kind(&toks[0].kind, src), ident(tail), "{src}");
         assert_eq!(errs.len(), 1, "{src}");
         assert_eq!(
             (errs[0].offset, errs[0].line, errs[0].column),
@@ -342,40 +342,39 @@ fn bare_hex_prefix_is_error_at_the_zero() {
 
 #[test]
 fn punctuation_maximal_munch() {
-    use TokenKind::*;
     for (src, want) in [
-        (">>>=", vec![ShrUAssign]),
-        (">>>", vec![ShrU]),
-        (">>", vec![Shr]),
-        (">>>>", vec![ShrU, Gt]),
-        ("====", vec![EqEqEq, Assign]),
-        ("!==", vec![BangEqEq]),
-        ("**", vec![Star, Star]), // no power operator in the token set
-        ("=>", vec![Arrow]),
-        ("...", vec![DotDotDot]),
-        ("....", vec![DotDotDot, Dot]),
-        ("..", vec![DotDot]),
-        ("..5", vec![DotDot, num("5")]),
-        ("::", vec![ColonColon]),
-        (":::", vec![ColonColon, Colon]),
-        ("<<=", vec![ShlAssign]),
-        ("<<<=", vec![Shl, LtEq]),
-        ("+++", vec![PlusPlus, Plus]),
-        ("&&=", vec![AmpAmp, Assign]),
-        (">==", vec![GtEq, Assign]),
+        (">>>=", vec![tok("ShrUAssign")]),
+        (">>>", vec![tok("ShrU")]),
+        (">>", vec![tok("Shr")]),
+        (">>>>", vec![tok("ShrU"), tok("Gt")]),
+        ("====", vec![tok("EqEqEq"), tok("Assign")]),
+        ("!==", vec![tok("BangEqEq")]),
+        ("**", vec![tok("Star"), tok("Star")]), // no power operator in the token set
+        ("=>", vec![tok("Arrow")]),
+        ("...", vec![tok("DotDotDot")]),
+        ("....", vec![tok("DotDotDot"), tok("Dot")]),
+        ("..", vec![tok("DotDot")]),
+        ("..5", vec![tok("DotDot"), num("5")]),
+        ("::", vec![tok("ColonColon")]),
+        (":::", vec![tok("ColonColon"), tok("Colon")]),
+        ("<<=", vec![tok("ShlAssign")]),
+        ("<<<=", vec![tok("Shl"), tok("LtEq")]),
+        ("+++", vec![tok("PlusPlus"), tok("Plus")]),
+        ("&&=", vec![tok("AmpAmp"), tok("Assign")]),
+        (">==", vec![tok("GtEq"), tok("Assign")]),
         // No `**=`, `||=`, `..=` or `->` compound in the token set: the
         // longest real operator wins and the tail lexes separately.
-        ("**=", vec![Star, StarAssign]),
-        ("&==", vec![AmpAssign, Assign]),
-        ("||=", vec![PipePipe, Assign]),
-        ("..=", vec![DotDot, Assign]),
-        ("->", vec![Minus, Gt]),
-        ("<=>", vec![LtEq, Gt]),
-        (">>==", vec![ShrAssign, Assign]),
-        ("....5", vec![DotDotDot, num(".5")]),
-        (".....", vec![DotDotDot, DotDot]),
+        ("**=", vec![tok("Star"), tok("StarAssign")]),
+        ("&==", vec![tok("AmpAssign"), tok("Assign")]),
+        ("||=", vec![tok("PipePipe"), tok("Assign")]),
+        ("..=", vec![tok("DotDot"), tok("Assign")]),
+        ("->", vec![tok("Minus"), tok("Gt")]),
+        ("<=>", vec![tok("LtEq"), tok("Gt")]),
+        (">>==", vec![tok("ShrAssign"), tok("Assign")]),
+        ("....5", vec![tok("DotDotDot"), num(".5")]),
+        (".....", vec![tok("DotDotDot"), tok("DotDot")]),
         // After an identifier `<` is relational, so `<<=` is one token.
-        ("a<<=b", vec![ident("a"), ShlAssign, ident("b")]),
+        ("a<<=b", vec![ident("a"), tok("ShlAssign"), ident("b")]),
     ] {
         assert_eq!(kinds(src), want, "{src}");
     }
@@ -390,10 +389,10 @@ fn punctuation_maximal_munch() {
 #[test]
 fn hex_escape_decodes_to_char() {
     // `\x41` is `A` (the `w-strings-00` pool entry).
-    let tokens = asc_parser::lexer::tokenize("\"A\\x41\\n\"").expect("lexes");
-    let text = tokens.iter().find_map(|t| match &t.kind {
-        asc_parser::lexer::TokenKind::Str(s) => Some(s.clone()),
-        _ => None,
-    });
+    let src = "\"A\\x41\\n\"";
+    let tokens = asc_parser::lexer::tokenize(src).expect("lexes");
+    let text = tokens
+        .iter()
+        .find_map(|t| t.string_text(src).map(std::borrow::Cow::into_owned));
     assert_eq!(text.as_deref(), Some("AA\n"));
 }

@@ -244,6 +244,7 @@ fn finish_dispatched<'a>(parser: BP<'a, DispatchedParts>, _ctx: &Ctx) -> BP<'a, 
                         .or_else(|| quals.first().copied())
                         .map_or_else(String::new, |s| s.as_str().to_string());
                     let stmt_idx = start_idx.saturating_add(quals.len());
+                    let src = super::tokens::state_ctx(extra.state()).src.clone();
                     let stmt_tok = tok_at(super::tokens::state_ctx(extra.state()), stmt_idx);
                     // Java captures `directiveString` (the token right after
                     // the first attribute) before `parseAttributeList`
@@ -254,7 +255,7 @@ fn finish_dispatched<'a>(parser: BP<'a, DispatchedParts>, _ctx: &Ctx) -> BP<'a, 
                         quals.first().copied()
                     }
                     .map_or_else(
-                        || stmt_tok.kind.reference_found(),
+                        || stmt_tok.kind.reference_found(&src),
                         |s| s.as_str().to_string(),
                     );
                     // Java's `*` attribute reports at the mark after the

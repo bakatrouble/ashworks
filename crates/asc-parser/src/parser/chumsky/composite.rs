@@ -33,14 +33,18 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
                         TokenKind::Ident(_) | TokenKind::Str(_) | TokenKind::Number(_)
                     )
                 });
+                let src = super::tokens::state_ctx(inp.state()).src.clone();
                 let key = match super::tokens::peek_map(inp, |t| t.kind.clone()) {
-                    Some(TokenKind::Str(s)) => {
+                    Some(TokenKind::Str(span)) => {
                         super::tokens::take_next(inp);
-                        ObjectKey::Str(s)
+                        ObjectKey::Str(
+                            crate::lexer::string::decode_string_escapes(span.text(&src))
+                                .into_owned(),
+                        )
                     }
-                    Some(TokenKind::Number(s)) => {
+                    Some(TokenKind::Number(span)) => {
                         super::tokens::take_next(inp);
-                        ObjectKey::Num(s)
+                        ObjectKey::Num(span.text(&src).to_string())
                     }
                     Some(TokenKind::Ident(s)) => {
                         super::tokens::take_next(inp);

@@ -12,11 +12,8 @@ use chumsky::prelude::*;
 use chumsky::{Boxed, extra};
 use std::mem::Discriminant;
 use std::ops::Deref;
-use std::sync::Arc;
 
-/// Shared token stream (including the trailing `Eof` token) used for
-/// span lookup inside parser closures.
-pub(crate) type Ctx = Arc<[Token]>;
+pub(crate) use super::tokens_ctx::Ctx;
 
 /// Enclosing-block kind for attribute validation (mirrors Java's
 /// `block_kind_stack`; `parseBlock` pushes nothing, so a bare `{…}`
@@ -190,12 +187,13 @@ pub(crate) type SpikeExtra = extra::Full<SpikeError, SpikeState, ()>;
 pub(crate) type BP<'a, O> = Boxed<'a, 'a, &'a [Token], O, SpikeExtra>;
 
 /// Java-style `expecting X before Y.` message (mirrors
-/// `Parser::expect` in the hand parser).
+/// `Parser::expect` in the hand parser). `src` resolves span-carried
+/// literal payloads in `found`.
 #[must_use]
-pub(crate) fn expecting_message(expected: &'static str, found: &TokenKind) -> String {
+pub(crate) fn expecting_message(expected: &'static str, found: &TokenKind, src: &str) -> String {
     format!(
         "Syntax error: expecting {expected} before {}.",
-        found.reference_found()
+        found.reference_found(src)
     )
 }
 
@@ -258,10 +256,11 @@ pub(crate) fn token_if<'a>(
         if inp.state().pending.last().is_some() {
             let cursor = inp.cursor();
             let span = inp.span_since(&cursor);
+            let src = state_ctx(inp.state()).src.clone();
             let state = &mut *inp.state();
             if let Some(front) = state.pending.last() {
                 if !pred(front) {
-                    let message = expecting_message(expected, &front.kind);
+                    let message = expecting_message(expected, &front.kind, &src);
                     return Err(SpikeError::text(span, message));
                 }
                 return match state.pending.pop() {

@@ -3,7 +3,7 @@
 use super::logos_token::RawToken;
 use super::regex::{PrevClass, classify, scan_regex};
 use super::token::{
-    LexError, Span, Token, TokenKind, is_ident_part, is_ident_start, keyword, lex_error,
+    LexError, LitSpan, Span, Token, TokenKind, is_ident_part, is_ident_start, keyword, lex_error,
     push_token, sat_u32,
 };
 use logos::Logos;
@@ -126,7 +126,9 @@ impl<'a> Cursor<'a> {
                 let kind = match other {
                     RawToken::Identifier => keyword(text)
                         .unwrap_or_else(|| TokenKind::Ident(flex_ids::Symbol::intern(text))),
-                    RawToken::Number => TokenKind::Number(text.to_string()),
+                    // Span-carried (FLEX-331): the payload range is
+                    // the token's own range in the source.
+                    RawToken::Number => TokenKind::Number(LitSpan { offset: start, len }),
                     punct => punct
                         .punctuation()
                         .ok_or_else(|| lex_error(start, self.line, self.col, "Syntax error."))?,

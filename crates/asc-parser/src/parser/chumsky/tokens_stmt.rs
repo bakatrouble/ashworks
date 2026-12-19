@@ -246,12 +246,13 @@ pub(crate) fn peek_if<'a>(
         if inp.state().pending.last().is_some() {
             let cursor = inp.cursor();
             let span = inp.span_since(&cursor);
+            let src = state_ctx(inp.state()).src.clone();
             let state = &mut *inp.state();
             if let Some(front) = state.pending.last() {
                 if pred(front) {
                     return Ok(Tok::Owned(front.clone()));
                 }
-                let message = expecting_message(expected, &front.kind);
+                let message = expecting_message(expected, &front.kind, &src);
                 return Err(SpikeError::text(span, message));
             }
         }

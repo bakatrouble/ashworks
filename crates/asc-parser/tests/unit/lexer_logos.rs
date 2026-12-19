@@ -83,11 +83,8 @@ fn strings_continuations_and_errors() {
     let text = |src: &str| {
         tokenize(src)
             .unwrap()
-            .into_iter()
-            .find_map(|t| match t.kind {
-                TokenKind::Str(s) => Some(s),
-                _ => None,
-            })
+            .iter()
+            .find_map(|t| t.string_text(src).map(std::borrow::Cow::into_owned))
             .unwrap()
     };
     // Backslash-newline is a line continuation inside the literal.
@@ -160,10 +157,11 @@ fn error_positions_and_recovery_streams() {
         vec![(2, 1, 3), (6, 1, 7)]
     );
     // An unterminated string still yields its `Str` token in recovery.
-    let (toks, errs) = asc_parser::lexer::tokenize_all("var s = \"unterminated\nvar t = 2;");
+    let src = "var s = \"unterminated\nvar t = 2;";
+    let (toks, errs) = asc_parser::lexer::tokenize_all(src);
     assert!(
         toks.iter()
-            .any(|t| matches!(&t.kind, TokenKind::Str(s) if s == "unterminated"))
+            .any(|t| t.string_text(src).is_some_and(|s| s == "unterminated"))
     );
     assert_eq!(errs.len(), 1);
     assert_eq!((errs[0].line, errs[0].column), (1, 9));
@@ -257,11 +255,9 @@ fn error_positions_multiline_and_multibyte() {
 fn slash_contexts_return_paren_and_call() {
     // Regex opens after `return` and `(`; division stays division after
     // an identifier in the same shapes.
-    let toks = tokenize("return /a/g;").unwrap();
-    assert!(matches!(
-        &toks[1].kind,
-        TokenKind::Regex { pattern, flags } if pattern == "a" && flags == "g"
-    ));
+    let src = "return /a/g;";
+    let toks = tokenize(src).unwrap();
+    assert_eq!(toks[1].regex_texts(src), Some(("a", "g")));
     let toks = tokenize("( /a/ )").unwrap();
     assert!(matches!(&toks[1].kind, TokenKind::Regex { .. }));
     assert!(kinds("return a / b;").contains(&TokenKind::Slash));
@@ -305,14 +301,9 @@ fn int_and_uint_suffixes_tokenize_as_numbers() {
     // `:916-923`, hexinteger_state `:861-866`; fraction and
     // exponent states take only `d`/`m`), lowercase only,
     // accepted unconditionally (port has no `es4_numerics` switch).
-    let toks = tokenize("5u 5i 0u 0i 123u 0123i 0x10u 0x10i 0XFFu 4294967295u").unwrap();
-    let numbers: Vec<String> = toks
-        .iter()
-        .filter_map(|t| match &t.kind {
-            TokenKind::Number(s) => Some(s.clone()),
-            _ => None,
-        })
-        .collect();
+    let src = "5u 5i 0u 0i 123u 0123i 0x10u 0x10i 0XFFu 4294967295u";
+    let toks = tokenize(src).unwrap();
+    let numbers: Vec<&str> = toks.iter().filter_map(|t| t.number_text(src)).collect();
     assert_eq!(
         numbers,
         [
@@ -339,11 +330,7 @@ fn int_and_uint_suffixes_tokenize_as_numbers() {
         ("5I", "5", "I"),
     ] {
         let toks = tokenize(src).unwrap();
-        assert_eq!(
-            toks[0].kind,
-            TokenKind::Number(num.to_string()),
-            "{src}: {toks:?}"
-        );
+        assert_eq!(toks[0].number_text(src), Some(num), "{src}: {toks:?}");
         assert_eq!(
             toks[1].kind,
             TokenKind::Ident(asc_parser::Symbol::intern(ident)),

@@ -20,23 +20,25 @@ pub(crate) fn include_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
         // the stringliteral diagnostic, then `skip_to_match` adopts
         // the next string if one appears before a boundary.
         let mut recovered = false;
-        let path = if let Some(TokenKind::Str(s)) = peek_map(inp, |t| t.kind.clone()) {
+        let src = super::tokens::state_ctx(inp.state()).src.clone();
+        let path = if let Some(TokenKind::Str(span)) = peek_map(inp, |t| t.kind.clone()) {
             take_next(inp);
-            s
+            crate::lexer::string::decode_string_escapes(span.text(&src)).into_owned()
         } else {
             recovered = true;
             let idx = cursor_index(inp);
             let found = peek_map(inp, |t| t.kind.clone()).unwrap_or(TokenKind::Eof);
             errs.push(SpikeError::text(
                 SimpleSpan::from(idx..idx),
-                expecting_message("stringliteral", &found),
+                expecting_message("stringliteral", &found, &src),
             ));
             let mut adopted = String::new();
             loop {
                 match peek_map(inp, |t| t.kind.clone()) {
-                    Some(TokenKind::Str(s)) => {
+                    Some(TokenKind::Str(span)) => {
                         take_next(inp);
-                        adopted = s;
+                        adopted = crate::lexer::string::decode_string_escapes(span.text(&src))
+                            .into_owned();
                         break;
                     }
                     Some(TokenKind::Eof | TokenKind::RBrace | TokenKind::LBrace) | None => {
@@ -64,7 +66,7 @@ pub(crate) fn include_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
                 let found = peek_map(inp, |t| t.kind.clone()).unwrap_or(TokenKind::Eof);
                 errs.push(SpikeError::text(
                     SimpleSpan::from(idx..idx),
-                    expecting_message("rightbrace", &found),
+                    expecting_message("rightbrace", &found, &src),
                 ));
                 while let Some(kind) = peek_map(inp, |t| t.kind.clone()) {
                     if matches!(kind, TokenKind::RBrace | TokenKind::Eof) {

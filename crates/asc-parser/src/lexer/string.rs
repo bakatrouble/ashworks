@@ -6,11 +6,117 @@
 //! still yields a `Str` token after skipping to the next `'` or EOF, so
 //! the parser sees the same shape as the reference (e.g.
 //! `var s:String = <STRING>` then EOS) instead of an approximate stream.
+//!
+//! Payloads are span-carried (FLEX-331): the scanner records the raw
+//! contents range between the quotes and decodes escapes only when a
+//! consumer materializes the text ([`super::token::Token::string_text`],
+//! via [`decode_string_escapes`]). Recovery-mode tokens carry the raw
+//! contents up to the line break that aborted the literal, which
+//! decodes to exactly the text the old eager scanner accumulated.
 
 use super::cursor::Cursor;
 use super::regex::classify;
-use super::token::{TokenKind, lex_error, push_token, sat_u32};
+use super::token::{LitSpan, TokenKind, lex_error, push_token, sat_u32};
 use crate::diag::AscCode;
+use std::borrow::Cow;
+
+/// Yield the decoded chars of raw string-literal contents,
+/// replicating the scanner's escape handling exactly: `\b`/`\f`/`\v`/
+/// `\n`/`\t`/`\r`, `\uXXXX` and `\xHH` (invalid hex keeps the literal
+/// `u`/`x` and reprocesses the following chars), any other ASCII
+/// escape yields the escaped char, and a multi-byte escaped char
+/// yields itself.
+struct EscapeChars<'a> {
+    raw: &'a str,
+    bytes: &'a [u8],
+    i: usize,
+}
+
+impl Iterator for EscapeChars<'_> {
+    type Item = char;
+
+    fn next(&mut self) -> Option<char> {
+        let b = *self.bytes.get(self.i)?;
+        if b != b'\\' {
+            let ch = self.raw[self.i..].chars().next()?;
+            self.i += ch.len_utf8();
+            return Some(ch);
+        }
+        let nx = self.bytes.get(self.i + 1).copied();
+        let (ch, adv) = match nx {
+            // Trailing backslash at end of the raw contents (the old
+            // scanner defaulted the missing byte to `\`): yield `\`.
+            None => ('\\', 2),
+            Some(b'b') => ('\u{0008}', 2),
+            Some(b'f') => ('\u{000C}', 2),
+            Some(b'v') => ('\u{000B}', 2),
+            Some(b'n') => ('\n', 2),
+            Some(b't') => ('\t', 2),
+            Some(b'r') => ('\r', 2),
+            Some(b'u') => {
+                let hex = self.raw.get(self.i + 2..self.i + 6).unwrap_or("");
+                if let Ok(cp) = u32::from_str_radix(hex, 16) {
+                    (
+                        char::from_u32(cp).unwrap_or('\u{FFFD}'),
+                        // 2 (`\u`) + 4 hex, as the scanner advanced.
+                        6,
+                    )
+                } else {
+                    ('u', 2)
+                }
+            }
+            Some(b'x') => {
+                let hex = self.raw.get(self.i + 2..self.i + 4).unwrap_or("");
+                if let Ok(cp) = u32::from_str_radix(hex, 16) {
+                    (
+                        char::from_u32(cp).unwrap_or('\u{FFFD}'),
+                        // 2 (`\x`) + 2 hex, as the scanner advanced.
+                        4,
+                    )
+                } else {
+                    ('x', 2)
+                }
+            }
+            Some(other) if other < 0x80 => (other as char, 2),
+            // Escaped multi-byte char: decode it instead of
+            // landing mid-char.
+            Some(_) => match self.raw[self.i + 1..].chars().next() {
+                Some(ch) => (ch, 1 + ch.len_utf8()),
+                None => ('\\', 1),
+            },
+        };
+        self.i += adv;
+        Some(ch)
+    }
+}
+
+fn escape_chars(raw: &str) -> EscapeChars<'_> {
+    EscapeChars {
+        raw,
+        bytes: raw.as_bytes(),
+        i: 0,
+    }
+}
+
+/// Decode raw string-literal contents (the bytes between the
+/// quotes). Borrows `raw` unchanged when it contains no backslash.
+#[must_use]
+pub fn decode_string_escapes(raw: &str) -> Cow<'_, str> {
+    if !raw.contains('\\') {
+        return Cow::Borrowed(raw);
+    }
+    Cow::Owned(escape_chars(raw).collect())
+}
+
+/// Byte length of the decoded text for raw contents, without
+/// building it (allocation-cap checks on over-long literals).
+#[must_use]
+pub(crate) fn decoded_len(raw: &str) -> usize {
+    if !raw.contains('\\') {
+        return raw.len();
+    }
+    escape_chars(raw).map(char::len_utf8).sum()
+}
 
 impl Cursor<'_> {
     /// Scans a quoted string literal.
@@ -22,9 +128,9 @@ impl Cursor<'_> {
         let (start, start_line, start_col, nl) = (self.i, self.line, self.col, self.newline_before);
         // String literal (single or double quotes, backslash escapes).
         let quote = self.bytes[self.i];
+        let content_start = start + 1;
         self.i += 1;
         self.col += 1;
-        let mut text = String::new();
         let mut closed = false;
         while self.i < self.bytes.len() {
             let b = self.bytes[self.i];
@@ -35,52 +141,38 @@ impl Cursor<'_> {
                 break;
             }
             if b == b'\\' {
+                // Advance-only mirror of the decode rules in
+                // `EscapeChars` (same advances keep `i`/`col` in
+                // lockstep with the old eager scanner).
                 let nx = *self.bytes.get(self.i + 1).unwrap_or(&b'\\');
-                let (pushed, adv) = match nx {
-                    // Java `InputBuffer.copyReplaceStringEscapes`
-                    // (`modules/asc/src/java/macromedia/asc/parser/
-                    // InputBuffer.java:618-631`) also resolves b/f/v.
-                    b'b' => ('\u{0008}', 2),
-                    b'f' => ('\u{000C}', 2),
-                    b'v' => ('\u{000B}', 2),
-                    b'n' => ('\n', 2),
-                    b't' => ('\t', 2),
-                    b'r' => ('\r', 2),
+                let adv = match nx {
                     b'u' => {
-                        // \uXXXX escape.
                         let hex = self.src.get(self.i + 2..self.i + 6).unwrap_or("");
-                        if let Ok(cp) = u32::from_str_radix(hex, 16) {
-                            self.i += 4;
-                            self.col += 4;
-                            (char::from_u32(cp).unwrap_or('\u{FFFD}'), 2)
+                        if u32::from_str_radix(hex, 16).is_ok() {
+                            6
                         } else {
-                            ('u', 2)
+                            2
                         }
                     }
                     b'x' => {
-                        // \xHH escape (two hex digits).
                         let hex = self.src.get(self.i + 2..self.i + 4).unwrap_or("");
-                        if let Ok(cp) = u32::from_str_radix(hex, 16) {
-                            self.i += 2;
-                            self.col += 2;
-                            (char::from_u32(cp).unwrap_or('\u{FFFD}'), 2)
+                        if u32::from_str_radix(hex, 16).is_ok() {
+                            4
                         } else {
-                            ('x', 2)
+                            2
                         }
                     }
-                    other if other < 0x80 => (other as char, 2),
-                    // Escaped multi-byte char: decode it instead of
-                    // pushing `byte as char` mojibake and landing mid-char.
+                    other if other < 0x80 => 2,
+                    // Escaped multi-byte char.
                     _ => match self
                         .src
                         .get(self.i + 1..)
                         .and_then(|rest| rest.chars().next())
                     {
-                        Some(ch) => (ch, 1 + ch.len_utf8()),
-                        None => ('\\', 1),
+                        Some(ch) => 1 + ch.len_utf8(),
+                        None => 1,
                     },
                 };
-                text.push(pushed);
                 self.i += adv;
                 self.col += sat_u32(adv);
                 continue;
@@ -106,8 +198,14 @@ impl Cursor<'_> {
                         )
                         .with_code(AscCode::LineTerminatorInStringLiteral),
                     );
+                    // The decoded contents end at the line break; the
+                    // span-carried payload covers raw contents only.
+                    let content_end = self.i;
                     self.skip_to_quote_or_eof();
-                    let kind = TokenKind::Str(text);
+                    let kind = TokenKind::Str(LitSpan {
+                        offset: content_start,
+                        len: content_end - content_start,
+                    });
                     self.prev = classify(&kind);
                     self.out.push(push_token(
                         kind,
@@ -124,7 +222,6 @@ impl Cursor<'_> {
                     return Ok(());
                 }
                 Some(ch) => {
-                    text.push(ch);
                     self.i += ch.len_utf8();
                     self.col += 1;
                 }
@@ -151,7 +248,10 @@ impl Cursor<'_> {
                 "Syntax error: input ended before reaching the closing quotation mark for a string literal.",
             ));
         }
-        let kind = TokenKind::Str(text);
+        let kind = TokenKind::Str(LitSpan {
+            offset: content_start,
+            len: self.i - 1 - content_start,
+        });
         self.prev = classify(&kind);
         self.out.push(push_token(
             kind,

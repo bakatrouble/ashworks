@@ -1,5 +1,6 @@
 //! Token shapes and keyword tables (mirrors `Tokens.java`).
 
+pub use super::lit_span::LitSpan;
 use super::xml::{XmlMark, XmlSeg};
 use crate::diag::AscCode;
 pub use flex_ids::Symbol;
@@ -27,13 +28,21 @@ impl Span {
 pub enum TokenKind {
     Eof,
     Ident(Symbol),
-    Number(String),
-    Str(String),
-    /// `/pattern/flags` — only where a value is expected (mirrors
-    /// `Scanner.slash_state` regex-vs-division lookback; flags `g/i/m/s/x`).
+    /// Numeric literal (raw text): the payload is the token's own
+    /// byte range in the source. Resolve with [`Token::number_text`].
+    Number(LitSpan),
+    /// String literal: the payload is the byte range of the raw
+    /// contents between the quotes (escapes unprocessed). Resolve
+    /// (with escape decoding) via [`Token::string_text`].
+    Str(LitSpan),
+    /// `/pattern/flags` — emitted only where a value is expected (mirrors
+    /// `Scanner.slash_state`'s regex-vs-division lookback: division wins after
+    /// ident/number/`)`/`}`/`]`; flags are the `g/i/m/s/x` subset).
+    /// Payloads are source byte ranges; resolve with
+    /// [`Token::regex_texts`].
     Regex {
-        pattern: String,
-        flags: String,
+        pattern: LitSpan,
+        flags: LitSpan,
     },
     /// `<tag …>…</tag>` / `<>…</>` — emitted as one token where a primary is
     /// expected (the `LESSTHAN_TOKEN` → `parseXMLLiteral` decision happens here
@@ -155,70 +164,6 @@ pub enum TokenKind {
     At,
 }
 
-impl TokenKind {
-    /// Keyword text, if this kind is a keyword.
-    #[must_use]
-    pub fn keyword_text(&self) -> Option<&'static str> {
-        let s = match self {
-            TokenKind::KwAs => "as",
-            TokenKind::KwBreak => "break",
-            TokenKind::KwCase => "case",
-            TokenKind::KwCatch => "catch",
-            TokenKind::KwClass => "class",
-            TokenKind::KwConst => "const",
-            TokenKind::KwContinue => "continue",
-            TokenKind::KwDefault => "default",
-            TokenKind::KwDelete => "delete",
-            TokenKind::KwDo => "do",
-            TokenKind::KwElse => "else",
-            TokenKind::KwExtends => "extends",
-            TokenKind::KwFalse => "false",
-            TokenKind::KwFinally => "finally",
-            TokenKind::KwFinal => "final",
-            TokenKind::KwFor => "for",
-            TokenKind::KwFunction => "function",
-            TokenKind::KwGet => "get",
-            TokenKind::KwIf => "if",
-            TokenKind::KwImplements => "implements",
-            TokenKind::KwImport => "import",
-            TokenKind::KwIn => "in",
-            TokenKind::KwInclude => "include",
-            TokenKind::KwInstanceof => "instanceof",
-            TokenKind::KwInterface => "interface",
-            TokenKind::KwInternal => "internal",
-            TokenKind::KwIs => "is",
-            TokenKind::KwNative => "native",
-            TokenKind::KwNew => "new",
-            TokenKind::KwNull => "null",
-            TokenKind::KwOverride => "override",
-            TokenKind::KwPackage => "package",
-            TokenKind::KwPrivate => "private",
-            TokenKind::KwProtected => "protected",
-            TokenKind::KwPublic => "public",
-            TokenKind::KwReturn => "return",
-            TokenKind::KwSet => "set",
-            TokenKind::KwStatic => "static",
-            TokenKind::KwSuper => "super",
-            TokenKind::KwSwitch => "switch",
-            TokenKind::KwThis => "this",
-            TokenKind::KwThrow => "throw",
-            TokenKind::KwTrue => "true",
-            TokenKind::KwTry => "try",
-            TokenKind::KwUse => "use",
-            TokenKind::KwVar => "var",
-            TokenKind::KwVoid => "void",
-            TokenKind::KwWhile => "while",
-            TokenKind::KwWith => "with",
-            TokenKind::KwEach => "each",
-            TokenKind::KwNamespace => "namespace",
-            TokenKind::KwDynamic => "dynamic",
-            TokenKind::KwTypeof => "typeof",
-            _ => return None,
-        };
-        Some(s)
-    }
-}
-
 impl fmt::Display for TokenKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if let Some(kw) = self.keyword_text() {
@@ -227,9 +172,11 @@ impl fmt::Display for TokenKind {
         match self {
             TokenKind::Eof => write!(f, "end of input"),
             TokenKind::Ident(s) => write!(f, "identifier `{s}`"),
-            TokenKind::Number(s) => write!(f, "number `{s}`"),
+            // Span-carried payloads carry no text without the source;
+            // use `Token::number_text`/`Token::regex_texts` for it.
+            TokenKind::Number(_) => write!(f, "number"),
             TokenKind::Str(_) => write!(f, "string"),
-            TokenKind::Regex { pattern, flags } => write!(f, "regex `/{pattern}/{flags}`"),
+            TokenKind::Regex { .. } => write!(f, "regex"),
             TokenKind::Xml { is_list, .. } => {
                 if *is_list {
                     write!(f, "XML list literal")

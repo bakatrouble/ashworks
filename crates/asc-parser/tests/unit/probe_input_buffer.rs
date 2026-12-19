@@ -31,11 +31,9 @@ use asc_parser::lexer::{TokenKind, decode_xml_text, tokenize};
 fn first_str(src: &str) -> String {
     match tokenize(src)
         .expect("lexes")
-        .into_iter()
-        .find_map(|t| match t.kind {
-            TokenKind::Str(s) => Some(s),
-            _ => None,
-        }) {
+        .iter()
+        .find_map(|t| t.string_text(src).map(std::borrow::Cow::into_owned))
+    {
         Some(s) => s,
         None => panic!("no string token in {src:?}"),
     }
