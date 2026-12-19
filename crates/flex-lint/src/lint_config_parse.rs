@@ -7,8 +7,8 @@
 use crate::lint::RuleId;
 use crate::lint_config::{ConfigError, DEFERRED_VARS, UNSUPPORTED_RULES};
 use crate::lint_opts::{ConfigValue, ParsedConfig};
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::{Reader, XmlVersion};
+use crate::xml_config::{AppendProblem, ConfigXmlHandler};
+use quick_xml::events::BytesStart;
 use std::collections::HashSet;
 
 #[derive(Clone, Copy)]
@@ -51,7 +51,7 @@ struct Parser {
 }
 
 pub(crate) fn parse_config_text(text: &str, source: &str) -> Result<ParsedConfig, ConfigError> {
-    Parser {
+    let mut parser = Parser {
         source: source.to_string(),
         cfg: ParsedConfig::default(),
         seen: HashSet::new(),
@@ -59,8 +59,20 @@ pub(crate) fn parse_config_text(text: &str, source: &str) -> Result<ParsedConfig
         item: None,
         stray_root_text: false,
         state: State::BeforeRoot,
+    };
+    let err_source = parser.source.clone();
+    crate::xml_config::run_config_xml(text, &mut parser, |line, message| ConfigError {
+        source: err_source.clone(),
+        line: Some(line),
+        message,
+    })?;
+    match parser.state {
+        State::AfterRoot => Ok(parser.cfg),
+        _ => Err(parser.err(
+            crate::xml_config::line_at(text, text.len()),
+            "malformed config XML: premature end of file".to_string(),
+        )),
     }
-    .run(text)
 }
 
 impl Parser {
@@ -71,58 +83,9 @@ impl Parser {
             message,
         }
     }
+}
 
-    fn run(mut self, text: &str) -> Result<ParsedConfig, ConfigError> {
-        let mut reader = Reader::from_str(text);
-        reader.config_mut().trim_text(false);
-        reader.config_mut().check_end_names = true;
-        loop {
-            let pos = usize::try_from(reader.buffer_position())
-                .unwrap_or(0)
-                .min(text.len());
-            let line = line_at(text, pos);
-            match reader.read_event() {
-                Err(e) => return Err(self.err(line, format!("malformed config XML: {e}"))),
-                Ok(Event::Eof) => break,
-                Ok(Event::Decl(_) | Event::PI(_) | Event::Comment(_) | Event::DocType(_)) => {}
-                Ok(Event::Text(e)) => {
-                    let chunk = e.xml_content(XmlVersion::Implicit1_0);
-                    self.on_text(&chunk, line)?;
-                }
-                Ok(Event::CData(e)) => self.on_text(e.as_ref(), line)?,
-                Ok(Event::Start(e)) => {
-                    let name = e.name().as_ref().to_string();
-                    self.on_start(&e, &name, line, false)?;
-                }
-                Ok(Event::Empty(e)) => {
-                    let name = e.name().as_ref().to_string();
-                    let was_before_root = self.state == State::BeforeRoot;
-                    self.on_start(&e, &name, line, true)?;
-                    if was_before_root {
-                        self.state = State::AfterRoot;
-                    }
-                }
-                Ok(Event::GeneralRef(e)) => {
-                    return Err(self.err(
-                        line,
-                        format!(
-                            "malformed config XML: unresolved entity reference '&{};'",
-                            e.as_ref()
-                        ),
-                    ));
-                }
-                Ok(Event::End(e)) => self.on_end(e.name().as_ref(), line)?,
-            }
-        }
-        match self.state {
-            State::AfterRoot => Ok(self.cfg),
-            _ => Err(self.err(
-                line_at(text, text.len()),
-                "malformed config XML: premature end of file".to_string(),
-            )),
-        }
-    }
-
+impl ConfigXmlHandler<ConfigError> for Parser {
     fn on_text(&mut self, chunk: &str, line: u32) -> Result<(), ConfigError> {
         if chunk.trim_matches(|c: char| c <= ' ').is_empty() {
             return Ok(());
@@ -274,7 +237,9 @@ impl Parser {
             }
         }
     }
+}
 
+impl Parser {
     fn classify(&self, name: &str, line: u32) -> Result<ElemKind, ConfigError> {
         if let Some(rule) = RuleId::from_name(name) {
             return Ok(ElemKind::Rule(rule));
@@ -308,27 +273,18 @@ impl Parser {
         name: &str,
         line: u32,
     ) -> Result<Option<bool>, ConfigError> {
-        let mut append = None;
-        for attr in e.attributes() {
-            let attr = attr.map_err(|ex| self.err(line, format!("malformed config XML: {ex}")))?;
-            if attr.key.as_ref() != "append" {
-                continue;
+        crate::xml_config::check_append(e, false).map_err(|problem| match problem {
+            AppendProblem::InvalidValue(value) => self.err(
+                line,
+                format!("invalid append value '{value}' for '{name}' (expected 'true' or 'false')"),
+            ),
+            AppendProblem::Malformed(message) => {
+                self.err(line, format!("malformed config XML: {message}"))
             }
-            let value: &str = &attr.value;
-            if value.eq_ignore_ascii_case("true") {
-                append = Some(true);
-            } else if value.eq_ignore_ascii_case("false") {
-                append = Some(false);
-            } else {
-                return Err(self.err(
-                    line,
-                    format!(
-                        "invalid append value '{value}' for '{name}' (expected 'true' or 'false')"
-                    ),
-                ));
+            AppendProblem::UnexpectedAttr(_) => {
+                unreachable!("lenient append check never reports unexpected attributes")
             }
-        }
-        Ok(append)
+        })
     }
 
     fn finish(&mut self, elem: &OpenElem) -> Result<(), ConfigError> {
@@ -389,10 +345,4 @@ impl Parser {
         }
         Ok(())
     }
-}
-
-/// 1-based line number of byte `pos` in `text`.
-fn line_at(text: &str, pos: usize) -> u32 {
-    let upto = text.get(..pos.min(text.len())).unwrap_or("");
-    u32::try_from(upto.matches('\n').count()).unwrap_or(u32::MAX) + 1
 }

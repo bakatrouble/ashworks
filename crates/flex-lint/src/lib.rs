@@ -46,6 +46,7 @@ pub(crate) mod lint_walk;
 pub mod par_files;
 pub mod spacing;
 pub mod trivia;
+pub mod xml_config;
 
 pub use crate::error::FormatError;
 pub use crate::lint::{Diagnostic, LintOptions, ParseFailure, RuleId, lint_source};

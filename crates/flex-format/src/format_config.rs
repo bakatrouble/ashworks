@@ -16,8 +16,8 @@
 //! `asformat-config.xml` unless skipped, then the
 //! command line re-applied on top).
 
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::{Reader, XmlVersion};
+use flex_lint::xml_config::{AppendProblem, ConfigXmlHandler};
+use quick_xml::events::BytesStart;
 use std::collections::HashSet;
 use std::fmt;
 use std::path::Path;
@@ -104,62 +104,14 @@ impl Parser {
             message,
         }
     }
+}
 
-    fn run(mut self, text: &str) -> Result<ParsedFormatConfig, FormatConfigError> {
-        let mut reader = Reader::from_str(text);
-        reader.config_mut().trim_text(false);
-        reader.config_mut().check_end_names = true;
-        loop {
-            let pos = usize::try_from(reader.buffer_position())
-                .unwrap_or(0)
-                .min(text.len());
-            let line = line_at(text, pos);
-            match reader.read_event() {
-                Err(e) => return Err(self.err(line, format!("malformed config XML: {e}"))),
-                Ok(Event::Eof) => break,
-                Ok(Event::Decl(_) | Event::PI(_) | Event::Comment(_) | Event::DocType(_)) => {}
-                Ok(Event::Text(e)) => {
-                    let chunk = e.xml_content(XmlVersion::Implicit1_0);
-                    self.on_text(&chunk);
-                }
-                Ok(Event::CData(e)) => self.on_text(e.as_ref()),
-                Ok(Event::Start(e)) => {
-                    let name = e.name().as_ref().to_string();
-                    self.on_start(&e, &name, line, false)?;
-                }
-                Ok(Event::Empty(e)) => {
-                    let name = e.name().as_ref().to_string();
-                    let was_before_root = self.state == State::BeforeRoot;
-                    self.on_start(&e, &name, line, true)?;
-                    if was_before_root {
-                        self.state = State::AfterRoot;
-                    }
-                }
-                Ok(Event::GeneralRef(e)) => {
-                    return Err(self.err(
-                        line,
-                        format!(
-                            "malformed config XML: unresolved entity reference '&{};'",
-                            e.as_ref()
-                        ),
-                    ));
-                }
-                Ok(Event::End(e)) => self.on_end(e.name().as_ref(), line)?,
-            }
-        }
-        match self.state {
-            State::AfterRoot => Ok(self.cfg),
-            _ => Err(self.err(
-                line_at(text, text.len()),
-                "malformed config XML: unexpected end of input".to_string(),
-            )),
-        }
-    }
-
-    fn on_text(&mut self, chunk: &str) {
+impl ConfigXmlHandler<FormatConfigError> for Parser {
+    fn on_text(&mut self, chunk: &str, _line: u32) -> Result<(), FormatConfigError> {
         if self.state == State::InOption {
             self.text.push_str(chunk);
         }
+        Ok(())
     }
 
     fn on_start(
@@ -228,28 +180,29 @@ impl Parser {
             _ => Err(self.err(line, "malformed config XML: unexpected end tag".to_string())),
         }
     }
+}
 
+impl Parser {
     fn check_append(
         &self,
         e: &BytesStart<'_>,
         name: &str,
         line: u32,
     ) -> Result<(), FormatConfigError> {
-        for attr in e.attributes() {
-            let attr = attr.map_err(|ex| self.err(line, format!("malformed config XML: {ex}")))?;
-            let key: &str = attr.key.as_ref();
-            if key != "append" {
-                return Err(self.err(
+        flex_lint::xml_config::check_append(e, true)
+            .map(|_| ())
+            .map_err(|problem| match problem {
+                AppendProblem::InvalidValue(value) => {
+                    self.err(line, format!("invalid append value '{value}' for '{name}'"))
+                }
+                AppendProblem::UnexpectedAttr(key) => self.err(
                     line,
                     format!("malformed config XML: unexpected attribute '{key}'"),
-                ));
-            }
-            let value: &str = &attr.value;
-            if !value.eq_ignore_ascii_case("true") && !value.eq_ignore_ascii_case("false") {
-                return Err(self.err(line, format!("invalid append value '{value}' for '{name}'")));
-            }
-        }
-        Ok(())
+                ),
+                AppendProblem::Malformed(message) => {
+                    self.err(line, format!("malformed config XML: {message}"))
+                }
+            })
     }
 
     fn bool_value(&self, name: &str, text: &str, line: u32) -> Result<bool, FormatConfigError> {
@@ -349,7 +302,7 @@ pub(crate) fn parse_format_config_text(
     text: &str,
     source: &str,
 ) -> Result<ParsedFormatConfig, FormatConfigError> {
-    let parser = Parser {
+    let mut parser = Parser {
         source: source.to_string(),
         state: State::BeforeRoot,
         cfg: ParsedFormatConfig::default(),
@@ -357,9 +310,17 @@ pub(crate) fn parse_format_config_text(
         option: None,
         text: String::new(),
     };
-    parser.run(text)
-}
-
-fn line_at(text: &str, pos: usize) -> u32 {
-    u32::try_from(text[..pos.min(text.len())].matches('\n').count() + 1).unwrap_or(u32::MAX)
+    let err_source = parser.source.clone();
+    flex_lint::xml_config::run_config_xml(text, &mut parser, |line, message| FormatConfigError {
+        source: err_source.clone(),
+        line: Some(line),
+        message,
+    })?;
+    match parser.state {
+        State::AfterRoot => Ok(parser.cfg),
+        _ => Err(parser.err(
+            flex_lint::xml_config::line_at(text, text.len()),
+            "malformed config XML: unexpected end of input".to_string(),
+        )),
+    }
 }
