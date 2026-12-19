@@ -36,7 +36,7 @@ impl CoerceVisitor<'_, '_> {
             // member's outer coercion fires only in the
             // instance-initializer evaluation — the binding
             // evaluation's `checkDefaultValue` takes constants
-            // only — so its span joins `no_dup_spans`: the
+            // only — so its initializer joins `no_dup_inits`: the
             // member-init duplication pass must not copy it.
             let in_class = !self.state.class_stack.is_empty() && self.state.fn_returns.is_empty();
             let literal = matches!(
@@ -55,7 +55,7 @@ impl CoerceVisitor<'_, '_> {
                 self.resolver
                     .coerce_diag_at(self.file, &expected, &actual, init.span, false, fresh_new);
                 if in_class && self.resolver.diagnostics.len() > before {
-                    self.resolver.no_dup_spans.push(init.span);
+                    self.resolver.note_no_dup_init(self.file, init.id);
                 }
             }
         }

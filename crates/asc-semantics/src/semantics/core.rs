@@ -256,21 +256,15 @@ pub struct Resolver {
     /// Class-level `var`/`const` definitions for the inherited-conflict
     /// check (`FlowAnalyzer.java:3324-3448`).
     pub(crate) class_vars: Vec<super::inherit_provider::ClassVarRec>,
-    /// Byte ranges of class-member `var`/`const` initializers
-    /// (`(file, start, end, statement_offset)`): the reference evaluates a member
-    /// initializer twice (`ConstantEvaluator.java:2636` + `:3611`), so
-    /// error diagnostics inside these ranges duplicate at finish. The
-    /// duplication unit is the whole `VariableDefinitionNode` (one `var`
-    /// statement): the second evaluation re-emits that statement's diagnostics
-    /// as a block (`:2580-2587` feeding `:3611`), which the log adapter's
-    /// last-message-per-line dedup (`AbstractSyntaxTreeLogAdapter.java:88-119`)
-    /// collapses per statement — same-line statements once each, a comma list twice.
-    pub(crate) member_init_ranges: Vec<(usize, usize, usize, usize)>,
-    /// Spans of error diagnostics the instance-initializer evaluation
-    /// does not re-emit (the binding evaluation's
-    /// `IncompatibleDefaultValue` and its paired instance-init
-    /// coercion): excluded from the member-init duplication above.
-    pub(crate) no_dup_spans: Vec<Span>,
+    /// Class-member `var`/`const` initializers keyed by node
+    /// (see `dup_init.rs`): the reference evaluates a member
+    /// initializer twice (`ConstantEvaluator.java:2636` + `:3611`).
+    pub(crate) member_init_ranges: Vec<super::dup_init::MemberInitRange>,
+    /// Initializer nodes whose error diagnostics the
+    /// instance-initializer evaluation does not re-emit (the binding
+    /// evaluation's `IncompatibleDefaultValue` and its paired
+    /// instance-init coercion), keyed by `(file, NodeId)`.
+    pub(crate) no_dup_inits: HashSet<(usize, NodeId)>,
     /// User-namespace definitions by `(package, name)` → URI string
     /// (literal values; the qualified-name default for valueless
     /// declarations). Source trait matching keys user namespaces by
@@ -363,7 +357,7 @@ impl Resolver {
             programs: Vec::new(),
             class_vars: Vec::new(),
             member_init_ranges: Vec::new(),
-            no_dup_spans: Vec::new(),
+            no_dup_inits: HashSet::new(),
             namespace_uris: HashMap::new(),
             namespace_uris_by_file: Vec::new(),
         }

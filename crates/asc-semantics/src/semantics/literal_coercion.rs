@@ -112,7 +112,7 @@ impl Resolver {
             if declared.base == "Boolean" {
                 return;
             }
-            self.no_dup_spans.push(init.span);
+            self.note_no_dup_init(file, init.id);
             // The companion coercion error is static-semantics-gated
             // (`Context.java:765`); the incompatible-default error
             // above (`checkDefaultValue`) fires regardless.

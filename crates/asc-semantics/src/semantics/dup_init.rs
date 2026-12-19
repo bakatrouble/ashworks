@@ -2,19 +2,88 @@
 //! (`ConstantEvaluator.java:2636` binding evaluation plus `:3611`
 //! instance-initializer evaluation), grouped per
 //! `VariableDefinitionNode`.
+//!
+//! Ranges are keyed by node identity: a [`MemberInitRange`] carries
+//! the initializer expression's and the enclosing `var` statement's
+//! [`NodeId`]s in one file. Already-emitted diagnostics are
+//! span-addressed, so at finish the initializer spans are resolved
+//! from those node ids against the retained programs — spans are a
+//! derived payload here, never the stored key.
 
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
+use asc_parser::ast::{Expr, NodeId, UNNUMBERED_NODE};
 use asc_parser::diag::AscCode;
-use std::collections::HashMap;
+use asc_parser::lexer::Span;
+use asc_parser::visit::{Visit, walk_expr};
+use std::collections::{HashMap, HashSet};
+
+/// One class-member initializer: the `var` statement node grouping
+/// its duplicated diagnostics, and the initializer expression node
+/// whose span bounds them.
+#[derive(Clone, Debug)]
+pub(crate) struct MemberInitRange {
+    pub(crate) file: usize,
+    pub(crate) stmt: NodeId,
+    pub(crate) init: NodeId,
+}
+
+/// Collects spans for the initializer nodes one duplication pass
+/// references, keyed by `(file, NodeId)`.
+struct SpanCollector<'a> {
+    file: usize,
+    wanted: &'a HashSet<NodeId>,
+    spans: &'a mut HashMap<(usize, NodeId), Span>,
+}
+
+impl<'ast> Visit<'ast> for SpanCollector<'_> {
+    fn visit_expr(&mut self, node: &'ast Expr) {
+        if self.wanted.contains(&node.id) {
+            self.spans.insert((self.file, node.id), node.span);
+        }
+        walk_expr(self, node);
+    }
+}
 
 impl Resolver {
+    /// Record an initializer node whose diagnostics the
+    /// instance-initializer evaluation does not re-emit.
+    pub(crate) fn note_no_dup_init(&mut self, file: usize, node: NodeId) {
+        // Never key synthetic nodes: id 0 is shared per file.
+        if node != UNNUMBERED_NODE {
+            self.no_dup_inits.insert((file, node));
+        }
+    }
+
+    /// Resolve the spans of every referenced initializer node from
+    /// the retained programs: `(file, NodeId) -> span`.
+    fn init_spans(&self, wanted: &HashSet<(usize, NodeId)>) -> HashMap<(usize, NodeId), Span> {
+        let mut spans = HashMap::new();
+        for (file, program) in self.programs.iter().enumerate() {
+            let nodes: HashSet<NodeId> = wanted
+                .iter()
+                .filter(|(f, _)| *f == file)
+                .map(|(_, node)| *node)
+                .collect();
+            if nodes.is_empty() {
+                continue;
+            }
+            let mut collector = SpanCollector {
+                file,
+                wanted: &nodes,
+                spans: &mut spans,
+            };
+            collector.visit_program(program);
+        }
+        spans
+    }
+
     /// Duplicate error diagnostics raised inside class-member
     /// initializers: the reference evaluates each member initializer
     /// twice (`ConstantEvaluator.java:2636` binding evaluation and
     /// `:3611` instance-initializer evaluation). The binding
     /// evaluation's `IncompatibleDefaultValue` and its paired
-    /// instance-init coercion (recorded in `no_dup_spans`) emit once.
+    /// instance-init coercion (recorded in `no_dup_inits`) emit once.
     ///
     /// Copies land per `VariableDefinitionNode`, immediately after
     /// that statement's own diagnostics: the second evaluation
@@ -31,21 +100,45 @@ impl Resolver {
             return;
         }
         let ranges = self.member_init_ranges.clone();
-        let no_dup = self.no_dup_spans.clone();
+        let mut wanted: HashSet<(usize, NodeId)> = self.no_dup_inits.clone();
+        wanted.extend(ranges.iter().map(|r| (r.file, r.init)));
+        let spans = self.init_spans(&wanted);
+        // Resolved initializer ranges: `(file, start, end, stmt node)`.
+        // A range whose node no longer resolves in the retained
+        // program (solely synthetic ids, excluded at record time)
+        // contributes nothing.
+        let resolved: Vec<(usize, usize, usize, NodeId)> = ranges
+            .iter()
+            .filter_map(|r| {
+                spans
+                    .get(&(r.file, r.init))
+                    .map(|span| (r.file, span.offset, span.end(), r.stmt))
+            })
+            .collect();
+        if resolved.is_empty() {
+            return;
+        }
+        // Spans whose diagnostics never duplicate (file-blind, as
+        // recorded: the recorded sites are per-initializer spans).
+        let no_dup: Vec<Span> = self
+            .no_dup_inits
+            .iter()
+            .filter_map(|key| spans.get(key).copied())
+            .collect();
         let files = self.files.clone();
-        // Group key (file, statement offset) per eligible diagnostic,
+        // Group key (file, statement node) per eligible diagnostic,
         // in original order; copies grouped by key, inserted after
         // the key's last original diagnostic.
-        let mut group_of: Vec<Option<(usize, usize)>> = Vec::with_capacity(self.diagnostics.len());
-        let mut copies_by_group: HashMap<(usize, usize), Vec<Diagnostic>> = HashMap::new();
-        let mut last_of_group: HashMap<(usize, usize), usize> = HashMap::new();
+        let mut group_of: Vec<Option<(usize, NodeId)>> = Vec::with_capacity(self.diagnostics.len());
+        let mut copies_by_group: HashMap<(usize, NodeId), Vec<Diagnostic>> = HashMap::new();
+        let mut last_of_group: HashMap<(usize, NodeId), usize> = HashMap::new();
         for (index, d) in self.diagnostics.iter().enumerate() {
             let key = (d.severity == Severity::Error
                 && d.code != AscCode::IncompatibleDefaultValue
                 && !no_dup.contains(&d.span))
             .then(|| {
                 let file = files.iter().position(|p| p == &d.path)?;
-                ranges.iter().find_map(|(range_file, start, end, stmt)| {
+                resolved.iter().find_map(|(range_file, start, end, stmt)| {
                     (*range_file == file && d.span.offset >= *start && d.span.offset < *end)
                         .then_some((file, *stmt))
                 })

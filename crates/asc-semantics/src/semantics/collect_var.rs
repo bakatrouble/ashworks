@@ -77,15 +77,22 @@ impl CollectVisitor<'_> {
                 self.collect_expr(init);
                 // Class-member initializers evaluate twice in the
                 // reference (`ConstantEvaluator.java:2636` + `:3611`):
-                // record the range for finish-time duplication keyed by
-                // the enclosing statement. Locals skip it (`:2627-2629`).
-                if self.resolver.scopes[target.0].kind == ScopeKind::Class {
-                    self.resolver.member_init_ranges.push((
-                        file,
-                        init.span.offset,
-                        init.span.end(),
-                        v.span.offset,
-                    ));
+                // record the initializer node for finish-time
+                // duplication grouped by the enclosing `var` statement
+                // node. Locals skip it (`:2627-2629`). Unnumbered
+                // (synthetic) nodes are never keyed: `add_source`
+                // numbers every program it collects.
+                if self.resolver.scopes[target.0].kind == ScopeKind::Class
+                    && init.id != asc_parser::ast::UNNUMBERED_NODE
+                    && v.id != asc_parser::ast::UNNUMBERED_NODE
+                {
+                    self.resolver
+                        .member_init_ranges
+                        .push(super::dup_init::MemberInitRange {
+                            file,
+                            stmt: v.id,
+                            init: init.id,
+                        });
                 }
                 if let Some(ty) = &b.ty {
                     let at_class = self.resolver.scopes[target.0].kind == ScopeKind::Class;
