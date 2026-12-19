@@ -1,7 +1,8 @@
-//! AST-shape rules (see `formatter-linter.md` §6): hooks
-//! here; dispatch in `lint_walk`; checks in `lint_checks`,
-//! `lint_naming`, `lint_scope`, `lint_bodies`, `lint_vars`,
-//! `lint_docs`.
+//! AST-shape rules (see `formatter-linter.md` §6): walker
+//! state and definition-level hooks here; the `Visit`
+//! dispatch in `lint_walk` (FLEX-306 port from the hand
+//! recursion); checks in `lint_checks`, `lint_naming`,
+//! `lint_scope`, `lint_bodies`, `lint_vars`, `lint_docs`.
 //!
 //! Each mirrors its Royale visitor incl. directness; no name
 //! resolution anywhere. Closures are not `FunctionID` nodes, so function checks gate on definitions.
@@ -15,10 +16,9 @@ use crate::lint_naming;
 use crate::lint_scope::{self, NsKind};
 use crate::lint_suppress::Suppressions;
 use crate::lint_vars;
-use asc_parser::ast::{
-    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, Param, Program, Stmt, VarDef,
-};
+use asc_parser::ast::{FunctionDef, Program, Stmt};
 use asc_parser::lexer::{Span, Token, TokenKind};
+use asc_parser::visit::Visit;
 use std::collections::HashMap;
 
 /// Declaration scope of a statement list (scope rules).
@@ -101,27 +101,9 @@ pub(crate) fn lint_ast(
         brace_cursor: 0,
         semi_missing,
         semi_explicit,
+        ctx_stack: Vec::new(),
     };
-    for package in &program.packages {
-        linter.package_name = package.name.map(|q| q.to_string());
-        if let Some(open) = linter.first_open_brace_from(package.span.offset) {
-            linter.consume_pair(open);
-        }
-        let ctx = Ctx::root(Scope::Package);
-        for item in &package.items {
-            match item {
-                asc_parser::ast::PackageItem::Stmt(stmt) => linter.stmt(stmt, ctx),
-                asc_parser::ast::PackageItem::Import(import) => {
-                    linter.check_import_end(import.span.offset);
-                }
-            }
-        }
-    }
-    linter.package_name = None;
-    let ctx = Ctx::root(Scope::Package);
-    for stmt in &program.statements {
-        linter.stmt(stmt, ctx);
-    }
+    linter.visit_program(program);
 }
 
 /// Token brace matching: RBrace offset -> LBrace span, plus
@@ -172,32 +154,43 @@ pub(crate) struct AstLinter<'a> {
     /// Formatter semicolon-site sinks (FU16); `None` on lint path.
     pub(crate) semi_missing: Option<&'a mut Vec<usize>>,
     pub(crate) semi_explicit: Option<&'a mut Vec<usize>>,
+    /// Declaration-scope contexts for the statements currently
+    /// being visited (innermost last); replaces the `Ctx`
+    /// parameter the hand walker threaded.
+    pub(crate) ctx_stack: Vec<Ctx>,
 }
 
 impl AstLinter<'_> {
-    pub(crate) fn many(&mut self, stmts: &[Stmt], ctx: Ctx) {
-        for stmt in stmts {
-            self.stmt(stmt, ctx);
-        }
+    /// Innermost declaration-scope context (the hand walker
+    /// threaded this as a parameter; `lint_ast` pushes the
+    /// package root before descending).
+    pub(crate) fn ctx(&self) -> Ctx {
+        self.ctx_stack
+            .last()
+            .copied()
+            .unwrap_or_else(|| Ctx::root(Scope::Package))
     }
 
-    pub(crate) fn param(&mut self, param: &Param) {
-        if let Some(default) = &param.default {
-            self.expr(default);
-        }
+    pub(crate) fn push_ctx(&mut self, ctx: Ctx) {
+        self.ctx_stack.push(ctx);
     }
 
-    pub(crate) fn var_def(&mut self, def: &VarDef, ctx: Ctx) {
-        for binding in &def.bindings {
-            self.var_binding(def, ctx, binding);
-        }
+    pub(crate) fn pop_ctx(&mut self) {
+        self.ctx_stack.pop();
+    }
+
+    /// Visit one statement under a fresh nested context.
+    pub(crate) fn visit_nested_stmt(&mut self, stmt: &Stmt) {
+        self.push_ctx(Ctx::nested());
+        self.visit_stmt(stmt);
+        self.pop_ctx();
     }
 
     /// `definition` is true for statement-level functions
     /// (Royale `FunctionID`), false for function-object
     /// expressions; `entry` is the context the function
     /// statement itself sits in.
-    pub(crate) fn function(&mut self, def: &FunctionDef, definition: bool, entry: Ctx) {
+    pub(crate) fn function_entry(&mut self, def: &FunctionDef, definition: bool, entry: Ctx) {
         lint_naming::check_function_name(
             self.opts,
             self.out,
@@ -235,10 +228,14 @@ impl AstLinter<'_> {
         let was_in_class = self.in_class;
         self.in_class = false;
         for param in &def.sig.params {
-            self.param(param);
+            self.visit_param(param);
         }
         if let Some(body) = &def.body {
-            self.many(body, Ctx::root(Scope::Other));
+            self.push_ctx(Ctx::root(Scope::Other));
+            for stmt in body {
+                self.visit_stmt(stmt);
+            }
+            self.pop_ctx();
         }
         self.function_depth -= 1;
         self.ctor_name = was_ctor_name;
@@ -320,80 +317,6 @@ impl AstLinter<'_> {
                     def.span,
                 ),
                 Scope::Other => {}
-            }
-        }
-    }
-
-    pub(crate) fn class(&mut self, def: &ClassDef, entry: Ctx) {
-        lint_naming::check_class_name(self.opts, self.out, self.suppressions, def);
-        lint_scope::check_dynamic_class(self.opts, self.out, self.suppressions, def);
-        if entry.scope == Scope::Package {
-            lint_scope::check_missing_namespace(
-                self.opts,
-                self.out,
-                self.suppressions,
-                NsKind::Class,
-                &def.attrs,
-                &def.name,
-                def.span,
-            );
-        }
-        if entry.scope == Scope::Package {
-            self.check_asdoc(&def.attrs, def.span);
-        }
-        if let Some(open) = self.first_open_brace_from(def.span.offset) {
-            self.consume_pair(open);
-        }
-        let was_in_class = self.in_class;
-        let was_class_name = self.class_name.take();
-        let was_class_fields = std::mem::replace(
-            &mut self.class_fields,
-            crate::lint_semantic::class_field_names(def),
-        );
-        self.in_class = true;
-        self.class_name = Some(def.name.to_string());
-        self.many(&def.members, Ctx::root(Scope::Class));
-        self.in_class = was_in_class;
-        self.class_name = was_class_name;
-        self.class_fields = was_class_fields;
-    }
-
-    pub(crate) fn interface(&mut self, def: &InterfaceDef, entry: Ctx) {
-        lint_naming::check_interface_name(self.opts, self.out, self.suppressions, def);
-        if entry.scope == Scope::Package {
-            lint_scope::check_missing_namespace(
-                self.opts,
-                self.out,
-                self.suppressions,
-                NsKind::Interface,
-                &def.attrs,
-                &def.name,
-                def.span,
-            );
-        }
-        if entry.scope == Scope::Package {
-            self.check_asdoc(&def.attrs, def.span);
-        }
-        if let Some(open) = self.first_open_brace_from(def.span.offset) {
-            self.consume_pair(open);
-        }
-        for member in &def.members {
-            match member {
-                InterfaceMember::Method { sig, name_span, .. } => {
-                    if let Some(name_span) = name_span {
-                        self.check_sig_end(sig, name_span.offset);
-                    }
-                    for param in &sig.params {
-                        lint_naming::check_param_name(
-                            self.opts,
-                            self.out,
-                            self.suppressions,
-                            param,
-                        );
-                        self.param(param);
-                    }
-                }
-                InterfaceMember::Init(stmts) => self.many(stmts, Ctx::root(Scope::Other)),
             }
         }
     }

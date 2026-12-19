@@ -29,6 +29,7 @@ pub(crate) mod lint_comments;
 pub(crate) mod lint_config;
 pub(crate) mod lint_config_parse;
 pub(crate) mod lint_docs;
+pub(crate) mod lint_expr;
 pub(crate) mod lint_mxml;
 pub(crate) mod lint_naming;
 pub(crate) mod lint_opts;

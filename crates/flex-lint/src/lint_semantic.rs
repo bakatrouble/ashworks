@@ -151,7 +151,7 @@ impl AstLinter<'_> {
             self.check_asdoc(&def.attrs, def.span);
         }
         if let Some(init) = &binding.init {
-            self.expr(init);
+            asc_parser::visit::Visit::visit_expr(self, init);
         }
     }
 
