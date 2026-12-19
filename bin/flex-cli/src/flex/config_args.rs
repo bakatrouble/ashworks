@@ -46,6 +46,11 @@ pub struct Invocation {
     /// forwarded to the pipeline)
     #[flex(compat = "no-project")]
     pub no_project: bool,
+
+    /// AIR mode (the `amxmlc`/`acompc` launcher variants): use
+    /// the `air` config unless `--configname` is given explicitly
+    #[flex(compat = "air")]
+    pub air: bool,
 }
 
 /// Path lists (`--source-path`, `--library-path`, and the
@@ -334,4 +339,9 @@ pub struct Remainder {
     /// with positional targets; the pipeline rejects that mix
     #[flex(compat = "target", value_name = "source[=output]")]
     pub target: Vec<String>,
+
+    /// Emit structured diagnostics as JSON (shorthand for
+    /// `--diagnostics-format=json`; an explicit format wins)
+    #[flex(compat = "json")]
+    pub json: bool,
 }

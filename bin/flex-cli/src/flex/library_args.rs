@@ -26,6 +26,11 @@ pub struct LibraryInvocation {
     /// exactly like `compc --load-config`
     #[flex(compat = "load-config", value_name = "filename")]
     pub load_config: Vec<String>,
+
+    /// AIR mode (the `acompc` launcher variant): use the
+    /// `air` config unless `--configname` is given explicitly
+    #[flex(compat = "air")]
+    pub air: bool,
 }
 
 /// `flex library` path lists: source/library/external paths,

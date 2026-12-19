@@ -175,7 +175,12 @@ fn head_argv(common: &CommonArgs, include_project: bool) -> Vec<String> {
     if let Some(flexlib) = &common.tokens.flexlib {
         argv.push(format!("--flexlib={flexlib}"));
     }
-    if let Some(configname) = &common.tokens.configname {
+    let configname = common
+        .tokens
+        .configname
+        .as_deref()
+        .or_else(|| common.invocation.air.then_some("air"));
+    if let Some(configname) = configname {
         argv.push(format!("--configname={configname}"));
     }
     argv
@@ -198,7 +203,12 @@ fn tail_argv(common: &CommonArgs) -> Vec<String> {
     push_swc_lists(&mut argv, &common.swc_lists);
     push_swc_remainder(&mut argv, &common.swc_remainder);
     push_defaults(&mut argv, &common.movie_defaults, &common.output_scalars);
-    if let Some(format) = &common.diagnostics.diagnostics_format {
+    let format = common
+        .diagnostics
+        .diagnostics_format
+        .as_deref()
+        .or_else(|| common.remainder.json.then_some("json"));
+    if let Some(format) = format {
         argv.push(format!("--diagnostics-format={format}"));
     }
     if let Some(path) = &common.remainder.diagnostics_output {

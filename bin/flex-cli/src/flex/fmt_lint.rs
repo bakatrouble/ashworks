@@ -126,6 +126,11 @@ pub struct LintArgs {
     /// `.as`/`.mxml` files or directories (recursive), or `-` (stdin, AS).
     #[arg(value_name = "PATH")]
     pub paths: Vec<PathBuf>,
+
+    /// Replace stdout with a JSON document (the captured
+    /// diagnostic lines as strings; stderr forwards verbatim).
+    #[arg(long)]
+    pub json: bool,
 }
 
 /// Run `flex fmt`: delegate to the `flex-format` library
@@ -158,13 +163,28 @@ pub(crate) fn run_fmt(
 }
 
 /// Run `flex lint`: delegate to the `flex-lint` library
-/// runner with the standalone `aslint` options.
+/// runner with the standalone `aslint` options. `--json`
+/// captures the runner's stdout as diagnostic lines into one
+/// JSON document (stderr forwards verbatim).
 pub(crate) fn run_lint(
     args: &LintArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let params = flex_lint::lint_run::LintRunParams {
+    if args.json {
+        return run_lint_json(args, stdout, stderr);
+    }
+    let params = lint_params(args);
+    let mut out = FmtWriter::new(stdout);
+    let mut err = FmtWriter::new(stderr);
+    let code = flex_lint::lint_run::run(&params, &mut out, &mut err);
+    let _ = out.flush();
+    let _ = err.flush();
+    code
+}
+
+fn lint_params(args: &LintArgs) -> flex_lint::lint_run::LintRunParams {
+    flex_lint::lint_run::LintRunParams {
         enable: args.enable.clone(),
         disable: args.disable.clone(),
         list_rules: args.list_rules,
@@ -173,11 +193,41 @@ pub(crate) fn run_lint(
         ignore_parsing_problems: args.ignore_parsing_problems,
         threads: args.threads,
         paths: args.paths.clone(),
+    }
+}
+
+/// `flex lint --json`: capture the runner's streams, forward
+/// stderr verbatim, and emit one JSON document whose
+/// `diagnostics` are the captured stdout lines.
+fn run_lint_json(
+    args: &LintArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let params = lint_params(args);
+    let mut captured_out = String::new();
+    let mut captured_err = String::new();
+    let (code, code_n) = {
+        let mut out = FmtWriter::new(&mut captured_out);
+        let mut err = FmtWriter::new(&mut captured_err);
+        let code = flex_lint::lint_run::run(&params, &mut out, &mut err);
+        let _ = out.flush();
+        let _ = err.flush();
+        // `ExitCode` has no stable numeric accessor: probe.
+        let code_n = (0u16..=255)
+            .find(|&n| code == ExitCode::from(u8::try_from(n).unwrap_or(u8::MAX)))
+            .map_or(1, |n| u8::try_from(n).unwrap_or(1));
+        (code, code_n)
     };
-    let mut out = FmtWriter::new(stdout);
-    let mut err = FmtWriter::new(stderr);
-    let code = flex_lint::lint_run::run(&params, &mut out, &mut err);
-    let _ = out.flush();
-    let _ = err.flush();
+    let _ = write!(stderr, "{captured_err}");
+    super::kit_bridge::write_json_stdout(
+        stdout,
+        &serde_json::json!({
+            "tool": "lint",
+            "success": code_n == 0,
+            "exit_code": code_n,
+            "diagnostics": captured_out.lines().map(str::to_string).collect::<Vec<_>>(),
+        }),
+    );
     code
 }

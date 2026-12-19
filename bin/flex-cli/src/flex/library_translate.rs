@@ -39,7 +39,12 @@ fn head_argv(parsed: &LibraryArgs) -> Vec<String> {
     if let Some(flexlib) = &parsed.tokens.flexlib {
         argv.push(format!("--flexlib={flexlib}"));
     }
-    if let Some(configname) = &parsed.tokens.configname {
+    let configname = parsed
+        .tokens
+        .configname
+        .as_deref()
+        .or_else(|| parsed.invocation.air.then_some("air"));
+    if let Some(configname) = configname {
         argv.push(format!("--configname={configname}"));
     }
     if let Some(output) = &parsed.output.output {
@@ -126,7 +131,12 @@ fn push_tail(argv: &mut Vec<String>, parsed: &LibraryArgs) {
     if let Some(value) = &toggles.incremental_cache_dir {
         argv.push(format!("--incremental-cache-dir={value}"));
     }
-    if let Some(format) = &parsed.diagnostics.diagnostics_format {
+    let format = parsed
+        .diagnostics
+        .diagnostics_format
+        .as_deref()
+        .or_else(|| parsed.json.then_some("json"));
+    if let Some(format) = format {
         argv.push(format!("--diagnostics-format={format}"));
     }
     if let Some(value) = &remainder.diagnostics_output {

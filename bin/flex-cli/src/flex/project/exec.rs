@@ -31,7 +31,11 @@ fn cli_scalars(parts: &Parts<'_>) -> HashSet<&'static str> {
     let common = parts.common;
     let mut set: HashSet<&'static str> = HashSet::new();
     insert_if(&mut set, "flexlib", common.tokens.flexlib.is_some());
-    insert_if(&mut set, "configname", common.tokens.configname.is_some());
+    insert_if(
+        &mut set,
+        "configname",
+        common.tokens.configname.is_some() || common.invocation.air,
+    );
     insert_if(&mut set, "output", parts.output.is_some());
     insert_if(
         &mut set,

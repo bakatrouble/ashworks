@@ -277,6 +277,11 @@ pub struct LibraryArgs {
     /// Shared structured-diagnostics format (`flex_config::defs`).
     #[command(flatten)]
     pub diagnostics: flex_config::defs::Diagnostics,
+
+    /// Emit structured diagnostics as JSON (shorthand for
+    /// `--diagnostics-format=json`; an explicit format wins).
+    #[arg(long = "json")]
+    pub json: bool,
 }
 
 /// `flex convert-config` arguments: the pipeline converter's

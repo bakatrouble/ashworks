@@ -105,6 +105,12 @@ fn common_groups(common: &CommonArgs) -> MxmlcArgs {
     let mut args = MxmlcArgs::default();
     args.tokens.flexlib.clone_from(&common.tokens.flexlib);
     args.tokens.configname.clone_from(&common.tokens.configname);
+    // AIR mode (`amxmlc`): the `air` config unless the user
+    // named a configname explicitly (the launcher's injection;
+    // an explicit `--configname` wins).
+    if common.invocation.air && args.tokens.configname.is_none() {
+        args.tokens.configname = Some("air".to_string());
+    }
     args.invocation
         .load_config
         .clone_from(&common.invocation.load_config);
@@ -128,6 +134,9 @@ fn common_groups(common: &CommonArgs) -> MxmlcArgs {
     args.diagnostics
         .diagnostics_format
         .clone_from(&common.diagnostics.diagnostics_format);
+    if args.diagnostics.diagnostics_format.is_none() && common.remainder.json {
+        args.diagnostics.diagnostics_format = Some("json".to_string());
+    }
     args.diagnostics_extras.diagnostics_output = common
         .remainder
         .diagnostics_output
@@ -224,13 +233,24 @@ fn common_tail_groups(common: &CommonArgs, args: &mut MxmlcArgs) {
 /// conversion drops them — the argv render keeps them only for
 /// the `translate()` compatibility surface).
 pub(crate) fn library_groups(parsed: &LibraryArgs) -> CompcArgs {
+    // AIR mode (`acompc`): the `air` config unless explicit.
+    let configname = parsed
+        .tokens
+        .configname
+        .clone()
+        .or_else(|| parsed.invocation.air.then(|| "air".to_string()));
+    let diagnostics_format = parsed
+        .diagnostics
+        .diagnostics_format
+        .clone()
+        .or_else(|| parsed.json.then(|| "json".to_string()));
     let toggles = &parsed.toggles;
     let paths = &parsed.paths;
     let includes = &parsed.includes;
     let remainder = &parsed.output_remainder;
     CompcArgs {
         flexlib: parsed.tokens.flexlib.clone(),
-        configname: parsed.tokens.configname.clone(),
+        configname,
         load_config: parsed.invocation.load_config.clone(),
         output: parsed.output.output.clone(),
         target_player: parsed.target_player.target_player.clone(),
@@ -259,7 +279,7 @@ pub(crate) fn library_groups(parsed: &LibraryArgs) -> CompcArgs {
         directory: remainder.directory.unwrap_or(false),
         size_report: remainder.size_report.clone(),
         link_report: remainder.link_report.clone(),
-        diagnostics_format: parsed.diagnostics.diagnostics_format.clone(),
+        diagnostics_format,
         diagnostics_output: remainder.diagnostics_output.clone(),
         ..CompcArgs::default()
     }
