@@ -234,7 +234,7 @@ fn prepared_world(
     // stubs, which `analyze_with` seeds into its own clone).
     for unit in &units {
         for definition in unit.defs.definitions() {
-            symbols.define(&definition.to_string(), &unit.source_name);
+            symbols.define_str(&definition.to_string(), &unit.source_name);
         }
     }
     (asc, sources, units, symbols)

@@ -30,7 +30,7 @@ pub(crate) fn missing_base_class_diagnostic(
     text: &str,
     symbols: &flex_compiler_core::SymbolTable,
 ) -> Option<String> {
-    if symbols.lookup("Object").is_some() {
+    if symbols.lookup_str("Object").is_some() {
         return None;
     }
     let (path, _) = sibling_sources(target, text).into_iter().next()?;
@@ -247,7 +247,7 @@ pub(crate) fn managed_definition_errors(
         ("mx.data:IManaged", "mx.data.IManaged"),
         ("mx.data.utils:Managed", "mx.data.utils.Managed"),
     ] {
-        if symbols.lookup(colon).is_none() && symbols.lookup(dotted).is_none() {
+        if symbols.lookup_str(colon).is_none() && symbols.lookup_str(dotted).is_none() {
             missing.push(colon);
         }
     }
@@ -295,7 +295,7 @@ fn swc_version_offenders(
     symbols: &flex_compiler_core::SymbolTable,
     compat: &str,
 ) -> Vec<(String, String)> {
-    let mut locations: Vec<&String> = symbols
+    let mut locations: Vec<&flex_ids::Symbol> = symbols
         .definitions
         .values()
         .filter(|loc| {
@@ -320,7 +320,7 @@ fn swc_version_offenders(
             continue;
         };
         if version_gt(min, compat) {
-            out.push((loc.clone(), min.clone()));
+            out.push((loc.as_str().to_string(), min.clone()));
         }
     }
     out

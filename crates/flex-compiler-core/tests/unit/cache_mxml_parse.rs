@@ -60,7 +60,7 @@ struct Outcome {
     units: Vec<Projection>,
     parse_hits: u64,
     parse_stores: u64,
-    definitions: HashMap<String, String>,
+    definitions: HashMap<flex_ids::QName, flex_ids::Symbol>,
 }
 
 /// One Driver compile with fresh adapters (CLI shape): MXML
@@ -89,7 +89,7 @@ fn run(
     let mut driver = Driver::new(config, compilers, &mut bench);
     let mut symbols = SymbolTable::default();
     for (qname, origin) in seed {
-        symbols.define(qname, origin);
+        symbols.define_str(qname, origin);
     }
     let mut pre = NoPreLink;
     match driver.compile(roots, &mut symbols, &mut pre) {
@@ -141,9 +141,10 @@ fn seeding_replay_and_sibling_mutations() {
     let roots = || vec![Source::file(app.clone(), mime::MXML)];
     let cold = run(Some(&cache), std::slice::from_ref(&src), &[], roots()).expect("cold compiles");
     assert_eq!(cold.parse_stores, 1, "cold stores the parsed entry");
+    let widget_qname = flex_ids::QName::parse_any("sibling.Widget");
     let seed_origin = cold
         .definitions
-        .get("sibling.Widget")
+        .get(&widget_qname)
         .expect("parse1 seeded import");
     assert!(seed_origin.ends_with("sibling/Widget.as"), "{seed_origin}");
     let clean = run(None, std::slice::from_ref(&src), &[], roots()).expect("clean compiles");
@@ -152,8 +153,8 @@ fn seeding_replay_and_sibling_mutations() {
     assert_eq!(warm.parse_hits, 1, "warm skips parse1+parse2 cross-run");
     assert_eq!(warm.units, cold.units, "warm == cold (views replayed)");
     assert_eq!(
-        warm.definitions.get("sibling.Widget"),
-        cold.definitions.get("sibling.Widget")
+        warm.definitions.get(&widget_qname),
+        cold.definitions.get(&widget_qname)
     );
     std::fs::remove_file(&widget).expect("remove sibling");
     let cached_err = run(Some(&cache), std::slice::from_ref(&src), &[], roots())

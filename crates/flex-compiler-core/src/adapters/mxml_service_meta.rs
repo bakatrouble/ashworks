@@ -290,7 +290,7 @@ pub(crate) fn collect_import_views(
             continue;
         };
         for def in symbols.definitions.keys() {
-            let dotted = def.replace(':', ".");
+            let dotted = def.dotted().to_string();
             let dotted = dotted.trim_start_matches('.');
             let Some(short) = dotted
                 .strip_prefix(&format!("{package}."))

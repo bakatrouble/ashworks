@@ -49,7 +49,12 @@ fn scratch(tag: &str) -> PathBuf {
 fn project(
     libpath: &SwcLibpath,
     symbols: &SymbolTable,
-) -> (usize, Vec<String>, Option<String>, HashMap<String, String>) {
+) -> (
+    usize,
+    Vec<String>,
+    Option<String>,
+    HashMap<flex_ids::QName, flex_ids::Symbol>,
+) {
     (
         libpath.swc_count(),
         libpath.locations().to_vec(),

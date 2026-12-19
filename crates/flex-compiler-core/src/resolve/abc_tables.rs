@@ -226,7 +226,8 @@ impl AbcCache {
     #[must_use]
     pub fn is_package_function(&self, symbols: &SymbolTable, qname: &str) -> bool {
         let dotted = qname.replace(':', ".");
-        let Some((location, canonical)) = AbcMemberTables::new(symbols, self).owner_def(&dotted)
+        let Some((location, canonical)) =
+            AbcMemberTables::new(symbols.snapshot_arc(), self).owner_def(&dotted)
         else {
             return false;
         };
@@ -245,58 +246,21 @@ impl AbcCache {
 /// `ClassCatalog` over SWC ABC traits, located through the driver symbol table.
 #[derive(Debug)]
 pub struct AbcMemberTables<'a> {
-    symbols: &'a SymbolTable,
+    index: std::sync::Arc<crate::SymbolIndex>,
     cache: &'a AbcCache,
 }
 
 impl<'a> AbcMemberTables<'a> {
     #[must_use]
-    pub fn new(symbols: &'a SymbolTable, cache: &'a AbcCache) -> Self {
-        Self { symbols, cache }
+    pub fn new(index: std::sync::Arc<crate::SymbolIndex>, cache: &'a AbcCache) -> Self {
+        Self { index, cache }
     }
 
     /// Defining SWC location plus the canonical dotted definition for
     /// `qname`: exact folds first, then the first any-package suffix hit
     /// (deterministic: smallest location).
     pub(crate) fn owner_def(&self, qname: &str) -> Option<(String, String)> {
-        let dotted = qname.replace(':', ".");
-        for fold in [qname.to_string(), dotted.clone(), Self::colon_fold(&dotted)] {
-            if let Some(location) = self.symbols.lookup(&fold) {
-                // Empty-package definitions (`:String`) canonicalize
-                // without the leading dot the ABC class keys omit.
-                return Some((
-                    location.to_string(),
-                    fold.replace(':', ".").trim_start_matches('.').to_string(),
-                ));
-            }
-        }
-        // Any-package suffix fallback over the trailing-component
-        // index (FLEX-266; was a full `definitions` scan + collect +
-        // sort per call): the bucket is pre-sorted, so the first
-        // predicate match is the same smallest `(def, location)`
-        // the sort used to pick.
-        let local = dotted.rsplit('.').next().unwrap_or(dotted.as_str());
-        let (dot_suffix, colon_suffix) = (format!(".{dotted}"), format!(":{dotted}"));
-        let index = self.symbols.defs_by_local();
-        let (def, location) = index.get(local)?.iter().find(|(def, _)| {
-            def.as_str() == dotted || def.ends_with(&dot_suffix) || def.ends_with(&colon_suffix)
-        })?;
-        Some((
-            location.clone(),
-            def.replace(':', ".").trim_start_matches('.').to_string(),
-        ))
-    }
-
-    /// `a.b.C` → `a.b:C` when dotted (unchanged otherwise).
-    fn colon_fold(dotted: &str) -> String {
-        match dotted.rfind('.') {
-            Some(i) => {
-                let mut colon = dotted.to_string();
-                colon.replace_range(i..=i, ":");
-                colon
-            }
-            None => dotted.to_string(),
-        }
+        self.index.owner_def(&flex_ids::QName::parse_any(qname))
     }
 }
 

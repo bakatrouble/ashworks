@@ -17,13 +17,7 @@ pub(crate) fn dep_satisfied(
     symbols: &SymbolTable,
     units: &[flex_compiler_core::CompilationUnit],
 ) -> bool {
-    if is_external_qname(dep) || symbols.lookup(dep).is_some() {
-        return true;
-    }
-    // SWC seeding stores both `a.b:C` and `a.b.C`; accept either fold.
-    let colon = dep.replace('.', ":");
-    let dotted = dep.replace(':', ".");
-    if symbols.lookup(&colon).is_some() || symbols.lookup(&dotted).is_some() {
+    if is_external_qname(dep) || symbols.lookup_str(dep).is_some() {
         return true;
     }
     // Defined by another unit in this compile.
@@ -45,10 +39,7 @@ pub(crate) fn dep_satisfied(
             } else {
                 continue;
             };
-            if is_external_qname(&candidate)
-                || symbols.lookup(&candidate).is_some()
-                || symbols.lookup(&candidate.replace('.', ":")).is_some()
-            {
+            if is_external_qname(&candidate) || symbols.lookup_str(&candidate).is_some() {
                 return true;
             }
         }
@@ -297,8 +288,7 @@ pub(crate) fn seed_symbols_from_group(
 ) -> usize {
     let mut count = 0;
     for (def, owner) in group.iter_defs() {
-        symbols.define(def, &owner.swc_location);
-        symbols.define(&def.replace(':', "."), &owner.swc_location);
+        symbols.define(&flex_ids::QName::parse_any(def), &owner.swc_location);
         count += 1;
     }
     count

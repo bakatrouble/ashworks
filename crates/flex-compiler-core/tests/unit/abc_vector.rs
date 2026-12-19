@@ -32,7 +32,7 @@ fn player_table() -> Option<(SymbolTable, AbcCache)> {
         "__AS3__.vec.Vector$int",
         "Object",
     ] {
-        symbols.define(def, &player);
+        symbols.define_str(def, &player);
     }
     Some((symbols, AbcCache::new()))
 }
@@ -42,7 +42,7 @@ fn vector_view_carries_specialization_members() {
     let Some((symbols, cache)) = player_table() else {
         return;
     };
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let view = tables
         .resolve_class(None, "Vector")
         .expect("Vector resolves through the player catalog");

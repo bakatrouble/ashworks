@@ -82,7 +82,7 @@ impl SubCompiler for Fake {
             }
         }
         if source.name.ends_with("A.as") {
-            symbols.define("pkg.b.B", &source.name.clone());
+            symbols.define_str("pkg.b.B", &source.name.clone());
         }
         Ok(())
     }

@@ -35,7 +35,8 @@ impl super::MxmlAdapter {
                     // No SWC census row (source-defined superclass):
                     // scrape the definition source's own `[Frame]`
                     // metadata, as the type table would read it.
-                    let tables = crate::resolve::AbcMemberTables::new(symbols, &self.abc);
+                    let tables =
+                        crate::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &self.abc);
                     let (location, _) = tables.owner_def(root_class)?;
                     let text = std::fs::read_to_string(&location).ok()?;
                     crate::codegen::scrape_frame_factory_class(&text)

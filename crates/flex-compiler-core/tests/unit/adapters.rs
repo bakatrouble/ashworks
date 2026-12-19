@@ -34,9 +34,7 @@ fn real_compilers() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
 #[test]
 fn adapter_slots_follow_webtier_order() {
     let (asc, mxml, css, swc) = real_compilers();
-    // Slots mirror `WebTierAPI.getCompilers` positions for the four
-    // implemented sub-compilers: asc → mxml → abc(swc) → css
-    // (fxg/i18n slots stay unimplemented).
+    // Slots mirror `WebTierAPI.getCompilers` positions for the four implemented sub-compilers: asc → mxml → abc(swc) → css (fxg/i18n slots stay unimplemented).
     assert_eq!(asc.slot(), CompilerSlot::Asc);
     assert_eq!(mxml.slot(), CompilerSlot::Mxml);
     assert_eq!(swc.slot(), CompilerSlot::Abc);
@@ -100,8 +98,8 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
             .contains_name(&flex_ids::QName::parse_any("flash.display.Sprite"))
     );
     assert_eq!(
-        symbols.lookup("com.example.Hello"),
-        Some("com/example/Hello.as")
+        symbols.lookup_str("com.example.Hello"),
+        Some(flex_ids::Symbol::intern("com/example/Hello.as"))
     );
     let code = unit.generated.text().expect("generated text");
     assert!(code.contains("Hello"), "{code}");
@@ -148,8 +146,7 @@ fn mxml_adapter_generates_application_end_to_end() {
     assert_eq!(link.unit_count(), 1);
     let unit = &link.units[0];
     assert!(defines(unit, "Main"));
-    // The unused script import hint is dropped by the generate
-    // refresh (nothing references it, so it never pulls a subtree).
+    // The unused script import hint is dropped by the generate refresh (nothing references it, so it never pulls a subtree).
     assert!(
         !unit
             .deps
@@ -157,7 +154,10 @@ fn mxml_adapter_generates_application_end_to_end() {
     );
     let code = unit.generated.text().expect("generated text");
     asc_frontend::parser::parse(code).expect("generated parses");
-    assert_eq!(symbols.lookup("Main"), Some("Main.mxml"));
+    assert_eq!(
+        symbols.lookup_str("Main"),
+        Some(flex_ids::Symbol::intern("Main.mxml"))
+    );
     assert!(bench.marks.iter().any(|m| m.starts_with("Generate:")));
     // ABC wire header retained (format); content checked decoded.
     let bytes = unit.generated.bytes().expect("ABC bytes");
@@ -327,8 +327,7 @@ public var trigger:MouseEvent;
     );
 }
 
-/// The MXML `generate` refresh drops parse1 script-import hints nothing references
-/// (an unused import never pulls its subtree into the link) and adds exactly the referenced component QNames.
+/// The MXML `generate` refresh drops parse1 script-import hints nothing references (an unused import never pulls its subtree into the link) and adds exactly the referenced component QNames.
 #[test]
 fn mxml_adapter_generate_keeps_precise_component_deps() {
     let (asc, mxml, css, swc) = real_compilers();

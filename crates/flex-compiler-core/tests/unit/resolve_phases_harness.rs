@@ -55,7 +55,9 @@ impl SubCompiler for PhaseFake {
         if let Some((source, qname)) = &self.remove_at_parse1
             && *source == unit.source_name
         {
-            symbols.definitions.remove(qname);
+            symbols
+                .definitions
+                .remove(&flex_ids::QName::parse_any(qname));
         }
         Ok(())
     }
@@ -83,10 +85,12 @@ impl SubCompiler for PhaseFake {
                     unit.resolve_state.add_namespace(name.clone());
                 }
                 for package in &self.import_packages {
-                    unit.resolve_state.add_import_package(package.clone());
+                    unit.resolve_state
+                        .add_import_package(flex_ids::Symbol::intern(package));
                 }
                 for definition in &self.import_definitions {
-                    unit.resolve_state.add_import_definition(definition.clone());
+                    unit.resolve_state
+                        .add_import_definition(flex_ids::QName::parse_any(definition));
                 }
             }
             _ => {}
@@ -113,8 +117,8 @@ impl SubCompiler for PhaseFake {
 
 pub(super) fn multi(ns: &[&str], local: &str) -> MultiName {
     MultiName::new(
-        ns.iter().map(ToString::to_string).collect(),
-        local.to_string(),
+        ns.iter().map(|s| flex_ids::Symbol::intern(s)).collect(),
+        flex_ids::Symbol::intern(local),
     )
 }
 
@@ -128,9 +132,9 @@ pub(super) fn dep_kinds(unit: &CompilationUnit, qname: &str) -> Option<String> {
 
 pub(super) fn seeded_symbols() -> SymbolTable {
     let mut symbols = SymbolTable::default();
-    symbols.define("foo.Base", "foo/Base.as");
-    symbols.define("foo.Widget", "foo/Widget.as");
-    symbols.define("mx.core.mx_internal", "framework.swc");
+    symbols.define_str("foo.Base", "foo/Base.as");
+    symbols.define_str("foo.Widget", "foo/Widget.as");
+    symbols.define_str("mx.core.mx_internal", "framework.swc");
     symbols
 }
 

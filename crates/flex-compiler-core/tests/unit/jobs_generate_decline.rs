@@ -27,10 +27,10 @@ fn stub_symbols() -> SymbolTable {
         if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next()) {
             let path = dir.join(file);
             let _ = std::fs::write(&path, text);
-            symbols.define(qname, &path.to_string_lossy());
+            symbols.define_str(qname, &path.to_string_lossy());
         }
     }
-    symbols.define("spark.components.SkinnableContainer", "framework.swc");
+    symbols.define_str("spark.components.SkinnableContainer", "framework.swc");
     symbols
 }
 

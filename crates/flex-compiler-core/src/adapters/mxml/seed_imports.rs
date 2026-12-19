@@ -83,12 +83,12 @@ fn probe_define(
     qname: &str,
     queue: &mut VecDeque<(String, String)>,
 ) {
-    if symbols.lookup(qname).is_some() {
+    if symbols.lookup_str(qname).is_some() {
         return;
     }
     if let Ok(Some(file)) = source_path.find_file(qname) {
         let location = file.to_string_lossy().into_owned();
-        if symbols.define(qname, &location) {
+        if symbols.define_str(qname, &location) {
             queue.push_back((qname.to_string(), location));
         }
     }

@@ -39,8 +39,8 @@ fn seeded_symbols(swc: &str) -> SymbolTable {
     for chunk in catalog.split("<def id=\"").skip(1) {
         let end = chunk.find('"').unwrap_or(chunk.len());
         let def = &chunk[..end];
-        symbols.define(def, swc);
-        symbols.define(&def.replace(':', "."), swc);
+        symbols.define_str(def, swc);
+        symbols.define_str(&def.replace(':', "."), swc);
     }
     symbols
 }
@@ -53,7 +53,7 @@ fn package_function_lookup_classifies_swc_functions() {
     };
     let mut symbols = seeded_symbols(&swc);
     // Own-source definitions never classify (the filter is SWC-only).
-    symbols.define("com.example.helper", "com/example/helper.as");
+    symbols.define_str("com.example.helper", "com/example/helper.as");
     let cache = AbcCache::new();
     assert!(cache.is_package_function(&symbols, "flash.utils.getTimer"));
     assert!(cache.is_package_function(&symbols, "flash.utils:getTimer"));

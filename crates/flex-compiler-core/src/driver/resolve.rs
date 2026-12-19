@@ -18,15 +18,11 @@
 //!   igraph/dgraph membership (linker + PreLink wave replay read the
 //!   kind codes).
 //! * `resolveNamespace` (`CompilerAPI.java:3177-3225`): identical shape
-//!   over `unit.namespaces`, dgraph-only edge (`:3212`). Port: ASC
-//!   analyze1 records the MultiNames (`As3Compiler.java:544` transfer); kind `n`.
-//! * `resolveType` (`CompilerAPI.java:3561-3660`): `types` loop (`:3582-3607`), then namespaces retry (`:3633-3658`); port
-//!   idempotence comes from MultiName removal + history.
-//!   Port: ASC analyze2 records types+namespaces
-//!   (`As3Compiler.java:606-608`); kind `s`, then `n` again. Strict mode
+//!   over `unit.namespaces`, dgraph-only edge (`:3212`). Port: ASC analyze1 records the MultiNames (`As3Compiler.java:544` transfer); kind `n`.
+//! * `resolveType` (`CompilerAPI.java:3561-3660`): `types` loop (`:3582-3607`), then namespaces retry (`:3633-3658`); port idempotence comes from MultiName removal + history.
+//!   Port: ASC analyze2 records types+namespaces (`As3Compiler.java:606-608`); kind `s`, then `n` again. Strict mode
 //!   then runs `resolveImportStatements` (`CompilerAPI.java:3669-3708`,
-//!   call gates `:329-332` / `:508-511`): prune import packages /
-//!   definitions with no source-path or SWC answer. Port visibility is
+//!   call gates `:329-332` / `:508-511`): prune import packages / definitions with no source-path or SWC answer. Port visibility is
 //!   the merged `SymbolCatalog` over the symbol table (SWC seeds + unit
 //!   definitions), so an unstaged source-path package prunes here even
 //!   though Java would keep it — the pruned lists are diagnostic state
@@ -56,23 +52,23 @@ use asc_frontend::semantics::DefinitionCatalog as _;
 
 use crate::resolve::SymbolCatalog;
 use crate::{CompilationUnit, Driver, MultiName, Source, SymbolTable};
-use flex_ids::{DepKinds, QName};
+use flex_ids::{DepKinds, QName, Symbol};
 
 /// Record one promoted QName dependency with its category kind.
-fn record_dep(unit: &mut CompilationUnit, qname: &str, kind: DepKinds) {
-    unit.deps.add_kinded(QName::parse_any(qname), kind);
+fn record_dep(unit: &mut CompilationUnit, qname: QName, kind: DepKinds) {
+    unit.deps.add_kinded(qname, kind);
 }
 
 /// Outcome of one `resolveMultiName` promotion
 /// (`CompilerAPI.java:3878-3960`).
 enum MultiNameResolution {
     /// The QName the MultiName promoted to.
-    Resolved(String),
+    Resolved(QName),
     /// No candidate namespace named a known definition.
     Unresolved,
     /// Two distinct candidate QNames claimed the name
     /// (`AmbiguousMultiname`, `CompilerAPI.java:3936-3951`).
-    Ambiguous(String, String),
+    Ambiguous(QName, QName),
 }
 
 /// `CompilerAPI.resolveMultiName` (`CompilerAPI.java:3878-3960`):
@@ -86,22 +82,21 @@ fn resolve_multi_name(
     if let Some(qname) = symbol_table.is_multi_name_resolved(multi_name) {
         return MultiNameResolution::Resolved(qname);
     }
-    let mut found: Option<(String, String)> = None;
+    let mut found: Option<(QName, Symbol)> = None;
     for namespace_uri in &multi_name.namespaces {
         // `symbolTable.findSourceByQName(namespaceURI[j], localPart)` (:3896).
         // The `findDefinition` fallback pull (:3899-3914) lives in the
         // port's PreLink/staging layer (see module docs).
-        let Some(source) = symbol_table.find_source_by_qname(namespace_uri, &multi_name.local)
-        else {
+        let qname = multi_name.candidate_qname(*namespace_uri);
+        let Some(source) = symbol_table.find_source_by_qname(&qname) else {
             continue;
         };
-        let qname = multi_name.candidate_qname(namespace_uri);
         match &found {
             None => found = Some((qname, source)),
             // A second distinct QName is ambiguous (:3926-3932): Java
             // logs `AmbiguousMultiname` and returns null (:3936-3951).
             Some((first, _)) if *first != qname => {
-                return MultiNameResolution::Ambiguous(first.clone(), qname);
+                return MultiNameResolution::Ambiguous(*first, qname);
             }
             Some(_) => {}
         }
@@ -111,7 +106,7 @@ fn resolve_multi_name(
             // `symbolTable.registerMultiName(multiName, qName)` +
             // `registerQName(qName, source)` (:3955-3956).
             symbol_table.register_multi_name(multi_name, &qname);
-            symbol_table.register_qname(&qname, &source);
+            symbol_table.register_qname(&qname, source.as_str());
             MultiNameResolution::Resolved(qname)
         }
         None => MultiNameResolution::Unresolved,
@@ -167,7 +162,7 @@ impl Driver<'_> {
             let definitions: Vec<QName> = unit.defs.definitions().collect();
             let start = self.registered_defs[idx].min(definitions.len());
             for definition in &definitions[start..] {
-                symbols.define(&definition.to_string(), &unit.source_name);
+                symbols.define(definition, &unit.source_name);
             }
             self.registered_defs[idx] = definitions.len();
         }
@@ -182,7 +177,7 @@ impl Driver<'_> {
             }
             let pending = std::mem::take(&mut unit.resolve_state.inheritance);
             let mut remaining: Vec<MultiName> = Vec::new();
-            let mut qnames: Vec<String> = Vec::new();
+            let mut qnames: Vec<QName> = Vec::new();
             for multi_name in &pending {
                 match resolve_multi_name(multi_name, symbols) {
                     MultiNameResolution::Resolved(qname) => {
@@ -192,7 +187,7 @@ impl Driver<'_> {
                         // kinded dependency recorded below.
                         unit.resolve_state
                             .inheritance_history
-                            .push((multi_name.clone(), qname.clone()));
+                            .push((multi_name.clone(), qname));
                         qnames.push(qname);
                     }
                     MultiNameResolution::Ambiguous(first, second) => {
@@ -208,9 +203,10 @@ impl Driver<'_> {
             // `u.inheritance.addAll(qNames)` after removing the
             // MultiNames (:3165-3172); kind `i` keeps igraph membership.
             for qname in qnames {
-                record_dep(unit, &qname, DepKinds::INHERITANCE);
+                record_dep(unit, qname, DepKinds::INHERITANCE);
             }
         }
+        symbols.publish_snapshot();
         self.mark("resolveInheritance");
     }
 
@@ -229,14 +225,14 @@ impl Driver<'_> {
             }
             let pending = std::mem::take(&mut unit.resolve_state.namespaces);
             let mut remaining: Vec<MultiName> = Vec::new();
-            let mut qnames: Vec<String> = Vec::new();
+            let mut qnames: Vec<QName> = Vec::new();
             for multi_name in &pending {
                 match resolve_multi_name(multi_name, symbols) {
                     MultiNameResolution::Resolved(qname) => {
                         // Tail source + dgraph-only edge (:3209-3212).
                         unit.resolve_state
                             .namespace_history
-                            .push((multi_name.clone(), qname.clone()));
+                            .push((multi_name.clone(), qname));
                         qnames.push(qname);
                     }
                     MultiNameResolution::Ambiguous(first, second) => {
@@ -251,9 +247,10 @@ impl Driver<'_> {
             unit.resolve_state.namespaces = remaining;
             // `u.namespaces.addAll(qNames)` (:3214-3222); kind `n`.
             for qname in qnames {
-                record_dep(unit, &qname, DepKinds::NAMESPACE);
+                record_dep(unit, qname, DepKinds::NAMESPACE);
             }
         }
+        symbols.publish_snapshot();
         self.mark("resolveNamespace");
     }
 
@@ -272,14 +269,14 @@ impl Driver<'_> {
             }
             let pending = std::mem::take(&mut unit.resolve_state.types);
             let mut remaining: Vec<MultiName> = Vec::new();
-            let mut qnames: Vec<String> = Vec::new();
+            let mut qnames: Vec<QName> = Vec::new();
             for multi_name in &pending {
                 match resolve_multi_name(multi_name, symbols) {
                     MultiNameResolution::Resolved(qname) => {
                         // Tail source + dgraph-only edge (:3593-3596).
                         unit.resolve_state
                             .type_history
-                            .push((multi_name.clone(), qname.clone()));
+                            .push((multi_name.clone(), qname));
                         qnames.push(qname);
                     }
                     MultiNameResolution::Ambiguous(first, second) => {
@@ -294,7 +291,7 @@ impl Driver<'_> {
             unit.resolve_state.types = remaining;
             // `u.types.addAll(qNames)` (:3598-3606); kind `s`.
             for qname in qnames {
-                record_dep(unit, &qname, DepKinds::SIGNATURE);
+                record_dep(unit, qname, DepKinds::SIGNATURE);
             }
         }
         // Second loop: namespace retry (:3610-3659). Java guards it with
@@ -306,13 +303,13 @@ impl Driver<'_> {
             }
             let pending = std::mem::take(&mut unit.resolve_state.namespaces);
             let mut remaining: Vec<MultiName> = Vec::new();
-            let mut qnames: Vec<String> = Vec::new();
+            let mut qnames: Vec<QName> = Vec::new();
             for multi_name in &pending {
                 match resolve_multi_name(multi_name, symbols) {
                     MultiNameResolution::Resolved(qname) => {
                         unit.resolve_state
                             .namespace_history
-                            .push((multi_name.clone(), qname.clone()));
+                            .push((multi_name.clone(), qname));
                         qnames.push(qname);
                     }
                     MultiNameResolution::Ambiguous(first, second) => {
@@ -326,7 +323,7 @@ impl Driver<'_> {
             }
             unit.resolve_state.namespaces = remaining;
             for qname in qnames {
-                record_dep(unit, &qname, DepKinds::NAMESPACE);
+                record_dep(unit, qname, DepKinds::NAMESPACE);
             }
         }
         // Strict-only import prune (call gates `CompilerAPI.java:329-332`
@@ -334,6 +331,7 @@ impl Driver<'_> {
         if self.config.strict {
             self.resolve_import_statements(units, symbols);
         }
+        symbols.publish_snapshot();
         self.mark("resolveType");
     }
 
@@ -357,23 +355,24 @@ impl Driver<'_> {
                 continue;
             }
             let pending = std::mem::take(&mut unit.resolve_state.expressions);
-            let mut qnames: Vec<String> = Vec::new();
+            let mut qnames: Vec<QName> = Vec::new();
             for multi_name in &pending {
                 if let MultiNameResolution::Resolved(qname) =
                     resolve_multi_name(multi_name, symbols)
                 {
                     unit.resolve_state
                         .expression_history
-                        .push((multi_name.clone(), qname.clone()));
+                        .push((multi_name.clone(), qname));
                     qnames.push(qname);
                 }
             }
             // Unresolved/ambiguous MultiNames drop with the set
             // (Java `iterator.remove()` on every entry, :3775-3778).
             for qname in qnames {
-                record_dep(unit, &qname, DepKinds::EXPRESSION);
+                record_dep(unit, qname, DepKinds::EXPRESSION);
             }
         }
+        symbols.publish_snapshot();
         self.mark("resolveExpression");
     }
 
@@ -390,10 +389,10 @@ impl Driver<'_> {
         for unit in units.iter_mut() {
             unit.resolve_state
                 .import_packages
-                .retain(|package| catalog.has_package(package));
+                .retain(|package| catalog.has_package(package.as_str()));
             unit.resolve_state
                 .import_definitions
-                .retain(|definition| catalog.has_definition(definition));
+                .retain(|definition| catalog.has_definition(&definition.dotted().to_string()));
         }
         self.mark("resolveImportStatements");
     }

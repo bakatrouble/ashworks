@@ -14,9 +14,6 @@ pub use deps::{Dependency, Deps};
 pub mod diags;
 pub use diags::{Diagnostic, Diags};
 
-// `SymbolTable` lives in `resolve_state.rs` (with its MultiName cache);
-// re-exported here so `crate::unit::SymbolTable` keeps its path.
-pub use crate::resolve_state::SymbolTable;
 use flex_ids::{QName, UnitId};
 
 use crate::{Source, Workflow};

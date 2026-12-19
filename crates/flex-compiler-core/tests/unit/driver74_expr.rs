@@ -19,7 +19,10 @@ const GEN_TARGET: &str = "foo.Gen";
 const POST_TARGET: &str = "foo.Post";
 
 fn multi(local: &str) -> MultiName {
-    MultiName::new(vec!["foo".to_string()], local.to_string())
+    MultiName::new(
+        vec![flex_ids::Symbol::intern("foo")],
+        flex_ids::Symbol::intern(local),
+    )
 }
 
 fn has_e_dep(unit: &CompilationUnit, qname: &str) -> bool {
@@ -137,9 +140,9 @@ impl SubCompiler for ExprFake {
 
 fn seeded_symbols() -> SymbolTable {
     let mut symbols = SymbolTable::default();
-    symbols.define(TARGET, "foo/Target.as");
-    symbols.define(GEN_TARGET, "foo/Gen.as");
-    symbols.define(POST_TARGET, "foo/Post.as");
+    symbols.define_str(TARGET, "foo/Target.as");
+    symbols.define_str(GEN_TARGET, "foo/Gen.as");
+    symbols.define_str(POST_TARGET, "foo/Post.as");
     symbols
 }
 

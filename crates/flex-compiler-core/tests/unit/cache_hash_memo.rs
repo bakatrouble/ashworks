@@ -75,15 +75,16 @@ fn run(
     let mut driver = Driver::new(config, compilers, &mut bench);
     let mut symbols = SymbolTable::default();
     for i in 0..3000 {
-        symbols.define(&format!("pkg{i}.Klass{i}"), "framework.swc");
+        symbols.define_str(&format!("pkg{i}.Klass{i}"), "framework.swc");
     }
     for name in extra_defines {
-        symbols.define(name, "framework.swc");
+        symbols.define_str(name, "framework.swc");
     }
     for name in direct_inserts {
-        symbols
-            .definitions
-            .insert((*name).to_string(), "framework.swc".to_string());
+        symbols.definitions.insert(
+            flex_ids::QName::parse_any(name),
+            flex_ids::Symbol::intern("framework.swc"),
+        );
     }
     let mut pre = NoPreLink;
     let link = driver

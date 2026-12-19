@@ -61,12 +61,12 @@ fn seeded_symbols(dir: &std::path::Path) -> SymbolTable {
         ),
     ] {
         let path = write_stub(dir, rel, text);
-        symbols.define(qname, &path);
+        symbols.define_str(qname, &path);
     }
     // One dummy SWC-sourced definition flips the catalog out of thin
     // mode (see `check_generated_scripts`): name resolution then
     // diagnoses against the (otherwise stub-only) catalog.
-    symbols.define("flash.display.Sprite", "/nonexistent/playerglobal.swc");
+    symbols.define_str("flash.display.Sprite", "/nonexistent/playerglobal.swc");
     symbols
 }
 

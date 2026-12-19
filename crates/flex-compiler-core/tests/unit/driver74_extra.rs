@@ -274,7 +274,7 @@ fn symbol_seeded_frame_class_resolves_quietly() {
         license_handler: None,
     };
     let mut symbols = SymbolTable::default();
-    symbols.define("mx.managers.SystemManager", "framework.swc");
+    symbols.define_str("mx.managers.SystemManager", "framework.swc");
     let mut pre = NoPreLink;
     let link = compile_with(&fake, &mut pre, &mut symbols).expect("compile");
     assert_eq!(link.unit_count(), 1);

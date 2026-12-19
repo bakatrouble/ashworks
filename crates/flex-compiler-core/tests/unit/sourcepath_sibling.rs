@@ -227,17 +227,17 @@ fn wildcard_import_seeds_sibling_class_view() {
     // Stand-in framework row (no SWC census in this harness): keeps
     // the tag check from reporting `s:Label` once the seeded census
     // is non-empty.
-    symbols.define("spark.components.Label", "label.swc");
+    symbols.define_str("spark.components.Label", "label.swc");
     adapter
         .parse1(&source, &mut unit, &mut symbols)
         .expect("parse1 wildcard doc");
-    let seeded = symbols.lookup("helpers.Helper");
+    let seeded = symbols.lookup_str("helpers.Helper");
     assert!(
         seeded.is_some_and(|loc| loc.ends_with("Helper.as")),
         "wildcard sibling must seed the census: {seeded:?}"
     );
     assert!(
-        symbols.lookup("helpers.Unused").is_none(),
+        symbols.lookup_str("helpers.Unused").is_none(),
         "unmentioned wildcard sibling must not seed"
     );
     let (_, info) = unit
@@ -320,7 +320,7 @@ fn transitive_sibling_types_seed_the_census() {
     );
     let mut unit = CompilationUnit::for_source(&source);
     let mut symbols = SymbolTable::default();
-    symbols.define("spark.components.Label", "label.swc");
+    symbols.define_str("spark.components.Label", "label.swc");
     adapter
         .parse1(&source, &mut unit, &mut symbols)
         .expect("parse1 transitive doc");
@@ -329,14 +329,14 @@ fn transitive_sibling_types_seed_the_census() {
         ("helpers.Inner", "Inner.as"),
         ("deeppkg.Deep", "Deep.as"),
     ] {
-        let seeded = symbols.lookup(qname);
+        let seeded = symbols.lookup_str(qname);
         assert!(
             seeded.is_some_and(|loc| loc.ends_with(file)),
             "{qname} must seed transitively: {seeded:?}"
         );
     }
     assert!(
-        symbols.lookup("helpers.Unused").is_none(),
+        symbols.lookup_str("helpers.Unused").is_none(),
         "unnamed sibling must not seed transitively"
     );
     let _ = std::fs::remove_dir_all(&dir);

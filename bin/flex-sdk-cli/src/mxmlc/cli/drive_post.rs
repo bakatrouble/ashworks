@@ -73,15 +73,14 @@ pub(crate) fn check_post_diagnostics(
             let display = unit_display_path(&unit.source_name, target);
             for dep in &unit.deps.list {
                 let dotted = dep.name.to_string();
-                let colon = dep.name.colon().to_string();
-                let loc = symbols.lookup(&dotted).or_else(|| symbols.lookup(&colon));
+                let loc = symbols.lookup(&dep.name);
                 let Some(loc) = loc else {
                     continue;
                 };
                 let Some((_, min)) = offenders.iter().find(|(l, _)| l == loc) else {
                     continue;
                 };
-                let shown_loc = super::asc_blocks::display_path(loc);
+                let shown_loc = super::asc_blocks::display_path(loc.as_str());
                 let message = format!(
                     "{display}: Error: The dependency {dotted} from {shown_loc} has a minimum supported version of {min}, which is higher than the compatibility version, {compat_version}."
                 );

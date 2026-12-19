@@ -1,8 +1,6 @@
 //! Driver scheduling tests (public API only).
 //!
-//! Covers dispatch order, `batch1`/`batch2` stage order, PreLink
-//! injection, failure propagation, the incremental cache, and
-//! benchmark marks — all through `Driver::compile`.
+//! Covers dispatch order, `batch1`/`batch2` stage order, PreLink injection, failure propagation, the incremental cache, and benchmark marks — all through `Driver::compile`.
 
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -13,8 +11,7 @@ use flex_compiler_core::{
     SubCompiler, SymbolTable, mime,
 };
 
-/// Fake sub-compiler recording every phase call. Stands in for the
-/// real asc/mxml/css/swc compilers, which are NOT implemented here.
+/// Fake sub-compiler recording every phase call. Stands in for the real asc/mxml/css/swc compilers, which are NOT implemented here.
 struct FakeCompiler {
     slot: CompilerSlot,
     mimes: Vec<String>,
@@ -230,8 +227,14 @@ fn batch2_converges_and_registers_definitions() {
         .expect("compile");
     assert_eq!(link.unit_count(), 2);
     assert!(link.units.iter().all(|u| u.workflow.is_done()));
-    assert_eq!(symbols.lookup("QName(A.as)"), Some("A.as"));
-    assert_eq!(symbols.lookup("QName(B.as)"), Some("B.as"));
+    assert_eq!(
+        symbols.lookup_str("QName(A.as)"),
+        Some(flex_ids::Symbol::intern("A.as"))
+    );
+    assert_eq!(
+        symbols.lookup_str("QName(B.as)"),
+        Some(flex_ids::Symbol::intern("B.as"))
+    );
 }
 
 struct InjectingPreLink {

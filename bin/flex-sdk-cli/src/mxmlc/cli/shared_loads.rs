@@ -41,7 +41,7 @@ pub(crate) struct ReadyTemplate {
     pub(crate) link_externs: Vec<PathBuf>,
     /// `(def, owner)` pairs the original seeding passes produced
     /// (first-wins table: replay order does not matter).
-    pub(crate) seed_pairs: Vec<(String, String)>,
+    pub(crate) seed_pairs: Vec<(flex_ids::QName, flex_ids::Symbol)>,
     pub(crate) diagnostics: String,
 }
 
@@ -190,7 +190,7 @@ impl SharedLoads {
             Some(SwcSideTemplate::Ready(ready)) => {
                 let _ = write!(stderr, "{}", ready.diagnostics);
                 for (def, owner) in &ready.seed_pairs {
-                    symbols.define(def, owner);
+                    symbols.define(def, owner.as_str());
                 }
                 Ok((
                     ready.libpath.clone(),

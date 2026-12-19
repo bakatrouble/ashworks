@@ -76,10 +76,7 @@ pub fn display_path(source: &Source) -> String {
 /// Whether `name` resolves as a skin class (symbol table in dot or colon
 /// form, or a matching file on disk).
 fn class_known(symbols: &crate::SymbolTable, base_dir: &Path, name: &str) -> bool {
-    symbols.lookup(name).is_some()
-        || symbols.lookup(&name.replace(':', ".")).is_some()
-        || symbols.lookup(&name.replace('.', ":")).is_some()
-        || skin_file_exists(base_dir, name)
+    symbols.lookup_str(name).is_some() || skin_file_exists(base_dir, name)
 }
 
 /// Absolutized `SourcePath` directories plus the owning file's path

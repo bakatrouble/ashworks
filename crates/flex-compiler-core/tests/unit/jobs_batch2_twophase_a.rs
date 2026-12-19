@@ -23,6 +23,27 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
     let rs = &unit.resolve_state;
+    let hist = |history: &Vec<(flex_compiler_core::MultiName, flex_ids::QName)>| {
+        history
+            .iter()
+            .map(|(m, q)| (m.clone(), q.dotted().to_string()))
+            .collect::<Vec<_>>()
+    };
+    let ihist = hist(&rs.inheritance_history);
+    let nhist = hist(&rs.namespace_history);
+    let thist = hist(&rs.type_history);
+    let ehist = hist(&rs.expression_history);
+    let idef = rs
+        .import_definitions
+        .iter()
+        .map(|q| q.dotted().to_string())
+        .collect::<Vec<_>>();
+    let dep_names = unit
+        .deps
+        .list
+        .iter()
+        .map(|dep| dep.name.dotted().to_string())
+        .collect::<Vec<_>>();
     (
         format!(
             "src={} wf={:?} defs={:?} deps={:?} kinds={:?} defined={:?} refs={:?} \
@@ -32,7 +53,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.source_name,
             unit.workflow,
             unit.defs.definitions().collect::<Vec<_>>(),
-            unit.deps.list.clone(),
+            dep_names,
             unit.deps
                 .list
                 .iter()
@@ -47,13 +68,13 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.deps.placeholders,
             unit.diags.clone(),
             attrs,
-            rs.inheritance_history,
-            rs.namespace_history,
-            rs.type_history,
-            rs.expression_history,
+            ihist,
+            nhist,
+            thist,
+            ehist,
             rs.ambiguous,
             rs.import_packages,
-            rs.import_definitions,
+            idef,
             unit.generated.text().map(str::to_string),
             unit.assets.embeds.clone(),
             unit.assets.embed_classes.clone(),

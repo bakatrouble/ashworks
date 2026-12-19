@@ -35,7 +35,7 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
             .unwrap();
         for chunk in catalog.split("script name=\"").skip(1) {
             let end = chunk.find('"').unwrap_or(chunk.len());
-            symbols.define(&chunk[..end].replace('/', "."), swc);
+            symbols.define_str(&chunk[..end].replace('/', "."), swc);
         }
     }
 
@@ -55,7 +55,7 @@ fn view(qname: &str) -> Option<flex_mxml::r#gen::ComponentInfo> {
     let flex = flexlib()?;
     let symbols = seeded_symbols(&flex);
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     component_info(&tables, &cache, qname)
 }
 
@@ -214,10 +214,10 @@ fn sibling_source_class_folds_traits() {
     )
     .expect("write Helper.as");
     let mut symbols = SymbolTable::default();
-    symbols.define("pkg.Helper", &file.to_string_lossy());
-    symbols.define("Object", "playerglobal.swc");
+    symbols.define_str("pkg.Helper", &file.to_string_lossy());
+    symbols.define_str("Object", "playerglobal.swc");
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let info = component_info(&tables, &cache, "pkg.Helper").expect("sibling view");
     let text = info.properties.get("text").expect("text");
     assert_eq!(text.type_name.as_deref(), Some("String"));
@@ -254,7 +254,7 @@ fn member_names_stay_strings_for_asc() {
     let _ = flex;
     let symbols = seeded_symbols(&flexlib().unwrap());
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let view = tables
         .class_view("spark.components.Button")
         .expect("button class view");

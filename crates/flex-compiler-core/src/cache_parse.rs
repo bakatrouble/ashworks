@@ -46,7 +46,7 @@ impl PersistentCache {
             // seeding exactly (already-present names keep their
             // earlier registration, as in a cold compile).
             for (qname, origin) in &payload.seeded_symbols {
-                symbols.define(qname, origin);
+                symbols.define(qname, origin.as_str());
             }
             self.stats.parse_hits += 1;
             self.parse_pending.insert(
@@ -155,13 +155,18 @@ impl PersistentCache {
             pending.payload = None;
             return;
         }
-        let mut seeded: Vec<(String, String)> = symbols
+        let mut seeded: Vec<(flex_ids::QName, flex_ids::Symbol)> = symbols
             .definitions
             .iter()
             .filter(|(qname, _)| !pre.contains_key(*qname))
-            .map(|(qname, origin)| (qname.clone(), origin.clone()))
+            .map(|(qname, origin)| (*qname, *origin))
             .collect();
-        seeded.sort();
+        seeded.sort_by(|a, b| {
+            a.0.dotted()
+                .to_string()
+                .cmp(&b.0.dotted().to_string())
+                .then_with(|| a.1.cmp(&b.1))
+        });
         if let Some(payload) = pending.payload.as_mut() {
             payload.seeded_symbols = seeded;
         }

@@ -174,7 +174,7 @@ pub(crate) struct ParsedPayload {
     /// Definitions `parse1` itself registered into the symbol
     /// table (slice 8 seeding capture; driver-diffed at
     /// `finish_parse1`), replayed define-if-absent on restore.
-    pub(crate) seeded_symbols: Vec<(String, String)>,
+    pub(crate) seeded_symbols: Vec<(flex_ids::QName, flex_ids::Symbol)>,
     /// Recorded source-path probes (slice 9): re-probed at
     /// restore; any outcome/content drift misses live.
     pub(crate) probes: Vec<StoredProbe>,
@@ -190,7 +190,7 @@ pub(crate) struct ParsedPayload {
 /// path + content hash (filled at capture for hits).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct StoredProbe {
-    pub(crate) qname: String,
+    pub(crate) target: crate::resolve::probe::ProbeTarget,
     pub(crate) code: u8,
     pub(crate) path: Option<String>,
     pub(crate) content_hash: Option<u64>,
@@ -216,7 +216,7 @@ impl StoredProbe {
             }
         };
         Self {
-            qname: record.qname.clone(),
+            target: record.target.clone(),
             code,
             path,
             content_hash: None,
@@ -240,7 +240,7 @@ impl StoredProbe {
             _ => crate::resolve::ProbeOutcome::Miss,
         };
         crate::resolve::ProbeRecord {
-            qname: self.qname.clone(),
+            target: self.target.clone(),
             outcome,
         }
     }

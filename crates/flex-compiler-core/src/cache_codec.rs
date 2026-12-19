@@ -27,8 +27,10 @@ use crate::cache_payload::{ParsedPayload, UnitPayload};
 /// replace the parallel string vectors. v3: `Definition` list
 /// payloads replace the per-list definition vectors. v4:
 /// `LicensedClassReq`/`QName` asset payloads. v5:
-/// `GeneratedArtifact` state replaces bytes/text/kind fields.)
-const FORMAT_VERSION: u32 = 5;
+/// `GeneratedArtifact` state replaces bytes/text/kind fields. v6:
+/// seeded-symbol payloads keyed by `QName`. v7: probe targets
+/// typed (`ProbeTarget`).)
+const FORMAT_VERSION: u32 = 7;
 
 /// Generate-entry magic (post-`generate` payloads).
 const GENERATE_MAGIC: &[u8; 8] = b"FLXGEN01";

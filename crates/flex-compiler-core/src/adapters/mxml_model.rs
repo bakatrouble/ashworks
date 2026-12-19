@@ -73,7 +73,7 @@ pub fn collect_component_model(
         flex_mxml::r#gen::PackageClassCheck::new(probe)
     });
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
     // `DocumentInfo.UnableToResolveLanguageVersion`
@@ -161,9 +161,8 @@ pub fn collect_component_model(
             && !known_package
             && !root_unresolved
             && !symbols.definitions.keys().any(|def| {
-                def == &class
-                    || def.ends_with(&format!(".{class}"))
-                    || def.ends_with(&format!(":{class}"))
+                let dotted = def.dotted().to_string();
+                dotted == class || dotted.ends_with(&format!(".{class}"))
             })
             && !is_root
         {
@@ -225,7 +224,7 @@ pub fn collect_component_model(
     }
     let mut known = Vec::with_capacity(symbols.definitions.len());
     for name in symbols.definitions.keys() {
-        known.push(QName::parse_any(name));
+        known.push(*name);
     }
     unit.defs.replace_kind(crate::DefKind::KnownDef, known);
     (unresolved, warning_blocks)

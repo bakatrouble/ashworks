@@ -132,7 +132,7 @@ pub fn validate_mxml_bindings(
     // exactly as in the generated class (`super_scope`); inline
     // regions scope through their root class's chain the same way.
     let cache = crate::resolve::AbcCache::new();
-    let tables = crate::resolve::AbcMemberTables::new(symbols, &cache);
+    let tables = crate::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let inner_scopes = inner::inner_scopes(
         text,
         &scope_statements,
