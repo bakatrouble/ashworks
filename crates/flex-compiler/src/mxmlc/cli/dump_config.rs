@@ -12,6 +12,7 @@ use super::config_args::mxmlc_args::MxmlcArgs;
 pub(crate) fn maybe_dump_config(
     parsed: &MxmlcArgs,
     config: &FlexConfig,
+    sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<ExitCode> {
@@ -44,7 +45,14 @@ pub(crate) fn maybe_dump_config(
     });
     let shown = shown.as_deref().unwrap_or(dump_path);
     let _ = writeln!(stdout, "Writing configuration dump to {}", shown.display());
-    if std::fs::write(dump_path, &dumped).is_err() {
+    if crate::compile_api::write_primary(
+        sink,
+        dump_path,
+        dumped.as_bytes(),
+        crate::compile_api::ArtifactKind::DumpConfig,
+    )
+    .is_err()
+    {
         // `Error: unable to open 'sub/dump.xml'` with `StartMessage`
         // already on stdout.
         let _ = write!(stdout, "{}", super::help::start_message());

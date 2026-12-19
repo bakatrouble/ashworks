@@ -11,11 +11,17 @@
 //! here: they never terminate and need live writers, so they stay
 //! on the direct `cli::run` entries (see
 //! `docs/workflow/flex13-library-api.md`).
+//!
+//! Emission split (FLEX-316 slice 1): `compile_typed` captures
+//! primary artifacts in memory through the driver sink seam and
+//! writes nothing; this facade's `compile`/`compile_argv` keep
+//! the legacy on-disk writes (their consumers read the files)
+//! and recover bytes from those files.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::compile_api::{CompileConfig, CompileRequest, CompileResult, compile_typed};
+use crate::compile_api::{CompileConfig, CompileRequest, CompileResult, compile_typed_disk};
 use crate::diagnostics::{Diagnostic, Diagnostics};
 use crate::project::{Project, TargetKind};
 
@@ -114,7 +120,7 @@ pub fn compile(project: &Project) -> Result<CompileOutput, Diagnostics> {
         && !(project.kind == TargetKind::Library && project.library_unsupported_toggles());
     if typed_ok {
         let req = CompileRequest::from_project(project);
-        return compile_typed(&req).map(CompileOutput::from);
+        return compile_typed_disk(&req).map(CompileOutput::from);
     }
     compile_argv(&project.argv(), project.kind)
 }
@@ -190,7 +196,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
         custom_tokens,
         locale_occurrences: Some(locale_scan),
     };
-    compile_typed(&req).map(CompileOutput::from)
+    compile_typed_disk(&req).map(CompileOutput::from)
 }
 
 /// Library argv adapter: compc parse, version/help exits, watch
@@ -219,7 +225,7 @@ fn compile_argv_lib(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
         return finish_argv(argv, code, out, err);
     }
     let req = CompileRequest::library(parsed_args);
-    compile_typed(&req).map(CompileOutput::from)
+    compile_typed_disk(&req).map(CompileOutput::from)
 }
 
 /// Shape one captured legacy argv run into the facade result

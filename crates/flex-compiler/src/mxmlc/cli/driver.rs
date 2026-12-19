@@ -222,7 +222,7 @@ pub(crate) fn run_inner(
         parsed.diagnostics_extras.diagnostics_output.as_deref(),
         stdout,
         stderr,
-        |out, err| run_after_parse(&parsed, raw, &tokens, None, out, err),
+        |out, err| run_after_parse(&parsed, raw, &tokens, None, None, out, err),
     )
 }
 
@@ -233,6 +233,7 @@ pub(crate) fn run_after_parse(
     raw: &[String],
     tokens: &TokenContext,
     locale_override: Option<&[LocaleOccurrence]>,
+    sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -295,7 +296,8 @@ pub(crate) fn run_after_parse(
             stderr,
         );
     }
-    if let Some(code) = super::dump_config::maybe_dump_config(parsed, &config, stdout, stderr) {
+    if let Some(code) = super::dump_config::maybe_dump_config(parsed, &config, sink, stdout, stderr)
+    {
         return code;
     }
     // Multi-target mode (`--target` given): every spec against the one
@@ -308,6 +310,7 @@ pub(crate) fn run_after_parse(
             &config_paths,
             tokens,
             parsed,
+            sink,
             stdout,
             stderr,
         );
@@ -325,6 +328,7 @@ pub(crate) fn run_after_parse(
             output_override: None,
             ignore_shared_output: false,
             shared: None,
+            sink,
         },
         stdout,
         stderr,

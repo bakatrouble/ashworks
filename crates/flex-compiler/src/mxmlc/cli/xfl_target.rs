@@ -327,7 +327,12 @@ pub(crate) fn compile_xfl_target(
             }
         };
     let output = derived_output(request);
-    if let Err(error) = std::fs::write(&output, &bytes) {
+    if let Err(error) = crate::compile_api::write_primary(
+        request.sink,
+        std::path::Path::new(&output),
+        &bytes,
+        crate::compile_api::ArtifactKind::Swf,
+    ) {
         let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
         return ExitCode::from(1);
     }

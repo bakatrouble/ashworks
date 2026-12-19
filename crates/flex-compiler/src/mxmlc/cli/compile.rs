@@ -38,6 +38,9 @@ pub(crate) struct CompileRequest<'a> {
     /// Per-invocation shared immutable loads (multi-target mode);
     /// `None` keeps the legacy per-compile loads untouched.
     pub(crate) shared: Option<&'a std::sync::Mutex<super::shared_loads::SharedLoads>>,
+    /// Typed-entry in-memory artifact capture (FLEX-316);
+    /// `None` = legacy disk writes (argv entries, watch mode).
+    pub(crate) sink: Option<&'a crate::compile_api::ArtifactSink>,
 }
 
 pub(crate) fn compile_target(

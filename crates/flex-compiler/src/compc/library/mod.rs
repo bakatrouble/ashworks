@@ -171,8 +171,22 @@ pub fn build(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
+    build_with_sink(args, config, roots, None, stdout, stderr)
+}
+
+/// [`build`] with the typed-entry artifact sink (FLEX-316):
+/// `Some` captures the primary output in memory instead of
+/// writing it; `None` is the legacy disk path.
+pub(crate) fn build_with_sink(
+    args: &CompcArgs,
+    config: &Config,
+    roots: &Roots,
+    sink: Option<&crate::compile_api::ArtifactSink>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<(), String> {
     let mut session = bench_wire::BenchSession::new(config.benchmark);
-    let result = build_inner(args, config, roots, stdout, stderr, session.bench());
+    let result = build_inner(args, config, roots, sink, stdout, stderr, session.bench());
     if result.is_err() && !args.is_check_mode() {
         bench_wire::finish_error_tail(session.bench(), stdout);
     }
@@ -188,6 +202,7 @@ fn build_inner(
     args: &CompcArgs,
     config: &Config,
     roots: &Roots,
+    sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     bench: &mut dyn flex_driver::Benchmark,
@@ -303,6 +318,7 @@ fn build_inner(
         export::write_output(
             args,
             output,
+            sink,
             &scripts,
             &components,
             &files,

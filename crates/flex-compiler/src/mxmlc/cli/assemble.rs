@@ -302,7 +302,12 @@ fn write_outputs(
     // Per-target output resolution (explicit `-output`/config/derived,
     // with multi-target overrides): the single owner is `derived_output`.
     let output = super::compile::derived_output(request);
-    if let Err(error) = std::fs::write(&output, swf_bytes) {
+    if let Err(error) = crate::compile_api::write_primary(
+        request.sink,
+        Path::new(&output),
+        swf_bytes,
+        crate::compile_api::ArtifactKind::Swf,
+    ) {
         let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
         return ExitCode::from(2);
     }

@@ -1,7 +1,7 @@
 //! Export phase: catalog assembly (`CatalogWriter`) and output writing.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use flex_swc::{
     CatalogComponent, CatalogFile, CatalogInput, CatalogScript, SwcArchive,
@@ -137,6 +137,7 @@ pub(super) fn catalog_components(roots: &Roots) -> Vec<CatalogComponent> {
 pub(super) fn write_output(
     args: &CompcArgs,
     output: &str,
+    sink: Option<&crate::compile_api::ArtifactSink>,
     scripts: &[CatalogScript],
     components: &[CatalogComponent],
     files: &[CatalogFile],
@@ -148,8 +149,19 @@ pub(super) fn write_output(
 ) -> Result<(), String> {
     if args.directory {
         let dir = Path::new(output);
-        std::fs::create_dir_all(dir).map_err(|e| format!("cannot create '{output}': {e}"))?;
         let swf = library_swf_with_payloads(script_payloads, root_class);
+        if let Some(sink) = sink {
+            // Typed in-memory emission: only the `library.swf`
+            // payload is an artifact (the read-back contract);
+            // catalog/extras stay unwritten too — no disk at all.
+            sink.record(
+                dir.join("library.swf"),
+                swf,
+                crate::compile_api::ArtifactKind::LibrarySwf,
+            );
+            return Ok(());
+        }
+        std::fs::create_dir_all(dir).map_err(|e| format!("cannot create '{output}': {e}"))?;
         let digest = compute_sha256_hex(&swf);
         let catalog = render(&CatalogInput {
             scripts,
@@ -185,8 +197,29 @@ pub(super) fn write_output(
         root_class,
         &extra_bytes,
     );
-    std::fs::write(output, &archive).map_err(|e| format!("cannot write '{output}': {e}"))?;
-    let shown = std::env::current_dir().map_or_else(
+    let len = archive.len();
+    if let Some(sink) = sink {
+        sink.record(
+            PathBuf::from(output),
+            archive,
+            crate::compile_api::ArtifactKind::Swc,
+        );
+    } else {
+        std::fs::write(output, &archive).map_err(|e| format!("cannot write '{output}': {e}"))?;
+        let len =
+            std::fs::metadata(output).map_or(len, |m| usize::try_from(m.len()).unwrap_or(len));
+        let shown = shown_output(output);
+        let _ = writeln!(stdout, "{shown} ({len} bytes)");
+        return Ok(());
+    }
+    let shown = shown_output(output);
+    let _ = writeln!(stdout, "{shown} ({len} bytes)");
+    Ok(())
+}
+
+/// Absolute display spelling of the output path (progress line).
+fn shown_output(output: &str) -> String {
+    std::env::current_dir().map_or_else(
         |_| output.to_string(),
         |cwd| {
             let path = Path::new(output);
@@ -196,12 +229,7 @@ pub(super) fn write_output(
                 cwd.join(path).to_string_lossy().into_owned()
             }
         },
-    );
-    let len = std::fs::metadata(output).map_or(archive.len(), |m| {
-        usize::try_from(m.len()).unwrap_or(archive.len())
-    });
-    let _ = writeln!(stdout, "{shown} ({len} bytes)");
-    Ok(())
+    )
 }
 
 pub(super) fn write_placeholder(path: Option<&str>, body: &str) {

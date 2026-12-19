@@ -168,6 +168,7 @@ fn make_request<'a>(
         output_override: None,
         ignore_shared_output: false,
         shared: None,
+        sink: None,
     }
 }
 

@@ -154,13 +154,14 @@ impl SharedLoads {
     /// Assemble the SWC side on first use (capturing its diagnostics
     /// and seed symbols), then replay/clone it for every target.
     /// `output_path` is this target's derived output, used only for
-    /// the partial-externs empty-file side effect.
+    /// the partial-externs empty-file side effect; `None` suppresses
+    /// it (typed in-memory compiles write nothing on this path).
     pub(crate) fn swc_side(
         &mut self,
         build: impl FnOnce(&mut SymbolTable, &mut String) -> Result<SwcSide, ExitCode>,
         symbols: &mut SymbolTable,
         stderr: &mut dyn std::fmt::Write,
-        output_path: &str,
+        output_path: Option<&str>,
     ) -> Result<SwcSide, ExitCode> {
         if self.swc_side.is_none() {
             let mut scratch = SymbolTable::default();
@@ -208,7 +209,9 @@ impl SharedLoads {
             }
             Some(SwcSideTemplate::PartialExterns { diagnostics }) => {
                 let _ = write!(stderr, "{diagnostics}");
-                let _ = std::fs::write(output_path, []);
+                if let Some(path) = output_path {
+                    let _ = std::fs::write(path, []);
+                }
                 Err(ExitCode::from(1))
             }
             None => Err(ExitCode::from(1)),
@@ -236,6 +239,7 @@ pub(crate) fn swc_side_for(
     match &request.shared {
         Some(shared) => {
             let output_path = super::compile::derived_output(request);
+            let side_path = (request.sink.is_none()).then_some(output_path.as_str());
             lock_shared(shared).swc_side(
                 |scratch, buf| {
                     crate::mxmlc::staging::swc_side::load_swc_side(
@@ -253,7 +257,7 @@ pub(crate) fn swc_side_for(
                 },
                 symbols,
                 stderr,
-                &output_path,
+                side_path,
             )
         }
         None => match crate::mxmlc::staging::swc_side::load_swc_side(
@@ -271,7 +275,9 @@ pub(crate) fn swc_side_for(
             Err(code)
                 if code == ExitCode::from(crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS) =>
             {
-                let _ = std::fs::write(super::compile::derived_output(request), []);
+                if request.sink.is_none() {
+                    let _ = std::fs::write(super::compile::derived_output(request), []);
+                }
                 Err(ExitCode::from(1))
             }
             result => result,

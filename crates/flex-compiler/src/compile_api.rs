@@ -4,14 +4,17 @@
 //! already documents. Design, gap list and carve-outs:
 //! `docs/workflow/compile-api-spike.md`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use flex_config::LocaleOccurrence;
 
 use crate::compc::args::CompcArgs;
+use crate::compile_api_artifacts::{app_primary_paths, collect_artifacts_memory, lib_primary};
 use crate::diagnostics::{Diagnostic, Diagnostics, OUTPUT_UNREADABLE_CODE, Severity};
 use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 use crate::project::{Project, TargetKind};
+
+pub(crate) use crate::compile_api_artifacts::{ArtifactSink, write_primary};
 
 /// The typed configuration of one compile: the derive groups the
 /// pipelines consume post-parse (the full 103-row mxmlc / 31-row
@@ -113,10 +116,10 @@ pub enum ArtifactKind {
     DumpConfig,
 }
 
-/// One output of a successful compile, in memory. The pipelines
-/// write outputs to disk (their output paths are group fields);
-/// the bytes are read back so embedders need not re-read files
-/// (true no-disk emission waits on the driver seam, spike §3).
+/// One output of a successful compile, in memory. The typed entry
+/// captures primary outputs through an [`ArtifactSink`] (no disk
+/// write, FLEX-316 slice 1); the legacy argv/disk entries keep the
+/// pipelines' disk writes and read the bytes back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Artifact {
@@ -160,8 +163,22 @@ pub struct CompileResult {
 ///
 /// Same [`Diagnostics`] contract as [`crate::compile`].
 pub fn compile_typed(req: &CompileRequest) -> Result<CompileResult, Diagnostics> {
+    compile_typed_inner(req, Some(&ArtifactSink::new()))
+}
+
+/// Same core with the legacy disk emission: the argv/`Project`
+/// seams keep the pipelines' file writes (their consumers read
+/// the written files) and recover bytes by read-back.
+pub(crate) fn compile_typed_disk(req: &CompileRequest) -> Result<CompileResult, Diagnostics> {
+    compile_typed_inner(req, None)
+}
+
+fn compile_typed_inner(
+    req: &CompileRequest,
+    sink: Option<&ArtifactSink>,
+) -> Result<CompileResult, Diagnostics> {
     validate(req)?;
-    let (exit_code, stdout, stderr) = run_typed(req);
+    let (exit_code, stdout, stderr) = run_typed(req, sink);
     if exit_code != 0 {
         return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
     }
@@ -170,7 +187,14 @@ pub fn compile_typed(req: &CompileRequest) -> Result<CompileResult, Diagnostics>
         .map(Diagnostic::from)
         .collect();
     let check_only = req.config.check_only();
-    let artifacts = match collect_artifacts(&req.config, check_only) {
+    let collected = match sink {
+        Some(sink) => {
+            let captured = sink.take_captured();
+            collect_artifacts_memory(&req.config, &captured, check_only)
+        }
+        None => collect_artifacts(&req.config, check_only),
+    };
+    let artifacts = match collected {
         Ok(artifacts) => artifacts,
         Err((message, path)) => {
             let mut all = Diagnostics::from_parts(diagnostics, 1, stdout, stderr);
@@ -257,7 +281,7 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
 }
 
 /// Run the post-parse pipeline body with in-memory writers.
-fn run_typed(req: &CompileRequest) -> (u8, String, String) {
+fn run_typed(req: &CompileRequest, sink: Option<&ArtifactSink>) -> (u8, String, String) {
     let mut stdout = String::new();
     let mut stderr = String::new();
     let code = match &req.config {
@@ -265,11 +289,12 @@ fn run_typed(req: &CompileRequest) -> (u8, String, String) {
             args,
             &req.custom_tokens,
             req.locale_occurrences.as_deref(),
+            sink,
             &mut stdout,
             &mut stderr,
         ),
         CompileConfig::Library(args) => {
-            crate::compc::run_parsed_typed(args, &mut stdout, &mut stderr)
+            crate::compc::run_parsed_typed(args, sink, &mut stdout, &mut stderr)
         }
     };
     (crate::compile::exit_code_of(code), stdout, stderr)
@@ -339,39 +364,5 @@ fn collect_artifacts(
                 Err(message) => Err((message, Some(path))),
             }
         }
-    }
-}
-
-/// Application output paths: per-target specs (`source[=output]`),
-/// else the shared `output` field, else derived `<main>.swf`.
-fn app_primary_paths(args: &MxmlcArgs) -> Vec<PathBuf> {
-    if !args.output_extras.target.is_empty() {
-        return args
-            .output_extras
-            .target
-            .iter()
-            .map(|spec| match spec.split_once('=') {
-                Some((_, out)) => PathBuf::from(out),
-                None => Path::new(spec).with_extension("swf"),
-            })
-            .collect();
-    }
-    if let Some(out) = &args.output.output {
-        return vec![PathBuf::from(out)];
-    }
-    args.file_specs
-        .first()
-        .map(|spec| Path::new(spec).with_extension("swf"))
-        .into_iter()
-        .collect()
-}
-
-/// Library primary output (`library.swf` payload in directory mode).
-fn lib_primary(args: &CompcArgs) -> Option<(PathBuf, ArtifactKind)> {
-    let out = args.output.as_deref()?;
-    if args.directory {
-        Some((Path::new(out).join("library.swf"), ArtifactKind::LibrarySwf))
-    } else {
-        Some((PathBuf::from(out), ArtifactKind::Swc))
     }
 }

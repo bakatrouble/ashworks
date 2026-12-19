@@ -80,7 +80,10 @@ fn typed_application_matches_argv_and_project_paths() {
         Some(typed_out.as_path())
     );
     assert_swf(&typed.artifacts[0].bytes);
-    assert_eq!(std::fs::read(&typed_out).unwrap(), typed.artifacts[0].bytes);
+    assert!(
+        !typed_out.exists(),
+        "typed compile must not write the output to disk (FLEX-316)"
+    );
     assert_eq!(typed.exit_code, 0);
     assert!(!typed.check_only);
 
@@ -142,6 +145,10 @@ fn typed_library_matches_argv_path() {
     assert_eq!(typed.artifacts.len(), 1);
     assert_eq!(typed.artifacts[0].kind, ArtifactKind::Swc);
     assert_eq!(&typed.artifacts[0].bytes[..4], b"PK\x03\x04");
+    assert!(
+        !dir.join("lib.swc").exists(),
+        "typed library compile must not write the output to disk (FLEX-316)"
+    );
 
     let legacy_argv: Vec<String> = vec![
         format!("--flexlib={}", flexlib.display()),

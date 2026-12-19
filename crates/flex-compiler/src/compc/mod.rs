@@ -73,15 +73,18 @@ pub fn run(
         args.diagnostics_output.as_deref().map(std::path::Path::new),
         stdout,
         stderr,
-        |out, err| run_parsed(&args, out, err),
+        |out, err| run_parsed(&args, None, out, err),
     )
 }
 
 /// Typed-entry body (FLEX-304): the structured-diagnostics wrap
 /// plus [`run_parsed`], minus argv parsing and the version/help
 /// early exits (the facade rejects those before calling).
+/// `sink` captures the primary output in memory (FLEX-316);
+/// `None` keeps the legacy disk writes.
 pub(crate) fn run_parsed_typed(
     args: &args::CompcArgs,
+    sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -94,7 +97,7 @@ pub(crate) fn run_parsed_typed(
         args.diagnostics_output.as_deref().map(std::path::Path::new),
         stdout,
         stderr,
-        |out, err| run_parsed(args, out, err),
+        |out, err| run_parsed(args, sink, out, err),
     )
 }
 
@@ -102,6 +105,7 @@ pub(crate) fn run_parsed_typed(
 /// `stderr` once.
 fn run_parsed(
     args: &args::CompcArgs,
+    sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -168,15 +172,17 @@ fn run_parsed(
     }
     // Write-failure probes are check-mode exceptions (no writes are
     // attempted, mirroring `mxmlc-cli` check mode): skipped entirely
-    // when checking.
+    // when checking, and under the typed in-memory sink (the
+    // primary output never touches disk, so writability is moot).
     let output_raw = args.output.as_deref().unwrap_or_default();
     if !args.is_check_mode()
+        && sink.is_none()
         && let Some(report) = output::bad_link_report(args)
     {
         output::emit_link_report_failure(output_raw, &report, stderr);
         return ExitCode::from(1);
     }
-    if !args.is_check_mode() && output::output_tmp_unwritable(args) {
+    if !args.is_check_mode() && sink.is_none() && output::output_tmp_unwritable(args) {
         output::emit_bad_output(args, stderr);
         return ExitCode::SUCCESS;
     }
@@ -186,7 +192,7 @@ fn run_parsed(
         return watch::run_watch_loop(args, &config, stdout, stderr);
     }
     // Library compile/export (SWC directory or archive).
-    match library::build(args, &config, &resolved, stdout, stderr) {
+    match library::build_with_sink(args, &config, &resolved, sink, stdout, stderr) {
         Ok(()) => ExitCode::SUCCESS,
         // `\u{1}`-marked messages are preformatted compiler
         // error text (bundle directive validation), written

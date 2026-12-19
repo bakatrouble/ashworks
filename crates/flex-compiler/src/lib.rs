@@ -18,6 +18,7 @@ pub mod mxmlc;
 
 mod compile;
 mod compile_api;
+pub(crate) mod compile_api_artifacts;
 mod diagnostics;
 mod project;
 
