@@ -1,6 +1,8 @@
 //! `fx:Vector` supporting functions (`_Class__ElemT_N_i()` literal and
 //! fixed-size forms, mirroring the reference `Vector` generation).
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node, Tag};
 
 use super::super::GenError;
@@ -47,28 +49,23 @@ impl super::super::Codegen<'_> {
                 _ => values.push(self.inline_value(fc.node, &fc.chain)?),
             }
         }
-        let mut lines: Vec<String> = Vec::new();
+        let mut lines: Vec<genco_as3::Tokens> = Vec::new();
+        let ty_ref = &ty;
         if fixed {
-            lines.push(format!(
-                "var temp : {ty} = new {ty}({}, true);",
-                values.len()
-            ));
+            let len = values.len();
+            lines.push(quote!(var temp : $ty_ref = new $ty_ref($len, true);));
             for (index, value) in values.iter().enumerate() {
-                lines.push(format!("temp[{index}] = {value};"));
+                lines.push(quote!(temp[$index] = $value;));
             }
         } else {
-            lines.push(format!(
-                "var temp : {ty} = new <{elem_short}>[{}];",
-                values.join(", ")
-            ));
+            let joined = values.join(", ");
+            lines.push(quote!(var temp : $ty_ref = new <$elem_short>[$joined];));
         }
         if let Some(name) = &member {
-            lines.push(format!("{name} = temp;"));
-            lines.push(format!(
-                "mx.binding.BindingManager.executeBindings(this, \"{name}\", {name});"
-            ));
+            lines.push(quote!($name = temp;));
+            lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(name)), $name);));
         }
-        lines.push("return temp;".to_string());
+        lines.push(super::super::genco_render::raw("return temp;"));
         self.support
             .push(super::super::SupportEntry::Def(super::super::SupportDef {
                 name: fname.clone(),

@@ -1,6 +1,8 @@
 //! Companion generated classes for `itemRenderer` values (Java
 //! `MxmlDocument` inline-component / `ClassReference` lowering).
 
+use genco::quote;
+
 use crate::dom::{Attribute, Document, Node, Tag};
 
 use super::exprs::attr_value;
@@ -137,9 +139,9 @@ pub(crate) fn named_factory(
         name: fname.clone(),
         ret: "mx.core.ClassFactory".to_string(),
         body: vec![
-            "var temp : mx.core.ClassFactory = new mx.core.ClassFactory();".into(),
-            format!("temp.generator = {name};"),
-            "return temp;".into(),
+            quote!(var temp : mx.core.ClassFactory = new mx.core.ClassFactory();),
+            quote!(temp.generator = $name;),
+            super::genco_render::raw("return temp;"),
         ],
         line,
         body_lines: Vec::new(),
@@ -188,10 +190,10 @@ pub(crate) fn inline_factory_expr(
         name: fname.clone(),
         ret: "mx.core.ClassFactory".to_string(),
         body: vec![
-            "var temp : mx.core.ClassFactory = new mx.core.ClassFactory();".into(),
-            format!("temp.generator = {unit_name};"),
-            "temp.properties = {outerDocument: this};".into(),
-            "return temp;".into(),
+            quote!(var temp : mx.core.ClassFactory = new mx.core.ClassFactory();),
+            quote!(temp.generator = $unit_name;),
+            quote!(temp.properties = {outerDocument: this};),
+            super::genco_render::raw("return temp;"),
         ],
         line: owner_line,
         body_lines: vec![owner_line, component_line, component_line, owner_line],
@@ -268,16 +270,17 @@ pub(crate) fn declaration_inline_unit(
     codegen.declare(&id, "mx.core.ClassFactory", false, false, line)?;
     let n = codegen.next_num("ClassFactory");
     let fname = format!("_{}_ClassFactory{n}_i", codegen.opts.class_name);
+    let id_ref = &id;
     let def = SupportEntry::Def(SupportDef {
         name: fname.clone(),
         ret: "mx.core.ClassFactory".to_string(),
         body: vec![
-            "var temp : mx.core.ClassFactory = new mx.core.ClassFactory();".into(),
-            format!("temp.generator = {unit_name};"),
-            "temp.properties = {outerDocument: this};".into(),
-            format!("{id} = temp;"),
-            format!("mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"),
-            "return temp;".into(),
+            quote!(var temp : mx.core.ClassFactory = new mx.core.ClassFactory();),
+            quote!(temp.generator = $unit_name;),
+            quote!(temp.properties = {outerDocument: this};),
+            quote!($id_ref = temp;),
+            quote!(mx.binding.BindingManager.executeBindings(this, $(super::genco_render::quoted(&id)), $id_ref);),
+            super::genco_render::raw("return temp;"),
         ],
         line,
         body_lines: Vec::new(),
@@ -295,12 +298,12 @@ pub(crate) fn inline_factory_assignment(
     target: &str,
     prop: &str,
     children: &[Node],
-    lines: &mut Vec<String>,
+    lines: &mut Vec<genco_as3::Tokens>,
     owner_line: u32,
 ) -> Result<bool, GenError> {
     let Some(expr) = inline_factory_expr(codegen, children, owner_line)? else {
         return Ok(false);
     };
-    lines.push(format!("{target}.{prop} = {expr};"));
+    lines.push(quote!($target.$prop = $expr;));
     Ok(true)
 }

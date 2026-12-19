@@ -2,6 +2,8 @@
 //! cap): default content / visual children of one descriptor node,
 //! including state-filtered child registration.
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node};
 
 use super::super::exprs::attr_value;
@@ -315,8 +317,8 @@ impl Codegen<'_> {
                     name: fname.clone(),
                     ret: "Array".to_string(),
                     body: vec![
-                        format!("var temp : Array = [{}];", default_items.join(", ")),
-                        "return temp;".to_string(),
+                        quote!(var temp : Array = [$(super::super::genco_render::raw(&default_items.join(", ")))];),
+                        super::super::genco_render::raw("return temp;"),
                     ],
                     line,
                     body_lines: Vec::new(),
@@ -328,9 +330,9 @@ impl Codegen<'_> {
                 // destructor (`:671-698`) nulls every declared id in
                 // the subtree right after the creator definition.
                 let rname = format!("{}_r", fname.strip_suffix("_c").unwrap_or(&fname));
-                let body: Vec<String> = declared_ids
+                let body: Vec<genco_as3::Tokens> = declared_ids
                     .iter()
-                    .map(|id| format!("{id} = null;"))
+                    .map(|id| quote!($id = null;))
                     .collect();
                 self.support.insert(
                     mark + 1,

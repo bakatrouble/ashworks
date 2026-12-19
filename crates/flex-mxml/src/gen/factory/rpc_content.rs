@@ -1,5 +1,7 @@
 //! RPC default content (split from `factory/content`).
 
+use genco::quote;
+
 use crate::dom::Node;
 
 use super::super::exprs::attr_value;
@@ -11,7 +13,7 @@ impl Codegen<'_> {
     /// returns whether the class was handled.
     pub(super) fn emit_rpc_content(
         &mut self,
-        lines: &mut Vec<String>,
+        lines: &mut Vec<genco_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: &[FlatChild<'_>],
@@ -26,7 +28,7 @@ impl Codegen<'_> {
                 if let Node::Request { children, .. } = child {
                     let (mut stmts, expr) = self.object_value(&[], children)?;
                     lines.append(&mut stmts);
-                    lines.push(format!("{target}.request = {expr};"));
+                    lines.push(quote!($target.request = $expr;));
                 }
             }
             return Ok(true);
@@ -36,7 +38,7 @@ impl Codegen<'_> {
                 if let Node::Arguments { children, .. } = child {
                     let (mut stmts, expr) = self.object_value(&[], children)?;
                     lines.append(&mut stmts);
-                    lines.push(format!("{target}.arguments = {expr};"));
+                    lines.push(quote!($target.arguments = $expr;));
                     // The builder registers `argumentNames` as an
                     // `Array` model (`RemoteObjectBuilder.java:174-176`),
                     // whose construction consumes an `Array` anon
@@ -54,7 +56,8 @@ impl Codegen<'_> {
                             _ => None,
                         })
                         .collect();
-                    lines.push(format!("{target}.argumentNames = [{}];", names.join(", ")));
+                    let joined = names.join(", ");
+                    lines.push(quote!($target.argumentNames = [$joined];));
                 }
             }
             return Ok(true);
@@ -71,7 +74,7 @@ impl Codegen<'_> {
     /// (`ValueInitializer.java:804-821`), not in default content.
     pub(super) fn emit_rpc_operations(
         &mut self,
-        lines: &mut Vec<String>,
+        lines: &mut Vec<genco_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: &[FlatChild<'_>],
@@ -141,7 +144,8 @@ impl Codegen<'_> {
                 }
                 entries.push(format!("{name}: {fname}()"));
             }
-            lines.push(format!("{target}.operations = {{{}}};", entries.join(", ")));
+            let joined = entries.join(", ");
+            lines.push(quote!($target.operations = {$joined};));
         }
         Ok(())
     }
