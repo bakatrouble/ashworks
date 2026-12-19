@@ -15,7 +15,7 @@ impl Codegen<'_> {
         e: &mut Emitter,
         mut idx: usize,
         pairs: &[(usize, usize)],
-        attr_pending: &[(usize, String, String, u32)],
+        attr_pending: &[(usize, genco_as3::Tokens, genco_as3::Tokens, u32)],
     ) {
         let mut attr_pairs: Vec<(usize, usize)> = Vec::new();
         for (fwd, source, dest, line) in attr_pending {
@@ -61,8 +61,8 @@ impl Codegen<'_> {
     pub(super) fn emit_attr_reverse_entry(
         e: &mut Emitter,
         idx: usize,
-        source: &str,
-        dest: &str,
+        source: &genco_as3::Tokens,
+        dest: &genco_as3::Tokens,
         line: u32,
     ) {
         e.push_tokens(super::super::genco_render::binding_head(
@@ -90,7 +90,8 @@ impl Codegen<'_> {
             usize::try_from(line).unwrap_or(0),
         );
         e.push_line("            },");
-        e.push_tokens(indented("            ", quote!($(quoted(source)))));
+        let source_text = super::super::genco_render::render_line(source);
+        e.push_tokens(indented("            ", quote!($(quoted(&source_text)))));
         e.push_line("            );");
         e.push_blank();
     }

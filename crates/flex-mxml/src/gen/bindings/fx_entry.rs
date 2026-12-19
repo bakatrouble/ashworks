@@ -16,8 +16,8 @@ impl Codegen<'_> {
         &self,
         e: &mut Emitter,
         idx: usize,
-        source: &str,
-        dest: &str,
+        source: &genco_as3::Tokens,
+        dest: &genco_as3::Tokens,
         line: u32,
     ) {
         e.push_tokens(super::super::genco_render::binding_head(
@@ -25,7 +25,9 @@ impl Codegen<'_> {
             "mx.binding.Binding",
             idx,
         ));
-        let public_src = self.is_public_source(source);
+        let source_text = super::super::genco_render::render_line(source);
+        let dest_text = super::super::genco_render::render_line(dest);
+        let public_src = self.is_public_source(&source_text);
         if public_src {
             e.push_line("            null,");
         } else {
@@ -45,12 +47,12 @@ impl Codegen<'_> {
         );
         e.push_line("            },");
         if public_src {
-            e.push_tokens(indented("            ", quote!($(quoted(dest)),)));
-            let mut close = quoted(source);
+            e.push_tokens(indented("            ", quote!($(quoted(&dest_text)),)));
+            let mut close = quoted(&source_text);
             close.append(");");
             e.push_tokens(indented("            ", close));
         } else {
-            let mut close = quoted(dest);
+            let mut close = quoted(&dest_text);
             close.append(");");
             e.push_tokens(indented("            ", close));
         }

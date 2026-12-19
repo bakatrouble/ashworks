@@ -128,7 +128,7 @@ impl Codegen<'_> {
         if self
             .bindings
             .iter()
-            .any(|b| b.dest.rsplit('.').next().unwrap_or_default() == "dataProvider")
+            .any(|b| b.dest_text().rsplit('.').next().unwrap_or_default() == "dataProvider")
         {
             self.import("mx.collections.IList");
         }
