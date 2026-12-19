@@ -12,6 +12,7 @@ use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::if_item::IfItem;
+use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::while_item::WhileItem;
 
@@ -78,20 +79,16 @@ fn expand_gotos_appends_label_and_targets() {
 
 #[test]
 fn process_script_end_strips_trailing() {
-    // FLEX-282 step 6b: the pass runs on the IR tree
-    // (`ir::goto_expand::process_script_end`).
-    use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
-    let mut list: Vec<Stmt> = vec![
-        Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(true)))),
-        Stmt::ScriptEnd("".into()),
-        Stmt::ScriptEnd("".into()),
+    // FLEX-282 step 6b-fix: processScriptEnd stays
+    // legacy in translate (see graph/graph/script_end.rs).
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![
+        true_box(),
+        Box::new(ScriptEndItem::new(None)),
+        Box::new(ScriptEndItem::new(None)),
     ];
-    ffdec_lib::ir::goto_expand::process_script_end(&mut list);
+    Graph::process_script_end(&mut list);
     assert_eq!(list.len(), 1);
-    assert!(matches!(
-        &list[0],
-        Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(true)))
-    ));
+    assert!(list[0].as_any().downcast_ref::<TrueItem>().is_some());
 }
 
 #[test]

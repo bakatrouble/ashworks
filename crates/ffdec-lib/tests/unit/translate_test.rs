@@ -41,21 +41,18 @@ fn translate_first_pass_throws_second_pass_exception() {
         "first-pass result ends with ScriptEndItem before processScriptEnd"
     );
 
-    // Second pass with the prepared data completes.
-    // FLEX-282 step 6b: processScriptEnd moved to the
-    // IR conversion boundaries, so the legacy-phase
-    // result still carries the trailing script end
-    // (stripping is covered by the boundary dual-runs
-    // and the ir::goto_expand unit test).
+    // Second pass with the prepared data completes; the
+    // trailing script end is stripped by processScriptEnd
+    // (legacy in translate; see graph/graph/script_end.rs).
     let mut base2 = BaseLocalDataBase::new();
     base2.set_second_pass_data(Some(data));
     let local_data2: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(base2));
     let result2 = graph.translate(&local_data2, 0, None);
     let ret = result2.expect("second pass completes");
     assert!(
-        ret.iter()
+        !ret.iter()
             .any(|item| item.as_any().downcast_ref::<ScriptEndItem>().is_some()),
-        "trailing script end retained for the IR boundary"
+        "processScriptEnd stripped the trailing script end"
     );
 }
 

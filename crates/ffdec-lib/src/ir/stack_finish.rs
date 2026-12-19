@@ -158,7 +158,6 @@ fn finish_boundary_inner(
     super::goto_ifs2::process_if_gotos2(stmts);
     super::goto_ifs::process_if_gotos(&mut goto_labels, stmts);
     let single_use = single_use_labels(&goto_labels);
-    super::goto_expand::process_script_end(stmts);
     super::goto_expand::null_single_use_labels(stmts, &single_use);
     super::goto_expand::expand_gotos(stmts);
     let root_snapshot = stmts.clone();
