@@ -205,8 +205,18 @@ impl GraphTargetItem for GetLexAvm2Item {
             };
             if local_namespace || ambiguous.is_none() || ambiguous == Some(true) {
                 let ns_name = custom.get_last().to_string();
-                writer.hilight_special_with_value(
+                // Java GetLexAVM2Item.java:119:
+                // `printIdentifier(swf, used, true, nsname)`.
+                let mut used = local_data.used_deobfuscations.clone();
+                let identifier = crate::flash::identifiers_deobfuscation::print::print_identifier(
+                    None,
+                    &mut used,
+                    true,
                     &ns_name,
+                    &[],
+                );
+                writer.hilight_special_with_value(
+                    &identifier,
                     HighlightSpecialType::TypeName,
                     &custom.to_raw_string(),
                 );

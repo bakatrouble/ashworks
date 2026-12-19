@@ -302,15 +302,35 @@ pub fn build_imports(
     }
 
     imports.sort_by(DottedChain::compare_to);
+    // Java Trait.writeImports (Trait.java:576-590):
+    // the package part prints via
+    // `getWithoutLast().toPrintableString(used, swf, true)`
+    // and the last part via `printIdentifier` — both
+    // wrap invalid names in `§...§` (the adapter has
+    // no SWF, so the SWF map lookup degrades to the
+    // scratch-set form; `autoDeobfuscateIdentifiers`
+    // is off in the port, matching the shipped
+    // default).
     let import_names: Vec<String> = imports
         .iter()
         .filter(|imp| imp.len() > 1)
         .map(|imp| {
-            let path = imp.get_without_last().to_raw_string();
+            let mut scratch: HashSet<String> = HashSet::new();
+            let path = imp
+                .get_without_last()
+                .to_printable_string(&mut scratch, None, true);
             if imp.get_last() == "*" {
                 format!("{path}.*")
             } else {
-                format!("{path}.{}", imp.get_last())
+                let mut last_scratch: HashSet<String> = HashSet::new();
+                let last = crate::flash::identifiers_deobfuscation::print::print_identifier(
+                    None,
+                    &mut last_scratch,
+                    true,
+                    imp.get_last(),
+                    &[],
+                );
+                format!("{path}.{last}")
             }
         })
         .collect();

@@ -147,7 +147,23 @@ impl ScriptPack {
     #[must_use]
     pub fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String {
         let package_path = DottedChain::parse_no_suffix(Some(&self.package_name)).to_file_path(swf);
-        let file_name = format!("{}{extension}", make_file_name(&self.script_name));
+        // Java `getExportFile` (ScriptPack.java:226-232)
+        // sanitizes `getPathScriptName()`, which is
+        // `Multiname.getName` with deobfuscation
+        // printing on (ScriptPack.java:206-220): the
+        // stored name is raw here, so print it
+        // (`§...§` for invalid names) before
+        // `makeFileName` percent-escapes file-invalid
+        // characters (Helper.java:1004-1038).
+        let mut used: HashSet<String> = HashSet::new();
+        let printed_name = crate::flash::identifiers_deobfuscation::print::print_identifier(
+            swf,
+            &mut used,
+            true,
+            &self.script_name,
+            &[],
+        );
+        let file_name = format!("{}{extension}", make_file_name(&printed_name));
         if package_path.is_empty() {
             file_name
         } else {

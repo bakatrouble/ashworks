@@ -94,7 +94,14 @@ pub fn character_export_file_name(
     }
     if class_names.len() == 1 {
         result.push('_');
-        result.push_str(&class_names[0]);
+        // Java `getCharacterExportFileName`
+        // (CharacterTag.java:142-150): the class segment
+        // is always the printable form
+        // (`DottedChain.parseNoSuffix(...).toPrintableString`),
+        // so embed stems match the printed class name.
+        let chain = crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(&class_names[0]));
+        let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+        result.push_str(&chain.to_printable_string(&mut used, None, true));
     }
     result
 }

@@ -94,7 +94,11 @@ pub fn write_meta_data(
             continue;
         }
         writer.append("[");
-        writer.append(&name);
+        // Java getMetaData (Trait.java:640-650):
+        // name and keys print via `printIdentifier`.
+        writer.append(
+            &crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name),
+        );
         if !data.is_empty() {
             writer.append("(");
             for (position, (key, value)) in data.iter().enumerate() {
@@ -102,7 +106,11 @@ pub fn write_meta_data(
                     writer.append(",");
                 }
                 if !key.is_empty() {
-                    writer.append(key);
+                    writer.append(
+                        &crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
+                            true, key,
+                        ),
+                    );
                     writer.append("=");
                 }
                 writer.append("\"");

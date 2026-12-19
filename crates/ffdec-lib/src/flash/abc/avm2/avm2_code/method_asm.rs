@@ -153,6 +153,21 @@ pub fn method_to_asm_source(
     writer.new_line();
 }
 
+/// Printable parameter name (Java `MethodInfo.getParamStr`,
+/// MethodInfo.java:358-361: debug/param names print via
+/// `IdentifiersDeobfuscation.printIdentifier`; the SWF map
+/// lookup degrades to the scratch-set form here).
+fn printable_param_name(name: &str) -> String {
+    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+    crate::flash::identifiers_deobfuscation::print::print_identifier(
+        None,
+        &mut used,
+        true,
+        name,
+        &[],
+    )
+}
+
 /// Method flag bits (Java `MethodInfo`).
 const FLAG_NEED_REST: u8 = 0x04;
 const FLAG_HAS_OPTIONAL: u8 = 0x08;
@@ -223,7 +238,7 @@ pub fn method_param_specs(
     let mut specs = Vec::with_capacity(method.params.len() + 1);
     for (index, param_type) in method.params.iter().enumerate() {
         let reg = i32::try_from(index + 1).unwrap_or(i32::MAX);
-        let param_name = if has_debug {
+        let param_name = printable_param_name(&if has_debug {
             debug_names
                 .get(&reg)
                 .cloned()
@@ -238,7 +253,7 @@ pub fn method_param_specs(
             constants.get_string(name_index)
         } else {
             format!("param{}", index + 1)
-        };
+        });
         let ty = if *param_type == 0 {
             String::from("*")
         } else {
@@ -278,7 +293,7 @@ pub fn method_param_specs(
             .cloned()
             .unwrap_or_else(|| String::from("rest"));
         specs.push(ParamSpec {
-            name: format!("... {rest_name}"),
+            name: format!("... {}", printable_param_name(&rest_name)),
             ty: None,
             default: None,
         });
@@ -310,7 +325,7 @@ pub fn write_param_str(
             writer.append(", ");
         }
         let reg = i32::try_from(index + 1).unwrap_or(i32::MAX);
-        let param_name = if has_debug {
+        let param_name = printable_param_name(&if has_debug {
             debug_names
                 .get(&reg)
                 .cloned()
@@ -325,7 +340,7 @@ pub fn write_param_str(
             constants.get_string(name_index)
         } else {
             format!("param{}", index + 1)
-        };
+        });
         writer.hilight_special(&param_name, HighlightSpecialType::ParamName);
         writer.append(":");
         if *param_type == 0 {
@@ -361,6 +376,9 @@ pub fn write_param_str(
             .get(&rest_reg)
             .cloned()
             .unwrap_or_else(|| String::from("rest"));
-        writer.hilight_special(&rest_name, HighlightSpecialType::FlagNeedRest);
+        writer.hilight_special(
+            &printable_param_name(&rest_name),
+            HighlightSpecialType::FlagNeedRest,
+        );
     }
 }

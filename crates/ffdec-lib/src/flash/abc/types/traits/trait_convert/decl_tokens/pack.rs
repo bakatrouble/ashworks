@@ -65,9 +65,15 @@ fn packaged_trait_tokens(
         return Tokens::new();
     }
     let name_idx = i32::try_from(trait_.name).unwrap_or(0);
+    // Java `toStringPackaged` (Trait.java:986-996):
+    // the package name prints via `toPrintableString`
+    // (`§...§` per invalid part), not the raw chain.
     let nsname = pool
         .multiname_simple_namespace_name(name_idx)
-        .map_or_else(String::new, |chain| chain.to_string());
+        .map_or_else(String::new, |chain| {
+            let mut used: HashSet<String> = HashSet::new();
+            chain.to_printable_string(&mut used, None, true)
+        });
     let pkg_chain = pool
         .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
         .get_without_last();
@@ -140,9 +146,15 @@ pub fn script_pack_tokens(
                 continue;
             }
             let name_idx = i32::try_from(trait_.name).unwrap_or(0);
-            let full = pool
-                .multiname_get_name_with_namespace(name_idx, used_deobfuscations, false)
-                .to_string();
+            // Java ScriptPack.appendTo (ScriptPack.java:347):
+            // `getNameWithNamespace(...).toPrintableString(...)`
+            // before the `.` → `/` include-path rewrite.
+            let full = {
+                let chain =
+                    pool.multiname_get_name_with_namespace(name_idx, used_deobfuscations, false);
+                let mut used = used_deobfuscations.clone();
+                chain.to_printable_string(&mut used, None, true)
+            };
             out.append(IncludeItem::tokens(&format!(
                 "{}.as",
                 full.replace('.', "/")

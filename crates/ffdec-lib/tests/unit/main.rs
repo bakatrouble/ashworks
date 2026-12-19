@@ -116,6 +116,7 @@ mod graph_translate_test;
 mod harman_test;
 mod heuristic_local_names_event_test;
 mod heuristic_local_names_test;
+mod identifier_escaping_parity_test;
 mod identifiers_deobfuscation_test;
 mod initializer_analysis_e2e_test;
 mod initializer_analysis_test;

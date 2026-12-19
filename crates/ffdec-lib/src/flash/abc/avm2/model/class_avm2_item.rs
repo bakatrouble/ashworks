@@ -91,12 +91,22 @@ impl GraphTargetItem for ClassAvm2Item {
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         if let Some(chain) = &self.class_name_as_str {
+            // Java ClassAVM2Item.appendTo
+            // (ClassAVM2Item.java:70): fqn → printable
+            // chain, else printable last segment.
+            let mut used = local_data.used_deobfuscations.clone();
             if local_data.fully_qualified_names.contains(chain) {
-                writer.append(&chain.to_raw_string());
+                writer.append(&chain.to_printable_string(&mut used, None, true));
             } else {
-                // Java: IdentifiersDeobfuscation.printIdentifier
-                // (identity stand-in in the port).
-                writer.append(chain.get_last());
+                writer.append(
+                    &crate::flash::identifiers_deobfuscation::print::print_identifier(
+                        None,
+                        &mut used,
+                        true,
+                        chain.get_last(),
+                        &[],
+                    ),
+                );
             }
             return;
         }

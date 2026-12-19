@@ -38,16 +38,24 @@ pub fn wrap_metadata(abc: &Abc, pool: &Avm2ConstantPool, trait_: &Trait, decl: T
         let args: Vec<Tokens> = data
             .iter()
             .map(|(key, value)| {
-                let key: &str = key;
+                // Java getMetaData (Trait.java:640-654):
+                // name/keys print via `printIdentifier`,
+                // then `="escaped"`.
                 let escaped = escape_action_script_string(value);
                 if key.is_empty() {
-                    quote!("\"" $(&escaped) "\"")
+                    quote!($(format!("\"{escaped}\"")))
                 } else {
-                    quote!($key "=\"" $(&escaped) "\"")
+                    let printed_key =
+                        crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
+                            true, key,
+                        );
+                    quote!($(format!("{printed_key}=\"{escaped}\"")))
                 }
             })
             .collect();
-        out = MetadataItem::tokens(&name, &args, &out);
+        let printed_name =
+            crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name);
+        out = MetadataItem::tokens(&printed_name, &args, &out);
     }
     out
 }
@@ -126,7 +134,19 @@ pub fn modifiers_string(
         out.push_str("\") ");
     } else if let Some(nsname) = &dc_name {
         if !nsname.is_empty() {
-            out.push_str(nsname);
+            // Java getModifiers (Trait.java:744):
+            // the custom-namespace alias prints via
+            // `printIdentifier`.
+            let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+            out.push_str(
+                &crate::flash::identifiers_deobfuscation::print::print_identifier(
+                    None,
+                    &mut used,
+                    true,
+                    nsname,
+                    &[],
+                ),
+            );
             out.push(' ');
         }
     } else if nskind != 0 {

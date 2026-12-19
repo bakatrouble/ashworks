@@ -84,10 +84,23 @@ pub fn class_item_text(
     local_data: &LocalData,
 ) -> Option<String> {
     if let Some(chain) = &item.class_name_as_str {
+        // Java ClassAVM2Item.appendTo
+        // (ClassAVM2Item.java:70): fully-qualified →
+        // printable chain, else printable last segment.
         if local_data.fully_qualified_names.contains(chain) {
-            return Some(chain.to_raw_string());
+            let mut used = local_data.used_deobfuscations.clone();
+            return Some(chain.to_printable_string(&mut used, None, true));
         }
-        return Some(chain.get_last().to_string());
+        let mut used = local_data.used_deobfuscations.clone();
+        return Some(
+            crate::flash::identifiers_deobfuscation::print::print_identifier(
+                None,
+                &mut used,
+                true,
+                chain.get_last(),
+                &[],
+            ),
+        );
     }
     if let Some(index) = item.class_name_index
         && let Some(constants) = local_data.constants_avm2.as_deref()
