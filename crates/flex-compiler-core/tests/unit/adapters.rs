@@ -7,6 +7,12 @@ use flex_compiler_core::{
     adapters::lower_asc_program, mime, resolve::is_wildcard_spec,
 };
 
+fn defines(unit: &flex_compiler_core::CompilationUnit, name: &str) -> bool {
+    unit.defs
+        .definitions()
+        .any(|q| q == flex_ids::QName::parse_any(name))
+}
+
 /// Decoded ABC string-pool membership (content, not byte layout).
 fn pool_contains(bytes: &[u8], want: &str) -> bool {
     let abc = abc::structured::decode_abc(bytes).expect("structured decode");
@@ -88,7 +94,7 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
     assert_eq!(link.unit_count(), 1);
     let unit = &link.units[0];
     assert!(unit.workflow.is_done());
-    assert!(unit.definitions.contains(&"com.example.Hello".to_string()));
+    assert!(defines(unit, "com.example.Hello"));
     assert!(
         unit.deps
             .contains_name(&flex_ids::QName::parse_any("flash.display.Sprite"))
@@ -141,7 +147,7 @@ fn mxml_adapter_generates_application_end_to_end() {
         .expect("compile");
     assert_eq!(link.unit_count(), 1);
     let unit = &link.units[0];
-    assert!(unit.definitions.contains(&"Main".to_string()));
+    assert!(defines(unit, "Main"));
     // The unused script import hint is dropped by the generate
     // refresh (nothing references it, so it never pulls a subtree).
     assert!(
@@ -240,12 +246,9 @@ fn asc_adapter_reports_syntax_errors_prerendered() {
     assert!(body.contains("Bad.as("), "{body}");
 }
 
-/// The `quick-xml` prolog rejection renders the reference block exactly
-/// (`(1): col: 1` + first line + caret), not the file-level adapter shape.
-/// The position is known a priori (content before the root is always line
-/// 1, column 1). Regression: the adapter's `parse_all` reporting used to
-/// pre-empt the reference block the drive renders for the same input
-/// (`list-with-mxml-binding` e2e row).
+/// The `quick-xml` prolog rejection renders the reference block exactly (`(1): col: 1` + first line + caret), not the file-level adapter shape.
+/// The position is known a priori (content before the root is always line 1, column 1).
+/// Regression: the adapter's `parse_all` reporting used to pre-empt the reference block the drive renders for the same input (`list-with-mxml-binding` e2e row).
 #[test]
 fn mxml_adapter_renders_prolog_rejection_reference_exact() {
     let mxml = MxmlAdapter::new();
@@ -275,8 +278,7 @@ fn mxml_adapter_renders_prolog_rejection_reference_exact() {
     );
 }
 
-/// Wildcard + unused imports never become link roots: only the
-/// actually-referenced QNames land in the unit dependency list.
+/// Wildcard + unused imports never become link roots: only the actually-referenced QNames land in the unit dependency list.
 #[test]
 fn asc_adapter_records_per_use_deps_not_import_specs() {
     let asc = AscAdapter::new();
@@ -324,9 +326,8 @@ public var trigger:MouseEvent;
     );
 }
 
-/// The MXML `generate` refresh drops parse1 script-import hints
-/// nothing references (an unused import never pulls its subtree
-/// into the link) and adds exactly the referenced component QNames.
+/// The MXML `generate` refresh drops parse1 script-import hints nothing references
+/// (an unused import never pulls its subtree into the link) and adds exactly the referenced component QNames.
 #[test]
 fn mxml_adapter_generate_keeps_precise_component_deps() {
     let (asc, mxml, css, swc) = real_compilers();
@@ -357,8 +358,7 @@ fn mxml_adapter_generate_keeps_precise_component_deps() {
     assert!(deps.iter().all(|d| !is_wildcard_spec(d)), "{deps:?}");
 }
 
-/// CSS aborts render absolute workdir paths with warnings interleaved
-/// before errors (reference block order).
+/// CSS aborts render absolute workdir paths with warnings interleaved before errors (reference block order).
 #[test]
 fn css_adapter_abort_uses_absolute_paths_warnings_first() {
     let dir = std::env::temp_dir().join(format!(

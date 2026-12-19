@@ -26,7 +26,7 @@ pub(super) fn mark_required_rsls(
     let mut contributing: std::collections::HashSet<String> = std::collections::HashSet::default();
     for unit in units {
         for dep in &unit.deps.list {
-            if let Some(owner) = swc.lookup_def(&dep.name.dotted().to_string()) {
+            if let Some(owner) = swc.lookup_def(&dep.name.to_string()) {
                 contributing.insert(swc_basename(&owner.swc_location));
             }
         }
@@ -193,10 +193,10 @@ pub fn external_resource_bundles(units: &[CompilationUnit], externs: &[String]) 
         if unit.resource_bundle_history.is_empty() {
             continue;
         }
-        let Some(first) = unit.definitions.first() else {
+        let Some(first) = unit.defs.definitions().next() else {
             continue;
         };
-        if extern_set.contains(&normalize(first)) {
+        if extern_set.contains(&normalize(&first.to_string())) {
             names.extend(unit.resource_bundle_history.iter().cloned());
         }
     }

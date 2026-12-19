@@ -40,7 +40,7 @@ fn project(unit: &CompilationUnit) -> Projection {
     views.sort();
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
-        definitions: unit.definitions.clone(),
+        definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
         context,
         views,
@@ -264,8 +264,8 @@ fn old_format_entry_heals() {
     assert_eq!(&bytes[..8], b"FLXPAR01", "stored with the serde magic");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        2,
-        "stored as format v2"
+        3,
+        "stored as format v3"
     );
     bytes[..8].copy_from_slice(b"FLXPARSE");
     bytes[8..12].copy_from_slice(&4u32.to_le_bytes());
@@ -279,8 +279,8 @@ fn old_format_entry_heals() {
     assert_eq!(&bytes[..8], b"FLXPAR01", "healed entry has the serde magic");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        2,
-        "healed entry is format v2"
+        3,
+        "healed entry is format v3"
     );
     assert_eq!(
         run(Some(&cache), std::slice::from_ref(&src), roots())

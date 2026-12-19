@@ -46,7 +46,7 @@ fn compile_debug(
     );
     driver
         .compile(vec![Source::file(root, mime::AS)], &mut symbols, &mut pre)
-        .map_err(|err| err.to_string())
+        .map_err(|e| e.to_string())
 }
 
 #[test]
@@ -243,7 +243,7 @@ fn wildcard_import_seeds_sibling_class_view() {
     let (_, info) = unit
         .mxml_components
         .iter()
-        .find(|(qname, _)| qname == "helpers.Helper")
+        .find(|(qname, _)| *qname == flex_ids::QName::parse_any("helpers.Helper"))
         .expect("wildcard sibling view harvested into the driver model");
     let my_static = info
         .properties

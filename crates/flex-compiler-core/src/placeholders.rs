@@ -54,7 +54,8 @@ use crate::CompilationUnit;
 /// `unit.context` directly by [`placeholder_holders`], so they no longer
 /// need to be folded into `referenced_names`.
 pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
-    unit.defined_classes = abc::emitter::refs::defined_classes(program);
+    unit.defs
+        .replace_defined_classes(abc::emitter::refs::defined_classes(program));
     unit.deps.referenced = abc::emitter::refs::referenced_names(program);
     unit.deps.implements = crate::implements::implements_interfaces(program);
     unit.class_census = abc::emitter::class_census(program);
@@ -233,18 +234,17 @@ impl PlaceholderIndex {
     /// refcounts (own synced contributions subtracted).
     #[must_use]
     pub(crate) fn holders_for(&self, units: &[CompilationUnit], idx: usize) -> Vec<QName> {
-        let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
-            units[idx]
-                .definitions
-                .iter()
-                .filter(|def| !def.contains(':'))
-                .map(|def| match def.rfind('.') {
-                    Some(dot) => (def[..dot].to_string(), def[dot + 1..].to_string()),
-                    None => (String::new(), def.clone()),
-                })
-                .collect()
-        } else {
-            units[idx].defined_classes.clone()
+        let defined: Vec<QName> = {
+            let census: Vec<QName> = units[idx].defs.defined_classes().collect();
+            if census.is_empty() {
+                units[idx]
+                    .defs
+                    .definitions()
+                    .filter(|def| !def.to_string().contains(':'))
+                    .collect()
+            } else {
+                census
+            }
         };
         let own = &self.synced[idx];
         let early = early_generated_class(&units[idx]);
@@ -254,14 +254,14 @@ impl PlaceholderIndex {
             counts.get(short).copied().unwrap_or(0) > usize::from(own_set.contains(short))
         };
         let mut holders = Vec::new();
-        for (pkg, short) in &defined {
-            let short_symbol = Symbol::intern(short);
+        for qname in &defined {
+            let short_symbol = qname.local();
             let seen = (!early && seen_by(&self.refs, &own.refs, &short_symbol))
                 || seen_by(&self.late, &own.late, &short_symbol)
                 || seen_by(&self.embeds, &own.embeds, &short_symbol)
                 || seen_by(&self.embed_classes, &own.embed_classes, &short_symbol);
             if seen {
-                holders.push(QName::from_parts(pkg, short));
+                holders.push(*qname);
             }
         }
         holders
@@ -283,22 +283,21 @@ impl PlaceholderIndex {
 /// generated classes normally, unlike image/byte and CSS-generated assets.
 #[must_use]
 pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<QName> {
-    let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
-        units[idx]
-            .definitions
-            .iter()
-            .filter(|def| !def.contains(':'))
-            .map(|def| match def.rfind('.') {
-                Some(dot) => (def[..dot].to_string(), def[dot + 1..].to_string()),
-                None => (String::new(), def.clone()),
-            })
-            .collect()
-    } else {
-        units[idx].defined_classes.clone()
+    let defined: Vec<QName> = {
+        let census: Vec<QName> = units[idx].defs.defined_classes().collect();
+        if census.is_empty() {
+            units[idx]
+                .defs
+                .definitions()
+                .filter(|def| !def.to_string().contains(':'))
+                .collect()
+        } else {
+            census
+        }
     };
     let mut holders = Vec::new();
-    for (pkg, short) in &defined {
-        let short_symbol = Symbol::intern(short);
+    for qname in &defined {
+        let short_symbol = qname.local();
         let seen = units.iter().enumerate().any(|(j, other)| {
             j != idx
                 && ((other
@@ -307,7 +306,7 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<QName> 
                     .iter()
                     .any(|qname| qname.local() == short_symbol)
                     && !early_generated_class(&units[idx]))
-                    || late_staged_reference(other, short)
+                    || late_staged_reference(other, short_symbol.as_str())
                     || other.embeds.iter().any(|e| {
                         QName::parse_any(&e.class_name).local() == short_symbol
                             // `text/xml` assets are generated as normal
@@ -332,7 +331,7 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<QName> 
                     }))
         });
         if seen {
-            holders.push(QName::from_parts(pkg, short));
+            holders.push(*qname);
         }
     }
     holders

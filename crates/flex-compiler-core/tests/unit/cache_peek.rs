@@ -77,7 +77,8 @@ impl SubCompiler for Fake {
         let text = source.load_text().unwrap_or_default();
         for line in text.lines() {
             if let Some(qname) = line.strip_prefix("class ") {
-                unit.add_definition(qname.trim().to_string());
+                unit.defs
+                    .add_top_level(flex_ids::QName::parse_any(qname.trim()));
             }
         }
         if source.name.ends_with("A.as") {
@@ -111,7 +112,17 @@ impl SubCompiler for Fake {
             .unwrap()
             .generate
             .push(source.name.clone());
-        unit.bytes = Some(format!("defs={}", unit.definitions.join(",")).into_bytes());
+        unit.bytes = Some(
+            format!(
+                "defs={}",
+                unit.defs
+                    .definitions()
+                    .map(|q| q.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+            .into_bytes(),
+        );
         Ok(())
     }
 

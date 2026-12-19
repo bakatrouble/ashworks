@@ -124,7 +124,7 @@ pub fn rewrite_program(
     mini: &flex_as3::ast::Program,
     plans: &flex_as3::rewrite::Plans<'_>,
 ) -> Result<(), String> {
-    flex_as3::rewrite::apply(program, mini, plans).map_err(|err| err.to_string())
+    flex_as3::rewrite::apply(program, mini, plans).map_err(|e| e.to_string())
 }
 
 /// Run the eight real `flex-as3` extension passes for one phase over a
@@ -246,7 +246,10 @@ pub(super) fn prepare_finish(
     if bindable_active {
         records.dep("mx.events.PropertyChangeEvent");
     }
-    for name in crate::codegen::watcher_dependency_names(&unit.definitions, program_text) {
+    for name in crate::codegen::watcher_dependency_names(
+        &unit.defs.definitions().collect::<Vec<_>>(),
+        program_text,
+    ) {
         records.dep_kinded(&name, "e");
     }
     // Java's ASC graph records an `IEventDispatcher` inheritance edge
@@ -308,7 +311,7 @@ pub(super) fn emit_prepared(
         .deps
         .placeholders
         .iter()
-        .map(|qname| qname.dotted().to_string())
+        .map(std::string::ToString::to_string)
         .collect();
     let external_classes = unit.external_classes.clone();
     opts.interface_first_dep = unit.deps.interface_first_dep;

@@ -13,19 +13,17 @@ use flex_compiler_core::{
 fn blank_unit(name: &str) -> CompilationUnit {
     let mut unit = CompilationUnit {
         source_name: name.into(),
+        unit_id: None,
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
-        definitions: Vec::new(),
-        defined_classes: Vec::new(),
+        defs: flex_compiler_core::Defs::default(),
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -33,7 +31,6 @@ fn blank_unit(name: &str) -> CompilationUnit {
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         generated_kind: GeneratedKind::None,
         file_private_rank: None,
@@ -234,5 +231,8 @@ fn frame_factory_class_is_not_an_extra_class() {
     unit.record_frame_metadata(
         "[Frame(factoryClass=\"mx.managers.SystemManager\", extraClass=\"mx.core.FlexInit\")] public class App {}",
     );
-    assert_eq!(unit.extra_classes, ["mx.core.FlexInit"]);
+    assert_eq!(
+        unit.defs.extra_classes().collect::<Vec<_>>(),
+        [flex_ids::QName::parse_any("mx.core.FlexInit")]
+    );
 }

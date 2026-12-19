@@ -91,7 +91,7 @@ impl PreparedGenerate {
     pub(crate) fn set_prologue(
         &mut self,
         generated_text: String,
-        extra_classes: Vec<String>,
+        extra_classes: Vec<flex_ids::QName>,
         frame_loader_class: Option<String>,
     ) {
         self.records.generated_text = Some(generated_text);

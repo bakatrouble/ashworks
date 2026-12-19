@@ -65,7 +65,8 @@ impl MxmlAdapter {
         }
         unit.diags.extend_texts(xml_blocks);
         let (package, class) = self.derive(&source.name);
-        unit.add_definition(dotted(&package, &class));
+        unit.defs
+            .add_top_level(flex_ids::QName::parse_any(&dotted(&package, &class)));
         for import in mxml_model::script_imports(&doc) {
             // Wildcard specs never become deps (link-side package expansion
             // over-links); precise names are recomputed in `generate` over

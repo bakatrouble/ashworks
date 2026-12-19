@@ -147,7 +147,10 @@ impl SubCompiler for I18nAdapter {
         // One definition per configured locale (mirrors the per-locale
         // class names `transform` generates from one source).
         for locale in &self.locales {
-            unit.add_definition(bundle_class_name(locale, &short));
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any(&bundle_class_name(
+                    locale, &short,
+                )));
         }
         unit.add_resource_bundle(short);
         unit.context

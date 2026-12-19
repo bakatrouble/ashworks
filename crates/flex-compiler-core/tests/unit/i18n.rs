@@ -193,12 +193,14 @@ fn adapter_compiles_bundle_to_real_abc() {
     assert_eq!(units.len(), 1);
     let unit = &units[0];
     assert!(
-        unit.definitions
-            .contains(&"en_US$core_properties".to_string())
+        unit.defs
+            .definitions()
+            .any(|q| q == flex_ids::QName::parse_any("en_US$core_properties"))
     );
     assert!(
-        unit.definitions
-            .contains(&"ja_JP$core_properties".to_string())
+        unit.defs
+            .definitions()
+            .any(|q| q == flex_ids::QName::parse_any("ja_JP$core_properties"))
     );
     assert!(unit.resource_bundle_history.contains(&"core".to_string()));
     let code = unit.generated_text.as_ref().expect("generated text");
@@ -244,8 +246,9 @@ fn driver_dispatches_properties_to_i18n() {
     assert_eq!(units.len(), 1);
     assert!(
         units[0]
-            .definitions
-            .contains(&"en_US$msgs_properties".to_string())
+            .defs
+            .definitions()
+            .any(|q| q == flex_ids::QName::parse_any("en_US$msgs_properties"))
     );
 }
 

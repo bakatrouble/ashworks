@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::resolve_state::UnitResolveState;
 
+pub mod defs;
+pub use defs::{DefKind, Definition, Defs};
 pub mod deps;
 pub(crate) use deps::mark_first_interface_dep;
 pub use deps::{Dependency, Deps};
@@ -13,6 +15,8 @@ pub use diags::{Diagnostic, Diags};
 // `SymbolTable` lives in `resolve_state.rs` (with its MultiName cache);
 // re-exported here so `crate::unit::SymbolTable` keeps its path.
 pub use crate::resolve_state::SymbolTable;
+use flex_ids::{QName, UnitId};
+
 use crate::{GeneratedKind, Source, Workflow};
 
 /// Per-unit compiler state. Mirrors `flex2.compiler.CompilationUnit`:
@@ -21,14 +25,16 @@ use crate::{GeneratedKind, Source, Workflow};
 #[derive(Debug, Clone)]
 pub struct CompilationUnit {
     pub source_name: String,
+    /// Driver-assigned identity (input order), stamped at staging;
+    /// `None` for units built outside a driver compile.
+    pub unit_id: Option<UnitId>,
     pub workflow: Workflow,
     pub context: CompilerContext,
     /// ABC image bytes (`None` until `generate` runs).
     pub bytes: Option<Vec<u8>>,
-    /// Declared top-level definitions (QNames) — feeds the inheritance graph.
-    pub definitions: Vec<String>,
-    /// `(package, short)` pairs this unit defines (forward-reference census).
-    pub defined_classes: Vec<(String, String)>,
+    /// Definition metadata (top-level definitions, defined-class
+    /// census, SWC seeds, frame extras, mixins; see [`Defs`]).
+    pub defs: Defs,
     /// Dependency metadata (list, census sets, placeholders,
     /// implements ordinal; see [`Deps`]).
     pub deps: Deps,
@@ -47,12 +53,7 @@ pub struct CompilationUnit {
     pub generated_text: Option<String>,
     /// Non-fatal diagnostics collected by sub-compiler passes.
     pub diags: Diags,
-    /// Mixin classes announced by `[Mixin]` metadata or style sources
-    /// (mirrors `CompilationUnit.mixins`, consulted by the loader
-    /// `info()` mixin list).
-    pub mixins: Vec<String>,
-    /// `[Frame(...)]` classes announced (link roots of the frame export).
-    pub extra_classes: Vec<String>,
+
     /// Resource bundle names from `[ResourceBundle("…")]` metadata
     /// (mirrors `CompilationUnit.resourceBundleHistory`).
     pub resource_bundle_history: Vec<String>,
@@ -73,15 +74,13 @@ pub struct CompilationUnit {
     pub embed_classes: Vec<UnitEmbedClass>,
     /// MXML component table for attribute validation: `(class qname,
     /// merged component view)` per tag, built in `parse1`.
-    pub mxml_components: Vec<(String, flex_mxml::r#gen::ComponentInfo)>,
-    /// Definition names known at `parse1` (SWC seeds).
-    pub mxml_known_defs: Vec<String>,
+    pub mxml_components: Vec<(QName, flex_mxml::r#gen::ComponentInfo)>,
     /// Source-path probes `parse1` touched (slice 9 recording).
     pub parse_probes: Vec<crate::resolve::ProbeRecord>,
     /// Files spliced in by `include "…"` (transitive, canonical paths;
     /// `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`): part
     /// of this unit, never staged as units of their own.
-    pub file_includes: Vec<String>,
+    pub file_includes: Vec<std::path::PathBuf>,
     /// Creation-site role copied from the unit's `Source`
     /// ([`GeneratedKind`]): post-compile consumers (version check,
     /// styles dep wiring) branch on this, never on `source_name`.
@@ -137,19 +136,17 @@ impl CompilationUnit {
     pub fn for_source(source: &Source) -> Self {
         CompilationUnit {
             source_name: source.name.clone(),
+            unit_id: None,
             resolve_state: crate::UnitResolveState::default(),
             workflow: Workflow::default(),
             context: CompilerContext::default(),
             bytes: None,
-            definitions: Vec::new(),
-            defined_classes: Vec::new(),
+            defs: Defs::new(),
             deps: Deps::new(),
             class_census: Vec::new(),
             external_classes: std::sync::Arc::default(),
             generated_text: None,
             diags: Diags::new(),
-            mixins: Vec::new(),
-            extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
             licensed_class_reqs: Vec::new(),
             resource_bundles: Vec::new(),
@@ -157,7 +154,6 @@ impl CompilationUnit {
             embeds: Vec::new(),
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
-            mxml_known_defs: Vec::new(),
             parse_probes: Vec::new(),
             file_includes: Vec::new(),
             generated_kind: source.generated_kind,
@@ -165,25 +161,11 @@ impl CompilationUnit {
         }
     }
 
-    /// Record a definition once (mirrors `SymbolTable` duplicate tolerance).
-    pub fn add_definition(&mut self, qname: String) {
-        if !self.definitions.contains(&qname) {
-            self.definitions.push(qname);
-        }
-    }
-
-    /// Record a mixin class once (mirrors `CompilationUnit.mixins`).
-    pub fn add_mixin(&mut self, qname: String) {
-        if !self.mixins.contains(&qname) {
-            self.mixins.push(qname);
-        }
-    }
-
-    /// Record an extra (frame) class once.
-    pub fn add_extra_class(&mut self, qname: String) {
-        if !self.extra_classes.contains(&qname) {
-            self.extra_classes.push(qname);
-        }
+    /// Stamp the driver-assigned unit id (input order) and the
+    /// matching definition owner.
+    pub fn stamp_unit_id(&mut self, id: UnitId) {
+        self.unit_id = Some(id);
+        self.defs.owner = Some(id);
     }
 
     /// Record the frame classes of every `[Frame(...)]` attribute in
@@ -191,7 +173,7 @@ impl CompilationUnit {
     pub fn record_frame_metadata(&mut self, text: &str) {
         let (extras, loader) = frame_metadata_deltas(text);
         for class in extras {
-            self.add_extra_class(class);
+            self.defs.add_extra_class(class);
         }
         if let Some(class) = loader {
             self.context.set("frame.loader_class", class);
@@ -218,7 +200,7 @@ impl CompilationUnit {
 /// order plus the last `factoryClass` (`SyntaxTreeEvaluator.java:
 /// 571-582`; the port's `loaderClass` rides the `frame.loader_class`
 /// context). Slice-6 record phase collects these without a unit.
-pub(crate) fn frame_metadata_deltas(text: &str) -> (Vec<String>, Option<String>) {
+pub(crate) fn frame_metadata_deltas(text: &str) -> (Vec<QName>, Option<String>) {
     let mut extras = Vec::new();
     let mut loader = None;
     let mut rest = text;
@@ -227,7 +209,7 @@ pub(crate) fn frame_metadata_deltas(text: &str) -> (Vec<String>, Option<String>)
         let end = tail.find(']').unwrap_or(tail.len());
         let body = &tail[..end];
         if let Some(class) = frame_metadata_value(body, "extraClass") {
-            extras.push(class);
+            extras.push(QName::parse_any(&class));
         }
         if let Some(class) = frame_metadata_value(body, "factoryClass") {
             loader = Some(class);

@@ -71,7 +71,8 @@ impl AscAdapter {
             collect_stmt_def(None, stmt, unit);
         }
         // Forward-reference census for the driver's placeholder fill.
-        unit.defined_classes = abc::emitter::refs::defined_classes(&program);
+        unit.defs
+            .replace_defined_classes(abc::emitter::refs::defined_classes(&program));
         unit.deps.referenced = abc::emitter::refs::referenced_names(&program);
         unit.deps.implements = crate::implements::implements_interfaces(&program);
         unit.class_census = abc::emitter::class_census(&program);
@@ -102,14 +103,14 @@ impl AscAdapter {
                 unit.add_resource_bundle(name);
             }
             for name in crate::codegen::scrape_mixins(&text) {
-                unit.add_mixin(name);
+                unit.defs.add_mixin(flex_ids::QName::parse_any(&name));
             }
             for (id, handler) in crate::codegen::scrape_license_reqs(&text) {
                 unit.add_license_req(id, handler);
             }
         }
         unit.context
-            .set("asc.classes", unit.definitions.len().to_string());
+            .set("asc.classes", unit.defs.definitions().count().to_string());
         Ok(dep_program)
     }
 

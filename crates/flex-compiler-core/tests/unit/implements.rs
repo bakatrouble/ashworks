@@ -8,15 +8,24 @@ use flex_compiler_core::{
 fn unit(name: &str, defined: &[&str], interfaces: &[flex_ids::Symbol]) -> CompilationUnit {
     CompilationUnit {
         source_name: name.into(),
+        unit_id: None,
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
-        definitions: vec![],
-        defined_classes: defined
-            .iter()
-            .map(|d| (String::new(), (*d).to_string()))
-            .collect(),
+        defs: flex_compiler_core::Defs {
+            list: defined
+                .iter()
+                .map(|d| {
+                    flex_compiler_core::Definition::new(
+                        flex_ids::QName::from_parts("", d),
+                        flex_compiler_core::DefKind::DefinedClass,
+                        None,
+                    )
+                })
+                .collect(),
+            ..flex_compiler_core::Defs::default()
+        },
         deps: flex_compiler_core::Deps {
             implements: interfaces.to_vec(),
             ..flex_compiler_core::Deps::default()
@@ -25,8 +34,6 @@ fn unit(name: &str, defined: &[&str], interfaces: &[flex_ids::Symbol]) -> Compil
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -34,7 +41,6 @@ fn unit(name: &str, defined: &[&str], interfaces: &[flex_ids::Symbol]) -> Compil
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),

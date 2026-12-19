@@ -319,8 +319,12 @@ impl PreLink for DependencyPreLink {
         stamp.context.set("prelink.version_stamp", "4.16.1");
         stamp.context.set("abc.bytes", bytes.len().to_string());
         stamp.bytes = Some(bytes);
-        stamp.definitions = vec!["_FrameworkVersion".to_string()];
-        stamp.defined_classes = vec![(String::new(), "_FrameworkVersion".to_string())];
+        stamp
+            .defs
+            .add_top_level(flex_ids::QName::from_parts("", "_FrameworkVersion"));
+        stamp
+            .defs
+            .replace_defined_classes(vec![flex_ids::QName::from_parts("", "_FrameworkVersion")]);
         stamp.generated_text = Some("public class _FrameworkVersion {}".to_string());
         stamp.generated_kind = GeneratedKind::FrameworkVersion;
         units.push(stamp);

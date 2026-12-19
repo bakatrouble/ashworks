@@ -64,7 +64,7 @@ impl SubCompiler for Fake {
             let fields: Vec<&str> = line.split_whitespace().collect();
             match fields.as_slice() {
                 ["class", qname, "members", members] => {
-                    unit.add_definition((*qname).to_string());
+                    unit.defs.add_top_level(flex_ids::QName::parse_any(qname));
                     unit.class_census.push(abc::emitter::ClassCensus {
                         dotted: (*qname).to_string(),
                         dynamic: false,
@@ -78,7 +78,7 @@ impl SubCompiler for Fake {
                         iface_bases: Vec::new(),
                     });
                 }
-                ["def", qname] => unit.add_definition((*qname).to_string()),
+                ["def", qname] => unit.defs.add_top_level(flex_ids::QName::parse_any(qname)),
                 ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
                 ["inh", local] => unit.resolve_state.add_inheritance(multi(local)),
                 _ => {}
@@ -137,7 +137,7 @@ impl SubCompiler for Fake {
         }
         unit.context.set(
             format!("fake.analyze{pass}"),
-            unit.definitions.len().to_string(),
+            unit.defs.definitions().count().to_string(),
         );
         Ok(())
     }
@@ -207,8 +207,8 @@ fn project(unit: &CompilationUnit) -> Projection {
     let rs = &unit.resolve_state;
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
-        definitions: unit.definitions.clone(),
-        dependencies: unit.deps.names().map(|qname| qname.to_string()).collect(),
+        definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
+        dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         kinds: unit.deps.iter().map(|d| d.kind).collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
         context,

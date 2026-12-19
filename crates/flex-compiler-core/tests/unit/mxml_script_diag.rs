@@ -88,7 +88,7 @@ fn compile_mxml_with_adapter(text: &str, mxml: &MxmlAdapter) -> Result<LinkInput
     let roots = vec![Source::inline("Main.mxml", mime::MXML, text)];
     driver
         .compile(roots, &mut symbols, &mut pre)
-        .map_err(|err| err.to_string())
+        .map_err(|e| e.to_string())
 }
 
 const HEAD: &str = r#"<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">"#;

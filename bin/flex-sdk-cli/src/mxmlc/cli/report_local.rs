@@ -28,7 +28,14 @@ pub(crate) fn build_local_scripts(
     let mut local_kinds: Vec<Vec<flex_ids::DepKinds>> = Vec::new();
     let mut local_chain_bases: Vec<Vec<String>> = Vec::new();
     for unit in &input.units {
-        if flex_linker::is_version_stamp(&unit.source_name, &unit.definitions) {
+        if flex_linker::is_version_stamp(
+            &unit.source_name,
+            &unit
+                .defs
+                .definitions()
+                .map(|q| q.to_string())
+                .collect::<Vec<_>>(),
+        ) {
             continue; // folded into ProductInfo/Metadata, never linked
         }
         if theme_sources.contains(&unit.source_name) {
@@ -74,15 +81,11 @@ pub(crate) fn build_local_scripts(
         // the reference leaves bare — see `report_def_name` (report surface
         // only).
         let defs: Vec<String> = unit
-            .definitions
-            .iter()
-            .map(|def| flex_linker::report_def_name(&unit.source_name, def))
+            .defs
+            .definitions()
+            .map(|def| flex_linker::report_def_name(&unit.source_name, &def.to_string()))
             .collect();
-        let dep_names: Vec<String> = unit
-            .deps
-            .names()
-            .map(|qname| qname.dotted().to_string())
-            .collect();
+        let dep_names: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
         let mut script =
             flex_linker::unit_script_report(&display_name, modtime, size, &defs, &dep_names);
         // `CULinkable` unions the resolved bundle definitions into
@@ -110,7 +113,7 @@ pub(crate) fn build_local_scripts(
         // chain spliced by the emitter; walk their bases, not every
         // externally-censed class (which would mask real per-use edges).
         for placeholder in &unit.deps.placeholders {
-            let dotted = placeholder.dotted().to_string();
+            let dotted = placeholder.to_string();
             let mut cur = bases.get(&dotted).cloned().flatten();
             for _ in 0..64 {
                 let Some(name) = cur else { break };

@@ -9,7 +9,7 @@ use asc_frontend::ast::{
 
 pub(super) fn scan_program(program: &Program, hints: &mut SourceHints) {
     for package in &program.packages {
-        let name = package.name.map_or_default(|n| n.to_string());
+        let name = package.name.map_or_default(|s| s.to_string());
         if !hints.packages.contains(&name) {
             hints.packages.push(name);
         }

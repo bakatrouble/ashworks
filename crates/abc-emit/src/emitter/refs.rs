@@ -8,18 +8,21 @@ use asc_parser::ast as A;
 use flex_ids::QName;
 use std::collections::HashSet;
 
-/// Package-level classes/interfaces a program defines as
-/// `(package_uri, short_name)` pairs.
+/// Package-level classes/interfaces a program defines.
 #[must_use]
-pub fn defined_classes(prog: &A::Program) -> Vec<(String, String)> {
+pub fn defined_classes(prog: &A::Program) -> Vec<QName> {
     let mut out = Vec::new();
     for pkg in &prog.packages {
         let uri = pkg.name.map_or_default(|n| n.to_string());
         for item in &pkg.items {
             if let A::PackageItem::Stmt(s) = item {
                 match &s.kind {
-                    A::StmtKind::Class(c) => out.push((uri.clone(), c.name.to_string())),
-                    A::StmtKind::Interface(i) => out.push((uri.clone(), i.name.to_string())),
+                    A::StmtKind::Class(c) => {
+                        out.push(QName::from_parts(&uri, c.name.as_str()));
+                    }
+                    A::StmtKind::Interface(i) => {
+                        out.push(QName::from_parts(&uri, i.name.as_str()));
+                    }
                     _ => {}
                 }
             }

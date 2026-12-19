@@ -45,7 +45,8 @@ impl SubCompiler for PhaseFake {
     ) -> Result<(), CompileError> {
         for (source, definition) in &self.definitions {
             if *source == unit.source_name {
-                unit.add_definition(definition.clone());
+                unit.defs
+                    .add_top_level(flex_ids::QName::parse_any(&(definition.clone())));
             }
         }
         for name in &self.inheritance {

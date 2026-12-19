@@ -58,7 +58,7 @@ fn build_link_unit(
 ) -> Result<flex_linker::LinkUnit, String> {
     Ok(flex_linker::LinkUnit {
         name: unit.source_name.clone(),
-        definitions: unit.definitions.clone(),
+        definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         // Java `CompilationUnit.inheritance` → `CULinkable` `pre`.
         inherits: unit
             .deps
@@ -75,7 +75,7 @@ fn build_link_unit(
             .unwrap_or_else(flex_linker::minimal_abc_bytes),
         is_root: unit.source_name == root_name,
         embeds: super::unit_embeds::unit_embeds(unit, source_path_dirs)?,
-        extra_classes: unit.extra_classes.clone(),
+        extra_classes: unit.defs.extra_classes().map(|q| q.to_string()).collect(),
         // `CompilationUnit.loaderClass` (`CompilationUnit.java:119`,
         // `SyntaxTreeEvaluator.java:574-577`): the port records it in
         // the `mxml.frame_factory` context at parse time
@@ -127,12 +127,12 @@ pub(crate) fn collect_externs(
             .deps
             .list
             .iter()
-            .map(|dep| dep.name.dotted().to_string())
+            .map(|dep| dep.name.to_string())
             .filter(|dep| dep.contains('.'))
             .collect();
         let imports: Vec<&str> = import_names.iter().map(String::as_str).collect();
         for reference in &input_unit.deps.list {
-            let dotted = reference.name.dotted().to_string();
+            let dotted = reference.name.to_string();
             if framework_linked.contains(dotted.as_str()) {
                 continue;
             }

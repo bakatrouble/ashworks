@@ -213,7 +213,7 @@ pub(super) fn reachable_units(
     texts: &[(String, String)],
 ) -> Vec<bool> {
     use std::collections::HashSet;
-    let defs: Vec<Vec<(String, String)>> = sources
+    let defs: Vec<Vec<flex_ids::QName>> = sources
         .iter()
         .map(|(_, prog)| abc_emit::emitter::refs::defined_classes(prog))
         .collect();
@@ -253,10 +253,10 @@ pub(super) fn reachable_units(
                     .map(|(_, text)| text.as_str())
                     .collect::<Vec<_>>()
                     .join("\n");
-                let hit = defs[owner].iter().any(|(uri, name)| {
-                    quoted(&user_text, name)
-                        || refs[user].contains(&flex_ids::QName::from_parts("", name))
-                        || refs[user].contains(&flex_ids::QName::from_parts(uri, name))
+                let hit = defs[owner].iter().any(|def| {
+                    quoted(&user_text, def.name.as_str())
+                        || refs[user].contains(&flex_ids::QName::from_parts("", def.name.as_str()))
+                        || refs[user].contains(def)
                 });
                 if hit {
                     keep[owner] = true;
@@ -275,7 +275,7 @@ pub(super) fn emit_ours(
     keep: &[bool],
 ) -> Vec<(String, Vec<u8>)> {
     use std::collections::HashSet;
-    let defs: Vec<Vec<(String, String)>> = sources
+    let defs: Vec<Vec<flex_ids::QName>> = sources
         .iter()
         .map(|(_, prog)| abc_emit::emitter::refs::defined_classes(prog))
         .collect();
@@ -298,16 +298,12 @@ pub(super) fn emit_ours(
         // compiled first, before any reference to its classes).
         if name != main_stem {
             let mut holders = HashSet::new();
-            for (pkg, short) in &defs[unit_idx] {
+            for def in &defs[unit_idx] {
                 let seen = mentions.iter().enumerate().any(|(j, r)| {
-                    j != unit_idx && r.contains(&flex_ids::QName::from_parts("", short))
+                    j != unit_idx && r.contains(&flex_ids::QName::from_parts("", def.name.as_str()))
                 });
                 if seen {
-                    holders.insert(if pkg.is_empty() {
-                        short.clone()
-                    } else {
-                        format!("{pkg}.{short}")
-                    });
+                    holders.insert(def.dotted().to_string());
                 }
             }
             emitter.set_placeholders(holders);

@@ -181,7 +181,8 @@ impl SubCompiler for NoopCompiler {
             .lock()
             .unwrap()
             .push(unit.source_name.clone());
-        unit.definitions.push(unit.source_name.clone());
+        unit.defs
+            .add_top_level(flex_ids::QName::parse_any(&unit.source_name.clone()));
         Ok(())
     }
     fn parse2(&self, _: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {

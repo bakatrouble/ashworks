@@ -106,6 +106,16 @@ const BINDING_MXML: &str = r#"<s:SkinnableContainer xmlns:fx="http://ns.adobe.co
   <s:Label text="{name}"/>
 </s:SkinnableContainer>"#;
 
+fn defines(unit: &flex_compiler_core::CompilationUnit, name: &str) -> bool {
+    unit.defs
+        .definitions()
+        .any(|q| q == flex_ids::QName::parse_any(name))
+}
+
+fn def_names(unit: &flex_compiler_core::CompilationUnit) -> Vec<String> {
+    unit.defs.definitions().map(|q| q.to_string()).collect()
+}
+
 #[test]
 fn app_root_gains_flexinit_styles_and_system_manager() {
     let mut pre = DependencyPreLink::new(SourcePath::default());
@@ -148,22 +158,16 @@ fn app_root_gains_flexinit_styles_and_system_manager() {
         .find(|u| u.source_name == "_HelloWorld_mx_managers_SystemManager.as")
         .unwrap();
     assert!(
-        loader
-            .definitions
-            .contains(&"_HelloWorld_mx_managers_SystemManager".to_string()),
+        defines(loader, "_HelloWorld_mx_managers_SystemManager"),
         "{:?}",
-        loader.definitions
+        def_names(loader)
     );
     for (name, def) in [
         ("_HelloWorld_FlexInit-generated.as", "_HelloWorld_FlexInit"),
         ("_HelloWorld_Styles.as", "_HelloWorld_Styles"),
     ] {
         let unit = input.units.iter().find(|u| u.source_name == name).unwrap();
-        assert!(
-            unit.definitions.contains(&def.to_string()),
-            "{name}: {:?}",
-            unit.definitions
-        );
+        assert!(defines(unit, def), "{name}: {:?}", def_names(unit));
     }
 }
 
@@ -231,11 +235,9 @@ fn css_root_gains_factory_and_styles() {
         .find(|u| u.source_name == "BasicTests_mx_core_FlexModuleFactory.as")
         .unwrap();
     assert!(
-        factory
-            .definitions
-            .contains(&"BasicTests_mx_core_FlexModuleFactory".to_string()),
+        defines(factory, "BasicTests_mx_core_FlexModuleFactory"),
         "{:?}",
-        factory.definitions
+        def_names(factory)
     );
 }
 
@@ -308,11 +310,9 @@ fn frames_config_surfaces_in_loader_info() {
     // here the unit must exist with real ABC.
     abc_ok(&input, "_HelloWorld_mx_managers_SystemManager.as");
     assert!(
-        loader
-            .definitions
-            .contains(&"_HelloWorld_mx_managers_SystemManager".to_string()),
+        defines(loader, "_HelloWorld_mx_managers_SystemManager"),
         "{:?}",
-        loader.definitions
+        def_names(loader)
     );
 }
 

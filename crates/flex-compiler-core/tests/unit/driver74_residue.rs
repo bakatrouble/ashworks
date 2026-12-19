@@ -35,7 +35,8 @@ impl SubCompiler for GenFakeCompiler {
         unit: &mut CompilationUnit,
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.add_definition(unit.source_name.clone());
+        unit.defs
+            .add_top_level(flex_ids::QName::parse_any(&(unit.source_name.clone())));
         Ok(())
     }
     fn parse2(&self, _: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -188,19 +189,22 @@ impl SubCompiler for FrameFakeCompiler {
             } else {
                 "DEFB"
             };
-            unit.add_definition(marker.to_string());
+            unit.defs.add_top_level(flex_ids::QName::parse_any(marker));
             unit.add_resource_bundle("Bar".to_string());
         } else if unit.source_name == "Main.as" {
-            unit.add_definition("Main".to_string());
+            unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
             unit.context.set("frame.loader_class", "a.foo.Loader");
-            unit.add_extra_class("a.foo.Extra".to_string());
+            unit.defs
+                .add_extra_class(flex_ids::QName::parse_any("a.foo.Extra"));
             for name in ["a.foo.Bar", "Bar", "zzz.Bar", "Missing.Thing"] {
                 unit.add_resource_bundle(name.to_string());
             }
         } else if unit.source_name.ends_with("Extra.as") {
-            unit.add_definition("a.foo.Extra".to_string());
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any("a.foo.Extra"));
         } else if unit.source_name.ends_with("Loader.as") {
-            unit.add_definition("a.foo.Loader".to_string());
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any("a.foo.Loader"));
         }
         Ok(())
     }

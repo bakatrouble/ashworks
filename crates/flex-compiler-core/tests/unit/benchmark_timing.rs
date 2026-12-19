@@ -158,8 +158,10 @@ impl SubCompiler for FakeCompiler {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.definitions
-            .push(format!("QName({})", unit.source_name));
+        unit.defs.add_top_level(flex_ids::QName::parse_any(&format!(
+            "QName({})",
+            unit.source_name
+        )));
         Ok(())
     }
     fn generate(

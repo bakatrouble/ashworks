@@ -22,7 +22,7 @@ pub(super) fn topo_order<'u>(units: &[&'u LinkUnit]) -> Result<Vec<&'u LinkUnit>
     for (i, u) in units.iter().enumerate() {
         let mut seen = HashSet::new();
         for dep in &u.inherits {
-            let dotted = dep.dotted().to_string();
+            let dotted = dep.to_string();
             let colon = dep.colon().to_string();
             if let Some(&p) = def_provider
                 .get(dotted.as_str())
@@ -107,7 +107,7 @@ pub fn unresolved_symbols_with_framework<S: std::hash::BuildHasher>(
         // reports the non-external ones (`FlexMovie.java:261-277`). The
         // `inherits` set is `CULinkable`'s `prereqs` (`CULinkable.java:42`).
         for r in u.references.iter().chain(u.inherits.iter()) {
-            let dotted = r.dotted().to_string();
+            let dotted = r.to_string();
             let colon = r.colon().to_string();
             if defined.contains(dotted.as_str())
                 || defined.contains(colon.as_str())

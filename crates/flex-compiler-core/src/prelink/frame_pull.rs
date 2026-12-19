@@ -24,8 +24,8 @@ impl DependencyPreLink {
     ) -> bool {
         let census: HashSet<String> = units
             .iter()
-            .flat_map(|unit| &unit.definitions)
-            .flat_map(|def| [def.clone(), def.replace(':', "."), def.replace('.', ":")])
+            .flat_map(|unit| unit.defs.definitions())
+            .flat_map(|def| [def.to_string(), def.colon().to_string()])
             .collect();
         let mut added = false;
         for unit in units {
@@ -33,7 +33,7 @@ impl DependencyPreLink {
             if let Some(loader) = unit.context.get("frame.loader_class") {
                 frame_classes.push(loader.to_string());
             }
-            frame_classes.extend(unit.extra_classes.iter().cloned());
+            frame_classes.extend(unit.defs.extra_classes().map(|q| q.to_string()));
             // Licensed handlers pull like frame classes
             // (`CompilerAPI.java:4326-4338` graph-add).
             frame_classes.extend(

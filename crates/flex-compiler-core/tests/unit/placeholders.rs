@@ -8,22 +8,29 @@ use flex_compiler_core::{
 fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
     CompilationUnit {
         source_name: "U.as".into(),
+        unit_id: None,
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
-        definitions: vec![],
-        defined_classes: defs
-            .iter()
-            .map(|(pkg, short)| ((*pkg).to_string(), (*short).to_string()))
-            .collect(),
+        defs: flex_compiler_core::Defs {
+            list: defs
+                .iter()
+                .map(|(pkg, short)| {
+                    flex_compiler_core::Definition::new(
+                        flex_ids::QName::from_parts(pkg, short),
+                        flex_compiler_core::DefKind::DefinedClass,
+                        None,
+                    )
+                })
+                .collect(),
+            ..flex_compiler_core::Defs::default()
+        },
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
@@ -31,7 +38,6 @@ fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
@@ -63,7 +69,7 @@ fn text_xml_embed_asset_is_not_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(|qname| qname.dotted().to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>(),
         ["Main_D"]
     );
@@ -79,7 +85,7 @@ fn image_embed_asset_stays_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(|qname| qname.dotted().to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>(),
         ["Main_ImgP"]
     );
@@ -98,7 +104,7 @@ fn mxml_preloader_context_marks_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(|qname| qname.dotted().to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>(),
         ["com.rsl.MyFactory"]
     );
@@ -154,7 +160,7 @@ fn plain_as3_program_reference_stays_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(|qname| qname.dotted().to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>(),
         ["Acc"]
     );
@@ -176,7 +182,7 @@ fn plain_as_referrer_marks_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(|qname| qname.dotted().to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>(),
         ["Acc"]
     );
@@ -214,7 +220,7 @@ fn unflagged_companion_reference_stays_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(|qname| qname.dotted().to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>(),
         ["Rend"]
     );

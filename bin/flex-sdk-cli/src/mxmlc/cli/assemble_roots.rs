@@ -23,9 +23,10 @@ pub(crate) fn extra_link_roots(
         extra_roots.extend(frame.classes.iter().cloned());
     }
     for unit in &driven.link_input.units {
-        for class in &unit.extra_classes {
-            if !extra_roots.contains(class) {
-                extra_roots.push(class.clone());
+        for class in unit.defs.extra_classes() {
+            let class = class.to_string();
+            if !extra_roots.contains(&class) {
+                extra_roots.push(class);
             }
         }
         // `FlexMovie.buildFrames` recurses through `unit.loaderClass` before
@@ -65,9 +66,10 @@ pub(crate) fn extra_link_roots(
     // (`FlexBootstrap::preloaded`), which no other unit references.
     if target.to_ascii_lowercase().ends_with(".css") {
         for unit in &driven.link_input.units {
-            for def in &unit.definitions {
-                if def.ends_with("_mx_core_FlexModuleFactory") && !extra_roots.contains(def) {
-                    extra_roots.push(def.clone());
+            for def in unit.defs.definitions() {
+                let def = def.to_string();
+                if def.ends_with("_mx_core_FlexModuleFactory") && !extra_roots.contains(&def) {
+                    extra_roots.push(def);
                 }
             }
         }

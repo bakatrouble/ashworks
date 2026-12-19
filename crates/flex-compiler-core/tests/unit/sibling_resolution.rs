@@ -111,6 +111,24 @@ const SUPERCLASS_MAIN_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 /// bare in the script body and in a binding. Both resolved against
 /// the reference (exit 0); the port used to fail the binding at
 /// parse1 and the script with `BaseClassNotFound` at generate.
+fn defines(unit: &flex_compiler_core::CompilationUnit, name: &str) -> bool {
+    unit.defs
+        .definitions()
+        .any(|q| q == flex_ids::QName::parse_any(name))
+}
+
+fn dbg_units(units: &[flex_compiler_core::CompilationUnit]) -> Vec<(&String, Vec<String>)> {
+    units
+        .iter()
+        .map(|u| {
+            (
+                &u.source_name,
+                u.defs.definitions().map(|q| q.to_string()).collect(),
+            )
+        })
+        .collect()
+}
+
 #[test]
 fn sibling_superclass_statics_resolve_bare() {
     let dir = scratch_dir("superclass");
@@ -165,17 +183,10 @@ fn same_package_sibling_without_import_resolves() {
     std::fs::write(dir.join("Helper.as"), HELPER_AS).unwrap();
     std::fs::write(dir.join("Main.mxml"), NO_IMPORT_MAIN_MXML).unwrap();
     let input = compile_main(&dir, &[]).expect("no-import sibling document compiles");
+    let dbg = dbg_units(&input.units);
     assert!(
-        input
-            .units
-            .iter()
-            .any(|unit| unit.definitions.iter().any(|def| def == "Helper")),
-        "Helper.as unit linked: {:?}",
-        input
-            .units
-            .iter()
-            .map(|u| (&u.source_name, &u.definitions))
-            .collect::<Vec<_>>()
+        input.units.iter().any(|unit| defines(unit, "Helper")),
+        "Helper.as unit linked: {dbg:?}"
     );
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -228,17 +239,10 @@ fn script_only_mxml_sibling_links() {
     std::fs::write(dir.join("HelperDoc.mxml"), HELPER_DOC_MXML).unwrap();
     std::fs::write(dir.join("Main.mxml"), SCRIPT_ONLY_MXML_MAIN).unwrap();
     let input = compile_main(&dir, &[]).expect("script-only .mxml sibling compiles");
+    let dbg = dbg_units(&input.units);
     assert!(
-        input
-            .units
-            .iter()
-            .any(|unit| unit.definitions.iter().any(|def| def == "HelperDoc")),
-        "HelperDoc.mxml unit linked: {:?}",
-        input
-            .units
-            .iter()
-            .map(|u| (&u.source_name, &u.definitions))
-            .collect::<Vec<_>>()
+        input.units.iter().any(|unit| defines(unit, "HelperDoc")),
+        "HelperDoc.mxml unit linked: {dbg:?}"
     );
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -286,17 +290,10 @@ fn sibling_mxml_superclass_members_resolve_bare() {
     std::fs::write(dir.join("BaseMxml.mxml"), BASE_DOC_MXML).unwrap();
     std::fs::write(dir.join("Main.mxml"), MXML_SUPERCLASS_MAIN_MXML).unwrap();
     let input = compile_main(&dir, &["BaseMxml.mxml"]).expect("sibling .mxml superclass compiles");
+    let dbg = dbg_units(&input.units);
     assert!(
-        input
-            .units
-            .iter()
-            .any(|unit| unit.definitions.iter().any(|def| def == "BaseMxml")),
-        "BaseMxml.mxml unit linked: {:?}",
-        input
-            .units
-            .iter()
-            .map(|u| (&u.source_name, &u.definitions))
-            .collect::<Vec<_>>()
+        input.units.iter().any(|unit| defines(unit, "BaseMxml")),
+        "BaseMxml.mxml unit linked: {dbg:?}"
     );
     std::fs::remove_dir_all(&dir).ok();
 }

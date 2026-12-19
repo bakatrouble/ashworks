@@ -29,12 +29,8 @@ fn project(unit: &CompilationUnit) -> Projection {
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
         generated_text: unit.generated_text.clone(),
-        definitions: unit.definitions.clone(),
-        dependencies: unit
-            .deps
-            .names()
-            .map(|qname| qname.dotted().to_string())
-            .collect(),
+        definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
+        dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
         context,
     }
@@ -188,7 +184,7 @@ fn mxml_memo_reuse_across_parse_stages() {
         .expect("parse1 again");
     adapter.parse2(&source, &mut second).expect("parse2 again");
     assert_eq!(adapter.parse_memo_stats(), (3, 1), "1 miss + 3 hits");
-    assert_eq!(first.definitions, second.definitions);
+    assert_eq!(first.defs.list, second.defs.list);
     assert_eq!(first.diags, second.diags);
     let ctx = |u: &CompilationUnit| {
         let mut attrs: Vec<(String, String)> = u
@@ -237,7 +233,10 @@ fn i18n_parse_cache_hit_and_embed_probe_miss() {
                 let unit = &link.units[0];
                 Ok((
                     unit.bytes.clone().expect("bytes"),
-                    unit.definitions.clone(),
+                    unit.defs
+                        .definitions()
+                        .map(|q| q.to_string())
+                        .collect::<Vec<String>>(),
                     unit.diags.clone(),
                     driver.cache_stats(),
                 ))

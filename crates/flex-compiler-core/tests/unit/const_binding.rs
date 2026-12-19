@@ -84,7 +84,7 @@ fn compile_doc(dir: &std::path::Path, text: &str) -> Result<String, String> {
     driver
         .compile(roots, &mut symbols, &mut pre)
         .map(|_| "ok".to_string())
-        .map_err(|err| err.to_string())
+        .map_err(|e| e.to_string())
 }
 
 fn doc(binding: &str) -> String {

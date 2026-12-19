@@ -61,9 +61,10 @@ impl DependencyPreLink {
         let index = units
             .iter()
             .position(|unit| {
-                unit.definitions
-                    .iter()
-                    .any(|d| d == &class || d.ends_with(&suffix))
+                unit.defs.definitions().any(|d| {
+                    let dotted = d.to_string();
+                    dotted == class || dotted.ends_with(&suffix)
+                })
             })
             .unwrap_or(0);
         if let Some(unit) = units.get_mut(index) {
@@ -92,8 +93,8 @@ impl DependencyPreLink {
                 unit.deps
                     .list
                     .iter()
-                    .map(|dep| dep.name.dotted().to_string())
-                    .chain(unit.definitions.iter().cloned())
+                    .map(|dep| dep.name.to_string())
+                    .chain(unit.defs.definitions().map(|q| q.to_string()))
             })
             .collect();
         let advanced = super::rsl_harvest::qualified_type_selectors(&self.config);
@@ -171,8 +172,8 @@ impl DependencyPreLink {
                 .deps
                 .list
                 .iter()
-                .map(|dep| dep.name.dotted().to_string())
-                .chain(unit.definitions.iter().cloned())
+                .map(|dep| dep.name.to_string())
+                .chain(unit.defs.definitions().map(|q| q.to_string()))
             {
                 if let Some(owner) = swc.lookup_def(&dep) {
                     let location = owner.swc_location.clone();

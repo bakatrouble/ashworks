@@ -225,7 +225,7 @@ pub(super) fn merge_source_class(
     let program = asc_frontend::parser::parse(&text).ok()?;
     let short = canonical.rsplit('.').next().unwrap_or(canonical);
     for package in &program.packages {
-        let pkg = package.name.map_or_default(|n| n.to_string());
+        let pkg = package.name.map_or_default(|s| s.to_string());
         let mut imports: HashMap<String, String> = HashMap::new();
         let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {
@@ -293,7 +293,7 @@ pub(super) fn merge_mxml_class(
     let program = asc_frontend::parser::parse(&sup.text).ok()?;
     let short = canonical.rsplit('.').next().unwrap_or(canonical);
     for package in &program.packages {
-        let pkg = package.name.map_or_default(|n| n.to_string());
+        let pkg = package.name.map_or_default(|s| s.to_string());
         let mut imports: HashMap<String, String> = HashMap::new();
         let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {

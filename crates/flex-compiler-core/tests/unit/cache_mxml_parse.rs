@@ -47,8 +47,8 @@ fn project(unit: &CompilationUnit) -> Projection {
     views.sort();
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
-        definitions: unit.definitions.clone(),
-        dependencies: unit.deps.names().map(|qname| qname.to_string()).collect(),
+        definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
+        dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
         context,
         views,

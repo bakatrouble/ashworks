@@ -30,7 +30,7 @@ pub(super) fn root_deps(units: &[CompilationUnit]) -> Vec<String> {
                             | flex_ids::DepKinds::EXPRESSION,
                     )
                 })
-                .map(|dep| dep.name.dotted().to_string())
+                .map(|dep| dep.name.to_string())
         })
         .collect()
 }

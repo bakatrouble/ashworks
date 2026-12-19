@@ -8,10 +8,10 @@ use flex_compiler_core::codegen::{LoaderData, LoaderKind, emit_loader};
 
 fn bare_loader() -> LoaderData {
     LoaderData {
+        mixins: Vec::new(),
         class_name: "_Bare_mx_managers_SystemManager".into(),
         kind: LoaderKind::SystemManager,
         main_class: "Bare".into(),
-        mixins: Vec::new(),
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
         fonts: Vec::new(),

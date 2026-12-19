@@ -143,9 +143,9 @@ pub(super) fn closure_groups(
     let mut emitted: std::collections::HashSet<String> = std::collections::HashSet::new();
     for unit in units {
         let defs: Vec<String> = unit
-            .definitions
-            .iter()
-            .map(|d| dotted(d))
+            .defs
+            .definitions()
+            .map(|q| q.to_string())
             .filter(|d| closure.contains(d) && !emitted.contains(d))
             .collect();
         if !defs.is_empty() {
@@ -197,7 +197,7 @@ pub(super) fn harvested_flex_init(
         .chain(
             units
                 .iter()
-                .flat_map(|unit| unit.definitions.iter().cloned()),
+                .flat_map(|unit| unit.defs.definitions().map(|q| q.to_string())),
         )
         .chain(extra_roots.iter().cloned())
         .filter(|name| !name.contains('$'))

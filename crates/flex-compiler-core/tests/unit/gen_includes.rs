@@ -45,7 +45,7 @@ fn compile_app(dir: &std::path::Path) -> Result<LinkInput, String> {
     );
     driver
         .compile(vec![source], &mut symbols, &mut prelink)
-        .map_err(|err| err.to_string())
+        .map_err(|e| e.to_string())
 }
 
 #[test]

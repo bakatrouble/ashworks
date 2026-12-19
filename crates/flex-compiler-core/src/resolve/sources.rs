@@ -270,14 +270,11 @@ fn source_provides(source: &Source, qname: &str) -> bool {
 
 /// Canonical-path equality with a plain-string fast path (include-set
 /// paths are canonicalized at harvest; staging candidates may not be).
-fn same_file(a: &str, b: &str) -> bool {
-    if a == b {
+fn same_file(a: &std::path::Path, b: &str) -> bool {
+    if a == std::path::Path::new(b) {
         return true;
     }
-    match (
-        std::path::Path::new(a).canonicalize(),
-        std::path::Path::new(b).canonicalize(),
-    ) {
+    match (a.canonicalize(), std::path::Path::new(b).canonicalize()) {
         (Ok(x), Ok(y)) => x == y,
         _ => false,
     }
@@ -301,7 +298,7 @@ pub fn discover_missing_sources(
     let mut missing = Vec::new();
     for unit in units {
         for dep in &unit.deps.list {
-            let dep_owned = dep.name.dotted().to_string();
+            let dep_owned = dep.name.to_string();
             let dep: &str = &dep_owned;
             // Wildcard specs are stale (pre-per-use) input, never file
             // discoveries: no file is literally named `*`.

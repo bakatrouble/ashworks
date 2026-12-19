@@ -8,6 +8,7 @@
 //! definition set is snapshotted for the existence check. `generate`
 //! hands the map to the lowering, which stays silent without it.
 
+use flex_ids::QName;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -20,8 +21,7 @@ use super::mxml_service_meta::{collect_import_views, collect_renderer_views, col
 use crate::resolve::{AbcCache, AbcMemberTables, component_info, component_info_with_sources};
 use crate::{Source, SourcePath, SymbolTable};
 
-/// Driver-side [`ComponentModel`]: parse1-built class views plus the
-/// parse1 definition set for existence checks.
+/// Driver-side [`ComponentModel`]: parse1-built class views plus the parse1 definition set for existence checks.
 #[derive(Debug, Clone)]
 pub struct UnitModel {
     views: HashMap<String, ComponentInfo>,
@@ -53,10 +53,8 @@ impl ComponentModel for UnitModel {
     }
 }
 
-/// Build the per-document component table into the unit: resolve every
-/// component tag (root included), harvest merged views, snapshot known
-/// definitions. Returns `Could not resolve …` errors for unresolvable
-/// non-root components (empty means every component resolved).
+/// Build the per-document component table into the unit: resolve every component tag (root included), harvest merged views, snapshot known
+/// definitions. Returns `Could not resolve …` errors for unresolvable non-root components (empty means every component resolved).
 #[allow(
     clippy::too_many_lines,
     reason = "tags, RPC services, checks and warnings"
@@ -221,8 +219,15 @@ pub fn collect_component_model(
         &cache,
         &mut views,
     );
-    unit.mxml_components = views.into_iter().collect();
-    unit.mxml_known_defs = symbols.definitions.keys().cloned().collect();
+    unit.mxml_components.clear();
+    for (name, info) in views {
+        unit.mxml_components.push((QName::parse_any(&name), info));
+    }
+    let mut known = Vec::with_capacity(symbols.definitions.len());
+    for name in symbols.definitions.keys() {
+        known.push(QName::parse_any(name));
+    }
+    unit.defs.replace_kind(crate::DefKind::KnownDef, known);
     (unresolved, warning_blocks)
 }
 
@@ -231,9 +236,13 @@ pub fn unit_model(unit: &crate::CompilationUnit) -> UnitModel {
     if unit.mxml_components.is_empty() {
         return UnitModel::empty();
     }
+    let mut views = HashMap::with_capacity(unit.mxml_components.len());
+    for (name, info) in &unit.mxml_components {
+        views.insert(name.to_string(), info.clone());
+    }
     UnitModel {
-        views: unit.mxml_components.iter().cloned().collect(),
-        known: unit.mxml_known_defs.iter().cloned().collect(),
+        views,
+        known: unit.defs.known_defs().map(|q| q.to_string()).collect(),
     }
 }
 
@@ -246,9 +255,7 @@ pub fn shared_model(unit: &crate::CompilationUnit) -> Option<Arc<dyn ComponentMo
     Some(Arc::new(model))
 }
 
-/// Resolve an element tag to `(class, merged view)`: manifest/package
-/// lookup first, then the collected views or the SWC tables. `None`
-/// for `Object`/`Array` literals and unresolvable tags.
+/// Resolve an element tag to `(class, merged view)`: manifest/package lookup first, then the collected views or the SWC tables. `None` for `Object`/`Array` literals and unresolvable tags.
 pub(crate) fn class_info(
     tag: &flex_mxml::dom::Tag,
     tables: &AbcMemberTables,
@@ -297,8 +304,7 @@ pub(crate) fn children_of(node: &Node) -> &[Node] {
     }
 }
 
-/// The document root element's tag (`Application`/`Component`/
-/// `Anonymous` roots only).
+/// The document root element's tag (`Application`/`Component`/`Anonymous` roots only).
 pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom::Tag> {
     match &doc.root {
         Node::Application { tag, .. }
@@ -308,9 +314,7 @@ pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom
     }
 }
 
-/// Render positioned validation diagnostics as the reference does:
-/// `{path}(line): Error: {message}` plus the source-line excerpt, blank
-/// separated, exit == error count.
+/// Render positioned validation diagnostics as the reference does: `{path}(line): Error: {message}` plus the source-line excerpt, blank separated, exit == error count.
 pub fn render_validation_errors(
     source: &Source,
     text: &str,
@@ -342,9 +346,7 @@ pub fn render_validation_errors(
     }
 }
 
-/// Root tag local name of an MXML document (`Application` for
-/// `<s:Application …>`), or `None` for tag-less roots. Used by PreLink to
-/// decide the loader shape.
+/// Root tag local name of an MXML document (`Application` for `<s:Application …>`), or `None` for tag-less roots. Used by PreLink to decide the loader shape.
 #[must_use]
 pub fn mxml_root_local(doc: &flex_mxml::dom::Document) -> Option<String> {
     use flex_mxml::dom::Node;
@@ -356,8 +358,7 @@ pub fn mxml_root_local(doc: &flex_mxml::dom::Document) -> Option<String> {
     }
 }
 
-/// `import a.b.C;` statements inside MXML `Script` blocks — the subset of
-/// `DependencyAnalyzer` the spike DOM can see without the builder type table.
+/// `import a.b.C;` statements inside MXML `Script` blocks — the subset of `DependencyAnalyzer` the spike DOM can see without the builder type table.
 #[must_use]
 pub fn script_imports(doc: &flex_mxml::dom::Document) -> Vec<String> {
     let mut imports = Vec::new();

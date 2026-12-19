@@ -21,7 +21,7 @@ use super::jobs_counting::{Counters, Counting};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<flex_ids::QName> = unit.deps.referenced.iter().copied().collect();
-    referenced.sort_by_key(|qname| qname.dotted().to_string());
+    referenced.sort_by_key(std::string::ToString::to_string);
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
     let rs = &unit.resolve_state;
@@ -33,14 +33,14 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
              ipkg={:?} idef={:?} gen_text={:?} embeds={:?} eclasses={:?}",
             unit.source_name,
             unit.workflow,
-            unit.definitions,
+            unit.defs.definitions().collect::<Vec<_>>(),
             unit.deps.list.clone(),
             unit.deps
                 .list
                 .iter()
                 .map(|dep| dep.kind)
                 .collect::<Vec<flex_ids::DepKinds>>(),
-            unit.defined_classes,
+            unit.defs.defined_classes().collect::<Vec<_>>(),
             referenced,
             unit.deps.implements,
             unit.deps.implements_entry_ordinal,

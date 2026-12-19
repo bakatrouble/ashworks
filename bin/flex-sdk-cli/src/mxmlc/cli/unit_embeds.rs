@@ -101,7 +101,7 @@ pub(super) fn unit_embeds(
         let ctx =
             flex_media::EmbedResolveContext::with_roots(base, root.as_deref(), source_path_dirs);
         let resolved = flex_linker::collect_embed_assets_with_context(base, &specs, &ctx)
-            .map_err(|err| err.to_string())?;
+            .map_err(|e| e.to_string())?;
         // Reference `Assets` walk order, not declaration order (see
         // `unit_embeds::order_unit_embeds`).
         assets.extend(order_unit_embeds(&resolved));

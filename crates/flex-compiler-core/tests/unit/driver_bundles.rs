@@ -31,11 +31,11 @@ impl SubCompiler for BundleFakeCompiler {
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         if unit.source_name.ends_with(".properties") {
-            unit.definitions
-                .push("en_US$MyBundle_properties".to_string());
+            unit.defs
+                .add_top_level(flex_ids::QName::parse_any("en_US$MyBundle_properties"));
             unit.add_resource_bundle("MyBundle".to_string());
         } else {
-            unit.definitions.push("Main".to_string());
+            unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
             unit.add_resource_bundle("MyBundle".to_string());
             unit.add_resource_bundle("Missing".to_string());
         }

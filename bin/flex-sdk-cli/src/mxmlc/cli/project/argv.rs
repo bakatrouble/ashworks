@@ -148,7 +148,7 @@ fn scalar_head_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
     push_scalar(
         &mut argv,
         "swf-version",
-        opts.swf_version.map(|v| v.to_string()).as_deref(),
+        opts.swf_version.map(|q| q.to_string()).as_deref(),
         explicit,
         "swf-version",
     );
@@ -231,7 +231,7 @@ fn scalar_tail_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
         &mut argv,
         "default-background-color",
         opts.default_background_color
-            .map(|v| v.to_string())
+            .map(|q| q.to_string())
             .as_deref(),
         explicit,
         "default-background-color",
@@ -239,7 +239,7 @@ fn scalar_tail_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
     push_scalar(
         &mut argv,
         "default-frame-rate",
-        opts.default_frame_rate.map(|v| v.to_string()).as_deref(),
+        opts.default_frame_rate.map(|q| q.to_string()).as_deref(),
         explicit,
         "default-frame-rate",
     );
@@ -261,7 +261,7 @@ fn scalar_tail_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
         &mut argv,
         "benchmark-compiler-details",
         opts.benchmark_compiler_details
-            .map(|v| v.to_string())
+            .map(|q| q.to_string())
             .as_deref(),
         explicit,
         "benchmark-compiler-details",

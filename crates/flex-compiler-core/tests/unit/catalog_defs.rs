@@ -28,7 +28,11 @@ fn definitions_of(name: &str, text: &str) -> Vec<String> {
         )
         .expect("compile");
     assert_eq!(link.units.len(), 1);
-    link.units[0].definitions.clone()
+    link.units[0]
+        .defs
+        .definitions()
+        .map(|q| q.to_string())
+        .collect::<Vec<_>>()
 }
 
 #[test]
