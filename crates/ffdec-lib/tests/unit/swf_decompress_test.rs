@@ -248,6 +248,36 @@ fn decompress_cws_limit_reached_before_corrupt_trailer() {
     assert_eq!(&out[8..], &payload[..100]);
 }
 
+// FLEX-321: the 83 Games-corpus container rejects are not SWF
+// bytes at all -- HTML error/redirect pages saved as `.swf`, a
+// gzipped HTML 404, ZIP archives holding XML, one 1-byte file,
+// and encrypted Pocoyo assets (no SWF signature anywhere, no
+// single-byte XOR to one). Java `SWF.decodeHeader`
+// (SWF.java:3108-3112) throws `error.swf.invalid` for any
+// signature outside `swfSignatures` (SWF.java:669-679), and
+// `SWF.decompress` throws `error.swf.headerTooShort` under
+// 8 bytes (SWF.java:3158-3160); Java FFDec v26.6.0 `-header`
+// rejects every representative identically.
+#[test]
+fn decompress_rejects_non_swf_corpus_bytes_flex321() {
+    let cases: [&[u8]; 5] = [
+        b"<html><head><title>Loading...</title></head><body>redirect</body></html>",
+        b"<!DOCTYPE html>\r\n<html lang=\"en\"><head></head></html>",
+        &[0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03],
+        &[0x00, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x08, 0x08, 0x00],
+        &[0x87, 0x8d, 0xbf, 0xd4, 0x30, 0xef, 0xc9, 0xab],
+    ];
+    for case in cases {
+        let err = decompress(case, true).unwrap_err();
+        assert_eq!(err.message, "error.swf.invalid");
+    }
+    let tinies: [&[u8]; 3] = [b"\n", b"", b"FWS"];
+    for tiny in tinies {
+        let err = decompress(tiny, true).unwrap_err();
+        assert_eq!(err.message, "error.swf.headerTooShort");
+    }
+}
+
 #[test]
 fn decompress_cws_garbage_zlib_header_yields_empty_body() {
     // Java: the first InflaterInputStream read throws and

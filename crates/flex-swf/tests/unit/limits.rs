@@ -76,6 +76,26 @@ fn abc_forged_pool_counts_rejected() {
 }
 
 #[test]
+fn non_swf_corpus_bytes_rejected_flex321() {
+    // FLEX-321 corpus container rejects: HTML pages, a gzipped
+    // HTML 404, a ZIP archive stub (holds XML), encrypted blobs,
+    // and a 1-byte file, all saved as `.swf`. Java FFDec rejects
+    // the same representatives (`error.swf.invalid` /
+    // `error.swf.headerTooShort`); the Ruffle-backed checked
+    // decompress must reject them too -- via the length pre-check
+    // or the FWS/CWS/ZWS signature check.
+    let html = b"<html><head><title>Loading...</title></head></html>";
+    assert!(decompress_swf_checked(html).is_err());
+    assert!(decompress_swf_checked(&[0x1f, 0x8b, 0x08, 0, 0, 0, 0, 0, 0, 3]).is_err());
+    assert!(decompress_swf_checked(&[0, 0, 0, 0, 0x14, 0, 0, 8, 8, 0]).is_err());
+    // Bad signature with a small declared length: reaches the
+    // signature check rather than the length pre-check.
+    assert!(decompress_swf_checked(&[0x87, 0x8d, 0xbf, 0xd4, 8, 0, 0, 0]).is_err());
+    assert!(decompress_swf_checked(b"\n").is_err());
+    assert!(decompress_swf_checked(b"").is_err());
+}
+
+#[test]
 fn abc_empty_and_truncated() {
     // Minimal valid ABC: versions + zero counts everywhere.
     let mut empty = vec![16, 0, 46, 0];
