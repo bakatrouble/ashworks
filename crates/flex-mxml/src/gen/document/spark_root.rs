@@ -1,6 +1,8 @@
 //! Spark-root emission (`emit_spark_root`): split from `mod.rs`
 //! for the layout line cap.
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node};
 
 use super::super::exprs::attr_value;
@@ -39,7 +41,7 @@ impl Codegen<'_> {
         // Named property values first (the builder buffers default
         // content last), then default content: both numbering and
         // definition order follow this split.
-        let mut named: Vec<String> = Vec::new();
+        let mut named: Vec<genco_as3::Tokens> = Vec::new();
         for fc in super::super::flatten(children) {
             let child = fc.node;
             match child {
@@ -79,7 +81,7 @@ impl Codegen<'_> {
             }
         }
         for line in named {
-            self.root_props_push(line);
+            self.root_props_push(super::super::genco_render::render_line(&line));
         }
         let class = self.root_class.clone();
         // Version < 4 roots route default-property children to
@@ -213,8 +215,8 @@ impl Codegen<'_> {
                         name: fname.clone(),
                         ret: "Array".to_string(),
                         body: vec![
-                            format!("var temp : Array = [{call}];"),
-                            "return temp;".to_string(),
+                            quote!(var temp : Array = [$call];),
+                            super::super::genco_render::raw("return temp;"),
                         ],
                         // The synthetic root-content array anchors
                         // at the root tag's close line (bin-SDK ABC

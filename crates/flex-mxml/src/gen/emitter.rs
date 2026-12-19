@@ -53,10 +53,6 @@ impl Emitter {
 
     /// Emit one logical line built from genco tokens (FLEX-284).
     /// `tokens` must render to exactly one line.
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; appending borrows internally"
-    )]
     pub(crate) fn push_tokens(&mut self, tokens: genco_as3::Tokens) {
         self.out.append(tokens);
         self.out.append("\n");
@@ -86,10 +82,6 @@ impl Emitter {
 
     /// [`Emitter::push_tokens`] with a permanent/smaller line
     /// mapping (the `embedText` carrier for token lines).
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; appending borrows internally"
-    )]
     pub(crate) fn embed_tokens(&mut self, tokens: genco_as3::Tokens, mxml_line: usize) {
         let gen_line = self.line + 1;
         self.out.append(tokens);
@@ -106,10 +98,6 @@ impl Emitter {
     }
 
     /// [`Emitter::embed_tokens`] with a compile-errors-only mapping.
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; appending borrows internally"
-    )]
     pub(crate) fn embed_tokens_compile_only(
         &mut self,
         tokens: genco_as3::Tokens,
@@ -133,14 +121,6 @@ impl Emitter {
     /// permanent mapping when `mxml_line > 0`.
     pub(crate) fn embed_text(&mut self, text: &str, mxml_line: usize) {
         self.embed(text, mxml_line, false);
-    }
-
-    /// `embedTextMapCompileErrorsOnly` port: mapping applies to
-    /// compile-time error reporting only (used for imports + `public var`
-    /// declarations so debugger BPs don't land on them — see the `.vm`
-    /// comments this preserves).
-    pub(crate) fn embed_text_compile_only(&mut self, text: &str, mxml_line: usize) {
-        self.embed(text, mxml_line, true);
     }
 
     fn embed(&mut self, text: &str, mxml_line: usize, compile_only: bool) {

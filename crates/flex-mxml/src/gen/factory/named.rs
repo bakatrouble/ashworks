@@ -1,6 +1,8 @@
 //! Named-property element emission (`emit_named_into`): split from
 //! `content.rs` for the layout line cap.
 
+use genco::quote;
+
 use crate::dom::Node;
 
 use super::super::{Codegen, FlatChild, GenError};
@@ -8,7 +10,7 @@ use super::super::{Codegen, FlatChild, GenError};
 impl Codegen<'_> {
     pub(crate) fn emit_named_into(
         &mut self,
-        lines: &mut Vec<String>,
+        lines: &mut Vec<genco_as3::Tokens>,
         target: &str,
         node: &Node,
         class: &str,
@@ -129,7 +131,7 @@ impl Codegen<'_> {
     )]
     fn emit_named_value(
         &mut self,
-        lines: &mut Vec<String>,
+        lines: &mut Vec<genco_as3::Tokens>,
         target: &str,
         prop: &str,
         expr: &str,
@@ -138,7 +140,7 @@ impl Codegen<'_> {
     ) {
         match scoped {
             Some(state) => self.push_scoped_named_value(member, state, prop, expr),
-            None => lines.push(format!("{target}.{prop} = {expr};")),
+            None => lines.push(quote!($target.$prop = $expr;)),
         }
     }
 }

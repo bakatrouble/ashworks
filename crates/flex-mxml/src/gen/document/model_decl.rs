@@ -16,6 +16,8 @@
 //! any binding expression inside the data (destinations are
 //! `BindingExpression`s in Java, owned by the DataBinding phase).
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node, Tag};
 
 use super::super::values::{is_binding_value, is_two_way_binding_expression, value_expr};
@@ -71,21 +73,19 @@ impl Codegen<'_> {
             ModelRoot::Root(root) => self.model_children(root, false),
             _ => (Vec::new(), Vec::new()),
         };
-        let mut body = vec![format!("var temp : {OBJECT_PROXY} = new {OBJECT_PROXY}();")];
+        let mut body = vec![quote!(var temp : $OBJECT_PROXY = new $OBJECT_PROXY();)];
         let mut body_lines = vec![line];
         for (name, expr, child_line) in &assigns {
-            body.push(format!("temp.{name} = {expr};"));
+            body.push(quote!(temp.$name = $expr;));
             body_lines.push(*child_line);
         }
         if let Some(id) = &id {
-            body.push(format!("{id} = temp;"));
+            body.push(quote!($id = temp;));
             body_lines.push(line);
-            body.push(format!(
-                "mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"
-            ));
+            body.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(id)), $id);));
             body_lines.push(line);
         }
-        body.push("return temp;".to_string());
+        body.push(super::super::genco_render::raw("return temp;"));
         body_lines.push(line);
         let mark = self.support.len();
         self.support.push(SupportEntry::Def(SupportDef {
@@ -266,13 +266,13 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
         let fname = format!("_{class_name}_ObjectProxy{n}_c");
         let (assigns, subdefs) = self.model_children(node, true);
-        let mut body = vec![format!("var temp : {OBJECT_PROXY} = new {OBJECT_PROXY}();")];
+        let mut body = vec![quote!(var temp : $OBJECT_PROXY = new $OBJECT_PROXY();)];
         let mut body_lines = vec![mtag.line];
         for (name, expr, child_line) in &assigns {
-            body.push(format!("temp.{name} = {expr};"));
+            body.push(quote!(temp.$name = $expr;));
             body_lines.push(*child_line);
         }
-        body.push("return temp;".to_string());
+        body.push(super::super::genco_render::raw("return temp;"));
         body_lines.push(mtag.line);
         defs.push(SupportDef {
             name: fname.clone(),
@@ -297,7 +297,10 @@ impl Codegen<'_> {
         self.support.push(SupportEntry::Def(SupportDef {
             name: fname.clone(),
             ret: "Object".to_string(),
-            body: vec![format!("{id} = new Object();"), "return null;".to_string()],
+            body: vec![
+                quote!($id = new Object();),
+                super::super::genco_render::raw("return null;"),
+            ],
             line,
             body_lines: Vec::new(),
         }));

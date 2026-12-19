@@ -12,7 +12,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<String>, String), GenError> {
+    ) -> Result<(Vec<genco_as3::Tokens>, String), GenError> {
         let mut stmts = Vec::new();
         let mut pairs: Vec<(String, String)> = Vec::new();
         for attr in attributes {
@@ -110,7 +110,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<String>, String), GenError> {
+    ) -> Result<(Vec<genco_as3::Tokens>, String), GenError> {
         let elements: Vec<&Node> = children
             .iter()
             .filter(|c| !matches!(c, Node::Text(_)))

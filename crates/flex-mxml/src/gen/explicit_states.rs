@@ -148,23 +148,28 @@ pub(crate) fn text_default_target(
 /// `AbstractBuilder.java:754-759,949-955`); no harvested or
 /// framework property keeps the legacy `.text` fallback.
 pub(crate) fn emit_text_assignment(
-    lines: &mut Vec<String>,
+    lines: &mut Vec<genco_as3::Tokens>,
     target: &str,
     class: &str,
     info: Option<&super::model::ComponentInfo>,
     texts: &[String],
 ) {
-    let esc = |t: &str| super::values::escape_as3_string(t);
     match text_default_target(class, info) {
         Some((dp, true)) => {
-            let elems: Vec<String> = texts.iter().map(|t| format!("\"{}\"", esc(t))).collect();
-            lines.push(format!("{target}.{dp} = [{}];", elems.join(", ")));
+            let elems: Vec<String> = texts
+                .iter()
+                .map(|t| super::genco_render::render_line(&super::genco_render::quoted(t)))
+                .collect();
+            let joined = elems.join(", ");
+            lines.push(genco::quote!($target.$dp = [$joined];));
         }
         Some((dp, false)) => {
-            lines.push(format!("{target}.{dp} = \"{}\";", esc(&texts.join(" "))));
+            let joined = texts.join(" ");
+            lines.push(genco::quote!($target.$dp = $(super::genco_render::quoted(&joined));));
         }
         None => {
-            lines.push(format!("{target}.text = \"{}\";", esc(&texts.join(" "))));
+            let joined = texts.join(" ");
+            lines.push(genco::quote!($target.text = $(super::genco_render::quoted(&joined));));
         }
     }
 }
@@ -211,7 +216,7 @@ impl Codegen<'_> {
     )]
     pub(crate) fn emit_default_property_content(
         &mut self,
-        lines: &mut Vec<String>,
+        lines: &mut Vec<genco_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: Vec<FlatChild<'_>>,
@@ -318,9 +323,7 @@ impl Codegen<'_> {
                 // itself, not the result of calling it.
                 self.import("mx.core.DeferredInstanceFromFunction");
                 let factory = items[0].strip_suffix("()").unwrap_or(&items[0]);
-                lines.push(format!(
-                    "{target}.targetFactory = new mx.core.DeferredInstanceFromFunction({factory});"
-                ));
+                lines.push(genco::quote!($target.targetFactory = new mx.core.DeferredInstanceFromFunction($factory);));
             } else if prop == "mxmlContent"
                 || items.len() != 1
                 || super::names::is_array_prop(prop, info.as_ref())
@@ -331,9 +334,11 @@ impl Codegen<'_> {
                 // 807-835) whether or not a creator function is
                 // materialized for it.
                 let _ = self.next_num("Array");
-                lines.push(format!("{target}.{prop} = [{}];", items.join(", ")));
+                let joined = items.join(", ");
+                lines.push(genco::quote!($target.$prop = [$joined];));
             } else {
-                lines.push(format!("{target}.{prop} = {};", items[0]));
+                let item0 = &items[0];
+                lines.push(genco::quote!($target.$prop = $item0;));
             }
         } else if texts.is_empty()
             && had_elements
@@ -346,7 +351,7 @@ impl Codegen<'_> {
             // AbstractBuilder.java:949-955; `Array` number consumed
             // like the non-empty wrap above).
             let _ = self.next_num("Array");
-            lines.push(format!("{target}.{prop} = [];"));
+            lines.push(genco::quote!($target.$prop = [];));
         }
         Ok(())
     }

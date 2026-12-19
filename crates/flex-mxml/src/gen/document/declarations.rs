@@ -1,5 +1,7 @@
 //! `Declarations` children: supporting functions plus sorted calls.
 
+use genco::quote;
+
 use super::declarations_xml::{fixup_xml_string, ser_xml_node};
 use crate::dom::Node;
 
@@ -116,6 +118,7 @@ impl Codegen<'_> {
                 let n = self.next_num(class);
                 let class_name = self.opts.class_name.clone();
                 let fname = format!("_{class_name}_{class}{n}_i");
+                let id_ref = &id;
                 self.support
                     .push(super::super::SupportEntry::Def(super::super::SupportDef {
                         name: fname.clone(),
@@ -123,12 +126,10 @@ impl Codegen<'_> {
                         line: *line,
                         body_lines: Vec::new(),
                         body: vec![
-                            format!("var temp : {class} = {expr};"),
-                            format!("{id} = temp;"),
-                            format!(
-                                "mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"
-                            ),
-                            "return temp;".to_string(),
+                            quote!(var temp : $class = $expr;),
+                            quote!($id_ref = temp;),
+                            quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(&id)), $id_ref);),
+                            super::super::genco_render::raw("return temp;"),
                         ],
                     }));
                 self.decl_calls.insert(id.clone(), format!("{fname}();"));
@@ -348,10 +349,10 @@ impl Codegen<'_> {
                 name: fname.clone(),
                 ret: ty.to_string(),
                 body: vec![
-                    format!("var temp : {ty} = {expr};"),
-                    format!("{id} = temp;"),
-                    format!("mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"),
-                    "return temp;".to_string(),
+                    quote!(var temp : $ty = $expr;),
+                    quote!($id = temp;),
+                    quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(id)), $id);),
+                    super::super::genco_render::raw("return temp;"),
                 ],
                 line,
                 body_lines: Vec::new(),

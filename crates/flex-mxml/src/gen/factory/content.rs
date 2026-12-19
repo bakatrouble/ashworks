@@ -1,5 +1,7 @@
 //! Default content and inline values for the Spark factory path.
 
+use genco::quote;
+
 use crate::dom::{Node, Tag};
 
 use super::super::exprs::{attr_value, node_kind};
@@ -42,7 +44,7 @@ impl Codegen<'_> {
     )]
     pub(crate) fn emit_default_content(
         &mut self,
-        lines: &mut Vec<String>,
+        lines: &mut Vec<genco_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: Vec<FlatChild<'_>>,
@@ -64,7 +66,7 @@ impl Codegen<'_> {
                 if let Node::Request { children, .. } = fc.node {
                     let (mut stmts, expr) = self.object_value(&[], children)?;
                     lines.append(&mut stmts);
-                    lines.push(format!("{target}.request = {expr};"));
+                    lines.push(quote!($target.request = $expr;));
                 }
             }
             return Ok(());
@@ -107,13 +109,16 @@ impl Codegen<'_> {
                 // wrapping it again would nest `[ [items] ]`.
                 if !items.is_empty() {
                     if single_array {
-                        lines.push(format!("{target}.source = {};", items.join(", ")));
+                        let joined = items.join(", ");
+                        lines.push(quote!($target.source = $joined;));
                     } else {
-                        lines.push(format!("{target}.source = [{}];", items.join(", ")));
+                        let joined = items.join(", ");
+                        lines.push(quote!($target.source = [$joined];));
                     }
                 }
             } else if !items.is_empty() {
-                lines.push(format!("{target} = [{}];", items.join(", ")));
+                let joined = items.join(", ");
+                lines.push(quote!($target = [$joined];));
             }
         } else if super::super::names::uses_content_factory(self.component_info_for(class).as_ref())
         {
@@ -213,8 +218,8 @@ impl Codegen<'_> {
                         name: fname.clone(),
                         ret: "Array".to_string(),
                         body: vec![
-                            format!("var temp : Array = [{}];", sub_items.join(", ")),
-                            "return temp;".to_string(),
+                            quote!(var temp : Array = [$(super::super::genco_render::raw(&sub_items.join(", ")))];),
+                            super::super::genco_render::raw("return temp;"),
                         ],
                         // Nested synthetic content arrays anchor at
                         // the owning element's line (bin-SDK ABC
@@ -224,9 +229,7 @@ impl Codegen<'_> {
                         body_lines: Vec::new(),
                     }),
                 );
-                lines.push(format!(
-                    "{target}.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction({fname});"
-                ));
+                lines.push(quote!($target.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction($fname);));
             }
         } else {
             self.emit_default_property_content(lines, target, class, defaults, member)?;

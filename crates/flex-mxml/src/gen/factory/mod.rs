@@ -6,6 +6,8 @@
 //! `BindingManager.executeBindings` for `_i`). `TagN` numbers count
 //! every node in walk order, including inline arrays without one.
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node, Tag};
 
 use super::LayerInfo;
@@ -160,25 +162,21 @@ impl Codegen<'_> {
             let (mut stmts, lit) = self.object_value(attributes, children)?;
             let mut lines = Vec::new();
             lines.append(&mut stmts);
-            lines.push(format!("var temp : Object = {lit};"));
+            lines.push(quote!(var temp : Object = $lit;));
             if let Some(name) = &member {
-                lines.push(format!("{name} = temp;"));
-                lines.push(format!(
-                    "mx.binding.BindingManager.executeBindings(this, \"{name}\", {name});"
-                ));
+                lines.push(quote!($name = temp;));
+                lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::genco_render::quoted(name)), $name);));
             }
-            lines.push("return temp;".to_string());
+            lines.push(super::genco_render::raw("return temp;"));
             (lines, Vec::new(), Vec::new())
         } else if class == "Array" {
             let lit = self.array_literal(children)?;
-            let mut lines = vec![format!("var temp : Array = {lit};")];
+            let mut lines = vec![quote!(var temp : Array = $lit;)];
             if let Some(name) = &member {
-                lines.push(format!("{name} = temp;"));
-                lines.push(format!(
-                    "mx.binding.BindingManager.executeBindings(this, \"{name}\", {name});"
-                ));
+                lines.push(quote!($name = temp;));
+                lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::genco_render::quoted(name)), $name);));
             }
-            lines.push("return temp;".to_string());
+            lines.push(super::genco_render::raw("return temp;"));
             // Layer models materialize after children are built
             // (`analyze(LayeredNode)`, ComponentBuilder.java:103-107);
             // `Object`/`Array` values take no designLayer line (not
