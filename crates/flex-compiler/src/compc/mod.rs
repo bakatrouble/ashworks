@@ -85,9 +85,8 @@ pub(crate) fn run_parsed_typed(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let format = flex_driver::structdiag::DiagnosticsFormat::from_flag(
-        args.diagnostics_format.as_deref(),
-    );
+    let format =
+        flex_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
     flex_driver::structdiag::run_structured(
         format,
         "compc",

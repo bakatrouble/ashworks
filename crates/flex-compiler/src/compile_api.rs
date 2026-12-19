@@ -165,11 +165,10 @@ pub fn compile_typed(req: &CompileRequest) -> Result<CompileResult, Diagnostics>
     if exit_code != 0 {
         return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
     }
-    let diagnostics: Vec<Diagnostic> =
-        flex_driver::structdiag::parse_text_diagnostics(&stderr)
-            .iter()
-            .map(Diagnostic::from)
-            .collect();
+    let diagnostics: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
+        .iter()
+        .map(Diagnostic::from)
+        .collect();
     let check_only = req.config.check_only();
     let artifacts = match collect_artifacts(&req.config, check_only) {
         Ok(artifacts) => artifacts,
