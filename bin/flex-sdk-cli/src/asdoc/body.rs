@@ -10,7 +10,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{Expr, FunctionDef, Stmt, VarDef};
+use asc_frontend::ast::{Expr, FunctionDef, Stmt, StmtKind, VarDef};
 
 use crate::asdoc::controlwalk;
 use crate::asdoc::lint;
@@ -154,9 +154,11 @@ pub(crate) fn walk_stmt(
     surface: &mut Surface,
 ) {
     let scope = state.scope(suppress_values);
-    match stmt {
-        Stmt::Block(inner) => walk_stmts(src, pkg, imports, inner, state, suppress_values, surface),
-        Stmt::Var(var) => {
+    match &stmt.kind {
+        StmtKind::Block(inner) => {
+            walk_stmts(src, pkg, imports, inner, state, suppress_values, surface)
+        }
+        StmtKind::Var(var) => {
             walk_var(
                 src,
                 pkg,
@@ -169,29 +171,31 @@ pub(crate) fn walk_stmt(
                 surface,
             );
         }
-        Stmt::Function(fun) => {
+        StmtKind::Function(fun) => {
             nested::walk_nested_function(src, pkg, imports, fun, state, suppress_values, surface);
         }
-        Stmt::Expr(expr) => collect_news(src, pkg, imports, expr, NewCtx::Body, &scope, surface),
-        Stmt::If { .. }
-        | Stmt::While { .. }
-        | Stmt::DoWhile { .. }
-        | Stmt::For { .. }
-        | Stmt::ForIn { .. }
-        | Stmt::Switch { .. } => {
+        StmtKind::Expr(expr) => {
+            collect_news(src, pkg, imports, expr, NewCtx::Body, &scope, surface)
+        }
+        StmtKind::If { .. }
+        | StmtKind::While { .. }
+        | StmtKind::DoWhile { .. }
+        | StmtKind::For { .. }
+        | StmtKind::ForIn { .. }
+        | StmtKind::Switch { .. } => {
             controlwalk::walk_control(src, pkg, imports, stmt, state, suppress_values, surface);
         }
-        Stmt::Try { .. } => {
+        StmtKind::Try { .. } => {
             nested::walk_try_stmt(src, pkg, imports, stmt, state, suppress_values, surface);
         }
-        Stmt::Return {
+        StmtKind::Return {
             expr: Some(expr), ..
         } => {
             lint::return_neg_uint_warning(surface, expr, state.return_ty.as_deref());
             walk_expr(src, pkg, imports, expr, &scope, surface);
         }
-        Stmt::Throw(expr) => walk_expr(src, pkg, imports, expr, &scope, surface),
-        Stmt::Break { label, span } => {
+        StmtKind::Throw(expr) => walk_expr(src, pkg, imports, expr, &scope, surface),
+        StmtKind::Break { label, span } => {
             break_ref(
                 src,
                 "break",
@@ -201,7 +205,7 @@ pub(crate) fn walk_stmt(
                 surface,
             );
         }
-        Stmt::Continue { label, span } => {
+        StmtKind::Continue { label, span } => {
             break_ref(
                 src,
                 "continue",
@@ -211,7 +215,7 @@ pub(crate) fn walk_stmt(
                 surface,
             );
         }
-        Stmt::Labeled { label, body } => {
+        StmtKind::Labeled { label, body } => {
             walk_labeled(
                 src,
                 pkg,
@@ -223,11 +227,11 @@ pub(crate) fn walk_stmt(
                 surface,
             );
         }
-        Stmt::With { target, body } => {
+        StmtKind::With { target, body } => {
             walk_expr(src, pkg, imports, target, &scope, surface);
             walk_stmt(src, pkg, imports, body, state, true, surface);
         }
-        Stmt::SuperCall { args, .. } => {
+        StmtKind::SuperCall { args, .. } => {
             walk_super_call(src, pkg, imports, args, state, &scope, surface);
         }
         _ => {}

@@ -6,7 +6,7 @@ use super::tokens::{
     BP, Ctx, SpikeExtra, cursor_index, emit_now, expect_skip, expecting_message, kind_is, peek_map,
     skip_to_match, take_next, terminator,
 };
-use crate::ast::{Expr, ExprKind, Stmt};
+use crate::ast::{Expr, ExprKind, Stmt, StmtKind};
 use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -84,10 +84,10 @@ pub(crate) fn include_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
                     inp.state().pending.push(close);
                 }
             }
-            return Ok((Stmt::Include(path), errs));
+            return Ok((Stmt::new(StmtKind::Include(path)), errs));
         }
         inp.parse(term.clone())?;
-        Ok((Stmt::Include(path), errs))
+        Ok((Stmt::new(StmtKind::Include(path)), errs))
     })
     .validate(|(stmt, errs), _, emit| {
         for e in errs {
@@ -150,7 +150,7 @@ pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt
             Expr::new(ExprKind::Ident(String::new()), span)
         };
         inp.parse(term.clone())?;
-        Ok(Stmt::DefaultXmlNamespace(value))
+        Ok(Stmt::new(StmtKind::DefaultXmlNamespace(value)))
     })
     .boxed()
 }

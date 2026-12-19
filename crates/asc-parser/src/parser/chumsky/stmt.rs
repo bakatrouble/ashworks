@@ -13,7 +13,7 @@ use super::tokens::{
     BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, kind_is, peek_if, peek_map,
     separated1, terminator, tok_at, token_if,
 };
-use crate::ast::{Expr, Stmt, VarDef};
+use crate::ast::{Expr, Stmt, StmtKind, VarDef};
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -187,7 +187,7 @@ pub(crate) fn recoverable<'a>(ctx: &Ctx, inner: BP<'a, Stmt>) -> BP<'a, Stmt> {
             extra.state().recovered_error = true;
             Ok(value)
         })
-        .to(Stmt::Error("Syntax error.".to_string()));
+        .to(Stmt::new(StmtKind::Error("Syntax error.".to_string())));
     inner
         .recover_with(chumsky::recovery::via_parser(recovery))
         .boxed()
@@ -225,10 +225,12 @@ pub(crate) fn stmt_body<'a>(
     let block = kind_is(&TokenKind::LBrace)
         .ignore_then(stmt_list(ctx, stmt_b.clone(), &[TokenKind::RBrace]))
         .then_ignore(expect_insert(ctx, TokenKind::RBrace))
-        .map(Stmt::Block)
+        .map(|stmts| Stmt::new(StmtKind::Block(stmts)))
         .boxed();
     let block = super::tokens::guarded(block);
-    let empty = kind_is(&TokenKind::Semi).to(Stmt::Empty).boxed();
+    let empty = kind_is(&TokenKind::Semi)
+        .to(Stmt::new(StmtKind::Empty))
+        .boxed();
     let var = var_stmt(ctx, expr.clone());
     let function = super::decl_spike::function_decl_stmt(ctx, expr.clone(), stmt_b.clone());
     let class = super::decl_spike::class_stmt(ctx, expr.clone(), stmt_b.clone());
@@ -351,13 +353,14 @@ fn var_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     kw.then(bindings)
         .then_ignore(terminator(ctx))
         .map(|(tok, bindings)| {
-            Stmt::Var(VarDef {
+            Stmt::new(StmtKind::Var(VarDef {
+                id: crate::ast::UNNUMBERED_NODE,
                 attrs: Vec::new(),
                 metadata: Vec::new(),
                 is_const: matches!(tok.kind, TokenKind::KwConst),
                 bindings,
                 span: tok.span,
-            })
+            }))
         })
         .boxed()
 }

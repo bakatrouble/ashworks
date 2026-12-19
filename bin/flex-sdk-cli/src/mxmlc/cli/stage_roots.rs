@@ -19,7 +19,7 @@ use crate::mxmlc::staging;
 /// duplicates, distinct names, first occurrence kept)`. `None` when
 /// the text does not parse (syntax diagnostics own that file).
 fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
-    use asc_frontend::ast::{PackageItem, Stmt};
+    use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
     fn push_visible(visible: &mut Vec<String>, name: &str) {
         if !visible.iter().any(|v| v == name) {
             visible.push(name.to_string());
@@ -33,26 +33,26 @@ fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
             let PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            match stmt.as_ref() {
-                Stmt::Class(decl) => {
+            match &stmt.as_ref().kind {
+                StmtKind::Class(decl) => {
                     total += 1;
                     push_visible(&mut visible, &decl.name);
                 }
-                Stmt::Interface(decl) => {
+                StmtKind::Interface(decl) => {
                     total += 1;
                     push_visible(&mut visible, &decl.name);
                 }
-                Stmt::Function(def) => {
+                StmtKind::Function(def) => {
                     if let Some(name) = &def.name {
                         total += 1;
                         push_visible(&mut visible, name);
                     }
                 }
-                Stmt::NamespaceDef { name, .. } => {
+                StmtKind::NamespaceDef { name, .. } => {
                     total += 1;
                     push_visible(&mut visible, name);
                 }
-                Stmt::Var(def) => {
+                StmtKind::Var(def) => {
                     for binding in &def.bindings {
                         total += 1;
                         push_visible(&mut visible, &binding.name);

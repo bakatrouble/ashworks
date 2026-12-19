@@ -9,10 +9,10 @@ use asc_parser::ast as A;
 pub(in crate::emitter) fn collect_use_namespaces(stmts: &[A::Stmt]) -> Vec<String> {
     fn walk(stmts: &[A::Stmt], out: &mut Vec<String>) {
         for s in stmts {
-            match s {
-                A::Stmt::UseNamespace { name, .. } => out.push(name.clone()),
-                A::Stmt::Block(ss) => walk(ss, out),
-                A::Stmt::If {
+            match &s.kind {
+                A::StmtKind::UseNamespace { name, .. } => out.push(name.clone()),
+                A::StmtKind::Block(ss) => walk(ss, out),
+                A::StmtKind::If {
                     then_branch,
                     else_branch,
                     ..
@@ -22,15 +22,15 @@ pub(in crate::emitter) fn collect_use_namespaces(stmts: &[A::Stmt]) -> Vec<Strin
                         walk(std::slice::from_ref(e), out);
                     }
                 }
-                A::Stmt::While { body, .. }
-                | A::Stmt::DoWhile { body, .. }
-                | A::Stmt::For { body, .. }
-                | A::Stmt::ForIn { body, .. }
-                | A::Stmt::With { body, .. }
-                | A::Stmt::Labeled { body, .. } => {
+                A::StmtKind::While { body, .. }
+                | A::StmtKind::DoWhile { body, .. }
+                | A::StmtKind::For { body, .. }
+                | A::StmtKind::ForIn { body, .. }
+                | A::StmtKind::With { body, .. }
+                | A::StmtKind::Labeled { body, .. } => {
                     walk(std::slice::from_ref(body), out);
                 }
-                A::Stmt::Try {
+                A::StmtKind::Try {
                     body,
                     catches,
                     finally,
@@ -43,7 +43,7 @@ pub(in crate::emitter) fn collect_use_namespaces(stmts: &[A::Stmt]) -> Vec<Strin
                         walk(std::slice::from_ref(f), out);
                     }
                 }
-                A::Stmt::Switch { cases, .. } => {
+                A::StmtKind::Switch { cases, .. } => {
                     for c in cases {
                         walk(&c.body, out);
                     }

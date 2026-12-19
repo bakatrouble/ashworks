@@ -16,10 +16,19 @@ pub mod program;
 pub mod stmt;
 
 pub use expr::{AssignOp, BinOp, Expr, ExprKind, ObjectKey, UnOp, XmlPart};
+pub use flex_ids::NodeId;
+
+/// Node id of a node no parser numbering pass has reached (hand-built
+/// or lowered trees; parsed programs are numbered from 1 by
+/// `crate::number_nodes`). `NodeId(0)` is never assigned by the
+/// numbering pass, so `0` reads as "unnumbered" everywhere.
+pub const UNNUMBERED_NODE: NodeId = NodeId::new(0);
 pub use member::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, Iterator, Param, Qualified,
     Selector, SelectorKind, VarBinding, VarDef,
 };
 pub use meta::{MetaData, MetaItem};
 pub use program::{Attrs, Import, Package, PackageItem, Program, TypeExpression};
-pub use stmt::{BinaryDef, Case, Catch, ForInBinding, ForInit, PragmaArg, PragmaItem, Stmt};
+pub use stmt::{
+    BinaryDef, Case, Catch, ForInBinding, ForInit, PragmaArg, PragmaItem, Stmt, StmtKind,
+};

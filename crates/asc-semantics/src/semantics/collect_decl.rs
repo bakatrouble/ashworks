@@ -5,7 +5,7 @@ use super::inherit_provider::{ClassFuncBinding, ClassVarBinding, ClassVarRec, me
 use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{accessor_name, is_keyword_attr, qualify};
 use crate::typed::MemberDetail;
-use asc_parser::ast::{ClassDef, Import, Package, PackageItem, Stmt, TypeExpression};
+use asc_parser::ast::{ClassDef, Import, Package, PackageItem, Stmt, StmtKind, TypeExpression};
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashMap;
@@ -57,8 +57,8 @@ impl Resolver {
             let PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            match stmt.as_ref() {
-                Stmt::Class(c) => {
+            match &stmt.kind {
+                StmtKind::Class(c) => {
                     self.bind(
                         file_scope,
                         &c.name,
@@ -66,7 +66,7 @@ impl Resolver {
                         c.name_span.unwrap_or(c.span),
                     );
                 }
-                Stmt::Interface(i) => {
+                StmtKind::Interface(i) => {
                     self.bind(
                         file_scope,
                         &i.name,
@@ -74,7 +74,7 @@ impl Resolver {
                         i.name_span.unwrap_or(i.span),
                     );
                 }
-                Stmt::NamespaceDef {
+                StmtKind::NamespaceDef {
                     name,
                     name_span,
                     span,
@@ -258,7 +258,7 @@ impl Resolver {
                 own_members.push((index, detail.clone()));
                 member_details.push(detail);
             }
-            if let Stmt::Var(v) = m {
+            if let StmtKind::Var(v) = &m.kind {
                 for b in &v.bindings {
                     class_var_bindings.push(ClassVarBinding {
                         name: b.name.clone(),
@@ -269,7 +269,7 @@ impl Resolver {
                     });
                 }
             }
-            if let Stmt::Function(f) = m
+            if let StmtKind::Function(f) = &m.kind
                 && let Some(name) = accessor_name(f)
             {
                 let name_span = f.name_span.unwrap_or(f.span);
@@ -313,13 +313,13 @@ impl Resolver {
         if let Some(pkg) = self.scopes[scope.0].package.clone() {
             let mut members = HashMap::new();
             for m in &c.members {
-                match m {
-                    Stmt::Var(v) => {
+                match &m.kind {
+                    StmtKind::Var(v) => {
                         for b in &v.bindings {
                             members.insert(b.name.clone(), v.span);
                         }
                     }
-                    Stmt::Function(f) => {
+                    StmtKind::Function(f) => {
                         if let Some(name) = accessor_name(f) {
                             members.insert(name, f.span);
                         }
@@ -378,12 +378,12 @@ impl Resolver {
         // reference-verified for Script top-level statements and
         // plain-AS class-body statements alike).
         for m in &c.members {
-            let target_scope = match m {
-                Stmt::Var(_)
-                | Stmt::Function(_)
-                | Stmt::Class(_)
-                | Stmt::Interface(_)
-                | Stmt::NamespaceDef { .. } => class_scope,
+            let target_scope = match m.kind {
+                StmtKind::Var(_)
+                | StmtKind::Function(_)
+                | StmtKind::Class(_)
+                | StmtKind::Interface(_)
+                | StmtKind::NamespaceDef { .. } => class_scope,
                 _ => scope,
             };
             self.collect_stmt(file, target_scope, m);

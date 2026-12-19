@@ -8,7 +8,7 @@
 
 use asc_frontend::ast::{
     Expr, ExprKind, ForInBinding, ForInit, FunctionSig, InterfaceMember, PackageItem, Program,
-    Stmt, TypeExpression,
+    Stmt, StmtKind, TypeExpression,
 };
 use asc_frontend::lexer::Span;
 
@@ -102,8 +102,8 @@ fn check_sig_void(sig: &FunctionSig, spans: &mut Vec<Span>) {
 
 fn walk_stmts(stmts: &[Stmt], spans: &mut Vec<Span>) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Var(def) => {
+        match &stmt.kind {
+            StmtKind::Var(def) => {
                 for binding in &def.bindings {
                     if let Some(ty) = &binding.ty
                         && is_void(ty)
@@ -115,14 +115,14 @@ fn walk_stmts(stmts: &[Stmt], spans: &mut Vec<Span>) {
                     }
                 }
             }
-            Stmt::Function(def) => {
+            StmtKind::Function(def) => {
                 check_sig_void(&def.sig, spans);
                 if let Some(body) = &def.body {
                     walk_stmts(body, spans);
                 }
             }
-            Stmt::Class(def) => walk_stmts(&def.members, spans),
-            Stmt::Interface(def) => {
+            StmtKind::Class(def) => walk_stmts(&def.members, spans),
+            StmtKind::Interface(def) => {
                 for member in &def.members {
                     match member {
                         InterfaceMember::Method { sig, .. } => check_sig_void(sig, spans),
@@ -130,8 +130,8 @@ fn walk_stmts(stmts: &[Stmt], spans: &mut Vec<Span>) {
                     }
                 }
             }
-            Stmt::Block(inner) => walk_stmts(inner, spans),
-            Stmt::If {
+            StmtKind::Block(inner) => walk_stmts(inner, spans),
+            StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -142,48 +142,48 @@ fn walk_stmts(stmts: &[Stmt], spans: &mut Vec<Span>) {
                     walk_stmts(std::slice::from_ref(else_branch.as_ref()), spans);
                 }
             }
-            Stmt::While { cond, body } | Stmt::DoWhile { cond, body } => {
+            StmtKind::While { cond, body } | StmtKind::DoWhile { cond, body } => {
                 walk_expr(cond, spans);
                 walk_stmts(std::slice::from_ref(body.as_ref()), spans);
             }
-            Stmt::For { init, body, .. } => {
+            StmtKind::For { init, body, .. } => {
                 if let Some(ForInit::Var(def)) = init {
-                    let cloned = Stmt::Var(def.clone());
+                    let cloned = Stmt::new(StmtKind::Var(def.clone()));
                     walk_stmts(std::slice::from_ref(&cloned), spans);
                 } else if let Some(ForInit::Expr(expr)) = init {
                     walk_expr(expr, spans);
                 }
                 walk_stmts(std::slice::from_ref(body.as_ref()), spans);
             }
-            Stmt::ForIn { binding, body, .. } => {
+            StmtKind::ForIn { binding, body, .. } => {
                 if let ForInBinding::Var(def) = binding {
-                    let cloned = Stmt::Var(def.clone());
+                    let cloned = Stmt::new(StmtKind::Var(def.clone()));
                     walk_stmts(std::slice::from_ref(&cloned), spans);
                 }
                 walk_stmts(std::slice::from_ref(body.as_ref()), spans);
             }
-            Stmt::Switch { scrutinee, cases } => {
+            StmtKind::Switch { scrutinee, cases } => {
                 walk_expr(scrutinee, spans);
                 for case in cases {
                     walk_stmts(&case.body, spans);
                 }
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,
             } => walk_try(body, catches, finally.as_deref(), spans),
-            Stmt::With { target, body } => {
+            StmtKind::With { target, body } => {
                 walk_expr(target, spans);
                 walk_stmts(std::slice::from_ref(body.as_ref()), spans);
             }
-            Stmt::Labeled { body, .. } => {
+            StmtKind::Labeled { body, .. } => {
                 walk_stmts(std::slice::from_ref(body.as_ref()), spans);
             }
-            Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
+            StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
                 walk_expr(expr, spans);
             }
-            Stmt::Return {
+            StmtKind::Return {
                 expr: Some(expr), ..
             } => walk_expr(expr, spans),
             _ => {}
@@ -222,8 +222,8 @@ fn walk_expr(expr: &Expr, spans: &mut Vec<Span>) {
 
 fn collect_bases(stmts: &[Stmt], spans: &mut Vec<Span>) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Class(def) => {
+        match &stmt.kind {
+            StmtKind::Class(def) => {
                 if let Some(base) = &def.base
                     && is_void(base)
                 {
@@ -235,14 +235,14 @@ fn collect_bases(stmts: &[Stmt], spans: &mut Vec<Span>) {
                     }
                 }
             }
-            Stmt::Interface(def) => {
+            StmtKind::Interface(def) => {
                 for base in &def.bases {
                     if is_void(base) {
                         spans.push(base.span);
                     }
                 }
             }
-            Stmt::Block(inner) => collect_bases(inner, spans),
+            StmtKind::Block(inner) => collect_bases(inner, spans),
             _ => {}
         }
     }
@@ -255,30 +255,30 @@ fn collect_bases(stmts: &[Stmt], spans: &mut Vec<Span>) {
     reason = "several variants expose their span differently but yield the same offset"
 )]
 fn stmt_offset(stmt: &Stmt) -> Option<usize> {
-    match stmt {
-        Stmt::Block(inner) => inner.iter().find_map(stmt_offset),
-        Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
+    match &stmt.kind {
+        StmtKind::Block(inner) => inner.iter().find_map(stmt_offset),
+        StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
             Some(expr.span.offset)
         }
-        Stmt::Var(def) => Some(def.span.offset),
-        Stmt::Function(def) => Some(def.span.offset),
-        Stmt::Class(def) => Some(def.span.offset),
-        Stmt::Interface(def) => Some(def.span.offset),
-        Stmt::If { cond, .. } | Stmt::While { cond, .. } => Some(cond.span.offset),
-        Stmt::For { init, body, .. } => match init {
+        StmtKind::Var(def) => Some(def.span.offset),
+        StmtKind::Function(def) => Some(def.span.offset),
+        StmtKind::Class(def) => Some(def.span.offset),
+        StmtKind::Interface(def) => Some(def.span.offset),
+        StmtKind::If { cond, .. } | StmtKind::While { cond, .. } => Some(cond.span.offset),
+        StmtKind::For { init, body, .. } => match init {
             Some(ForInit::Var(def)) => Some(def.span.offset),
             Some(ForInit::Expr(expr)) => Some(expr.span.offset),
             None => stmt_offset(body),
         },
-        Stmt::ForIn { target, .. } | Stmt::With { target, .. } => Some(target.span.offset),
-        Stmt::Switch { scrutinee, .. } => Some(scrutinee.span.offset),
-        Stmt::DoWhile { body, .. } | Stmt::Try { body, .. } | Stmt::Labeled { body, .. } => {
-            stmt_offset(body)
-        }
-        Stmt::Return { span, .. } | Stmt::Break { span, .. } => Some(span.offset),
-        Stmt::Import(imp) => Some(imp.span.offset),
-        Stmt::UseNamespace { span, .. } => Some(span.offset),
-        Stmt::NamespaceDef { span, .. } => Some(span.offset),
+        StmtKind::ForIn { target, .. } | StmtKind::With { target, .. } => Some(target.span.offset),
+        StmtKind::Switch { scrutinee, .. } => Some(scrutinee.span.offset),
+        StmtKind::DoWhile { body, .. }
+        | StmtKind::Try { body, .. }
+        | StmtKind::Labeled { body, .. } => stmt_offset(body),
+        StmtKind::Return { span, .. } | StmtKind::Break { span, .. } => Some(span.offset),
+        StmtKind::Import(imp) => Some(imp.span.offset),
+        StmtKind::UseNamespace { span, .. } => Some(span.offset),
+        StmtKind::NamespaceDef { span, .. } => Some(span.offset),
         _ => None,
     }
 }

@@ -14,7 +14,7 @@ use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::type_lattice::is_any;
 use crate::typed::{ClassCatalog, ClassView};
-use asc_parser::ast::{Expr, ExprKind, ForInit, SelectorKind, Stmt};
+use asc_parser::ast::{Expr, ExprKind, ForInit, SelectorKind, Stmt, StmtKind};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use std::collections::HashMap;
@@ -85,7 +85,7 @@ impl Resolver {
             for pkg in &program.packages {
                 for item in &pkg.items {
                     if let asc_parser::ast::PackageItem::Stmt(stmt) = item
-                        && let Stmt::Function(f) = stmt.as_ref()
+                        && let StmtKind::Function(f) = &stmt.kind
                         && let Some(name) = &f.name
                     {
                         top_funcs
@@ -95,7 +95,7 @@ impl Resolver {
                 }
             }
             for stmt in &program.statements {
-                if let Stmt::Function(f) = stmt
+                if let StmtKind::Function(f) = &stmt.kind
                     && let Some(name) = &f.name
                 {
                     top_funcs
@@ -330,16 +330,16 @@ impl Resolver {
 
 pub(crate) fn precollect_vars(stmts: &[Stmt], locals: &mut HashMap<String, String>) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Var(v) => {
+        match &stmt.kind {
+            StmtKind::Var(v) => {
                 for b in &v.bindings {
                     if let Some(ty) = &b.ty {
                         locals.insert(b.name.clone(), ty.qualified());
                     }
                 }
             }
-            Stmt::Block(inner) => precollect_vars(inner, locals),
-            Stmt::If {
+            StmtKind::Block(inner) => precollect_vars(inner, locals),
+            StmtKind::If {
                 then_branch,
                 else_branch,
                 ..
@@ -349,14 +349,14 @@ pub(crate) fn precollect_vars(stmts: &[Stmt], locals: &mut HashMap<String, Strin
                     precollect_vars(std::slice::from_ref(other), locals);
                 }
             }
-            Stmt::Labeled { body, .. }
-            | Stmt::While { body, .. }
-            | Stmt::DoWhile { body, .. }
-            | Stmt::ForIn { body, .. }
-            | Stmt::With { body, .. } => {
+            StmtKind::Labeled { body, .. }
+            | StmtKind::While { body, .. }
+            | StmtKind::DoWhile { body, .. }
+            | StmtKind::ForIn { body, .. }
+            | StmtKind::With { body, .. } => {
                 precollect_vars(std::slice::from_ref(body), locals);
             }
-            Stmt::For { init, body, .. } => {
+            StmtKind::For { init, body, .. } => {
                 if let Some(ForInit::Var(v)) = init {
                     for b in &v.bindings {
                         if let Some(ty) = &b.ty {
@@ -366,12 +366,12 @@ pub(crate) fn precollect_vars(stmts: &[Stmt], locals: &mut HashMap<String, Strin
                 }
                 precollect_vars(std::slice::from_ref(body), locals);
             }
-            Stmt::Switch { cases, .. } => {
+            StmtKind::Switch { cases, .. } => {
                 for case in cases {
                     precollect_vars(&case.body, locals);
                 }
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,

@@ -11,7 +11,9 @@
 
 use std::collections::BTreeSet;
 
-use asc_frontend::ast::{Expr, ForInBinding, ForInit, InterfaceMember, PackageItem, Program, Stmt};
+use asc_frontend::ast::{
+    Expr, ForInBinding, ForInit, InterfaceMember, PackageItem, Program, Stmt, StmtKind,
+};
 
 use crate::asc::compile::{Imported, Included};
 use crate::asc::report::DiagRow;
@@ -112,29 +114,29 @@ fn program_scope(program: &Program) -> BTreeSet<String> {
 
 fn collect_defs(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Class(def) => {
+        match &stmt.kind {
+            StmtKind::Class(def) => {
                 scope.insert(def.name.clone());
             }
-            Stmt::Interface(def) => {
+            StmtKind::Interface(def) => {
                 scope.insert(def.name.clone());
             }
-            Stmt::Function(def) => {
+            StmtKind::Function(def) => {
                 if let Some(name) = &def.name {
                     scope.insert(name.clone());
                 }
             }
-            Stmt::Var(def) => {
+            StmtKind::Var(def) => {
                 for binding in &def.bindings {
                     scope.insert(binding.name.clone());
                 }
             }
-            Stmt::Import(imp) => {
+            StmtKind::Import(imp) => {
                 if let Some(last) = imp.path.rsplit('.').next() {
                     scope.insert(last.to_string());
                 }
             }
-            Stmt::Block(inner) => collect_defs(inner, scope),
+            StmtKind::Block(inner) => collect_defs(inner, scope),
             _ => {}
         }
     }
@@ -144,19 +146,19 @@ fn collect_defs(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
 /// function-scoped), not crossing nested function boundaries.
 pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Var(def) => {
+        match &stmt.kind {
+            StmtKind::Var(def) => {
                 for binding in &def.bindings {
                     scope.insert(binding.name.clone());
                 }
             }
-            Stmt::Function(def) => {
+            StmtKind::Function(def) => {
                 if let Some(name) = &def.name {
                     scope.insert(name.clone());
                 }
             }
-            Stmt::Block(inner) => hoisted_vars(inner, scope),
-            Stmt::If {
+            StmtKind::Block(inner) => hoisted_vars(inner, scope),
+            StmtKind::If {
                 then_branch,
                 else_branch,
                 ..
@@ -166,11 +168,13 @@ pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
                     hoisted_vars(std::slice::from_ref(else_branch.as_ref()), scope);
                 }
             }
-            Stmt::While { body, .. }
-            | Stmt::DoWhile { body, .. }
-            | Stmt::Labeled { body, .. }
-            | Stmt::With { body, .. } => hoisted_vars(std::slice::from_ref(body.as_ref()), scope),
-            Stmt::For { init, body, .. } => {
+            StmtKind::While { body, .. }
+            | StmtKind::DoWhile { body, .. }
+            | StmtKind::Labeled { body, .. }
+            | StmtKind::With { body, .. } => {
+                hoisted_vars(std::slice::from_ref(body.as_ref()), scope)
+            }
+            StmtKind::For { init, body, .. } => {
                 if let Some(ForInit::Var(def)) = init {
                     for binding in &def.bindings {
                         scope.insert(binding.name.clone());
@@ -178,7 +182,7 @@ pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
                 }
                 hoisted_vars(std::slice::from_ref(body.as_ref()), scope);
             }
-            Stmt::ForIn { binding, body, .. } => {
+            StmtKind::ForIn { binding, body, .. } => {
                 if let ForInBinding::Var(def) = binding {
                     for b in &def.bindings {
                         scope.insert(b.name.clone());
@@ -186,12 +190,12 @@ pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
                 }
                 hoisted_vars(std::slice::from_ref(body.as_ref()), scope);
             }
-            Stmt::Switch { cases, .. } => {
+            StmtKind::Switch { cases, .. } => {
                 for case in cases {
                     hoisted_vars(&case.body, scope);
                 }
             }
-            Stmt::Try { body, catches, .. } => {
+            StmtKind::Try { body, catches, .. } => {
                 hoisted_vars(std::slice::from_ref(body.as_ref()), scope);
                 for catch in catches {
                     hoisted_vars(std::slice::from_ref(catch.body.as_ref()), scope);
@@ -217,13 +221,13 @@ pub(crate) fn walk_class(
     let mut scope: BTreeSet<String> = BTreeSet::new();
     scope.insert(def.name.clone());
     for member in &def.members {
-        match member {
-            Stmt::Function(m) => {
+        match &member.kind {
+            StmtKind::Function(m) => {
                 if let Some(name) = &m.name {
                     scope.insert(name.clone());
                 }
             }
-            Stmt::Var(v) => {
+            StmtKind::Var(v) => {
                 for binding in &v.bindings {
                     scope.insert(binding.name.clone());
                 }

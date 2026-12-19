@@ -40,7 +40,7 @@ use crate::asformat::lint_naming;
 use crate::asformat::lint_scope::{self, NsKind};
 use crate::asformat::lint_suppress::Suppressions;
 use asc_frontend::ast::{
-    ClassDef, Expr, ExprKind, FunctionDef, SelectorKind, Stmt, VarBinding, VarDef,
+    ClassDef, Expr, ExprKind, FunctionDef, SelectorKind, Stmt, StmtKind, VarBinding, VarDef,
 };
 use asc_frontend::lexer::TokenKind;
 
@@ -50,7 +50,7 @@ use asc_frontend::lexer::TokenKind;
 pub(crate) fn class_field_names(def: &ClassDef) -> Vec<String> {
     let mut names = Vec::new();
     for member in &def.members {
-        if let Stmt::Var(var_def) = member {
+        if let StmtKind::Var(var_def) = &member.kind {
             names.extend(var_def.bindings.iter().map(|b| b.name.clone()));
         }
     }

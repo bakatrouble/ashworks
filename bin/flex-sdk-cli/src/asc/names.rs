@@ -7,6 +7,7 @@
 
 use std::collections::BTreeSet;
 
+use asc_frontend::ast::StmtKind;
 use asc_frontend::ast::{
     Expr, ExprKind, FunctionDef, FunctionSig, InterfaceMember, PackageItem, Program, Stmt,
     TypeExpression,
@@ -32,14 +33,14 @@ pub fn defined_type_names(programs: &[&Program]) -> BTreeSet<String> {
 
 fn collect_stmts(stmts: &[Stmt], names: &mut BTreeSet<String>) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Class(def) => {
+        match &stmt.kind {
+            StmtKind::Class(def) => {
                 names.insert(def.name.clone());
             }
-            Stmt::Interface(def) => {
+            StmtKind::Interface(def) => {
                 names.insert(def.name.clone());
             }
-            Stmt::Block(inner) => collect_stmts(inner, names),
+            StmtKind::Block(inner) => collect_stmts(inner, names),
             _ => {}
         }
     }
@@ -60,9 +61,9 @@ pub fn namespace_declared(programs: &[&Program], name: &str) -> bool {
 }
 
 fn stmt_has_namespace(stmt: &Stmt, name: &str) -> bool {
-    match stmt {
-        Stmt::NamespaceDef { name: declared, .. } => declared == name,
-        Stmt::Block(inner) => inner.iter().any(|s| stmt_has_namespace(s, name)),
+    match &stmt.kind {
+        StmtKind::NamespaceDef { name: declared, .. } => declared == name,
+        StmtKind::Block(inner) => inner.iter().any(|s| stmt_has_namespace(s, name)),
         _ => false,
     }
 }
@@ -208,11 +209,11 @@ fn walk_stmts(
     out: &mut Vec<(String, Span)>,
 ) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Var(def) => walk_var_def(def, defined, mode, out),
-            Stmt::Function(def) => walk_function(def, defined, mode, out),
-            Stmt::Class(def) => walk_stmts(&def.members, defined, mode, out),
-            Stmt::Interface(def) => {
+        match &stmt.kind {
+            StmtKind::Var(def) => walk_var_def(def, defined, mode, out),
+            StmtKind::Function(def) => walk_function(def, defined, mode, out),
+            StmtKind::Class(def) => walk_stmts(&def.members, defined, mode, out),
+            StmtKind::Interface(def) => {
                 // Interface bases are main-phase (`#1045`/`#1142`),
                 // not constant-evaluator `#1046` (`alone::site_rows`).
                 for member in &def.members {
@@ -222,8 +223,8 @@ fn walk_stmts(
                     }
                 }
             }
-            Stmt::Block(inner) => walk_stmts(inner, defined, mode, out),
-            Stmt::If {
+            StmtKind::Block(inner) => walk_stmts(inner, defined, mode, out),
+            StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -244,10 +245,10 @@ fn walk_stmts(
                     );
                 }
             }
-            Stmt::While { cond, body } | Stmt::DoWhile { cond, body } => {
+            StmtKind::While { cond, body } | StmtKind::DoWhile { cond, body } => {
                 walk_cond_body(cond, body, defined, mode, out);
             }
-            Stmt::For {
+            StmtKind::For {
                 init,
                 cond,
                 step,
@@ -261,31 +262,31 @@ fn walk_stmts(
                 mode,
                 out,
             ),
-            Stmt::ForIn { target, body, .. } => {
+            StmtKind::ForIn { target, body, .. } => {
                 walk_cond_body(target, body, defined, mode, out);
             }
-            Stmt::Switch { scrutinee, cases } => {
+            StmtKind::Switch { scrutinee, cases } => {
                 walk_expr(scrutinee, defined, mode, out);
                 for case in cases {
                     walk_stmts(&case.body, defined, mode, out);
                 }
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,
             } => walk_try(body, catches, finally.as_deref(), defined, mode, out),
-            Stmt::With { target, body } => {
+            StmtKind::With { target, body } => {
                 walk_expr(target, defined, mode, out);
                 walk_stmts(std::slice::from_ref(body.as_ref()), defined, mode, out);
             }
-            Stmt::Labeled { body, .. } => {
+            StmtKind::Labeled { body, .. } => {
                 walk_stmts(std::slice::from_ref(body.as_ref()), defined, mode, out);
             }
-            Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
+            StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
                 walk_expr(expr, defined, mode, out);
             }
-            Stmt::Return {
+            StmtKind::Return {
                 expr: Some(expr), ..
             } => walk_expr(expr, defined, mode, out),
             _ => {}
@@ -306,7 +307,7 @@ fn walk_for(
         match init {
             asc_frontend::ast::ForInit::Var(def) => {
                 walk_stmts(
-                    std::slice::from_ref(&Stmt::Var(def.clone())),
+                    std::slice::from_ref(&Stmt::new(StmtKind::Var(def.clone()))),
                     defined,
                     mode,
                     out,

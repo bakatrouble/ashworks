@@ -34,24 +34,24 @@ pub(super) fn top_level_defs(program: &A::Program) -> Vec<String> {
             let A::PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            match stmt.as_ref() {
-                A::Stmt::Class(class) if is_not_private(&class.attrs) => {
+            match &stmt.kind {
+                A::StmtKind::Class(class) if is_not_private(&class.attrs) => {
                     out.push(qualified(prefix, &class.name));
                 }
-                A::Stmt::Interface(iface) if is_not_private(&iface.attrs) => {
+                A::StmtKind::Interface(iface) if is_not_private(&iface.attrs) => {
                     out.push(qualified(prefix, &iface.name));
                 }
-                A::Stmt::Function(func) if is_not_private(&func.attrs) => {
+                A::StmtKind::Function(func) if is_not_private(&func.attrs) => {
                     if let Some(name) = &func.name {
                         out.push(qualified(prefix, name));
                     }
                 }
-                A::Stmt::Var(var) if is_not_private(&var.attrs) => {
+                A::StmtKind::Var(var) if is_not_private(&var.attrs) => {
                     for binding in &var.bindings {
                         out.push(qualified(prefix, &binding.name));
                     }
                 }
-                A::Stmt::NamespaceDef {
+                A::StmtKind::NamespaceDef {
                     attrs,
                     name,
                     is_config,

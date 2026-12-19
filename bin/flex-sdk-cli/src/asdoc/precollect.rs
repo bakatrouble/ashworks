@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{ForInBinding, ForInit, Stmt, VarDef};
+use asc_frontend::ast::{ForInBinding, ForInit, Stmt, StmtKind, VarDef};
 
 use crate::asdoc::news::ExprScope;
 use crate::asdoc::surface::{ClassInfo, RefStage, Surface, SurfaceRef};
@@ -19,15 +19,15 @@ pub(crate) fn precollect(
     local_types: &mut HashMap<String, String>,
 ) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Var(var) => collect_var(var, locals, local_types),
-            Stmt::Function(fun) => {
+        match &stmt.kind {
+            StmtKind::Var(var) => collect_var(var, locals, local_types),
+            StmtKind::Function(fun) => {
                 if let Some(name) = &fun.name {
                     locals.insert(name.clone());
                 }
             }
-            Stmt::Block(inner) => precollect(inner, locals, local_types),
-            Stmt::If {
+            StmtKind::Block(inner) => precollect(inner, locals, local_types),
+            StmtKind::If {
                 then_branch,
                 else_branch,
                 ..
@@ -37,30 +37,30 @@ pub(crate) fn precollect(
                     precollect_stmt(other, locals, local_types);
                 }
             }
-            Stmt::While { body, .. }
-            | Stmt::DoWhile { body, .. }
-            | Stmt::Labeled { body, .. }
-            | Stmt::With { body, .. } => {
+            StmtKind::While { body, .. }
+            | StmtKind::DoWhile { body, .. }
+            | StmtKind::Labeled { body, .. }
+            | StmtKind::With { body, .. } => {
                 precollect_stmt(body, locals, local_types);
             }
-            Stmt::For { init, body, .. } => {
+            StmtKind::For { init, body, .. } => {
                 if let Some(ForInit::Var(var)) = init {
                     collect_var(var, locals, local_types);
                 }
                 precollect_stmt(body, locals, local_types);
             }
-            Stmt::ForIn { binding, body, .. } => {
+            StmtKind::ForIn { binding, body, .. } => {
                 if let ForInBinding::Var(var) = binding {
                     collect_var(var, locals, local_types);
                 }
                 precollect_stmt(body, locals, local_types);
             }
-            Stmt::Switch { cases, .. } => {
+            StmtKind::Switch { cases, .. } => {
                 for case in cases {
                     precollect(&case.body, locals, local_types);
                 }
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,

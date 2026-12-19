@@ -5,7 +5,7 @@
 use super::core::Resolver;
 use super::util::{accessor_name, is_keyword_attr};
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
-use asc_parser::ast::Stmt;
+use asc_parser::ast::{Stmt, StmtKind};
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashMap;
@@ -281,8 +281,8 @@ pub(crate) fn member_details_of(
     colon_qname: &str,
     uris: &HashMap<(String, String), String>,
 ) -> Vec<MemberDetail> {
-    match stmt {
-        Stmt::Var(v) => {
+    match &stmt.kind {
+        StmtKind::Var(v) => {
             let raw = member_namespace_view(&v.attrs, package, colon_qname);
             let ns = normalize_ns_with(&raw, Some(uris), uris);
             let is_static = v.attrs.iter().any(|a| a == "static");
@@ -310,7 +310,7 @@ pub(crate) fn member_details_of(
                 })
                 .collect()
         }
-        Stmt::Function(f) => accessor_name(f).map_or_else(Vec::new, |name| {
+        StmtKind::Function(f) => accessor_name(f).map_or_else(Vec::new, |name| {
             let raw = member_namespace_view(&f.attrs, package, colon_qname);
             vec![MemberDetail {
                 name,

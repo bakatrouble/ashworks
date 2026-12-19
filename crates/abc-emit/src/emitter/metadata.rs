@@ -305,8 +305,8 @@ pub(super) fn span_offset(span: Option<&asc_parser::lexer::Span>) -> Option<usiz
 /// Explicit-constructor name offset of a class (for the debug
 /// `__go_to_ctor_definition_help` entry); `None` without one.
 pub(super) fn ctor_name_offset(class: &A::ClassDef) -> Option<usize> {
-    class.members.iter().find_map(|m| match m {
-        A::Stmt::Function(f)
+    class.members.iter().find_map(|m| match &m.kind {
+        A::StmtKind::Function(f)
             if f.name.as_deref() == Some(class.name.as_str())
                 && !f.is_getter
                 && !f.is_setter

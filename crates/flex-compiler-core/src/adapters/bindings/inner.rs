@@ -1,7 +1,7 @@
 //! Inline-component scope construction and resolver wrapper building
 //! for binding validation (split from `mod.rs` for the layout cap).
 
-use asc_frontend::ast::Stmt;
+use asc_frontend::ast::{Stmt, StmtKind};
 
 use super::regions::inline_component_regions;
 use super::scrape::{Binding, blanked_for_bindings, scrape_ids, script_bodies};
@@ -26,28 +26,28 @@ use super::{normalized_expr, script_declared_names, wrapper_path};
 pub(super) fn declaration_only(statements: &[Stmt]) -> Vec<Stmt> {
     let mut out = Vec::new();
     for stmt in statements {
-        match stmt {
-            Stmt::Function(func) => {
+        match &stmt.kind {
+            StmtKind::Function(func) => {
                 let mut func = func.clone();
                 func.body = None;
                 for param in &mut func.sig.params {
                     param.default = None;
                 }
-                out.push(Stmt::Function(func));
+                out.push(Stmt::new(StmtKind::Function(func)));
             }
-            Stmt::Var(var) => {
+            StmtKind::Var(var) => {
                 let mut var = var.clone();
                 for binding in &mut var.bindings {
                     binding.init = None;
                 }
-                out.push(Stmt::Var(var));
+                out.push(Stmt::new(StmtKind::Var(var)));
             }
-            Stmt::Class(class) => {
+            StmtKind::Class(class) => {
                 let mut class = class.clone();
                 class.members = declaration_only(&class.members);
-                out.push(Stmt::Class(class));
+                out.push(Stmt::new(StmtKind::Class(class)));
             }
-            Stmt::Import(_) | Stmt::Interface(_) => out.push(stmt.clone()),
+            StmtKind::Import(_) | StmtKind::Interface(_) => out.push(stmt.clone()),
             _ => {}
         }
     }
@@ -80,7 +80,7 @@ pub(super) fn inner_scopes(
     let regions = inline_component_regions(&blanked_for_bindings(text));
     let host_imports: Vec<Stmt> = scope_statements
         .iter()
-        .filter(|stmt| matches!(stmt, Stmt::Import(_)))
+        .filter(|stmt| matches!(&stmt.kind, StmtKind::Import(_)))
         .cloned()
         .collect();
     regions
@@ -196,7 +196,7 @@ pub(super) fn collect_wrappers(
                 // the root-class chain walk (`inline_region_scope_
                 // statements`), which would duplicate the declaration.
                 let declares_data = scope.iter().any(|stmt| {
-                    matches!(stmt, Stmt::Var(var) if var.bindings.iter().any(|b| b.name == "data"))
+                    matches!(&stmt.kind, StmtKind::Var(var) if var.bindings.iter().any(|b| b.name == "data"))
                 });
                 if binding.in_item_renderer
                     && !declares_data

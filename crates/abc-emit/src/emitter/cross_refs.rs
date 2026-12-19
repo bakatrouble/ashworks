@@ -37,8 +37,8 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
         let uri = pkg.name.clone().unwrap_or_default();
         for item in &pkg.items {
             if let A::PackageItem::Stmt(s) = item {
-                match &**s {
-                    A::Stmt::Class(c) => out.push(ClassCensus {
+                match &s.kind {
+                    A::StmtKind::Class(c) => out.push(ClassCensus {
                         dotted: qualify_pkg(&uri, &c.name),
                         dynamic: c.attrs.iter().any(|a| a == "dynamic"),
                         base: c.base.as_ref().map(|t| t.base.clone()),
@@ -46,7 +46,7 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
                         interface: false,
                         iface_bases: Vec::new(),
                     }),
-                    A::Stmt::Interface(i) => out.push(ClassCensus {
+                    A::StmtKind::Interface(i) => out.push(ClassCensus {
                         dotted: qualify_pkg(&uri, &i.name),
                         dynamic: false,
                         base: None,
@@ -72,21 +72,21 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
 fn member_names(members: &[A::Stmt]) -> HashSet<String> {
     let mut out = HashSet::new();
     for m in members {
-        match m {
-            A::Stmt::Function(f) => {
+        match &m.kind {
+            A::StmtKind::Function(f) => {
                 if let Some(name) = &f.name {
                     out.insert(name.clone());
                 }
             }
-            A::Stmt::Var(v) => {
+            A::StmtKind::Var(v) => {
                 for b in &v.bindings {
                     out.insert(b.name.clone());
                 }
             }
-            A::Stmt::Class(k) => {
+            A::StmtKind::Class(k) => {
                 out.insert(k.name.clone());
             }
-            A::Stmt::Interface(k) => {
+            A::StmtKind::Interface(k) => {
                 out.insert(k.name.clone());
             }
             _ => {}

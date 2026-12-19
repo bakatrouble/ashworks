@@ -14,15 +14,15 @@ impl super::super::Emitter<'_> {
     /// Jump/scope statements: returns, breaks, throws, labels, `super()`
     /// calls, `with` scopes and `default xml namespace`.
     pub(super) fn gen_jump_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
-        match stmt {
-            A::Stmt::Return { expr: v, .. } => self.gen_return(fr, v.as_ref()),
-            A::Stmt::Break { label, .. } => Self::gen_break(fr, label.as_deref()),
-            A::Stmt::Continue { label, .. } => Self::gen_continue(fr, label.as_deref()),
-            A::Stmt::Throw(e) => self.gen_throw(fr, e),
-            A::Stmt::Labeled { label, body } => self.gen_labeled(fr, label, body),
-            A::Stmt::SuperCall { args, .. } => self.gen_supercall(fr, args),
-            A::Stmt::With { target, body } => self.gen_with(fr, target, body),
-            A::Stmt::DefaultXmlNamespace(e) => self.gen_default_xml_ns(fr, e),
+        match &stmt.kind {
+            A::StmtKind::Return { expr: v, .. } => self.gen_return(fr, v.as_ref()),
+            A::StmtKind::Break { label, .. } => Self::gen_break(fr, label.as_deref()),
+            A::StmtKind::Continue { label, .. } => Self::gen_continue(fr, label.as_deref()),
+            A::StmtKind::Throw(e) => self.gen_throw(fr, e),
+            A::StmtKind::Labeled { label, body } => self.gen_labeled(fr, label, body),
+            A::StmtKind::SuperCall { args, .. } => self.gen_supercall(fr, args),
+            A::StmtKind::With { target, body } => self.gen_with(fr, target, body),
+            A::StmtKind::DefaultXmlNamespace(e) => self.gen_default_xml_ns(fr, e),
             _ => Err(err("not a jump statement")),
         }
     }

@@ -30,32 +30,32 @@ pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, b
     reason = "one match arm per statement/expression shape mirroring the reference AST walk"
 )]
 fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool, u32)>, depth: u32, extra: u32) {
-    match s {
-        A::Stmt::Function(f) => {
+    match &s.kind {
+        A::StmtKind::Function(f) => {
             if depth == 0 {
                 out.push((f.clone(), false, extra));
             }
         }
-        A::Stmt::Block(ss) => {
+        A::StmtKind::Block(ss) => {
             for x in ss {
                 collect_stmt(x, out, depth, extra);
             }
         }
-        A::Stmt::Expr(e)
-        | A::Stmt::Return { expr: Some(e), .. }
-        | A::Stmt::Throw(e)
-        | A::Stmt::DefaultXmlNamespace(e)
-        | A::Stmt::NamespaceDef { value: Some(e), .. } => {
+        A::StmtKind::Expr(e)
+        | A::StmtKind::Return { expr: Some(e), .. }
+        | A::StmtKind::Throw(e)
+        | A::StmtKind::DefaultXmlNamespace(e)
+        | A::StmtKind::NamespaceDef { value: Some(e), .. } => {
             collect_expr(e, out, extra);
         }
-        A::Stmt::Var(v) => {
+        A::StmtKind::Var(v) => {
             for b in &v.bindings {
                 if let Some(e) = &b.init {
                     collect_expr(e, out, extra);
                 }
             }
         }
-        A::Stmt::If {
+        A::StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -66,11 +66,11 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool, u32)>, depth: 
                 collect_stmt(e, out, depth + 1, extra);
             }
         }
-        A::Stmt::While { cond, body } | A::Stmt::DoWhile { body, cond } => {
+        A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
             collect_expr(cond, out, extra);
             collect_stmt(body, out, depth + 1, extra);
         }
-        A::Stmt::For {
+        A::StmtKind::For {
             init,
             cond,
             step,
@@ -95,7 +95,7 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool, u32)>, depth: 
             }
             collect_stmt(body, out, depth + 1, extra);
         }
-        A::Stmt::ForIn {
+        A::StmtKind::ForIn {
             binding,
             target,
             body,
@@ -111,7 +111,7 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool, u32)>, depth: 
             collect_expr(target, out, extra);
             collect_stmt(body, out, depth + 1, extra);
         }
-        A::Stmt::Switch { scrutinee, cases } => {
+        A::StmtKind::Switch { scrutinee, cases } => {
             collect_expr(scrutinee, out, extra);
             for c in cases {
                 if let Some(v) = &c.value {
@@ -122,7 +122,7 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool, u32)>, depth: 
                 }
             }
         }
-        A::Stmt::Try {
+        A::StmtKind::Try {
             body,
             catches,
             finally,
@@ -135,16 +135,16 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool, u32)>, depth: 
                 collect_stmt(f, out, depth + 1, extra);
             }
         }
-        A::Stmt::SuperCall { args, .. } => {
+        A::StmtKind::SuperCall { args, .. } => {
             for a in args {
                 collect_expr(a, out, extra);
             }
         }
-        A::Stmt::With { target, body } => {
+        A::StmtKind::With { target, body } => {
             collect_expr(target, out, extra);
             collect_stmt(body, out, depth + 1, extra + 1);
         }
-        A::Stmt::Labeled { body, .. } => collect_stmt(body, out, depth, extra),
+        A::StmtKind::Labeled { body, .. } => collect_stmt(body, out, depth, extra),
         _ => {}
     }
 }

@@ -7,7 +7,7 @@
 
 use asc_frontend::ast::expr::{Expr, ExprKind};
 use asc_frontend::ast::program::PackageItem;
-use asc_frontend::ast::stmt::Stmt;
+use asc_frontend::ast::stmt::{Stmt, StmtKind};
 use flex_compiler_core::adapters::{PropEntry, PropValue, emit_bundle_source_typed};
 
 fn expr_strings(expr: &Expr, out: &mut Vec<String>) {
@@ -26,32 +26,32 @@ fn expr_strings(expr: &Expr, out: &mut Vec<String>) {
 }
 
 fn stmt_strings(stmt: &Stmt, out: &mut Vec<String>) {
-    match stmt {
-        Stmt::Block(stmts) => {
+    match &stmt.kind {
+        StmtKind::Block(stmts) => {
             for s in stmts {
                 stmt_strings(s, out);
             }
         }
-        Stmt::Class(class) => {
+        StmtKind::Class(class) => {
             for s in &class.members {
                 stmt_strings(s, out);
             }
         }
-        Stmt::Function(func) => {
+        StmtKind::Function(func) => {
             if let Some(body) = &func.body {
                 for s in body {
                     stmt_strings(s, out);
                 }
             }
         }
-        Stmt::Var(var) => {
+        StmtKind::Var(var) => {
             for binding in &var.bindings {
                 if let Some(expr) = &binding.init {
                     expr_strings(expr, out);
                 }
             }
         }
-        Stmt::Expr(expr) => expr_strings(expr, out),
+        StmtKind::Expr(expr) => expr_strings(expr, out),
         _ => {}
     }
 }

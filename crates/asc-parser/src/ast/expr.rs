@@ -7,17 +7,34 @@ use crate::lexer::Span;
 /// An expression with its source span. Mirrors `Node.pos`: every Java node
 /// carries a position, and the semantic passes need them on expressions
 /// (not just declaration roots) for diagnostics.
-#[derive(Clone, Debug, PartialEq)]
+///
+/// `id` is the per-file [`super::NodeId`] assigned by the post-parse
+/// numbering pass (`crate::number_nodes`); hand-built nodes carry
+/// [`super::UNNUMBERED_NODE`]. Equality ignores `id` (identity is not
+/// content: numbering must not change tree comparison).
+#[derive(Clone, Debug)]
 pub struct Expr {
+    pub id: super::NodeId,
     pub kind: ExprKind,
     pub span: Span,
 }
 
+impl PartialEq for Expr {
+    fn eq(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.span == other.span
+    }
+}
+
 impl Expr {
-    /// Build an expression node covering `span`.
+    /// Build an expression node covering `span` (unnumbered until the
+    /// post-parse numbering pass runs).
     #[must_use]
     pub fn new(kind: ExprKind, span: Span) -> Self {
-        Self { kind, span }
+        Self {
+            id: super::UNNUMBERED_NODE,
+            kind,
+            span,
+        }
     }
 }
 
@@ -88,7 +105,7 @@ pub enum ExprKind {
     ToObject(Box<Expr>),
     /// Lowered `for-in` test. Mirrors `HasNextNode` — the "Iterator" node
     /// (registers become plain locals). No surface syntax; built by the
-    /// semantic pass from `Stmt::ForIn`.
+    /// semantic pass from `StmtKind::ForIn`.
     Iterator(Iterator),
     /// Error-recovery placeholder for expressions. Mirrors
     /// `IdentifierErrorNode`.

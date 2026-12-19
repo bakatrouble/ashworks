@@ -3,7 +3,7 @@
 
 use super::coerce_walk::WalkState;
 use super::core::Resolver;
-use asc_parser::ast::{Case, Catch, Expr, ForInBinding, ForInit, Stmt};
+use asc_parser::ast::{Case, Catch, Expr, ForInBinding, ForInit, Stmt, StmtKind};
 use std::collections::HashMap;
 
 impl Resolver {
@@ -18,7 +18,7 @@ impl Resolver {
     ) {
         match init {
             Some(ForInit::Var(v)) => {
-                let fake = Stmt::Var(v.clone());
+                let fake = Stmt::new(StmtKind::Var(v.clone()));
                 self.walk_stmt(file, state, &fake);
             }
             Some(ForInit::Expr(e)) => self.walk_expr(file, state, e),
@@ -43,7 +43,7 @@ impl Resolver {
     ) {
         match binding {
             ForInBinding::Var(v) => {
-                let fake = Stmt::Var(v.clone());
+                let fake = Stmt::new(StmtKind::Var(v.clone()));
                 self.walk_stmt(file, state, &fake);
             }
             ForInBinding::Expr(e) => self.walk_expr(file, state, e),

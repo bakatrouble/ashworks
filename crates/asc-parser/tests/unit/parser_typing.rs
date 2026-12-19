@@ -1,14 +1,14 @@
 //! Parser qualified-name / type / span tests (was `parser.rs` unit tests, part 3).
 
 use asc_parser::ast::{
-    BinOp, Expr, ExprKind, InterfaceMember, Selector, SelectorKind, Stmt, UnOp, XmlPart,
+    BinOp, Expr, ExprKind, InterfaceMember, Selector, SelectorKind, Stmt, StmtKind, UnOp, XmlPart,
 };
 // Handwritten-parser oracle: this case pins a reference E4X diagnostic
 // cascade not yet ported to the Chumsky default.
 use asc_parser::parser::parse;
 /// `n`th function-body binding's initializer.
 fn var_init(body: &[Stmt], n: usize) -> &Expr {
-    let Stmt::Var(decl) = &body[n] else {
+    let StmtKind::Var(decl) = &body[n].kind else {
         panic!("expected var at {n}");
     };
     decl.bindings[0].init.as_ref().expect("init")
@@ -63,7 +63,7 @@ fn qualified_and_attr_forms_parse() {
         ",
     )
     .expect("qualified forms parse");
-    let Stmt::Function(f) = &p.statements[0] else {
+    let StmtKind::Function(f) = &p.statements[0].kind else {
         panic!("expected function");
     };
     let body = f.body.as_ref().unwrap();
@@ -84,7 +84,7 @@ fn type_expressions_parse() {
         ",
     )
     .expect("type expressions parse");
-    let Stmt::Var(v) = &p.statements[0] else {
+    let StmtKind::Var(v) = &p.statements[0].kind else {
         panic!("expected var");
     };
     let ty = v.bindings[0].ty.as_ref().expect("type");
@@ -95,7 +95,7 @@ fn type_expressions_parse() {
         &init.kind,
         ExprKind::Vector { ty, .. } if ty.qualified() == "Vector.<int>"
     ));
-    let Stmt::Function(f) = &p.statements[1] else {
+    let StmtKind::Function(f) = &p.statements[1].kind else {
         panic!("expected function");
     };
     assert!(f.sig.params[0].ty.as_ref().is_some_and(|t| t.nullable));
@@ -106,7 +106,7 @@ fn type_expressions_parse() {
             .is_some_and(asc_parser::ast::TypeExpression::is_star)
     );
     let body = f.body.as_ref().unwrap();
-    let Stmt::Var(ok) = &body[0] else {
+    let StmtKind::Var(ok) = &body[0].kind else {
         panic!("expected var");
     };
     assert!(matches!(
@@ -115,7 +115,7 @@ fn type_expressions_parse() {
     ));
     // `y as String` keeps the ternary `?` for later: no nullable theft.
     let p2 = parse("var q = y as String ? 1 : 2;").expect("as-then-ternary parses");
-    let Stmt::Var(q) = &p2.statements[0] else {
+    let StmtKind::Var(q) = &p2.statements[0].kind else {
         panic!("expected var");
     };
     assert!(matches!(
@@ -127,7 +127,7 @@ fn type_expressions_parse() {
 #[test]
 fn typeof_and_bare_void_parse() {
     let p = parse(r"var s:String = typeof undefined;").expect("typeof parses");
-    let Stmt::Var(v) = &p.statements[0] else {
+    let StmtKind::Var(v) = &p.statements[0].kind else {
         panic!("expected var");
     };
     assert!(matches!(
@@ -152,13 +152,13 @@ fn for_in_binding_ignores_in() {
         ",
     )
     .expect("for-in forms parse");
-    let Stmt::Function(f) = &p.statements[0] else {
+    let StmtKind::Function(f) = &p.statements[0].kind else {
         panic!("expected function");
     };
     let body = f.body.as_ref().unwrap();
-    assert!(matches!(&body[0], Stmt::ForIn { each: false, .. }));
-    assert!(matches!(&body[1], Stmt::ForIn { each: true, .. }));
-    let Stmt::ForIn { target, .. } = &body[2] else {
+    assert!(matches!(&body[0].kind, StmtKind::ForIn { each: false, .. }));
+    assert!(matches!(&body[1].kind, StmtKind::ForIn { each: true, .. }));
+    let StmtKind::ForIn { target, .. } = &body[2].kind else {
         panic!("expected for-in");
     };
     assert!(matches!(&target.kind, ExprKind::Ident(n) if n == "o"));
@@ -178,7 +178,7 @@ fn interface_init_block_parses() {
         "#,
     )
     .expect("interface with init block parses");
-    let Stmt::Interface(i) = &p.statements[0] else {
+    let StmtKind::Interface(i) = &p.statements[0].kind else {
         panic!("expected interface");
     };
     assert_eq!(i.name, "ITest2");
@@ -202,15 +202,15 @@ fn namespace_qualified_definitions_parse() {
     )
     .expect("namespace-qualified definition parses");
     assert!(matches!(
-        &p.statements[1],
-        Stmt::Function(f) if f.name.as_deref() == Some("method") && f.attrs.contains(&"ruffle".to_string())
+        &p.statements[1].kind,
+        StmtKind::Function(f) if f.name.as_deref() == Some("method") && f.attrs.contains(&"ruffle".to_string())
     ));
 }
 
 #[test]
 fn e4x_entities_decode() {
     let p = parse(r"var x:XML = <a>R &amp; D &lt;t&gt; &#65;&#x42;</a>;").expect("entities parse");
-    let Stmt::Var(v) = &p.statements[0] else {
+    let StmtKind::Var(v) = &p.statements[0].kind else {
         panic!("expected var");
     };
     let Some(e) = &v.bindings[0].init else {
@@ -255,7 +255,7 @@ fn e4x_mismatched_close_name_is_accepted() {
 fn every_expr_carries_span() {
     // `var x = 1 + 2 * 3;`: offsets — `1`@8, `2`@12, `3`@16 (line 1).
     let p = parse("var x = 1 + 2 * 3;").expect("parses");
-    let Stmt::Var(v) = &p.statements[0] else {
+    let StmtKind::Var(v) = &p.statements[0].kind else {
         panic!("expected var");
     };
     let init = v.bindings[0].init.as_ref().expect("init");
@@ -286,7 +286,7 @@ fn every_expr_carries_span() {
     assert_eq!(rr.span.offset, 16);
     // Multiline: the operator on line 2 keeps line 2.
     let p2 = parse("var x = 1\n  + 2;").expect("parses");
-    let Stmt::Var(v2) = &p2.statements[0] else {
+    let StmtKind::Var(v2) = &p2.statements[0].kind else {
         panic!("expected var");
     };
     let init2 = v2.bindings[0].init.as_ref().expect("init");

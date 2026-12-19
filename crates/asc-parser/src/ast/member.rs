@@ -1,5 +1,6 @@
 //! Member, name, and declaration nodes.
 
+use super::NodeId;
 use super::expr::Expr;
 use super::meta::MetaData;
 use super::program::{Attrs, TypeExpression};
@@ -54,7 +55,7 @@ pub enum SelectorKind {
 /// Lowered `for-in` loop test. Mirrors `HasNextNode` (whose
 /// `objectRegister`/`indexRegister` pair become plain locals here — the
 /// "Iterator" node). No surface syntax; the semantic pass builds it from
-/// `Stmt::ForIn`.
+/// `StmtKind::ForIn`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Iterator {
     pub object: Box<Expr>,
@@ -63,8 +64,11 @@ pub struct Iterator {
 
 /// `class Name [extends Base] [implements I…] { … }`.
 /// Mirrors `ClassDefinitionNode` + `ClassNameNode` + `InheritanceNode`.
-#[derive(Clone, Debug, PartialEq)]
+/// `id` is the per-file node id assigned by the post-parse numbering
+/// pass (equality ignores it, like [`super::Expr`]).
+#[derive(Clone, Debug)]
 pub struct ClassDef {
+    pub id: NodeId,
     pub attrs: Attrs,
     /// `[...]` annotations in source order (mirrors `metaData`).
     pub metadata: Vec<MetaData>,
@@ -78,11 +82,25 @@ pub struct ClassDef {
     pub span: Span,
 }
 
+impl PartialEq for ClassDef {
+    fn eq(&self, other: &Self) -> bool {
+        self.attrs == other.attrs
+            && self.metadata == other.metadata
+            && self.name == other.name
+            && self.name_span == other.name_span
+            && self.base == other.base
+            && self.interfaces == other.interfaces
+            && self.members == other.members
+            && self.span == other.span
+    }
+}
+
 /// `interface Name [extends I…] { … }` (signatures plus tolerated
 /// initializer blocks — the Java body is a general `parseBlock`).
 /// Mirrors `InterfaceDefinitionNode`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct InterfaceDef {
+    pub id: NodeId,
     pub attrs: Attrs,
     /// `[...]` annotations in source order (mirrors `metaData`).
     pub metadata: Vec<MetaData>,
@@ -92,6 +110,18 @@ pub struct InterfaceDef {
     pub bases: Vec<TypeExpression>,
     pub members: Vec<InterfaceMember>,
     pub span: Span,
+}
+
+impl PartialEq for InterfaceDef {
+    fn eq(&self, other: &Self) -> bool {
+        self.attrs == other.attrs
+            && self.metadata == other.metadata
+            && self.name == other.name
+            && self.name_span == other.name_span
+            && self.bases == other.bases
+            && self.members == other.members
+            && self.span == other.span
+    }
 }
 
 /// One interface-body member.
@@ -116,8 +146,9 @@ pub enum InterfaceMember {
 
 /// `function [get|set] name(params): ret { body }` or `function(params)…`.
 /// Mirrors `FunctionDefinitionNode` + `FunctionCommonNode` + `FunctionNameNode`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct FunctionDef {
+    pub id: NodeId,
     pub attrs: Attrs,
     /// `[...]` annotations in source order (mirrors `metaData`).
     pub metadata: Vec<MetaData>,
@@ -135,6 +166,21 @@ pub struct FunctionDef {
     pub span: Span,
 }
 
+impl PartialEq for FunctionDef {
+    fn eq(&self, other: &Self) -> bool {
+        self.attrs == other.attrs
+            && self.metadata == other.metadata
+            && self.name == other.name
+            && self.name_span == other.name_span
+            && self.sig == other.sig
+            && self.body == other.body
+            && self.close_span == other.close_span
+            && self.is_getter == other.is_getter
+            && self.is_setter == other.is_setter
+            && self.span == other.span
+    }
+}
+
 /// Parameter list + return type. Mirrors `FunctionSignatureNode`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FunctionSig {
@@ -149,8 +195,9 @@ pub struct FunctionSig {
 }
 
 /// One formal parameter. Mirrors `ParameterNode` + `RestParameterNode`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct Param {
+    pub id: NodeId,
     pub name: String,
     /// Source span of the parameter name (duplicate-parameter diagnostics
     /// point at the repeated name, like the reference).
@@ -160,9 +207,20 @@ pub struct Param {
     pub rest: bool,
 }
 
+impl PartialEq for Param {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+            && self.span == other.span
+            && self.ty == other.ty
+            && self.default == other.default
+            && self.rest == other.rest
+    }
+}
+
 /// `var` / `const` declaration. Mirrors `VariableDefinitionNode`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct VarDef {
+    pub id: NodeId,
     pub attrs: Attrs,
     /// `[...]` annotations in source order (mirrors `metaData`); every
     /// binding of the declaration carries the same list.
@@ -172,13 +230,33 @@ pub struct VarDef {
     pub span: Span,
 }
 
+impl PartialEq for VarDef {
+    fn eq(&self, other: &Self) -> bool {
+        self.attrs == other.attrs
+            && self.metadata == other.metadata
+            && self.is_const == other.is_const
+            && self.bindings == other.bindings
+            && self.span == other.span
+    }
+}
+
 /// One `name[: Type] [= init]`. Mirrors `VariableBindingNode`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct VarBinding {
+    pub id: NodeId,
     pub name: String,
     /// Source span of the binding name (duplicate-variable diagnostics
     /// point at the repeated name, like the reference).
     pub span: Span,
     pub ty: Option<TypeExpression>,
     pub init: Option<Expr>,
+}
+
+impl PartialEq for VarBinding {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+            && self.span == other.span
+            && self.ty == other.ty
+            && self.init == other.init
+    }
 }

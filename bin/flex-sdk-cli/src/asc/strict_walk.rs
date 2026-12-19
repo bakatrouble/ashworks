@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use asc_frontend::ast::{Expr, ExprKind, FunctionDef, Stmt, XmlPart};
+use asc_frontend::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, XmlPart};
 
 use crate::asc::compile::source_line;
 use crate::asc::report::DiagRow;
@@ -93,19 +93,19 @@ pub(crate) fn walk_stmt(
     in_function: bool,
     rows: &mut Vec<(DiagRow, bool)>,
 ) {
-    match stmt {
-        Stmt::Block(inner) => walk_stmts(inner, scopes, file, text, in_function, rows),
-        Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
+    match &stmt.kind {
+        StmtKind::Block(inner) => walk_stmts(inner, scopes, file, text, in_function, rows),
+        StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
             walk_expr(expr, scopes, file, text, in_function, rows);
         }
-        Stmt::Var(def) => {
+        StmtKind::Var(def) => {
             walk_var_inits(def, scopes, file, text, in_function, rows);
             declare_var(def, scopes);
         }
-        Stmt::Function(def) => walk_function(def, scopes, file, text, rows),
-        Stmt::Class(def) => walk_class(def, scopes, file, text, in_function, rows),
-        Stmt::Interface(def) => walk_interface(def, scopes, file, text, in_function, rows),
-        Stmt::If {
+        StmtKind::Function(def) => walk_function(def, scopes, file, text, rows),
+        StmtKind::Class(def) => walk_class(def, scopes, file, text, in_function, rows),
+        StmtKind::Interface(def) => walk_interface(def, scopes, file, text, in_function, rows),
+        StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -116,11 +116,11 @@ pub(crate) fn walk_stmt(
                 walk_stmt(else_branch, scopes, file, text, in_function, rows);
             }
         }
-        Stmt::While { cond, body } | Stmt::DoWhile { cond, body } => {
+        StmtKind::While { cond, body } | StmtKind::DoWhile { cond, body } => {
             walk_expr(cond, scopes, file, text, in_function, rows);
             walk_stmt(body, scopes, file, text, in_function, rows);
         }
-        Stmt::For {
+        StmtKind::For {
             init,
             cond,
             step,
@@ -138,7 +138,7 @@ pub(crate) fn walk_stmt(
                 rows,
             );
         }
-        Stmt::ForIn {
+        StmtKind::ForIn {
             binding,
             target,
             body,
@@ -146,7 +146,7 @@ pub(crate) fn walk_stmt(
         } => {
             walk_for_in(binding, target, body, scopes, file, text, in_function, rows);
         }
-        Stmt::Switch { scrutinee, cases } => {
+        StmtKind::Switch { scrutinee, cases } => {
             walk_expr(scrutinee, scopes, file, text, in_function, rows);
             for case in cases {
                 if let Some(value) = &case.value {
@@ -155,7 +155,7 @@ pub(crate) fn walk_stmt(
                 walk_stmts(&case.body, scopes, file, text, in_function, rows);
             }
         }
-        Stmt::Try {
+        StmtKind::Try {
             body,
             catches,
             finally,
@@ -171,15 +171,15 @@ pub(crate) fn walk_stmt(
                 rows,
             );
         }
-        Stmt::With { target, body } => {
+        StmtKind::With { target, body } => {
             walk_expr(target, scopes, file, text, in_function, rows);
             walk_stmt(body, scopes, file, text, in_function, rows);
         }
-        Stmt::Labeled { body, .. } => walk_stmt(body, scopes, file, text, in_function, rows),
-        Stmt::Return {
+        StmtKind::Labeled { body, .. } => walk_stmt(body, scopes, file, text, in_function, rows),
+        StmtKind::Return {
             expr: Some(expr), ..
         } => walk_expr(expr, scopes, file, text, in_function, rows),
-        Stmt::NamespaceDef {
+        StmtKind::NamespaceDef {
             value: Some(expr), ..
         } => {
             walk_expr(expr, scopes, file, text, in_function, rows);

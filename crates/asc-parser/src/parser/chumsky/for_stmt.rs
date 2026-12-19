@@ -9,7 +9,7 @@ use super::tokens::{
     tok_at, token_if,
 };
 use super::types::type_parser;
-use crate::ast::{Expr, ForInBinding, ForInit, Stmt, VarDef};
+use crate::ast::{Expr, ForInBinding, ForInit, Stmt, StmtKind, VarDef};
 use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -105,10 +105,12 @@ fn for_binding<'a>(ctx: &Ctx, noin: BP<'a, Expr>) -> BP<'a, ForInBinding> {
     )
     .map(|((tok, name_tok), ty)| {
         ForInBinding::Var(VarDef {
+            id: crate::ast::UNNUMBERED_NODE,
             attrs: Vec::new(),
             metadata: Vec::new(),
             is_const: matches!(tok.kind, TokenKind::KwConst),
             bindings: vec![crate::ast::VarBinding {
+                id: crate::ast::UNNUMBERED_NODE,
                 name: ident_text(&name_tok),
                 span: name_tok.span,
                 ty,
@@ -158,12 +160,12 @@ fn for_in_rest<'a>(
     let target = inp.parse(expr.clone())?;
     inp.parse(expect_insert(ctxs, TokenKind::RParen))?;
     let body = inp.parse(stmt_b.clone())?;
-    Ok(Stmt::ForIn {
+    Ok(Stmt::new(StmtKind::ForIn {
         each: false,
         binding,
         target,
         body: Box::new(body),
-    })
+    }))
 }
 
 /// Committed classic-var branch.
@@ -178,8 +180,9 @@ fn classic_var_rest<'a>(
     let bindings = inp.parse(var_bindings_p.clone())?;
     expect_skip(inp, &TokenKind::Semi);
     let (cond, step, body) = parse_classic_tail(inp, expr, stmt_b)?;
-    Ok(Stmt::For {
+    Ok(Stmt::new(StmtKind::For {
         init: Some(ForInit::Var(VarDef {
+            id: crate::ast::UNNUMBERED_NODE,
             attrs: Vec::new(),
             metadata: Vec::new(),
             is_const: matches!(tok.kind, TokenKind::KwConst),
@@ -189,7 +192,7 @@ fn classic_var_rest<'a>(
         cond,
         step,
         body: Box::new(body),
-    })
+    }))
 }
 
 /// Committed classic-expression branch.
@@ -205,12 +208,12 @@ fn classic_expr_rest<'a>(
     };
     expect_skip(inp, &TokenKind::Semi);
     let (cond, step, body) = parse_classic_tail(inp, expr, stmt_b)?;
-    Ok(Stmt::For {
+    Ok(Stmt::new(StmtKind::For {
         init: init.map(ForInit::Expr),
         cond,
         step,
         body: Box::new(body),
-    })
+    }))
 }
 
 pub(crate) fn for_stmt<'a>(
@@ -276,21 +279,21 @@ pub(crate) fn for_stmt<'a>(
         .validate(|parts: (bool, Stmt, usize), _extra, emit| {
             let (each_flag, stmt, init_idx) = parts;
             if each_flag {
-                if let Stmt::ForIn {
+                if let StmtKind::ForIn {
                     binding,
                     target,
                     body,
                     ..
-                } = stmt
+                } = stmt.kind
                 {
                     return (
                         each_flag,
-                        Stmt::ForIn {
+                        Stmt::new(StmtKind::ForIn {
                             each: true,
                             binding,
                             target,
                             body,
-                        },
+                        }),
                         init_idx,
                     );
                 }
@@ -303,19 +306,19 @@ pub(crate) fn for_stmt<'a>(
             }
             (each_flag, stmt, init_idx)
         })
-        .map(|(each_flag, stmt, _span)| match stmt {
-            Stmt::ForIn {
+        .map(|(each_flag, stmt, _span)| match stmt.kind {
+            StmtKind::ForIn {
                 binding,
                 target,
                 body,
                 ..
-            } => Stmt::ForIn {
+            } => Stmt::new(StmtKind::ForIn {
                 each: each_flag,
                 binding,
                 target,
                 body,
-            },
-            other => other,
+            }),
+            other => Stmt::new(other),
         })
         .boxed();
     choice_bp![bad_header_parser(), normal]
@@ -335,7 +338,7 @@ fn bad_header_parser<'a>() -> BP<'a, Stmt> {
                 SimpleSpan::from(start..start),
                 "Syntax error: expecting left parenthesis before the identifier.".to_string(),
             ));
-            Stmt::Error("Syntax error.".to_string())
+            Stmt::new(StmtKind::Error("Syntax error.".to_string()))
         })
         .boxed()
 }

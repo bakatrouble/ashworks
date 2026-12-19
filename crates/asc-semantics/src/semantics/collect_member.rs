@@ -4,12 +4,12 @@
 use super::core::Resolver;
 use super::symbols::{BindingKind, ScopeId};
 use super::util::accessor_name;
-use asc_parser::ast::Stmt;
+use asc_parser::ast::{Stmt, StmtKind};
 
 impl Resolver {
     pub(crate) fn bind_class_member(&mut self, file: usize, class_scope: ScopeId, m: &Stmt) {
-        match m {
-            Stmt::Var(v) => {
+        match &m.kind {
+            StmtKind::Var(v) => {
                 for b in &v.bindings {
                     self.check_conflict_var(file, class_scope, &b.name, b.span);
                     let kind = if v.is_const {
@@ -20,7 +20,7 @@ impl Resolver {
                     self.bind(class_scope, &b.name, kind, b.span);
                 }
             }
-            Stmt::Function(f) => {
+            StmtKind::Function(f) => {
                 if let Some(name) = accessor_name(f) {
                     self.bind(
                         class_scope,
@@ -30,7 +30,7 @@ impl Resolver {
                     );
                 }
             }
-            Stmt::Class(nested) => {
+            StmtKind::Class(nested) => {
                 self.bind(
                     class_scope,
                     &nested.name,
@@ -38,7 +38,7 @@ impl Resolver {
                     nested.name_span.unwrap_or(nested.span),
                 );
             }
-            Stmt::Interface(nested) => {
+            StmtKind::Interface(nested) => {
                 self.bind(
                     class_scope,
                     &nested.name,
@@ -46,7 +46,7 @@ impl Resolver {
                     nested.name_span.unwrap_or(nested.span),
                 );
             }
-            Stmt::NamespaceDef {
+            StmtKind::NamespaceDef {
                 name,
                 name_span,
                 span,

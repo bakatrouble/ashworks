@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use asc_parser::ast::{Expr, ExprKind, Stmt, TypeExpression};
+use asc_parser::ast::{Expr, ExprKind, Stmt, StmtKind, TypeExpression};
 
 use super::CheckDiagnostic;
 use super::checks::FileChecks;
@@ -22,8 +22,8 @@ pub(crate) struct Walker<'a, 'b> {
 
 impl Walker<'_, '_> {
     pub(crate) fn stmt_package(&mut self, package: &str, stmt: &Stmt) {
-        match stmt {
-            Stmt::Class(c) => {
+        match &stmt.kind {
+            StmtKind::Class(c) => {
                 self.class_stack.push(c.name.clone());
                 for m in &c.members {
                     self.stmt(package, m);
@@ -40,34 +40,34 @@ impl Walker<'_, '_> {
         reason = "exhaustive AST mirror: one arm per statement shape, like the sibling collectors"
     )]
     pub(crate) fn stmt(&mut self, package: &str, stmt: &Stmt) {
-        match stmt {
-            Stmt::Block(stmts) => {
+        match &stmt.kind {
+            StmtKind::Block(stmts) => {
                 for s in stmts {
                     self.stmt(package, s);
                 }
             }
-            Stmt::Empty
-            | Stmt::Include(_)
-            | Stmt::UsePragma(_)
-            | Stmt::BinaryDef(_)
-            | Stmt::Interface(_)
-            | Stmt::Import(_)
-            | Stmt::UseNamespace { .. }
-            | Stmt::Error(_) => {}
-            Stmt::Break { label, span } => {
+            StmtKind::Empty
+            | StmtKind::Include(_)
+            | StmtKind::UsePragma(_)
+            | StmtKind::BinaryDef(_)
+            | StmtKind::Interface(_)
+            | StmtKind::Import(_)
+            | StmtKind::UseNamespace { .. }
+            | StmtKind::Error(_) => {}
+            StmtKind::Break { label, span } => {
                 self.check_jump(label.as_deref(), *span, true);
             }
-            Stmt::Continue { label, span } => {
+            StmtKind::Continue { label, span } => {
                 self.check_jump(label.as_deref(), *span, false);
             }
-            Stmt::Expr(e) => {
+            StmtKind::Expr(e) => {
                 self.check_bare_function_stmt(package, e);
                 self.expr(package, e);
             }
-            Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
+            StmtKind::Throw(e) | StmtKind::DefaultXmlNamespace(e) => {
                 self.expr(package, e);
             }
-            Stmt::Var(v) => {
+            StmtKind::Var(v) => {
                 for b in &v.bindings {
                     if let Some(init) = &b.init {
                         self.expr(package, init);
@@ -79,7 +79,7 @@ impl Walker<'_, '_> {
                     }
                 }
             }
-            Stmt::Function(f) => {
+            StmtKind::Function(f) => {
                 self.locals_stack.push(HashMap::new());
                 let saved = (self.loop_depth, self.switch_depth, self.labels.clone());
                 self.loop_depth = 0;
@@ -104,14 +104,14 @@ impl Walker<'_, '_> {
                 self.labels = saved.2;
                 self.locals_stack.pop();
             }
-            Stmt::Class(c) => {
+            StmtKind::Class(c) => {
                 self.class_stack.push(c.name.clone());
                 for m in &c.members {
                     self.stmt(package, m);
                 }
                 self.class_stack.pop();
             }
-            Stmt::If {
+            StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -122,19 +122,19 @@ impl Walker<'_, '_> {
                     self.stmt(package, e);
                 }
             }
-            Stmt::While { cond, body } => {
+            StmtKind::While { cond, body } => {
                 self.expr(package, cond);
                 self.loop_depth += 1;
                 self.stmt(package, body);
                 self.loop_depth -= 1;
             }
-            Stmt::DoWhile { body, cond } => {
+            StmtKind::DoWhile { body, cond } => {
                 self.loop_depth += 1;
                 self.stmt(package, body);
                 self.loop_depth -= 1;
                 self.expr(package, cond);
             }
-            Stmt::For {
+            StmtKind::For {
                 init,
                 cond,
                 step,
@@ -166,7 +166,7 @@ impl Walker<'_, '_> {
                 self.stmt(package, body);
                 self.loop_depth -= 1;
             }
-            Stmt::ForIn {
+            StmtKind::ForIn {
                 binding,
                 target,
                 body,
@@ -185,7 +185,7 @@ impl Walker<'_, '_> {
                 self.stmt(package, body);
                 self.loop_depth -= 1;
             }
-            Stmt::Switch { scrutinee, cases } => {
+            StmtKind::Switch { scrutinee, cases } => {
                 self.expr(package, scrutinee);
                 self.switch_depth += 1;
                 for c in cases {
@@ -198,7 +198,7 @@ impl Walker<'_, '_> {
                 }
                 self.switch_depth -= 1;
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -219,28 +219,28 @@ impl Walker<'_, '_> {
                     self.stmt(package, f);
                 }
             }
-            Stmt::Return { expr: e, .. } => {
+            StmtKind::Return { expr: e, .. } => {
                 if let Some(e) = e {
                     self.expr(package, e);
                 }
             }
-            Stmt::Labeled { label, body } => {
+            StmtKind::Labeled { label, body } => {
                 self.labels.push(label.clone());
                 self.stmt(package, body);
                 self.labels.pop();
             }
-            Stmt::SuperCall { args, .. } => {
+            StmtKind::SuperCall { args, .. } => {
                 for a in args {
                     self.expr(package, a);
                 }
             }
-            Stmt::With { target, body } => {
+            StmtKind::With { target, body } => {
                 self.expr(package, target);
                 self.with_depth += 1;
                 self.stmt(package, body);
                 self.with_depth -= 1;
             }
-            Stmt::NamespaceDef { value, .. } => {
+            StmtKind::NamespaceDef { value, .. } => {
                 if let Some(v) = value {
                     self.expr(package, v);
                 }

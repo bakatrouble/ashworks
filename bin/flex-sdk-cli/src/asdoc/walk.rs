@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{PackageItem, Program, Stmt};
+use asc_frontend::ast::{PackageItem, Program, Stmt, StmtKind};
 
 use crate::asdoc::memberdecl::{DeclAccess, DeclKind, MemberDecl};
 use crate::asdoc::sigrefs::{push_definition, sig_refs};
@@ -27,8 +27,8 @@ pub fn analyze_surface(src: &str, program: &Program) -> Surface {
     let script_imports: Vec<String> = program
         .statements
         .iter()
-        .filter_map(|stmt| match stmt {
-            Stmt::Import(import) => Some(import.path.clone()),
+        .filter_map(|stmt| match &stmt.kind {
+            StmtKind::Import(import) => Some(import.path.clone()),
             _ => None,
         })
         .collect();
@@ -50,8 +50,8 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
     let imports: Vec<String> = program
         .statements
         .iter()
-        .filter_map(|stmt| match stmt {
-            Stmt::Import(import) => Some(import.path.clone()),
+        .filter_map(|stmt| match &stmt.kind {
+            StmtKind::Import(import) => Some(import.path.clone()),
             _ => None,
         })
         .collect();
@@ -65,8 +65,8 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
         .unwrap_or(&class.owner)
         .to_string();
     for stmt in &program.statements {
-        match stmt {
-            Stmt::Function(fun) => {
+        match &stmt.kind {
+            StmtKind::Function(fun) => {
                 script_function(
                     src,
                     &imports,
@@ -79,7 +79,7 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                     &mut surface,
                 );
             }
-            Stmt::Var(var) => {
+            StmtKind::Var(var) => {
                 if !crate::asdoc::lint::has_access(&var.attrs) {
                     let ns = format!("{}:", class.owner);
                     for binding in &var.bindings {
@@ -251,8 +251,8 @@ impl Surface {
 }
 
 fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &mut Surface) {
-    match stmt {
-        Stmt::Class(def) => {
+    match &stmt.kind {
+        StmtKind::Class(def) => {
             crate::asdoc::conflict::top_class_def(
                 surface,
                 &def.name,
@@ -260,7 +260,7 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
             );
             crate::asdoc::classwalk::visit_class(src, pkg, imports, def, surface);
         }
-        Stmt::Interface(def) => {
+        StmtKind::Interface(def) => {
             crate::asdoc::conflict::top_interface_def(
                 surface,
                 &def.name,
@@ -268,7 +268,7 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
             );
             crate::asdoc::classwalk::visit_interface(src, pkg, imports, def, surface);
         }
-        Stmt::Function(fun) => {
+        StmtKind::Function(fun) => {
             if let Some(name) = &fun.name {
                 crate::asdoc::conflict::top_function_def(
                     surface,
@@ -301,7 +301,7 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
                 surface,
             );
         }
-        Stmt::Var(var) => {
+        StmtKind::Var(var) => {
             for binding in &var.bindings {
                 crate::asdoc::conflict::top_var_binding(
                     surface,
@@ -321,7 +321,7 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
                 );
             }
         }
-        Stmt::NamespaceDef {
+        StmtKind::NamespaceDef {
             attrs,
             name,
             is_config: false,

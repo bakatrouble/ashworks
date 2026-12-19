@@ -11,7 +11,7 @@ use crate::asformat::lint_checks::push_diag;
 use crate::asformat::lint_suppress::Suppressions;
 use asc_frontend::ast::{
     Expr, ExprKind, ForInBinding, ForInit, FunctionDef, InterfaceMember, SelectorKind, Stmt,
-    VarBinding, XmlPart,
+    StmtKind, VarBinding, XmlPart,
 };
 
 /// `vars-on-top` over one definition's body statements.
@@ -64,8 +64,8 @@ fn vars_stmt(
     stmt: &Stmt,
     after: &mut bool,
 ) {
-    match stmt {
-        Stmt::Var(def) => {
+    match &stmt.kind {
+        StmtKind::Var(def) => {
             if *after {
                 for binding in &def.bindings {
                     flag_var(opts, out, suppressions, binding);
@@ -77,20 +77,20 @@ fn vars_stmt(
                 }
             }
         }
-        Stmt::Function(def) => {
+        StmtKind::Function(def) => {
             *after = true;
             vars_function(opts, out, suppressions, def, after);
         }
-        Stmt::Block(stmts) => {
+        StmtKind::Block(stmts) => {
             *after = true;
             vars_stmts(opts, out, suppressions, stmts, after);
         }
-        Stmt::For { .. }
-        | Stmt::ForIn { .. }
-        | Stmt::While { .. }
-        | Stmt::DoWhile { .. }
-        | Stmt::Switch { .. }
-        | Stmt::Try { .. } => {
+        StmtKind::For { .. }
+        | StmtKind::ForIn { .. }
+        | StmtKind::While { .. }
+        | StmtKind::DoWhile { .. }
+        | StmtKind::Switch { .. }
+        | StmtKind::Try { .. } => {
             *after = true;
             vars_stmt_loops(opts, out, suppressions, stmt, after);
         }
@@ -108,12 +108,12 @@ fn vars_stmt_loops(
     stmt: &Stmt,
     after: &mut bool,
 ) {
-    match stmt {
-        Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
+    match &stmt.kind {
+        StmtKind::While { cond, body } | StmtKind::DoWhile { body, cond } => {
             vars_expr(opts, out, suppressions, cond, after);
             vars_stmt(opts, out, suppressions, body, after);
         }
-        Stmt::For {
+        StmtKind::For {
             init,
             cond,
             step,
@@ -139,7 +139,7 @@ fn vars_stmt_loops(
             }
             vars_stmt(opts, out, suppressions, body, after);
         }
-        Stmt::ForIn {
+        StmtKind::ForIn {
             binding,
             target,
             body,
@@ -156,7 +156,7 @@ fn vars_stmt_loops(
             vars_expr(opts, out, suppressions, target, after);
             vars_stmt(opts, out, suppressions, body, after);
         }
-        Stmt::Switch { scrutinee, cases } => {
+        StmtKind::Switch { scrutinee, cases } => {
             vars_expr(opts, out, suppressions, scrutinee, after);
             for case in cases {
                 if let Some(value) = &case.value {
@@ -165,7 +165,7 @@ fn vars_stmt_loops(
                 vars_stmts(opts, out, suppressions, &case.body, after);
             }
         }
-        Stmt::Try {
+        StmtKind::Try {
             body,
             catches,
             finally,
@@ -192,8 +192,8 @@ fn vars_stmt_simple(
     stmt: &Stmt,
     after: &mut bool,
 ) {
-    match stmt {
-        Stmt::If {
+    match &stmt.kind {
+        StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -204,33 +204,33 @@ fn vars_stmt_simple(
                 vars_stmt(opts, out, suppressions, else_branch, after);
             }
         }
-        Stmt::Class(def) => vars_stmts(opts, out, suppressions, &def.members, after),
-        Stmt::Interface(def) => {
+        StmtKind::Class(def) => vars_stmts(opts, out, suppressions, &def.members, after),
+        StmtKind::Interface(def) => {
             for member in &def.members {
                 if let InterfaceMember::Init(stmts) = member {
                     vars_stmts(opts, out, suppressions, stmts, after);
                 }
             }
         }
-        Stmt::Expr(expr)
-        | Stmt::Throw(expr)
-        | Stmt::DefaultXmlNamespace(expr)
-        | Stmt::Return {
+        StmtKind::Expr(expr)
+        | StmtKind::Throw(expr)
+        | StmtKind::DefaultXmlNamespace(expr)
+        | StmtKind::Return {
             expr: Some(expr), ..
         } => {
             vars_expr(opts, out, suppressions, expr, after);
         }
-        Stmt::Labeled { body, .. } => vars_stmt(opts, out, suppressions, body, after),
-        Stmt::SuperCall { args, .. } => {
+        StmtKind::Labeled { body, .. } => vars_stmt(opts, out, suppressions, body, after),
+        StmtKind::SuperCall { args, .. } => {
             for arg in args {
                 vars_expr(opts, out, suppressions, arg, after);
             }
         }
-        Stmt::With { target, body } => {
+        StmtKind::With { target, body } => {
             vars_expr(opts, out, suppressions, target, after);
             vars_stmt(opts, out, suppressions, body, after);
         }
-        Stmt::NamespaceDef {
+        StmtKind::NamespaceDef {
             value: Some(value), ..
         } => {
             vars_expr(opts, out, suppressions, value, after);

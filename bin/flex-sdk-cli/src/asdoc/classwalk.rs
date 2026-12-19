@@ -5,7 +5,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{ClassDef, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
+use asc_frontend::ast::{
+    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, Stmt, StmtKind, VarDef,
+};
 
 use crate::asdoc::memberdecl::{DeclKind, MemberDecl};
 use crate::asdoc::sigrefs::{push_definition, sig_refs, type_refs};
@@ -163,7 +165,7 @@ fn visit_interface_member(
         }
         InterfaceMember::Init(stmts) => {
             for stmt in stmts {
-                if let Stmt::Var(var) = stmt {
+                if let StmtKind::Var(var) = &stmt.kind {
                     for binding in &var.bindings {
                         crate::asdoc::conflict::conflict_ref(
                             surface,
@@ -213,16 +215,16 @@ fn visit_member(
     surface: &mut Surface,
 ) {
     let class_leaf = class.map(|c| c.owner.rsplit('.').next().unwrap_or(&c.owner));
-    match stmt {
-        Stmt::Function(fun) => {
+    match &stmt.kind {
+        StmtKind::Function(fun) => {
             visit_function_stmt(src, pkg, imports, fun, class, class_leaf, frame, surface);
         }
-        Stmt::Var(var) => {
+        StmtKind::Var(var) => {
             visit_var_stmt(src, pkg, imports, var, class, class_leaf, frame, surface);
         }
         // Class initializer blocks (instance/static) are bodies in
         // the class scope (probed: checked once, body stage).
-        Stmt::Block(stmts) => {
+        StmtKind::Block(stmts) => {
             crate::asdoc::body::walk_initializer_block(src, pkg, imports, stmts, class, surface);
         }
         _ => {}

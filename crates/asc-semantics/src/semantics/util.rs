@@ -2,7 +2,7 @@
 
 use super::core::UseKind;
 use super::symbols::{ItemInfo, PackageSymbols, Severity};
-use asc_parser::ast::{FunctionDef, Stmt, TypeExpression};
+use asc_parser::ast::{FunctionDef, Stmt, StmtKind, TypeExpression};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 
@@ -81,8 +81,8 @@ pub(crate) fn accessor_name(f: &FunctionDef) -> Option<String> {
 }
 
 pub(crate) fn stmt_span(stmt: &Stmt) -> Span {
-    match stmt {
-        Stmt::NamespaceDef { span, .. } => *span,
+    match &stmt.kind {
+        StmtKind::NamespaceDef { span, .. } => *span,
         _ => Span::default(),
     }
 }

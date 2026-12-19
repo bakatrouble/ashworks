@@ -15,6 +15,7 @@ use super::tokens::{
 };
 
 use super::types::dotted_name;
+use crate::ast::StmtKind;
 use crate::ast::{Expr, ExprKind, Import, Stmt};
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
@@ -39,9 +40,11 @@ pub(crate) fn return_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     kind_is(&TokenKind::KwReturn)
         .then(value)
         .then_ignore(terminator(ctx))
-        .map(|(tok, expr)| Stmt::Return {
-            expr,
-            span: keyword_end(tok.span, "return"),
+        .map(|(tok, expr)| {
+            Stmt::new(StmtKind::Return {
+                expr,
+                span: keyword_end(tok.span, "return"),
+            })
         })
         .boxed()
 }
@@ -62,15 +65,15 @@ pub(crate) fn jump_stmt<'a>(ctx: &Ctx, is_break: bool) -> BP<'a, Stmt> {
         .then_ignore(terminator(ctx))
         .map(move |(tok, label)| {
             if is_break {
-                Stmt::Break {
+                Stmt::new(StmtKind::Break {
                     label,
                     span: keyword_end(tok.span, "break"),
-                }
+                })
             } else {
-                Stmt::Continue {
+                Stmt::new(StmtKind::Continue {
                     label,
                     span: keyword_end(tok.span, "continue"),
-                }
+                })
             }
         })
         .boxed()
@@ -80,7 +83,7 @@ pub(crate) fn throw_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     kind_is(&TokenKind::KwThrow)
         .ignore_then(expr)
         .then_ignore(terminator(ctx))
-        .map(Stmt::Throw)
+        .map(|e| Stmt::new(StmtKind::Throw(e)))
         .boxed()
 }
 
@@ -89,9 +92,11 @@ pub(crate) fn with_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>)
         .ignore_then(paren_expr(ctx, expr))
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
         .then(stmt_b)
-        .map(|(target, body)| Stmt::With {
-            target,
-            body: Box::new(body),
+        .map(|(target, body)| {
+            Stmt::new(StmtKind::With {
+                target,
+                body: Box::new(body),
+            })
         })
         .boxed()
 }
@@ -100,14 +105,16 @@ pub(crate) fn use_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
     let pragma_form = kind_is(&TokenKind::KwUse)
         .ignore_then(separated1(pragma_item(), pragma_item()))
         .then_ignore(terminator(ctx))
-        .map(Stmt::UsePragma);
+        .map(|items| Stmt::new(StmtKind::UsePragma(items)));
     let with_use_namespace = kind_is(&TokenKind::KwUse)
         .ignore_then(kind_is(&TokenKind::KwNamespace))
         .ignore_then(dotted_name(ctx))
         .then_ignore(terminator(ctx))
-        .map(|(path, _last_dot, start)| Stmt::UseNamespace {
-            name: path,
-            span: start,
+        .map(|(path, _last_dot, start)| {
+            Stmt::new(StmtKind::UseNamespace {
+                name: path,
+                span: start,
+            })
         });
     choice_bp![with_use_namespace.boxed(), pragma_form.boxed(),]
 }
@@ -119,9 +126,11 @@ pub(crate) fn super_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
         .then(args_parser(ctx, expr))
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
         .then_ignore(terminator(ctx))
-        .map(|((tok, ()), args)| Stmt::SuperCall {
-            args,
-            span: tok.span,
+        .map(|((tok, ()), args)| {
+            Stmt::new(StmtKind::SuperCall {
+                args,
+                span: tok.span,
+            })
         })
         .boxed()
 }
@@ -131,11 +140,11 @@ pub(crate) fn import_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
         .ignore_then(dotted_name(ctx))
         .then_ignore(terminator(ctx))
         .map(|(path, last_dot, start)| {
-            Stmt::Import(Import {
+            Stmt::new(StmtKind::Import(Import {
                 path,
                 span: start,
                 last_dot,
-            })
+            }))
         })
         .boxed()
 }
@@ -161,7 +170,7 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
                 // set for later reads (mirrors the hand parser).
                 extra.state().extra_config_ns.push(name.clone());
             }
-            Stmt::NamespaceDef {
+            Stmt::new(StmtKind::NamespaceDef {
                 attrs: Vec::new(),
                 metadata: Vec::new(),
                 name,
@@ -169,7 +178,7 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
                 value,
                 is_config,
                 span: name_tok.span,
-            }
+            })
         })
         .boxed()
 }
@@ -180,9 +189,11 @@ pub(crate) fn labeled_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> 
         .then_ignore(peek_kind(&TokenKind::Colon))
         .then_ignore(kind_is(&TokenKind::Colon))
         .then(stmt_b)
-        .map(|(tok, body)| Stmt::Labeled {
-            label: ident_text(&tok),
-            body: Box::new(body),
+        .map(|(tok, body)| {
+            Stmt::new(StmtKind::Labeled {
+                label: ident_text(&tok),
+                body: Box::new(body),
+            })
         })
         .boxed()
 }
@@ -291,29 +302,29 @@ pub(crate) fn expr_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>)
                 super::tokens::take_next(inp); // `:`
                 let body = inp.parse(stmt_b.clone())?;
                 return Ok((
-                    Stmt::Labeled {
+                    Stmt::new(StmtKind::Labeled {
                         label: String::new(),
                         body: Box::new(body),
-                    },
+                    }),
                     None,
                 ));
             }
             // Attribute-like temp before `{`: no terminator check
             // (`Parser.java:4324`, `:4378-4389` default branch).
             if attr_like && matches!(next, Some((_, _, true, _, _))) {
-                return Ok((Stmt::Expr(expr), None));
+                return Ok((Stmt::new(StmtKind::Expr(expr)), None));
             }
             if prior_error && matches!(next, Some((false, false, _, _, _))) && attr_like {
-                Ok((Stmt::Expr(expr), None))
+                Ok((Stmt::new(StmtKind::Expr(expr)), None))
             } else if prior_error && matches!(next, Some((false, false, _, _, _))) {
                 let idx = finish_rbrace_skip(inp);
-                Ok((Stmt::Expr(expr), Some((idx, "rightbrace"))))
+                Ok((Stmt::new(StmtKind::Expr(expr)), Some((idx, "rightbrace"))))
             } else if reference_like(&expr) && matches!(next, Some((false, _, _, _, true))) {
                 let idx = finish_stray_closer(inp);
-                Ok((Stmt::Expr(expr), Some((idx, "identifier"))))
+                Ok((Stmt::new(StmtKind::Expr(expr)), Some((idx, "identifier"))))
             } else {
                 inp.parse(term.clone())?;
-                Ok((Stmt::Expr(expr), None))
+                Ok((Stmt::new(StmtKind::Expr(expr)), None))
             }
         },
     )

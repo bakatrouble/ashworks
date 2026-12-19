@@ -4,7 +4,7 @@
 //! asserted identically through both parsers.
 
 use asc_parser::AscCode;
-use asc_parser::ast::{ExprKind, Program, Stmt};
+use asc_parser::ast::{ExprKind, Program, Stmt, StmtKind};
 use asc_parser::parser::define_parse::{
     parse_script_body_all_with_defines, parse_script_body_with_defines,
 };
@@ -59,7 +59,7 @@ fn assert_both_ok(src: &str, defines: &[(String, String)]) -> Program {
 
 /// First `var` initializer kind in a one-statement program.
 fn first_init_kind(prog: &Program) -> ExprKind {
-    let Stmt::Var(def) = &prog.statements[0] else {
+    let StmtKind::Var(def) = &prog.statements[0].kind else {
         panic!("expected var stmt, got {:?}", prog.statements[0]);
     };
     def.bindings[0]
@@ -73,7 +73,7 @@ fn first_init_kind(prog: &Program) -> ExprKind {
 /// First statement is an expression statement holding an
 /// object/array literal; return its items count.
 fn first_literal_len(prog: &Program, object: bool) -> usize {
-    let Stmt::Var(def) = &prog.statements[0] else {
+    let StmtKind::Var(def) = &prog.statements[0].kind else {
         panic!("expected var stmt");
     };
     let init = def.bindings[0].init.as_ref().expect("initializer");
@@ -109,10 +109,13 @@ fn cfgap3_non_config_namespace_splices() {
         "function f():void { APP::FLAG { trace(1); } }",
         &defs(&[("APP::FLAG", "false")]),
     );
-    let Stmt::Function(def) = &prog.statements[0] else {
+    let StmtKind::Function(def) = &prog.statements[0].kind else {
         panic!("expected function");
     };
-    assert_eq!(def.body.as_ref().expect("body"), &vec![Stmt::Empty]);
+    assert_eq!(
+        def.body.as_ref().expect("body"),
+        &vec![Stmt::new(StmtKind::Empty)]
+    );
     assert_both_ok("APP::FLAG var x:int = 1;", &defs(&[("APP::FLAG", "true")]));
     // Object/array attrs under APP.
     let prog = assert_both_ok(
@@ -251,7 +254,7 @@ fn cfgap5_script_body_defines_splice_and_error() {
         &defs(&[("DEBUG", "false")]),
     )
     .expect("block script body");
-    assert_eq!(prog.statements, vec![Stmt::Empty]);
+    assert_eq!(prog.statements, vec![Stmt::new(StmtKind::Empty)]);
     // Fail-fast agrees with parse_all's head.
     assert_eq!(
         parse_script_body_with_defines(body, &[]),
@@ -281,13 +284,13 @@ fn cfgap_block_truthiness_is_folded_boolean_only() {
             "function f():void { CONFIG::V { trace(1); } }",
             &defs(&[("V", value)]),
         );
-        let Stmt::Function(def) = &prog.statements[0] else {
+        let StmtKind::Function(def) = &prog.statements[0].kind else {
             panic!("expected function");
         };
         let body = def.body.as_ref().expect("body");
         assert_eq!(body.len(), 1, "value {value:?}");
         assert_eq!(
-            matches!(body[0], Stmt::Block(_)),
+            matches!(&body[0].kind, StmtKind::Block(_)),
             kept,
             "value {value:?} kept={kept}"
         );

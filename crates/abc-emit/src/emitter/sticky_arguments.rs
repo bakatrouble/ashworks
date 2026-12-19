@@ -91,16 +91,16 @@ impl super::Emitter<'_> {
 }
 
 fn walk_top_stmt(s: &A::Stmt, sticky: bool, map: &mut StickyMap) -> bool {
-    match s {
-        A::Stmt::Class(c) => {
+    match &s.kind {
+        A::StmtKind::Class(c) => {
             let mut acc = sticky;
             for m in &c.members {
                 acc = walk_top_stmt(m, acc, map);
             }
             acc
         }
-        A::Stmt::Function(f) => walk_function(f, sticky, map),
-        A::Stmt::Interface(_) => sticky,
+        A::StmtKind::Function(f) => walk_function(f, sticky, map),
+        A::StmtKind::Interface(_) => sticky,
         _ => walk_stmt(s, sticky, map),
     }
 }
@@ -139,30 +139,30 @@ fn walk_bindings(bindings: &[A::VarBinding], mut acc: bool, map: &mut StickyMap)
     reason = "statement walker mirrors the AST container shapes in source order"
 )]
 fn walk_stmt(s: &A::Stmt, mut acc: bool, map: &mut StickyMap) -> bool {
-    match s {
-        A::Stmt::Function(f) => {
+    match &s.kind {
+        A::StmtKind::Function(f) => {
             let _ = walk_function(f, acc, map);
         }
-        A::Stmt::Class(c) => {
+        A::StmtKind::Class(c) => {
             for m in &c.members {
                 acc = walk_top_stmt(m, acc, map);
             }
         }
-        A::Stmt::Block(ss) => {
+        A::StmtKind::Block(ss) => {
             for x in ss {
                 acc = walk_stmt(x, acc, map);
             }
         }
-        A::Stmt::Var(v) => {
+        A::StmtKind::Var(v) => {
             acc = walk_bindings(&v.bindings, acc, map);
         }
-        A::Stmt::Expr(e)
-        | A::Stmt::Throw(e)
-        | A::Stmt::DefaultXmlNamespace(e)
-        | A::Stmt::Return { expr: Some(e), .. } => {
+        A::StmtKind::Expr(e)
+        | A::StmtKind::Throw(e)
+        | A::StmtKind::DefaultXmlNamespace(e)
+        | A::StmtKind::Return { expr: Some(e), .. } => {
             acc = walk_expr(e, acc, map);
         }
-        A::Stmt::If {
+        A::StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -173,15 +173,15 @@ fn walk_stmt(s: &A::Stmt, mut acc: bool, map: &mut StickyMap) -> bool {
                 acc = walk_stmt(e, acc, map);
             }
         }
-        A::Stmt::While { cond, body } => {
+        A::StmtKind::While { cond, body } => {
             acc = walk_expr(cond, acc, map);
             acc = walk_stmt(body, acc, map);
         }
-        A::Stmt::DoWhile { body, cond } => {
+        A::StmtKind::DoWhile { body, cond } => {
             acc = walk_stmt(body, acc, map);
             acc = walk_expr(cond, acc, map);
         }
-        A::Stmt::For {
+        A::StmtKind::For {
             init,
             cond,
             step,
@@ -200,7 +200,7 @@ fn walk_stmt(s: &A::Stmt, mut acc: bool, map: &mut StickyMap) -> bool {
             }
             acc = walk_stmt(body, acc, map);
         }
-        A::Stmt::ForIn {
+        A::StmtKind::ForIn {
             binding,
             target,
             body,
@@ -213,7 +213,7 @@ fn walk_stmt(s: &A::Stmt, mut acc: bool, map: &mut StickyMap) -> bool {
             acc = walk_expr(target, acc, map);
             acc = walk_stmt(body, acc, map);
         }
-        A::Stmt::Switch { scrutinee, cases } => {
+        A::StmtKind::Switch { scrutinee, cases } => {
             acc = walk_expr(scrutinee, acc, map);
             for c in cases {
                 if let Some(v) = &c.value {
@@ -224,7 +224,7 @@ fn walk_stmt(s: &A::Stmt, mut acc: bool, map: &mut StickyMap) -> bool {
                 }
             }
         }
-        A::Stmt::Try {
+        A::StmtKind::Try {
             body,
             catches,
             finally,
@@ -237,14 +237,14 @@ fn walk_stmt(s: &A::Stmt, mut acc: bool, map: &mut StickyMap) -> bool {
                 acc = walk_stmt(f, acc, map);
             }
         }
-        A::Stmt::Labeled { body, .. } => {
+        A::StmtKind::Labeled { body, .. } => {
             acc = walk_stmt(body, acc, map);
         }
-        A::Stmt::With { target, body } => {
+        A::StmtKind::With { target, body } => {
             acc = walk_expr(target, acc, map);
             acc = walk_stmt(body, acc, map);
         }
-        A::Stmt::SuperCall { args, .. } => {
+        A::StmtKind::SuperCall { args, .. } => {
             for a in args {
                 acc = walk_expr(a, acc, map);
             }

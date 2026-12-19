@@ -120,17 +120,17 @@ pub(in super::super) fn use_before_decl_names(
         }
     }
     fn stmt_span(s: &A::Stmt) -> usize {
-        match s {
-            A::Stmt::Var(v) => v.span.offset,
-            A::Stmt::Function(f) => f.span.offset,
-            A::Stmt::Expr(e) => e.span.offset,
-            A::Stmt::Return { expr: Some(e), .. }
-            | A::Stmt::Throw(e)
-            | A::Stmt::DefaultXmlNamespace(e) => e.span.offset,
-            A::Stmt::If { cond, .. } => cond.span.offset,
-            A::Stmt::While { cond, .. } => cond.span.offset,
-            A::Stmt::DoWhile { cond, .. } => cond.span.offset,
-            A::Stmt::For {
+        match &s.kind {
+            A::StmtKind::Var(v) => v.span.offset,
+            A::StmtKind::Function(f) => f.span.offset,
+            A::StmtKind::Expr(e) => e.span.offset,
+            A::StmtKind::Return { expr: Some(e), .. }
+            | A::StmtKind::Throw(e)
+            | A::StmtKind::DefaultXmlNamespace(e) => e.span.offset,
+            A::StmtKind::If { cond, .. } => cond.span.offset,
+            A::StmtKind::While { cond, .. } => cond.span.offset,
+            A::StmtKind::DoWhile { cond, .. } => cond.span.offset,
+            A::StmtKind::For {
                 cond, step, init, ..
             } => {
                 if let Some(A::ForInit::Var(v)) = init {
@@ -145,15 +145,17 @@ pub(in super::super) fn use_before_decl_names(
                     usize::MAX
                 }
             }
-            A::Stmt::ForIn { target, .. } => target.span.offset,
-            A::Stmt::Switch { scrutinee, .. } => scrutinee.span.offset,
-            A::Stmt::Try { .. } | A::Stmt::Labeled { .. } => usize::MAX,
-            A::Stmt::With { target, .. } => target.span.offset,
-            A::Stmt::SuperCall { args, .. } => args.first().map_or(usize::MAX, |e| e.span.offset),
-            A::Stmt::NamespaceDef { span, .. }
-            | A::Stmt::Break { span, .. }
-            | A::Stmt::Continue { span, .. }
-            | A::Stmt::UseNamespace { span, .. } => span.offset,
+            A::StmtKind::ForIn { target, .. } => target.span.offset,
+            A::StmtKind::Switch { scrutinee, .. } => scrutinee.span.offset,
+            A::StmtKind::Try { .. } | A::StmtKind::Labeled { .. } => usize::MAX,
+            A::StmtKind::With { target, .. } => target.span.offset,
+            A::StmtKind::SuperCall { args, .. } => {
+                args.first().map_or(usize::MAX, |e| e.span.offset)
+            }
+            A::StmtKind::NamespaceDef { span, .. }
+            | A::StmtKind::Break { span, .. }
+            | A::StmtKind::Continue { span, .. }
+            | A::StmtKind::UseNamespace { span, .. } => span.offset,
             _ => usize::MAX,
         }
     }
@@ -176,8 +178,8 @@ pub(in super::super) fn use_before_decl_names(
         init: &mut HashSet<String>,
         out: &mut HashSet<String>,
     ) {
-        match s {
-            A::Stmt::Var(v) => {
+        match &s.kind {
+            A::StmtKind::Var(v) => {
                 for b in &v.bindings {
                     if let Some(e) = &b.init {
                         walk_expr(e, declared, init, out);
@@ -185,13 +187,13 @@ pub(in super::super) fn use_before_decl_names(
                     init.insert(b.name.clone());
                 }
             }
-            A::Stmt::Function(f) => {
+            A::StmtKind::Function(f) => {
                 if let Some(n) = &f.name {
                     init.insert(n.clone());
                 }
             }
-            A::Stmt::Block(ss) => walk_stmts(ss, declared, init, out),
-            A::Stmt::If {
+            A::StmtKind::Block(ss) => walk_stmts(ss, declared, init, out),
+            A::StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -202,15 +204,15 @@ pub(in super::super) fn use_before_decl_names(
                     walk_stmt(e, declared, init, out);
                 }
             }
-            A::Stmt::While { cond, body } => {
+            A::StmtKind::While { cond, body } => {
                 walk_expr(cond, declared, init, out);
                 walk_stmt(body, declared, init, out);
             }
-            A::Stmt::DoWhile { body, cond } => {
+            A::StmtKind::DoWhile { body, cond } => {
                 walk_stmt(body, declared, init, out);
                 walk_expr(cond, declared, init, out);
             }
-            A::Stmt::For {
+            A::StmtKind::For {
                 init: for_init,
                 cond,
                 step,
@@ -236,7 +238,7 @@ pub(in super::super) fn use_before_decl_names(
                     walk_expr(st, declared, init, out);
                 }
             }
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 binding,
                 target,
                 body,
@@ -250,7 +252,7 @@ pub(in super::super) fn use_before_decl_names(
                 }
                 walk_stmt(body, declared, init, out);
             }
-            A::Stmt::Switch { scrutinee, cases } => {
+            A::StmtKind::Switch { scrutinee, cases } => {
                 walk_expr(scrutinee, declared, init, out);
                 for c in cases {
                     if let Some(v) = &c.value {
@@ -259,7 +261,7 @@ pub(in super::super) fn use_before_decl_names(
                     walk_stmts(&c.body, declared, init, out);
                 }
             }
-            A::Stmt::Try {
+            A::StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -272,16 +274,16 @@ pub(in super::super) fn use_before_decl_names(
                     walk_stmt(f, declared, init, out);
                 }
             }
-            A::Stmt::With { target, body } => {
+            A::StmtKind::With { target, body } => {
                 walk_expr(target, declared, init, out);
                 walk_stmt(body, declared, init, out);
             }
-            A::Stmt::Labeled { body, .. } => walk_stmt(body, declared, init, out),
-            A::Stmt::Expr(e)
-            | A::Stmt::Return { expr: Some(e), .. }
-            | A::Stmt::Throw(e)
-            | A::Stmt::DefaultXmlNamespace(e) => walk_expr(e, declared, init, out),
-            A::Stmt::SuperCall { args, .. } => {
+            A::StmtKind::Labeled { body, .. } => walk_stmt(body, declared, init, out),
+            A::StmtKind::Expr(e)
+            | A::StmtKind::Return { expr: Some(e), .. }
+            | A::StmtKind::Throw(e)
+            | A::StmtKind::DefaultXmlNamespace(e) => walk_expr(e, declared, init, out),
+            A::StmtKind::SuperCall { args, .. } => {
                 for a in args {
                     walk_expr(a, declared, init, out);
                 }

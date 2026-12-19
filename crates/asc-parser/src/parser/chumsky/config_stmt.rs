@@ -10,7 +10,7 @@ use super::stmt::block_body;
 use super::tokens::{
     BP, Ctx, SpikeExtra, SpikeState, cursor_index, ident_tok, kind_is, state_ctx, take_next, tok_at,
 };
-use crate::ast::Stmt;
+use crate::ast::{Stmt, StmtKind};
 use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -96,12 +96,12 @@ pub(crate) fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, S
                 &name,
             );
             match include {
-                Some(true) => Stmt::Block(body),
-                Some(false) => Stmt::Empty,
+                Some(true) => Stmt::new(StmtKind::Block(body)),
+                Some(false) => Stmt::new(StmtKind::Empty),
                 None => {
                     let name_idx = extra.span().start.saturating_add(2);
                     emit.emit(access_at(name_idx, &name));
-                    Stmt::Empty
+                    Stmt::new(StmtKind::Empty)
                 }
             }
         })
@@ -168,7 +168,11 @@ pub(crate) fn config_directive_stmt(stmt_b: BP<'_, Stmt>) -> BP<'_, Stmt> {
             true
         };
         let stmt = inp.parse(stmt_b.clone())?;
-        Ok(if include { stmt } else { Stmt::Empty })
+        Ok(if include {
+            stmt
+        } else {
+            Stmt::new(StmtKind::Empty)
+        })
     })
     .boxed()
 }

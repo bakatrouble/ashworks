@@ -84,10 +84,10 @@ fn synthetic_static_var_slot_uses_carried_ctor_line() {
     for pkg in &mut prog.packages {
         for item in &mut pkg.items {
             if let A::PackageItem::Stmt(stmt) = item
-                && let A::Stmt::Class(c) = stmt.as_mut()
+                && let A::StmtKind::Class(c) = &mut stmt.as_mut().kind
             {
                 for m in &mut c.members {
-                    if let A::Stmt::Var(v) = m
+                    if let A::StmtKind::Var(v) = &mut m.kind
                         && v.bindings.iter().any(|b| b.name == "_synth")
                     {
                         for b in &mut v.bindings {

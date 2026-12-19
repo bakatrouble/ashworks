@@ -188,24 +188,24 @@ use walk::{class_deps, function_deps, interface_deps, var_deps, walk_expr};
 /// types, sibling types) resolve and record no dependency.
 fn own_def_names(program: &A::Program) -> HashSet<String> {
     fn from_stmt(stmt: &A::Stmt, own: &mut HashSet<String>) {
-        match stmt {
-            A::Stmt::Class(class) => {
+        match &stmt.kind {
+            A::StmtKind::Class(class) => {
                 own.insert(class.name.clone());
             }
-            A::Stmt::Interface(iface) => {
+            A::StmtKind::Interface(iface) => {
                 own.insert(iface.name.clone());
             }
-            A::Stmt::Function(func) => {
+            A::StmtKind::Function(func) => {
                 if let Some(name) = &func.name {
                     own.insert(name.clone());
                 }
             }
-            A::Stmt::Var(var) => {
+            A::StmtKind::Var(var) => {
                 for binding in &var.bindings {
                     own.insert(binding.name.clone());
                 }
             }
-            A::Stmt::NamespaceDef { name, .. } => {
+            A::StmtKind::NamespaceDef { name, .. } => {
                 own.insert(name.clone());
             }
             _ => {}
@@ -228,12 +228,12 @@ fn own_def_names(program: &A::Program) -> HashSet<String> {
 fn top_level_deps(stmt: &A::Stmt, ctx: &Ctx, out: &mut Vec<Dependency>) {
     // Package-level items evaluate in the Inheritance phase
     // (pkg_level); class/interface bodies are deferred to Else.
-    match stmt {
-        A::Stmt::Class(class) => class_deps(class, ctx, out),
-        A::Stmt::Interface(iface) => interface_deps(iface, ctx, out),
-        A::Stmt::Function(function) => function_deps(function, &ctx.pkg(), out),
-        A::Stmt::Var(var) => var_deps(var, &ctx.pkg(), out),
-        A::Stmt::NamespaceDef {
+    match &stmt.kind {
+        A::StmtKind::Class(class) => class_deps(class, ctx, out),
+        A::StmtKind::Interface(iface) => interface_deps(iface, ctx, out),
+        A::StmtKind::Function(function) => function_deps(function, &ctx.pkg(), out),
+        A::StmtKind::Var(var) => var_deps(var, &ctx.pkg(), out),
+        A::StmtKind::NamespaceDef {
             value: Some(expr), ..
         } => walk_expr(expr, &ctx.pkg(), out),
         _ => {}
@@ -271,8 +271,8 @@ pub fn unit_dependencies(program: &A::Program) -> Vec<Dependency> {
         let imports: Vec<String> = program
             .statements
             .iter()
-            .filter_map(|stmt| match stmt {
-                A::Stmt::Import(import) => Some(import.path.clone()),
+            .filter_map(|stmt| match &stmt.kind {
+                A::StmtKind::Import(import) => Some(import.path.clone()),
                 _ => None,
             })
             .collect();

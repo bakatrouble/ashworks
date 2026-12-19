@@ -5,7 +5,7 @@
 use super::core::Resolver;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use super::util::position_trailer;
-use asc_parser::ast::{Expr, FunctionDef, Stmt};
+use asc_parser::ast::{Expr, FunctionDef, Stmt, StmtKind};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 
@@ -278,24 +278,24 @@ impl Resolver {
 /// Whether a typed `return <value>;` exists outside nested function bodies
 /// (a closure's return is not the outer function's).
 fn returns_value(stmt: &Stmt) -> bool {
-    match stmt {
-        Stmt::Return { expr: Some(_), .. } => true,
+    match &stmt.kind {
+        StmtKind::Return { expr: Some(_), .. } => true,
         // A nested closure's return is not the outer function's; anything
         // else without a value (bare `return`, other statements) is not one.
-        Stmt::Block(stmts) => stmts.iter().any(returns_value),
-        Stmt::If {
+        StmtKind::Block(stmts) => stmts.iter().any(returns_value),
+        StmtKind::If {
             then_branch,
             else_branch,
             ..
         } => returns_value(then_branch) || else_branch.as_deref().is_some_and(returns_value),
-        Stmt::While { body, .. }
-        | Stmt::DoWhile { body, .. }
-        | Stmt::For { body, .. }
-        | Stmt::ForIn { body, .. }
-        | Stmt::Labeled { body, .. }
-        | Stmt::With { body, .. } => returns_value(body),
-        Stmt::Switch { cases, .. } => cases.iter().any(|c| c.body.iter().any(returns_value)),
-        Stmt::Try {
+        StmtKind::While { body, .. }
+        | StmtKind::DoWhile { body, .. }
+        | StmtKind::For { body, .. }
+        | StmtKind::ForIn { body, .. }
+        | StmtKind::Labeled { body, .. }
+        | StmtKind::With { body, .. } => returns_value(body),
+        StmtKind::Switch { cases, .. } => cases.iter().any(|c| c.body.iter().any(returns_value)),
+        StmtKind::Try {
             body,
             catches,
             finally,

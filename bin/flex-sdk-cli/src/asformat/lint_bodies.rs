@@ -16,7 +16,7 @@
 use crate::asformat::lint::{Diagnostic, LintOptions, RuleId};
 use crate::asformat::lint_checks::push_diag;
 use crate::asformat::lint_suppress::Suppressions;
-use asc_frontend::ast::{ExprKind, FunctionDef, SelectorKind, Stmt};
+use asc_frontend::ast::{ExprKind, FunctionDef, SelectorKind, Stmt, StmtKind};
 use asc_frontend::lexer::{Token, TokenKind};
 
 /// `missing-constructor-super`: a constructor (direct class
@@ -108,7 +108,7 @@ pub(crate) fn check_override_super(
     let Some(name) = &def.name else {
         return;
     };
-    let Stmt::Expr(expr) = &body[0] else {
+    let StmtKind::Expr(expr) = &body[0].kind else {
         return;
     };
     let ExprKind::Call { callee, .. } = &expr.kind else {
@@ -223,9 +223,9 @@ fn scoped_depth(stmts: &[Stmt]) -> usize {
 }
 
 fn stmt_contrib(stmt: &Stmt) -> usize {
-    match stmt {
-        Stmt::Block(stmts) => scoped_depth(stmts) + 1,
-        Stmt::Switch { cases, .. } => {
+    match &stmt.kind {
+        StmtKind::Block(stmts) => scoped_depth(stmts) + 1,
+        StmtKind::Switch { cases, .. } => {
             // The switch body block itself counts one level;
             // each case contributes via its last statement's
             // block resolution (Royale iterates case nodes as
@@ -254,30 +254,33 @@ fn stmt_contrib(stmt: &Stmt) -> usize {
 /// resolves to its last catch clause — never a block.
 fn last_child_block(stmt: &Stmt) -> Option<&Vec<Stmt>> {
     let candidate = last_child_stmt(stmt)?;
-    match candidate {
-        Stmt::Block(stmts) => Some(stmts),
-        Stmt::If { .. } => match last_child_stmt(candidate) {
-            Some(Stmt::Block(stmts)) => Some(stmts),
-            _ => None,
+    match &candidate.kind {
+        StmtKind::Block(stmts) => Some(stmts),
+        StmtKind::If { .. } => match last_child_stmt(candidate) {
+            Some(child) => match &child.kind {
+                StmtKind::Block(stmts) => Some(stmts),
+                _ => None,
+            },
+            None => None,
         },
         _ => None,
     }
 }
 
 fn last_child_stmt(stmt: &Stmt) -> Option<&Stmt> {
-    match stmt {
-        Stmt::If {
+    match &stmt.kind {
+        StmtKind::If {
             then_branch,
             else_branch,
             ..
         } => Some(else_branch.as_deref().unwrap_or(then_branch)),
-        Stmt::While { body, .. }
-        | Stmt::DoWhile { body, .. }
-        | Stmt::For { body, .. }
-        | Stmt::ForIn { body, .. }
-        | Stmt::With { body, .. }
-        | Stmt::Labeled { body, .. } => Some(body),
-        Stmt::Try {
+        StmtKind::While { body, .. }
+        | StmtKind::DoWhile { body, .. }
+        | StmtKind::For { body, .. }
+        | StmtKind::ForIn { body, .. }
+        | StmtKind::With { body, .. }
+        | StmtKind::Labeled { body, .. } => Some(body),
+        StmtKind::Try {
             finally: Some(finally),
             ..
         } => Some(finally),

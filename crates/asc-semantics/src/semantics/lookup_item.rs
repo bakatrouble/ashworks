@@ -8,7 +8,7 @@ use super::lookup::SymbolHit;
 use super::lookup_search::find_stmt;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::accessor_name;
-use asc_parser::ast::{InterfaceMember, PackageItem, Stmt};
+use asc_parser::ast::{InterfaceMember, PackageItem, Stmt, StmtKind};
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashSet;
@@ -122,18 +122,20 @@ impl Resolver {
     pub(super) fn refine_item_span(&self, info: &ItemInfo, kind: &BindingKind) -> Span {
         let program = self.programs.get(info.file);
         match (program, kind) {
-            (Some(program), BindingKind::Class) => find_stmt(program, |s| match s {
-                Stmt::Class(c) if c.span == info.span => Some(c.name_span.unwrap_or(c.span)),
+            (Some(program), BindingKind::Class) => find_stmt(program, |s| match &s.kind {
+                StmtKind::Class(c) if c.span == info.span => Some(c.name_span.unwrap_or(c.span)),
                 _ => None,
             })
             .unwrap_or(info.span),
-            (Some(program), BindingKind::Interface) => find_stmt(program, |s| match s {
-                Stmt::Interface(i) if i.span == info.span => Some(i.name_span.unwrap_or(i.span)),
+            (Some(program), BindingKind::Interface) => find_stmt(program, |s| match &s.kind {
+                StmtKind::Interface(i) if i.span == info.span => {
+                    Some(i.name_span.unwrap_or(i.span))
+                }
                 _ => None,
             })
             .unwrap_or(info.span),
-            (Some(program), BindingKind::Namespace) => find_stmt(program, |s| match s {
-                Stmt::NamespaceDef {
+            (Some(program), BindingKind::Namespace) => find_stmt(program, |s| match &s.kind {
+                StmtKind::NamespaceDef {
                     span, name_span, ..
                 } if *span == info.span => Some(name_span.unwrap_or(*span)),
                 _ => None,
@@ -153,8 +155,8 @@ impl Resolver {
                     let PackageItem::Stmt(stmt) = item else {
                         continue;
                     };
-                    let hit = match stmt.as_ref() {
-                        Stmt::Function(f)
+                    let hit = match &stmt.kind {
+                        StmtKind::Function(f)
                             if f.span == stored && f.name.as_deref() == Some(name) =>
                         {
                             Some(SymbolHit {
@@ -165,7 +167,7 @@ impl Resolver {
                                 declared_type: None,
                             })
                         }
-                        Stmt::Var(v) if v.span == stored => v
+                        StmtKind::Var(v) if v.span == stored => v
                             .bindings
                             .iter()
                             .find(|b| b.name == name)
@@ -303,14 +305,14 @@ impl Resolver {
         member: &str,
     ) -> Option<(Span, BindingKind)> {
         let program = self.programs.get(info.file)?;
-        let class = find_stmt(program, |s| match s {
-            Stmt::Class(c) if c.span == info.span => Some(c),
+        let class = find_stmt(program, |s| match &s.kind {
+            StmtKind::Class(c) if c.span == info.span => Some(c),
             _ => None,
         });
         if let Some(c) = class {
             for m in &c.members {
-                match m {
-                    Stmt::Var(v) => {
+                match &m.kind {
+                    StmtKind::Var(v) => {
                         if let Some(b) = v.bindings.iter().find(|b| b.name == member) {
                             let kind = if v.is_const {
                                 BindingKind::Const
@@ -320,7 +322,7 @@ impl Resolver {
                             return Some((b.span, kind));
                         }
                     }
-                    Stmt::Function(f) if accessor_name(f).as_deref() == Some(member) => {
+                    StmtKind::Function(f) if accessor_name(f).as_deref() == Some(member) => {
                         return Some((f.name_span.unwrap_or(f.span), BindingKind::Function));
                     }
                     _ => {}
@@ -328,8 +330,8 @@ impl Resolver {
             }
             return None;
         }
-        let iface = find_stmt(program, |s| match s {
-            Stmt::Interface(i) if i.span == info.span => Some(i),
+        let iface = find_stmt(program, |s| match &s.kind {
+            StmtKind::Interface(i) if i.span == info.span => Some(i),
             _ => None,
         })?;
         for m in &iface.members {

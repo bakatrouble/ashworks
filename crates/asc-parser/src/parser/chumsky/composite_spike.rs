@@ -120,6 +120,7 @@ pub(crate) fn function_expr_parser<'a>(
              extra| {
                 Expr::new(
                     ExprKind::Function(Box::new(FunctionDef {
+                        id: crate::ast::UNNUMBERED_NODE,
                         attrs: Vec::new(),
                         metadata: Vec::new(),
                         name: head.name,

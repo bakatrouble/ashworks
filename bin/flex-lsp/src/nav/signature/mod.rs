@@ -29,7 +29,7 @@
 //! constructors, unparseable documents, MXML, and malformed
 //! params. No signature is ever synthesized from a name alone.
 
-use asc_frontend::ast::{Expr, ExprKind, FunctionSig, SelectorKind, Stmt};
+use asc_frontend::ast::{Expr, ExprKind, FunctionSig, SelectorKind, Stmt, StmtKind};
 use asc_frontend::lexer::Span;
 use asc_frontend::semantics::{BindingKind, Resolver, SymbolHit};
 use serde_json::{Value, json};
@@ -208,8 +208,8 @@ fn signature_of(
                 format_return(sig)
             ),
         )),
-        Decl::Class(c) => match c.members.iter().find_map(|member| match member {
-            Stmt::Function(f)
+        Decl::Class(c) => match c.members.iter().find_map(|member| match &member.kind {
+            StmtKind::Function(f)
                 if f.name.as_deref() == Some(c.name.as_str()) && !f.is_getter && !f.is_setter =>
             {
                 Some(f)

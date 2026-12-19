@@ -16,7 +16,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{PackageItem, Stmt};
+use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
 
 /// One declared Script variable: resolved type spelling, `[Bindable]`
 /// presence, and const-ness (the `DataBindingFirstPassEvaluator`
@@ -51,9 +51,11 @@ pub(crate) fn script_vars(
 ) -> (HashMap<String, ScriptVar>, Vec<String>) {
     let mut vars: HashMap<String, ScriptVar> = HashMap::new();
     let mut imports: Vec<String> = Vec::new();
-    let visit = |stmt: &Stmt, vars: &mut HashMap<String, ScriptVar>, imports: &mut Vec<String>| {
-        match stmt {
-            Stmt::Var(var) => {
+    let visit =
+        |stmt: &Stmt, vars: &mut HashMap<String, ScriptVar>, imports: &mut Vec<String>| match &stmt
+            .kind
+        {
+            StmtKind::Var(var) => {
                 let bindable = var.metadata.iter().any(|m| m.id == "Bindable");
                 for binding in &var.bindings {
                     vars.entry(binding.name.clone()).or_insert(ScriptVar {
@@ -63,10 +65,9 @@ pub(crate) fn script_vars(
                     });
                 }
             }
-            Stmt::Import(import) => imports.push(import.path.clone()),
+            StmtKind::Import(import) => imports.push(import.path.clone()),
             _ => {}
-        }
-    };
+        };
     for program in programs {
         for pkg in &program.packages {
             for item in &pkg.items {

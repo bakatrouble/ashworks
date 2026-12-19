@@ -1,7 +1,8 @@
 //! Parser fixture tests (was `parser.rs` unit tests, part 1).
 
 use asc_parser::ast::{
-    AssignOp, BinOp, BinaryDef, Expr, ExprKind, Iterator, PackageItem, PragmaArg, Stmt, XmlPart,
+    AssignOp, BinOp, BinaryDef, Expr, ExprKind, Iterator, PackageItem, PragmaArg, Stmt, StmtKind,
+    XmlPart,
 };
 use asc_parser::lexer::Span;
 use asc_parser::parser::parse;
@@ -119,15 +120,15 @@ fn fixture_class_parses() {
 fn fixture_vars_parses() {
     let p = parse(FIXTURE_VARS).expect("fixture 2 parses");
     assert_eq!(p.statements.len(), 3);
-    assert!(matches!(p.statements[0], Stmt::Var(_)));
-    assert!(matches!(p.statements[2], Stmt::Function(_)));
+    assert!(matches!(&p.statements[0].kind, StmtKind::Var(_)));
+    assert!(matches!(&p.statements[2].kind, StmtKind::Function(_)));
 }
 
 #[test]
 fn fixture_flow_parses() {
     let p = parse(FIXTURE_FLOW).expect("fixture 3 parses");
     assert_eq!(p.statements.len(), 1);
-    let Stmt::Function(f) = &p.statements[0] else {
+    let StmtKind::Function(f) = &p.statements[0].kind else {
         panic!("expected function");
     };
     assert_eq!(f.body.as_ref().unwrap().len(), 8);
@@ -142,13 +143,13 @@ fn fixture_exprs_parses() {
 #[test]
 fn fixture_regex_parses() {
     let prog = parse(FIXTURE_REGEX).expect("fixture 6 parses");
-    let Stmt::Function(func) = &prog.statements[0] else {
+    let StmtKind::Function(func) = &prog.statements[0].kind else {
         panic!("expected function");
     };
     let body = func.body.as_ref().unwrap();
     assert_eq!(body.len(), 5);
     // `var re = /ab+c*/gi`
-    let Stmt::Var(var_decl) = &body[0] else {
+    let StmtKind::Var(var_decl) = &body[0].kind else {
         panic!("expected var");
     };
     assert!(matches!(
@@ -156,7 +157,7 @@ fn fixture_regex_parses() {
         Some(expr) if matches!(&expr.kind, ExprKind::Regex { pattern, flags } if pattern == "ab+c*" && flags == "gi")
     ));
     // `var q = 10 / 2 / 5` is nested division, not regex.
-    let Stmt::Var(div_decl) = &body[2] else {
+    let StmtKind::Var(div_decl) = &body[2].kind else {
         panic!("expected var");
     };
     assert!(matches!(
@@ -165,19 +166,19 @@ fn fixture_regex_parses() {
     ));
     // `x /= 2` is a compound assignment.
     assert!(matches!(
-        &body[3],
-        Stmt::Expr(expr) if matches!(&expr.kind, ExprKind::Assign { op: AssignOp::Slash, .. })
+        &body[3].kind,
+        StmtKind::Expr(expr) if matches!(&expr.kind, ExprKind::Assign { op: AssignOp::Slash, .. })
     ));
 }
 
 #[test]
 fn fixture_xml_parses() {
     let prog = parse(FIXTURE_XML).expect("fixture 7 parses");
-    let Stmt::Function(func) = &prog.statements[0] else {
+    let StmtKind::Function(func) = &prog.statements[0].kind else {
         panic!("expected function");
     };
     let body = func.body.as_ref().unwrap();
-    let Stmt::Var(xml_var) = &body[0] else {
+    let StmtKind::Var(xml_var) = &body[0].kind else {
         panic!("expected var");
     };
     let Some(expr) = &xml_var.bindings[0].init else {
@@ -200,7 +201,7 @@ fn fixture_xml_parses() {
             .count(),
         2
     );
-    let Stmt::Var(list) = &body[1] else {
+    let StmtKind::Var(list) = &body[1].kind else {
         panic!("expected var");
     };
     let Some(le) = &list.bindings[0].init else {
@@ -212,8 +213,8 @@ fn fixture_xml_parses() {
 /// `config namespace` / `namespace` definitions (`CFG` has no value).
 fn assert_ns_directive(stmt: &Stmt, name: &str, is_config: bool) {
     assert!(matches!(
-        stmt,
-        Stmt::NamespaceDef { name: found, is_config: cfg, value, .. }
+        &stmt.kind,
+        StmtKind::NamespaceDef { name: found, is_config: cfg, value, .. }
         if found == name && *cfg == is_config && value.is_some() != is_config
     ));
 }
@@ -223,13 +224,16 @@ fn fixture_directives_parse() {
     let p = parse(FIXTURE_DIRECTIVES).expect("fixture 8 parses");
     assert_ns_directive(&p.statements[0], "CFG", true);
     assert_ns_directive(&p.statements[1], "NS", false);
-    assert!(matches!(&p.statements[2], Stmt::DefaultXmlNamespace(_)));
     assert!(matches!(
-        &p.statements[3],
-        Stmt::UseNamespace { name: ns, .. } if ns == "NS"
+        &p.statements[2].kind,
+        StmtKind::DefaultXmlNamespace(_)
     ));
-    assert!(matches!(&p.statements[4], Stmt::UsePragma(_)));
-    assert!(matches!(&p.statements[5], Stmt::UsePragma(_)));
+    assert!(matches!(
+        &p.statements[3].kind,
+        StmtKind::UseNamespace { name: ns, .. } if ns == "NS"
+    ));
+    assert!(matches!(&p.statements[4].kind, StmtKind::UsePragma(_)));
+    assert!(matches!(&p.statements[5].kind, StmtKind::UsePragma(_)));
 }
 
 /// Rule: `use <name> <arg>;` is one `UsePragma` item whose `name` and
@@ -239,7 +243,7 @@ fn fixture_directives_parse() {
 fn parse_single_pragma(src: &str) -> asc_parser::ast::PragmaItem {
     let p = parse(src).unwrap_or_else(|e| panic!("{src} parses: {e:?}"));
     assert_eq!(p.statements.len(), 1, "{src}");
-    let Stmt::UsePragma(items) = &p.statements[0] else {
+    let StmtKind::UsePragma(items) = &p.statements[0].kind else {
         panic!("expected use pragma for {src}");
     };
     assert_eq!(items.len(), 1, "{src}");
@@ -269,7 +273,7 @@ fn vector_literal_preserves_element_type_and_arity() {
     let (ty, items) = ("uint", ["11", "22", "33", "44"]);
     let src = format!("var v:Object = new <{ty}>[{}];", items.join(", "));
     let p = parse(&src).unwrap_or_else(|e| panic!("{src} parses: {e:?}"));
-    let Stmt::Var(v) = &p.statements[0] else {
+    let StmtKind::Var(v) = &p.statements[0].kind else {
         panic!("expected var for {src}");
     };
     assert!(matches!(
@@ -296,14 +300,17 @@ fn synthesized_nodes_construct() {
         e(ExprKind::ToObject(Box::new(e(ExprKind::Null))))
     );
     assert_eq!(
-        Stmt::BinaryDef(BinaryDef::ClassDef {
+        StmtKind::BinaryDef(BinaryDef::ClassDef {
             name: "C".to_string()
         }),
-        Stmt::BinaryDef(BinaryDef::ClassDef {
+        StmtKind::BinaryDef(BinaryDef::ClassDef {
             name: "C".to_string()
         })
     );
-    assert!(matches!(Stmt::Error("e".to_string()), Stmt::Error(_)));
+    assert!(matches!(
+        StmtKind::Error("e".to_string()),
+        StmtKind::Error(_)
+    ));
     assert!(matches!(
         e(ExprKind::Error("e".to_string())),
         Expr {

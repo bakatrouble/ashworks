@@ -27,9 +27,9 @@ pub(crate) fn class_level_blocks(program: &A::Program) -> bool {
         for item in &package.items {
             let blocked = match item {
                 A::PackageItem::Import(import) => import_blocks(&import.path),
-                A::PackageItem::Stmt(stmt) => match stmt.as_ref() {
-                    A::Stmt::Class(class) => class.members.iter().any(member_blocks),
-                    other => stmt_blocks(other),
+                A::PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
+                    A::StmtKind::Class(class) => class.members.iter().any(member_blocks),
+                    other => stmt_blocks(stmt),
                 },
             };
             if blocked {
@@ -41,10 +41,10 @@ pub(crate) fn class_level_blocks(program: &A::Program) -> bool {
 }
 
 fn member_blocks(stmt: &A::Stmt) -> bool {
-    match stmt {
-        A::Stmt::Function(f) => f.name.as_deref() == Some("trace"),
-        A::Stmt::Var(v) => v.bindings.iter().any(|b| b.name == "trace"),
-        other => stmt_blocks(other),
+    match &stmt.kind {
+        A::StmtKind::Function(f) => f.name.as_deref() == Some("trace"),
+        A::StmtKind::Var(v) => v.bindings.iter().any(|b| b.name == "trace"),
+        other => stmt_blocks(stmt),
     }
 }
 
@@ -71,19 +71,19 @@ pub(crate) fn function_blocks(function: &A::FunctionDef) -> bool {
 /// make a bare `trace` inside it resolve to something
 /// other than the global builtin.
 fn stmt_blocks(stmt: &A::Stmt) -> bool {
-    match stmt {
-        A::Stmt::Block(stmts) => stmts.iter().any(stmt_blocks),
-        A::Stmt::Var(var) => var_blocks(var),
-        A::Stmt::Function(function) => function_blocks(function),
+    match &stmt.kind {
+        A::StmtKind::Block(stmts) => stmts.iter().any(stmt_blocks),
+        A::StmtKind::Var(var) => var_blocks(var),
+        A::StmtKind::Function(function) => function_blocks(function),
         // Any nested type definition: bare names inside its
         // members may resolve to its own or inherited traits.
         // `include` likewise: its nodes reach timeline
         // generation unexpanded (the raw parser keeps
-        // `Stmt::Include`; only the ASC adapter splice-
+        // `StmtKind::Include`; only the ASC adapter splice-
         // expands upstream, never on this path), and an
         // included file could bind `trace` in the source.
-        A::Stmt::Class(_) | A::Stmt::Interface(_) | A::Stmt::Include(_) => true,
-        A::Stmt::If {
+        A::StmtKind::Class(_) | A::StmtKind::Interface(_) | A::StmtKind::Include(_) => true,
+        A::StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -92,10 +92,10 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
                 || stmt_blocks(then_branch)
                 || else_branch.as_ref().is_some_and(|b| stmt_blocks(b))
         }
-        A::Stmt::While { cond, body } | A::Stmt::DoWhile { cond, body } => {
+        A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { cond, body } => {
             expr_blocks(cond) || stmt_blocks(body)
         }
-        A::Stmt::For {
+        A::StmtKind::For {
             init,
             cond,
             step,
@@ -111,7 +111,7 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
                 || step.as_ref().is_some_and(expr_blocks)
                 || stmt_blocks(body)
         }
-        A::Stmt::ForIn {
+        A::StmtKind::ForIn {
             binding,
             target,
             body,
@@ -123,14 +123,14 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
             };
             binding_blocks || expr_blocks(target) || stmt_blocks(body)
         }
-        A::Stmt::Switch { scrutinee, cases } => {
+        A::StmtKind::Switch { scrutinee, cases } => {
             expr_blocks(scrutinee)
                 || cases.iter().any(|case| {
                     case.value.as_ref().is_some_and(expr_blocks)
                         || case.body.iter().any(stmt_blocks)
                 })
         }
-        A::Stmt::Try {
+        A::StmtKind::Try {
             body,
             catches,
             finally,
@@ -143,22 +143,24 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
                 })
                 || finally.as_ref().is_some_and(|b| stmt_blocks(b))
         }
-        A::Stmt::Return { expr, .. } => expr.as_ref().is_some_and(expr_blocks),
-        A::Stmt::Expr(e) | A::Stmt::Throw(e) | A::Stmt::DefaultXmlNamespace(e) => expr_blocks(e),
-        A::Stmt::Labeled { body, .. } => stmt_blocks(body),
-        A::Stmt::Import(import) => import_blocks(&import.path),
-        A::Stmt::Empty
-        | A::Stmt::Break { .. }
-        | A::Stmt::Continue { .. }
-        | A::Stmt::UseNamespace { .. }
-        | A::Stmt::UsePragma(_)
-        | A::Stmt::Error(_) => false,
-        A::Stmt::SuperCall { args, .. } => args.iter().any(expr_blocks),
-        A::Stmt::With { target, body } => expr_blocks(target) || stmt_blocks(body),
-        A::Stmt::NamespaceDef { name, value, .. } => {
+        A::StmtKind::Return { expr, .. } => expr.as_ref().is_some_and(expr_blocks),
+        A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
+            expr_blocks(e)
+        }
+        A::StmtKind::Labeled { body, .. } => stmt_blocks(body),
+        A::StmtKind::Import(import) => import_blocks(&import.path),
+        A::StmtKind::Empty
+        | A::StmtKind::Break { .. }
+        | A::StmtKind::Continue { .. }
+        | A::StmtKind::UseNamespace { .. }
+        | A::StmtKind::UsePragma(_)
+        | A::StmtKind::Error(_) => false,
+        A::StmtKind::SuperCall { args, .. } => args.iter().any(expr_blocks),
+        A::StmtKind::With { target, body } => expr_blocks(target) || stmt_blocks(body),
+        A::StmtKind::NamespaceDef { name, value, .. } => {
             name == "trace" || value.as_ref().is_some_and(expr_blocks)
         }
-        A::Stmt::BinaryDef(def) => match def {
+        A::StmtKind::BinaryDef(def) => match def {
             A::BinaryDef::Program => false,
             A::BinaryDef::ClassDef { name } | A::BinaryDef::InterfaceDef { name } => {
                 name == "trace"

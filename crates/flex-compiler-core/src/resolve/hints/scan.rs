@@ -1,6 +1,7 @@
 //! AST walk behind [`super::SourceHints`] (see the parent module docs).
 
 use super::SourceHints;
+use asc_frontend::ast::StmtKind;
 use asc_frontend::ast::{
     Catch, Expr, ExprKind, FunctionDef, InterfaceMember, PackageItem, Param, Program, Qualified,
     Selector, SelectorKind, Stmt, TypeExpression, VarBinding,
@@ -61,30 +62,30 @@ fn chain_segments(expr: &Expr) -> Option<Vec<String>> {
 }
 
 pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
-    match stmt {
-        Stmt::Block(stmts) => scan_block(stmts, hints),
-        Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
+    match &stmt.kind {
+        StmtKind::Block(stmts) => scan_block(stmts, hints),
+        StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
             scan_expr(expr, hints);
         }
         // No references to pull: empty/broken statements, `include`
         // (inlined, not staged), pragmas, binary/program placeholders —
         // and `use namespace N` (the use is recorded, so the
         // binding-precise pass probes `N` exactly when nothing binds it).
-        Stmt::Empty
-        | Stmt::Break { .. }
-        | Stmt::Continue { .. }
-        | Stmt::Include(_)
-        | Stmt::UsePragma(_)
-        | Stmt::BinaryDef(_)
-        | Stmt::Error(_)
-        | Stmt::UseNamespace { .. } => {}
-        Stmt::Var(def) => {
+        StmtKind::Empty
+        | StmtKind::Break { .. }
+        | StmtKind::Continue { .. }
+        | StmtKind::Include(_)
+        | StmtKind::UsePragma(_)
+        | StmtKind::BinaryDef(_)
+        | StmtKind::Error(_)
+        | StmtKind::UseNamespace { .. } => {}
+        StmtKind::Var(def) => {
             for binding in &def.bindings {
                 scan_binding(binding, hints);
             }
         }
-        Stmt::Function(function) => scan_function(function, hints),
-        Stmt::Class(class) => {
+        StmtKind::Function(function) => scan_function(function, hints),
+        StmtKind::Class(class) => {
             if let Some(base) = &class.base {
                 scan_type(base, hints);
             }
@@ -93,7 +94,7 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
             }
             scan_block(&class.members, hints);
         }
-        Stmt::Interface(iface) => {
+        StmtKind::Interface(iface) => {
             for base in &iface.bases {
                 scan_type(base, hints);
             }
@@ -104,30 +105,30 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
                 }
             }
         }
-        Stmt::Return { expr, .. } => {
+        StmtKind::Return { expr, .. } => {
             if let Some(expr) = expr {
                 scan_expr(expr, hints);
             }
         }
-        Stmt::Labeled { body, .. } => scan_stmt(body, hints),
-        Stmt::Import(import) => scan_import(&import.path, hints),
-        Stmt::SuperCall { args, .. } => scan_exprs(args, hints),
-        Stmt::With { target, body } => {
+        StmtKind::Labeled { body, .. } => scan_stmt(body, hints),
+        StmtKind::Import(import) => scan_import(&import.path, hints),
+        StmtKind::SuperCall { args, .. } => scan_exprs(args, hints),
+        StmtKind::With { target, body } => {
             scan_expr(target, hints);
             scan_stmt(body, hints);
         }
-        Stmt::NamespaceDef { value, .. } => {
+        StmtKind::NamespaceDef { value, .. } => {
             if let Some(value) = value {
                 scan_expr(value, hints);
             }
         }
-        Stmt::If { .. }
-        | Stmt::While { .. }
-        | Stmt::DoWhile { .. }
-        | Stmt::For { .. }
-        | Stmt::ForIn { .. }
-        | Stmt::Switch { .. }
-        | Stmt::Try { .. } => super::control::scan_control(stmt, hints),
+        StmtKind::If { .. }
+        | StmtKind::While { .. }
+        | StmtKind::DoWhile { .. }
+        | StmtKind::For { .. }
+        | StmtKind::ForIn { .. }
+        | StmtKind::Switch { .. }
+        | StmtKind::Try { .. } => super::control::scan_control(stmt, hints),
     }
 }
 

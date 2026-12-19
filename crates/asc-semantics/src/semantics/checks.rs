@@ -11,7 +11,7 @@ use super::util::{
     off_strict_silent, position_trailer, printed_ty, starts_uppercase, type_short_span,
     unresolved_code,
 };
-use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt};
+use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 
@@ -131,7 +131,7 @@ impl Resolver {
         let mut getters: HashMap<&str, &FunctionDef> = HashMap::new();
         let mut setters: HashMap<&str, &FunctionDef> = HashMap::new();
         for member in members {
-            if let Stmt::Function(f) = member
+            if let StmtKind::Function(f) = &member.kind
                 && let Some(name) = &f.name
             {
                 if f.is_getter {

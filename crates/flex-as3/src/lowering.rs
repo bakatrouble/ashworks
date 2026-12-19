@@ -79,8 +79,8 @@ fn lower_stmt(
     source: &str,
     out: &mut Program,
 ) {
-    match stmt {
-        A::Stmt::Class(class) => {
+    match &stmt.kind {
+        A::StmtKind::Class(class) => {
             let mut def = ClassDef::new(&class.name);
             def.package = package.to_string();
             def.attrs.clone_from(&class.attrs);
@@ -100,7 +100,7 @@ fn lower_stmt(
             }
             out.classes.push(def);
         }
-        A::Stmt::Interface(iface) => {
+        A::StmtKind::Interface(iface) => {
             let mut def = ClassDef::new(&iface.name);
             def.package = package.to_string();
             def.attrs.clone_from(&iface.attrs);
@@ -132,8 +132,8 @@ fn lower_member(
     source: &str,
     def: &mut ClassDef,
 ) {
-    match member {
-        A::Stmt::Var(var) => {
+    match &member.kind {
+        A::StmtKind::Var(var) => {
             let metadata = crate::metadata::attach_with_source(scraped, source, var.span.offset);
             for binding in &var.bindings {
                 def.members.push(Member::Var(VarDef {
@@ -154,7 +154,7 @@ fn lower_member(
                 }));
             }
         }
-        A::Stmt::Function(func) => {
+        A::StmtKind::Function(func) => {
             let Some(name) = func.name.clone() else {
                 return;
             };

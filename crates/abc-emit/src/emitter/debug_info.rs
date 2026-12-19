@@ -241,13 +241,13 @@ impl super::Emitter<'_> {
     }
 
     fn dbg_list_slots_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) {
-        match stmt {
-            A::Stmt::Var(v)
-            | A::Stmt::For {
+        match &stmt.kind {
+            A::StmtKind::Var(v)
+            | A::StmtKind::For {
                 init: Some(A::ForInit::Var(v)),
                 ..
             }
-            | A::Stmt::ForIn {
+            | A::StmtKind::ForIn {
                 binding: A::ForInBinding::Var(v),
                 ..
             } => {
@@ -255,8 +255,8 @@ impl super::Emitter<'_> {
                     self.dbg_binding_slot(fr, b);
                 }
             }
-            A::Stmt::Block(ss) => self.dbg_list_slots(fr, ss),
-            A::Stmt::Labeled { body, .. } => self.dbg_list_slots_stmt(fr, body),
+            A::StmtKind::Block(ss) => self.dbg_list_slots(fr, ss),
+            A::StmtKind::Labeled { body, .. } => self.dbg_list_slots_stmt(fr, body),
             _ => {}
         }
     }
@@ -299,44 +299,46 @@ impl super::Emitter<'_> {
 /// The `setPosition` line for a statement (its first token's line).
 #[must_use]
 pub(super) fn stmt_line(stmt: &A::Stmt) -> Option<u32> {
-    let line = match stmt {
-        A::Stmt::Block(_)
-        | A::Stmt::Empty
-        | A::Stmt::Import(_)
-        | A::Stmt::Include(_)
-        | A::Stmt::UseNamespace { .. }
-        | A::Stmt::UsePragma(_)
-        | A::Stmt::BinaryDef(_)
-        | A::Stmt::Error(_) => None,
-        A::Stmt::Expr(e) | A::Stmt::Throw(e) | A::Stmt::DefaultXmlNamespace(e) => Some(e.span.line),
-        A::Stmt::Var(v) => Some(v.bindings.first().map_or(v.span.line, |b| b.span.line)),
-        A::Stmt::Function(f) => Some(f.name_span.map_or(f.span.line, |s| s.line)),
-        A::Stmt::Class(c) => Some(c.name_span.map_or(c.span.line, |s| s.line)),
-        A::Stmt::Interface(i) => Some(i.name_span.map_or(i.span.line, |s| s.line)),
-        A::Stmt::NamespaceDef { span, .. }
-        | A::Stmt::Return { span, .. }
-        | A::Stmt::Break { span, .. }
-        | A::Stmt::Continue { span, .. }
-        | A::Stmt::SuperCall { span, .. } => Some(span.line),
-        A::Stmt::If { cond, .. } | A::Stmt::While { cond, .. } => Some(cond.span.line),
-        A::Stmt::DoWhile { body, .. }
-        | A::Stmt::Try { body, .. }
-        | A::Stmt::Labeled { body, .. } => stmt_line(body),
-        A::Stmt::For { init, cond, .. } => match init {
+    let line = match &stmt.kind {
+        A::StmtKind::Block(_)
+        | A::StmtKind::Empty
+        | A::StmtKind::Import(_)
+        | A::StmtKind::Include(_)
+        | A::StmtKind::UseNamespace { .. }
+        | A::StmtKind::UsePragma(_)
+        | A::StmtKind::BinaryDef(_)
+        | A::StmtKind::Error(_) => None,
+        A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
+            Some(e.span.line)
+        }
+        A::StmtKind::Var(v) => Some(v.bindings.first().map_or(v.span.line, |b| b.span.line)),
+        A::StmtKind::Function(f) => Some(f.name_span.map_or(f.span.line, |s| s.line)),
+        A::StmtKind::Class(c) => Some(c.name_span.map_or(c.span.line, |s| s.line)),
+        A::StmtKind::Interface(i) => Some(i.name_span.map_or(i.span.line, |s| s.line)),
+        A::StmtKind::NamespaceDef { span, .. }
+        | A::StmtKind::Return { span, .. }
+        | A::StmtKind::Break { span, .. }
+        | A::StmtKind::Continue { span, .. }
+        | A::StmtKind::SuperCall { span, .. } => Some(span.line),
+        A::StmtKind::If { cond, .. } | A::StmtKind::While { cond, .. } => Some(cond.span.line),
+        A::StmtKind::DoWhile { body, .. }
+        | A::StmtKind::Try { body, .. }
+        | A::StmtKind::Labeled { body, .. } => stmt_line(body),
+        A::StmtKind::For { init, cond, .. } => match init {
             Some(A::ForInit::Var(v)) => {
                 Some(v.bindings.first().map_or(v.span.line, |b| b.span.line))
             }
             Some(A::ForInit::Expr(e)) => Some(e.span.line),
             None => cond.as_ref().map(|e| e.span.line),
         },
-        A::Stmt::ForIn { binding, .. } => match binding {
+        A::StmtKind::ForIn { binding, .. } => match binding {
             A::ForInBinding::Var(v) => {
                 Some(v.bindings.first().map_or(v.span.line, |b| b.span.line))
             }
             A::ForInBinding::Expr(e) => Some(e.span.line),
         },
-        A::Stmt::Switch { scrutinee, .. } => Some(scrutinee.span.line),
-        A::Stmt::With { target, .. } => Some(target.span.line),
+        A::StmtKind::Switch { scrutinee, .. } => Some(scrutinee.span.line),
+        A::StmtKind::With { target, .. } => Some(target.span.line),
     };
     line.filter(|&l| l > 0)
 }

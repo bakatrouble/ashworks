@@ -8,7 +8,7 @@
 //! in source order; expression-nested declarations (function
 //! literals) are not descended into.
 
-use asc_parser::ast::{PackageItem, Program, Stmt};
+use asc_parser::ast::{PackageItem, Program, Stmt, StmtKind};
 
 /// First statement in `program` (package items and top-level
 /// statements, in source order) for which `pick` returns `Some`.
@@ -45,10 +45,10 @@ fn find_in_stmt<'a, T>(stmt: &'a Stmt, pick: &impl Fn(&'a Stmt) -> Option<T>) ->
 
 /// Statement lists nested directly inside `stmt`.
 fn child_stmts(stmt: &Stmt) -> Vec<&Stmt> {
-    match stmt {
-        Stmt::Block(stmts) => stmts.iter().collect(),
-        Stmt::Class(c) => c.members.iter().collect(),
-        Stmt::Interface(i) => i
+    match &stmt.kind {
+        StmtKind::Block(stmts) => stmts.iter().collect(),
+        StmtKind::Class(c) => c.members.iter().collect(),
+        StmtKind::Interface(i) => i
             .members
             .iter()
             .filter_map(|m| match m {
@@ -57,11 +57,11 @@ fn child_stmts(stmt: &Stmt) -> Vec<&Stmt> {
             })
             .flatten()
             .collect(),
-        Stmt::Function(f) => f
+        StmtKind::Function(f) => f
             .body
             .as_ref()
             .map_or_else(Vec::new, |body| body.iter().collect()),
-        Stmt::If {
+        StmtKind::If {
             then_branch,
             else_branch,
             ..
@@ -70,14 +70,14 @@ fn child_stmts(stmt: &Stmt) -> Vec<&Stmt> {
             out.extend(else_branch.iter().map(AsRef::as_ref));
             out
         }
-        Stmt::While { body, .. }
-        | Stmt::DoWhile { body, .. }
-        | Stmt::ForIn { body, .. }
-        | Stmt::For { body, .. }
-        | Stmt::Labeled { body, .. }
-        | Stmt::With { body, .. } => vec![body.as_ref()],
-        Stmt::Switch { cases, .. } => cases.iter().flat_map(|c| c.body.iter()).collect(),
-        Stmt::Try {
+        StmtKind::While { body, .. }
+        | StmtKind::DoWhile { body, .. }
+        | StmtKind::ForIn { body, .. }
+        | StmtKind::For { body, .. }
+        | StmtKind::Labeled { body, .. }
+        | StmtKind::With { body, .. } => vec![body.as_ref()],
+        StmtKind::Switch { cases, .. } => cases.iter().flat_map(|c| c.body.iter()).collect(),
+        StmtKind::Try {
             body,
             catches,
             finally,

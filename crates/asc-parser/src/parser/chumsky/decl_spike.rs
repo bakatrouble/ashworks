@@ -10,7 +10,7 @@ use super::tokens::{
     kind_is, peek_if, peek_kind, peek_map, separated1, skip_to_match, terminator,
 };
 use super::types::committed_type;
-use crate::ast::{ClassDef, Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt};
+use crate::ast::{ClassDef, Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt, StmtKind};
 use crate::lexer::{Token, TokenKind};
 use crate::parser::chumsky::tokens::BlockKind;
 use chumsky::prelude::*;
@@ -107,7 +107,8 @@ pub(crate) fn function_decl_stmt<'a>(
         .then(function_head(ctx, expr, false))
         .then(body)
         .map(|((tok, head), (body, close_span))| {
-            Stmt::Function(FunctionDef {
+            Stmt::new(StmtKind::Function(FunctionDef {
+                id: crate::ast::UNNUMBERED_NODE,
                 attrs: Vec::new(),
                 metadata: Vec::new(),
                 name: head.name,
@@ -118,7 +119,7 @@ pub(crate) fn function_decl_stmt<'a>(
                 is_getter: head.getter,
                 is_setter: head.setter,
                 span: tok.span,
-            })
+            }))
         })
         .boxed()
 }
@@ -141,7 +142,8 @@ pub(crate) fn class_stmt<'a>(ctx: &Ctx, _expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
         .then(expect_insert(ctx, TokenKind::RBrace))
         .map(
             |(((((tok, name_tok), base), interfaces), members), _close)| {
-                Stmt::Class(ClassDef {
+                Stmt::new(StmtKind::Class(ClassDef {
+                    id: crate::ast::UNNUMBERED_NODE,
                     attrs: Vec::new(),
                     metadata: Vec::new(),
                     name: ident_text(&name_tok),
@@ -150,7 +152,7 @@ pub(crate) fn class_stmt<'a>(ctx: &Ctx, _expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
                     interfaces: interfaces.unwrap_or_default(),
                     members,
                     span: tok.span,
-                })
+                }))
             },
         )
         .boxed()
@@ -227,7 +229,8 @@ pub(crate) fn interface_stmt<'a>(
         .then(expect_insert(ctx, TokenKind::RBrace))
         .map(|parts| {
             let ((((tok, name_tok), bases), members), _close) = parts;
-            Stmt::Interface(InterfaceDef {
+            Stmt::new(StmtKind::Interface(InterfaceDef {
+                id: crate::ast::UNNUMBERED_NODE,
                 attrs: Vec::new(),
                 metadata: Vec::new(),
                 name: ident_text(&name_tok),
@@ -235,7 +238,7 @@ pub(crate) fn interface_stmt<'a>(
                 bases: bases.unwrap_or_default(),
                 members,
                 span: tok.span,
-            })
+            }))
         })
         .boxed()
 }

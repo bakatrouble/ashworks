@@ -8,7 +8,8 @@
 use crate::asformat::lint_ast::{AstLinter, Ctx};
 use crate::asformat::lint_checks;
 use asc_frontend::ast::{
-    Case, Expr, ExprKind, ForInBinding, ForInit, Qualified, Selector, SelectorKind, Stmt, XmlPart,
+    Case, Expr, ExprKind, ForInBinding, ForInit, Qualified, Selector, SelectorKind, Stmt, StmtKind,
+    XmlPart,
 };
 
 impl AstLinter<'_> {
@@ -88,14 +89,14 @@ impl AstLinter<'_> {
         if self.stmt_flow(stmt) {
             return;
         }
-        match stmt {
-            Stmt::Block(stmts) => {
+        match &stmt.kind {
+            StmtKind::Block(stmts) => {
                 if stmts.is_empty() {
                     self.note_empty_block(ctx);
                 }
                 self.many(stmts, Ctx::nested());
             }
-            Stmt::Import(import) => {
+            StmtKind::Import(import) => {
                 lint_checks::check_wildcard_import(
                     self.opts,
                     self.out,
@@ -105,42 +106,42 @@ impl AstLinter<'_> {
                 );
                 self.check_import_end(import.span.offset);
             }
-            Stmt::Empty
-            | Stmt::Include(_)
-            | Stmt::UsePragma(_)
-            | Stmt::BinaryDef(_)
-            | Stmt::Error(_)
+            StmtKind::Empty
+            | StmtKind::Include(_)
+            | StmtKind::UsePragma(_)
+            | StmtKind::BinaryDef(_)
+            | StmtKind::Error(_)
             // Flow variants were handled by `stmt_flow` above.
-            | Stmt::If { .. }
-            | Stmt::While { .. }
-            | Stmt::DoWhile { .. }
-            | Stmt::For { .. }
-            | Stmt::ForIn { .. }
-            | Stmt::Switch { .. }
-            | Stmt::Try { .. } => {}
-            Stmt::Expr(expr) | Stmt::DefaultXmlNamespace(expr) => {
+            | StmtKind::If { .. }
+            | StmtKind::While { .. }
+            | StmtKind::DoWhile { .. }
+            | StmtKind::For { .. }
+            | StmtKind::ForIn { .. }
+            | StmtKind::Switch { .. }
+            | StmtKind::Try { .. } => {}
+            StmtKind::Expr(expr) | StmtKind::DefaultXmlNamespace(expr) => {
                 self.expr(expr);
                 self.check_stmt_end(expr.span.end());
             }
-            Stmt::Throw(expr) => {
+            StmtKind::Throw(expr) => {
                 self.check_throw_restricted(expr);
                 self.expr(expr);
                 self.check_stmt_end(expr.span.end());
             }
-            Stmt::UseNamespace { span, .. } => {
+            StmtKind::UseNamespace { span, .. } => {
                 self.check_stmt_end(span.end());
             }
-            Stmt::Break { label, span } | Stmt::Continue { label, span } => {
+            StmtKind::Break { label, span } | StmtKind::Continue { label, span } => {
                 self.check_flow_end(span.offset, label.as_deref());
             }
-            Stmt::Var(def) => {
+            StmtKind::Var(def) => {
                 self.check_var_end(def);
                 self.var_def(def, ctx);
             }
-            Stmt::Function(def) => self.function(def, true, ctx),
-            Stmt::Class(def) => self.class(def, ctx),
-            Stmt::Interface(def) => self.interface(def, ctx),
-            Stmt::Return { expr, span } => {
+            StmtKind::Function(def) => self.function(def, true, ctx),
+            StmtKind::Class(def) => self.class(def, ctx),
+            StmtKind::Interface(def) => self.interface(def, ctx),
+            StmtKind::Return { expr, span } => {
                 if let Some(expr) = expr {
                     self.expr(expr);
                     self.check_stmt_end(expr.span.end());
@@ -148,8 +149,8 @@ impl AstLinter<'_> {
                     self.check_stmt_end(span.offset);
                 }
             }
-            Stmt::Labeled { body, .. } => self.stmt(body, Ctx::nested()),
-            Stmt::SuperCall { args, span } => {
+            StmtKind::Labeled { body, .. } => self.stmt(body, Ctx::nested()),
+            StmtKind::SuperCall { args, span } => {
                 for arg in args {
                     self.expr(arg);
                 }
@@ -157,11 +158,11 @@ impl AstLinter<'_> {
                     self.check_stmt_end(end);
                 }
             }
-            Stmt::With { target, body } => {
+            StmtKind::With { target, body } => {
                 self.expr(target);
                 self.stmt(body, Ctx::nested());
             }
-            Stmt::NamespaceDef {
+            StmtKind::NamespaceDef {
                 name_span, value, ..
             } => match value {
                 Some(value) => {
@@ -277,8 +278,8 @@ impl AstLinter<'_> {
     /// Flow-statement arms of `stmt` (extracted for the
     /// line cap): returns `true` when handled.
     fn stmt_flow(&mut self, stmt: &Stmt) -> bool {
-        match stmt {
-            Stmt::If {
+        match &stmt.kind {
+            StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -286,18 +287,18 @@ impl AstLinter<'_> {
                 self.if_stmt(cond, then_branch, else_branch.as_deref());
                 true
             }
-            Stmt::While { cond, body } => {
+            StmtKind::While { cond, body } => {
                 self.expr(cond);
                 self.stmt(body, Ctx::nested());
                 true
             }
-            Stmt::DoWhile { body, cond } => {
+            StmtKind::DoWhile { body, cond } => {
                 self.expr(cond);
                 self.stmt(body, Ctx::nested());
                 self.check_do_while_end(cond);
                 true
             }
-            Stmt::For {
+            StmtKind::For {
                 init,
                 cond,
                 step,
@@ -306,7 +307,7 @@ impl AstLinter<'_> {
                 self.for_loop(init.as_ref(), cond.as_ref(), step.as_ref(), body);
                 true
             }
-            Stmt::ForIn {
+            StmtKind::ForIn {
                 binding,
                 target,
                 body,
@@ -320,7 +321,7 @@ impl AstLinter<'_> {
                 self.stmt(body, Ctx::nested());
                 true
             }
-            Stmt::Switch { scrutinee, cases } => {
+            StmtKind::Switch { scrutinee, cases } => {
                 lint_checks::check_switch_default(
                     self.opts,
                     self.out,
@@ -333,7 +334,7 @@ impl AstLinter<'_> {
                 self.cases(cases);
                 true
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,

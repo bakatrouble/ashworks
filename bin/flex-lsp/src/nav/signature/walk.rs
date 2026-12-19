@@ -2,7 +2,9 @@
 //! and nested expressions for `Call`/`New` sites enclosing a
 //! cursor (see `super`).
 
-use asc_frontend::ast::{Expr, ExprKind, ForInBinding, ForInit, Program, SelectorKind, Stmt};
+use asc_frontend::ast::{
+    Expr, ExprKind, ForInBinding, ForInit, Program, SelectorKind, Stmt, StmtKind,
+};
 
 use super::super::child_stmts;
 use super::CallSite;
@@ -38,18 +40,20 @@ fn stmt_exprs<'a>(stmt: &'a Stmt) -> Vec<&'a Expr> {
     let mut push_var = |v: &'a asc_frontend::ast::VarDef| {
         out.extend(v.bindings.iter().filter_map(|b| b.init.as_ref()));
     };
-    match stmt {
-        Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
+    match &stmt.kind {
+        StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
             out.push(expr);
         }
-        Stmt::Var(v) => push_var(v),
-        Stmt::Function(f) => {
+        StmtKind::Var(v) => push_var(v),
+        StmtKind::Function(f) => {
             out.extend(f.sig.params.iter().filter_map(|p| p.default.as_ref()));
         }
-        Stmt::If { cond, .. } | Stmt::While { cond, .. } | Stmt::DoWhile { cond, .. } => {
+        StmtKind::If { cond, .. }
+        | StmtKind::While { cond, .. }
+        | StmtKind::DoWhile { cond, .. } => {
             out.push(cond);
         }
-        Stmt::For {
+        StmtKind::For {
             init, cond, step, ..
         } => {
             match init {
@@ -60,7 +64,7 @@ fn stmt_exprs<'a>(stmt: &'a Stmt) -> Vec<&'a Expr> {
             out.extend(cond.iter());
             out.extend(step.iter());
         }
-        Stmt::ForIn {
+        StmtKind::ForIn {
             binding, target, ..
         } => {
             match binding {
@@ -69,14 +73,14 @@ fn stmt_exprs<'a>(stmt: &'a Stmt) -> Vec<&'a Expr> {
             }
             out.push(target);
         }
-        Stmt::Switch { scrutinee, cases } => {
+        StmtKind::Switch { scrutinee, cases } => {
             out.push(scrutinee);
             out.extend(cases.iter().filter_map(|case| case.value.as_ref()));
         }
-        Stmt::Return { expr, .. } => out.extend(expr.iter()),
-        Stmt::With { target, .. } => out.push(target),
-        Stmt::SuperCall { args, .. } => out.extend(args.iter()),
-        Stmt::NamespaceDef { value, .. } => out.extend(value.iter()),
+        StmtKind::Return { expr, .. } => out.extend(expr.iter()),
+        StmtKind::With { target, .. } => out.push(target),
+        StmtKind::SuperCall { args, .. } => out.extend(args.iter()),
+        StmtKind::NamespaceDef { value, .. } => out.extend(value.iter()),
         _ => {}
     }
     out

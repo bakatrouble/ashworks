@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use asc_frontend::ast::{FunctionDef, Stmt};
+use asc_frontend::ast::{FunctionDef, Stmt, StmtKind};
 
 use crate::asdoc::body::{walk_function_body, walk_stmt};
 use crate::asdoc::news::ExprScope;
@@ -139,12 +139,12 @@ pub(crate) fn walk_try_stmt(
     suppress_values: bool,
     surface: &mut Surface,
 ) {
-    let Stmt::Try {
+    let StmtKind::Try {
         body,
         catches,
         finally,
         ..
-    } = stmt
+    } = &stmt.kind
     else {
         return;
     };

@@ -105,8 +105,8 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
         collect: bool,
     ) {
         for s in stmts {
-            match s {
-                A::Stmt::Try {
+            match &s.kind {
+                A::StmtKind::Try {
                     body,
                     catches,
                     finally,
@@ -121,8 +121,8 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                     }
                     out.extend(found.into_iter().filter(|n| declared.contains(n)));
                 }
-                A::Stmt::Block(ss) => refs_stmts(ss, out, declared, collect),
-                A::Stmt::Var(v) => {
+                A::StmtKind::Block(ss) => refs_stmts(ss, out, declared, collect),
+                A::StmtKind::Var(v) => {
                     if collect {
                         for b in &v.bindings {
                             if let Some(e) = &b.init {
@@ -131,12 +131,14 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                         }
                     }
                 }
-                A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
+                A::StmtKind::Expr(e)
+                | A::StmtKind::Return { expr: Some(e), .. }
+                | A::StmtKind::Throw(e) => {
                     if collect {
                         refs_expr(e, out);
                     }
                 }
-                A::Stmt::If {
+                A::StmtKind::If {
                     then_branch,
                     else_branch,
                     ..
@@ -146,19 +148,19 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                         refs_stmts(std::slice::from_ref(e), out, declared, collect);
                     }
                 }
-                A::Stmt::While { body, .. }
-                | A::Stmt::DoWhile { body, .. }
-                | A::Stmt::With { body, .. }
-                | A::Stmt::Labeled { body, .. } => {
+                A::StmtKind::While { body, .. }
+                | A::StmtKind::DoWhile { body, .. }
+                | A::StmtKind::With { body, .. }
+                | A::StmtKind::Labeled { body, .. } => {
                     refs_stmts(std::slice::from_ref(body), out, declared, collect);
                 }
-                A::Stmt::For { body, .. } | A::Stmt::ForIn { body, .. } => {
+                A::StmtKind::For { body, .. } | A::StmtKind::ForIn { body, .. } => {
                     if collect {
                         refs_headers(s, out, declared);
                     }
                     refs_stmts(std::slice::from_ref(body), out, declared, collect);
                 }
-                A::Stmt::Switch { .. } if collect => {
+                A::StmtKind::Switch { .. } if collect => {
                     refs_headers(s, out, declared);
                 }
                 _ => {}
@@ -168,8 +170,8 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
     /// Header/case expressions of `for`/`for-in`/`switch` statements
     /// (only reached when collecting, i.e. inside a try region).
     fn refs_headers(s: &A::Stmt, out: &mut HashSet<String>, declared: &HashSet<String>) {
-        match s {
-            A::Stmt::For {
+        match &s.kind {
+            A::StmtKind::For {
                 init, cond, step, ..
             } => {
                 if let Some(A::ForInit::Var(v)) = init {
@@ -189,7 +191,7 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                     refs_expr(s, out);
                 }
             }
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 binding, target, ..
             } => {
                 match binding {
@@ -204,7 +206,7 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                 }
                 refs_expr(target, out);
             }
-            A::Stmt::Switch { scrutinee, cases } => {
+            A::StmtKind::Switch { scrutinee, cases } => {
                 refs_expr(scrutinee, out);
                 for c in cases {
                     if let Some(v) = &c.value {

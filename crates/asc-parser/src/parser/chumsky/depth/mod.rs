@@ -3,8 +3,8 @@
 //! overflow on adversarial left-deep or mixed nesting.
 
 use crate::ast::{
-    Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, TypeExpression, VarDef,
-    XmlPart,
+    Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, StmtKind, TypeExpression,
+    VarDef, XmlPart,
 };
 use crate::diag::AscCode;
 use crate::lexer::Span;
@@ -276,21 +276,21 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
             stack.push(($node, d))
         };
     }
-    match s {
-        Stmt::Block(xs) => {
+    match &s.kind {
+        StmtKind::Block(xs) => {
             for x in xs {
                 push!(S(x));
             }
         }
-        Stmt::Expr(e)
-        | Stmt::Return { expr: Some(e), .. }
-        | Stmt::Throw(e)
-        | Stmt::DefaultXmlNamespace(e) => {
+        StmtKind::Expr(e)
+        | StmtKind::Return { expr: Some(e), .. }
+        | StmtKind::Throw(e)
+        | StmtKind::DefaultXmlNamespace(e) => {
             push!(E(e));
         }
-        Stmt::Var(vd) => push_vardef(stack, vd, d),
-        Stmt::Function(f) => push!(F(f)),
-        Stmt::Class(c) => {
+        StmtKind::Var(vd) => push_vardef(stack, vd, d),
+        StmtKind::Function(f) => push!(F(f)),
+        StmtKind::Class(c) => {
             if let Some(b) = &c.base {
                 push!(T(b));
             }
@@ -301,23 +301,23 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
                 push!(S(m));
             }
         }
-        Stmt::Interface(id) => push_interface(stack, id, d),
-        Stmt::If {
+        StmtKind::Interface(id) => push_interface(stack, id, d),
+        StmtKind::If {
             cond,
             then_branch,
             else_branch,
         } => push_if(stack, cond, then_branch, else_branch.as_deref(), d),
-        Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
+        StmtKind::While { cond, body } | StmtKind::DoWhile { body, cond } => {
             push!(E(cond));
             push!(S(body));
         }
-        Stmt::For {
+        StmtKind::For {
             init,
             cond,
             step,
             body,
         } => push_for(stack, init.as_ref(), cond.as_ref(), step.as_ref(), body, d),
-        Stmt::ForIn {
+        StmtKind::ForIn {
             binding,
             target,
             body,
@@ -330,37 +330,37 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
             push!(E(target));
             push!(S(body));
         }
-        Stmt::Switch { scrutinee, cases } => push_switch(stack, scrutinee, cases, d),
-        Stmt::Try {
+        StmtKind::Switch { scrutinee, cases } => push_switch(stack, scrutinee, cases, d),
+        StmtKind::Try {
             body,
             catches,
             finally,
         } => push_try(stack, body, catches, finally.as_deref(), d),
-        Stmt::Labeled { body, .. } => push!(S(body)),
-        Stmt::SuperCall { args, .. } => {
+        StmtKind::Labeled { body, .. } => push!(S(body)),
+        StmtKind::SuperCall { args, .. } => {
             for a in args {
                 push!(E(a));
             }
         }
-        Stmt::With { target, body } => {
+        StmtKind::With { target, body } => {
             push!(E(target));
             push!(S(body));
         }
-        Stmt::NamespaceDef { value, .. } => {
+        StmtKind::NamespaceDef { value, .. } => {
             if let Some(e) = value {
                 push!(E(e));
             }
         }
-        Stmt::Empty
-        | Stmt::Return { expr: None, .. }
-        | Stmt::Break { .. }
-        | Stmt::Continue { .. }
-        | Stmt::Import(_)
-        | Stmt::Include(_)
-        | Stmt::UseNamespace { .. }
-        | Stmt::UsePragma(_)
-        | Stmt::BinaryDef(_)
-        | Stmt::Error(_) => {}
+        StmtKind::Empty
+        | StmtKind::Return { expr: None, .. }
+        | StmtKind::Break { .. }
+        | StmtKind::Continue { .. }
+        | StmtKind::Import(_)
+        | StmtKind::Include(_)
+        | StmtKind::UseNamespace { .. }
+        | StmtKind::UsePragma(_)
+        | StmtKind::BinaryDef(_)
+        | StmtKind::Error(_) => {}
     }
 }
 

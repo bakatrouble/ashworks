@@ -2,7 +2,7 @@
 //! attachment in `NodeFactory.statementList`): source order in the
 //! AST, `MetaDataEvaluator` value shapes, invalid shapes dropped.
 
-use asc_parser::ast::{MetaData, MetaItem, PackageItem, Stmt};
+use asc_parser::ast::{MetaData, MetaItem, PackageItem, Stmt, StmtKind};
 use asc_parser::parser::parse;
 
 fn class_of(src: &str) -> asc_parser::ast::ClassDef {
@@ -10,7 +10,7 @@ fn class_of(src: &str) -> asc_parser::ast::ClassDef {
     for pkg in &prog.packages {
         for item in &pkg.items {
             if let PackageItem::Stmt(stmt) = item
-                && let Stmt::Class(class) = stmt.as_ref()
+                && let StmtKind::Class(class) = &stmt.as_ref().kind
             {
                 return class.clone();
             }
@@ -54,7 +54,7 @@ public var x:int;
             },
         ]
     );
-    let Stmt::Var(var) = &class.members[0] else {
+    let StmtKind::Var(var) = &class.members[0].kind else {
         panic!("first member must be the var");
     };
     assert_eq!(
@@ -74,7 +74,7 @@ fn evaluator_value_shapes() {
 public var x:int;
 } }"#,
     );
-    let Stmt::Var(var) = &class.members[0] else {
+    let StmtKind::Var(var) = &class.members[0].kind else {
         panic!("first member must be the var");
     };
     assert_eq!(var.metadata.len(), 1);
@@ -121,7 +121,7 @@ fn invalid_shapes_are_dropped() {
     ] {
         let src = format!("package {{ public class C {{ {bad} }} }}");
         let class = class_of(&src);
-        let Stmt::Var(var) = &class.members[0] else {
+        let StmtKind::Var(var) = &class.members[0].kind else {
             panic!("member must be the var for {bad:?}");
         };
         assert!(var.metadata.is_empty(), "shape {bad:?} must not capture");
@@ -131,7 +131,7 @@ fn invalid_shapes_are_dropped() {
 #[test]
 fn metadata_interleaves_with_attribute_keywords() {
     let class = class_of("package { public class C { public [Foo] var x:int; } }");
-    let Stmt::Var(var) = &class.members[0] else {
+    let StmtKind::Var(var) = &class.members[0].kind else {
         panic!("first member must be the var");
     };
     assert!(var.attrs.iter().any(|a| a == "public"), "{:?}", var.attrs);
@@ -147,7 +147,7 @@ fn metadata_interleaves_with_attribute_keywords() {
 #[test]
 fn multi_binding_var_shares_one_metadata_list() {
     let class = class_of("package { public class C { [Bar] public var b:int, c:int; } }");
-    let Stmt::Var(var) = &class.members[0] else {
+    let StmtKind::Var(var) = &class.members[0].kind else {
         panic!("first member must be the var");
     };
     assert_eq!(var.bindings.len(), 2);
@@ -162,7 +162,7 @@ fn interface_member_metadata_and_name_span() {
     let PackageItem::Stmt(stmt) = &prog.packages[0].items[0] else {
         panic!("first item must be a statement");
     };
-    let Stmt::Interface(iface) = stmt.as_ref() else {
+    let StmtKind::Interface(iface) = &stmt.as_ref().kind else {
         panic!("first item must be the interface");
     };
     assert_eq!(iface.metadata.len(), 1);
@@ -188,7 +188,7 @@ fn namespace_definition_captures_metadata() {
     let mut found = false;
     for item in &prog.packages[0].items {
         if let PackageItem::Stmt(stmt) = item
-            && let Stmt::NamespaceDef { metadata, .. } = stmt.as_ref()
+            && let StmtKind::NamespaceDef { metadata, .. } = &stmt.as_ref().kind
         {
             assert_eq!(metadata.len(), 1);
             assert_eq!(metadata[0].id, "Foo");
@@ -206,8 +206,8 @@ fn function_metadata_on_method_and_ctor() {
     let metas: Vec<Vec<String>> = class
         .members
         .iter()
-        .map(|m| match m {
-            Stmt::Function(f) => f.metadata.iter().map(|m| m.id.clone()).collect(),
+        .map(|m| match &m.kind {
+            StmtKind::Function(f) => f.metadata.iter().map(|m| m.id.clone()).collect(),
             other => panic!("expected function, got {other:?}"),
         })
         .collect();

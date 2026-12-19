@@ -53,8 +53,8 @@
 //! `.as` document, filtered by query.
 
 use asc_frontend::ast::{
-    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, PackageItem, Program, Stmt, VarBinding,
-    VarDef,
+    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, PackageItem, Program, Stmt, StmtKind,
+    VarBinding, VarDef,
 };
 use asc_frontend::lexer::{Token, TokenKind};
 use serde_json::{Value, json};
@@ -189,23 +189,23 @@ fn collect_stmt(
     encoding: PositionEncoding,
     out: &mut Vec<Value>,
 ) {
-    match stmt {
-        Stmt::Class(class) => out.push(class_symbol(class, text, tokens, encoding)),
-        Stmt::Interface(interface) => {
+    match &stmt.kind {
+        StmtKind::Class(class) => out.push(class_symbol(class, text, tokens, encoding)),
+        StmtKind::Interface(interface) => {
             out.push(interface_symbol(interface, text, tokens, encoding));
         }
-        Stmt::Function(function) => {
+        StmtKind::Function(function) => {
             if let Some(symbol) = function_symbol(function, ctx, class_name, text, tokens, encoding)
             {
                 out.push(symbol);
             }
         }
-        Stmt::Var(var) => {
+        StmtKind::Var(var) => {
             for binding in &var.bindings {
                 out.push(var_symbol(var, binding, ctx, text, encoding));
             }
         }
-        Stmt::NamespaceDef {
+        StmtKind::NamespaceDef {
             name,
             name_span,
             value,

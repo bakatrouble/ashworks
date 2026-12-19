@@ -44,8 +44,8 @@ pub(super) fn apply_managed(
         let uid_attrs = target
             .members
             .iter()
-            .find_map(|m| match m {
-                A::Stmt::Function(f) if f.is_getter && f.name.as_deref() == Some("uid") => {
+            .find_map(|m| match &m.kind {
+                A::StmtKind::Function(f) if f.is_getter && f.name.as_deref() == Some("uid") => {
                     Some(f.attrs.join(" "))
                 }
                 _ => None,
@@ -150,7 +150,7 @@ pub(crate) fn rename_binding_managed(
     let mut found = false;
     let mut renamed = false;
     for member in &mut class.members {
-        let A::Stmt::Var(var) = member else {
+        let A::StmtKind::Var(var) = &mut member.kind else {
             continue;
         };
         for binding in &var.bindings {
@@ -170,7 +170,7 @@ pub(crate) fn rename_binding_managed(
         )));
     }
     for member in &mut class.members {
-        let A::Stmt::Var(var) = member else {
+        let A::StmtKind::Var(var) = &mut member.kind else {
             continue;
         };
         if !var.bindings.iter().any(|b| b.name == from) {
@@ -192,8 +192,8 @@ pub(crate) fn rename_binding_managed(
 /// (Managed uid-override detection on the real tree).
 #[must_use]
 pub(crate) fn func_has_override(class: &A::ClassDef, is_getter: bool, name: &str) -> bool {
-    class.members.iter().any(|m| match m {
-        A::Stmt::Function(f) => {
+    class.members.iter().any(|m| match &m.kind {
+        A::StmtKind::Function(f) => {
             (if is_getter { f.is_getter } else { f.is_setter })
                 && f.name.as_deref() == Some(name)
                 && f.attrs.iter().any(|a| a == "override")
@@ -205,16 +205,18 @@ pub(crate) fn func_has_override(class: &A::ClassDef, is_getter: bool, name: &str
 /// Metadata snapshot of the first member matching `key`.
 fn member_metadata(class: &A::ClassDef, key: &MemberKey) -> Vec<A::MetaData> {
     for member in &class.members {
-        match (key, member) {
-            (MemberKey::Var(n), A::Stmt::Var(var)) if var.bindings.iter().any(|b| b.name == *n) => {
+        match (key, &member.kind) {
+            (MemberKey::Var(n), A::StmtKind::Var(var))
+                if var.bindings.iter().any(|b| b.name == *n) =>
+            {
                 return var.metadata.clone();
             }
-            (MemberKey::Getter(n), A::Stmt::Function(f))
+            (MemberKey::Getter(n), A::StmtKind::Function(f))
                 if f.is_getter && f.name.as_deref() == Some(n.as_str()) =>
             {
                 return f.metadata.clone();
             }
-            (MemberKey::Setter(n), A::Stmt::Function(f))
+            (MemberKey::Setter(n), A::StmtKind::Function(f))
                 if f.is_setter && f.name.as_deref() == Some(n.as_str()) =>
             {
                 return f.metadata.clone();
@@ -255,9 +257,9 @@ pub(crate) fn copy_metadata(class: &mut A::ClassDef, from: &MemberKey, to: &Memb
             }
         }
     };
-    match &mut class.members[idx] {
-        A::Stmt::Var(var) => append(&mut var.metadata),
-        A::Stmt::Function(func) => append(&mut func.metadata),
+    match &mut class.members[idx].kind {
+        A::StmtKind::Var(var) => append(&mut var.metadata),
+        A::StmtKind::Function(func) => append(&mut func.metadata),
         _ => {}
     }
 }
@@ -266,20 +268,20 @@ pub(crate) fn copy_metadata(class: &mut A::ClassDef, from: &MemberKey, to: &Memb
 /// `name` (generalizes [`strip_bindable`] for `[Managed]`).
 pub(crate) fn strip_metadata_id(class: &mut A::ClassDef, kind: &MemberKey, name: &str, id: &str) {
     for member in &mut class.members {
-        match (kind, member) {
-            (MemberKey::Var(_), A::Stmt::Var(var))
+        match (kind, &mut member.kind) {
+            (MemberKey::Var(_), A::StmtKind::Var(var))
                 if var.bindings.iter().any(|b| b.name == name) =>
             {
                 var.metadata.retain(|m| m.id != id);
                 return;
             }
-            (MemberKey::Getter(_), A::Stmt::Function(func))
+            (MemberKey::Getter(_), A::StmtKind::Function(func))
                 if func.is_getter && func.name.as_deref() == Some(name) =>
             {
                 func.metadata.retain(|m| m.id != id);
                 return;
             }
-            (MemberKey::Setter(_), A::Stmt::Function(func))
+            (MemberKey::Setter(_), A::StmtKind::Function(func))
                 if func.is_setter && func.name.as_deref() == Some(name) =>
             {
                 func.metadata.retain(|m| m.id != id);

@@ -19,7 +19,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{PackageItem, Stmt};
+use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
 
 use super::chain::{Chain, Segment, parse_chain, script_vars};
 use super::report;
@@ -220,8 +220,8 @@ fn collect_xml_vars(program: &asc_frontend::ast::Program, out: &mut Vec<String>)
 }
 
 fn collect_xml_stmt(stmt: &Stmt, out: &mut Vec<String>) {
-    match stmt {
-        Stmt::Var(var) => {
+    match &stmt.kind {
+        StmtKind::Var(var) => {
             for binding in &var.bindings {
                 let xml_typed = binding
                     .ty
@@ -232,7 +232,7 @@ fn collect_xml_stmt(stmt: &Stmt, out: &mut Vec<String>) {
                 }
             }
         }
-        Stmt::Class(class) => {
+        StmtKind::Class(class) => {
             for member in &class.members {
                 collect_xml_stmt(member, out);
             }

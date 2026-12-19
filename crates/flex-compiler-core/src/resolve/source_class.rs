@@ -13,7 +13,8 @@
 use std::collections::HashMap;
 
 use asc_frontend::ast::{
-    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Stmt, VarDef,
+    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Stmt, StmtKind,
+    VarDef,
 };
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
@@ -178,9 +179,9 @@ fn merge_function(info: &mut ComponentInfo, func: &FunctionDef, resolver: &TypeR
 fn merge_class(info: &mut ComponentInfo, def: &ClassDef, resolver: &TypeResolver) {
     merge_class_meta(info, &def.metadata);
     for member in &def.members {
-        match member {
-            Stmt::Var(var) => merge_var(info, var, resolver),
-            Stmt::Function(func) => merge_function(info, func, resolver),
+        match &member.kind {
+            StmtKind::Var(var) => merge_var(info, var, resolver),
+            StmtKind::Function(func) => merge_function(info, func, resolver),
             _ => {}
         }
     }
@@ -246,8 +247,8 @@ pub(super) fn merge_source_class(
             let PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            match stmt.as_ref() {
-                Stmt::Class(def)
+            match &stmt.as_ref().kind {
+                StmtKind::Class(def)
                     if fqname(&pkg, &def.name) == canonical
                         || (!canonical.contains('.') && def.name == short) =>
                 {
@@ -260,7 +261,7 @@ pub(super) fn merge_source_class(
                             .collect(),
                     ));
                 }
-                Stmt::Interface(def)
+                StmtKind::Interface(def)
                     if fqname(&pkg, &def.name) == canonical
                         || (!canonical.contains('.') && def.name == short) =>
                 {
@@ -314,7 +315,7 @@ pub(super) fn merge_mxml_class(
             let PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            if let Stmt::Class(def) = stmt.as_ref()
+            if let StmtKind::Class(def) = &stmt.as_ref().kind
                 && (fqname(&pkg, &def.name) == canonical
                     || (!canonical.contains('.') && def.name == short))
             {

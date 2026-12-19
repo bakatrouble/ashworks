@@ -6,10 +6,10 @@ use asc_parser::ast as A;
 /// or an `if/else` whose both arms terminate), like ASC.
 #[must_use]
 pub(super) fn terminates(s: &A::Stmt) -> bool {
-    match s {
-        A::Stmt::Return { .. } | A::Stmt::Throw(_) => true,
-        A::Stmt::Block(v) => v.last().is_some_and(terminates),
-        A::Stmt::If {
+    match &s.kind {
+        A::StmtKind::Return { .. } | A::StmtKind::Throw(_) => true,
+        A::StmtKind::Block(v) => v.last().is_some_and(terminates),
+        A::StmtKind::If {
             then_branch: t,
             else_branch: e,
             ..

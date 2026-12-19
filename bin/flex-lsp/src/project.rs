@@ -158,7 +158,7 @@ fn candidate_files(docs: &DocumentStore, source_paths: &[PathBuf]) -> BTreeSet<P
             }
         }
         for stmt in &program.statements {
-            if let asc_frontend::ast::Stmt::Import(import) = stmt {
+            if let asc_frontend::ast::StmtKind::Import(import) = &stmt.kind {
                 add_import(&import.path, source_paths, &mut out);
             }
         }

@@ -128,8 +128,8 @@ fn render_stmt(
     source: &str,
     scraped: &[crate::metadata::ScrapedMeta],
 ) {
-    match stmt {
-        A::Stmt::Class(class) => {
+    match &stmt.kind {
+        A::StmtKind::Class(class) => {
             attach(out, class.span.offset, source, scraped);
             out.push_str(&attrs_text(&class.attrs, false, true));
             out.push('C');
@@ -148,7 +148,7 @@ fn render_stmt(
                 render_stmt(out, member, source, scraped);
             }
         }
-        A::Stmt::Interface(interface) => {
+        A::StmtKind::Interface(interface) => {
             attach(out, interface.span.offset, source, scraped);
             out.push_str(&attrs_text(&interface.attrs, false, true));
             out.push('I');
@@ -160,7 +160,7 @@ fn render_stmt(
                 out.push_str(&bases.join(" "));
             }
         }
-        A::Stmt::Var(var) => {
+        A::StmtKind::Var(var) => {
             attach(out, var.span.offset, source, scraped);
             let attrs = attrs_text(&var.attrs, true, false);
             for binding in &var.bindings {
@@ -175,11 +175,11 @@ fn render_stmt(
                 }
             }
         }
-        A::Stmt::Function(function) => {
+        A::StmtKind::Function(function) => {
             attach(out, function.span.offset, source, scraped);
             render_function(out, function);
         }
-        A::Stmt::UseNamespace { name, .. } => {
+        A::StmtKind::UseNamespace { name, .. } => {
             out.push('U');
             out.push_str(name);
         }

@@ -8,7 +8,7 @@
 //! namespace marker for namespace definitions.
 
 use asc_frontend::ast::{
-    Attrs, ClassDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Program, Stmt,
+    Attrs, ClassDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Program, Stmt, StmtKind,
 };
 
 use crate::asc::doc_comment::{RawComment, doc_for_offset, scan_doc_comments};
@@ -100,7 +100,7 @@ fn collect_unit(
                 immediates.extend(namespaces);
             }
             TopEntry::Stmt(stmt) => {
-                if matches!(stmt, Stmt::NamespaceDef { .. }) {
+                if matches!(&stmt.kind, StmtKind::NamespaceDef { .. }) {
                     top_namespaces.push(namespace_entry(&unit.text, &comments, stmt));
                 } else {
                     walk_stmt(
@@ -165,7 +165,7 @@ fn walk_container(
     let mut sorted: Vec<&Stmt> = items.to_vec();
     sorted.sort_by_key(|stmt| stmt_span_offset(stmt).unwrap_or(usize::MAX));
     for stmt in sorted {
-        if matches!(stmt, Stmt::NamespaceDef { .. }) {
+        if matches!(&stmt.kind, StmtKind::NamespaceDef { .. }) {
             namespaces.push(namespace_entry(text, comments, stmt));
         } else {
             walk_stmt(
@@ -189,8 +189,8 @@ fn walk_stmt(
     immediates: &mut Vec<String>,
     deferred: &mut Vec<String>,
 ) {
-    match stmt {
-        Stmt::Var(def) => {
+    match &stmt.kind {
+        StmtKind::Var(def) => {
             if let Some(binding) = def.bindings.first() {
                 let fullname = scope_name(scope, unit, file_name, &binding.name);
                 let ty = binding.ty.as_ref().map_or_else(String::new, ref_name);
@@ -207,17 +207,17 @@ fn walk_stmt(
                 ));
             }
         }
-        Stmt::Function(def) => {
+        StmtKind::Function(def) => {
             if let Some(name) = &def.name {
                 let fullname = scope_name(scope, unit, file_name, name);
                 let body = body_for(text, comments, def.span.offset, &def.metadata, &fullname);
                 immediates.push(method_element(def, name, &fullname, &body));
             }
         }
-        Stmt::Class(def) => collect_class(
+        StmtKind::Class(def) => collect_class(
             text, comments, scope, unit, file_name, def, immediates, deferred,
         ),
-        Stmt::Interface(def) => collect_interface(
+        StmtKind::Interface(def) => collect_interface(
             text, comments, scope, unit, file_name, def, immediates, deferred,
         ),
         _ => {}
@@ -240,8 +240,8 @@ fn collect_class(
 ) {
     let class_debug = class_debug_name(scope, &def.name);
     for member in &def.members {
-        match member {
-            Stmt::Var(vdef) => {
+        match &member.kind {
+            StmtKind::Var(vdef) => {
                 if let Some(binding) = vdef.bindings.first() {
                     let fullname = format!("{class_debug}/{}", binding.name);
                     let ty = binding.ty.as_ref().map_or_else(String::new, ref_name);
@@ -259,7 +259,7 @@ fn collect_class(
                     ));
                 }
             }
-            Stmt::Function(fdef) => {
+            StmtKind::Function(fdef) => {
                 if let Some(name) = &fdef.name {
                     let fullname = format!("{class_debug}/{}{}", name, accessor_suffix(fdef));
                     let body =
@@ -331,12 +331,12 @@ fn namespace_entry(text: &str, comments: &[RawComment], stmt: &Stmt) -> String {
 }
 
 fn stmt_span_offset(stmt: &Stmt) -> Option<usize> {
-    match stmt {
-        Stmt::Var(def) => Some(def.span.offset),
-        Stmt::Function(def) => Some(def.span.offset),
-        Stmt::Class(def) => Some(def.span.offset),
-        Stmt::Interface(def) => Some(def.span.offset),
-        Stmt::NamespaceDef { span, .. } => Some(span.offset),
+    match &stmt.kind {
+        StmtKind::Var(def) => Some(def.span.offset),
+        StmtKind::Function(def) => Some(def.span.offset),
+        StmtKind::Class(def) => Some(def.span.offset),
+        StmtKind::Interface(def) => Some(def.span.offset),
+        StmtKind::NamespaceDef { span, .. } => Some(span.offset),
         _ => None,
     }
 }

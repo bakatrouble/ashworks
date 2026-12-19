@@ -16,9 +16,9 @@ pub fn defined_classes(prog: &A::Program) -> Vec<(String, String)> {
         let uri = pkg.name.clone().unwrap_or_default();
         for item in &pkg.items {
             if let A::PackageItem::Stmt(s) = item {
-                match &**s {
-                    A::Stmt::Class(c) => out.push((uri.clone(), c.name.clone())),
-                    A::Stmt::Interface(i) => out.push((uri.clone(), i.name.clone())),
+                match &s.kind {
+                    A::StmtKind::Class(c) => out.push((uri.clone(), c.name.clone())),
+                    A::StmtKind::Interface(i) => out.push((uri.clone(), i.name.clone())),
                     _ => {}
                 }
             }
@@ -82,23 +82,23 @@ fn sig(sig: &A::FunctionSig, out: &mut HashSet<String>) {
     reason = "exhaustive single-function walk keeps reference collection order obvious"
 )]
 fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
-    match s {
-        A::Stmt::Block(ss) => {
+    match &s.kind {
+        A::StmtKind::Block(ss) => {
             for x in ss {
                 stmt(x, out);
             }
         }
         // The reference parser drops a bare `trace(...)` statement with its
         // arguments, so nothing inside it is a reference.
-        A::Stmt::Expr(e) if super::statements::is_bare_trace_call(e) => {}
-        A::Stmt::Expr(e)
-        | A::Stmt::Return { expr: Some(e), .. }
-        | A::Stmt::Throw(e)
-        | A::Stmt::DefaultXmlNamespace(e)
-        | A::Stmt::NamespaceDef { value: Some(e), .. } => {
+        A::StmtKind::Expr(e) if super::statements::is_bare_trace_call(e) => {}
+        A::StmtKind::Expr(e)
+        | A::StmtKind::Return { expr: Some(e), .. }
+        | A::StmtKind::Throw(e)
+        | A::StmtKind::DefaultXmlNamespace(e)
+        | A::StmtKind::NamespaceDef { value: Some(e), .. } => {
             expr(e, out);
         }
-        A::Stmt::Var(v) => {
+        A::StmtKind::Var(v) => {
             for b in &v.bindings {
                 if let Some(t) = &b.ty {
                     ty(t, out);
@@ -108,7 +108,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
                 }
             }
         }
-        A::Stmt::Function(f) => {
+        A::StmtKind::Function(f) => {
             sig(&f.sig, out);
             if let Some(body) = &f.body {
                 for x in body {
@@ -116,7 +116,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
                 }
             }
         }
-        A::Stmt::Class(c) => {
+        A::StmtKind::Class(c) => {
             if let Some(t) = &c.base {
                 ty(t, out);
             }
@@ -127,12 +127,12 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
                 stmt(x, out);
             }
         }
-        A::Stmt::Interface(i) => {
+        A::StmtKind::Interface(i) => {
             for t in &i.bases {
                 ty(t, out);
             }
         }
-        A::Stmt::If {
+        A::StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -143,11 +143,11 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
                 stmt(e, out);
             }
         }
-        A::Stmt::While { cond, body } | A::Stmt::DoWhile { body, cond } => {
+        A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
             expr(cond, out);
             stmt(body, out);
         }
-        A::Stmt::For {
+        A::StmtKind::For {
             init,
             cond,
             step,
@@ -175,7 +175,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
             }
             stmt(body, out);
         }
-        A::Stmt::ForIn {
+        A::StmtKind::ForIn {
             binding,
             target,
             body,
@@ -197,7 +197,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
             expr(target, out);
             stmt(body, out);
         }
-        A::Stmt::Switch { scrutinee, cases } => {
+        A::StmtKind::Switch { scrutinee, cases } => {
             expr(scrutinee, out);
             for c in cases {
                 if let Some(v) = &c.value {
@@ -208,7 +208,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
                 }
             }
         }
-        A::Stmt::Try {
+        A::StmtKind::Try {
             body,
             catches,
             finally,
@@ -224,16 +224,16 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
                 stmt(f, out);
             }
         }
-        A::Stmt::SuperCall { args, .. } => {
+        A::StmtKind::SuperCall { args, .. } => {
             for a in args {
                 expr(a, out);
             }
         }
-        A::Stmt::With { target, body } => {
+        A::StmtKind::With { target, body } => {
             expr(target, out);
             stmt(body, out);
         }
-        A::Stmt::Labeled { body, .. } => stmt(body, out),
+        A::StmtKind::Labeled { body, .. } => stmt(body, out),
         _ => {}
     }
 }

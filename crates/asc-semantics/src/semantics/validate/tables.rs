@@ -1,4 +1,6 @@
-use asc_parser::ast::{FunctionDef, InterfaceMember, PackageItem, Program, Stmt, TypeExpression};
+use asc_parser::ast::{
+    FunctionDef, InterfaceMember, PackageItem, Program, Stmt, StmtKind, TypeExpression,
+};
 use asc_parser::lexer::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,7 +161,7 @@ impl Tables {
             }
         }
         for stmt in &program.statements {
-            if let Stmt::Function(f) = stmt
+            if let StmtKind::Function(f) = &stmt.kind
                 && let Some(name) = &f.name
             {
                 self.top_funcs.push((
@@ -175,8 +177,8 @@ impl Tables {
     }
 
     pub(crate) fn collect_stmt(&mut self, file: usize, package: &str, stmt: &Stmt) {
-        match stmt {
-            Stmt::Class(c) => {
+        match &stmt.kind {
+            StmtKind::Class(c) => {
                 let mut info = ClassInfo {
                     file,
                     name: c.name.clone(),
@@ -188,8 +190,8 @@ impl Tables {
                     ..Default::default()
                 };
                 for m in &c.members {
-                    match m {
-                        Stmt::Function(f) => {
+                    match &m.kind {
+                        StmtKind::Function(f) => {
                             if let Some(name) = &f.name {
                                 // Constructors carry the class name; they are
                                 // not override targets.
@@ -201,7 +203,7 @@ impl Tables {
                                 }
                             }
                         }
-                        Stmt::Var(v) => {
+                        StmtKind::Var(v) => {
                             for b in &v.bindings {
                                 info.fields.push(FieldRecord {
                                     name: b.name.clone(),
@@ -216,7 +218,7 @@ impl Tables {
                 }
                 self.classes.push(info);
             }
-            Stmt::Interface(i) => {
+            StmtKind::Interface(i) => {
                 let mut methods = Vec::new();
                 for m in &i.members {
                     if let InterfaceMember::Method { name: Some(n), .. } = m {
@@ -230,7 +232,7 @@ impl Tables {
                     methods,
                 });
             }
-            Stmt::Function(f) => {
+            StmtKind::Function(f) => {
                 if let Some(name) = &f.name {
                     self.top_funcs.push((
                         name.clone(),

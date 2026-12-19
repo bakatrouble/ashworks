@@ -20,14 +20,14 @@ pub(in super::super) fn act_defaults_needed(
 ) -> HashSet<String> {
     fn collect_fn_decls(stmts: &[A::Stmt], out: &mut HashSet<String>) {
         for s in stmts {
-            match s {
-                A::Stmt::Function(f) => {
+            match &s.kind {
+                A::StmtKind::Function(f) => {
                     if let Some(n) = &f.name {
                         out.insert(n.clone());
                     }
                 }
-                A::Stmt::Block(ss) => collect_fn_decls(ss, out),
-                A::Stmt::If {
+                A::StmtKind::Block(ss) => collect_fn_decls(ss, out),
+                A::StmtKind::If {
                     then_branch,
                     else_branch,
                     ..
@@ -37,20 +37,20 @@ pub(in super::super) fn act_defaults_needed(
                         collect_fn_decls(std::slice::from_ref(e), out);
                     }
                 }
-                A::Stmt::While { body, .. }
-                | A::Stmt::DoWhile { body, .. }
-                | A::Stmt::For { body, .. }
-                | A::Stmt::ForIn { body, .. }
-                | A::Stmt::With { body, .. }
-                | A::Stmt::Labeled { body, .. } => {
+                A::StmtKind::While { body, .. }
+                | A::StmtKind::DoWhile { body, .. }
+                | A::StmtKind::For { body, .. }
+                | A::StmtKind::ForIn { body, .. }
+                | A::StmtKind::With { body, .. }
+                | A::StmtKind::Labeled { body, .. } => {
                     collect_fn_decls(std::slice::from_ref(body), out);
                 }
-                A::Stmt::Switch { cases, .. } => {
+                A::StmtKind::Switch { cases, .. } => {
                     for c in cases {
                         collect_fn_decls(&c.body, out);
                     }
                 }
-                A::Stmt::Try {
+                A::StmtKind::Try {
                     body,
                     catches,
                     finally,
@@ -168,19 +168,21 @@ pub(in super::super) fn act_defaults_needed(
         out: &mut HashSet<String>,
     ) {
         for s in stmts {
-            match s {
-                A::Stmt::Var(v) => {
+            match &s.kind {
+                A::StmtKind::Var(v) => {
                     for b in &v.bindings {
                         if let Some(e) = &b.init {
                             collect_fn_value_refs_expr(e, fn_decls, out, false);
                         }
                     }
                 }
-                A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
+                A::StmtKind::Expr(e)
+                | A::StmtKind::Return { expr: Some(e), .. }
+                | A::StmtKind::Throw(e) => {
                     collect_fn_value_refs_expr(e, fn_decls, out, false);
                 }
-                A::Stmt::Block(ss) => collect_fn_value_refs_stmts(ss, fn_decls, out),
-                A::Stmt::If {
+                A::StmtKind::Block(ss) => collect_fn_value_refs_stmts(ss, fn_decls, out),
+                A::StmtKind::If {
                     cond,
                     then_branch,
                     else_branch,
@@ -191,11 +193,11 @@ pub(in super::super) fn act_defaults_needed(
                         collect_fn_value_refs_stmts(std::slice::from_ref(e), fn_decls, out);
                     }
                 }
-                A::Stmt::While { cond, body, .. } | A::Stmt::DoWhile { cond, body, .. } => {
+                A::StmtKind::While { cond, body, .. } | A::StmtKind::DoWhile { cond, body, .. } => {
                     collect_fn_value_refs_expr(cond, fn_decls, out, false);
                     collect_fn_value_refs_stmts(std::slice::from_ref(body), fn_decls, out);
                 }
-                A::Stmt::For {
+                A::StmtKind::For {
                     init,
                     cond,
                     step,
@@ -223,7 +225,7 @@ pub(in super::super) fn act_defaults_needed(
                     }
                     collect_fn_value_refs_stmts(std::slice::from_ref(body), fn_decls, out);
                 }
-                A::Stmt::ForIn {
+                A::StmtKind::ForIn {
                     binding,
                     target,
                     body,
@@ -244,7 +246,7 @@ pub(in super::super) fn act_defaults_needed(
                     collect_fn_value_refs_expr(target, fn_decls, out, false);
                     collect_fn_value_refs_stmts(std::slice::from_ref(body), fn_decls, out);
                 }
-                A::Stmt::Switch { scrutinee, cases } => {
+                A::StmtKind::Switch { scrutinee, cases } => {
                     collect_fn_value_refs_expr(scrutinee, fn_decls, out, false);
                     for c in cases {
                         if let Some(e) = &c.value {
@@ -253,7 +255,7 @@ pub(in super::super) fn act_defaults_needed(
                         collect_fn_value_refs_stmts(&c.body, fn_decls, out);
                     }
                 }
-                A::Stmt::Try {
+                A::StmtKind::Try {
                     body,
                     catches,
                     finally,
@@ -266,11 +268,11 @@ pub(in super::super) fn act_defaults_needed(
                         collect_fn_value_refs_stmts(std::slice::from_ref(f), fn_decls, out);
                     }
                 }
-                A::Stmt::With { target, body } => {
+                A::StmtKind::With { target, body } => {
                     collect_fn_value_refs_expr(target, fn_decls, out, false);
                     collect_fn_value_refs_stmts(std::slice::from_ref(body), fn_decls, out);
                 }
-                A::Stmt::Labeled { body, .. } => {
+                A::StmtKind::Labeled { body, .. } => {
                     collect_fn_value_refs_stmts(std::slice::from_ref(body), fn_decls, out);
                 }
                 _ => {}

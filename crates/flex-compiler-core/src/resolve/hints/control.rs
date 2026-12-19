@@ -1,15 +1,15 @@
 //! Branching/looping statement walk for source-path pull hints (split out
 //! so the statement walker stays under the complexity cap).
 
-use asc_frontend::ast::{ForInBinding, ForInit, Stmt};
+use asc_frontend::ast::{ForInBinding, ForInit, Stmt, StmtKind};
 
 use super::SourceHints;
 use super::scan::{scan_binding, scan_block, scan_catch, scan_expr, scan_stmt};
 
 /// Branching/looping statements (behavior is unchanged).
 pub(super) fn scan_control(stmt: &Stmt, hints: &mut SourceHints) {
-    match stmt {
-        Stmt::If {
+    match &stmt.kind {
+        StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -20,11 +20,11 @@ pub(super) fn scan_control(stmt: &Stmt, hints: &mut SourceHints) {
                 scan_stmt(other, hints);
             }
         }
-        Stmt::While { cond, body } | Stmt::DoWhile { cond, body } => {
+        StmtKind::While { cond, body } | StmtKind::DoWhile { cond, body } => {
             scan_expr(cond, hints);
             scan_stmt(body, hints);
         }
-        Stmt::For {
+        StmtKind::For {
             init,
             cond,
             step,
@@ -47,7 +47,7 @@ pub(super) fn scan_control(stmt: &Stmt, hints: &mut SourceHints) {
             }
             scan_stmt(body, hints);
         }
-        Stmt::ForIn {
+        StmtKind::ForIn {
             binding,
             target,
             body,
@@ -64,7 +64,7 @@ pub(super) fn scan_control(stmt: &Stmt, hints: &mut SourceHints) {
             scan_expr(target, hints);
             scan_stmt(body, hints);
         }
-        Stmt::Switch { scrutinee, cases } => {
+        StmtKind::Switch { scrutinee, cases } => {
             scan_expr(scrutinee, hints);
             for case in cases {
                 if let Some(value) = &case.value {
@@ -73,7 +73,7 @@ pub(super) fn scan_control(stmt: &Stmt, hints: &mut SourceHints) {
                 scan_block(&case.body, hints);
             }
         }
-        Stmt::Try {
+        StmtKind::Try {
             body,
             catches,
             finally,

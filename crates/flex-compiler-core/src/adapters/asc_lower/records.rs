@@ -226,15 +226,15 @@ pub(super) fn strip_embed_classes(
     for package in &mut patched.packages {
         let pkg = package.name.as_deref().unwrap_or("");
         package.items.retain(|item| match item {
-            asc_frontend::ast::PackageItem::Stmt(stmt) => match stmt.as_ref() {
-                asc_frontend::ast::Stmt::Class(c) => !strip(&qualified(pkg, &c.name)),
+            asc_frontend::ast::PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
+                asc_frontend::ast::StmtKind::Class(c) => !strip(&qualified(pkg, &c.name)),
                 _ => true,
             },
             asc_frontend::ast::PackageItem::Import(_) => true,
         });
     }
-    patched.statements.retain(|stmt| match stmt {
-        asc_frontend::ast::Stmt::Class(c) => !strip(&c.name),
+    patched.statements.retain(|stmt| match &stmt.kind {
+        asc_frontend::ast::StmtKind::Class(c) => !strip(&c.name),
         _ => true,
     });
 }

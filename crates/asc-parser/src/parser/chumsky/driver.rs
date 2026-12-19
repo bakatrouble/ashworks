@@ -2,7 +2,7 @@
 
 use super::tokens::Ctx;
 use super::{expr, program, stmt, tokens};
-use crate::ast::{Expr, Program, Stmt};
+use crate::ast::{Expr, Program, Stmt, StmtKind};
 use crate::diag::AscCode;
 use crate::lexer::{Token, TokenKind, tokenize_all};
 use crate::parser::ParseError;
@@ -271,7 +271,7 @@ fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseE
         Some(expr) => {
             let prog = crate::ast::Program {
                 packages: Vec::new(),
-                statements: vec![Stmt::Expr(expr)],
+                statements: vec![Stmt::new(StmtKind::Expr(expr))],
                 span: tokens::tok_at(&ctx, 0).span,
             };
             let (checked, depth_error) = depth_check(prog);
@@ -282,8 +282,8 @@ fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseE
                 prog.statements
                     .into_iter()
                     .next()
-                    .and_then(|stmt| match stmt {
-                        Stmt::Expr(expr) => Some(expr),
+                    .and_then(|stmt| match stmt.kind {
+                        StmtKind::Expr(expr) => Some(expr),
                         _ => None,
                     })
             })

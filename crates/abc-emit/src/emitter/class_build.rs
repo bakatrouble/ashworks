@@ -268,7 +268,9 @@ impl super::Emitter<'_> {
                 self.emit_hoisted_defaults(&mut fr, &hoisted);
                 self.dbg_param_slots(&mut fr, &f.sig.params);
             }
-            let has_explicit_super = body.iter().any(|s| matches!(s, A::Stmt::SuperCall { .. }));
+            let has_explicit_super = body
+                .iter()
+                .any(|s| matches!(&s.kind, A::StmtKind::SuperCall { .. }));
             for (attrs, _, b, _) in inst_vars {
                 // Constant inits live in trait defaults; const test must not intern.
                 let init = match &b.init {
@@ -316,7 +318,7 @@ impl super::Emitter<'_> {
                 }
                 // With explicit `super()`, dxns lands just before it.
                 if !dxns_emitted
-                    && matches!(s, A::Stmt::SuperCall { .. })
+                    && matches!(&s.kind, A::StmtKind::SuperCall { .. })
                     && let Some((e, origin)) = dxns_seq
                 {
                     self.gen_dxns_seq(&mut fr, e, origin)?;

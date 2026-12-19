@@ -11,7 +11,7 @@
 
 use std::path::Path;
 
-use asc_frontend::ast::{Program, Stmt};
+use asc_frontend::ast::{Program, Stmt, StmtKind};
 use asc_frontend::parser::parse_script_body_all;
 use flex_mxml::dom::{Attribute, Node, Tag};
 
@@ -188,8 +188,8 @@ fn script_surface(
     };
     for (_, program, _) in programs {
         for stmt in &program.statements {
-            match stmt {
-                Stmt::Function(fun) => {
+            match &stmt.kind {
+                StmtKind::Function(fun) => {
                     if let Some(fun_name) = &fun.name {
                         class_info.members.insert(fun_name.clone());
                         if let Some(ret) = &fun.sig.return_type {
@@ -205,7 +205,7 @@ fn script_surface(
                         }
                     }
                 }
-                Stmt::Var(var) => {
+                StmtKind::Var(var) => {
                     for binding in &var.bindings {
                         class_info.members.insert(binding.name.clone());
                         if let Some(ty) = &binding.ty {
@@ -242,13 +242,13 @@ fn script_program_members(script: &str, program: &Program) -> Vec<Member> {
     let comments = crate::asdoc::comment::scan_doc_comments(script);
     let mut members = Vec::new();
     for stmt in &program.statements {
-        match stmt {
-            Stmt::Function(fun) => {
+        match &stmt.kind {
+            StmtKind::Function(fun) => {
                 if let Some(member) = extract_as::function_member(script, &comments, fun, None) {
                     members.push(member);
                 }
             }
-            Stmt::Var(var) => {
+            StmtKind::Var(var) => {
                 members.extend(extract_as::var_members(script, &comments, var));
             }
             _ => {}

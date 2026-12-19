@@ -15,6 +15,7 @@ use asc_frontend::ast as A;
 use asc_frontend::lexer::Span;
 
 use super::EmitOptions;
+use asc_frontend::ast::StmtKind;
 
 /// Per-frame statement bodies (imports/function declarations removed).
 pub(super) type FrameBodies = Vec<(u32, Vec<A::Stmt>)>;
@@ -67,7 +68,7 @@ pub(super) fn collect_imports(frames: &[&FrameScript<'_>]) -> Result<Vec<A::Impo
     for frame in frames {
         let program = parse_frame(frame)?;
         for stmt in frame_statements(&program) {
-            if let A::Stmt::Import(import) = stmt
+            if let A::StmtKind::Import(import) = &stmt.kind
                 && !imports.iter().any(|seen| seen.path == import.path)
             {
                 imports.push(import.clone());
@@ -88,9 +89,9 @@ fn collect_functions_and_bodies(
         let program = parse_frame(frame)?;
         let mut body: Vec<A::Stmt> = Vec::new();
         for stmt in frame_statements(&program) {
-            match stmt {
-                A::Stmt::Import(_) => {}
-                A::Stmt::Function(func) if func.name.is_some() => {
+            match &stmt.kind {
+                A::StmtKind::Import(_) => {}
+                A::StmtKind::Function(func) if func.name.is_some() => {
                     let mut func = func.clone();
                     func.attrs.retain(|attr| {
                         !matches!(
@@ -103,7 +104,7 @@ fn collect_functions_and_bodies(
                     }
                     functions.push(func);
                 }
-                other => body.push(other.clone()),
+                other => body.push(stmt.clone()),
             }
         }
         bodies.push((frame.frame_index, body));
@@ -140,14 +141,20 @@ fn build_program(
 ) -> A::Program {
     let span = dummy_span();
     let mut members: Vec<A::Stmt> = Vec::new();
-    members.push(A::Stmt::Function(constructor(
+    members.push(A::Stmt::new(StmtKind::Function(constructor(
         class_name,
         frame_bodies,
         span,
-    )));
-    members.extend(functions.iter().cloned().map(A::Stmt::Function));
+    ))));
+    members.extend(
+        functions
+            .iter()
+            .cloned()
+            .map(|f| A::Stmt::new(A::StmtKind::Function(f))),
+    );
     for (index, body) in frame_bodies {
-        members.push(A::Stmt::Function(A::FunctionDef {
+        members.push(A::Stmt::new(StmtKind::Function(A::FunctionDef {
+            id: asc_frontend::ast::UNNUMBERED_NODE,
             attrs: Vec::new(),
             metadata: Vec::new(),
             name: Some(format!("frame{}", index + 1)),
@@ -162,9 +169,10 @@ fn build_program(
             is_getter: false,
             is_setter: false,
             span,
-        }));
+        })));
     }
     let class = A::ClassDef {
+        id: asc_frontend::ast::UNNUMBERED_NODE,
         attrs: vec!["public".to_string()],
         metadata: Vec::new(),
         name: class_name.to_string(),
@@ -179,7 +187,9 @@ fn build_program(
         .cloned()
         .map(A::PackageItem::Import)
         .collect();
-    items.push(A::PackageItem::Stmt(Box::new(A::Stmt::Class(class))));
+    items.push(A::PackageItem::Stmt(Box::new(A::Stmt::new(
+        StmtKind::Class(class),
+    ))));
     A::Program {
         packages: vec![A::Package {
             name: None,
@@ -209,7 +219,7 @@ pub(super) fn constructor(
                 span,
             ));
         }
-        Some(vec![A::Stmt::Expr(A::Expr::new(
+        Some(vec![A::Stmt::new(A::StmtKind::Expr(A::Expr::new(
             A::ExprKind::Call {
                 callee: Box::new(A::Expr::new(
                     A::ExprKind::Ident("addFrameScript".to_string()),
@@ -218,9 +228,10 @@ pub(super) fn constructor(
                 args,
             },
             span,
-        ))])
+        )))])
     };
     A::FunctionDef {
+        id: asc_frontend::ast::UNNUMBERED_NODE,
         attrs: vec!["public".to_string()],
         metadata: Vec::new(),
         name: Some(class_name.to_string()),

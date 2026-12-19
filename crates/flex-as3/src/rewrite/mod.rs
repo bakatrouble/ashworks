@@ -172,7 +172,7 @@ const MANAGED_IMPORTS: [&str; 8] = [
 fn ensure_package_imports(program: &mut A::Program, class_name: &str, paths: &[&str]) {
     for pkg in &mut program.packages {
         let has_class = pkg.items.iter().any(|item| {
-            matches!(item, A::PackageItem::Stmt(stmt) if matches!(stmt.as_ref(), A::Stmt::Class(c) if c.name == class_name))
+            matches!(item, A::PackageItem::Stmt(stmt) if matches!(&stmt.kind, A::StmtKind::Class(c) if c.name == class_name))
         });
         if !has_class {
             continue;
@@ -339,7 +339,7 @@ fn find_class_mut<'a>(program: &'a mut A::Program, name: &str) -> Option<&'a mut
     for pkg in &mut program.packages {
         for item in &mut pkg.items {
             if let A::PackageItem::Stmt(stmt) = item
-                && let A::Stmt::Class(class) = stmt.as_mut()
+                && let A::StmtKind::Class(class) = &mut stmt.as_mut().kind
                 && class.name == *name
             {
                 return Some(class);
@@ -363,7 +363,7 @@ fn parse_member_decls(decls: &[String]) -> Result<Vec<A::Stmt>, RewriteError> {
     for item in pkg.items {
         match item {
             A::PackageItem::Stmt(stmt) => {
-                if let A::Stmt::Class(class) = *stmt {
+                if let A::StmtKind::Class(class) = (*stmt).kind {
                     out.extend(class.members);
                 } else {
                     out.push(*stmt);

@@ -3,7 +3,7 @@
 //! (`Parser.java:3519`, `:4193`, `:3476-3493`); non-signature starts
 //! route through the class-body directive machinery. Vecs probed vs `mxmlc`.
 
-use asc_parser::ast::{InterfaceMember, Stmt};
+use asc_parser::ast::{InterfaceMember, Stmt, StmtKind};
 // Handwritten-parser oracle: these cases pin the reference recovery
 // cascades not yet ported to the Chumsky default.
 use asc_parser::parser::{parse, parse_all};
@@ -34,7 +34,7 @@ fn iface_members(src: &str) -> Vec<InterfaceMember> {
     for pkg in &prog.packages {
         for item in &pkg.items {
             if let asc_parser::ast::PackageItem::Stmt(s) = item
-                && let Stmt::Interface(def) = &**s
+                && let StmtKind::Interface(def) = &s.kind
             {
                 return def.members.clone();
             }
@@ -114,20 +114,20 @@ fn first_init_stmt(src: &str) -> Stmt {
 fn iface_expr_and_label_members_accepted() {
     // Java parser accepts these in interface bodies (reference exit 0).
     assert!(matches!(
-        first_init_stmt(&wrap_iface("trace(1);\nfunction b():void;")),
-        Stmt::Expr(_)
+        &first_init_stmt(&wrap_iface("trace(1);\nfunction b():void;")).kind,
+        StmtKind::Expr(_)
     ));
     assert!(matches!(
-        first_init_stmt(&wrap_iface("outer: trace(1);\nfunction b():void;")),
-        Stmt::Labeled { label, .. } if label == "outer"
+        &first_init_stmt(&wrap_iface("outer: trace(1);\nfunction b():void;")).kind,
+        StmtKind::Labeled { label, .. } if label == "outer"
     ));
     assert!(matches!(
-        first_init_stmt(&wrap_iface(";\nfunction b():void;")),
-        Stmt::Empty
+        &first_init_stmt(&wrap_iface(";\nfunction b():void;")).kind,
+        StmtKind::Empty
     ));
     assert!(matches!(
-        first_init_stmt(&wrap_iface("[Bindable] trace(1);\nfunction b():void;")),
-        Stmt::Expr(_)
+        &first_init_stmt(&wrap_iface("[Bindable] trace(1);\nfunction b():void;")).kind,
+        StmtKind::Expr(_)
     ));
 }
 
@@ -138,8 +138,8 @@ fn iface_var_members_accepted_at_parse_layer() {
     // interfaces", so acceptance here is the parse layer's contract.
     for body in ["var x:int;", "public var x:int;"] {
         assert!(matches!(
-            first_init_stmt(&wrap_iface(&format!("{body}\nfunction b():void;"))),
-            Stmt::Var(_)
+            &first_init_stmt(&wrap_iface(&format!("{body}\nfunction b():void;"))).kind,
+            StmtKind::Var(_)
         ));
     }
 }

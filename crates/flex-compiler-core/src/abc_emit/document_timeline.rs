@@ -9,6 +9,7 @@ use super::timeline::{
     FrameBodies, FrameScript, collect_imports, constructor, dummy_span, frame_statements,
     parse_frame,
 };
+use asc_frontend::ast::StmtKind;
 
 /// One stage instance-name slot of a document timeline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,9 +70,9 @@ fn collect_document_members(
         let program = parse_frame(frame)?;
         let mut body: Vec<A::Stmt> = Vec::new();
         for stmt in frame_statements(&program) {
-            match stmt {
-                A::Stmt::Import(_) => {}
-                A::Stmt::Function(func) if func.name.is_some() => {
+            match &stmt.kind {
+                A::StmtKind::Import(_) => {}
+                A::StmtKind::Function(func) if func.name.is_some() => {
                     let mut func = func.clone();
                     func.attrs.retain(|attr| {
                         !matches!(
@@ -82,24 +83,26 @@ fn collect_document_members(
                     if !func.attrs.iter().any(|attr| attr == "public") {
                         func.attrs.insert(0, "public".to_string());
                     }
-                    members.push(A::Stmt::Function(func));
+                    members.push(A::Stmt::new(StmtKind::Function(func)));
                 }
-                A::Stmt::Var(def) => {
+                A::StmtKind::Var(def) => {
                     for binding in &def.bindings {
-                        members.push(A::Stmt::Var(A::VarDef {
+                        members.push(A::Stmt::new(StmtKind::Var(A::VarDef {
+                            id: asc_frontend::ast::UNNUMBERED_NODE,
                             attrs: vec!["public".to_string()],
                             metadata: Vec::new(),
                             is_const: def.is_const,
                             bindings: vec![A::VarBinding {
+                                id: asc_frontend::ast::UNNUMBERED_NODE,
                                 name: binding.name.clone(),
                                 span: binding.span,
                                 ty: binding.ty.clone(),
                                 init: None,
                             }],
                             span: def.span,
-                        }));
+                        })));
                         if let Some(init) = &binding.init {
-                            body.push(A::Stmt::Expr(A::Expr::new(
+                            body.push(A::Stmt::new(StmtKind::Expr(A::Expr::new(
                                 A::ExprKind::Assign {
                                     op: A::AssignOp::Eq,
                                     target: Box::new(A::Expr::new(
@@ -109,11 +112,11 @@ fn collect_document_members(
                                     value: Box::new(init.clone()),
                                 },
                                 span,
-                            )));
+                            ))));
                         }
                     }
                 }
-                other => body.push(other.clone()),
+                other => body.push(stmt.clone()),
             }
         }
         bodies.push((frame.frame_index, body));
@@ -130,17 +133,19 @@ fn build_document_program(
 ) -> A::Program {
     let span = dummy_span();
     let mut all_members: Vec<A::Stmt> = Vec::new();
-    all_members.push(A::Stmt::Function(constructor(
+    all_members.push(A::Stmt::new(StmtKind::Function(constructor(
         "MainTimeline",
         frame_bodies,
         span,
-    )));
+    ))));
     for slot in instance_slots {
-        all_members.push(A::Stmt::Var(A::VarDef {
+        all_members.push(A::Stmt::new(StmtKind::Var(A::VarDef {
+            id: asc_frontend::ast::UNNUMBERED_NODE,
             attrs: vec!["public".to_string()],
             metadata: Vec::new(),
             is_const: false,
             bindings: vec![A::VarBinding {
+                id: asc_frontend::ast::UNNUMBERED_NODE,
                 name: slot.name.to_string(),
                 span,
                 ty: if slot.type_qname.is_empty() {
@@ -151,11 +156,12 @@ fn build_document_program(
                 init: None,
             }],
             span,
-        }));
+        })));
     }
     all_members.extend(members.iter().cloned());
     for (index, body) in frame_bodies {
-        all_members.push(A::Stmt::Function(A::FunctionDef {
+        all_members.push(A::Stmt::new(StmtKind::Function(A::FunctionDef {
+            id: asc_frontend::ast::UNNUMBERED_NODE,
             attrs: Vec::new(),
             metadata: Vec::new(),
             name: Some(format!("frame{}", index + 1)),
@@ -170,9 +176,10 @@ fn build_document_program(
             is_getter: false,
             is_setter: false,
             span,
-        }));
+        })));
     }
     let class = A::ClassDef {
+        id: asc_frontend::ast::UNNUMBERED_NODE,
         attrs: vec!["public".to_string()],
         metadata: Vec::new(),
         name: "MainTimeline".to_string(),
@@ -187,7 +194,9 @@ fn build_document_program(
         .cloned()
         .map(A::PackageItem::Import)
         .collect();
-    items.push(A::PackageItem::Stmt(Box::new(A::Stmt::Class(class))));
+    items.push(A::PackageItem::Stmt(Box::new(A::Stmt::new(
+        StmtKind::Class(class),
+    ))));
     A::Program {
         packages: vec![A::Package {
             name: Some(document_package.to_string()),

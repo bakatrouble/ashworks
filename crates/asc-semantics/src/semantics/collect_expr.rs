@@ -4,7 +4,9 @@ use super::core::{Receiver, Resolver, Use, UseKind};
 use super::super_context::SuperPos;
 use super::symbols::{ItemInfo, ScopeId, ScopeKind};
 use super::util::{after_dot, classes_and_interfaces};
-use asc_parser::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, TypeExpression, XmlPart};
+use asc_parser::ast::{
+    Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeExpression, XmlPart,
+};
 
 impl Resolver {
     #[allow(
@@ -73,7 +75,9 @@ impl Resolver {
                     self.collect_expr(file, scope, v);
                 }
             }
-            ExprKind::Function(f) => self.collect_stmt(file, scope, &Stmt::Function((**f).clone())),
+            ExprKind::Function(f) => {
+                self.collect_stmt(file, scope, &Stmt::new(StmtKind::Function((**f).clone())))
+            }
             ExprKind::Ident(name) => {
                 self.uses.push(Use {
                     path: name.clone(),

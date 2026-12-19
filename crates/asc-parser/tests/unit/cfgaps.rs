@@ -13,7 +13,7 @@
 //! (`ErrorConstants.java:263`).
 
 use asc_parser::AscCode;
-use asc_parser::ast::{ExprKind, Program, Stmt};
+use asc_parser::ast::{ExprKind, Program, Stmt, StmtKind};
 use asc_parser::parser::{ParseError, parse_all_with_defines, parse_with_defines};
 
 fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -71,7 +71,7 @@ fn assert_both_ok(src: &str, defines: &[(String, String)]) -> Program {
 
 /// First `var` initializer kind in a one-statement program.
 fn first_init_kind(prog: &Program) -> ExprKind {
-    let Stmt::Var(def) = &prog.statements[0] else {
+    let StmtKind::Var(def) = &prog.statements[0].kind else {
         panic!("expected var stmt, got {:?}", prog.statements[0]);
     };
     def.bindings[0]
@@ -85,7 +85,7 @@ fn first_init_kind(prog: &Program) -> ExprKind {
 /// First statement is an expression statement holding an
 /// object/array literal; return its items count.
 fn first_literal_len(prog: &Program, object: bool) -> usize {
-    let Stmt::Var(def) = &prog.statements[0] else {
+    let StmtKind::Var(def) = &prog.statements[0].kind else {
         panic!("expected var stmt");
     };
     let init = def.bindings[0].init.as_ref().expect("initializer");
@@ -300,15 +300,15 @@ fn cfgap2_directive_attr_gates_declaration() {
     // `CONFIG::DEBUG var x...` — only folded boolean false
     // drops (`compileDefinition`, `AttributeListNode.java:68`).
     let prog = assert_both_ok("CONFIG::DEBUG var x:int = 1;", &defs(&[("DEBUG", "true")]));
-    assert!(matches!(prog.statements[0], Stmt::Var(_)));
+    assert!(matches!(&prog.statements[0].kind, StmtKind::Var(_)));
     let prog = assert_both_ok("CONFIG::DEBUG var x:int = 1;", &defs(&[("DEBUG", "false")]));
-    assert_eq!(prog.statements, vec![Stmt::Empty]);
+    assert_eq!(prog.statements, vec![Stmt::new(StmtKind::Empty)]);
     // Numeric zero does not drop a directive (boolean-only gate).
     let prog = assert_both_ok("CONFIG::DEBUG var x:int = 1;", &defs(&[("DEBUG", "0")]));
-    assert!(matches!(prog.statements[0], Stmt::Var(_)));
+    assert!(matches!(&prog.statements[0].kind, StmtKind::Var(_)));
     // An expression folding to false drops it.
     let prog = assert_both_ok("CONFIG::DEBUG var x:int = 1;", &defs(&[("DEBUG", "1>2")]));
-    assert_eq!(prog.statements, vec![Stmt::Empty]);
+    assert_eq!(prog.statements, vec![Stmt::new(StmtKind::Empty)]);
     // Class-member directive with an attribute keyword between.
     let prog = assert_both_ok(
         "package { public class C { CONFIG::DEBUG public var x:int = 1; } }",
@@ -317,10 +317,10 @@ fn cfgap2_directive_attr_gates_declaration() {
     let asc_parser::ast::PackageItem::Stmt(stmt) = &prog.packages[0].items[0] else {
         panic!("expected class");
     };
-    let Stmt::Class(def) = &**stmt else {
+    let StmtKind::Class(def) = &stmt.kind else {
         panic!("expected class def");
     };
-    assert_eq!(def.members, vec![Stmt::Empty]);
+    assert_eq!(def.members, vec![Stmt::new(StmtKind::Empty)]);
     // Undefined: Access at the name (reference cascades x3 at
     // top level — Round 8 item 6, out of scope; both port
     // parsers emit the single diagnostic).

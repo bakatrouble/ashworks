@@ -24,21 +24,21 @@ fn cap_stmts(
     out: &mut HashSet<String>,
 ) {
     for s in stmts {
-        match s {
-            A::Stmt::Function(f) => cap_function(f, declared, shadow, out),
-            A::Stmt::Block(ss) => cap_stmts(ss, declared, shadow, out),
-            A::Stmt::Var(v) => {
+        match &s.kind {
+            A::StmtKind::Function(f) => cap_function(f, declared, shadow, out),
+            A::StmtKind::Block(ss) => cap_stmts(ss, declared, shadow, out),
+            A::StmtKind::Var(v) => {
                 for b in &v.bindings {
                     if let Some(e) = &b.init {
                         cap_expr(e, declared, shadow, out);
                     }
                 }
             }
-            A::Stmt::Expr(e)
-            | A::Stmt::Return { expr: Some(e), .. }
-            | A::Stmt::Throw(e)
-            | A::Stmt::DefaultXmlNamespace(e) => cap_expr(e, declared, shadow, out),
-            A::Stmt::If {
+            A::StmtKind::Expr(e)
+            | A::StmtKind::Return { expr: Some(e), .. }
+            | A::StmtKind::Throw(e)
+            | A::StmtKind::DefaultXmlNamespace(e) => cap_expr(e, declared, shadow, out),
+            A::StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -49,11 +49,11 @@ fn cap_stmts(
                     cap_stmts(std::slice::from_ref(e), declared, shadow, out);
                 }
             }
-            A::Stmt::While { cond, body } | A::Stmt::DoWhile { body, cond } => {
+            A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
                 cap_expr(cond, declared, shadow, out);
                 cap_stmts(std::slice::from_ref(body), declared, shadow, out);
             }
-            A::Stmt::For {
+            A::StmtKind::For {
                 init,
                 cond,
                 step,
@@ -78,7 +78,7 @@ fn cap_stmts(
                 }
                 cap_stmts(std::slice::from_ref(body), declared, shadow, out);
             }
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 binding,
                 target,
                 body,
@@ -90,7 +90,7 @@ fn cap_stmts(
                 cap_expr(target, declared, shadow, out);
                 cap_stmts(std::slice::from_ref(body), declared, shadow, out);
             }
-            A::Stmt::Switch { scrutinee, cases } => {
+            A::StmtKind::Switch { scrutinee, cases } => {
                 cap_expr(scrutinee, declared, shadow, out);
                 for c in cases {
                     if let Some(v) = &c.value {
@@ -99,7 +99,7 @@ fn cap_stmts(
                     cap_stmts(&c.body, declared, shadow, out);
                 }
             }
-            A::Stmt::Try {
+            A::StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -112,11 +112,11 @@ fn cap_stmts(
                     cap_stmts(std::slice::from_ref(f), declared, shadow, out);
                 }
             }
-            A::Stmt::With { target, body } => {
+            A::StmtKind::With { target, body } => {
                 cap_expr(target, declared, shadow, out);
                 cap_stmts(std::slice::from_ref(body), declared, shadow, out);
             }
-            A::Stmt::SuperCall { args, .. } => {
+            A::StmtKind::SuperCall { args, .. } => {
                 for a in args {
                     cap_expr(a, declared, shadow, out);
                 }

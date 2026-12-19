@@ -30,9 +30,9 @@ fn script_body_parses_as_class_fragment() {
     let names: Vec<String> = program
         .statements
         .iter()
-        .filter_map(|stmt| match stmt {
-            asc_parser::ast::Stmt::Var(var) => var.bindings.first().map(|b| b.name.clone()),
-            asc_parser::ast::Stmt::Function(func) => func.name.clone(),
+        .filter_map(|stmt| match &stmt.kind {
+            asc_parser::ast::StmtKind::Var(var) => var.bindings.first().map(|b| b.name.clone()),
+            asc_parser::ast::StmtKind::Function(func) => func.name.clone(),
             _ => None,
         })
         .collect();

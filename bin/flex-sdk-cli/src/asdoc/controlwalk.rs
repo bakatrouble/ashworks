@@ -2,7 +2,9 @@
 //! loops, `for-in`/`for each`, switch, try/catch, with, and
 //! labels (split out of `precollect` for file size).
 
-use asc_frontend::ast::{Case, Expr, ExprKind, ForInBinding, ForInit, SelectorKind, Stmt};
+use asc_frontend::ast::{
+    Case, Expr, ExprKind, ForInBinding, ForInit, SelectorKind, Stmt, StmtKind,
+};
 
 use crate::asdoc::body::{walk_expr, walk_stmt, walk_stmts, walk_var};
 use crate::asdoc::news::ExprScope;
@@ -23,8 +25,8 @@ pub(crate) fn walk_control(
     surface: &mut Surface,
 ) {
     let scope = state.scope(suppress_values);
-    match stmt {
-        Stmt::If {
+    match &stmt.kind {
+        StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -44,15 +46,15 @@ pub(crate) fn walk_control(
                 walk_stmt(src, pkg, imports, other, state, suppress_values, surface);
             }
         }
-        Stmt::While { cond, body } => {
+        StmtKind::While { cond, body } => {
             walk_expr(src, pkg, imports, cond, &scope, surface);
             walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
         }
-        Stmt::DoWhile { body, cond } => {
+        StmtKind::DoWhile { body, cond } => {
             walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
             walk_expr(src, pkg, imports, cond, &scope, surface);
         }
-        Stmt::For {
+        StmtKind::For {
             init,
             cond,
             step,
@@ -72,7 +74,7 @@ pub(crate) fn walk_control(
                 surface,
             );
         }
-        Stmt::ForIn {
+        StmtKind::ForIn {
             each,
             binding,
             target,
@@ -82,7 +84,7 @@ pub(crate) fn walk_control(
             walk_expr(src, pkg, imports, target, &scope, surface);
             walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
         }
-        Stmt::Switch { scrutinee, cases } => {
+        StmtKind::Switch { scrutinee, cases } => {
             walk_switch(
                 src,
                 pkg,

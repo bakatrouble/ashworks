@@ -1,6 +1,6 @@
 //! Parser member-form / type / span tests (was `parser.rs` unit tests, part 2).
 
-use asc_parser::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, Stmt};
+use asc_parser::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, Stmt, StmtKind};
 use asc_parser::parser::parse;
 
 // ---------- new member-form / type / span tests ----------
@@ -59,7 +59,7 @@ fn descendant_qualified(init: &Expr) -> &Qualified {
 
 /// `n`th function-body binding's initializer.
 fn var_init(body: &[Stmt], n: usize) -> &Expr {
-    let Stmt::Var(decl) = &body[n] else {
+    let StmtKind::Var(decl) = &body[n].kind else {
         panic!("expected var at {n}");
     };
     decl.bindings[0].init.as_ref().expect("init")
@@ -84,7 +84,7 @@ fn member_forms_parse() {
         ",
     )
     .expect("member forms parse");
-    let Stmt::Function(f) = &p.statements[0] else {
+    let StmtKind::Function(f) = &p.statements[0].kind else {
         panic!("expected function");
     };
     let body = f.body.as_ref().unwrap();
@@ -135,7 +135,7 @@ fn member_apply_call_forms_parse() {
         ",
     )
     .expect("member forms parse");
-    let Stmt::Function(f) = &p.statements[0] else {
+    let StmtKind::Function(f) = &p.statements[0].kind else {
         panic!("expected function");
     };
     let body = f.body.as_ref().unwrap();

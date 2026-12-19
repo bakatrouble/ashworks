@@ -5,7 +5,7 @@
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, Import, InterfaceDef, InterfaceMember, MetaData, PackageItem, Param,
-    Program, Stmt, TypeExpression, VarDef,
+    Program, Stmt, StmtKind, TypeExpression, VarDef,
 };
 
 use crate::asdoc::comment::{RawComment, doc_for_offset};
@@ -50,8 +50,8 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
             let PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            match stmt.as_ref() {
-                Stmt::Class(def) => {
+            match &stmt.kind {
+                StmtKind::Class(def) => {
                     pkg.types.push(class_type(
                         src,
                         &comments,
@@ -61,7 +61,7 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
                         &imports,
                     ));
                 }
-                Stmt::Interface(def) => {
+                StmtKind::Interface(def) => {
                     pkg.types.push(interface_type(
                         src,
                         &comments,
@@ -71,15 +71,15 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
                         &imports,
                     ));
                 }
-                Stmt::Function(fun) => {
+                StmtKind::Function(fun) => {
                     if let Some(member) = function_member(src, &comments, fun, None) {
                         pkg.members.push(member);
                     }
                 }
-                Stmt::Var(var) => {
+                StmtKind::Var(var) => {
                     pkg.members.extend(var_members(src, &comments, var));
                 }
-                Stmt::NamespaceDef {
+                StmtKind::NamespaceDef {
                     attrs,
                     name: ns_name,
                     span,
@@ -100,23 +100,23 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
     // land in the default package.
     let mut default_pkg = PackageDef::default();
     for stmt in &program.statements {
-        match stmt {
-            Stmt::Class(def) => {
+        match &stmt.kind {
+            StmtKind::Class(def) => {
                 default_pkg
                     .types
                     .push(class_type(src, &comments, "", source_file, def, &[]));
             }
-            Stmt::Interface(def) => {
+            StmtKind::Interface(def) => {
                 default_pkg
                     .types
                     .push(interface_type(src, &comments, "", source_file, def, &[]));
             }
-            Stmt::Function(fun) => {
+            StmtKind::Function(fun) => {
                 if let Some(member) = function_member(src, &comments, fun, None) {
                     default_pkg.members.push(member);
                 }
             }
-            Stmt::Var(var) => {
+            StmtKind::Var(var) => {
                 default_pkg.members.extend(var_members(src, &comments, var));
             }
             _ => {}
@@ -150,13 +150,13 @@ fn class_type(
 ) -> TypeDef {
     let mut members = Vec::new();
     for stmt in &def.members {
-        match stmt {
-            Stmt::Function(fun) => {
+        match &stmt.kind {
+            StmtKind::Function(fun) => {
                 if let Some(member) = function_member(src, comments, fun, Some(&def.name)) {
                     members.push(member);
                 }
             }
-            Stmt::Var(var) => members.extend(var_members(src, comments, var)),
+            StmtKind::Var(var) => members.extend(var_members(src, comments, var)),
             _ => {}
         }
     }

@@ -166,24 +166,26 @@ fn zero_function(f: &mut A::FunctionDef) {
     reason = "one arm per Stmt variant mirroring stmt_line's span sources; splitting would scatter the variant table"
 )]
 pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
-    match stmt {
-        A::Stmt::Block(stmts) => {
+    match &mut stmt.kind {
+        A::StmtKind::Block(stmts) => {
             for s in stmts {
                 zero_stmt(s);
             }
         }
-        A::Stmt::Empty
-        | A::Stmt::Import(_)
-        | A::Stmt::Include(_)
-        | A::Stmt::BinaryDef(_)
-        | A::Stmt::UsePragma(_)
-        | A::Stmt::Class(_)
-        | A::Stmt::Interface(_)
-        | A::Stmt::Error(_) => {}
-        A::Stmt::Expr(e) | A::Stmt::Throw(e) | A::Stmt::DefaultXmlNamespace(e) => zero_expr(e),
-        A::Stmt::Var(v) => zero_var(v),
-        A::Stmt::Function(f) => zero_function(f),
-        A::Stmt::If {
+        A::StmtKind::Empty
+        | A::StmtKind::Import(_)
+        | A::StmtKind::Include(_)
+        | A::StmtKind::BinaryDef(_)
+        | A::StmtKind::UsePragma(_)
+        | A::StmtKind::Class(_)
+        | A::StmtKind::Interface(_)
+        | A::StmtKind::Error(_) => {}
+        A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
+            zero_expr(e)
+        }
+        A::StmtKind::Var(v) => zero_var(v),
+        A::StmtKind::Function(f) => zero_function(f),
+        A::StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -194,15 +196,15 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
                 zero_stmt(else_branch);
             }
         }
-        A::Stmt::While { cond, body } => {
+        A::StmtKind::While { cond, body } => {
             zero_expr(cond);
             zero_stmt(body);
         }
-        A::Stmt::DoWhile { body, cond } => {
+        A::StmtKind::DoWhile { body, cond } => {
             zero_stmt(body);
             zero_expr(cond);
         }
-        A::Stmt::For {
+        A::StmtKind::For {
             init,
             cond,
             step,
@@ -221,7 +223,7 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
             }
             zero_stmt(body);
         }
-        A::Stmt::ForIn {
+        A::StmtKind::ForIn {
             binding,
             target,
             body,
@@ -234,7 +236,7 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
             zero_expr(target);
             zero_stmt(body);
         }
-        A::Stmt::Switch { scrutinee, cases } => {
+        A::StmtKind::Switch { scrutinee, cases } => {
             zero_expr(scrutinee);
             for case in cases {
                 if let Some(value) = &mut case.value {
@@ -245,7 +247,7 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
                 }
             }
         }
-        A::Stmt::Try {
+        A::StmtKind::Try {
             body,
             catches,
             finally,
@@ -259,27 +261,27 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
                 zero_stmt(finally);
             }
         }
-        A::Stmt::Return { expr, span } => {
+        A::StmtKind::Return { expr, span } => {
             zero(span);
             if let Some(expr) = expr {
                 zero_expr(expr);
             }
         }
-        A::Stmt::Break { span, .. }
-        | A::Stmt::Continue { span, .. }
-        | A::Stmt::UseNamespace { span, .. } => zero(span),
-        A::Stmt::Labeled { body, .. } => zero_stmt(body),
-        A::Stmt::SuperCall { args, span } => {
+        A::StmtKind::Break { span, .. }
+        | A::StmtKind::Continue { span, .. }
+        | A::StmtKind::UseNamespace { span, .. } => zero(span),
+        A::StmtKind::Labeled { body, .. } => zero_stmt(body),
+        A::StmtKind::SuperCall { args, span } => {
             zero(span);
             for arg in args {
                 zero_expr(arg);
             }
         }
-        A::Stmt::With { target, body } => {
+        A::StmtKind::With { target, body } => {
             zero_expr(target);
             zero_stmt(body);
         }
-        A::Stmt::NamespaceDef {
+        A::StmtKind::NamespaceDef {
             name_span,
             value,
             span,

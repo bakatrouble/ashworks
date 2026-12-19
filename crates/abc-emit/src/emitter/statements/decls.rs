@@ -16,12 +16,12 @@ impl super::super::Emitter<'_> {
     /// Declaration statements: `var`, nested functions/classes/interfaces
     /// and namespace definitions.
     pub(super) fn gen_decl_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
-        match stmt {
-            A::Stmt::Var(v) => self.gen_var_decl(fr, v),
-            A::Stmt::Function(f) => self.gen_function_decl(fr, f),
-            A::Stmt::Class(c) => self.gen_class_decl(fr, c),
-            A::Stmt::Interface(i) => self.gen_interface_decl(fr, i),
-            A::Stmt::NamespaceDef {
+        match &stmt.kind {
+            A::StmtKind::Var(v) => self.gen_var_decl(fr, v),
+            A::StmtKind::Function(f) => self.gen_function_decl(fr, f),
+            A::StmtKind::Class(c) => self.gen_class_decl(fr, c),
+            A::StmtKind::Interface(i) => self.gen_interface_decl(fr, i),
+            A::StmtKind::NamespaceDef {
                 name: nd_name,
                 value: nd_value,
                 ..

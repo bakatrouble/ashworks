@@ -143,13 +143,13 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
         }
     }
     fn walk(out: &mut Vec<HoistedVar>, s: &A::Stmt, in_flow: bool, leaked: &mut bool) {
-        match s {
-            A::Stmt::Block(ss) => {
+        match &s.kind {
+            A::StmtKind::Block(ss) => {
                 for x in ss {
                     walk(out, x, in_flow, leaked);
                 }
             }
-            A::Stmt::Var(v) => {
+            A::StmtKind::Var(v) => {
                 push_bindings(out, &v.bindings, in_flow || *leaked);
                 if v.bindings
                     .iter()
@@ -159,7 +159,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                     *leaked = false;
                 }
             }
-            A::Stmt::If {
+            A::StmtKind::If {
                 then_branch,
                 else_branch,
                 ..
@@ -171,16 +171,16 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                 }
                 *leaked = false;
             }
-            A::Stmt::While { body, .. } | A::Stmt::DoWhile { body, .. } => {
+            A::StmtKind::While { body, .. } | A::StmtKind::DoWhile { body, .. } => {
                 let mut inner = *leaked;
                 walk(out, body, true, &mut inner);
                 *leaked = false;
             }
-            A::Stmt::Labeled { body, .. } | A::Stmt::With { body, .. } => {
+            A::StmtKind::Labeled { body, .. } | A::StmtKind::With { body, .. } => {
                 let mut inner = *leaked;
                 walk(out, body, true, &mut inner);
             }
-            A::Stmt::For { init, body, .. } => {
+            A::StmtKind::For { init, body, .. } => {
                 if let Some(A::ForInit::Var(v)) = init {
                     push_bindings(out, &v.bindings, in_flow || *leaked);
                 }
@@ -188,7 +188,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                 walk(out, body, true, &mut inner);
                 *leaked = false;
             }
-            A::Stmt::ForIn { binding, body, .. } => {
+            A::StmtKind::ForIn { binding, body, .. } => {
                 if let A::ForInBinding::Var(v) = binding {
                     push_bindings(out, &v.bindings, in_flow || *leaked);
                 }
@@ -196,7 +196,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                 walk(out, body, true, &mut inner);
                 *leaked = true;
             }
-            A::Stmt::Switch { cases, .. } => {
+            A::StmtKind::Switch { cases, .. } => {
                 let mut inner = *leaked;
                 for c in cases {
                     for x in &c.body {
@@ -205,7 +205,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                 }
                 *leaked = false;
             }
-            A::Stmt::Try {
+            A::StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -220,10 +220,10 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                 }
                 *leaked = false;
             }
-            A::Stmt::Expr(e)
-            | A::Stmt::Return { expr: Some(e), .. }
-            | A::Stmt::Throw(e)
-            | A::Stmt::DefaultXmlNamespace(e) => {
+            A::StmtKind::Expr(e)
+            | A::StmtKind::Return { expr: Some(e), .. }
+            | A::StmtKind::Throw(e)
+            | A::StmtKind::DefaultXmlNamespace(e) => {
                 if contains_branch(e) {
                     *leaked = false;
                 } else if contains_filter_expr(e) {

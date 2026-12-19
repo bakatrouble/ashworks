@@ -190,8 +190,8 @@ pub(in super::super) fn filter_default_names(
     /// that does not count as catch work for activation (mirrors the
     /// emitter's try-activation trigger).
     fn stmt_is_empty(s: &A::Stmt) -> bool {
-        match s {
-            A::Stmt::Block(ss) => ss.iter().all(stmt_is_empty),
+        match &s.kind {
+            A::StmtKind::Block(ss) => ss.iter().all(stmt_is_empty),
             _ => false,
         }
     }
@@ -237,10 +237,10 @@ pub(in super::super) fn filter_default_names(
         activated: &mut bool,
     ) {
         for s in stmts {
-            match s {
+            match &s.kind {
                 // Only filters inside var initializers pull in defaults
                 // (verified: statement-position filters do not).
-                A::Stmt::Var(v) => {
+                A::StmtKind::Var(v) => {
                     for b in &v.bindings {
                         if let Some(e) = &b.init {
                             if contains_filter(e) {
@@ -261,8 +261,8 @@ pub(in super::super) fn filter_default_names(
                         }
                     }
                 }
-                A::Stmt::Block(ss) => walk(ss, out, declared, depth + 1, activated),
-                A::Stmt::If {
+                A::StmtKind::Block(ss) => walk(ss, out, declared, depth + 1, activated),
+                A::StmtKind::If {
                     then_branch,
                     else_branch,
                     ..
@@ -278,7 +278,7 @@ pub(in super::super) fn filter_default_names(
                         walk(std::slice::from_ref(e), out, declared, depth + 1, activated);
                     }
                 }
-                A::Stmt::For { body, .. } | A::Stmt::While { body, .. } => {
+                A::StmtKind::For { body, .. } | A::StmtKind::While { body, .. } => {
                     walk(
                         std::slice::from_ref(body),
                         out,
@@ -287,15 +287,15 @@ pub(in super::super) fn filter_default_names(
                         activated,
                     );
                 }
-                A::Stmt::Try {
+                A::StmtKind::Try {
                     catches, finally, ..
                 } if finally.is_some() || catches.iter().any(|c| !stmt_is_empty(&c.body)) => {
                     *activated = true;
                 }
-                A::Stmt::With { .. } | A::Stmt::Function(_) => {
+                A::StmtKind::With { .. } | A::StmtKind::Function(_) => {
                     *activated = true;
                 }
-                A::Stmt::Expr(e) if contains_filter(e) || expr_has_function(e) => {
+                A::StmtKind::Expr(e) if contains_filter(e) || expr_has_function(e) => {
                     *activated = true;
                 }
                 _ => {}

@@ -38,8 +38,8 @@ impl super::Emitter<'_> {
     /// Index one class/interface/namespace definition under `pkg_uri`
     /// (the empty package for outside-`package` definitions).
     fn index_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
-        match stmt {
-            A::Stmt::NamespaceDef { name, value, .. } => {
+        match &stmt.kind {
+            A::StmtKind::NamespaceDef { name, value, .. } => {
                 self.user_namespaces.insert(name.clone());
                 if let Some(A::ExprKind::Str(uri)) = value.as_ref().map(|e| &e.kind) {
                     self.namespace_values
@@ -47,7 +47,7 @@ impl super::Emitter<'_> {
                         .or_insert_with(|| uri.clone());
                 }
             }
-            A::Stmt::Class(c) => {
+            A::StmtKind::Class(c) => {
                 self.same_file
                     .entry(c.name.clone())
                     .or_default()
@@ -70,7 +70,7 @@ impl super::Emitter<'_> {
                     &c.members,
                 );
             }
-            A::Stmt::Interface(i) => {
+            A::StmtKind::Interface(i) => {
                 self.same_file
                     .entry(i.name.clone())
                     .or_default()
@@ -275,7 +275,7 @@ fn emit_package_inner(
     // Outside-`package` imports textually follow the block: scan
     // them innermost-first so they win name collisions.
     for stmt in extra_stmts {
-        let A::Stmt::Import(import) = stmt else {
+        let A::StmtKind::Import(import) = &stmt.kind else {
             continue;
         };
         if let Some(wpkg) = import.path.strip_suffix(".*") {
@@ -335,9 +335,9 @@ fn index_class_ns_defs(
 ) {
     let mut defs: HashMap<String, (u8, String)> = HashMap::new();
     for m in members {
-        if let A::Stmt::NamespaceDef {
+        if let A::StmtKind::NamespaceDef {
             attrs, name, value, ..
-        } = m
+        } = &m.kind
             && let Some(kv) = ns_def_default(attrs, pkg_uri, class, name, value.as_ref())
         {
             defs.entry(name.clone()).or_insert(kv);

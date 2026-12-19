@@ -4,7 +4,7 @@
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, PackageItem, Param, Program,
-    Stmt, VarBinding, VarDef,
+    Stmt, StmtKind, VarBinding, VarDef,
 };
 use asc_frontend::semantics::SymbolHit;
 
@@ -87,10 +87,10 @@ pub(super) fn find_decl(program: &Program, span: asc_frontend::lexer::Span) -> O
 }
 
 fn find_decl_in_stmt(stmt: &Stmt, span: asc_frontend::lexer::Span) -> Option<Decl<'_>> {
-    match stmt {
-        Stmt::Class(c) if c.name_span == Some(span) => return Some(Decl::Class(c)),
-        Stmt::Interface(i) if i.name_span == Some(span) => return Some(Decl::Interface(i)),
-        Stmt::Function(f) => {
+    match &stmt.kind {
+        StmtKind::Class(c) if c.name_span == Some(span) => return Some(Decl::Class(c)),
+        StmtKind::Interface(i) if i.name_span == Some(span) => return Some(Decl::Interface(i)),
+        StmtKind::Function(f) => {
             if f.name_span == Some(span) {
                 return Some(Decl::Function(f));
             }
@@ -98,12 +98,12 @@ fn find_decl_in_stmt(stmt: &Stmt, span: asc_frontend::lexer::Span) -> Option<Dec
                 return Some(Decl::Param(p));
             }
         }
-        Stmt::Var(v) => {
+        StmtKind::Var(v) => {
             if let Some(b) = v.bindings.iter().find(|b| b.span == span) {
                 return Some(Decl::Var(v, b));
             }
         }
-        Stmt::NamespaceDef {
+        StmtKind::NamespaceDef {
             attrs,
             name,
             name_span,
@@ -111,7 +111,7 @@ fn find_decl_in_stmt(stmt: &Stmt, span: asc_frontend::lexer::Span) -> Option<Dec
         } if *name_span == Some(span) => {
             return Some(Decl::Namespace(attrs, name));
         }
-        Stmt::Interface(i) => {
+        StmtKind::Interface(i) => {
             for m in &i.members {
                 if let InterfaceMember::Method {
                     attrs,

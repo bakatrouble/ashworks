@@ -2,7 +2,7 @@
 //! production entry points and by the grammar-direct drivers;
 //! AST shapes (spans stripped) and first diagnostics are compared.
 
-use asc_parser::ast::{Expr, Stmt};
+use asc_parser::ast::{Expr, Stmt, StmtKind};
 use asc_parser::parser::{parse, parse_all};
 
 #[test]
@@ -24,9 +24,9 @@ fn spike_depth_errors_preserve_prior_errors_and_resume() {
     );
     let statements = program.expect("recovered program");
     assert!(
-        statements
-            .iter()
-            .any(|s| matches!(s, Stmt::Var(v) if v.bindings.iter().any(|b| b.name == "after"))),
+        statements.iter().any(
+            |s| matches!(&s.kind, StmtKind::Var(v) if v.bindings.iter().any(|b| b.name == "after"))
+        ),
         "{statements:?}"
     );
 }
@@ -142,7 +142,7 @@ pub(crate) fn shape<T: std::fmt::Debug>(value: &T) -> String {
 /// Production expression shape for `src`, parsed as a var initializer.
 pub(crate) fn prod_expr_shape(src: &str) -> String {
     let prog = parse(&format!("var x = {src};")).expect("production parses");
-    let Stmt::Var(def) = &prog.statements[0] else {
+    let StmtKind::Var(def) = &prog.statements[0].kind else {
         panic!("expected var");
     };
     let init: &Expr = def.bindings[0].init.as_ref().expect("initializer");

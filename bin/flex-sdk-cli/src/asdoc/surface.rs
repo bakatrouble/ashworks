@@ -25,7 +25,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{ClassDef, Stmt};
+use asc_frontend::ast::{ClassDef, Stmt, StmtKind};
 
 use crate::asdoc::memberdecl::MemberDecl;
 
@@ -216,8 +216,8 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
         ..ClassInfo::default()
     };
     for member in &def.members {
-        match member {
-            Stmt::Function(fun) => {
+        match &member.kind {
+            StmtKind::Function(fun) => {
                 if let Some(name) = &fun.name {
                     info.members.insert(name.clone());
                     if let Some(ret) = &fun.sig.return_type {
@@ -233,7 +233,7 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
                     }
                 }
             }
-            Stmt::Var(var) => {
+            StmtKind::Var(var) => {
                 for binding in &var.bindings {
                     info.members.insert(binding.name.clone());
                     if let Some(ty) = &binding.ty {

@@ -37,7 +37,7 @@ impl super::Emitter<'_> {
         }
         names.extend(self.same_file_interfaces.iter().map(|name| short(name)));
         for member in &c.members {
-            if let A::Stmt::Import(import) = member
+            if let A::StmtKind::Import(import) = &member.kind
                 && let Some((_, last)) = split_import(&import.path)
             {
                 names.insert(last.to_string());
@@ -54,7 +54,7 @@ impl super::Emitter<'_> {
     pub(super) fn merge_class_member_imports(&mut self, c: &A::ClassDef) {
         let mut wildcards: Vec<String> = Vec::new();
         for m in &c.members {
-            let A::Stmt::Import(import) = m else {
+            let A::StmtKind::Import(import) = &m.kind else {
                 continue;
             };
             if let Some(pkg) = import.path.strip_suffix(".*") {
@@ -92,7 +92,7 @@ pub(super) fn split_import(path: &str) -> Option<(&str, &str)> {
 pub(super) fn wildcard_imports(stmts: &[A::Stmt]) -> Vec<String> {
     let mut out = Vec::new();
     for stmt in stmts {
-        if let A::Stmt::Import(import) = stmt
+        if let A::StmtKind::Import(import) = &stmt.kind
             && let Some(pkg) = import.path.strip_suffix(".*")
             && !out.iter().any(|p| p == pkg)
         {
@@ -108,7 +108,7 @@ pub(super) fn wildcard_imports(stmts: &[A::Stmt]) -> Vec<String> {
 pub(super) fn bare_imports(stmts: &[A::Stmt]) -> std::collections::HashSet<String> {
     let mut out = std::collections::HashSet::new();
     for stmt in stmts {
-        if let A::Stmt::Import(import) = stmt
+        if let A::StmtKind::Import(import) = &stmt.kind
             && !import.path.ends_with(".*")
             && split_import(&import.path).is_none()
         {
@@ -122,7 +122,7 @@ pub(super) fn bare_imports(stmts: &[A::Stmt]) -> std::collections::HashSet<Strin
 pub(super) fn explicit_imports(stmts: &[A::Stmt]) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for stmt in stmts {
-        if let A::Stmt::Import(import) = stmt
+        if let A::StmtKind::Import(import) = &stmt.kind
             && !import.path.ends_with(".*")
             && let Some((_, last)) = split_import(&import.path)
         {

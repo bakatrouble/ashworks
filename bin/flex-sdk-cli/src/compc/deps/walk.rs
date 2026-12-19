@@ -159,27 +159,27 @@ fn walk_qualified(q: &A::Qualified, ctx: &Ctx, out: &mut Vec<Dependency>) {
 }
 
 fn walk_stmt(stmt: &A::Stmt, ctx: &Ctx, out: &mut Vec<Dependency>) {
-    match stmt {
-        A::Stmt::Expr(expr)
-        | A::Stmt::Throw(expr)
-        | A::Stmt::Return {
+    match &stmt.kind {
+        A::StmtKind::Expr(expr)
+        | A::StmtKind::Throw(expr)
+        | A::StmtKind::Return {
             expr: Some(expr), ..
         }
-        | A::Stmt::DefaultXmlNamespace(expr)
-        | A::Stmt::NamespaceDef {
+        | A::StmtKind::DefaultXmlNamespace(expr)
+        | A::StmtKind::NamespaceDef {
             value: Some(expr), ..
         } => walk_expr(expr, ctx, out),
-        A::Stmt::SuperCall { args, .. } => {
+        A::StmtKind::SuperCall { args, .. } => {
             for arg in args {
                 walk_expr(arg, ctx, out);
             }
         }
-        A::Stmt::Block(stmts) => {
+        A::StmtKind::Block(stmts) => {
             for stmt in stmts {
                 walk_stmt(stmt, ctx, out);
             }
         }
-        A::Stmt::If {
+        A::StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -190,15 +190,15 @@ fn walk_stmt(stmt: &A::Stmt, ctx: &Ctx, out: &mut Vec<Dependency>) {
                 walk_stmt(otherwise, ctx, out);
             }
         }
-        A::Stmt::While { cond, body } => {
+        A::StmtKind::While { cond, body } => {
             walk_expr(cond, ctx, out);
             walk_stmt(body, ctx, out);
         }
-        A::Stmt::DoWhile { body, cond } => {
+        A::StmtKind::DoWhile { body, cond } => {
             walk_stmt(body, ctx, out);
             walk_expr(cond, ctx, out);
         }
-        A::Stmt::For {
+        A::StmtKind::For {
             init,
             cond,
             step,
@@ -217,7 +217,7 @@ fn walk_stmt(stmt: &A::Stmt, ctx: &Ctx, out: &mut Vec<Dependency>) {
             }
             walk_stmt(body, ctx, out);
         }
-        A::Stmt::ForIn {
+        A::StmtKind::ForIn {
             binding,
             target,
             body,
@@ -230,7 +230,7 @@ fn walk_stmt(stmt: &A::Stmt, ctx: &Ctx, out: &mut Vec<Dependency>) {
             walk_expr(target, ctx, out);
             walk_stmt(body, ctx, out);
         }
-        A::Stmt::Switch { scrutinee, cases } => {
+        A::StmtKind::Switch { scrutinee, cases } => {
             walk_expr(scrutinee, ctx, out);
             for case in cases {
                 if let Some(value) = &case.value {
@@ -241,15 +241,15 @@ fn walk_stmt(stmt: &A::Stmt, ctx: &Ctx, out: &mut Vec<Dependency>) {
                 }
             }
         }
-        A::Stmt::Try {
+        A::StmtKind::Try {
             body,
             catches,
             finally,
         } => walk_try(body, catches, finally.as_deref(), ctx, out),
-        A::Stmt::Var(var) => var_deps(var, ctx, out),
-        A::Stmt::Function(function) => function_deps(function, ctx, out),
-        A::Stmt::Labeled { body, .. } => walk_stmt(body, ctx, out),
-        A::Stmt::With { target, body } => {
+        A::StmtKind::Var(var) => var_deps(var, ctx, out),
+        A::StmtKind::Function(function) => function_deps(function, ctx, out),
+        A::StmtKind::Labeled { body, .. } => walk_stmt(body, ctx, out),
+        A::StmtKind::With { target, body } => {
             walk_expr(target, ctx, out);
             walk_stmt(body, ctx, out);
         }
@@ -308,10 +308,10 @@ pub(super) fn class_deps(class: &A::ClassDef, ctx: &Ctx, out: &mut Vec<Dependenc
         inherit_dep(interface, ctx, out);
     }
     for member in &class.members {
-        match member {
-            A::Stmt::Var(var) => var_deps(var, ctx, out),
-            A::Stmt::Function(function) => function_deps(function, ctx, out),
-            other => walk_stmt(other, ctx, out),
+        match &member.kind {
+            A::StmtKind::Var(var) => var_deps(var, ctx, out),
+            A::StmtKind::Function(function) => function_deps(function, ctx, out),
+            other => walk_stmt(member, ctx, out),
         }
     }
 }

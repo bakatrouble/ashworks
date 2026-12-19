@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 
-use asc_frontend::ast::{PackageItem, Program, Stmt};
+use asc_frontend::ast::{PackageItem, Program, Stmt, StmtKind};
 
 /// Canonical QNames of the three triggers, from the Java `StandardDefs`:
 /// `CLASS_APPLICATION` (StandardDefs.java:287), `CLASS_SPARK_APPLICATION`
@@ -154,7 +154,7 @@ fn resolved_classes(programs: &[Program]) -> HashMap<String, ResolvedClass> {
                 let PackageItem::Stmt(stmt) = item else {
                     continue;
                 };
-                let Stmt::Class(class) = stmt.as_ref() else {
+                let StmtKind::Class(class) = &stmt.as_ref().kind else {
                     continue;
                 };
                 let name = if package.is_empty() {
@@ -240,7 +240,7 @@ pub(crate) fn compiled_component_warnings(
                 let PackageItem::Stmt(stmt) = item else {
                     continue;
                 };
-                let Stmt::Class(class) = stmt.as_ref() else {
+                let StmtKind::Class(class) = &stmt.as_ref().kind else {
                     continue;
                 };
                 if (wanted.contains(&class.name)

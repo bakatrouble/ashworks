@@ -17,6 +17,7 @@ use asc_frontend::lexer::Span;
 
 use crate::asc::compile::source_line;
 use crate::asc::report::DiagRow;
+use asc_frontend::ast::StmtKind;
 
 /// Whether a written base reference is a class base (`extends` on
 /// a class) or an interface reference (class `implements`,
@@ -94,8 +95,8 @@ fn qualified(package: &str, name: &str) -> String {
 
 fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
     for stmt in stmts {
-        match stmt {
-            Stmt::Class(def) => {
+        match &stmt.kind {
+            StmtKind::Class(def) => {
                 let mut refs = Vec::new();
                 let mut deps = match &def.base {
                     Some(base) => {
@@ -127,7 +128,7 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                     deps,
                 });
             }
-            Stmt::Interface(def) => {
+            StmtKind::Interface(def) => {
                 let refs: Vec<BaseRef> = def
                     .bases
                     .iter()
@@ -153,7 +154,7 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                     deps,
                 });
             }
-            Stmt::Block(inner) => collect_sites(inner, package, out),
+            StmtKind::Block(inner) => collect_sites(inner, package, out),
             _ => {}
         }
     }

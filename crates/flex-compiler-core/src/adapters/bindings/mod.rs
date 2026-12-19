@@ -25,7 +25,7 @@ mod syntax;
 mod text;
 mod warnings;
 
-use asc_frontend::ast::{PackageItem, Stmt};
+use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
 use scrape::{Binding, scrape_bindings, scrape_ids, script_bodies};
 
 /// Script bodies of an MXML document (inline bodies plus external
@@ -371,19 +371,19 @@ fn script_declared_names(programs: &[asc_frontend::ast::Program]) -> Vec<String>
 
 /// Record the declared name(s) of one Script statement, if any.
 fn push_stmt(stmt: &Stmt, out: &mut Vec<String>) {
-    match stmt {
-        Stmt::Var(var) => {
+    match &stmt.kind {
+        StmtKind::Var(var) => {
             for binding in &var.bindings {
                 out.push(binding.name.clone());
             }
         }
-        Stmt::Function(func) => {
+        StmtKind::Function(func) => {
             if let Some(name) = &func.name {
                 out.push(name.clone());
             }
         }
-        Stmt::Class(class) => out.push(class.name.clone()),
-        Stmt::Interface(iface) => out.push(iface.name.clone()),
+        StmtKind::Class(class) => out.push(class.name.clone()),
+        StmtKind::Interface(iface) => out.push(iface.name.clone()),
         _ => {}
     }
 }

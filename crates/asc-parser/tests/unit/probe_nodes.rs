@@ -30,11 +30,12 @@
 //!
 //! The Rust AST mirrors these nodes (`ExprKind::Paren`,
 //! `SelectorKind::*`, `TypeExpression`, `Param`, `PragmaItem`,
-//! `Stmt::Labeled`). Java evaluation delegation (`evaluate()` via a
+//! `StmtKind::Labeled`). Java evaluation delegation (`evaluate()` via a
 //! proxy `Evaluator`, `BoxNode.isLiteralInteger`, `CommentNode`,
 //! `toCanonicalString`, member `origToken`) has no parser-level
 //! counterpart and is recorded as a gap, not asserted.
 
+use asc_parser::ast::StmtKind;
 use asc_parser::ast::{ExprKind, ObjectKey, PackageItem, Param, PragmaArg, SelectorKind, Stmt};
 use asc_parser::parser::parse;
 
@@ -48,8 +49,8 @@ fn only_stmt(src: &str) -> Stmt {
 }
 
 fn expr_of(src: &str) -> asc_parser::ast::Expr {
-    match only_stmt(src) {
-        Stmt::Expr(e) => e,
+    match only_stmt(src).kind {
+        StmtKind::Expr(e) => e,
         other => panic!("expected expression statement, got {other:?}"),
     }
 }
@@ -153,7 +154,7 @@ fn type_expressions_nest_and_carry_nullability() {
     // TypeExpressionNode: `Vector.<Vector.<int>>` nests structurally
     // and prints in dotted/apply form.
     let stmt = only_stmt("var v:Vector.<Vector.<int>>;");
-    let Stmt::Var(def) = stmt else {
+    let StmtKind::Var(def) = stmt.kind else {
         panic!("expected var declaration");
     };
     let ty = def.bindings[0].ty.as_ref().expect("typed binding");
@@ -161,7 +162,7 @@ fn type_expressions_nest_and_carry_nullability() {
     assert!(!ty.nullable);
     // Nullable annotation (`String?`) is annotation-position only.
     let stmt = only_stmt("var s:String?;");
-    let Stmt::Var(def) = stmt else {
+    let StmtKind::Var(def) = stmt.kind else {
         panic!("expected var declaration");
     };
     let ty = def.bindings[0].ty.as_ref().expect("typed binding");
@@ -169,7 +170,7 @@ fn type_expressions_nest_and_carry_nullability() {
     assert_eq!(ty.base, "String");
     // `*` is the any type.
     let stmt = only_stmt("var a:*;");
-    let Stmt::Var(def) = stmt else {
+    let StmtKind::Var(def) = stmt.kind else {
         panic!("expected var declaration");
     };
     let ty = def.bindings[0].ty.as_ref().expect("typed binding");
@@ -177,8 +178,8 @@ fn type_expressions_nest_and_carry_nullability() {
 }
 
 fn params_of(src: &str) -> Vec<Param> {
-    match only_stmt(src) {
-        Stmt::Function(f) => f.sig.params,
+    match only_stmt(src).kind {
+        StmtKind::Function(f) => f.sig.params,
         other => panic!("expected function, got {other:?}"),
     }
 }
@@ -231,7 +232,7 @@ fn parameter_defaults_keep_literal_forms_and_rest() {
 fn interface_method_uses_function_signature_shape() {
     // FunctionSignatureNode in interface position.
     let stmt = only_stmt("interface I { function m(a:int = 3):String; }");
-    let Stmt::Interface(def) = stmt else {
+    let StmtKind::Interface(def) = stmt.kind else {
         panic!("expected interface");
     };
     assert_eq!(def.name, "I");
@@ -272,8 +273,8 @@ fn package_names_dotted_and_anonymous() {
 fn use_pragma_items_parse_all_forms() {
     // UsePrecisionNode / UseRoundingNode / UseNumericNode /
     // UsePragmaNode items: name + optional argument.
-    let items_of = |src: &str| match only_stmt(src) {
-        Stmt::UsePragma(items) => items,
+    let items_of = |src: &str| match only_stmt(src).kind {
+        StmtKind::UsePragma(items) => items,
         other => panic!("expected UsePragma for {src:?}, got {other:?}"),
     };
     let precision = items_of("use precision 12;");
@@ -324,13 +325,13 @@ fn feature_syntax_from_default_clinit_branch() {
     assert!(parse("var r = /x/z;").is_err(), "bad regexp flag must fail");
     // LabeledStatementNode.
     let stmt = only_stmt("function f():void { done: return; }");
-    let Stmt::Function(f) = stmt else {
+    let StmtKind::Function(f) = stmt.kind else {
         panic!("expected function");
     };
     let body = f.body.expect("body");
     assert!(matches!(
-        &body[0],
-        Stmt::Labeled { label, .. } if label == "done"
+        &body[0].kind,
+        StmtKind::Labeled { label, .. } if label == "done"
     ));
 }
 
@@ -348,7 +349,7 @@ fn feature_object_keys_keep_source_form() {
     // Non-identifier field names keep their source form
     // (HAS_NONIDENTFIELDNAMES): string and numeric keys vs bare ident.
     let obj_stmt = only_stmt("var o:Object = {\"a b\": 1, 42: \"x\", bare: true};");
-    let Stmt::Var(def) = obj_stmt else {
+    let StmtKind::Var(def) = obj_stmt.kind else {
         panic!("expected var declaration");
     };
     match &def.bindings[0].init.as_ref().expect("initializer").kind {

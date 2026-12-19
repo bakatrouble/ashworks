@@ -23,6 +23,7 @@ use asc_frontend::ast as A;
 
 use super::EmitOptions;
 use super::trace_blocks::{class_level_blocks, function_blocks};
+use asc_frontend::ast::StmtKind;
 
 pub(crate) fn prepare_timeline_program(
     program: &mut A::Program,
@@ -59,13 +60,13 @@ fn strip_proven(program: &mut A::Program) {
     for package in &mut program.packages {
         for item in &mut package.items {
             if let A::PackageItem::Stmt(stmt) = item {
-                match stmt.as_mut() {
-                    A::Stmt::Class(class) => {
+                match &mut stmt.as_mut().kind {
+                    A::StmtKind::Class(class) => {
                         for member in &mut class.members {
                             strip_stmt(member, false);
                         }
                     }
-                    other => strip_stmt(other, false),
+                    other => strip_stmt(stmt, false),
                 }
             }
         }
@@ -90,27 +91,27 @@ fn strip_function(function: &mut A::FunctionDef, in_with: bool) {
 
 fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
     if !in_with
-        && let A::Stmt::Expr(e) = stmt
+        && let A::StmtKind::Expr(e) = &stmt.kind
         && is_bare_trace(e)
     {
-        *stmt = A::Stmt::Empty;
+        *stmt = A::Stmt::new(StmtKind::Empty);
         return;
     }
-    match stmt {
-        A::Stmt::Block(stmts) => {
+    match &mut stmt.kind {
+        A::StmtKind::Block(stmts) => {
             for inner in stmts {
                 strip_stmt(inner, in_with);
             }
         }
-        A::Stmt::Var(var) => {
+        A::StmtKind::Var(var) => {
             for binding in &mut var.bindings {
                 if let Some(init) = binding.init.as_mut() {
                     strip_expr(init, in_with);
                 }
             }
         }
-        A::Stmt::Function(function) => strip_function(function, in_with),
-        A::Stmt::If {
+        A::StmtKind::Function(function) => strip_function(function, in_with),
+        A::StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -121,33 +122,33 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
                 strip_stmt(other, in_with);
             }
         }
-        A::Stmt::While { cond, body } | A::Stmt::DoWhile { cond, body } => {
+        A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { cond, body } => {
             strip_expr(cond, in_with);
             strip_stmt(body, in_with);
         }
-        A::Stmt::For { .. }
-        | A::Stmt::ForIn { .. }
-        | A::Stmt::Switch { .. }
-        | A::Stmt::Try { .. } => strip_control(stmt, in_with),
-        A::Stmt::Return { expr, .. } => {
+        A::StmtKind::For { .. }
+        | A::StmtKind::ForIn { .. }
+        | A::StmtKind::Switch { .. }
+        | A::StmtKind::Try { .. } => strip_control(stmt, in_with),
+        A::StmtKind::Return { expr, .. } => {
             if let Some(e) = expr.as_mut() {
                 strip_expr(e, in_with);
             }
         }
-        A::Stmt::Expr(e) | A::Stmt::Throw(e) | A::Stmt::DefaultXmlNamespace(e) => {
+        A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
             strip_expr(e, in_with);
         }
-        A::Stmt::Labeled { body, .. } => strip_stmt(body, in_with),
-        A::Stmt::SuperCall { args, .. } => {
+        A::StmtKind::Labeled { body, .. } => strip_stmt(body, in_with),
+        A::StmtKind::SuperCall { args, .. } => {
             for arg in args {
                 strip_expr(arg, in_with);
             }
         }
-        A::Stmt::With { target, body } => {
+        A::StmtKind::With { target, body } => {
             strip_expr(target, true);
             strip_stmt(body, true);
         }
-        A::Stmt::NamespaceDef { value, .. } => {
+        A::StmtKind::NamespaceDef { value, .. } => {
             if let Some(e) = value.as_mut() {
                 strip_expr(e, in_with);
             }
@@ -155,25 +156,25 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
         // Script-defined types keep everything inside them;
         // includes block stripping in the scan (see
         // `trace_blocks`), so they never owe a rewrite here.
-        A::Stmt::Class(_)
-        | A::Stmt::Interface(_)
-        | A::Stmt::Empty
-        | A::Stmt::Break { .. }
-        | A::Stmt::Continue { .. }
-        | A::Stmt::Import(_)
-        | A::Stmt::Include(_)
-        | A::Stmt::UseNamespace { .. }
-        | A::Stmt::UsePragma(_)
-        | A::Stmt::BinaryDef(_)
-        | A::Stmt::Error(_) => {}
+        A::StmtKind::Class(_)
+        | A::StmtKind::Interface(_)
+        | A::StmtKind::Empty
+        | A::StmtKind::Break { .. }
+        | A::StmtKind::Continue { .. }
+        | A::StmtKind::Import(_)
+        | A::StmtKind::Include(_)
+        | A::StmtKind::UseNamespace { .. }
+        | A::StmtKind::UsePragma(_)
+        | A::StmtKind::BinaryDef(_)
+        | A::StmtKind::Error(_) => {}
     }
 }
 
 /// Loop/switch/try statements (split from `strip_stmt`
 /// for the line budget; same `in_with` propagation).
 fn strip_control(stmt: &mut A::Stmt, in_with: bool) {
-    match stmt {
-        A::Stmt::For {
+    match &mut stmt.kind {
+        A::StmtKind::For {
             init,
             cond,
             step,
@@ -198,7 +199,7 @@ fn strip_control(stmt: &mut A::Stmt, in_with: bool) {
             }
             strip_stmt(body, in_with);
         }
-        A::Stmt::ForIn {
+        A::StmtKind::ForIn {
             binding,
             target,
             body,
@@ -217,14 +218,14 @@ fn strip_control(stmt: &mut A::Stmt, in_with: bool) {
             strip_expr(target, in_with);
             strip_stmt(body, in_with);
         }
-        A::Stmt::Switch { .. } | A::Stmt::Try { .. } => strip_switch_try(stmt, in_with),
+        A::StmtKind::Switch { .. } | A::StmtKind::Try { .. } => strip_switch_try(stmt, in_with),
         _ => {}
     }
 }
 
 fn strip_switch_try(stmt: &mut A::Stmt, in_with: bool) {
-    match stmt {
-        A::Stmt::Switch { scrutinee, cases } => {
+    match &mut stmt.kind {
+        A::StmtKind::Switch { scrutinee, cases } => {
             strip_expr(scrutinee, in_with);
             for case in cases {
                 if let Some(value) = case.value.as_mut() {
@@ -235,7 +236,7 @@ fn strip_switch_try(stmt: &mut A::Stmt, in_with: bool) {
                 }
             }
         }
-        A::Stmt::Try {
+        A::StmtKind::Try {
             body,
             catches,
             finally,

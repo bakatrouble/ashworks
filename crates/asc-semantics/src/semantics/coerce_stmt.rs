@@ -7,8 +7,8 @@ use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
 use crate::type_lattice::is_any;
 use asc_parser::ast::{
-    ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, SelectorKind, Stmt, TypeExpression,
-    VarDef, XmlPart,
+    ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, SelectorKind, Stmt, StmtKind,
+    TypeExpression, VarDef, XmlPart,
 };
 use asc_parser::diag::AscCode;
 use std::collections::HashMap;
@@ -19,29 +19,29 @@ impl Resolver {
         reason = "one arm per statement kind mirroring the reference statement walk"
     )]
     pub(crate) fn walk_stmt(&mut self, file: usize, state: &mut WalkState<'_>, stmt: &Stmt) {
-        match stmt {
-            Stmt::Block(stmts) => {
+        match &stmt.kind {
+            StmtKind::Block(stmts) => {
                 for s in stmts {
                     self.walk_stmt(file, state, s);
                 }
             }
-            Stmt::Empty
-            | Stmt::Include(_)
-            | Stmt::UsePragma(_)
-            | Stmt::BinaryDef(_)
-            | Stmt::Import(_)
-            | Stmt::UseNamespace { .. }
-            | Stmt::Break { .. }
-            | Stmt::Continue { .. }
-            | Stmt::Error(_) => {}
-            Stmt::Expr(e) | Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
+            StmtKind::Empty
+            | StmtKind::Include(_)
+            | StmtKind::UsePragma(_)
+            | StmtKind::BinaryDef(_)
+            | StmtKind::Import(_)
+            | StmtKind::UseNamespace { .. }
+            | StmtKind::Break { .. }
+            | StmtKind::Continue { .. }
+            | StmtKind::Error(_) => {}
+            StmtKind::Expr(e) | StmtKind::Throw(e) | StmtKind::DefaultXmlNamespace(e) => {
                 self.walk_expr(file, state, e);
             }
-            Stmt::Var(v) => self.walk_var_stmt(file, state, v),
-            Stmt::Function(f) => self.walk_function(file, state, f),
-            Stmt::Class(c) => self.walk_class_stmt(file, state, c),
-            Stmt::Interface(i) => self.walk_interface_stmt(file, state, i),
-            Stmt::If {
+            StmtKind::Var(v) => self.walk_var_stmt(file, state, v),
+            StmtKind::Function(f) => self.walk_function(file, state, f),
+            StmtKind::Class(c) => self.walk_class_stmt(file, state, c),
+            StmtKind::Interface(i) => self.walk_interface_stmt(file, state, i),
+            StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -52,11 +52,11 @@ impl Resolver {
                     self.walk_stmt(file, state, other);
                 }
             }
-            Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
+            StmtKind::While { cond, body } | StmtKind::DoWhile { body, cond } => {
                 self.walk_expr(file, state, cond);
                 self.walk_stmt(file, state, body);
             }
-            Stmt::For {
+            StmtKind::For {
                 init,
                 cond,
                 step,
@@ -69,21 +69,21 @@ impl Resolver {
                 step.as_ref(),
                 body,
             ),
-            Stmt::ForIn {
+            StmtKind::ForIn {
                 binding,
                 target,
                 body,
                 ..
             } => self.walk_forin_stmt(file, state, binding, target, body),
-            Stmt::Switch { scrutinee, cases } => {
+            StmtKind::Switch { scrutinee, cases } => {
                 self.walk_switch_stmt(file, state, scrutinee, cases);
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,
             } => self.walk_try_stmt(file, state, body, catches, finally.as_deref()),
-            Stmt::Return { expr, .. } => {
+            StmtKind::Return { expr, .. } => {
                 if let Some(e) = expr {
                     self.walk_expr(file, state, e);
                     if state.with_depth == 0
@@ -108,19 +108,19 @@ impl Resolver {
                     }
                 }
             }
-            Stmt::Labeled { body, .. } => self.walk_stmt(file, state, body),
-            Stmt::SuperCall { args, .. } => {
+            StmtKind::Labeled { body, .. } => self.walk_stmt(file, state, body),
+            StmtKind::SuperCall { args, .. } => {
                 for a in args {
                     self.walk_expr(file, state, a);
                 }
             }
-            Stmt::With { target, body } => {
+            StmtKind::With { target, body } => {
                 self.walk_expr(file, state, target);
                 state.with_depth += 1;
                 self.walk_stmt(file, state, body);
                 state.with_depth -= 1;
             }
-            Stmt::NamespaceDef { value, .. } => {
+            StmtKind::NamespaceDef { value, .. } => {
                 if let Some(v) = value {
                     self.walk_expr(file, state, v);
                 }
@@ -170,7 +170,7 @@ impl Resolver {
         let mut methods: HashMap<String, String> = HashMap::new();
         let mut params: HashMap<String, Vec<String>> = HashMap::new();
         for m in &c.members {
-            if let Stmt::Function(f) = m
+            if let StmtKind::Function(f) = &m.kind
                 && let Some(name) = &f.name
             {
                 let ret = f

@@ -13,7 +13,7 @@ use super::tokens::{
     BP, Ctx, choice_bp, expect_insert, kind_is, peek_if, peek_kind, tok_at, token_if,
 };
 use super::types::dotted_name;
-use crate::ast::{Attrs, Expr, Package, PackageItem, Program, Stmt};
+use crate::ast::{Attrs, Expr, Package, PackageItem, Program, Stmt, StmtKind};
 use crate::diag::AscCode;
 use crate::lexer::TokenKind;
 use crate::parser::chumsky::tokens::BlockKind;
@@ -64,9 +64,9 @@ pub(crate) fn package_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Pack
                 name,
                 items: stmts
                     .into_iter()
-                    .map(|stmt| match stmt {
-                        Stmt::Import(import) => PackageItem::Import(import),
-                        other => PackageItem::Stmt(Box::new(other)),
+                    .map(|stmt| match stmt.kind {
+                        StmtKind::Import(import) => PackageItem::Import(import),
+                        other => PackageItem::Stmt(Box::new(Stmt::new(other))),
                     })
                     .collect(),
                 span: tok.span,
@@ -131,35 +131,35 @@ type DispatchedParts = (AttrPrefix, (Dispatched, usize));
 /// variants that carry them (mirrors production threading both through
 /// `parse_stmt_or_decl_with_attrs`).
 fn fill_attrs(stmt: Stmt, attrs: Attrs, metadata: Vec<crate::ast::MetaData>) -> Stmt {
-    match stmt {
-        Stmt::Var(mut def) => {
+    match stmt.kind {
+        StmtKind::Var(mut def) => {
             def.attrs = attrs;
             def.metadata = metadata;
-            Stmt::Var(def)
+            Stmt::new(StmtKind::Var(def))
         }
-        Stmt::Function(mut def) => {
+        StmtKind::Function(mut def) => {
             def.attrs = attrs;
             def.metadata = metadata;
-            Stmt::Function(def)
+            Stmt::new(StmtKind::Function(def))
         }
-        Stmt::Class(mut def) => {
+        StmtKind::Class(mut def) => {
             def.attrs = attrs;
             def.metadata = metadata;
-            Stmt::Class(def)
+            Stmt::new(StmtKind::Class(def))
         }
-        Stmt::Interface(mut def) => {
+        StmtKind::Interface(mut def) => {
             def.attrs = attrs;
             def.metadata = metadata;
-            Stmt::Interface(def)
+            Stmt::new(StmtKind::Interface(def))
         }
-        Stmt::NamespaceDef {
+        StmtKind::NamespaceDef {
             name,
             name_span,
             value,
             is_config,
             span,
             ..
-        } => Stmt::NamespaceDef {
+        } => Stmt::new(StmtKind::NamespaceDef {
             attrs,
             metadata,
             name,
@@ -167,22 +167,22 @@ fn fill_attrs(stmt: Stmt, attrs: Attrs, metadata: Vec<crate::ast::MetaData>) -> 
             value,
             is_config,
             span,
-        },
-        other => other,
+        }),
+        other => Stmt::new(other),
     }
 }
 
 fn accepts_attrs(stmt: &Stmt) -> bool {
     matches!(
-        stmt,
-        Stmt::Var(_)
-            | Stmt::Function(_)
-            | Stmt::Class(_)
-            | Stmt::Interface(_)
-            | Stmt::NamespaceDef { .. }
-            | Stmt::Import(_)
-            | Stmt::Include(_)
-            | Stmt::DefaultXmlNamespace(_)
+        &stmt.kind,
+        StmtKind::Var(_)
+            | StmtKind::Function(_)
+            | StmtKind::Class(_)
+            | StmtKind::Interface(_)
+            | StmtKind::NamespaceDef { .. }
+            | StmtKind::Import(_)
+            | StmtKind::Include(_)
+            | StmtKind::DefaultXmlNamespace(_)
     )
 }
 
@@ -328,7 +328,7 @@ pub(crate) fn stmt_or_decl<'a>(
         super::tokens::any_tok()
             .ignored()
             .then(skip_element(ctx).repeated().collect::<Vec<_>>())
-            .to(Stmt::Error("Syntax error.".to_string())),
+            .to(Stmt::new(StmtKind::Error("Syntax error.".to_string()))),
     )
     .boxed();
     let decl_or_fallback = choice_bp![decl_body(ctx, expr.clone(), stmt_b.clone()), fallback,];

@@ -90,7 +90,7 @@ impl super::Emitter<'_> {
         // not class slots and stay.
         let class_refs = self.class_ref_names(c);
         split.cinit_stmts.retain(|stmt| {
-            !matches!(stmt, A::Stmt::Expr(expr)
+            !matches!(&stmt.kind, A::StmtKind::Expr(expr)
                 if matches!(&expr.kind, A::ExprKind::Ident(name) if class_refs.contains(name)))
         });
         let ctx = self.open_class(pkg_uri, c, &split);
@@ -128,8 +128,8 @@ impl super::Emitter<'_> {
         let mut cinit_stmts: Vec<A::Stmt> = Vec::new();
         let mut members: Vec<ClassMember> = Vec::new();
         for m in &c.members {
-            match m {
-                A::Stmt::Var(v) => {
+            match &m.kind {
+                A::StmtKind::Var(v) => {
                     let is_static = v.attrs.iter().any(|a| a == "static");
                     for b in &v.bindings {
                         if is_static {
@@ -151,7 +151,7 @@ impl super::Emitter<'_> {
                         }
                     }
                 }
-                A::Stmt::Function(f) => {
+                A::StmtKind::Function(f) => {
                     let is_static = f.attrs.iter().any(|a| a == "static");
                     if !is_static
                         && !f.is_getter
@@ -165,21 +165,21 @@ impl super::Emitter<'_> {
                         members.push(ClassMember::Method(f.clone(), is_static));
                     }
                 }
-                A::Stmt::Class(k) => {
+                A::StmtKind::Class(k) => {
                     order.push(OrderedTrait::Member(members.len()));
                     members.push(ClassMember::Class(
                         k.clone(),
                         k.attrs.iter().any(|a| a == "static"),
                     ));
                 }
-                A::Stmt::Interface(k) => {
+                A::StmtKind::Interface(k) => {
                     order.push(OrderedTrait::Member(members.len()));
                     members.push(ClassMember::Interface(
                         k.clone(),
                         k.attrs.iter().any(|a| a == "static"),
                     ));
                 }
-                A::Stmt::NamespaceDef {
+                A::StmtKind::NamespaceDef {
                     attrs: nd_attrs,
                     name: nd_name,
                     value: nd_value,
@@ -193,7 +193,7 @@ impl super::Emitter<'_> {
                         inst_nss.push((nd_attrs.clone(), nd_name.clone(), nd_value.clone()));
                     }
                 }
-                other => cinit_stmts.push(other.clone()),
+                other => cinit_stmts.push(m.clone()),
             }
         }
         SplitMembers {

@@ -46,26 +46,28 @@ impl FlagScan {
         reason = "statement walker mirrors the AST container shapes"
     )]
     fn stmt(&mut self, s: &A::Stmt, depth: u32) {
-        match s {
-            A::Stmt::Function(_) => {
+        match &s.kind {
+            A::StmtKind::Function(_) => {
                 self.nested = true;
             }
-            A::Stmt::Block(ss) => {
+            A::StmtKind::Block(ss) => {
                 for x in ss {
                     self.stmt(x, depth);
                 }
             }
-            A::Stmt::DefaultXmlNamespace(e) => {
+            A::StmtKind::DefaultXmlNamespace(e) => {
                 self.dxns = true;
                 self.expr(e, depth);
             }
-            A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
+            A::StmtKind::Expr(e)
+            | A::StmtKind::Return { expr: Some(e), .. }
+            | A::StmtKind::Throw(e) => {
                 self.expr(e, depth);
             }
-            A::Stmt::Var(v) => {
+            A::StmtKind::Var(v) => {
                 self.binding_inits(&v.bindings, depth);
             }
-            A::Stmt::If {
+            A::StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -76,11 +78,11 @@ impl FlagScan {
                     self.stmt(e, depth);
                 }
             }
-            A::Stmt::While { cond, body } | A::Stmt::DoWhile { body, cond } => {
+            A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
                 self.expr(cond, depth);
                 self.stmt(body, depth);
             }
-            A::Stmt::For {
+            A::StmtKind::For {
                 init,
                 cond,
                 step,
@@ -101,7 +103,7 @@ impl FlagScan {
                 }
                 self.stmt(body, depth);
             }
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 binding,
                 target,
                 body,
@@ -116,7 +118,7 @@ impl FlagScan {
                 self.expr(target, depth);
                 self.stmt(body, depth);
             }
-            A::Stmt::Switch { scrutinee, cases } => {
+            A::StmtKind::Switch { scrutinee, cases } => {
                 self.expr(scrutinee, depth);
                 for c in cases {
                     if let Some(v) = &c.value {
@@ -127,7 +129,7 @@ impl FlagScan {
                     }
                 }
             }
-            A::Stmt::Try {
+            A::StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -148,8 +150,8 @@ impl FlagScan {
                     self.stmt(f, depth);
                 }
             }
-            A::Stmt::Labeled { body, .. } => self.stmt(body, depth),
-            A::Stmt::With { target, body } => {
+            A::StmtKind::Labeled { body, .. } => self.stmt(body, depth),
+            A::StmtKind::With { target, body } => {
                 self.with_or_try = true;
                 self.expr(target, depth);
                 self.stmt(body, depth);
@@ -323,8 +325,8 @@ impl FlagScan {
 /// in the reference and activates — probe-verified (`catch {}` and
 /// `catch { {} }` stay register-mode; `catch { ; }` activates).
 fn stmt_is_empty(s: &A::Stmt) -> bool {
-    match s {
-        A::Stmt::Block(ss) => ss.iter().all(stmt_is_empty),
+    match &s.kind {
+        A::StmtKind::Block(ss) => ss.iter().all(stmt_is_empty),
         _ => false,
     }
 }

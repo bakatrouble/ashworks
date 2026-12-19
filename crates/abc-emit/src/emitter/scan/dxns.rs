@@ -26,7 +26,7 @@ pub(in crate::emitter) fn last_dxns_before_ctor(
 }
 
 fn is_ctor_def(m: &A::Stmt, class: &str) -> bool {
-    matches!(m, A::Stmt::Function(f)
+    matches!(&m.kind, A::StmtKind::Function(f)
         if !f.attrs.iter().any(|a| a == "static")
             && !f.is_getter
             && !f.is_setter
@@ -57,32 +57,34 @@ impl DxnsScan {
         reason = "statement walker mirrors FlagScan container traversal"
     )]
     fn stmt(&mut self, s: &A::Stmt) {
-        match s {
-            A::Stmt::DefaultXmlNamespace(e) => {
+        match &s.kind {
+            A::StmtKind::DefaultXmlNamespace(e) => {
                 if let Some(origin) = self.fn_stack.last() {
                     self.last = Some((e.clone(), origin.clone()));
                 }
                 self.expr(e);
             }
-            A::Stmt::Function(f) => {
+            A::StmtKind::Function(f) => {
                 self.in_fn(f, |scan| {
                     if let Some(b) = &f.body {
                         scan.body(b);
                     }
                 });
             }
-            A::Stmt::Block(ss) => self.body(ss),
-            A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
+            A::StmtKind::Block(ss) => self.body(ss),
+            A::StmtKind::Expr(e)
+            | A::StmtKind::Return { expr: Some(e), .. }
+            | A::StmtKind::Throw(e) => {
                 self.expr(e);
             }
-            A::Stmt::Var(v) => {
+            A::StmtKind::Var(v) => {
                 for b in &v.bindings {
                     if let Some(e) = &b.init {
                         self.expr(e);
                     }
                 }
             }
-            A::Stmt::If {
+            A::StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -93,11 +95,11 @@ impl DxnsScan {
                     self.stmt(e);
                 }
             }
-            A::Stmt::While { cond, body } | A::Stmt::DoWhile { body, cond } => {
+            A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { body, cond } => {
                 self.expr(cond);
                 self.stmt(body);
             }
-            A::Stmt::For {
+            A::StmtKind::For {
                 init,
                 cond,
                 step,
@@ -122,7 +124,7 @@ impl DxnsScan {
                 }
                 self.stmt(body);
             }
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 binding,
                 target,
                 body,
@@ -141,7 +143,7 @@ impl DxnsScan {
                 self.expr(target);
                 self.stmt(body);
             }
-            A::Stmt::Switch { scrutinee, cases } => {
+            A::StmtKind::Switch { scrutinee, cases } => {
                 self.expr(scrutinee);
                 for c in cases {
                     if let Some(v) = &c.value {
@@ -150,7 +152,7 @@ impl DxnsScan {
                     self.body(&c.body);
                 }
             }
-            A::Stmt::Try {
+            A::StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -163,8 +165,8 @@ impl DxnsScan {
                     self.stmt(f);
                 }
             }
-            A::Stmt::Labeled { body, .. } => self.stmt(body),
-            A::Stmt::With { target, body } => {
+            A::StmtKind::Labeled { body, .. } => self.stmt(body),
+            A::StmtKind::With { target, body } => {
                 self.expr(target);
                 self.stmt(body);
             }

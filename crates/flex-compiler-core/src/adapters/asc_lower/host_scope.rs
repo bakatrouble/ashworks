@@ -19,7 +19,7 @@ use asc_frontend::ast::{MetaData, TypeExpression, VarBinding, VarDef};
 pub fn host_scope_program(
     program: &asc_frontend::ast::Program,
 ) -> std::borrow::Cow<'_, asc_frontend::ast::Program> {
-    use asc_frontend::ast::{PackageItem, Stmt};
+    use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
     fn host_type(class: &asc_frontend::ast::ClassDef) -> Option<String> {
         let meta = class.metadata.iter().find(|m| m.id == "HostComponent")?;
         let [item] = meta.items.as_slice() else {
@@ -28,9 +28,9 @@ pub fn host_scope_program(
         (item.key.is_none() && !item.value.is_empty()).then(|| item.value.clone())
     }
     fn declares_host(class: &asc_frontend::ast::ClassDef) -> bool {
-        class.members.iter().any(|m| match m {
-            Stmt::Var(var) => var.bindings.iter().any(|b| b.name == "hostComponent"),
-            Stmt::Function(func) => func.name.as_deref() == Some("hostComponent"),
+        class.members.iter().any(|m| match &m.kind {
+            StmtKind::Var(var) => var.bindings.iter().any(|b| b.name == "hostComponent"),
+            StmtKind::Function(func) => func.name.as_deref() == Some("hostComponent"),
             _ => false,
         })
     }
@@ -40,16 +40,21 @@ pub fn host_scope_program(
             .iter()
             .flat_map(|pkg| &pkg.items)
             .filter_map(|item| match item {
-                PackageItem::Stmt(stmt) => match stmt.as_ref() {
-                    Stmt::Class(class) => Some(class),
+                PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
+                    StmtKind::Class(class) => Some(class),
                     _ => None,
                 },
                 PackageItem::Import(_) => None,
             })
-            .chain(program.statements.iter().filter_map(|stmt| match stmt {
-                Stmt::Class(class) => Some(class),
-                _ => None,
-            }));
+            .chain(
+                program
+                    .statements
+                    .iter()
+                    .filter_map(|stmt| match &stmt.kind {
+                        StmtKind::Class(class) => Some(class),
+                        _ => None,
+                    }),
+            );
         classes
             .into_iter()
             .any(|c| host_type(c).is_some() && !declares_host(c))
@@ -65,7 +70,8 @@ pub fn host_scope_program(
         if declares_host(class) {
             return;
         }
-        class.members.push(Stmt::Var(VarDef {
+        class.members.push(Stmt::new(StmtKind::Var(VarDef {
+            id: asc_frontend::ast::UNNUMBERED_NODE,
             attrs: vec!["public".to_string()],
             metadata: vec![MetaData {
                 id: "Bindable".to_string(),
@@ -74,25 +80,26 @@ pub fn host_scope_program(
             }],
             is_const: false,
             bindings: vec![VarBinding {
+                id: asc_frontend::ast::UNNUMBERED_NODE,
                 name: "hostComponent".to_string(),
                 span: class.span,
                 ty: Some(TypeExpression::simple(host_ty, class.span)),
                 init: None,
             }],
             span: class.span,
-        }));
+        })));
     };
     for pkg in &mut owned.packages {
         for item in &mut pkg.items {
             if let PackageItem::Stmt(stmt) = item
-                && let Stmt::Class(class) = stmt.as_mut()
+                && let StmtKind::Class(class) = &mut stmt.as_mut().kind
             {
                 inject(class);
             }
         }
     }
     for stmt in &mut owned.statements {
-        if let Stmt::Class(class) = stmt {
+        if let StmtKind::Class(class) = &mut stmt.kind {
             inject(class);
         }
     }

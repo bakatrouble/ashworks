@@ -63,26 +63,26 @@ pub(crate) fn check_class_filename(
             let asc_frontend::ast::PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            match stmt.as_ref() {
-                asc_frontend::ast::Stmt::Class(decl) => {
+            match &stmt.as_ref().kind {
+                asc_frontend::ast::StmtKind::Class(decl) => {
                     total_defs += 1;
                     push_visible(&mut visible, &mut visible_display, package, &decl.name);
                 }
-                asc_frontend::ast::Stmt::Interface(decl) => {
+                asc_frontend::ast::StmtKind::Interface(decl) => {
                     total_defs += 1;
                     push_visible(&mut visible, &mut visible_display, package, &decl.name);
                 }
-                asc_frontend::ast::Stmt::Function(def) => {
+                asc_frontend::ast::StmtKind::Function(def) => {
                     if let Some(name) = &def.name {
                         total_defs += 1;
                         push_visible(&mut visible, &mut visible_display, package, name);
                     }
                 }
-                asc_frontend::ast::Stmt::NamespaceDef { name, .. } => {
+                asc_frontend::ast::StmtKind::NamespaceDef { name, .. } => {
                     total_defs += 1;
                     push_visible(&mut visible, &mut visible_display, package, name);
                 }
-                asc_frontend::ast::Stmt::Var(def) => {
+                asc_frontend::ast::StmtKind::Var(def) => {
                     for binding in &def.bindings {
                         total_defs += 1;
                         push_visible(&mut visible, &mut visible_display, package, &binding.name);

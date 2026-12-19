@@ -4,7 +4,7 @@
 use super::chumsky_grammar::{
     prod_expr_shape, prod_stmts_shape, shape, spike_expr_shape, spike_stmts_shape,
 };
-use asc_parser::ast::{ExprKind, Stmt};
+use asc_parser::ast::{ExprKind, Stmt, StmtKind};
 use asc_parser::parser::{parse, parse_all};
 
 #[test]
@@ -39,9 +39,9 @@ fn spike_delete_recovery_skips_junk_and_continues() {
     );
     let stmts = stmts.expect("recovered stmts");
     assert!(
-        stmts
-            .iter()
-            .any(|s| matches!(s, Stmt::Var(def) if def.bindings.iter().any(|b| b.name == "y"))),
+        stmts.iter().any(
+            |s| matches!(&s.kind, StmtKind::Var(def) if def.bindings.iter().any(|b| b.name == "y"))
+        ),
         "recovery should reach the second var: {stmts:?}"
     );
 }
@@ -52,9 +52,9 @@ fn spike_recovers_after_missing_operand() {
     assert!(!errors.is_empty());
     let stmts = stmts.expect("recovered stmts");
     assert!(
-        stmts
-            .iter()
-            .any(|s| matches!(s, Stmt::Var(def) if def.bindings.iter().any(|b| b.name == "y"))),
+        stmts.iter().any(
+            |s| matches!(&s.kind, StmtKind::Var(def) if def.bindings.iter().any(|b| b.name == "y"))
+        ),
         "second var should survive: {stmts:?}"
     );
 }
@@ -248,7 +248,7 @@ fn spike_invalid_xml_recovers_following_declaration() {
     assert_eq!(errors.first(), expected.first(), "errors: {errors:?}");
     assert!(
         program.expect("recovered program").statements.iter().any(
-            |stmt| matches!(stmt, Stmt::Var(def) if def.bindings.iter().any(|binding| binding.name == "after"))
+            |stmt| matches!(&stmt.kind, StmtKind::Var(def) if def.bindings.iter().any(|binding| binding.name == "after"))
         ),
         "recovery must reach the following declaration: {errors:?}"
     );

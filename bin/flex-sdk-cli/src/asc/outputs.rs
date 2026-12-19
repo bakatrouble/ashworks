@@ -10,6 +10,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
+use asc_frontend::ast::StmtKind;
 use asc_frontend::ast::{PackageItem, Program, Stmt};
 
 /// `Compiler.createProjector`: exe bytes + abc + 8-byte trailer.
@@ -81,23 +82,23 @@ pub fn parse_tree_dump(program: &Program) -> String {
 }
 
 fn stmt_kind_name(stmt: &Stmt) -> &'static str {
-    match stmt {
-        Stmt::Block(_) => "statementlist",
-        Stmt::Empty => "empty",
-        Stmt::Expr(_) => "expression",
-        Stmt::Var(_) => "var",
-        Stmt::Function(_) => "function",
-        Stmt::Class(_) => "class",
-        Stmt::Interface(_) => "interface",
-        Stmt::Import(_) => "import",
-        Stmt::Include(_) => "include",
-        Stmt::UseNamespace { .. } => "use namespace",
-        Stmt::NamespaceDef { .. } => "namespace",
-        Stmt::Return { .. } => "return",
-        Stmt::If { .. } => "if",
-        Stmt::While { .. } => "while",
-        Stmt::For { .. } | Stmt::ForIn { .. } => "for",
-        Stmt::Try { .. } => "try",
+    match &stmt.kind {
+        StmtKind::Block(_) => "statementlist",
+        StmtKind::Empty => "empty",
+        StmtKind::Expr(_) => "expression",
+        StmtKind::Var(_) => "var",
+        StmtKind::Function(_) => "function",
+        StmtKind::Class(_) => "class",
+        StmtKind::Interface(_) => "interface",
+        StmtKind::Import(_) => "import",
+        StmtKind::Include(_) => "include",
+        StmtKind::UseNamespace { .. } => "use namespace",
+        StmtKind::NamespaceDef { .. } => "namespace",
+        StmtKind::Return { .. } => "return",
+        StmtKind::If { .. } => "if",
+        StmtKind::While { .. } => "while",
+        StmtKind::For { .. } | StmtKind::ForIn { .. } => "for",
+        StmtKind::Try { .. } => "try",
         _ => "statement",
     }
 }

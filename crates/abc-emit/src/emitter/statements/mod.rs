@@ -119,7 +119,7 @@ impl super::Emitter<'_> {
         // next flushing op — except while the file is still dirty, where
         // the entry flush owns the `DebugFile`+`DebugLine` pair.
         if self.debug {
-            if let A::Stmt::Var(v) = stmt {
+            if let A::StmtKind::Var(v) = &stmt.kind {
                 for b in &v.bindings {
                     self.dbg_binding_slot(fr, b);
                 }
@@ -131,36 +131,36 @@ impl super::Emitter<'_> {
                 }
             }
         }
-        match stmt {
-            A::Stmt::Block(ss) => self.gen_stmts(fr, ss),
-            A::Stmt::Expr(e) => self.gen_expr_stmt(fr, e),
-            A::Stmt::Var(_)
-            | A::Stmt::Function(_)
-            | A::Stmt::Class(_)
-            | A::Stmt::Interface(_)
-            | A::Stmt::NamespaceDef { .. } => self.gen_decl_stmt(fr, stmt),
-            A::Stmt::If { .. }
-            | A::Stmt::While { .. }
-            | A::Stmt::DoWhile { .. }
-            | A::Stmt::For { .. }
-            | A::Stmt::ForIn { .. }
-            | A::Stmt::Switch { .. }
-            | A::Stmt::Try { .. } => self.gen_control_stmt(fr, stmt),
-            A::Stmt::Return { .. }
-            | A::Stmt::Break { .. }
-            | A::Stmt::Continue { .. }
-            | A::Stmt::Throw(_)
-            | A::Stmt::Labeled { .. }
-            | A::Stmt::SuperCall { .. }
-            | A::Stmt::With { .. }
-            | A::Stmt::DefaultXmlNamespace(_) => self.gen_jump_stmt(fr, stmt),
-            A::Stmt::Import(_)
-            | A::Stmt::Include(_)
-            | A::Stmt::UseNamespace { .. }
-            | A::Stmt::UsePragma(_)
-            | A::Stmt::BinaryDef(_)
-            | A::Stmt::Empty
-            | A::Stmt::Error(_) => Ok(()),
+        match &stmt.kind {
+            A::StmtKind::Block(ss) => self.gen_stmts(fr, ss),
+            A::StmtKind::Expr(e) => self.gen_expr_stmt(fr, e),
+            A::StmtKind::Var(_)
+            | A::StmtKind::Function(_)
+            | A::StmtKind::Class(_)
+            | A::StmtKind::Interface(_)
+            | A::StmtKind::NamespaceDef { .. } => self.gen_decl_stmt(fr, stmt),
+            A::StmtKind::If { .. }
+            | A::StmtKind::While { .. }
+            | A::StmtKind::DoWhile { .. }
+            | A::StmtKind::For { .. }
+            | A::StmtKind::ForIn { .. }
+            | A::StmtKind::Switch { .. }
+            | A::StmtKind::Try { .. } => self.gen_control_stmt(fr, stmt),
+            A::StmtKind::Return { .. }
+            | A::StmtKind::Break { .. }
+            | A::StmtKind::Continue { .. }
+            | A::StmtKind::Throw(_)
+            | A::StmtKind::Labeled { .. }
+            | A::StmtKind::SuperCall { .. }
+            | A::StmtKind::With { .. }
+            | A::StmtKind::DefaultXmlNamespace(_) => self.gen_jump_stmt(fr, stmt),
+            A::StmtKind::Import(_)
+            | A::StmtKind::Include(_)
+            | A::StmtKind::UseNamespace { .. }
+            | A::StmtKind::UsePragma(_)
+            | A::StmtKind::BinaryDef(_)
+            | A::StmtKind::Empty
+            | A::StmtKind::Error(_) => Ok(()),
         }
     }
 }

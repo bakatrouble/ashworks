@@ -33,9 +33,9 @@ pub(crate) fn member_key_for_method(m: &MethodDef) -> (MemberKey, String) {
 }
 
 pub(crate) fn member_key_of(stmt: &A::Stmt, class_name: &str) -> Option<MemberKey> {
-    match stmt {
-        A::Stmt::Var(var) => var.bindings.first().map(|b| MemberKey::Var(b.name.clone())),
-        A::Stmt::Function(func) => {
+    match &stmt.kind {
+        A::StmtKind::Var(var) => var.bindings.first().map(|b| MemberKey::Var(b.name.clone())),
+        A::StmtKind::Function(func) => {
             let name = func.name.clone()?;
             if func.is_getter {
                 Some(MemberKey::Getter(name))
@@ -74,7 +74,7 @@ pub(crate) fn rename_binding(
     let mut found = false;
     let mut renamed = false;
     for member in &mut class.members {
-        let A::Stmt::Var(var) = member else {
+        let A::StmtKind::Var(var) = &mut member.kind else {
             continue;
         };
         let mut member_found = false;
@@ -121,7 +121,7 @@ pub(crate) fn move_var_metadata_to_getter(
 ) -> Result<(), RewriteError> {
     let mut moved: Vec<A::MetaData> = Vec::new();
     for member in &mut class.members {
-        let A::Stmt::Var(var) = member else {
+        let A::StmtKind::Var(var) = &mut member.kind else {
             continue;
         };
         if var.bindings.iter().any(|b| b.name == backing_name) {
@@ -133,7 +133,7 @@ pub(crate) fn move_var_metadata_to_getter(
         return Ok(());
     }
     for member in &mut class.members {
-        let A::Stmt::Function(func) = member else {
+        let A::StmtKind::Function(func) = &mut member.kind else {
             continue;
         };
         if func.is_getter && func.name.as_deref() == Some(getter_name) {
@@ -210,7 +210,7 @@ fn rename_function(
     // earlier same-kind function still carries `from` ahead of it.
     let mut seen_from = false;
     for member in &class.members {
-        let A::Stmt::Function(func) = member else {
+        let A::StmtKind::Function(func) = &member.kind else {
             continue;
         };
         if !matches_kind(func) {
@@ -223,7 +223,7 @@ fn rename_function(
         }
     }
     for member in &mut class.members {
-        let A::Stmt::Function(func) = member else {
+        let A::StmtKind::Function(func) = &mut member.kind else {
             continue;
         };
         if matches_kind(func) && func.name.as_deref() == Some(from) {
@@ -245,18 +245,18 @@ fn rename_function(
 /// reaches ABC.
 pub(crate) fn strip_bindable(class: &mut A::ClassDef, kind: &MemberKey, name: &str) {
     for member in &mut class.members {
-        match (kind, member) {
-            (MemberKey::Var(_), A::Stmt::Var(var))
+        match (kind, &mut member.kind) {
+            (MemberKey::Var(_), A::StmtKind::Var(var))
                 if var.bindings.iter().any(|b| b.name == name) =>
             {
                 var.metadata.retain(|m| m.id != "Bindable");
             }
-            (MemberKey::Getter(_), A::Stmt::Function(func))
+            (MemberKey::Getter(_), A::StmtKind::Function(func))
                 if func.is_getter && func.name.as_deref() == Some(name) =>
             {
                 func.metadata.retain(|m| m.id != "Bindable");
             }
-            (MemberKey::Setter(_), A::Stmt::Function(func))
+            (MemberKey::Setter(_), A::StmtKind::Function(func))
                 if func.is_setter && func.name.as_deref() == Some(name) =>
             {
                 func.metadata.retain(|m| m.id != "Bindable");
@@ -281,19 +281,19 @@ pub(crate) fn set_initializer(
         .first()
         .and_then(|pkg| pkg.items.first())
         .and_then(|item| match item {
-            A::PackageItem::Stmt(stmt) => match stmt.as_ref() {
-                A::Stmt::Class(class) => class.members.first(),
+            A::PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
+                A::StmtKind::Class(class) => class.members.first(),
                 _ => None,
             },
             A::PackageItem::Import(_) => None,
         })
-        .and_then(|member| match member {
-            A::Stmt::Var(var) => var.bindings.first().and_then(|b| b.init.clone()),
+        .and_then(|member| match &member.kind {
+            A::StmtKind::Var(var) => var.bindings.first().and_then(|b| b.init.clone()),
             _ => None,
         })
         .ok_or_else(|| RewriteError(format!("cannot extract initializer {init_src}")))?;
     for member in &mut class.members {
-        let A::Stmt::Var(var) = member else {
+        let A::StmtKind::Var(var) = &mut member.kind else {
             continue;
         };
         for binding in &mut var.bindings {

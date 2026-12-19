@@ -65,7 +65,7 @@ pub(crate) fn collect_embeds(
     source: &str,
     scraped: &[flex_as3::metadata::ScrapedMeta],
 ) -> Vec<EmbedMeta> {
-    use asc_frontend::ast::{PackageItem, Stmt};
+    use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
     let mut out = Vec::new();
     let push =
         |offset: usize, scraped: &[flex_as3::metadata::ScrapedMeta], out: &mut Vec<EmbedMeta>| {
@@ -84,37 +84,37 @@ pub(crate) fn collect_embeds(
             let PackageItem::Stmt(stmt) = item else {
                 continue;
             };
-            match stmt.as_ref() {
-                Stmt::Class(class) => {
+            match &stmt.as_ref().kind {
+                StmtKind::Class(class) => {
                     push(class.span.offset, scraped, &mut out);
                     for member in &class.members {
-                        match member {
-                            Stmt::Var(var) => push(var.span.offset, scraped, &mut out),
-                            Stmt::Function(func) => push(func.span.offset, scraped, &mut out),
+                        match &member.kind {
+                            StmtKind::Var(var) => push(var.span.offset, scraped, &mut out),
+                            StmtKind::Function(func) => push(func.span.offset, scraped, &mut out),
                             _ => {}
                         }
                     }
                 }
-                Stmt::Var(var) => push(var.span.offset, scraped, &mut out),
-                Stmt::Function(func) => push(func.span.offset, scraped, &mut out),
+                StmtKind::Var(var) => push(var.span.offset, scraped, &mut out),
+                StmtKind::Function(func) => push(func.span.offset, scraped, &mut out),
                 _ => {}
             }
         }
     }
     for stmt in &program.statements {
-        match stmt {
-            Stmt::Class(class) => {
+        match &stmt.kind {
+            StmtKind::Class(class) => {
                 push(class.span.offset, scraped, &mut out);
                 for member in &class.members {
-                    match member {
-                        Stmt::Var(var) => push(var.span.offset, scraped, &mut out),
-                        Stmt::Function(func) => push(func.span.offset, scraped, &mut out),
+                    match &member.kind {
+                        StmtKind::Var(var) => push(var.span.offset, scraped, &mut out),
+                        StmtKind::Function(func) => push(func.span.offset, scraped, &mut out),
                         _ => {}
                     }
                 }
             }
-            Stmt::Var(var) => push(var.span.offset, scraped, &mut out),
-            Stmt::Function(func) => push(func.span.offset, scraped, &mut out),
+            StmtKind::Var(var) => push(var.span.offset, scraped, &mut out),
+            StmtKind::Function(func) => push(func.span.offset, scraped, &mut out),
             _ => {}
         }
     }

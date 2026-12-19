@@ -30,7 +30,7 @@
 //! `docs/workflow/probe-adaptation.md`. Number-literal classification
 //! lives in the `abc` emitter and is tested there.
 
-use asc_parser::ast::Stmt;
+use asc_parser::ast::{Stmt, StmtKind};
 use asc_parser::parser::parse;
 use asc_semantics::semantics::{Resolution, Resolver};
 use asc_semantics::typed::{CallKind, Lowering};
@@ -229,12 +229,12 @@ fn parameterized_types_keep_apply_form_on_bindings() {
         ",
     )
     .expect("fixture parses");
-    let Stmt::Function(f) = &program.statements[0] else {
+    let StmtKind::Function(f) = &program.statements[0].kind else {
         panic!("expected function");
     };
     let body = f.body.as_ref().expect("body");
     let ty_of = |index: usize| {
-        let Stmt::Var(def) = &body[index] else {
+        let StmtKind::Var(def) = &body[index].kind else {
             panic!("expected var at {index}");
         };
         def.bindings[0]

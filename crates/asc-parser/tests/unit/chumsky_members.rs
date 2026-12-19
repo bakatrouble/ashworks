@@ -3,7 +3,7 @@
 //! against the production parser.
 
 use super::chumsky_grammar_more::{prod_unit_shape, spike_unit_shape};
-use asc_parser::ast::Stmt;
+use asc_parser::ast::{Stmt, StmtKind};
 use asc_parser::parser::parse_all;
 
 #[test]
@@ -87,14 +87,13 @@ fn spike_member_recovery_first_diag_matches_production() {
     let asc_parser::ast::PackageItem::Stmt(stmt) = &prog.packages[0].items[0] else {
         panic!("expected class stmt");
     };
-    let Stmt::Class(class) = &**stmt else {
+    let StmtKind::Class(class) = &stmt.kind else {
         panic!("expected class");
     };
     assert!(
-        class
-            .members
-            .iter()
-            .any(|m| matches!(m, Stmt::Var(def) if def.bindings.iter().any(|b| b.name == "y"))),
+        class.members.iter().any(
+            |m| matches!(&m.kind, StmtKind::Var(def) if def.bindings.iter().any(|b| b.name == "y"))
+        ),
         "good member after broken var must survive: {:?}",
         class.members
     );
@@ -105,7 +104,7 @@ fn spike_member_recovery_first_diag_matches_production() {
     let asc_parser::ast::PackageItem::Stmt(stmt) = &prog.packages[0].items[0] else {
         panic!("expected interface stmt");
     };
-    let Stmt::Interface(iface) = &**stmt else {
+    let StmtKind::Interface(iface) = &stmt.kind else {
         panic!("expected interface");
     };
     assert!(

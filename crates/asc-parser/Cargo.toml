@@ -11,6 +11,7 @@ path = "src/lib.rs"
 
 [dependencies]
 chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
+flex-ids = { workspace = true }
 logos = "0.16.1"
 thiserror = "2.0.21"
 

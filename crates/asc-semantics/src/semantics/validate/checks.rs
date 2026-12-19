@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use asc_parser::ast::{FunctionDef, PackageItem, Program, Stmt};
+use asc_parser::ast::{FunctionDef, PackageItem, Program, Stmt, StmtKind};
 use asc_parser::lexer::Span;
 
 use super::meta::find_metadata_spans;
@@ -89,17 +89,17 @@ impl<'a> FileChecks<'a> {
         // Script-level functions.
         let mut seen: HashMap<(String, bool, bool), Span> = HashMap::new();
         for stmt in &program.statements {
-            if let Stmt::Function(f) = stmt {
+            if let StmtKind::Function(f) = &stmt.kind {
                 self.check_dup_one(&mut seen, f, out);
             }
         }
     }
 
     fn check_dup_scope(&self, stmt: &Stmt, out: &mut Vec<CheckDiagnostic>) {
-        if let Stmt::Class(c) = stmt {
+        if let StmtKind::Class(c) = &stmt.kind {
             let mut seen: HashMap<(String, bool, bool), Span> = HashMap::new();
             for m in &c.members {
-                if let Stmt::Function(f) = m {
+                if let StmtKind::Function(f) = &m.kind {
                     self.check_dup_one(&mut seen, f, out);
                 }
             }
@@ -132,7 +132,7 @@ impl<'a> FileChecks<'a> {
                 let PackageItem::Stmt(stmt) = item else {
                     continue;
                 };
-                let Stmt::Class(c) = stmt.as_ref() else {
+                let StmtKind::Class(c) = &stmt.kind else {
                     continue;
                 };
                 let Some(info) = self

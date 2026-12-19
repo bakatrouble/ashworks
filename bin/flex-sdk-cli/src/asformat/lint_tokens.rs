@@ -15,7 +15,7 @@
 //!
 //! - Semicolons inside parentheses are never empty statements:
 //!   in parseable AS3 they are `for`-header separators, and the
-//!   parser produces no `Stmt::Empty` for them, while Royale's
+//!   parser produces no `StmtKind::Empty` for them, while Royale's
 //!   token stream marks such separators implicit (which its rule
 //!   skips).
 //! - `no-leading-zero` tests the raw literal text (`0` followed

@@ -67,7 +67,7 @@ impl super::Emitter<'_> {
         // program generator). Omitted `trace(...)` statements are
         // dropped by the parser there, so they never count.
         let defines_cv = items.iter().any(|s| {
-            matches!(s, A::Stmt::Expr(e) if !(self.omit_trace && super::statements::is_bare_trace_call(e)))
+            matches!(&s.kind, A::StmtKind::Expr(e) if !(self.omit_trace && super::statements::is_bare_trace_call(e)))
         });
         let cv_temp = if defines_cv { Some(frame.tmp()) } else { None };
         // Interfaces in a script that also carries slot-allocated
@@ -75,21 +75,21 @@ impl super::Emitter<'_> {
         // allocated slots like every other script trait; a lone
         // slot-0 interface would auto-assign onto an explicit slot
         // index and corrupt the script vtable.
-        self.script_iface_alloc = items.iter().any(|s| match s {
-            A::Stmt::Function(_) | A::Stmt::Var(_) => true,
-            A::Stmt::Class(c) => !self
+        self.script_iface_alloc = items.iter().any(|s| match &s.kind {
+            A::StmtKind::Function(_) | A::StmtKind::Var(_) => true,
+            A::StmtKind::Class(c) => !self
                 .placeholders
                 .contains(&super::namespaces::qualify_pkg(uri, &c.name)),
-            A::Stmt::NamespaceDef { value, .. } => value.is_some(),
+            A::StmtKind::NamespaceDef { value, .. } => value.is_some(),
             _ => false,
         });
         let mut next_slot: u32 = 1;
         let mut deferred: Vec<&A::Expr> = Vec::new();
         for stmt in items {
-            match stmt {
-                A::Stmt::Expr(e) if self.omit_trace && super::statements::is_bare_trace_call(e) => {
-                }
-                A::Stmt::Expr(e) => deferred.push(e),
+            match &stmt.kind {
+                A::StmtKind::Expr(e)
+                    if self.omit_trace && super::statements::is_bare_trace_call(e) => {}
+                A::StmtKind::Expr(e) => deferred.push(e),
                 _ => self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?,
             }
         }
@@ -105,8 +105,8 @@ impl super::Emitter<'_> {
         // Packaged imports arrive via `last_import_line` (they are not
         // statement items); script-level ones ride along in `items`.
         let last_import = last_import_line.or_else(|| {
-            items.iter().rev().find_map(|s| match s {
-                A::Stmt::Import(i) => Some(i.span.line),
+            items.iter().rev().find_map(|s| match &s.kind {
+                A::StmtKind::Import(i) => Some(i.span.line),
                 _ => None,
             })
         });
@@ -132,7 +132,10 @@ impl super::Emitter<'_> {
             // the closing `Return` flushes the pending position as-is
             // (`CodeGenerator.java:4055-4067`).
             self.dbg_set_line(&mut frame, pkg_line);
-            if items.iter().any(|s| matches!(s, A::Stmt::Class(_))) {
+            if items
+                .iter()
+                .any(|s| matches!(&s.kind, A::StmtKind::Class(_)))
+            {
                 frame.dbg.file_dirty = true;
             }
         }
@@ -180,16 +183,16 @@ impl super::Emitter<'_> {
     ) -> Result<()> {
         // Note: no eager package-namespace creation here — it interns lazily
         // at first use so the pool order matches the reference.
-        match stmt {
-            A::Stmt::Class(c) => self.emit_script_class(c, pkg_uri, script_idx, frame, slot_id),
-            A::Stmt::Interface(i) => {
+        match &stmt.kind {
+            A::StmtKind::Class(c) => self.emit_script_class(c, pkg_uri, script_idx, frame, slot_id),
+            A::StmtKind::Interface(i) => {
                 self.emit_script_interface(i, pkg_uri, script_idx, frame, slot_id)
             }
-            A::Stmt::Function(f) => {
+            A::StmtKind::Function(f) => {
                 self.emit_script_function(f, pkg_uri, script_idx, slot_id, frame)
             }
-            A::Stmt::Var(v) => self.emit_script_var(v, pkg_uri, script_idx, frame, slot_id),
-            A::Stmt::NamespaceDef {
+            A::StmtKind::Var(v) => self.emit_script_var(v, pkg_uri, script_idx, frame, slot_id),
+            A::StmtKind::NamespaceDef {
                 name: ns_name,
                 value: ns_value,
                 ..
@@ -201,12 +204,12 @@ impl super::Emitter<'_> {
                 frame,
                 slot_id,
             ),
-            A::Stmt::Import(_)
-            | A::Stmt::Include(_)
-            | A::Stmt::UseNamespace { .. }
-            | A::Stmt::UsePragma(_)
-            | A::Stmt::BinaryDef(_)
-            | A::Stmt::Error(_) => Ok(()),
+            A::StmtKind::Import(_)
+            | A::StmtKind::Include(_)
+            | A::StmtKind::UseNamespace { .. }
+            | A::StmtKind::UsePragma(_)
+            | A::StmtKind::BinaryDef(_)
+            | A::StmtKind::Error(_) => Ok(()),
             _ => self.gen_stmt(frame, stmt),
         }
     }

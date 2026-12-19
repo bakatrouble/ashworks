@@ -41,9 +41,9 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
     }
     fn walk(stmts: &[A::Stmt], out: &mut Vec<ActSlot>, seen: &mut HashSet<String>) {
         for s in stmts {
-            match s {
-                A::Stmt::Var(v) => push_bindings(out, seen, &v.bindings),
-                A::Stmt::Function(f) => {
+            match &s.kind {
+                A::StmtKind::Var(v) => push_bindings(out, seen, &v.bindings),
+                A::StmtKind::Function(f) => {
                     if let Some(n) = &f.name {
                         push(
                             out,
@@ -57,8 +57,8 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                         );
                     }
                 }
-                A::Stmt::Block(ss) => walk(ss, out, seen),
-                A::Stmt::If {
+                A::StmtKind::Block(ss) => walk(ss, out, seen),
+                A::StmtKind::If {
                     then_branch,
                     else_branch,
                     ..
@@ -68,11 +68,11 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                         walk(std::slice::from_ref(e), out, seen);
                     }
                 }
-                A::Stmt::While { body, .. }
-                | A::Stmt::DoWhile { body, .. }
-                | A::Stmt::Labeled { body, .. }
-                | A::Stmt::With { body, .. } => walk(std::slice::from_ref(body), out, seen),
-                A::Stmt::For { init, body, .. } => {
+                A::StmtKind::While { body, .. }
+                | A::StmtKind::DoWhile { body, .. }
+                | A::StmtKind::Labeled { body, .. }
+                | A::StmtKind::With { body, .. } => walk(std::slice::from_ref(body), out, seen),
+                A::StmtKind::For { init, body, .. } => {
                     if let Some(A::ForInit::Var(v)) = init {
                         for b in &v.bindings {
                             push(
@@ -89,7 +89,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }
-                A::Stmt::ForIn { binding, body, .. } => {
+                A::StmtKind::ForIn { binding, body, .. } => {
                     if let A::ForInBinding::Var(v) = binding {
                         for b in &v.bindings {
                             push(
@@ -106,12 +106,12 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }
-                A::Stmt::Switch { cases, .. } => {
+                A::StmtKind::Switch { cases, .. } => {
                     for c in cases {
                         walk(&c.body, out, seen);
                     }
                 }
-                A::Stmt::Try {
+                A::StmtKind::Try {
                     body,
                     catches,
                     finally,
@@ -145,9 +145,9 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
     // Phase 1: bindings of the body's top-level statement list only
     // (vars, fn decls, for/for-in headers) in source order.
     for s in body {
-        match s {
-            A::Stmt::Var(v) => push_bindings(&mut out, &mut seen, &v.bindings),
-            A::Stmt::Function(f) => {
+        match &s.kind {
+            A::StmtKind::Var(v) => push_bindings(&mut out, &mut seen, &v.bindings),
+            A::StmtKind::Function(f) => {
                 if let Some(n) = &f.name {
                     push(
                         &mut out,
@@ -161,11 +161,11 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                     );
                 }
             }
-            A::Stmt::For {
+            A::StmtKind::For {
                 init: Some(A::ForInit::Var(v)),
                 ..
             } => push_bindings(&mut out, &mut seen, &v.bindings),
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 binding: A::ForInBinding::Var(v),
                 ..
             } => push_bindings(&mut out, &mut seen, &v.bindings),

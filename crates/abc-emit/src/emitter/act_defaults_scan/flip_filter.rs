@@ -107,8 +107,8 @@ pub(in super::super) fn flip_default_names(
     }
 
     fn stmt_is_empty(s: &A::Stmt) -> bool {
-        match s {
-            A::Stmt::Block(ss) => ss.iter().all(stmt_is_empty),
+        match &s.kind {
+            A::StmtKind::Block(ss) => ss.iter().all(stmt_is_empty),
             _ => false,
         }
     }
@@ -183,26 +183,26 @@ pub(in super::super) fn flip_default_names(
         reason = "exhaustive statement walk mirroring the reference AST"
     )]
     fn walk_stmt(s: &A::Stmt, depth: usize, st: &mut Flip) {
-        match s {
-            A::Stmt::Var(v) => {
+        match &s.kind {
+            A::StmtKind::Var(v) => {
                 for b in &v.bindings {
                     process_binding(&b.name, b.init.as_ref(), depth, st);
                 }
             }
-            A::Stmt::Block(ss) => walk_stmts(ss, depth + 1, st),
-            A::Stmt::Expr(e)
-            | A::Stmt::Throw(e)
-            | A::Stmt::DefaultXmlNamespace(e)
-            | A::Stmt::Return { expr: Some(e), .. }
-            | A::Stmt::NamespaceDef { value: Some(e), .. } => {
+            A::StmtKind::Block(ss) => walk_stmts(ss, depth + 1, st),
+            A::StmtKind::Expr(e)
+            | A::StmtKind::Throw(e)
+            | A::StmtKind::DefaultXmlNamespace(e)
+            | A::StmtKind::Return { expr: Some(e), .. }
+            | A::StmtKind::NamespaceDef { value: Some(e), .. } => {
                 scan_expr(e, depth, st);
             }
-            A::Stmt::SuperCall { args, .. } => {
+            A::StmtKind::SuperCall { args, .. } => {
                 for a in args {
                     scan_expr(a, depth, st);
                 }
             }
-            A::Stmt::If {
+            A::StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
@@ -213,11 +213,11 @@ pub(in super::super) fn flip_default_names(
                     walk_stmt(e, depth, st);
                 }
             }
-            A::Stmt::While { cond, body } | A::Stmt::DoWhile { cond, body } => {
+            A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { cond, body } => {
                 scan_expr(cond, depth, st);
                 walk_stmt(body, depth, st);
             }
-            A::Stmt::For {
+            A::StmtKind::For {
                 init,
                 cond,
                 step,
@@ -240,7 +240,7 @@ pub(in super::super) fn flip_default_names(
                 }
                 walk_stmt(body, depth, st);
             }
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 binding,
                 target,
                 body,
@@ -257,7 +257,7 @@ pub(in super::super) fn flip_default_names(
                 scan_expr(target, depth, st);
                 walk_stmt(body, depth, st);
             }
-            A::Stmt::Switch { scrutinee, cases } => {
+            A::StmtKind::Switch { scrutinee, cases } => {
                 scan_expr(scrutinee, depth, st);
                 for c in cases {
                     if let Some(v) = &c.value {
@@ -266,7 +266,7 @@ pub(in super::super) fn flip_default_names(
                     walk_stmts(&c.body, depth + 1, st);
                 }
             }
-            A::Stmt::Try {
+            A::StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -284,11 +284,11 @@ pub(in super::super) fn flip_default_names(
                     walk_stmt(f, depth, st);
                 }
             }
-            A::Stmt::With { target, body } => {
+            A::StmtKind::With { target, body } => {
                 scan_expr(target, depth, st);
                 walk_stmt(body, depth, st);
             }
-            A::Stmt::Labeled { body, .. } => walk_stmt(body, depth, st),
+            A::StmtKind::Labeled { body, .. } => walk_stmt(body, depth, st),
             _ => {}
         }
     }

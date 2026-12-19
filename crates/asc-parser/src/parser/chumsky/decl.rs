@@ -180,6 +180,7 @@ pub(crate) fn param_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Param> {
         .then(ty)
         .then(default)
         .map(|(((rest, name_tok), ty), default)| Param {
+            id: crate::ast::UNNUMBERED_NODE,
             name: ident_text(&name_tok),
             span: name_tok.span,
             ty,
@@ -325,6 +326,7 @@ pub(crate) fn var_binding<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, VarBindin
         .then(ty)
         .then(init)
         .map(|((name_tok, ty), init)| VarBinding {
+            id: crate::ast::UNNUMBERED_NODE,
             name: ident_text(&name_tok),
             span: name_tok.span,
             ty,

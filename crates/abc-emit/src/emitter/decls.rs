@@ -15,8 +15,8 @@ use asc_parser::ast as A;
 pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
     let mut out = Vec::new();
     for m in members {
-        match m {
-            A::Stmt::Function(f) => {
+        match &m.kind {
+            A::StmtKind::Function(f) => {
                 if let Some(name) = f.name.clone() {
                     // The constructor reads as an instance method here; the
                     // class builder treats it as iinit separately.
@@ -37,7 +37,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                     });
                 }
             }
-            A::Stmt::Var(v) => {
+            A::StmtKind::Var(v) => {
                 let is_static = v.attrs.iter().any(|a| a == "static");
                 for b in &v.bindings {
                     out.push(MemberDecl {
@@ -50,7 +50,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                     });
                 }
             }
-            A::Stmt::Class(k) => out.push(MemberDecl {
+            A::StmtKind::Class(k) => out.push(MemberDecl {
                 name: k.name.clone(),
                 attrs: k.attrs.clone(),
                 is_static: k.attrs.iter().any(|a| a == "static"),
@@ -58,7 +58,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 ty: None,
                 ret: None,
             }),
-            A::Stmt::Interface(k) => out.push(MemberDecl {
+            A::StmtKind::Interface(k) => out.push(MemberDecl {
                 name: k.name.clone(),
                 attrs: k.attrs.clone(),
                 is_static: k.attrs.iter().any(|a| a == "static"),

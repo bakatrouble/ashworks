@@ -66,9 +66,9 @@ fn lower_stmt(
     imports: &[String],
     out: &mut flex_as3::ast::Program,
 ) {
-    use asc_frontend::ast::Stmt;
-    match stmt {
-        Stmt::Class(class) => {
+    use asc_frontend::ast::{Stmt, StmtKind};
+    match &stmt.kind {
+        StmtKind::Class(class) => {
             let mut def = flex_as3::ast::ClassDef::new(&class.name);
             def.package = package.to_string();
             def.super_class = class
@@ -88,7 +88,7 @@ fn lower_stmt(
                 .collect();
             out.classes.push(def);
         }
-        Stmt::Interface(iface) => {
+        StmtKind::Interface(iface) => {
             let mut def = flex_as3::ast::ClassDef::new(&iface.name);
             def.package = package.to_string();
             def.interfaces = iface
@@ -185,14 +185,14 @@ fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
         let pkg = package.name.as_deref().unwrap_or("");
         for item in &package.items {
             if let asc_frontend::ast::PackageItem::Stmt(stmt) = item
-                && let asc_frontend::ast::Stmt::Class(c) = stmt.as_ref()
+                && let asc_frontend::ast::StmtKind::Class(c) = &stmt.as_ref().kind
             {
                 out.push(qualified(pkg, &c.name));
             }
         }
     }
     for stmt in &program.statements {
-        if let asc_frontend::ast::Stmt::Class(c) = stmt {
+        if let asc_frontend::ast::StmtKind::Class(c) = &stmt.kind {
             out.push(c.name.clone());
         }
     }

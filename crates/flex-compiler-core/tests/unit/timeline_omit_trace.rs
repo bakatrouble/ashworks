@@ -137,7 +137,7 @@ fn authored_omit_slot_named_trace_preserves_on_document() {
 #[test]
 fn authored_omit_include_blocks_stripping() {
     // `#include` nodes reach timeline generation unexpanded
-    // (the raw parser keeps `Stmt::Include`; only the ASC
+    // (the raw parser keeps `StmtKind::Include`; only the ASC
     // adapter splices includes), so an included file could
     // bind `trace` in the authored source: nothing strips.
     let bytes = emit("include \"foo.as\";\ntrace(\"zqxInclude\");", &authored());

@@ -206,6 +206,7 @@ name = "asc-parser"
 version = "0.1.0"
 dependencies = [
  "chumsky",
+ "flex-ids",
  "logos",
  "thiserror",
 ]

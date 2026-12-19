@@ -5,7 +5,8 @@
 use std::collections::HashSet;
 
 use asc_frontend::ast::{
-    ClassDef, InterfaceDef, InterfaceMember, PackageItem, Stmt, TypeExpression, VarBinding, VarDef,
+    ClassDef, InterfaceDef, InterfaceMember, PackageItem, Stmt, StmtKind, TypeExpression,
+    VarBinding, VarDef,
 };
 use asc_frontend::lexer::Span;
 
@@ -94,13 +95,13 @@ fn collect_type_stmts<'a>(
     doc: &'a Document,
     out: &mut Vec<TypeCand<'a>>,
 ) {
-    match stmt {
-        Stmt::Class(class) => out.push(TypeCand {
+    match &stmt.kind {
+        StmtKind::Class(class) => out.push(TypeCand {
             package: package.map(str::to_string),
             doc,
             def: TypeDef::Class(class),
         }),
-        Stmt::Interface(interface) => out.push(TypeCand {
+        StmtKind::Interface(interface) => out.push(TypeCand {
             package: package.map(str::to_string),
             doc,
             def: TypeDef::Interface(interface),
@@ -220,8 +221,8 @@ fn has_attr(attrs: &[String], attr: &str) -> bool {
 
 fn add_member_stmt(stmt: &Stmt, cand: &TypeCand<'_>, text: &str, out: &mut Vec<Member>) {
     let declaring = type_key(cand);
-    match stmt {
-        Stmt::Var(var) => {
+    match &stmt.kind {
+        StmtKind::Var(var) => {
             for binding in &var.bindings {
                 out.push(Member {
                     name: binding.name.clone(),
@@ -233,7 +234,7 @@ fn add_member_stmt(stmt: &Stmt, cand: &TypeCand<'_>, text: &str, out: &mut Vec<M
                 });
             }
         }
-        Stmt::Function(function) => {
+        StmtKind::Function(function) => {
             let Some(name) = function.name.as_deref() else {
                 return;
             };

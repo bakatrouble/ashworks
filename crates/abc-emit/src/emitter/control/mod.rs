@@ -16,28 +16,28 @@ use asc_parser::ast as A;
 impl super::Emitter<'_> {
     /// Control-flow statements: loops, `switch` and `try`.
     pub(super) fn gen_control_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
-        match stmt {
-            A::Stmt::If {
+        match &stmt.kind {
+            A::StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
             } => self.gen_if(fr, cond, then_branch, else_branch.as_deref()),
-            A::Stmt::While { cond, body } => self.gen_while(fr, cond, body),
-            A::Stmt::DoWhile { body, cond } => self.gen_do_while(fr, body, cond),
-            A::Stmt::For {
+            A::StmtKind::While { cond, body } => self.gen_while(fr, cond, body),
+            A::StmtKind::DoWhile { body, cond } => self.gen_do_while(fr, body, cond),
+            A::StmtKind::For {
                 init,
                 cond,
                 step,
                 body,
             } => self.gen_for(fr, init.as_ref(), cond.as_ref(), step.as_ref(), body),
-            A::Stmt::ForIn {
+            A::StmtKind::ForIn {
                 each,
                 binding,
                 target,
                 body,
             } => self.gen_for_in(fr, *each, binding, target, body),
-            A::Stmt::Switch { scrutinee, cases } => self.gen_switch(fr, scrutinee, cases),
-            A::Stmt::Try {
+            A::StmtKind::Switch { scrutinee, cases } => self.gen_switch(fr, scrutinee, cases),
+            A::StmtKind::Try {
                 body,
                 catches,
                 finally,
@@ -51,13 +51,13 @@ impl super::Emitter<'_> {
     /// those). A diverging `then` needs no epilogue jump (the reference
     /// never emits the dead `jump 0`).
     fn stmt_diverges(s: &A::Stmt) -> bool {
-        match s {
-            A::Stmt::Return { .. }
-            | A::Stmt::Throw(_)
-            | A::Stmt::Break { .. }
-            | A::Stmt::Continue { .. } => true,
-            A::Stmt::Block(ss) => ss.last().is_some_and(Self::stmt_diverges),
-            A::Stmt::If {
+        match &s.kind {
+            A::StmtKind::Return { .. }
+            | A::StmtKind::Throw(_)
+            | A::StmtKind::Break { .. }
+            | A::StmtKind::Continue { .. } => true,
+            A::StmtKind::Block(ss) => ss.last().is_some_and(Self::stmt_diverges),
+            A::StmtKind::If {
                 then_branch,
                 else_branch,
                 ..

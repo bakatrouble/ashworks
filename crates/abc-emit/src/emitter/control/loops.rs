@@ -94,7 +94,9 @@ impl super::super::Emitter<'_> {
         body: &A::Stmt,
     ) -> Result<()> {
         match init {
-            Some(A::ForInit::Var(v)) => self.gen_stmt(fr, &A::Stmt::Var(v.clone()))?,
+            Some(A::ForInit::Var(v)) => {
+                self.gen_stmt(fr, &A::Stmt::new(A::StmtKind::Var(v.clone())))?
+            }
             Some(A::ForInit::Expr(e)) => self.gen_expr_stmt(fr, e)?,
             None => {}
         }

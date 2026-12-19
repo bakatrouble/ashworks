@@ -30,18 +30,18 @@ pub(super) fn collect_stmt_def(
     stmt: &asc_frontend::ast::Stmt,
     unit: &mut CompilationUnit,
 ) {
-    use asc_frontend::ast::Stmt;
+    use asc_frontend::ast::{Stmt, StmtKind};
     let mut names: Vec<String> = Vec::new();
-    match stmt {
-        Stmt::Class(class) => names.push(class.name.clone()),
-        Stmt::Interface(iface) => names.push(iface.name.clone()),
-        Stmt::NamespaceDef { name, .. } => names.push(name.clone()),
-        Stmt::Function(func) => {
+    match &stmt.kind {
+        StmtKind::Class(class) => names.push(class.name.clone()),
+        StmtKind::Interface(iface) => names.push(iface.name.clone()),
+        StmtKind::NamespaceDef { name, .. } => names.push(name.clone()),
+        StmtKind::Function(func) => {
             if let Some(name) = &func.name {
                 names.push(name.clone());
             }
         }
-        Stmt::Var(var) => {
+        StmtKind::Var(var) => {
             for binding in &var.bindings {
                 names.push(binding.name.clone());
             }

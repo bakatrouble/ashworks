@@ -1,13 +1,43 @@
 //! Statement nodes.
 
+use super::NodeId;
+use super::UNNUMBERED_NODE;
 use super::expr::Expr;
 use super::member::{ClassDef, FunctionDef, InterfaceDef, Param, VarDef};
 use super::program::{Attrs, Import};
 use crate::lexer::Span;
 
-/// Statements. Each variant names its Java counterpart.
+/// A statement with its per-file [`NodeId`] (assigned by the post-parse
+/// numbering pass, `crate::number_nodes`; hand-built statements carry
+/// [`UNNUMBERED_NODE`]). Equality ignores `id`, mirroring [`Expr`]:
+/// identity is not content. Mirrors the `Expr { id, kind, span }` shape.
+#[derive(Clone, Debug)]
+pub struct Stmt {
+    pub id: NodeId,
+    pub kind: StmtKind,
+}
+
+impl PartialEq for Stmt {
+    fn eq(&self, other: &Self) -> bool {
+        self.kind == other.kind
+    }
+}
+
+impl Stmt {
+    /// Wrap a statement kind as an unnumbered statement (the numbering
+    /// pass rewrites `id` in place).
+    #[must_use]
+    pub fn new(kind: StmtKind) -> Self {
+        Self {
+            id: UNNUMBERED_NODE,
+            kind,
+        }
+    }
+}
+
+/// Statement shapes. Each variant names its Java counterpart.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Stmt {
+pub enum StmtKind {
     /// `{ … }`. Mirrors `BlockNode`.
     Block(Vec<Stmt>),
     /// `;`. Mirrors `EmptyStatementNode`.

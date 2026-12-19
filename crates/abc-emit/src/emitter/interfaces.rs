@@ -281,13 +281,15 @@ impl super::Emitter<'_> {
         let init_stmts: Vec<A::Stmt> = inst_vars
             .iter()
             .filter_map(|(_, _, b, _)| match &b.init {
-                Some(e) if !Self::is_const_literal(e) => Some(A::Stmt::Expr(e.clone())),
+                Some(e) if !Self::is_const_literal(e) => {
+                    Some(A::Stmt::new(A::StmtKind::Expr(e.clone())))
+                }
                 _ => None,
             })
             .chain(
                 inst_nss
                     .iter()
-                    .filter_map(|(_, _, v)| v.clone().map(A::Stmt::Expr)),
+                    .filter_map(|(_, _, v)| v.clone().map(|e| A::Stmt::new(A::StmtKind::Expr(e)))),
             )
             .collect();
         let field_scope = scope.saturating_sub(u32::from(needs_act));
@@ -308,11 +310,11 @@ impl super::Emitter<'_> {
         let mut pending = self.prebuild_nested(stmts, scope)?;
         let init_stmts: Vec<A::Stmt> = static_vars
             .iter()
-            .filter_map(|(_, _, b, _)| b.init.clone().map(A::Stmt::Expr))
+            .filter_map(|(_, _, b, _)| b.init.clone().map(|e| A::Stmt::new(A::StmtKind::Expr(e))))
             .chain(
                 static_nss
                     .iter()
-                    .filter_map(|(_, _, v)| v.clone().map(A::Stmt::Expr)),
+                    .filter_map(|(_, _, v)| v.clone().map(|e| A::Stmt::new(A::StmtKind::Expr(e)))),
             )
             .collect();
         pending.extend(self.prebuild_nested(&init_stmts, scope)?);

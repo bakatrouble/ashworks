@@ -3,7 +3,7 @@
 use super::core::{Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ItemInfo, ScopeId, ScopeKind};
 use super::util::{qualify, stmt_span};
-use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, VarDef};
+use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, VarDef};
 use asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
@@ -291,38 +291,38 @@ impl Resolver {
         reason = "one match arm per statement shape mirroring the reference AST walk"
     )]
     pub(crate) fn collect_stmt(&mut self, file: usize, scope: ScopeId, stmt: &Stmt) {
-        match stmt {
-            Stmt::Block(stmts) => self.collect_block(file, scope, stmts),
-            Stmt::Empty
-            | Stmt::Break { .. }
-            | Stmt::Continue { .. }
-            | Stmt::Include(_)
-            | Stmt::UsePragma(_)
-            | Stmt::BinaryDef(_)
-            | Stmt::Error(_) => {}
-            Stmt::Expr(e) | Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
+        match &stmt.kind {
+            StmtKind::Block(stmts) => self.collect_block(file, scope, stmts),
+            StmtKind::Empty
+            | StmtKind::Break { .. }
+            | StmtKind::Continue { .. }
+            | StmtKind::Include(_)
+            | StmtKind::UsePragma(_)
+            | StmtKind::BinaryDef(_)
+            | StmtKind::Error(_) => {}
+            StmtKind::Expr(e) | StmtKind::Throw(e) | StmtKind::DefaultXmlNamespace(e) => {
                 self.collect_expr(file, scope, e);
             }
-            Stmt::Var(v) => self.collect_var(file, scope, v, false),
-            Stmt::Function(f) => self.collect_function(file, scope, f),
-            Stmt::Class(c) => self.collect_class(file, scope, c),
-            Stmt::Interface(i) => self.collect_interface(file, scope, i),
-            Stmt::If {
+            StmtKind::Var(v) => self.collect_var(file, scope, v, false),
+            StmtKind::Function(f) => self.collect_function(file, scope, f),
+            StmtKind::Class(c) => self.collect_class(file, scope, c),
+            StmtKind::Interface(i) => self.collect_interface(file, scope, i),
+            StmtKind::If {
                 cond,
                 then_branch,
                 else_branch,
             } => self.collect_if(file, scope, cond, then_branch, else_branch.as_deref()),
-            Stmt::While { cond, body } => {
+            StmtKind::While { cond, body } => {
                 self.check_assign_in_cond(file, scope, cond);
                 self.collect_expr(file, scope, cond);
                 self.collect_stmt(file, scope, body);
             }
-            Stmt::DoWhile { body, cond } => {
+            StmtKind::DoWhile { body, cond } => {
                 self.collect_stmt(file, scope, body);
                 self.check_assign_in_cond(file, scope, cond);
                 self.collect_expr(file, scope, cond);
             }
-            Stmt::For {
+            StmtKind::For {
                 init,
                 cond,
                 step,
@@ -335,13 +335,13 @@ impl Resolver {
                 step.as_ref(),
                 body,
             ),
-            Stmt::ForIn {
+            StmtKind::ForIn {
                 binding,
                 target,
                 body,
                 ..
             } => self.collect_for_in(file, scope, binding, target, body),
-            Stmt::Switch { scrutinee, cases } => {
+            StmtKind::Switch { scrutinee, cases } => {
                 self.collect_expr(file, scope, scrutinee);
                 for c in cases {
                     if let Some(v) = &c.value {
@@ -350,22 +350,22 @@ impl Resolver {
                     self.collect_block(file, scope, &c.body);
                 }
             }
-            Stmt::Try {
+            StmtKind::Try {
                 body,
                 catches,
                 finally,
             } => {
                 self.collect_try(file, scope, body, catches, finally.as_deref());
             }
-            Stmt::Return { expr: e, .. } => {
+            StmtKind::Return { expr: e, .. } => {
                 if let Some(e) = e {
                     self.collect_expr(file, scope, e);
                     self.check_return_value(file, e);
                 }
             }
-            Stmt::Labeled { body, .. } => self.collect_stmt(file, scope, body),
-            Stmt::Import(import) => self.collect_import(file, scope, import),
-            Stmt::UseNamespace { name, span } => {
+            StmtKind::Labeled { body, .. } => self.collect_stmt(file, scope, body),
+            StmtKind::Import(import) => self.collect_import(file, scope, import),
+            StmtKind::UseNamespace { name, span } => {
                 self.uses.push(Use {
                     path: name.clone(),
                     span: *span,
@@ -375,15 +375,15 @@ impl Resolver {
                     file,
                 });
             }
-            Stmt::SuperCall { args, span } => {
+            StmtKind::SuperCall { args, span } => {
                 self.collect_super_stmt(file, scope, *span, args);
             }
-            Stmt::With { target, body } => {
+            StmtKind::With { target, body } => {
                 self.collect_expr(file, scope, target);
                 let with_scope = self.push_scope(ScopeKind::With, scope, None, file);
                 self.collect_stmt(file, with_scope, body);
             }
-            Stmt::NamespaceDef {
+            StmtKind::NamespaceDef {
                 name,
                 name_span,
                 value,

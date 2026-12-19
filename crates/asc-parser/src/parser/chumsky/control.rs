@@ -8,7 +8,7 @@ use super::tokens::{BP, Ctx, expect_insert, ident_text, kind_is, terminator};
 use super::types::type_parser;
 
 pub(crate) use super::for_stmt::for_stmt;
-use crate::ast::{Case, Catch, Expr, Param, Stmt};
+use crate::ast::{Case, Catch, Expr, Param, Stmt, StmtKind};
 use crate::lexer::TokenKind;
 use chumsky::prelude::*;
 
@@ -27,10 +27,12 @@ pub(crate) fn if_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
         .then(stmt_b.clone())
         .then(else_tail)
-        .map(|((cond, then_branch), else_branch)| Stmt::If {
-            cond,
-            then_branch: Box::new(then_branch),
-            else_branch: else_branch.map(Box::new),
+        .map(|((cond, then_branch), else_branch)| {
+            Stmt::new(StmtKind::If {
+                cond,
+                then_branch: Box::new(then_branch),
+                else_branch: else_branch.map(Box::new),
+            })
         })
         .boxed()
 }
@@ -40,9 +42,11 @@ pub(crate) fn while_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>
         .ignore_then(paren_expr(ctx, expr))
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
         .then(stmt_b)
-        .map(|(cond, body)| Stmt::While {
-            cond,
-            body: Box::new(body),
+        .map(|(cond, body)| {
+            Stmt::new(StmtKind::While {
+                cond,
+                body: Box::new(body),
+            })
         })
         .boxed()
 }
@@ -56,10 +60,10 @@ pub(crate) fn do_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -
         .then_ignore(terminator(ctx))
         .map(|parts| {
             let ((body, _while_tok), cond) = parts;
-            Stmt::DoWhile {
+            Stmt::new(StmtKind::DoWhile {
                 body: Box::new(body),
                 cond,
-            }
+            })
         })
         .boxed()
 }
@@ -132,7 +136,7 @@ pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
         .then_ignore(expect_insert(ctx, TokenKind::LBrace))
         .then(cases)
         .then_ignore(expect_insert(ctx, TokenKind::RBrace))
-        .map(|(scrutinee, cases)| Stmt::Switch { scrutinee, cases })
+        .map(|(scrutinee, cases)| Stmt::new(StmtKind::Switch { scrutinee, cases }))
         .boxed()
 }
 
@@ -151,18 +155,19 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, expr_b: BP<'a, Expr>, stmt_b: BP<'a, Stmt>
             let (((_lparen, name_tok), ty), (body, _close)) = parts;
             Catch {
                 param: Param {
+                    id: crate::ast::UNNUMBERED_NODE,
                     name: ident_text(&name_tok),
                     span: name_tok.span,
                     ty,
                     default: None,
                     rest: false,
                 },
-                body: Box::new(Stmt::Block(body)),
+                body: Box::new(Stmt::new(StmtKind::Block(body))),
             }
         });
     let finally_alt = kind_is(&TokenKind::KwFinally)
         .ignore_then(block_body(ctx, stmt_b.clone()))
-        .map(|(stmts, _close)| Box::new(Stmt::Block(stmts)));
+        .map(|(stmts, _close)| Box::new(Stmt::new(StmtKind::Block(stmts))));
     let catches_p = catch_alt.repeated().collect::<Vec<_>>().boxed();
     let finally_p = finally_alt.or_not().boxed();
     let body_p = block_body(ctx, stmt_b).boxed();
@@ -214,11 +219,11 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, expr_b: BP<'a, Expr>, stmt_b: BP<'a, Stmt>
                 },
             }
         }
-        Ok(Stmt::Try {
-            body: Box::new(Stmt::Block(stmts)),
+        Ok(Stmt::new(StmtKind::Try {
+            body: Box::new(Stmt::new(StmtKind::Block(stmts))),
             catches,
             finally,
-        })
+        }))
     })
     .boxed()
 }

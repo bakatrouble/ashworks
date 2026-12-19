@@ -281,7 +281,7 @@ impl super::Emitter<'_> {
 
 /// Whether `s` is a named nested-function declaration statement.
 pub(super) fn is_named_fn_stmt(s: &A::Stmt) -> bool {
-    matches!(s, A::Stmt::Function(f) if f.name.is_some())
+    matches!(&s.kind, A::StmtKind::Function(f) if f.name.is_some())
 }
 
 impl super::Emitter<'_> {

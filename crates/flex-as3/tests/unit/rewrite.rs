@@ -26,8 +26,8 @@ fn class_named<'a>(program: &'a A::Program, name: &str) -> &'a A::ClassDef {
         .iter()
         .flat_map(|p| p.items.iter())
         .find_map(|i| match i {
-            A::PackageItem::Stmt(s) => match s.as_ref() {
-                A::Stmt::Class(c) if c.name == name => Some(c),
+            A::PackageItem::Stmt(s) => match &s.kind {
+                A::StmtKind::Class(c) if c.name == name => Some(c),
                 _ => None,
             },
             A::PackageItem::Import(_) => None,
@@ -39,8 +39,8 @@ fn member_names(class: &A::ClassDef) -> Vec<String> {
     class
         .members
         .iter()
-        .filter_map(|m| match m {
-            A::Stmt::Var(v) => Some(format!(
+        .filter_map(|m| match &m.kind {
+            A::StmtKind::Var(v) => Some(format!(
                 "var {}",
                 v.bindings
                     .iter()
@@ -48,7 +48,7 @@ fn member_names(class: &A::ClassDef) -> Vec<String> {
                     .collect::<Vec<_>>()
                     .join(",")
             )),
-            A::Stmt::Function(f) => Some(format!(
+            A::StmtKind::Function(f) => Some(format!(
                 "fn {}{}{}",
                 if f.is_getter {
                     "get "
@@ -89,8 +89,8 @@ fn bindable_rewrites_real_tree() {
     let run = card
         .members
         .iter()
-        .find_map(|m| match m {
-            A::Stmt::Function(f) if f.name.as_deref() == Some("run") => Some(f),
+        .find_map(|m| match &m.kind {
+            A::StmtKind::Function(f) if f.name.as_deref() == Some("run") => Some(f),
             _ => None,
         })
         .expect("run");
@@ -106,8 +106,8 @@ fn embed_rewrites_initializer_and_merges_asset() {
     let icon = app
         .members
         .iter()
-        .find_map(|m| match m {
-            A::Stmt::Var(v) => v.bindings.iter().find(|b| b.name == "icon"),
+        .find_map(|m| match &m.kind {
+            A::StmtKind::Var(v) => v.bindings.iter().find(|b| b.name == "icon"),
             _ => None,
         })
         .expect("icon binding");

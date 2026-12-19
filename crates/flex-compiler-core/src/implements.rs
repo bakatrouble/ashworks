@@ -14,7 +14,7 @@ use asc_frontend::ast as A;
 use crate::CompilationUnit;
 
 fn collect_stmt(stmt: &A::Stmt, out: &mut Vec<String>) {
-    if let A::Stmt::Class(class) = stmt {
+    if let A::StmtKind::Class(class) = &stmt.kind {
         for iface in &class.interfaces {
             let short = iface
                 .base
