@@ -34,9 +34,9 @@ pub use catalog::{
     lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
 };
 pub use chains::{
-    ChainsError, ancestor_chain, dotted_super, dynamic_classes_from_library_swf,
-    dynamic_classes_from_swc, merge_superclass_maps, superclass_map_from_library_swf,
-    superclass_map_from_swc,
+    ChainsError, ancestor_chain, dotted_super, dynamic_classes_from_catalog,
+    dynamic_classes_from_library_swf, dynamic_classes_from_swc, merge_superclass_maps,
+    superclass_map_from_catalog, superclass_map_from_library_swf, superclass_map_from_swc,
 };
 pub use context::{ContextError, DefHit, FileRef, Linkage, MappingConflict, SwcContext};
 pub use digest::{
@@ -46,16 +46,18 @@ pub use digest::{
 pub use group::{DefOwner, SwcGroup};
 pub use harvest::{
     LibraryInterface, class_catalog_from_library_swf, class_catalog_from_swc,
-    interface_map_from_library_swf, interface_map_from_swc, interface_set_from_library_swf,
-    interface_set_from_swc, merge_interface_maps, merge_namespace_value_maps, merge_skin_part_maps,
+    interface_map_from_catalog, interface_map_from_library_swf, interface_map_from_swc,
+    interface_set_from_library_swf, interface_set_from_swc, merge_interface_maps,
+    merge_namespace_value_maps, merge_skin_part_maps, namespace_value_map_from_catalog,
     namespace_value_map_from_library_swf, namespace_value_map_from_swc,
     skin_part_map_from_library_swf, skin_part_map_from_swc,
 };
 pub use library::{LibraryIndexError, LibrarySwfIndex};
 pub use member_data::{
     ImplementsMap, LibraryMember, LibraryMemberKind, MemberInfoMap, MemberReturns,
-    implements_and_bases_from_library_swf, implements_and_bases_from_swc,
-    member_data_from_library_swf, member_data_from_swc, member_info_from_library_swf,
+    implements_and_bases_from_catalog, implements_and_bases_from_library_swf,
+    implements_and_bases_from_swc, member_data_from_catalog, member_data_from_library_swf,
+    member_data_from_swc, member_info_from_catalog, member_info_from_library_swf,
     member_info_from_swc,
 };
 pub use member_merge::{
