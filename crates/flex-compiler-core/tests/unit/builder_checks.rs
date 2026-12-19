@@ -221,7 +221,7 @@ fn square_bracket_binding_warns_and_xml_binding_exempt() {
         input
             .units
             .iter()
-            .flat_map(|unit| unit.diagnostics.iter().cloned())
+            .flat_map(|unit| unit.diags.texts().map(ToString::to_string))
             .collect::<Vec<_>>()
             .join("\n")
     };

@@ -134,8 +134,8 @@ impl MxmlAdapter {
         // (`DataBindingFirstPassEvaluator`) print after the ASC
         // lint warnings above, matching the reference pass order.
         if let Some(joined) = unit.context.attributes.remove("mxml.binding_warnings") {
-            unit.diagnostics
-                .extend(joined.split('\0').map(ToString::to_string));
+            unit.diags
+                .extend_texts(joined.split('\0').map(ToString::to_string));
         }
         // Binding signal for the PreLink watcher-setup unit: the
         // generation event itself (`DataBindingExtension.java:153-160`

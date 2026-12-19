@@ -1071,6 +1071,9 @@ dependencies = [
 [[package]]
 name = "flex-ids"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "flex-linker"

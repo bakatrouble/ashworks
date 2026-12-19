@@ -234,7 +234,7 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         dependencies: Vec::new(),
         dependency_kinds: Vec::new(),
         generated_text: None,
-        diagnostics: Vec::new(),
+        diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
         extra_classes: Vec::new(),
         resource_bundle_history: history.iter().map(|h| (*h).to_string()).collect(),

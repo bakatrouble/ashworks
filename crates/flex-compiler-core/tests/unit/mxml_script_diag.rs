@@ -195,7 +195,7 @@ fn valid_script_has_no_diagnostics() {
     );
     let link = compile_mxml(&text).expect("valid script compiles");
     let unit = &link.units[0];
-    assert!(unit.diagnostics.is_empty(), "{:?}", unit.diagnostics);
+    assert!(unit.diags.is_empty(), "{:?}", unit.diags);
 }
 
 #[test]
@@ -207,7 +207,7 @@ fn private_script_diagnostics_are_ignored() {
         "<fx:Private><fx:Script><![CDATA[var x; var s = nosuchvar123;]]></fx:Script></fx:Private>",
     );
     let link = compile_mxml(&text).expect("private script compiles clean");
-    let joined = link.units[0].diagnostics.join("\n");
+    let joined = link.units[0].diags.texts().collect::<Vec<_>>().join("\n");
     assert!(!joined.contains("nosuchvar123"), "{joined}");
     assert!(!joined.contains("conflict exists"), "{joined}");
 }
@@ -346,14 +346,17 @@ fn script_var_binding_warns_unable_to_detect_after_lint() {
         "{HEAD}\n<fx:Script><![CDATA[ var s:String = \"hi\"; ]]></fx:Script>\n<s:Label text=\"{{s}}\"/>\n</s:Application>"
     );
     let link = compile_mxml(&text).expect("warning-only compile");
-    let diags = &link.units[0].diagnostics;
+    let diags = &link.units[0].diags.list;
     let scoped = diags
         .iter()
-        .position(|d| d.contains("will be scoped to the default namespace"))
+        .position(|d| d.text.contains("will be scoped to the default namespace"))
         .expect("scoped lint warning");
     let binding = diags
         .iter()
-        .position(|d| d.contains("Data binding will not be able to detect assignments to \"s\""))
+        .position(|d| {
+            d.text
+                .contains("Data binding will not be able to detect assignments to \"s\"")
+        })
         .expect("binding assignment warning");
     assert!(scoped < binding, "lint before binding warnings: {diags:?}");
 }
@@ -363,7 +366,7 @@ fn unqualified_script_var_warns_scoped_and_untyped() {
     let text = app("<fx:Script>var s = 1;</fx:Script>");
     let link = compile_mxml(&text).expect("valid script compiles");
     let unit = &link.units[0];
-    let joined = unit.diagnostics.join("\n");
+    let joined = unit.diags.texts().collect::<Vec<_>>().join("\n");
     assert!(
         joined.contains(
             "var 's' will be scoped to the default namespace: Main: internal.  It will not be visible outside of this package."

@@ -118,7 +118,7 @@ fn mxml_script_source_with_inline_body_warns_and_includes() {
     .expect("temp mxml");
     let link = drive_file_full(&main).expect("source script must compile");
     let unit = &link.units[0];
-    let diags = unit.diagnostics.join("\n");
+    let diags = unit.diags.texts().collect::<Vec<_>>().join("\n");
     assert!(
         diags.contains("Ignoring inline script because a source was specified."),
         "{diags}"
@@ -169,7 +169,7 @@ fn mxml_style_source_with_inline_body_warns() {
     )
     .expect("temp mxml");
     let link = drive_file_full(&main).expect("external style must compile");
-    let diags = link.units[0].diagnostics.join("\n");
+    let diags = link.units[0].diags.texts().collect::<Vec<_>>().join("\n");
     assert!(
         diags.contains("Ignoring embedded stylesheet because a source file was defined."),
         "{diags}"
@@ -218,7 +218,7 @@ fn model_cdata_child_warns_ignoring() {
     )
     .expect("temp mxml");
     let link = drive_file_full(&main).expect("model document must compile");
-    let diags = link.units[0].diagnostics.join("\n");
+    let diags = link.units[0].diags.texts().collect::<Vec<_>>().join("\n");
     assert!(
         diags.contains("Ignoring bar CDATA because other XML elements exist..."),
         "{diags}"

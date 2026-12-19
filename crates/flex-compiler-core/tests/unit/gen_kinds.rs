@@ -29,7 +29,7 @@ fn blank_unit(name: &str) -> CompilationUnit {
         dependencies: Vec::new(),
         dependency_kinds: Vec::new(),
         generated_text: None,
-        diagnostics: Vec::new(),
+        diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),

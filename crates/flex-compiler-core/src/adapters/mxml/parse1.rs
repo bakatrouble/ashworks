@@ -35,7 +35,7 @@ impl MxmlAdapter {
             super::super::mxml_styles::check_mxml_styles(source, &text);
         if style_result.is_ok() {
             for warning in style_warnings {
-                unit.diagnostics.push(warning);
+                unit.diags.push_text(warning);
             }
         }
         style_result?;
@@ -43,7 +43,7 @@ impl MxmlAdapter {
         // diagnostics (file-level shape, printed in driver order).
         for data in &doc.pi_warnings {
             let path = embed::display_path(source);
-            unit.diagnostics.push(format!(
+            unit.diags.push_text(format!(
                 "{path}: Warning: Unexpected processing instruction encountered and will be ignored. Found: {data}"
             ));
         }
@@ -51,7 +51,7 @@ impl MxmlAdapter {
             super::super::mxml_script_src::validate_script_sources(source, &text, &doc);
         let script_blocks = render_warnings(source, &text, &script_warnings);
         match script_result {
-            Ok(()) => unit.diagnostics.extend(script_blocks),
+            Ok(()) => unit.diags.extend_texts(script_blocks),
             Err(err) => return Err(prepend_warning_blocks(err, &script_blocks)),
         }
         // External `<fx:XML source="…">` files resolve at analysis time
@@ -63,7 +63,7 @@ impl MxmlAdapter {
             let err = mxml_model::render_validation_errors(source, &text, &xml_errors);
             return Err(prepend_warning_blocks(err, &xml_blocks));
         }
-        unit.diagnostics.extend(xml_blocks);
+        unit.diags.extend_texts(xml_blocks);
         let (package, class) = self.derive(&source.name);
         unit.add_definition(dotted(&package, &class));
         for import in mxml_model::script_imports(&doc) {
@@ -117,11 +117,12 @@ impl MxmlAdapter {
             // prepare stage (PI/style/script/external-source) ride
             // the abort body too — the reference logs them inline
             // with the errors that follow.
-            let mut prior = std::mem::take(&mut unit.diagnostics);
+            let mut prior: Vec<String> = unit.diags.texts().map(ToString::to_string).collect();
+            unit.diags.list.clear();
             prior.extend(warning_blocks);
             return Err(prepend_warning_blocks(err, &prior));
         }
-        unit.diagnostics.extend(warning_blocks);
+        unit.diags.extend_texts(warning_blocks);
         self.record_frame_factory(doc, unit, symbols);
         // Transcoding and binding validation run on the parsed document
         // (parse errors keep their existing shape and position in the

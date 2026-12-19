@@ -67,7 +67,7 @@ impl DependencyPreLink {
             })
             .unwrap_or(0);
         if let Some(unit) = units.get_mut(index) {
-            unit.diagnostics.extend(warnings);
+            unit.diags.extend_texts(warnings);
         }
     }
 

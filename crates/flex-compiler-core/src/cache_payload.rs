@@ -8,14 +8,14 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 use crate::resolve_state::UnitResolveState;
-use crate::{CompilationUnit, UnitAsset, UnitEmbed, UnitEmbedClass};
+use crate::{CompilationUnit, Diagnostic, UnitAsset, UnitEmbed, UnitEmbedClass};
 
 /// The persisted effects of one unit's `generate` (see module docs).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct UnitPayload {
     pub(crate) bytes: Vec<u8>,
     pub(crate) generated_text: Option<String>,
-    pub(crate) diagnostics: Vec<String>,
+    pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) context_attrs: Vec<(String, String)>,
     pub(crate) has_asc_context: bool,
     pub(crate) definitions: Vec<String>,
@@ -64,7 +64,7 @@ impl UnitPayload {
         Some(UnitPayload {
             bytes: unit.bytes.clone()?,
             generated_text: unit.generated_text.clone(),
-            diagnostics: unit.diagnostics.clone(),
+            diagnostics: unit.diags.list.clone(),
             context_attrs: attrs,
             has_asc_context: unit.context.has_asc_context,
             definitions: unit.definitions.clone(),
@@ -102,7 +102,7 @@ impl UnitPayload {
     pub(crate) fn restore(&self, unit: &mut CompilationUnit) {
         unit.bytes = Some(self.bytes.clone());
         unit.generated_text.clone_from(&self.generated_text);
-        unit.diagnostics.clone_from(&self.diagnostics);
+        unit.diags.list.clone_from(&self.diagnostics);
         unit.context.attributes = self
             .context_attrs
             .iter()
@@ -152,7 +152,7 @@ impl UnitPayload {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct ParsedPayload {
     pub(crate) bytes: Option<Vec<u8>>,
-    pub(crate) diagnostics: Vec<String>,
+    pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) context_attrs: Vec<(String, String)>,
     pub(crate) has_asc_context: bool,
     pub(crate) definitions: Vec<String>,
@@ -270,7 +270,7 @@ impl ParsedPayload {
         referenced.sort();
         Self {
             bytes: unit.bytes.clone(),
-            diagnostics: unit.diagnostics.clone(),
+            diagnostics: unit.diags.list.clone(),
             context_attrs: sorted_attrs(unit),
             has_asc_context: unit.context.has_asc_context,
             definitions: unit.definitions.clone(),
@@ -314,7 +314,7 @@ impl ParsedPayload {
     /// whose `parse1` is being skipped.
     pub(crate) fn restore_parse1(&self, unit: &mut CompilationUnit) {
         unit.bytes.clone_from(&self.bytes);
-        unit.diagnostics.clone_from(&self.diagnostics);
+        unit.diags.list.clone_from(&self.diagnostics);
         unit.context.attributes = self
             .context_attrs
             .iter()

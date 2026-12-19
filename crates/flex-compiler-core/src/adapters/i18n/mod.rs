@@ -142,7 +142,7 @@ impl SubCompiler for I18nAdapter {
             .map_err(|message| fail(source, Stage::Parse1, message))?;
         let parsed = self.memoized_parse(&text);
         let warnings = prop_diagnostics(source, &text, &parsed)?;
-        unit.diagnostics.extend(warnings);
+        unit.diags.extend_texts(warnings);
         let short = bundle_short_name(&source.name);
         // One definition per configured locale (mirrors the per-locale
         // class names `transform` generates from one source).
