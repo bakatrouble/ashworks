@@ -105,7 +105,7 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                 i += 1;
                 continue;
             };
-            let this_is_pop = matches!(&list[i], Stmt::Switch { scrutinee, .. } if matches!(scrutinee.kind, ExprKind::Pop(_)));
+            let this_is_pop = matches!(&list[i], Stmt::Switch { scrutinee, .. } if matches!(scrutinee.kind, ExprKind::Pop(_, _)));
             if !this_is_pop {
                 i += 1;
                 continue;

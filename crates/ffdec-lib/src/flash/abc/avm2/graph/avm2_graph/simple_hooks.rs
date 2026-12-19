@@ -95,11 +95,6 @@ impl GraphHooks for Avm2Graph {
         self
     }
 
-    /// Java `canResolvePopsAfterExitIfs` (always true).
-    fn can_resolve_pops_after_exit_ifs(&self, _graph: &Graph) -> bool {
-        true
-    }
-
     /// Java `getShortCircuitRightSide`.
     fn get_short_circuit_right_side(
         &self,

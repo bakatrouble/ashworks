@@ -312,7 +312,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             .resolved_value
             .as_ref()
             .map(|x| convert_expr(ctx, x.as_ref()));
-        return vec![Stmt::Pop(value)];
+        return vec![Stmt::Pop(value, v.order)];
     }
     if any.downcast_ref::<EmptyCommand>().is_some() {
         return vec![Stmt::Empty];

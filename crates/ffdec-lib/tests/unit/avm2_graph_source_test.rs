@@ -102,10 +102,6 @@ impl GraphHooks for SwitchHooks {
     fn part_is_switch(&self, _graph: &Graph, _part: &GraphPartRef) -> bool {
         true
     }
-
-    fn can_resolve_pops_after_exit_ifs(&self, _graph: &Graph) -> bool {
-        true
-    }
 }
 
 #[test]
@@ -113,11 +109,9 @@ fn hooks_dispatch_falls_back_to_base() {
     let plain = Graph::new(None, None, Vec::new(), 0);
     let part = GraphPart::new(1, 1);
     assert!(!plain.part_is_switch(&part));
-    assert!(!plain.can_resolve_pops_after_exit_ifs());
 
     let hooked = Graph::new_with_hooks(None, None, Vec::new(), 0, Rc::new(SwitchHooks));
     assert!(hooked.part_is_switch(&part), "hook override wins");
-    assert!(hooked.can_resolve_pops_after_exit_ifs());
 }
 
 #[test]

@@ -65,17 +65,6 @@ impl Graph {
         false
     }
 
-    /// Whether pops can be resolved after exit ifs
-    /// (Java `canResolvePopsAfterExitIfs` hook; base
-    /// false).
-    #[must_use]
-    pub fn can_resolve_pops_after_exit_ifs(&self) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.can_resolve_pops_after_exit_ifs(self),
-            None => self.base_can_resolve_pops_after_exit_ifs(),
-        }
-    }
-
     /// Whether a part can be empty (Java
     /// `isPartEmpty` hook; base false).
     pub fn is_part_empty(&self, part: &GraphPartRef) -> bool {

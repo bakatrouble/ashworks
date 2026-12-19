@@ -33,11 +33,6 @@ pub trait GraphHooks: GraphHooksCheck {
     /// of the hooks object, e.g. `ActionGraph`).
     fn as_any(&self) -> &dyn Any;
 
-    /// Java `canResolvePopsAfterExitIfs`.
-    fn can_resolve_pops_after_exit_ifs(&self, graph: &Graph) -> bool {
-        graph.base_can_resolve_pops_after_exit_ifs()
-    }
-
     /// Java `getShortCircuitRightSide`.
     fn get_short_circuit_right_side(
         &self,

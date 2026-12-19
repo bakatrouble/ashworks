@@ -65,7 +65,6 @@ fn simple_hooks_via_graph_dispatch() {
         abc_index: None,
     });
     let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
-    assert!(graph.can_resolve_pops_after_exit_ifs());
     let mut throw_state = ThrowState::new(0);
     assert!(graph.can_be_break_candidate(
         &ffdec_lib::flash::base_local_data::BaseLocalDataBase::new(),

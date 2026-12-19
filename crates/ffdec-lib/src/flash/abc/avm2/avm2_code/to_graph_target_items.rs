@@ -194,6 +194,9 @@ impl Avm2Code {
         let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
         let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
         drop(ctx);
+        // Pop resolution + promotion (legacy pre-final position).
+        crate::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut stmts);
+        crate::ir::resolve_pops::promote_unpopped_pushes(&mut stmts, false);
         // `finalProcess` (Java Graph.finalProcessAll with
         // the AVM2 override; legacy call skipped in
         // translate): runs on the

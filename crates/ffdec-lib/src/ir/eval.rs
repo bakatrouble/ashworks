@@ -219,7 +219,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             }
         }
         ExprKind::Swap => Some(EcmaValue::Null),
-        ExprKind::Pop(resolved) => Some(
+        ExprKind::Pop(resolved, _) => Some(
             resolved
                 .as_ref()
                 .and_then(|v| eval_const(v, ctx))

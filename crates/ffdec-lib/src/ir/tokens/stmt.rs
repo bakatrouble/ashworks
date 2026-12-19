@@ -42,7 +42,7 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
         | Stmt::Break { .. }
         | Stmt::Continue { .. }
         | Stmt::Push { .. }
-        | Stmt::Pop(_)
+        | Stmt::Pop(_, _)
         | Stmt::DoWhile { .. }
         | Stmt::Block(_) => true,
         Stmt::If { .. }
@@ -254,7 +254,7 @@ impl<S: Syntax> Printer<'_, S> {
                 };
                 S::expr_stmt(&tokens)
             }
-            Stmt::Pop(resolved) => S::expr_stmt(&self.pop(resolved.as_ref())),
+            Stmt::Pop(resolved, _) => S::expr_stmt(&self.pop(resolved.as_ref())),
             _ => Toks::new(),
         }
     }
@@ -348,7 +348,7 @@ impl<S: Syntax> Printer<'_, S> {
                 }
             }
             Stmt::ScriptEnd(text) => quote!($(&**text)),
-            Stmt::Goto { .. } | Stmt::Push { .. } | Stmt::Pop(_) => self.stack_stmt(stmt),
+            Stmt::Goto { .. } | Stmt::Push { .. } | Stmt::Pop(_, _) => self.stack_stmt(stmt),
             Stmt::As2ForIn { .. } | Stmt::As2IfFrameLoaded { .. } | Stmt::As2TellTarget { .. } => {
                 S::extension_stmt(self, stmt)
             }

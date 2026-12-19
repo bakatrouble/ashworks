@@ -98,7 +98,7 @@ pub(super) fn structure_copied_enumeration_key(
     else {
         return false;
     };
-    if !matches!(body[2], Stmt::Pop(None)) {
+    if !matches!(body[2], Stmt::Pop(None, _)) {
         return false;
     }
     // body[3]: set-variable/set-member assignment
@@ -188,8 +188,8 @@ pub(super) fn structure_copied_enumeration_key(
     if !reads.iter().all(matches_read) {
         return false;
     }
-    let object =
-        enumerate_object_at(list, index).unwrap_or_else(|| super::Expr::new(ExprKind::Pop(None)));
+    let object = enumerate_object_at(list, index)
+        .unwrap_or_else(|| super::Expr::new(ExprKind::Pop(None, -1)));
     let commands: Vec<Stmt> = body[4..].to_vec();
     let mut assignment_box = body[3].clone();
     set_null_value_stmt(&mut assignment_box);

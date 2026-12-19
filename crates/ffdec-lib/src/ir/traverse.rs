@@ -164,7 +164,7 @@ impl Stmt {
                     out.push(v.clone());
                 }
             }
-            Self::Pop(value) => {
+            Self::Pop(value, _) => {
                 if let Some(v) = value {
                     out.push(v.clone());
                 }

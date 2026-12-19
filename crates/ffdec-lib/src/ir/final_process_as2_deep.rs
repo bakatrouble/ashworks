@@ -20,7 +20,7 @@ pub(super) fn walk_stmt_bodies(stmt: &mut Stmt, level: i32, ctx: &mut As2FinalCt
         | Stmt::Throw(e)
         | Stmt::Return(Some(e))
         | Stmt::Push { value: Some(e), .. }
-        | Stmt::Pop(Some(e)) => walk_expr_bodies(e, level, ctx),
+        | Stmt::Pop(Some(e), _) => walk_expr_bodies(e, level, ctx),
         Stmt::TempAssign { value: Some(e), .. } | Stmt::TempDecl { value: e, .. } => {
             walk_expr_bodies(e, level, ctx);
         }
@@ -117,7 +117,7 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
         | ExprKind::Local { .. }
         | ExprKind::Temp { .. } => {}
         ExprKind::Paren(inner) => walk_expr_bodies(inner, level, ctx),
-        ExprKind::Pop(resolved) => {
+        ExprKind::Pop(resolved, _) => {
             if let Some(r) = resolved {
                 walk_expr_bodies(r, level, ctx);
             }

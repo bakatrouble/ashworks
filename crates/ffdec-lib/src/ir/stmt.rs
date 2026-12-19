@@ -260,8 +260,9 @@ pub enum Stmt {
         /// Comment form.
         as_comment: bool,
     },
-    /// Pop statement (resolved value or `§§pop()`).
-    Pop(Option<ExprRef>),
+    /// Pop statement (resolved value or `§§pop()`;
+    /// `order` = retained legacy creation order).
+    Pop(Option<ExprRef>, i64),
     /// Script-level declaration tokens (direct ABC declaration
     /// items embedded in initializer bodies).
     Decl(genco_as3::Tokens),

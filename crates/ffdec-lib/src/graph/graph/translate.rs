@@ -154,10 +154,10 @@ impl Graph {
         self.propagate_breaks(&mut ret);
         self.final_process_stack(&mut stack, &mut ret, path);
         self.make_all_commands(&mut ret, &mut stack);
-        if self.can_resolve_pops_after_exit_ifs() {
-            Self::resolve_pops_after_exit_ifs(&mut ret);
-        }
-        self.promote_unpopped_push_items_to_commands(&mut ret);
+        // FLEX-282 step 4: resolvePopsAfterExitIfs and
+        // promoteUnpoppedPushItems run on the IR at the
+        // conversion boundaries (legacy pre-final
+        // position preserved).
         let mut final_data =
             self.get_final_data(&*local_data.borrow(), loops.clone(), &throw_states);
         // FLEX-282: the IR final process at the

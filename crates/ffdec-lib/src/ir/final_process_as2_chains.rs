@@ -33,7 +33,7 @@ fn is_cached_temporary(expr: &ExprRef, index: i32) -> bool {
 
 fn is_invalid_expr(expr: &ExprRef, preserved_temp: i32, seen: &mut HashSet<usize>) -> bool {
     matches!(expr.kind, ExprKind::As2Function { .. })
-        || matches!(expr.kind, ExprKind::Pop(None))
+        || matches!(expr.kind, ExprKind::Pop(None, _))
         || is_enumerate_expr(expr)
         || is_enumerated_expr(expr)
         || matches!(&expr.kind, ExprKind::Temp { index, set: true, .. } if *index == preserved_temp)
@@ -64,7 +64,7 @@ fn walk_stmt(stmt: &Stmt, preserved_temp: i32, seen: &mut HashSet<usize>) -> boo
     let invalid = matches!(
         stmt,
         Stmt::Push { .. }
-            | Stmt::Pop(None)
+            | Stmt::Pop(None, _)
             | Stmt::Goto { .. }
             | Stmt::Label(_)
             | Stmt::Break { .. }
@@ -184,7 +184,7 @@ fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
     if !matches!(list[i + 1], Stmt::If { .. }) {
         return false;
     }
-    if !matches!(list[i + 2], Stmt::Pop(None)) {
+    if !matches!(list[i + 2], Stmt::Pop(None, _)) {
         return false;
     }
     let mut aliases: HashSet<i32> = HashSet::from([snapshot_temp]);
@@ -233,7 +233,7 @@ fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
             }
         };
         let restore_value_is_unresolved_pop = temp_value(&unmatched[0])
-            .is_some_and(|value| matches!(value.kind, ExprKind::Pop(None)));
+            .is_some_and(|value| matches!(value.kind, ExprKind::Pop(None, _)));
         let unmatched_push_is_cached = match &unmatched[1] {
             Stmt::Push {
                 value: Some(value), ..
@@ -262,7 +262,7 @@ fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
     }
     let cached: ExprRef = Expr::new(ExprKind::Temp {
         index: snapshot_temp,
-        value: Some(snapshot_value.unwrap_or_else(|| Expr::new(ExprKind::Pop(None)))),
+        value: Some(snapshot_value.unwrap_or_else(|| Expr::new(ExprKind::Pop(None, -1)))),
         dup_src: false,
         dup: false,
         set: false,
@@ -289,7 +289,7 @@ fn apply_restore_level(current: &mut Stmt, level: usize, paths: &[RestorePath], 
     // Resolve the restore pop to the snapshot temp.
     if let Some(value) = temp_value_mut(&mut unmatched[0]) {
         let value_mut = Rc::make_mut(value);
-        if let ExprKind::Pop(resolved) = &mut value_mut.kind {
+        if let ExprKind::Pop(resolved, _) = &mut value_mut.kind {
             *resolved = Some(cached.clone());
         }
     }

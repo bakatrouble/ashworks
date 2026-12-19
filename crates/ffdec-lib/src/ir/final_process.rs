@@ -51,7 +51,7 @@ pub fn stmt_line(stmt: &Stmt) -> i32 {
         Stmt::TempAssign { value, .. } => value.as_ref().map_or(0, |v| v.line),
         Stmt::If { cond, .. } => cond.line,
         Stmt::Return(value) => value.as_ref().map_or(0, |v| v.line),
-        Stmt::Pop(value) => value.as_ref().map_or(0, |v| v.line),
+        Stmt::Pop(value, _) => value.as_ref().map_or(0, |v| v.line),
         Stmt::Push { value, .. } => value.as_ref().map_or(0, |v| v.line),
         _ => 0,
     }
@@ -151,7 +151,10 @@ fn stmt_to_expr(stmt: &Stmt) -> Option<ExprRef> {
             },
             stmt_line(stmt),
         )),
-        Stmt::Pop(value) => Some(Expr::at(ExprKind::Pop(value.clone()), stmt_line(stmt))),
+        Stmt::Pop(value, order) => Some(Expr::at(
+            ExprKind::Pop(value.clone(), *order),
+            stmt_line(stmt),
+        )),
         _ => None,
     }
 }

@@ -375,7 +375,7 @@ fn eq_inner(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> bool {
                 ..
             },
         ) => ma == mb && sa == sb && ca == cb,
-        (ExprKind::Pop(pa), ExprKind::Pop(pb)) => opt_eq(pa.as_ref(), pb.as_ref(), seen),
+        (ExprKind::Pop(pa, _), ExprKind::Pop(pb, _)) => opt_eq(pa.as_ref(), pb.as_ref(), seen),
         (
             ExprKind::Opaque {
                 name: na,

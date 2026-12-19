@@ -123,7 +123,7 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
         ExprKind::ObjectLit(_) => Some("Object".to_string()),
         ExprKind::Delete { .. } | ExprKind::HasNext { .. } => Some("Boolean".to_string()),
         ExprKind::Temp { value, .. } => value.as_ref().and_then(|v| return_type_name(v)),
-        ExprKind::Pop(resolved) => resolved.as_ref().and_then(|v| return_type_name(v)),
+        ExprKind::Pop(resolved, _) => resolved.as_ref().and_then(|v| return_type_name(v)),
         ExprKind::Paren(inner) => return_type_name(inner),
         ExprKind::IncAmt { integer, .. } => {
             Some(if *integer { "int" } else { "Number" }.to_string())
@@ -212,7 +212,7 @@ pub fn return_type_is_type_item(expr: &Expr) -> bool {
         | ExprKind::HasNext { .. }
         | ExprKind::IncAmt { .. } => true,
         ExprKind::Temp { value, .. } => value.as_ref().is_some_and(|v| return_type_is_type_item(v)),
-        ExprKind::Pop(resolved) => resolved
+        ExprKind::Pop(resolved, _) => resolved
             .as_ref()
             .is_some_and(|v| return_type_is_type_item(v)),
         ExprKind::Paren(inner) => return_type_is_type_item(inner),
@@ -299,7 +299,7 @@ pub fn return_type_key(expr: &Expr) -> Option<Rc<str>> {
         ExprKind::AssignLocal { ty, .. } => ty.as_ref().and_then(|t| t.key.clone()),
         ExprKind::Comma(items) => items.last().and_then(|e| return_type_key(e)),
         ExprKind::Coerce { ty, .. } | ExprKind::Convert { ty, .. } => ty.key.clone(),
-        ExprKind::Temp { value, .. } | ExprKind::Pop(value) => {
+        ExprKind::Temp { value, .. } | ExprKind::Pop(value, _) => {
             value.as_ref().and_then(|v| return_type_key(v))
         }
         ExprKind::Paren(inner) => return_type_key(inner),
