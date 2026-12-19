@@ -140,7 +140,7 @@ impl Driver<'_> {
     /// (pure stages via `par_iter`, analyze via the pool
     /// `run_stage` loop), exactly as `stage_parallel` does
     /// for batch1 (FLEX-253: always pool, never inline).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "batch2 grouped stage run: per-compiler hook-or-pool fallback execution (FLEX-253), mirroring stage_parallel"
@@ -279,7 +279,7 @@ impl Driver<'_> {
     /// item failures record and stall only their unit (the cap
     /// break stays per-unit, as in `batch2` serial); the resolve
     /// interleave runs only after successes.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "driver sweep over the shared run/symbols/pre-link state"
     )]

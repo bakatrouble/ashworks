@@ -14,8 +14,7 @@ impl Driver<'_> {
     /// Generated sources drain after Parse1/Parse2/Analyze1/
     /// Generate steps (`CompilerAPI.java:464,477,492,558`) and
     /// join the next wave's target selection.
-    #[allow(
-        clippy::cognitive_complexity,
+    #[expect(
         clippy::too_many_lines,
         reason = "batch2 wave loop (CompilerAPI.java:445-595) with per-stage resolve interleave (serial step on the resolved pool, FLEX-253)"
     )]

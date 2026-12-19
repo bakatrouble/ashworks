@@ -30,7 +30,7 @@ pub const MAX_BUDGET: f64 = 100.0;
 /// `CompilerAPI.calculateBudget` (`:1050-1062`): MXML costs
 /// `size * 4.5 / factor`, AS costs `size / factor`, everything else zero.
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "Java calculateBudget divides a long file size in double arithmetic"
 )]

@@ -26,7 +26,7 @@ fn normalized(name: &str) -> std::borrow::Cow<'_, str> {
 }
 
 impl Driver<'_> {
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "direct transcription of the Java window loop (CompilerAPI.java:252-386)"
     )]

@@ -42,7 +42,7 @@ pub(super) fn same_compiler(a: &dyn SubCompiler, b: &dyn SubCompiler) -> bool {
 impl Driver<'_> {
     /// batch1 `Parse1` sweep on the resolved pool at every
     /// `jobs` (see module doc).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::single_match_else,
         reason = "batch1 Parse1 sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
@@ -164,10 +164,6 @@ impl Driver<'_> {
     /// `run_stage` results: bits/marks/wrapped records already
     /// happened inside; the caller records only unwrapped
     /// failures (pre-applied positions).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "driver sweep over the shared pending/symbols/pre-link state"
-    )]
     fn parse1_pool_loop_outcomes(
         &mut self,
         pending: &[(usize, usize)],

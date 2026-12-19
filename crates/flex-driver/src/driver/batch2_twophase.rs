@@ -22,10 +22,6 @@ impl Driver<'_> {
     /// resolve, so phase-A definitions of later units
     /// never register early). `Ok(false)` = not admitted
     /// (before any mutation); caller takes the serial path.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "two-phase prepare+replay mirrors the serial parse1 interleave in one sweep"
-    )]
     pub(super) fn batch2_parse1_two_phase(
         &mut self,
         block: &[(usize, usize)],
@@ -107,10 +103,6 @@ impl Driver<'_> {
     /// scoped resolve after a failed unit would be a no-op anyway
     /// (committed = Parse1 bit set), so it is skipped exactly as
     /// serially.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "driver sweep over the shared block/symbols/pre-link state"
-    )]
     fn batch2_parse1_replay(
         &mut self,
         block: &[(usize, usize)],

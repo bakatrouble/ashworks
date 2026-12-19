@@ -58,7 +58,7 @@ pub(super) fn ensure_fresh_units(
 /// unit for every source before `batch` runs, so this lookup
 /// cannot fail in practice.
 #[must_use]
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "ensure_fresh_units creates a unit for every source before batch runs"
 )]
@@ -103,7 +103,7 @@ pub(super) fn pending_units(
 /// Lookup in a [`unit_positions`] map (same impossibility contract
 /// as [`unit_idx`]: `ensure_fresh_units` ran before the sweep).
 #[must_use]
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "ensure_fresh_units creates a unit for every source before batch runs"
 )]

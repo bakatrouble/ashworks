@@ -74,10 +74,9 @@ fn pass_of(stage: Stage) -> u8 {
 impl Driver<'_> {
     /// batch1 sweep for `Parse2`/`Analyze1..4`/`Postprocess`
     /// on the resolved pool at every `jobs` (see module doc).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        clippy::single_match_else,
         reason = "batch1 stage sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
     )]
     pub(super) fn batch1_stage(
@@ -227,7 +226,7 @@ impl Driver<'_> {
     /// Per-item `run_stage` loop for `positions` on the sweep
     /// pool (FLEX-253). Outcomes are raw `run_stage` results
     /// (bit/mark/wrapped-record already inside).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "driver sweep over the shared pending/symbols/pre-link state"
     )]

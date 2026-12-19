@@ -28,8 +28,7 @@ use crate::{
 impl Driver<'_> {
     /// batch1 `Preprocess` sweep on the resolved pool at
     /// every `jobs` (see module doc).
-    #[allow(
-        clippy::cognitive_complexity,
+    #[expect(
         clippy::single_match_else,
         reason = "batch1 Preprocess sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
     )]
@@ -135,10 +134,6 @@ impl Driver<'_> {
     /// Per-item `run_stage` loop for `positions` on the sweep
     /// pool (FLEX-253). Outcomes are raw `run_stage` results
     /// (bit/mark/wrapped-record already inside).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "driver sweep over the shared pending/symbols/pre-link state"
-    )]
     fn preprocess_pool_loop_outcomes(
         &mut self,
         pending: &[(usize, usize)],

@@ -215,10 +215,6 @@ impl Driver<'_> {
     /// and replay continues (phase completion); a missing prepared
     /// slot (contract breach) stops replay to the apply-loop
     /// fallback.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "driver sweep over the shared pending/symbols state"
-    )]
     fn generate_replay(
         &mut self,
         pending: &[(usize, usize)],
@@ -301,7 +297,7 @@ impl Driver<'_> {
     /// results aligned by pending position. A declined batch
     /// falls back to per-unit emit on the resolved pool
     /// (records/fills already replayed exactly).
-    #[allow(
+    #[expect(
         clippy::single_match_else,
         reason = "per-compiler emit groups: hook-or-pool declined-batch execution (FLEX-253)"
     )]
