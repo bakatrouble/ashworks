@@ -81,12 +81,27 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
 }
 
 fn normalize(text: &str) -> String {
-    let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    joined
-        .replace(" ;", ";")
-        .replace(" ,", ",")
-        .replace(" )", ")")
-        .replace("( ", "(")
+    let mut out = String::with_capacity(text.len());
+    let mut quote = None;
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if let Some(q) = quote {
+            out.push(c);
+            if c == '\\' {
+                if let Some(next) = chars.next() {
+                    out.push(next);
+                }
+            } else if c == q {
+                quote = None;
+            }
+        } else if c == '"' || c == '\'' {
+            quote = Some(c);
+            out.push(c);
+        } else if !c.is_whitespace() {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// SDT dual-render + eval cross-check (thresholds below
