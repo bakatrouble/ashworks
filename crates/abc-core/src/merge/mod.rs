@@ -185,7 +185,7 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     // Last file wins for the version (mirrors the `PostLink.merge`
     // decoder loop overwriting `majorVersion`/`minorVersion`).
     let (minor, major) = files.last().map_or(
-        (crate::abc::MINOR_DEFAULT, crate::abc::MAJOR_DEFAULT),
+        (crate::model::MINOR_DEFAULT, crate::model::MAJOR_DEFAULT),
         |f| (f.minor, f.major),
     );
 

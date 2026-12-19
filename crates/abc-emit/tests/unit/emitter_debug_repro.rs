@@ -1,6 +1,6 @@
 //! Reproducible `DebugFile` naming (FLEX-8).
 
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
 /// Reproducible builds (FLEX-8): a source under the working
@@ -32,7 +32,7 @@ fn debugfile_under_cwd_is_relative() {
         em.set_debug_relative_path(rel.map(str::to_string));
         em.emit_program(&prog).expect("fixture must emit");
         let bytes = em.finish();
-        let decoded = AbcFile::decode(&bytes).expect("fixture decodes");
+        let decoded = UnifiedAbc::decode(&bytes).expect("fixture decodes");
         let strings: Vec<String> = decoded
             .pool
             .strings

@@ -53,12 +53,12 @@ fn abc_emit_and_merge_roundtrip() {
     for src in [bench_suite::AS3_MEDIUM, bench_suite::AS3_SECOND] {
         let prog = asc_frontend::parser::parse(src).expect("fixture parses");
         let (bytes, _stats) = abc::emit_program(&prog).expect("fixture emits");
-        abc::AbcFile::round_trip(&bytes).expect("emitted ABC must round-trip");
+        abc::UnifiedAbc::round_trip(&bytes).expect("emitted ABC must round-trip");
         images.push(bytes);
     }
     let refs: Vec<&[u8]> = images.iter().map(Vec::as_slice).collect();
     let merged = abc::merge_abcs(&refs, &abc::MergeOptions::default()).expect("merge works");
-    abc::AbcFile::round_trip(&merged).expect("merged ABC must round-trip");
+    abc::UnifiedAbc::round_trip(&merged).expect("merged ABC must round-trip");
     let single = abc::merge_abcs(&[&images[0][..]], &abc::MergeOptions::default())
         .expect("single merge works");
     assert!(!single.is_empty());

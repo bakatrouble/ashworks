@@ -36,9 +36,9 @@ fn abc_counts_of(source: &str) -> abc::SectionCounts {
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
     let bytes = link.units[0].bytes.as_ref().expect("ABC bytes");
-    abc::AbcFile::round_trip(bytes)
+    abc::UnifiedAbc::round_trip(bytes)
         .expect("ABC round-trips")
-        .counts
+        .counts()
 }
 
 /// Bindable fires through the whole driver: the patched tree carries

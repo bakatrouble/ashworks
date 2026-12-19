@@ -68,7 +68,7 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
         );
     }
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
-    abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
+    abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     std::fs::remove_dir_all(&dir).ok();
 }
 

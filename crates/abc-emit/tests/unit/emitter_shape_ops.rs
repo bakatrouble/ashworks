@@ -5,7 +5,7 @@
 //! assertions are on op shapes, not on a frozen reference byte dump.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
 fn ctor_body(src: &str, class: &str) -> Vec<u8> {
@@ -14,7 +14,7 @@ fn ctor_body(src: &str, class: &str) -> Vec<u8> {
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip emitted ABC");
     let file = ruffle_abc(&bytes);
     let want = format!("{class}/{class}");
     let pool = &file.constant_pool;

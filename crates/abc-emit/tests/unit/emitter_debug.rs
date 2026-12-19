@@ -2,7 +2,7 @@
 //! regression, and the AS3 corpus sweep.
 
 use super::emitter_helpers::{emit_src, extract_mxml_script, ruffle_abc, ruffle_dotted};
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::{Emitter, emit_program};
 
 /// The first-interface-dependency mark round-trips through the setter
@@ -24,7 +24,7 @@ fn qualified_implements_is_never_reprefixed() {
     let (bytes, _) = emit_src(
         "package pkg { public class MyClass extends flash.display.Sprite implements pkg.IFoo {} }",
     );
-    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let file = UnifiedAbc::decode(&bytes).expect("fixture decodes");
     let strings: Vec<String> = file
         .pool
         .strings
@@ -62,7 +62,7 @@ fn stripped_by_default_no_debug_or_param_names() {
     let (bytes, _) = emit_src(
         "package { public class basicLoader { public function basicLoader() {} private function enterFrameHandler(event:*):void {} } }",
     );
-    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let file = UnifiedAbc::decode(&bytes).expect("fixture decodes");
     let strings: Vec<String> = file
         .pool
         .strings
@@ -105,9 +105,9 @@ fn debug_mode_keeps_names() {
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip debug ABC");
+    UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip debug ABC");
     ruffle_abc(&bytes);
-    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let file = UnifiedAbc::decode(&bytes).expect("fixture decodes");
     let strings: Vec<String> = file
         .pool
         .strings
@@ -178,7 +178,7 @@ fn debug_lines_flush_at_flushing_ops_mid_expression() {
     em.set_debug_ops(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip debug ABC");
+    UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip debug ABC");
     let abc = ruffle_abc(&bytes);
     let bodies: Vec<Vec<Op>> = abc
         .method_bodies
@@ -255,7 +255,7 @@ fn packaged_debug_names_and_debugfile_splice() {
     em.set_debug_relative_path(Some("pkg".to_string()));
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let file = UnifiedAbc::decode(&bytes).expect("fixture decodes");
     let strings: Vec<String> = file
         .pool
         .strings
@@ -327,8 +327,11 @@ fn corpus_emit_ruffle() {
             Ok((bytes, _)) => {
                 if let Err(e) = swf::avm2::read::Reader::new(&bytes).read().map(|_| ()) {
                     failures.push(format!("{}: ruffle {e:?}", path.display()));
-                } else if AbcFile::round_trip(&bytes).is_err() {
-                    failures.push(format!("{}: AbcFile round-trip mismatch", path.display()));
+                } else if UnifiedAbc::round_trip(&bytes).is_err() {
+                    failures.push(format!(
+                        "{}: UnifiedAbc round-trip mismatch",
+                        path.display()
+                    ));
                 } else {
                     ok += 1;
                 }
@@ -365,7 +368,7 @@ fn debug_method_names_carry_access_namespace_part() {
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let file = UnifiedAbc::decode(&bytes).expect("fixture decodes");
     let strings: Vec<String> = file
         .pool
         .strings

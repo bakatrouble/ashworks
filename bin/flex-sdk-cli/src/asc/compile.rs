@@ -158,7 +158,7 @@ fn parse_imports(
         if spec.ends_with(".abc") {
             match std::fs::read(spec) {
                 Ok(abc_bytes) => {
-                    if abc::AbcFile::decode(&abc_bytes).is_err() {
+                    if abc::UnifiedAbc::decode(&abc_bytes).is_err() {
                         rows.push(DiagRow::unpositioned(
                             Some(1111),
                             format!("The file {spec} is not a valid ABC file."),

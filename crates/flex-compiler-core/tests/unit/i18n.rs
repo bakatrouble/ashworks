@@ -207,7 +207,7 @@ fn adapter_compiles_bundle_to_real_abc() {
     // the decoded pool (key and value strings).
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
+    abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     for want in ["title", "Hello"] {
         assert!(pool_contains(bytes, want), "{want} in pool");
     }

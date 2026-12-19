@@ -4,7 +4,7 @@
 //! `.` components dropped) — never a `;`-spliced reconstruction,
 //! with or without a recorded source-relative directory.
 
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
 fn debug_file_operand(source_name: &str, rel: Option<&str>) -> String {
@@ -21,7 +21,7 @@ fn debug_file_operand(source_name: &str, rel: Option<&str>) -> String {
     em.set_debug_relative_path(rel.map(str::to_string));
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let file = UnifiedAbc::decode(&bytes).expect("fixture decodes");
     let hits: Vec<String> = file
         .pool
         .strings

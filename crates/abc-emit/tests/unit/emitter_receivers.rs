@@ -2,7 +2,7 @@
 //! resolve through the base-chain harvest (GA operand shapes).
 
 use super::emitter_helpers::{has_op, prop_ops, qname_parts, ruffle_abc};
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
 /// Inherited external getter receiver (`styleManager`-shaped): the
@@ -99,7 +99,7 @@ fn this_library_base_boolean_call_test_has_no_convertb() {
     )
     .expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip emitted ABC");
     let file = ruffle_abc(&bytes);
     let pool = &file.constant_pool;
     let convertb_count = |name: &str| -> usize {
@@ -156,7 +156,7 @@ fn bare_instance_call_in_nested_closure_scope_searches() {
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip emitted ABC");
     let file = ruffle_abc(&bytes);
     // Preceding-op kind for every `callproperty helper` in every body:
     // "this" (getlocal 0) vs "scope" (findpropstrict on the same name).

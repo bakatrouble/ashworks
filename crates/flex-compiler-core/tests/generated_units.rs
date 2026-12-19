@@ -88,7 +88,7 @@ fn abc_ok(input: &flex_compiler_core::LinkInput, name: &str) {
         .unwrap_or_else(|| panic!("missing unit {name} in {:?}", script_names(input)));
     let bytes = unit.bytes.as_ref().expect("generated unit has ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header for {name}");
-    abc::AbcFile::round_trip(bytes).expect("generated ABC round-trips");
+    abc::UnifiedAbc::round_trip(bytes).expect("generated ABC round-trips");
 }
 
 const APP_MXML: &str = r#"<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">

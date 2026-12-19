@@ -6,7 +6,6 @@
 //! the bytecode verifier. No frontend dependency: this crate never
 //! consumes an AS3 AST.
 
-pub mod abc;
 pub mod constant_pool;
 pub mod merge;
 pub mod model;
@@ -17,14 +16,13 @@ pub mod reader;
 pub mod structured;
 pub mod verify;
 
-pub use abc::{AbcFile, MAJOR_DEFAULT, MINOR_DEFAULT};
 pub use constant_pool::{ConstantPool, MINOR_WITH_DECIMAL, Multiname};
 pub use merge::{
     DEFAULT_KEEP_METADATA, MergeError, MergeOptions, default_keep_metadata, merge_abcs,
 };
 pub use model::{
-    Abc as UnifiedAbc, ClassIdx, MetadataIdx, MethodIdx, MultinameIdx, NsIdx, NsSetIdx,
-    SectionCounts, StringIdx,
+    Abc as UnifiedAbc, ClassIdx, MAJOR_DEFAULT, MINOR_DEFAULT, MetadataIdx, MethodIdx,
+    MultinameIdx, NsIdx, NsSetIdx, SectionCounts, StringIdx,
 };
 pub use optimizer::{
     EffectiveMode, IrError, OptimizeConfig, OptimizeOutcome, OptimizePass, OptimizeReport,

@@ -98,7 +98,7 @@ pub fn normalize_output(text: &str, root: &Path) -> String {
 /// file-private `$ticket` names dropped, and section counts.
 #[must_use]
 pub fn abc_summary(bytes: &[u8]) -> String {
-    match abc::AbcFile::decode(bytes) {
+    match abc::UnifiedAbc::decode(bytes) {
         Ok(file) => {
             let mut strings: Vec<String> = file
                 .pool
@@ -118,10 +118,10 @@ pub fn abc_summary(bytes: &[u8]) -> String {
                 "ver={}.{} strings={strings:?} methods={} classes={} scripts={} bodies={}",
                 file.minor,
                 file.major,
-                file.counts.methods,
-                file.counts.classes,
-                file.counts.scripts,
-                file.counts.bodies
+                file.counts().methods,
+                file.counts().classes,
+                file.counts().scripts,
+                file.counts().bodies
             )
         }
         Err(e) => format!("UNDECODABLE {e}"),

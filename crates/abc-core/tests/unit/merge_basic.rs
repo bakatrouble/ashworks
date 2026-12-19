@@ -1,12 +1,12 @@
 //! Hermetic merge tests (moved from `crates/abc/src/merge/tests.rs`,
 //! builders in `merge_support`): merge hand-built ABCs through the public
-//! `merge_abcs` entry point and assert with both our own `AbcFile`
+//! `merge_abcs` entry point and assert with both our own unified model
 //! round-trip (counts, pools) and the Ruffle AVM2 reader (script inits,
 //! body methods, code bytes, traits, optionals).
 
 use super::merge_support as sup;
 use abc_core::constant_pool::{C_INTEGER, Multiname};
-use abc_core::{AbcFile, MergeError, MergeOptions, merge_abcs};
+use abc_core::{MergeError, MergeOptions, UnifiedAbc, merge_abcs};
 use swf::avm2::types::{DefaultValue, Index};
 
 #[test]
@@ -50,7 +50,7 @@ fn two_files_dedup_and_shift() {
 
     let merged = merge_abcs(&[&abc_a, &abc_b], &MergeOptions::default()).unwrap();
     // Byte-exact re-encode through our own codec.
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     assert_pool_dedup(&file);
     // Independent cross-check: script order, body methods, code bytes and
     // trait names (raw file indices) match the internal decode exactly.
@@ -62,10 +62,10 @@ fn two_files_dedup_and_shift() {
 }
 
 /// Merged pool/count assertions for the two-file hermetic merge.
-fn assert_pool_dedup(file: &AbcFile) {
-    assert_eq!(file.counts.methods, 2);
-    assert_eq!(file.counts.scripts, 2);
-    assert_eq!(file.counts.bodies, 2);
+fn assert_pool_dedup(file: &UnifiedAbc) {
+    assert_eq!(file.counts().methods, 2);
+    assert_eq!(file.counts().scripts, 2);
+    assert_eq!(file.counts().bodies, 2);
     // Dedup: "shared" interned once; reference order (A's entries first).
     let strings: Vec<&str> = file.pool.strings[1..]
         .iter()
@@ -136,7 +136,7 @@ fn branch_targets_rebased_when_code_shrinks() {
     );
 
     let merged = merge_abcs(&[&abc_a, &abc_b], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     // Only the two referenced strings survive, in reference order
     // (push #200 = "s199" first, then push #199 = "s198").
     let strings: Vec<&str> = file.pool.strings[1..]
@@ -172,8 +172,8 @@ fn metadata_strip_and_keep() {
     );
     // Default: only the `DefaultAS3Metadata` set survives.
     let merged = merge_abcs(&[&abc_m], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
-    assert_eq!(file.counts.metadata, 1);
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
+    assert_eq!(file.counts().metadata, 1);
     assert!(
         file.pool.strings.iter().any(|s| s == b"Bindable"),
         "kept metadata name must survive"
@@ -200,8 +200,8 @@ fn metadata_strip_and_keep() {
         jobs: 1,
     };
     let merged_all = merge_abcs(&[&abc_m], &keep_all).unwrap();
-    let file_all = AbcFile::round_trip(&merged_all).unwrap();
-    assert_eq!(file_all.counts.metadata, 2);
+    let file_all = UnifiedAbc::round_trip(&merged_all).unwrap();
+    assert_eq!(file_all.counts().metadata, 2);
     let ruffle_all = sup::ruffle_read(&merged_all);
     let kept_all: Vec<u32> = ruffle_all.scripts[0].traits[0]
         .metadata
@@ -249,7 +249,7 @@ fn method_call_targets_shift() {
     );
     assert_eq!(ruffle.scripts[0].init_method.0, 1);
     assert_eq!(ruffle.scripts[1].init_method.0, 2);
-    let _ = AbcFile::round_trip(&merged).unwrap();
+    let _ = UnifiedAbc::round_trip(&merged).unwrap();
 }
 
 #[test]
@@ -285,7 +285,7 @@ fn optional_defaults_and_slot_values_remap() {
         &[(0, vec![0x47])],
     );
     let merged = merge_abcs(&[&abc_a, &abc_b], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     assert_eq!(file.pool.ints, vec![0, 5, 7, 9]);
     let ruffle = sup::ruffle_read(&merged);
     // A's optionals (1, 2) stay; B's (1, 2) become (2, 3).
@@ -342,7 +342,7 @@ fn private_namespaces_survive_per_occurrence() {
         &[],
     );
     let merged = merge_abcs(&[&abc], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     // Dummy + both private occurrences + the package namespace.
     assert_eq!(
         file.pool.namespaces,
@@ -381,7 +381,7 @@ fn nsset_elements_preinterned_in_source_index_order() {
         &[],
     );
     let merged = merge_abcs(&[&abc], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     assert_eq!(
         file.pool.namespaces,
         vec![

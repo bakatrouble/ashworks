@@ -32,6 +32,11 @@ pub use encode::encode;
 
 use crate::constant_pool::ConstantPool;
 
+/// `ActionBlockEmitter.MINOR` / major: what Flex emits (`minor` is 17
+/// only for the `-es4_numerics` decimal path, absent from real SWFs).
+pub const MINOR_DEFAULT: u16 = 16;
+pub const MAJOR_DEFAULT: u16 = 46;
+
 /// Decode/encode failure for the unified model.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {

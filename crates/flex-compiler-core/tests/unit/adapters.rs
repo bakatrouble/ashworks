@@ -102,8 +102,8 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
     // ABC wire header (minor 16 / major 46) is format, retained.
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    let file = abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
-    assert_eq!(file.counts.classes, 1);
+    let file = abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    assert_eq!(file.counts().classes, 1);
     for want in ["Hello", "title", "com.example"] {
         assert!(pool_contains(bytes, want), "{want} in pool");
     }
@@ -156,8 +156,8 @@ fn mxml_adapter_generates_application_end_to_end() {
     // ABC wire header retained (format); content checked decoded.
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    let file = abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
-    assert!(file.counts.classes >= 1, "{:?}", file.counts);
+    let file = abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    assert!(file.counts().classes >= 1, "{:?}", file.counts());
     for want in ["Main", "Button"] {
         assert!(pool_contains(bytes, want), "{want} in pool");
     }
@@ -189,7 +189,7 @@ fn css_adapter_emits_style_module() {
     assert!(code.contains("setStyleDeclarations"), "{code}");
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
+    abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     assert!(pool_contains(bytes, "setStyleDeclarations"));
 }
 

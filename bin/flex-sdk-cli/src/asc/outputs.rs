@@ -35,14 +35,14 @@ pub fn il_dump(abc: &[u8], machinecode: bool) -> String {
     } else {
         out.push_str("// asc-cli .il dump (intermediate code requested; Java ActionBlockEmitter text not available)\n");
     }
-    match abc::AbcFile::decode(abc) {
+    match abc::UnifiedAbc::decode(abc) {
         Ok(file) => {
             let _ = writeln!(
                 out,
                 "// abc minor={} major={} methods={} strings={}",
                 file.minor,
                 file.major,
-                file.counts.methods,
+                file.counts().methods,
                 file.pool.strings.len()
             );
             for (index, bytes) in file.pool.strings.iter().enumerate() {

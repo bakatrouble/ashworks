@@ -49,7 +49,7 @@ fn ruffle_counts(bytes: &[u8]) -> (usize, usize, usize) {
 
 fn assert_real_abc(bytes: &[u8]) -> (usize, usize, usize) {
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header, not UTF-8 text");
-    abc::AbcFile::round_trip(bytes).expect("AbcFile must round-trip emitted ABC");
+    abc::UnifiedAbc::round_trip(bytes).expect("UnifiedAbc must round-trip emitted ABC");
     ruffle_counts(bytes)
 }
 
@@ -280,7 +280,7 @@ fn basic_loader_pool_strings_subset_of_blessed() {
     let staged = stage_sdk_case("frameworks/tests/basicTests/basicLoader.as");
     let input = compile_one(&staged, flex_compiler_core::mime::AS);
     let ours = input.units[0].bytes.as_ref().expect("ABC bytes");
-    let our_file = abc::AbcFile::decode(ours).expect("decode ours");
+    let our_file = abc::UnifiedAbc::decode(ours).expect("decode ours");
     let mut our_strings: Vec<String> = our_file
         .pool
         .strings
@@ -296,7 +296,7 @@ fn basic_loader_pool_strings_subset_of_blessed() {
     let mut blessed_strings = Vec::new();
     for tag in &parsed.tags {
         if let swf::Tag::DoAbc2(payload) = tag {
-            let blessed = abc::AbcFile::decode(payload.data).expect("decode blessed");
+            let blessed = abc::UnifiedAbc::decode(payload.data).expect("decode blessed");
             for bytes in blessed.pool.strings.iter().skip(1) {
                 blessed_strings.push(String::from_utf8_lossy(bytes).into_owned());
             }
