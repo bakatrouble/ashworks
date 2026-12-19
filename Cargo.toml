@@ -85,6 +85,7 @@ usvg = "0.51"
 zip = "9"
 
 abc = { path = "crates/abc" }
+genco-as2 = { path = "crates/genco-as2" }
 genco-as3 = { path = "crates/genco-as3" }
 genco-xml = { path = "crates/genco-xml" }
 asc-frontend = { path = "crates/asc-frontend" }

@@ -106,7 +106,7 @@ pub(super) fn convert_member_like(
     };
     // E4X attribute QName form (format_property.rs:321)
     // is not modelled in S2: counted opaque fallback.
-    let constants = ctx.ld.constants_avm2.as_deref();
+    let constants = ctx.ld().constants_avm2.as_deref();
     let idx = full.multiname_index;
     let is_attribute = constants.is_some_and(|c| {
         idx >= 0 && idx < c.get_multiname_count() && c.multiname_is_attribute(idx)
@@ -151,7 +151,13 @@ pub(super) fn convert_member_like(
     let display = {
         let mut writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
         writer.set_generated_namespaces(ctx.gen_ns.clone());
-        full.append_to_full(&mut writer, ctx.ld, true, Some(parent_type.as_ref()), false);
+        full.append_to_full(
+            &mut writer,
+            ctx.ld(),
+            true,
+            Some(parent_type.as_ref()),
+            false,
+        );
         ctx.gen_ns.clone_from(writer.generated_namespaces());
         writer.as_str().to_string()
     };

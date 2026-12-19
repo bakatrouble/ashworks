@@ -1,154 +1,154 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco-as3 tokens for call/construct/super/member families.
+//! Tokens for call/construct/super/member families.
 
 use genco::quote;
 use genco::tokens::static_literal;
-use genco_as3::{CallItem, GroupItem, NewExpressionItem, Tokens};
 
-use super::super::names::PrintCtx;
 use super::super::shape::{self, Prec, WrapSide};
 use super::super::{ExprKind, ExprRef, Lit};
-use super::expr::{expr_tokens, try_tokens};
-use super::group_if;
-use super::ops::string_literal;
+use super::printer::Printer;
+use super::syntax::{Syntax, Toks};
 
-fn arg_tokens(ctx: &PrintCtx, args: &[ExprRef]) -> Vec<Tokens> {
-    args.iter().map(|arg| expr_tokens(ctx, arg)).collect()
-}
-
-/// A property/method base: parenthesised when it is not primary
-/// (or an integer literal, `1.x` is not `(1).x`).
-fn base_tokens(ctx: &PrintCtx, base: &ExprRef) -> Tokens {
-    let wrap = shape::wraps(base, Prec::Primary, WrapSide::Operand)
-        || matches!(base.kind, ExprKind::Lit(Lit::Int(..)));
-    group_if(wrap, expr_tokens(ctx, base))
-}
-
-/// `§§name(args)` pseudo-call used for opcodes with no AS3 form.
-fn pseudo_call(name: &'static str, args: &[Tokens]) -> Tokens {
-    CallItem::tokens(&quote!($(static_literal(name))), args)
-}
-
-/// `prefix.expr` when a prefix namespace expression exists.
-fn with_prefix(ctx: &PrintCtx, prefix: Option<&ExprRef>, tail: Tokens) -> Tokens {
-    match prefix {
-        Some(prefix) => {
-            let prefix_t = expr_tokens(ctx, prefix);
-            quote!($prefix_t.$tail)
-        }
-        None => tail,
+impl<S: Syntax> Printer<'_, S> {
+    fn args(&self, args: &[ExprRef]) -> Vec<Toks<S>> {
+        args.iter().map(|arg| self.expr(arg)).collect()
     }
-}
 
-pub(super) fn call_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
-    match &expr.kind {
-        ExprKind::Call { callee, args } => {
-            let wrap = shape::precedence(callee) > Prec::Primary
-                || matches!(callee.kind, ExprKind::FunctionRef { .. });
-            let callee_t = group_if(wrap, expr_tokens(ctx, callee));
-            CallItem::tokens(&callee_t, &arg_tokens(ctx, args))
+    /// A property/method base: parenthesised when it is not primary
+    /// (or an integer literal, `1.x` is not `(1).x`).
+    fn base(&self, base: &ExprRef) -> Toks<S> {
+        let wrap = shape::wraps(base, Prec::Primary, WrapSide::Operand)
+            || matches!(base.kind, ExprKind::Lit(Lit::Int(..)));
+        Self::group_if(wrap, self.expr(base))
+    }
+
+    /// `§§name(args)` pseudo-call used for opcodes with no AS form.
+    pub(super) fn pseudo_call(name: &'static str, args: &[Toks<S>]) -> Toks<S> {
+        S::call(&quote!($(static_literal(name))), args)
+    }
+
+    /// `prefix.tail` when a prefix namespace expression exists.
+    fn with_prefix(&self, prefix: Option<&ExprRef>, tail: Toks<S>) -> Toks<S> {
+        match prefix {
+            Some(prefix) => quote!($(self.expr(prefix)).$tail),
+            None => tail,
         }
-        ExprKind::CallMethod {
-            receiver,
-            method,
-            args,
-        } => {
-            let callee = quote!($(base_tokens(ctx, receiver)).$(&**method));
-            CallItem::tokens(&callee, &arg_tokens(ctx, args))
-        }
-        ExprKind::New { callee, args } => new_tokens(ctx, callee, args),
-        ExprKind::GetDefByName {
-            qualified,
-            ns_prefix,
-            name,
-        } => {
-            let func = if *qualified {
-                quote!(flash.utils.getDefinitionByName)
-            } else {
-                quote!(getDefinitionByName)
-            };
-            let name_t = expr_tokens(ctx, name);
-            let arg = match ns_prefix {
-                Some(prefix) if !prefix.is_empty() => {
-                    quote!($(string_literal(prefix)) + $(string_literal(".")) + $name_t)
-                }
-                _ => name_t,
-            };
-            GroupItem::tokens(&CallItem::tokens(&func, &[arg]))
-        }
-        ExprKind::SuperMember { prefix, name } => {
-            let member = quote!(super.$(expr_tokens(ctx, name)));
-            with_prefix(ctx, prefix.as_ref(), member)
-        }
-        ExprKind::SuperCall { prefix, name, args } => {
-            let callee = quote!(super.$(expr_tokens(ctx, name)));
-            let call = CallItem::tokens(&callee, &arg_tokens(ctx, args));
-            with_prefix(ctx, prefix.as_ref(), call)
-        }
-        ExprKind::SuperConstruct { prefix, args } => {
-            let call = CallItem::tokens(&quote!(super), &arg_tokens(ctx, args));
-            with_prefix(ctx, prefix.as_ref(), call)
-        }
-        ExprKind::FindProperty { name } => pseudo_call("§§findproperty", &[expr_tokens(ctx, name)]),
-        ExprKind::Delete { target } => quote!(delete $(expr_tokens(ctx, target))),
-        ExprKind::ApplyType { object, params } => {
-            let object_t = expr_tokens(ctx, object);
-            if params.is_empty() {
-                return object_t;
+    }
+
+    pub(super) fn call_family(&self, expr: &ExprRef) -> Toks<S> {
+        match &expr.kind {
+            ExprKind::Call { callee, args } => {
+                let wrap = shape::precedence(callee) > Prec::Primary
+                    || matches!(callee.kind, ExprKind::FunctionRef { .. });
+                let callee_t = Self::group_if(wrap, self.expr(callee));
+                S::call(&callee_t, &self.args(args))
             }
-            let types: Vec<Tokens> = params
-                .iter()
-                .map(|param| match &param.kind {
-                    ExprKind::Lit(Lit::Null) => quote!(*),
-                    _ => expr_tokens(ctx, param),
-                })
-                .collect();
-            quote!($object_t.<$(for ty in types join (, ) => $ty)>)
-        }
-        ExprKind::Descendants { object, name } => {
-            quote!($(base_tokens(ctx, object))..$(expr_tokens(ctx, name)))
-        }
-        ExprKind::Next {
-            value,
-            index,
-            obj,
-            local_reg,
-        } => local_reg.as_ref().map_or_else(
-            || {
-                let name = if *value {
-                    "§§nextvalue"
+            ExprKind::CallMethod {
+                receiver,
+                method,
+                args,
+            } => {
+                let callee = quote!($(self.base(receiver)).$(&**method));
+                S::call(&callee, &self.args(args))
+            }
+            ExprKind::New { callee, args } => self.new_expr(callee, args),
+            ExprKind::GetDefByName {
+                qualified,
+                ns_prefix,
+                name,
+            } => {
+                let func = if *qualified {
+                    quote!(flash.utils.getDefinitionByName)
                 } else {
-                    "§§nextname"
+                    quote!(getDefinitionByName)
                 };
-                pseudo_call(name, &[expr_tokens(ctx, index), expr_tokens(ctx, obj)])
-            },
-            |local| expr_tokens(ctx, local),
-        ),
-        ExprKind::HasNext { obj, index } => {
-            let operand = |value: &Option<ExprRef>| {
-                value
-                    .as_ref()
-                    .map_or_else(|| quote!(null), |v| try_tokens(ctx, v, "", false))
-            };
-            pseudo_call("§§hasnext", &[operand(obj), operand(index)])
+                let name_t = self.expr(name);
+                let arg = match ns_prefix {
+                    Some(prefix) if !prefix.is_empty() => {
+                        quote!($(Self::string_literal(prefix)) + $(Self::string_literal(".")) + $name_t)
+                    }
+                    _ => name_t,
+                };
+                S::group(&S::call(&func, &[arg]))
+            }
+            ExprKind::SuperMember { prefix, name } => {
+                let member = quote!(super.$(self.expr(name)));
+                self.with_prefix(prefix.as_ref(), member)
+            }
+            ExprKind::SuperCall { prefix, name, args } => {
+                let callee = quote!(super.$(self.expr(name)));
+                let call = S::call(&callee, &self.args(args));
+                self.with_prefix(prefix.as_ref(), call)
+            }
+            ExprKind::SuperConstruct { prefix, args } => {
+                let call = S::call(&quote!(super), &self.args(args));
+                self.with_prefix(prefix.as_ref(), call)
+            }
+            ExprKind::FindProperty { name } => {
+                Self::pseudo_call("§§findproperty", &[self.expr(name)])
+            }
+            ExprKind::Delete { target } => quote!(delete $(self.expr(target))),
+            ExprKind::ApplyType { object, params } => self.apply_type(object, params),
+            ExprKind::Descendants { object, name } => {
+                quote!($(self.base(object))..$(self.expr(name)))
+            }
+            ExprKind::Next {
+                value,
+                index,
+                obj,
+                local_reg,
+            } => local_reg.as_ref().map_or_else(
+                || {
+                    let name = if *value {
+                        "§§nextvalue"
+                    } else {
+                        "§§nextname"
+                    };
+                    Self::pseudo_call(name, &[self.expr(index), self.expr(obj)])
+                },
+                |local| self.expr(local),
+            ),
+            ExprKind::HasNext { obj, index } => {
+                let operand = |value: &Option<ExprRef>| {
+                    value
+                        .as_ref()
+                        .map_or_else(|| quote!(null), |v| self.try_expr(v, "", false))
+                };
+                Self::pseudo_call("§§hasnext", &[operand(obj), operand(index)])
+            }
+            ExprKind::CheckFilter { object } => {
+                Self::pseudo_call("§§checkfilter", &[self.expr(object)])
+            }
+            _ => Toks::new(),
         }
-        ExprKind::CheckFilter { object } => {
-            pseudo_call("§§checkfilter", &[expr_tokens(ctx, object)])
-        }
-        _ => Tokens::new(),
     }
-}
 
-fn new_tokens(ctx: &PrintCtx, callee: &ExprRef, args: &[ExprRef]) -> Tokens {
-    let callee_t = expr_tokens(ctx, callee);
-    if matches!(callee.kind, ExprKind::FunctionRef { .. }) {
-        return quote!(new $callee_t);
+    fn apply_type(&self, object: &ExprRef, params: &[ExprRef]) -> Toks<S> {
+        let object_t = self.expr(object);
+        if params.is_empty() {
+            return object_t;
+        }
+        let types: Vec<Toks<S>> = params
+            .iter()
+            .map(|param| match &param.kind {
+                ExprKind::Lit(Lit::Null) => quote!(*),
+                _ => self.expr(param),
+            })
+            .collect();
+        quote!($object_t.<$(for ty in types join (, ) => $ty)>)
     }
-    let callee_is_call = matches!(
-        callee.kind,
-        ExprKind::Call { .. } | ExprKind::CallMethod { .. } | ExprKind::SuperCall { .. }
-    );
-    let wrap = !matches!(callee.kind, ExprKind::GetDefByName { .. })
-        && (shape::precedence(callee) > Prec::Primary || callee_is_call);
-    NewExpressionItem::tokens(&group_if(wrap, callee_t), &arg_tokens(ctx, args))
+
+    fn new_expr(&self, callee: &ExprRef, args: &[ExprRef]) -> Toks<S> {
+        let callee_t = self.expr(callee);
+        if matches!(callee.kind, ExprKind::FunctionRef { .. }) {
+            return quote!(new $callee_t);
+        }
+        let callee_is_call = matches!(
+            callee.kind,
+            ExprKind::Call { .. } | ExprKind::CallMethod { .. } | ExprKind::SuperCall { .. }
+        );
+        let wrap = !matches!(callee.kind, ExprKind::GetDefByName { .. })
+            && (shape::precedence(callee) > Prec::Primary || callee_is_call);
+        S::new_expr(&Self::group_if(wrap, callee_t), &self.args(args))
+    }
 }

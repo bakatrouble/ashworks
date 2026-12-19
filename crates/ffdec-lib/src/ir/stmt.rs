@@ -191,4 +191,32 @@ pub enum Stmt {
     /// Script-level declaration tokens (direct ABC declaration
     /// items embedded in initializer bodies).
     Decl(genco_as3::Tokens),
+    /// AS2 `for(var x in obj)` loop.
+    As2ForIn {
+        /// `var ` prefix (define register).
+        define: bool,
+        /// Loop variable expression (`None` when no set-type
+        /// object printed).
+        variable: Option<ExprRef>,
+        /// Enumerated object.
+        obj: ExprRef,
+        /// Loop body.
+        body: Vec<Stmt>,
+        /// Pre-assigned loop label.
+        label: Option<i64>,
+    },
+    /// AS2 `ifFrameLoaded(frame){...}`.
+    As2IfFrameLoaded {
+        /// Frame operand.
+        frame: ExprRef,
+        /// Body statements.
+        body: Vec<Stmt>,
+    },
+    /// AS2 `tellTarget(target){...}`.
+    As2TellTarget {
+        /// Target operand.
+        target: ExprRef,
+        /// Body statements.
+        body: Vec<Stmt>,
+    },
 }

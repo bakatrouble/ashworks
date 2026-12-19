@@ -844,6 +844,7 @@ dependencies = [
  "flex-xfl",
  "font-types",
  "genco",
+ "genco-as2",
  "genco-as3",
  "image",
  "indexmap",

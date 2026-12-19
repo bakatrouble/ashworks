@@ -7,7 +7,7 @@ pub use super::query_type::{
     canonical_type_key, canonical_type_key_from_item, return_type_is_type_item, return_type_key,
     return_type_name,
 };
-use super::{Expr, ExprKind, ExprRef};
+use super::{As2ClassMemberKind, Expr, ExprKind, ExprRef};
 
 /// Immediate child expressions in print order.
 #[must_use]
@@ -186,6 +186,51 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
                 push(c);
             }
         }
+        ExprKind::As2Store {
+            value,
+            compound_value,
+            ..
+        } => {
+            if let Some(v) = value {
+                push(v);
+            }
+            if let Some(v) = compound_value {
+                push(v);
+            }
+        }
+        ExprKind::As2VarDecl { name, value } => {
+            push(name);
+            if let Some(v) = value {
+                push(v);
+            }
+        }
+        ExprKind::As2Function { .. } | ExprKind::As2StrictMode { .. } => {}
+        ExprKind::As2Class {
+            name,
+            extends,
+            implements,
+            members,
+            ..
+        } => {
+            push(name);
+            if let Some(e) = extends {
+                push(e);
+            }
+            for i in implements {
+                push(i);
+            }
+            for member in members {
+                if let As2ClassMemberKind::Function(f) = &member.kind {
+                    push(f);
+                }
+            }
+        }
+        ExprKind::As2Interface { name, supers } => {
+            push(name);
+            for s in supers {
+                push(s);
+            }
+        }
     }
     out
 }
@@ -196,7 +241,13 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
 #[must_use]
 pub fn has_side_effect(expr: &Expr) -> bool {
     match &expr.kind {
-        ExprKind::Call { .. }
+        ExprKind::As2Store { .. }
+        | ExprKind::As2VarDecl { .. }
+        | ExprKind::As2Function { .. }
+        | ExprKind::As2Class { .. }
+        | ExprKind::As2Interface { .. }
+        | ExprKind::As2StrictMode { .. }
+        | ExprKind::Call { .. }
         | ExprKind::CallMethod { .. }
         | ExprKind::New { .. }
         | ExprKind::SuperCall { .. }

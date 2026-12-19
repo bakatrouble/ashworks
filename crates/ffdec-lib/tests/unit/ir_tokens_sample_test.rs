@@ -152,7 +152,20 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
                 && catches.iter().all(|c| stmts_supported(&c.body))
                 && finally.as_deref().is_none_or(stmts_supported)
         }
-        Stmt::With { target, body } => supports(target) && stmts_supported(body),
+        Stmt::With { target, body }
+        | Stmt::As2IfFrameLoaded {
+            frame: target,
+            body,
+        }
+        | Stmt::As2TellTarget { target, body } => supports(target) && stmts_supported(body),
+        Stmt::As2ForIn {
+            variable,
+            obj,
+            body,
+            ..
+        } => {
+            variable.as_ref().is_none_or(|v| supports(v)) && supports(obj) && stmts_supported(body)
+        }
         Stmt::Block(body) => stmts_supported(body),
         Stmt::Push { value, .. } => value.as_ref().is_none_or(|v| supports(v)),
         Stmt::Goto { body, .. } => body.as_deref().is_none_or(stmts_supported),

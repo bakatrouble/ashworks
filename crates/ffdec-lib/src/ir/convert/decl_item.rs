@@ -17,13 +17,13 @@ pub(super) fn decl_item_tokens(
     let any = item.as_any();
     if let Some(slot) = any.downcast_ref::<TraitSlotConstAvm2Item>() {
         let empty_index;
-        let indexing = if let Some(index) = &ctx.ld.abc_index {
+        let indexing = if let Some(index) = &ctx.ld().abc_index {
             index.as_ref()
         } else {
             empty_index = AbcIndexing::new();
             &empty_index
         };
-        return Some(slot_const_item_tokens(slot, ctx.ld, indexing));
+        return Some(slot_const_item_tokens(slot, ctx.ld(), indexing));
     }
     if let Some(pkg) = any.downcast_ref::<PackageAvm2Item>() {
         let mut body = genco_as3::Tokens::new();

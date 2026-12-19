@@ -18,17 +18,22 @@ use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
+use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 
 use super::eval::{self, EvalCtx};
 use super::expr::TypeExpr;
 use super::{Body, Dialect, Expr, ExprKind, ExprRef};
 
+mod capture;
 mod decl_item;
+pub use capture::{check_eval, convert_ty, convert_ty_opt, has_children, opaque};
 pub mod expr;
 pub mod expr2;
 pub mod expr3;
 pub mod expr_as2;
+pub mod expr_as2_clauses;
+pub mod expr_as2_items;
 pub mod expr_call;
 pub mod expr_core;
 pub mod expr_exotic;
@@ -75,6 +80,9 @@ pub struct ConvertCtx<'a> {
     pub ld: &'a LocalData,
     /// Body dialect.
     pub dialect: Dialect,
+    /// Scoped local-data override (AS2 class/with/function/try
+    /// scopes clone `LocalData` like the old printers).
+    pub ld_override: Option<LocalData>,
     /// Generated-namespace registrations carried in order.
     pub gen_ns: HashMap<String, DottedChain>,
     /// Eval memo.
@@ -124,6 +132,7 @@ impl<'a> ConvertCtx<'a> {
         Self {
             ld,
             dialect,
+            ld_override: None,
             gen_ns: HashMap::new(),
             eval: EvalCtx::new(),
             report: ConvertReport::default(),
@@ -134,12 +143,30 @@ impl<'a> ConvertCtx<'a> {
         }
     }
 
+    /// Effective local data (scoped clone when active).
+    #[must_use]
+    pub fn ld(&self) -> &LocalData {
+        self.ld_override.as_ref().unwrap_or(self.ld)
+    }
+
+    /// Installs a scoped local-data clone, returning the previous
+    /// override for restoration.
+    pub fn set_scoped_ld(&mut self, ld: LocalData) -> Option<LocalData> {
+        self.ld_override.replace(ld)
+    }
+
+    /// Restores a previous scoped local-data override.
+    pub fn restore_ld(&mut self, previous: Option<LocalData>) {
+        self.ld_override = previous;
+    }
+
     /// Renders an old item once (naming capture), carrying
     /// generated-namespace registrations forward.
     pub fn render_text(&mut self, item: &dyn GraphTargetItem) -> String {
         let mut writer = GraphTextWriter::new();
         writer.set_generated_namespaces(self.gen_ns.clone());
-        item.append_to(&mut writer, self.ld);
+        let ld = self.ld_override.as_ref().unwrap_or(self.ld);
+        item.append_to(&mut writer, ld);
         self.gen_ns.clone_from(writer.generated_namespaces());
         writer.as_str().to_string()
     }
@@ -149,9 +176,32 @@ impl<'a> ConvertCtx<'a> {
     pub fn render_try_text(&mut self, item: &dyn GraphTargetItem) -> String {
         let mut writer = GraphTextWriter::new();
         writer.set_generated_namespaces(self.gen_ns.clone());
-        item.to_string_with(&mut writer, self.ld, "", false);
+        let ld = self.ld_override.as_ref().unwrap_or(self.ld);
+        item.to_string_with(&mut writer, ld, "", false);
         self.gen_ns.clone_from(writer.generated_namespaces());
         writer.as_str().to_string()
+    }
+}
+
+/// Converts an AS1/2 action tree to a token-printable `Body`
+/// (`Dialect::As2`), skipping a trailing `ScriptEndItem` like
+/// `Graph.graphToString`.
+#[must_use]
+pub fn convert_actions_body(tree: &[Box<dyn GraphTargetItem>], local_data: &LocalData) -> Body {
+    let mut tree_size = tree.len();
+    if tree
+        .last()
+        .is_some_and(|last| last.as_any().downcast_ref::<ScriptEndItem>().is_some())
+    {
+        tree_size -= 1;
+    }
+    let mut ctx = ConvertCtx::new(local_data, Dialect::As2);
+    ctx.budget = Some(BODY_CONVERSION_BUDGET);
+    ctx.computed_limit = Some(size::COMPUTED_LIMIT);
+    let stmts = stmt::convert_list(&mut ctx, &tree[..tree_size]);
+    Body {
+        stmts,
+        dialect: Dialect::As2,
     }
 }
 
@@ -175,107 +225,6 @@ pub fn convert_body_ctx(
     items: &[Box<dyn GraphTargetItem>],
 ) -> Vec<super::Stmt> {
     stmt::convert_list(ctx, items)
-}
-
-/// Whether the old item has visited children (opaque
-/// legality: childless pure-text only).
-pub fn has_children(item: &dyn GraphTargetItem) -> bool {
-    struct Count(usize);
-    impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Count {
-        fn visit(&mut self, _item: &dyn GraphTargetItem) -> bool {
-            self.0 += 1;
-            true
-        }
-    }
-    let mut counter = Count(0);
-    item.visit_children(&mut counter);
-    counter.0 > 0
-}
-
-/// Opaque fallback capture (counted in the report).
-pub fn opaque(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, label: &str) -> ExprRef {
-    let rendered = ctx.render_text(item);
-    ctx.report.fallback_renders += 1;
-    if has_children(item) {
-        *ctx.report
-            .opaque_with_children
-            .entry(label.to_string())
-            .or_default() += 1;
-    } else {
-        *ctx.report
-            .opaque_childless
-            .entry(label.to_string())
-            .or_default() += 1;
-    }
-    Expr::at(
-        ExprKind::Opaque {
-            name: Rc::from(label),
-            rendered: Rc::from(rendered.as_str()),
-            prec: item.get_precedence(),
-        },
-        item.get_line(),
-    )
-}
-
-/// Converts an optional old type item (Java
-/// `TypeItem`/`UnboundedTypeItem` -> IR `TypeExpr`).
-pub fn convert_ty(item: &dyn GraphTargetItem) -> Option<TypeExpr> {
-    if item.as_any().downcast_ref::<UnboundedTypeItem>().is_some() {
-        return None;
-    }
-    let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(item);
-    if text.is_empty() {
-        None
-    } else if let Some(type_item) = item
-        .as_any()
-        .downcast_ref::<crate::graph::type_item::TypeItem>()
-    {
-        Some(TypeExpr::type_item(
-            &text,
-            super::query::canonical_type_key_from_item(type_item),
-        ))
-    } else {
-        Some(TypeExpr::new(&text))
-    }
-}
-
-/// Converts an optional boxed type item.
-#[must_use]
-pub fn convert_ty_opt(item: Option<&dyn GraphTargetItem>) -> Option<TypeExpr> {
-    item.and_then(convert_ty)
-}
-
-/// Records one old-vs-new eval cross-check.
-#[allow(
-    clippy::float_cmp,
-    reason = "NaN-aware Ecma equality (Java == semantics)"
-)]
-pub fn check_eval(
-    ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
-    label: &str,
-    converted: &ExprRef,
-) {
-    if !ctx.check_eval {
-        return;
-    }
-    ctx.report.eval_checks += 1;
-    let old = item.get_result();
-    let new = eval::eval_const(converted, &mut ctx.eval);
-    let equal = match (&old, &new) {
-        (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) => {
-            a == b || (a.is_nan() && b.is_nan())
-        }
-        _ => old == new,
-    };
-    if !equal {
-        ctx.report.eval_mismatches += 1;
-        if ctx.report.eval_mismatch_examples.len() < 30 {
-            ctx.report
-                .eval_mismatch_examples
-                .push(format!("{label}: old={old:?} new={new:?}"));
-        }
-    }
 }
 
 /// Recorded IR of a Dup-family item (`DuplicateItem` or

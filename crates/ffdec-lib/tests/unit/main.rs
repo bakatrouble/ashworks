@@ -26,6 +26,7 @@ mod amf3_stream_test;
 mod as2_class_detector_crippled_test;
 mod as2_class_detector_test;
 mod as2_registration_test;
+mod as2_tokens_corpus_test;
 mod as2_traits_test;
 mod as3_script_exporter_export_test;
 mod as3_script_exporter_test;

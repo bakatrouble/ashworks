@@ -54,7 +54,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<ClassAvm2Item>() {
         let text =
             crate::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text(
-                v, ctx.ld,
+                v,
+                ctx.ld(),
             )?;
         return Some((
             "ClassAvm2Item",
@@ -226,7 +227,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<GetSlotAvm2Item>() {
-        let display = v.get_name_as_str(ctx.ld);
+        let display = v.get_name_as_str(ctx.ld());
         ctx.report.name_captured += 1;
         let scope = convert_expr(ctx, v.scope.as_ref());
         return Some((
@@ -279,7 +280,7 @@ pub(super) fn try_getdef(ctx: &mut ConvertCtx<'_>, fm: &FullMultinameAvm2Item) -
     if fm.multiname_index <= 0 {
         return None;
     }
-    let constants = ctx.ld.constants_avm2.as_ref()?;
+    let constants = ctx.ld().constants_avm2.as_ref()?;
     let Multiname::MultinameL { ns_set } = constants.get_multiname(fm.multiname_index)? else {
         return None;
     };
@@ -290,7 +291,7 @@ pub(super) fn try_getdef(ctx: &mut ConvertCtx<'_>, fm: &FullMultinameAvm2Item) -
     {
         return None;
     }
-    let qualified = ctx.ld.fully_qualified_names.iter().any(|q| {
+    let qualified = ctx.ld().fully_qualified_names.iter().any(|q| {
         *q == crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(
             "flash.utils.getDefinitionByName",
         ))

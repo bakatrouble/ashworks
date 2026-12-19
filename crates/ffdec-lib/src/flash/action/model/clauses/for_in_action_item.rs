@@ -118,6 +118,12 @@ impl ForInActionItem {
     pub fn label_used(&self) -> bool {
         self.label_used.get()
     }
+
+    /// Loop id (Java `loop.loopId`).
+    #[must_use]
+    pub fn loop_id(&self) -> i64 {
+        self.loop_base.loop_ref.borrow().id
+    }
 }
 
 impl GraphTargetItem for ForInActionItem {

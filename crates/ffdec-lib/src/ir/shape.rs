@@ -97,8 +97,8 @@ pub fn binop_prec(op: BinOp) -> Prec {
         BinOp::BitAnd => Prec::BitwiseAnd,
         BinOp::BitXor => Prec::BitwiseXor,
         BinOp::BitOr => Prec::BitwiseOr,
-        BinOp::And => Prec::LogicalAnd,
-        BinOp::Or => Prec::LogicalOr,
+        BinOp::And | BinOp::As2And => Prec::LogicalAnd,
+        BinOp::Or | BinOp::As2Or => Prec::LogicalOr,
         BinOp::NullCoalesce => Prec::NullCoalesce,
     }
 }
@@ -114,7 +114,8 @@ pub fn precedence(expr: &Expr) -> Prec {
             _ => Prec::Unary,
         },
         ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => precedence(value),
-        ExprKind::Assign { .. } => Prec::Assignment,
+        ExprKind::Assign { .. } | ExprKind::As2Store { .. } => Prec::Assignment,
+        ExprKind::As2Class { .. } | ExprKind::As2Interface { .. } => Prec::None,
         ExprKind::AssignLocal { hide_value, .. } => {
             if *hide_value {
                 Prec::Primary
@@ -161,6 +162,9 @@ pub fn precedence(expr: &Expr) -> Prec {
         | ExprKind::Paren(_)
         | ExprKind::Pop(_)
         | ExprKind::Default
+        | ExprKind::As2Function { .. }
+        | ExprKind::As2VarDecl { .. }
+        | ExprKind::As2StrictMode { .. }
         | ExprKind::Empty => Prec::Primary,
     }
 }
