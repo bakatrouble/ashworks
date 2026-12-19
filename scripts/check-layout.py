@@ -19,6 +19,14 @@
    helper with either name must not call itself (a mechanical
    env!-to-call replacement once turned pre-existing helpers into
    infinite recursion; test binaries then spin forever).
+7. Dependency direction (FLEX-306, arch-review-cli §3.7): no manifest
+   under `crates/` or `bin/` (other than `bin/flex-sdk-cli` itself)
+   may depend on `flex-sdk-cli` in any dependency section. Legacy
+   binaries stay in `flex-sdk-cli` as thin argv/help/exit-code
+   adapters; modern tooling consumes libraries instead. The
+   remaining edges are ratcheted in
+   `KNOWN_FLEX_SDK_CLI_CONSUMERS` (owned by FLEX-289's typed compile
+   API); remove an entry as soon as its edge lands.
 
 Paths in .layout-ignore are omitted from all checks. Entries are repo-relative
 files or directories, one per line; blank lines and # comments are ignored.
@@ -29,6 +37,11 @@ Run from anywhere: paths are repo-relative.
 import pathlib
 import re
 import sys
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11: regex fallback below.
+    tomllib = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # "spike-libs-proto": throwaway non-workspace prototype under docs/ (it has its
@@ -168,6 +181,83 @@ def over_cap() -> list[str]:
     return sorted(found)
 
 
+# FLEX-306 ratchet: manifests still allowed to depend on flex-sdk-cli
+# (repo-relative directory). `crates/flex-compiler` and `bin/flex-cli`
+# reach the mxmlc/compc pipelines through the legacy argv surface;
+# FLEX-289's typed compile API removes those edges. The spike crate
+# is a throwaway config-table prototype (see SKIP_DIRS note above).
+KNOWN_FLEX_SDK_CLI_CONSUMERS = {
+    "crates/flex-compiler",
+    "crates/flex-config-table-spike",
+    "bin/flex-cli",
+}
+
+LEGACY_CRATE_MANIFEST = pathlib.Path("bin/flex-sdk-cli/Cargo.toml")
+
+
+def _toml_dependency_names(data, found: set[str]) -> None:
+    """Collect dependency names from every *dependencies table."""
+    if not isinstance(data, dict):
+        return
+    for key, value in data.items():
+        if key.endswith("dependencies") and isinstance(value, dict):
+            for dep_name, spec in value.items():
+                if dep_name == "flex-sdk-cli":
+                    found.add(dep_name)
+                elif isinstance(spec, dict) and spec.get("package") == "flex-sdk-cli":
+                    found.add(dep_name)
+        else:
+            _toml_dependency_names(value, found)
+
+
+def _manifest_depends_on_flex_sdk_cli(path: pathlib.Path) -> bool:
+    text = path.read_text()
+    if tomllib is not None:
+        try:
+            data = tomllib.loads(text)
+        except tomllib.TOMLDecodeError:
+            # Unparseable manifest: cargo would reject it too, but a
+            # direction check must not silently pass it — fall through
+            # to the regex scan.
+            pass
+        else:
+            found: set[str] = set()
+            _toml_dependency_names(data, found)
+            return bool(found)
+    return bool(
+        re.search(r"(?m)^\s*(?:flex-sdk-cli|[\w.-]+\s*=\s*\{[^}]*package\s*=\s*\"flex-sdk-cli\")", text)
+    )
+
+
+def flex_sdk_cli_dependents() -> list[str]:
+    """Rule 7: dependency-direction assertion (FLEX-306)."""
+    hits = []
+    paths = ignored_paths()
+    seen_allowlisted = set()
+    for base in ("crates", "bin"):
+        root = ROOT / base
+        if not root.is_dir():
+            continue
+        for manifest in sorted(root.rglob("Cargo.toml")):
+            rel = manifest.relative_to(ROOT)
+            if rel == LEGACY_CRATE_MANIFEST:
+                continue
+            if SKIP_DIRS.intersection(rel.parts) or ignored(manifest, paths):
+                continue
+            if not _manifest_depends_on_flex_sdk_cli(manifest):
+                continue
+            owner = rel.parent.as_posix()
+            if owner in KNOWN_FLEX_SDK_CLI_CONSUMERS:
+                seen_allowlisted.add(owner)
+                continue
+            hits.append(f"{rel} depends on flex-sdk-cli")
+    for owner in sorted(seen_allowlisted):
+        print(f"note ratcheted flex-sdk-cli consumer (remove when FLEX-289 lands): {owner}")
+    for owner in sorted(KNOWN_FLEX_SDK_CLI_CONSUMERS - seen_allowlisted):
+        print(f"note stale ratchet entry (edge gone, delete it): {owner}")
+    return hits
+
+
 def main() -> int:
     checks = [
         ("#[cfg(test)] in src/ (move to tests/unit/)", cfg_test_in_src()),
@@ -182,6 +272,11 @@ def main() -> int:
         (
             "self-calling manifest_dir/bin_exe helper (infinite recursion)",
             self_calling_helpers(),
+        ),
+        (
+            "dependency direction: no crates/** or modern bin depends "
+            "on flex-sdk-cli (FLEX-306)",
+            flex_sdk_cli_dependents(),
         ),
     ]
     failed = False
