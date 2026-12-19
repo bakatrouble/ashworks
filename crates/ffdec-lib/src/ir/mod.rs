@@ -59,6 +59,7 @@ pub(crate) mod final_process_breaks;
 pub mod names;
 pub mod node;
 pub mod ops;
+pub mod process_ifs;
 pub mod propagate_breaks;
 pub mod propagate_loops;
 pub mod query;

@@ -99,16 +99,19 @@ pub fn convert_optional(
 }
 
 /// One-call boundary tail: convert the snapshot
-/// with the boundary context, propagate breaks,
-/// drain the stack (Java `propagateBreaks` then
-/// `makeAllCommands`).
+/// with the boundary context, process ifs,
+/// propagate breaks, drain the stack (Java order:
+/// `processIfs`, `propagateBreaks`,
+/// `makeAllCommands`). Takes (and drains) the
+/// captured snapshot from the final-process data.
 pub fn finish_boundary(
     ctx: &mut ConvertCtx<'_>,
     stmts: &mut Vec<Stmt>,
-    snap: Option<StackSnapshot>,
+    data: &mut Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
 ) {
-    let converted = convert_optional(ctx, snap);
-    propagate_and_finish(stmts, converted);
+    let skip = data.as_ref().is_some_and(|data| data.do_not_process_ifs);
+    let snap = data.as_mut().and_then(|data| data.stack_snapshot.take());
+    finish_boundary_inner(ctx, stmts, snap, skip);
 }
 
 /// [`finish_boundary`] over borrowed captured
@@ -119,7 +122,19 @@ pub fn finish_boundary_ref(
     data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
 ) {
     let snap = data.and_then(|data| data.stack_snapshot.clone());
-    finish_boundary(ctx, stmts, snap);
+    let skip = data.is_some_and(|data| data.do_not_process_ifs);
+    finish_boundary_inner(ctx, stmts, snap, skip);
+}
+
+fn finish_boundary_inner(
+    ctx: &mut ConvertCtx<'_>,
+    stmts: &mut Vec<Stmt>,
+    snap: Option<StackSnapshot>,
+    do_not_process_ifs: bool,
+) {
+    let converted = convert_optional(ctx, snap);
+    super::process_ifs::process_ifs(stmts, do_not_process_ifs);
+    propagate_and_finish(stmts, converted);
 }
 
 /// Boundary tail: break propagation, then the
