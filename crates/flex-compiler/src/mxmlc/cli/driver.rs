@@ -222,18 +222,23 @@ pub(crate) fn run_inner(
         parsed.diagnostics_extras.diagnostics_output.as_deref(),
         stdout,
         stderr,
-        |out, err| run_after_parse(&parsed, raw, &tokens, None, None, out, err),
+        |out, err| run_after_parse(&parsed, raw, &tokens, None, None, None, out, err),
     )
 }
 
 /// Post-parse driver body (config load → compile), split out of
 /// [`run_inner`] so structured mode can wrap `stderr` once.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "post-parse body threads parsed groups + typed-entry seams (sink, overlays); grouping churns both call sites"
+)]
 pub(crate) fn run_after_parse(
     parsed: &MxmlcArgs,
     raw: &[String],
     tokens: &TokenContext,
     locale_override: Option<&[LocaleOccurrence]>,
     sink: Option<&crate::compile_api::ArtifactSink>,
+    overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -311,6 +316,7 @@ pub(crate) fn run_after_parse(
             tokens,
             parsed,
             sink,
+            overlays,
             stdout,
             stderr,
         );
@@ -329,6 +335,7 @@ pub(crate) fn run_after_parse(
             ignore_shared_output: false,
             shared: None,
             sink,
+            overlays,
         },
         stdout,
         stderr,

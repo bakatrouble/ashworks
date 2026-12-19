@@ -41,6 +41,9 @@ pub(crate) struct CompileRequest<'a> {
     /// Typed-entry in-memory artifact capture (FLEX-316);
     /// `None` = legacy disk writes (argv entries, watch mode).
     pub(crate) sink: Option<&'a crate::compile_api::ArtifactSink>,
+    /// Unsaved-buffer overlays by path (FLEX-316 slice 3);
+    /// `None` = every source reads from disk (argv/watch paths).
+    pub(crate) overlays: Option<&'a std::collections::BTreeMap<std::path::PathBuf, String>>,
 }
 
 pub(crate) fn compile_target(
@@ -62,14 +65,25 @@ pub(crate) fn compile_target(
         return ExitCode::from(1);
     };
 
-    let text = match std::fs::read(request.target) {
-        Ok(bytes) => flex_driver::decode_source_text(&bytes),
-        Err(e) => {
-            // Reference `Error: unable to open '…'` exits 1 (one `Error:`
-            // line → exit 1 under the exit-==count rule; measured against
-            // the binary SDK, `mxmlc Missing.mxml` → exit 1).
-            let _ = writeln!(stderr, "Error: cannot read '{}': {e}", request.target);
-            return ExitCode::from(1);
+    // Unsaved-buffer overlay for the target itself (slice 3):
+    // the buffer text stands in for the disk read; the driver
+    // applies the same map to every other file-backed source.
+    let overlaid = request
+        .overlays
+        .and_then(|map| map.get(Path::new(request.target)))
+        .cloned();
+    let text = if let Some(text) = overlaid {
+        text
+    } else {
+        match std::fs::read(request.target) {
+            Ok(bytes) => flex_driver::decode_source_text(&bytes),
+            Err(e) => {
+                // Reference `Error: unable to open '…'` exits 1 (one `Error:`
+                // line → exit 1 under the exit-==count rule; measured against
+                // the binary SDK, `mxmlc Missing.mxml` → exit 1).
+                let _ = writeln!(stderr, "Error: cannot read '{}': {e}", request.target);
+                return ExitCode::from(1);
+            }
         }
     };
 

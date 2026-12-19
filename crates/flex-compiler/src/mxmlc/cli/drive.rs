@@ -141,6 +141,7 @@ pub(crate) fn run_driver(
         incremental_cache_dir: cache_dir,
         incremental_options: cache_options,
         incremental_source_path: cache_source_path.clone(),
+        source_overlays: request.overlays.cloned().unwrap_or_default(),
         jobs: request.args.effective_jobs(),
         ..CompileConfig::default()
     };

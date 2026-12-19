@@ -61,7 +61,10 @@ impl Server {
                 .or(document.version);
         }
         self.project.mark_dirty();
-        self.publish_affected(writer, &uri)
+        self.publish_affected(writer, &uri)?;
+        // Opt-in project check sees the unsaved buffer (slice 3):
+        // run it on change too, not only on save.
+        self.run_project_check(writer, &uri)
     }
 
     pub(super) fn did_close(
@@ -107,12 +110,13 @@ impl Server {
         self.run_project_check(writer, &uri)
     }
 
-    /// Opt-in save-time full compile (FLEX-304): when
-    /// `initializationOptions.projectCheck` + `flexlib` are set,
-    /// run the typed check-only compile for the saved document
-    /// and publish its diagnostics (the parse-only set for the
-    /// file is replaced). Unset: no-op — as-you-type stays
-    /// parse-only.
+    /// Opt-in full compile (FLEX-304; unsaved-buffer overlays
+    /// FLEX-316 slice 3): when `initializationOptions.projectCheck`
+    /// and `flexlib` are set, run the typed check-only compile for
+    /// the changed/saved document with every open buffer as a
+    /// source overlay, and publish its diagnostics (the
+    /// parse-only set for the file is replaced). Unset: no-op —
+    /// as-you-type stays parse-only.
     fn run_project_check(
         &self,
         writer: &mut dyn Write,
@@ -124,8 +128,18 @@ impl Server {
         let Some(document) = self.documents.get(uri).cloned() else {
             return Ok(());
         };
-        let diagnostics =
-            crate::project_check::check_document(&document, config, self.position_encoding);
+        let overlays: Vec<(std::path::PathBuf, String)> = self
+            .documents
+            .values()
+            .filter(|doc| !doc.path.is_empty())
+            .map(|doc| (std::path::PathBuf::from(&doc.path), doc.text.clone()))
+            .collect();
+        let diagnostics = crate::project_check::check_document(
+            &document,
+            config,
+            self.position_encoding,
+            &overlays,
+        );
         let mut params = json!({"uri": uri, "diagnostics": diagnostics});
         if let Some(version) = document.version {
             params["version"] = json!(version);

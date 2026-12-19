@@ -69,6 +69,12 @@ pub struct CompileRequest {
     /// (`Some` wins over the parsed-field fallback; `None` derives
     /// from the groups, the hand-built-request rule).
     pub locale_occurrences: Option<Vec<LocaleOccurrence>>,
+    /// Unsaved-buffer overlays (FLEX-316 slice 3): `(path, text)`
+    /// pairs whose text replaces the on-disk content for matching
+    /// sources during the compile (the LSP project-check seam).
+    /// Application compiles only — library requests with overlays
+    /// are rejected (the compc pipeline has no source seam).
+    pub source_overlays: Vec<(PathBuf, String)>,
 }
 
 impl CompileRequest {
@@ -265,6 +271,11 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
             }
         }
         CompileConfig::Library(args) => {
+            if !req.source_overlays.is_empty() {
+                return Err(invalid(
+                    "source overlays are not supported for library compiles (no compc source seam)",
+                ));
+            }
             if args.is_watch_mode() {
                 return Err(invalid(
                     "watch mode is not a one-shot compile; use flex_compiler::compc::run",
@@ -284,12 +295,15 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
 fn run_typed(req: &CompileRequest, sink: Option<&ArtifactSink>) -> (u8, String, String) {
     let mut stdout = String::new();
     let mut stderr = String::new();
+    let overlays: std::collections::BTreeMap<PathBuf, String> =
+        req.source_overlays.iter().cloned().collect();
     let code = match &req.config {
         CompileConfig::Application(args) => crate::mxmlc::cli::driver_typed::run_parsed_typed(
             args,
             &req.custom_tokens,
             req.locale_occurrences.as_deref(),
             sink,
+            Some(&overlays),
             &mut stdout,
             &mut stderr,
         ),

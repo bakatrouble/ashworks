@@ -195,6 +195,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
         config: CompileConfig::Application(parsed),
         custom_tokens,
         locale_occurrences: Some(locale_scan),
+        source_overlays: Vec::new(),
     };
     compile_typed_disk(&req).map(CompileOutput::from)
 }

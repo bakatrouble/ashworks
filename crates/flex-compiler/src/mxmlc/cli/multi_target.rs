@@ -223,6 +223,7 @@ pub(crate) fn run_targets(
     tokens: &TokenContext,
     args: &MxmlcArgs,
     sink: Option<&crate::compile_api::ArtifactSink>,
+    overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -241,6 +242,7 @@ pub(crate) fn run_targets(
             target_args,
             &shared,
             sink,
+            overlays,
             specs.len() > 1,
         )
     };
@@ -342,6 +344,7 @@ fn compile_spec(
     args: &MxmlcArgs,
     shared: &Mutex<super::shared_loads::SharedLoads>,
     sink: Option<&crate::compile_api::ArtifactSink>,
+    overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
     multi: bool,
 ) -> (String, String, u32) {
     if spec.kind == TargetKind::Library {
@@ -369,6 +372,7 @@ fn compile_spec(
             ignore_shared_output: multi && spec.output.is_none(),
             shared: Some(shared),
             sink,
+            overlays,
         },
         &mut out_buf,
         &mut err_buf,

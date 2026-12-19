@@ -43,6 +43,16 @@ pub struct CompileConfig {
     /// those candidates frame as absent. Cache-key material only;
     /// the adapters keep their own source paths for compilation.
     pub incremental_source_path: Vec<PathBuf>,
+    /// Unsaved-buffer source overlays (FLEX-316 slice 3): exact
+    /// path -> buffer text for file-backed sources. The driver
+    /// applies them as inline text before any adapter reads the
+    /// source (roots and PreLink-injected dependencies alike);
+    /// empty (the default) keeps every read on disk. Matching is
+    /// by [`Source::file_path`]/name path, canonicalized when the
+    /// exact spelling misses. Overlay texts join cache keys
+    /// through the normal `load_text` hash, so a stale disk entry
+    /// can never satisfy an overlaid buffer.
+    pub source_overlays: std::collections::BTreeMap<std::path::PathBuf, String>,
     /// Worker count for the parallelizable pipeline stages
     /// (compile-pipeline parallelization slice 1, FLEX-1; port-only
     /// knob, no Java counterpart). `1` (the default) is the exact
@@ -65,6 +75,7 @@ impl Default for CompileConfig {
             incremental_cache_dir: None,
             incremental_options: String::new(),
             incremental_source_path: Vec::new(),
+            source_overlays: std::collections::BTreeMap::new(),
             jobs: 1,
         }
     }

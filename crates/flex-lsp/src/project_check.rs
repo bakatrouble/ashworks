@@ -1,14 +1,16 @@
-//! Opt-in full-compile project check on save (FLEX-304).
+//! Opt-in full-compile project check (FLEX-304, overlays
+//! FLEX-316 slice 3).
 //!
-//! The parse-only path stays authoritative as-you-type
-//! (`didOpen`/`didChange` never compile). When the client opts in
-//! via `initializationOptions` (`projectCheck: true` plus
-//! `flexlib`), `didSave` additionally runs the real pipeline in
-//! check-only mode through `flex_compiler::compile_typed` and
-//! publishes its diagnostics for the saved document, replacing
-//! the parse-only set for that file. The compile reads the saved
-//! file from disk (the save has already happened), so unsaved
-//! buffer text is never checked by the full pipeline.
+//! The parse-only path stays authoritative as-you-type unless
+//! the client opts in via `initializationOptions`
+//! (`projectCheck: true` plus `flexlib`): then `didChange` and
+//! `didSave` additionally run the real pipeline in check-only
+//! mode through `flex_compiler::compile_typed` and publish its
+//! diagnostics for the changed/saved document, replacing the
+//! parse-only set for that file. Every open document's buffer
+//! rides along as a source overlay, so the check compiles the
+//! unsaved texts (target and dependencies) instead of whatever
+//! happens to be on disk.
 //!
 //! Records naming other files are dropped (each file publishes
 //! on its own save); when no record names the saved file at all
@@ -82,12 +84,15 @@ fn checkable(doc: &Document) -> bool {
 
 /// Run the typed check-only compile for `doc` and convert its
 /// diagnostics to `publishDiagnostics` JSON values (empty when
-/// the document kind is not compilable).
+/// the document kind is not compilable). `overlays` are the open
+/// buffers' `(path, text)` pairs (unsaved-buffer overlay seam,
+/// FLEX-316 slice 3).
 #[must_use]
 pub fn check_document(
     doc: &Document,
     config: &ProjectCheckConfig,
     encoding: PositionEncoding,
+    overlays: &[(PathBuf, String)],
 ) -> Vec<Value> {
     if !checkable(doc) {
         return Vec::new();
@@ -108,7 +113,8 @@ pub fn check_document(
     args.output.output = Some(main.with_extension("swf").to_string_lossy().into_owned());
     args.diagnostics_extras.check = Some(true);
     args.file_specs = vec![doc.path.clone()];
-    let req = flex_compiler::CompileRequest::application(args);
+    let mut req = flex_compiler::CompileRequest::application(args);
+    req.source_overlays = overlays.to_vec();
     let records = match flex_compiler::compile_typed(&req) {
         Ok(result) => result.diagnostics,
         Err(diagnostics) => diagnostics.records().to_vec(),

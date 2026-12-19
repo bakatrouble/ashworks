@@ -9,6 +9,7 @@ mod cache_hook;
 mod generate_parallel;
 mod generated;
 pub mod next_source;
+mod overlays;
 mod parse1_parallel;
 mod preprocess_parallel;
 mod resolve;
@@ -150,6 +151,7 @@ impl<'a> Driver<'a> {
     ) -> Result<LinkInput, CompileError> {
         self.errored_units.clear();
         let mut sources = roots;
+        self.apply_source_overlays(&mut sources);
         let mut units: Vec<CompilationUnit> = Vec::new();
 
         // Pre-compile extensions first (`CompilerAPI.java:1431-1437`).
@@ -250,6 +252,7 @@ impl<'a> Driver<'a> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        self.apply_source_overlays(sources);
         self.registered_defs.clear();
         self.external_classes_cache.invalidate();
         unit_setup::ensure_fresh_units(sources, units, &self.compilers, &mut self.errors)?;

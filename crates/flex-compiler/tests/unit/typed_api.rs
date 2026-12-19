@@ -232,6 +232,78 @@ fn typed_bad_define_matches_argv_parse_error() {
 }
 
 #[test]
+fn overlay_target_text_replaces_disk_content() {
+    let dir = scratch("overlay-target");
+    let clean = "package { public class Solo {} }\n";
+    std::fs::write(dir.join("Solo.as"), clean).unwrap();
+    let mut args = app_args(&dir, "Solo.as", &dir.join("out.swf"));
+    args.diagnostics_extras.check = Some(true);
+    // Disk text compiles clean in check mode.
+    compile_typed(&CompileRequest::application(args.clone())).expect("clean disk text compiles");
+    // The overlay (unsaved buffer) carries an unresolved import:
+    // the same compile must now fail on the buffer text.
+    let mut req = CompileRequest::application(args);
+    req.source_overlays = vec![(
+        dir.join("Solo.as"),
+        "package { import no.such.Thing; public class Solo {} }\n".to_string(),
+    )];
+    let err = compile_typed(&req).expect_err("overlaid buffer must fail the check");
+    assert_eq!(err.exit_code(), 1);
+    assert!(
+        err.stderr().contains("could not be found"),
+        "stderr: {}",
+        err.stderr()
+    );
+    // Disk text is untouched by the overlay compile.
+    assert_eq!(std::fs::read_to_string(dir.join("Solo.as")).unwrap(), clean);
+}
+
+#[test]
+fn overlay_dependency_text_replaces_disk_content() {
+    let dir = scratch("overlay-dep");
+    let src = dir.join("src");
+    std::fs::create_dir_all(src.join("com/acme")).unwrap();
+    std::fs::write(
+        src.join("com/acme/Helper.as"),
+        "package com.acme { public class Helper { this is not valid } }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("Main.as"),
+        "package { import com.acme.Helper; public class Main { public var h: Helper; } }\n",
+    )
+    .unwrap();
+    let mut args = app_args(&dir, "Main.as", &dir.join("out.swf"));
+    args.diagnostics_extras.check = Some(true);
+    args.paths.source_path = vec![src.to_string_lossy().into_owned()];
+    // Broken on-disk dependency fails the check.
+    let err = compile_typed(&CompileRequest::application(args.clone()))
+        .expect_err("broken disk dependency must fail");
+    assert_eq!(err.exit_code(), 1);
+    // The fixed buffer (never saved) makes the same check pass.
+    let mut req = CompileRequest::application(args);
+    req.source_overlays = vec![(
+        src.join("com/acme/Helper.as"),
+        "package com.acme { public class Helper { public function value():int { return 1; } } }\n"
+            .to_string(),
+    )];
+    let result = compile_typed(&req).expect("overlaid fixed dependency compiles");
+    assert!(result.check_only);
+}
+
+#[test]
+fn overlay_library_request_is_rejected() {
+    let mut req = CompileRequest::library(CompcArgs::default());
+    req.source_overlays = vec![(PathBuf::from("Main.as"), "package {}".to_string())];
+    let err = compile_typed(&req).expect_err("library overlays have no seam");
+    assert_eq!(err.exit_code(), 1);
+    assert_eq!(
+        err.records()[0].code.as_deref(),
+        Some(flex_compiler::INVALID_REQUEST_CODE)
+    );
+}
+
+#[test]
 fn compile_argv_recovers_derived_output_bytes() {
     let dir = scratch("argv-derived");
     std::fs::write(dir.join("Solo.as"), "package { public class Solo {} }\n").unwrap();

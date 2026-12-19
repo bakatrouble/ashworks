@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use crate::mime;
 
+pub use crate::source_decode::decode_source_text;
+
 /// Creation-site role of a generated unit, mirroring the Java
 /// `flex2.compiler.Source` ctor overloads (7-arg explicit-debuggable;
 /// loader ctor hardcodes debuggable, owner null, so
@@ -202,6 +204,17 @@ impl Source {
         0
     }
 
+    /// Apply an unsaved-buffer overlay (FLEX-316 slice 3): inline
+    /// text wins over the backing file in [`Source::load_text`]
+    /// while name/path identity is preserved for diagnostics.
+    /// Sources that already carry inline text (generated units)
+    /// keep theirs — overlays only address file-backed sources.
+    pub fn apply_overlay_text(&mut self, text: &str) {
+        if self.inline_text.is_none() {
+            self.inline_text = Some(text.to_string());
+        }
+    }
+
     /// Load compilable text: inline first, then `file_path`, then `name`
     /// as a path (roots created with `Source::new`/`root` carry the path
     /// in `name`). Mirrors `Source.getInputStream`/`getText` resolution.
@@ -224,40 +237,6 @@ impl Source {
     }
 }
 
-/// Decode raw source bytes the way ASC's `InputBuffer.createBuffer`
-/// does (`macromedia.asc.parser.InputBuffer`): a UTF-16 BOM selects
-/// UTF-16 decoding, everything else is UTF-8. Undecodable bytes become
-/// `U+FFFD` (lossy). The UTF-16 branch skips the two-byte BOM and
-/// decodes by the mark (`FF FE` = LE, `FE FF` = BE), one odd trailing
-/// byte becoming `U+FFFD` — deliberately fixing the measured reference
-/// bug (skip three, always BE: UTF-16LE `hello` -> `ello` + replacement).
-#[must_use]
-pub fn decode_source_text(bytes: &[u8]) -> String {
-    let little_endian = match bytes.get(..2) {
-        Some([0xFF, 0xFE]) => Some(true),
-        Some([0xFE, 0xFF]) => Some(false),
-        _ => None,
-    };
-    if let Some(le) = little_endian {
-        let rest = bytes.get(2..).unwrap_or_default();
-        let (chunks, tail) = rest.as_chunks::<2>();
-        let mut units: Vec<u16> = chunks
-            .iter()
-            .map(|chunk| {
-                if le {
-                    u16::from_le_bytes([chunk[0], chunk[1]])
-                } else {
-                    u16::from_be_bytes([chunk[0], chunk[1]])
-                }
-            })
-            .collect();
-        if !tail.is_empty() {
-            units.push(0xFFFD);
-        }
-        return String::from_utf16_lossy(&units);
-    }
-    String::from_utf8_lossy(bytes).into_owned()
-}
 /// Explicit root set (command-line file specs). Mirrors `SourceList`
 /// (single-public-definition rule enforced by caller in this spike).
 #[derive(Debug, Default)]

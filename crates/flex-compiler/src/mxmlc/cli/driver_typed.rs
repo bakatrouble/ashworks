@@ -35,6 +35,7 @@ pub(crate) fn run_parsed_typed(
     custom_tokens: &[(String, String)],
     locale_occurrences: Option<&[LocaleOccurrence]>,
     sink: Option<&crate::compile_api::ArtifactSink>,
+    overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -49,7 +50,18 @@ pub(crate) fn run_parsed_typed(
         parsed.diagnostics_extras.diagnostics_output.as_deref(),
         stdout,
         stderr,
-        |out, err| run_after_parse(parsed, &[], &tokens, locale_occurrences, sink, out, err),
+        |out, err| {
+            run_after_parse(
+                parsed,
+                &[],
+                &tokens,
+                locale_occurrences,
+                sink,
+                overlays,
+                out,
+                err,
+            )
+        },
     )
 }
 

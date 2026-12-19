@@ -23,6 +23,7 @@ pub mod records;
 pub mod resolve;
 pub mod resolve_state;
 pub mod source;
+mod source_decode;
 pub mod symbol_table;
 pub mod unit;
 pub mod workflow;

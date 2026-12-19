@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Value, json};
 
-use crate::harness::{did_open, run_messages, shutdown_exit};
+use crate::harness::{did_change_full, did_open, run_messages, shutdown_exit};
 
 const MAIN_SRC: &str = "package {\nimport a.B;\npublic class Main {}\n}\n";
 
@@ -109,6 +109,69 @@ fn save_runs_project_check_when_opted_in() {
                     .is_some_and(|message| message.contains("could not be found"))
         }),
         "expected compile error on save: {on_save:?}"
+    );
+}
+
+#[test]
+fn change_runs_project_check_against_unsaved_overlay() {
+    // Disk text is clean; the unsaved buffer (didChange, no save)
+    // carries an unresolved import. Only the overlay seam can
+    // surface the compile error.
+    let (dir, uri, frameworks) = fixture();
+    std::fs::write(
+        dir.join("src/Main.as"),
+        "package { public class Main {} }\n",
+    )
+    .expect("write clean disk Main.as");
+    let broken = "package {\nimport a.B;\npublic class Main {}\n}\n";
+    let mut messages = vec![
+        initialize_with(&dir, &frameworks, true),
+        json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+        did_open(
+            &uri,
+            "actionscript3",
+            "package { public class Main {} }\n",
+            1,
+        ),
+        did_change_full(&uri, broken, 2),
+    ];
+    messages.extend(shutdown_exit());
+    let (_, decoded) = run_messages(&messages);
+    let publishes = publishes_for(&decoded, &uri);
+    let on_change = publishes.last().expect("change publish exists");
+    let diagnostics = on_change.as_array().expect("diagnostics array");
+    assert!(
+        diagnostics.iter().any(|diagnostic| {
+            diagnostic["severity"].as_u64() == Some(1)
+                && diagnostic["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("could not be found"))
+        }),
+        "expected overlay compile error on change (no save): {on_change:?}"
+    );
+}
+
+#[test]
+fn change_overlay_supersedes_broken_disk_content() {
+    // Disk text is broken; the unsaved buffer fixes it. The
+    // project-check publish (last for the uri) must be clean —
+    // a disk-reading compile would keep the disk error.
+    let (dir, uri, frameworks) = fixture();
+    let clean = "package { public class Main {} }\n";
+    let mut messages = vec![
+        initialize_with(&dir, &frameworks, true),
+        json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+        did_open(&uri, "actionscript3", MAIN_SRC, 1),
+        did_change_full(&uri, clean, 2),
+    ];
+    messages.extend(shutdown_exit());
+    let (_, decoded) = run_messages(&messages);
+    let publishes = publishes_for(&decoded, &uri);
+    let on_change = publishes.last().expect("change publish exists");
+    let diagnostics = on_change.as_array().expect("diagnostics array");
+    assert!(
+        diagnostics.is_empty(),
+        "overlay compile of the fixed buffer must be clean: {on_change:?}"
     );
 }
 

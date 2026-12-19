@@ -169,6 +169,7 @@ fn make_request<'a>(
         ignore_shared_output: false,
         shared: None,
         sink: None,
+        overlays: None,
     }
 }
 
