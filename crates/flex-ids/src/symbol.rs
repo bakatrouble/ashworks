@@ -14,8 +14,11 @@
 //! (lexicographic), not by id, so sort order is independent of intern
 //! order and therefore deterministic under parallel compilation.
 
+use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::fmt;
+use std::hash::{Hash, Hasher};
+use std::ops::Deref;
 use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 use std::sync::{LazyLock, RwLock};
 
@@ -70,8 +73,20 @@ fn write<T>(lock: &RwLock<T>) -> std::sync::RwLockWriteGuard<'_, T> {
 
 /// A 4-byte interned string. `Symbol(0)` never exists: ids start at
 /// 1, so [`Symbol::empty`] is an ordinary interned `""`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+///
+/// Hashing is by *content* (delegating to `str`'s `Hash`), not by
+/// intern id: equal content always has equal ids, so the two agree
+/// on `Eq`, and content hashing is what makes
+/// [`Borrow<str>`](Borrow) (and `HashMap<Symbol, _>::get(<str>)`)
+/// sound — the borrowed form must hash exactly like the owned form.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Symbol(std::num::NonZeroU32);
+
+impl Hash for Symbol {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.as_str().hash(state);
+    }
+}
 
 impl Symbol {
     /// Intern `text`, returning the process-wide canonical symbol for
@@ -195,9 +210,113 @@ impl PartialEq<String> for Symbol {
     }
 }
 
+impl PartialEq<&String> for Symbol {
+    fn eq(&self, other: &&String) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
 impl PartialEq<Symbol> for str {
     fn eq(&self, other: &Symbol) -> bool {
         self == other.as_str()
+    }
+}
+
+impl PartialEq<Symbol> for &str {
+    fn eq(&self, other: &Symbol) -> bool {
+        *self == other.as_str()
+    }
+}
+
+impl PartialEq<Symbol> for String {
+    fn eq(&self, other: &Symbol) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
+impl PartialEq<Symbol> for &String {
+    fn eq(&self, other: &Symbol) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
+impl PartialOrd<str> for Symbol {
+    fn partial_cmp(&self, other: &str) -> Option<std::cmp::Ordering> {
+        Some(self.as_str().cmp(other))
+    }
+}
+
+impl PartialOrd<&str> for Symbol {
+    fn partial_cmp(&self, other: &&str) -> Option<std::cmp::Ordering> {
+        Some(self.as_str().cmp(other))
+    }
+}
+
+impl PartialOrd<String> for Symbol {
+    fn partial_cmp(&self, other: &String) -> Option<std::cmp::Ordering> {
+        Some(self.as_str().cmp(other.as_str()))
+    }
+}
+
+impl PartialOrd<Symbol> for str {
+    fn partial_cmp(&self, other: &Symbol) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other.as_str()))
+    }
+}
+
+/// `Symbol: Borrow<str>`: sound because hashing delegates to the
+/// content `str` hash (see the type docs), so a `HashMap<Symbol, _>`
+/// can be probed with a `&str` key.
+impl Borrow<str> for Symbol {
+    fn borrow(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl AsRef<str> for Symbol {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+/// Deref to the content, so `str` methods (`starts_with`, `split`,
+/// indexing, coercion to `&str`) read directly on a `Symbol` without
+/// an `.as_str()` at every call site.
+impl Deref for Symbol {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl From<&str> for Symbol {
+    fn from(text: &str) -> Self {
+        Self::intern(text)
+    }
+}
+
+impl From<String> for Symbol {
+    fn from(text: String) -> Self {
+        Self::intern(&text)
+    }
+}
+
+impl From<&String> for Symbol {
+    fn from(text: &String) -> Self {
+        Self::intern(text)
+    }
+}
+
+impl From<Symbol> for String {
+    fn from(symbol: Symbol) -> Self {
+        symbol.as_str().to_string()
+    }
+}
+
+impl From<&Symbol> for String {
+    fn from(symbol: &Symbol) -> Self {
+        symbol.as_str().to_string()
     }
 }
 

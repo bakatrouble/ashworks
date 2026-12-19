@@ -5,7 +5,8 @@
 
 use flex_ids::Symbol;
 use flex_ids::symbol::{arena_bytes, distinct_count};
-use std::collections::HashSet;
+use std::borrow::Borrow;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 static SEQUENCE: AtomicU32 = AtomicU32::new(0);
@@ -31,6 +32,50 @@ fn intern_is_content_addressed() {
     assert!(!first.is_empty());
     assert!(Symbol::empty().is_empty());
     assert_eq!(Symbol::empty(), Symbol::default());
+}
+
+#[test]
+fn ergonomics_str_interop() {
+    let text = unique("ergo");
+    let sym = Symbol::intern(&text);
+    // Comparisons against every str-shaped form, both directions.
+    assert_eq!(sym, text.as_str());
+    assert_eq!(sym, text);
+    assert_eq!(sym, &text);
+    assert_eq!(text.as_str(), sym);
+    assert_eq!(text, sym);
+    assert_eq!(&text, sym);
+    assert!(sym < format!("{text}z").as_str());
+    assert!(sym >= text.as_str());
+    // Deref to `str`: methods and coercion without `.as_str()`.
+    assert!(sym.starts_with("flex_ids_test_"));
+    assert_eq!(sym.split('_').next(), Some("flex"));
+    let as_ref_str: &str = sym.as_ref();
+    assert_eq!(as_ref_str, text);
+    let borrowed: &str = sym.borrow();
+    assert_eq!(borrowed, text);
+    let coerced: &str = &sym;
+    assert_eq!(coerced, text);
+}
+
+#[test]
+fn ergonomics_borrow_lookup_and_from() {
+    let text = unique("ergo2");
+    let sym = Symbol::intern(&text);
+    // Borrow probe: a Symbol-keyed map answers a &str lookup because
+    // Symbol hashes by content.
+    let mut map = HashMap::new();
+    map.insert(sym, 7);
+    assert_eq!(map.get(text.as_str()), Some(&7));
+    let mut set = HashSet::new();
+    set.insert(sym);
+    assert!(set.contains(text.as_str()));
+    // From conversions intern / materialize.
+    assert_eq!(Symbol::from(text.as_str()), sym);
+    assert_eq!(Symbol::from(text.clone()), sym);
+    assert_eq!(Symbol::from(&text), sym);
+    assert_eq!(String::from(sym), text);
+    assert_eq!(String::from(&sym), text);
 }
 
 #[test]
