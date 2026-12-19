@@ -1,0 +1,63 @@
+{
+  "calls": [
+    {
+      "file": "builtin_errors/unescape.as",
+      "name": "unescape",
+      "span": {
+        "offset": 102,
+        "len": 8,
+        "line": 4,
+        "column": 16
+      },
+      "kind": "Bare",
+      "receiver_ty": null,
+      "receiver_static": null,
+      "resolved": null,
+      "resolved_qname": null
+    }
+  ],
+  "vars": [
+    {
+      "file": "builtin_errors/unescape.as",
+      "name": "x",
+      "declared": "Object",
+      "flow": "Object",
+      "declared_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 93,
+          "len": 7,
+          "line": 4,
+          "column": 7
+        }
+      },
+      "flow_ty": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 93,
+          "len": 7,
+          "line": 4,
+          "column": 7
+        }
+      }
+    }
+  ]
+}

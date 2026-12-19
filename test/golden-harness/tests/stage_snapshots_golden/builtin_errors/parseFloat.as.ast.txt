@@ -1,0 +1,74 @@
+Program {
+    packages: [
+        Package {
+            name: None,
+            items: [
+                Stmt(
+                    Stmt {
+                        kind: Class(
+                            ClassDef {
+                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                metadata: [],
+                                name: Symbol("ParseFloatBuiltinError"),
+                                name_span: Some(Span { offset: 23, len: 22, line: 2, column: 14 }),
+                                base: None,
+                                interfaces: [],
+                                members: [
+                                    Stmt {
+                                        kind: Function(
+                                            FunctionDef {
+                                                attrs: Attrs { modifiers: Modifiers(1), namespace: None, other: [], words: [Symbol("public")] },
+                                                metadata: [],
+                                                name: Some(Symbol("ParseFloatBuiltinError")),
+                                                name_span: Some(Span { offset: 64, len: 22, line: 3, column: 17 }),
+                                                sig: FunctionSig { params: [], return_type: None, no_return_span: Some(Span { offset: 87, len: 0, line: 3, column: 40 }) },
+                                                body: Some(
+                                                    [
+                                                        Stmt {
+                                                            kind: Var(
+                                                                VarDef {
+                                                                    attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
+                                                                    metadata: [],
+                                                                    is_const: false,
+                                                                    bindings: [
+                                                                        VarBinding {
+                                                                            name: Symbol("x"),
+                                                                            span: Span { offset: 95, len: 1, line: 4, column: 5 },
+                                                                            ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("Object"))] }), nullable: false, span: Span { offset: 97, len: 7, line: 4, column: 7 } }),
+                                                                            init: Some(
+                                                                                Expr {
+                                                                                    kind: Call {
+                                                                                        callee: Expr { kind: Ident(Symbol("parseFloat")), span: Span { offset: 106, len: 10, line: 4, column: 16 } },
+                                                                                        args: [Expr { kind: Str("1.5"), span: Span { offset: 117, len: 5, line: 4, column: 27 } }, Expr { kind: Number("2"), span: Span { offset: 124, len: 1, line: 4, column: 34 } }],
+                                                                                    },
+                                                                                    span: Span { offset: 106, len: 20, line: 4, column: 16 },
+                                                                                },
+                                                                            ),
+                                                                        },
+                                                                    ],
+                                                                    span: Span { offset: 91, len: 3, line: 4, column: 1 },
+                                                                },
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                                close_span: Some(Span { offset: 128, len: 1, line: 5, column: 1 }),
+                                                is_getter: false,
+                                                is_setter: false,
+                                                span: Span { offset: 55, len: 8, line: 3, column: 8 },
+                                            },
+                                        ),
+                                    },
+                                ],
+                                span: Span { offset: 17, len: 5, line: 2, column: 8 },
+                            },
+                        ),
+                    },
+                ),
+            ],
+            span: Span { offset: 0, len: 7, line: 1, column: 1 },
+        },
+    ],
+    statements: [],
+    span: Span { offset: 0, len: 7, line: 1, column: 1 },
+}

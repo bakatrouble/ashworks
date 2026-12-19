@@ -1,0 +1,25 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+18 Ident(Symbol("NumberBuiltinError"))
+@42 2:33+1 LBrace
+@44 3:1+6 KwPublic NL
+@51 3:8+8 KwFunction
+@60 3:17+18 Ident(Symbol("NumberBuiltinError"))
+@78 3:35+1 LParen
+@79 3:36+1 RParen
+@81 3:38+1 LBrace
+@83 4:1+3 KwVar NL
+@87 4:5+1 Ident(Symbol("x"))
+@88 4:6+1 Colon
+@89 4:7+6 Ident(Symbol("Object"))
+@96 4:14+1 Assign
+@98 4:16+6 Ident(Symbol("Number"))
+@104 4:22+1 LParen
+@105 4:23+1 RParen
+@106 4:24+1 Semi
+@108 5:1+1 RBrace NL
+@110 6:1+1 RBrace NL
+@112 7:1+1 RBrace NL
+@114 8:1+0 Eof NL

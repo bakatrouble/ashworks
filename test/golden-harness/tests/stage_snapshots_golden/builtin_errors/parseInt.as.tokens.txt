@@ -1,0 +1,30 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+20 Ident(Symbol("ParseIntBuiltinError"))
+@44 2:35+1 LBrace
+@46 3:1+6 KwPublic NL
+@53 3:8+8 KwFunction
+@62 3:17+20 Ident(Symbol("ParseIntBuiltinError"))
+@82 3:37+1 LParen
+@83 3:38+1 RParen
+@85 3:40+1 LBrace
+@87 4:1+3 KwVar NL
+@91 4:5+1 Ident(Symbol("x"))
+@92 4:6+1 Colon
+@93 4:7+6 Ident(Symbol("Object"))
+@100 4:14+1 Assign
+@102 4:16+8 Ident(Symbol("parseInt"))
+@110 4:24+1 LParen
+@111 4:25+4 Str("ff")
+@115 4:29+1 Comma
+@117 4:31+2 Number("16")
+@119 4:33+1 Comma
+@121 4:35+1 Number("3")
+@122 4:36+1 RParen
+@123 4:37+1 Semi
+@125 5:1+1 RBrace NL
+@127 6:1+1 RBrace NL
+@129 7:1+1 RBrace NL
+@131 8:1+0 Eof NL

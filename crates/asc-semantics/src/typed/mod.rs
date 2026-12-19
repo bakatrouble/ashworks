@@ -85,6 +85,9 @@ pub struct CallSite {
     /// for fixed-arity globals/conversions, `None` for user-defined,
     /// shadowed, member, and `new` callees. Additive-only (v1 fields
     /// above unchanged).
+    // `skip`: the FLEX-326 stage-snapshot goldens stay byte-identical;
+    // the kind is recomputable from `name` via `builtin_calls`.
+    #[serde(skip)]
     pub builtin: Option<BuiltinKind>,
 }
 

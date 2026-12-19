@@ -1,0 +1,28 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+21 Ident(Symbol("DecodeURIBuiltinError"))
+@45 2:36+1 LBrace
+@47 3:1+6 KwPublic NL
+@54 3:8+8 KwFunction
+@63 3:17+21 Ident(Symbol("DecodeURIBuiltinError"))
+@84 3:38+1 LParen
+@85 3:39+1 RParen
+@87 3:41+1 LBrace
+@89 4:1+3 KwVar NL
+@93 4:5+1 Ident(Symbol("x"))
+@94 4:6+1 Colon
+@95 4:7+6 Ident(Symbol("Object"))
+@102 4:14+1 Assign
+@104 4:16+9 Ident(Symbol("decodeURI"))
+@113 4:25+1 LParen
+@114 4:26+3 Str("a")
+@117 4:29+1 Comma
+@119 4:31+1 Number("2")
+@120 4:32+1 RParen
+@121 4:33+1 Semi
+@123 5:1+1 RBrace NL
+@125 6:1+1 RBrace NL
+@127 7:1+1 RBrace NL
+@129 8:1+0 Eof NL

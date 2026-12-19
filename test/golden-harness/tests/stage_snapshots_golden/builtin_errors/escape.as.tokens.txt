@@ -1,0 +1,28 @@
+@0 1:1+7 KwPackage
+@8 1:9+1 LBrace
+@10 2:1+6 KwPublic NL
+@17 2:8+5 KwClass
+@23 2:14+18 Ident(Symbol("EscapeBuiltinError"))
+@42 2:33+1 LBrace
+@44 3:1+6 KwPublic NL
+@51 3:8+8 KwFunction
+@60 3:17+18 Ident(Symbol("EscapeBuiltinError"))
+@78 3:35+1 LParen
+@79 3:36+1 RParen
+@81 3:38+1 LBrace
+@83 4:1+3 KwVar NL
+@87 4:5+1 Ident(Symbol("x"))
+@88 4:6+1 Colon
+@89 4:7+6 Ident(Symbol("Object"))
+@96 4:14+1 Assign
+@98 4:16+6 Ident(Symbol("escape"))
+@104 4:22+1 LParen
+@105 4:23+3 Str("a")
+@108 4:26+1 Comma
+@110 4:28+1 Number("2")
+@111 4:29+1 RParen
+@112 4:30+1 Semi
+@114 5:1+1 RBrace NL
+@116 6:1+1 RBrace NL
+@118 7:1+1 RBrace NL
+@120 8:1+0 Eof NL
