@@ -28,9 +28,16 @@
 //!   pcode-lane parser port (census row for
 //!   `flash/action/parser/script`).
 
+pub mod abc_rename;
 pub mod escape;
+pub mod heuristic_names;
+pub mod heuristic_traits;
+pub mod pool_rename;
 pub mod print;
 pub mod rename;
+pub mod rename_driver;
+pub mod rename_usages;
+pub mod swf_rename;
 pub mod valid;
 
 use std::collections::{HashMap, HashSet};
