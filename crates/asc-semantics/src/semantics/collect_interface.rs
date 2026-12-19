@@ -42,6 +42,7 @@ impl CollectVisitor<'_> {
             is_dynamic: false,
             is_final: false,
             span: i.span,
+            node: i.id,
         };
         let iface_package = self.resolver.scopes[scope.0]
             .package

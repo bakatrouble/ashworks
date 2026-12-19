@@ -61,7 +61,7 @@ impl CollectVisitor<'_> {
             && let Some(name) = &f.name
             && let Some(symbols) = self.resolver.packages.get_mut(&pkg)
         {
-            symbols.functions.insert(name.clone(), f.span);
+            symbols.functions.insert(name.clone(), f.id);
         }
         let fn_scope = self
             .resolver

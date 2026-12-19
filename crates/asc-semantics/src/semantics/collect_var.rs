@@ -65,7 +65,7 @@ impl CollectVisitor<'_> {
                 && let Some(pkg) = self.resolver.scopes[scope.0].package.clone()
                 && let Some(symbols) = self.resolver.packages.get_mut(&pkg)
             {
-                symbols.variables.insert(b.name.clone(), v.span);
+                symbols.variables.insert(b.name.clone(), v.id);
             }
             if let Some(ty) = &b.ty {
                 self.resolver.collect_type(file, scope, ty, UseKind::Type);
@@ -179,6 +179,7 @@ impl CollectVisitor<'_> {
                     is_dynamic: false,
                     is_final: false,
                     span: stmt_span(stmt),
+                    node: stmt.id,
                 },
             );
         }

@@ -141,6 +141,10 @@ pub struct ItemInfo {
     /// `final class` (extending it is `Base class is final.`).
     pub is_final: bool,
     pub span: Span,
+    /// Declaring node in `file`'s retained program: the identity
+    /// editor lookup matches against, instead of the span above
+    /// (which remains the fallback display position).
+    pub node: NodeId,
 }
 
 impl ItemInfo {
@@ -165,10 +169,12 @@ pub struct PackageSymbols {
     pub interfaces: HashMap<String, ItemInfo>,
     /// Namespace name → info (`is_namespace`).
     pub namespaces: HashMap<String, ItemInfo>,
-    /// Top-level function names in the package.
-    pub functions: HashMap<String, Span>,
-    /// Top-level variable names in the package.
-    pub variables: HashMap<String, Span>,
+    /// Top-level function names in the package → declaring
+    /// `FunctionDef` node id (per-file identity).
+    pub functions: HashMap<String, NodeId>,
+    /// Top-level variable names in the package → declaring
+    /// `VarDef` node id (per-file identity).
+    pub variables: HashMap<String, NodeId>,
 }
 
 /// The finished resolution: symbol tables plus diagnostics.

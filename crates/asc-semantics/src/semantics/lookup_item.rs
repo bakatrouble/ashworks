@@ -8,7 +8,7 @@ use super::lookup::SymbolHit;
 use super::lookup_search::find_stmt;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::accessor_name;
-use asc_parser::ast::{InterfaceMember, PackageItem, StmtKind};
+use asc_parser::ast::{InterfaceMember, NodeId, PackageItem, StmtKind, UNNUMBERED_NODE};
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashSet;
@@ -16,8 +16,8 @@ use std::collections::HashSet;
 impl Resolver {
     /// Look `name` up in one package table: class/interface/
     /// namespace items first, then top-level functions/variables
-    /// (whose stored spans are whole-declaration spans, attributed
-    /// and refined by [`Self::top_level_hit`]).
+    /// (keyed by declaring node, attributed and refined by
+    /// [`Self::top_level_hit`]).
     pub(super) fn package_named_hit(&self, package: &str, name: &str) -> Option<SymbolHit> {
         let symbols = self.packages.get(package)?;
         if let Some(info) = symbols.classes.get(name) {
@@ -29,11 +29,11 @@ impl Resolver {
         if let Some(info) = symbols.namespaces.get(name) {
             return self.item_hit(info, BindingKind::Namespace);
         }
-        if let Some(&stored) = symbols.functions.get(name) {
-            return self.top_level_hit(stored, name);
+        if let Some(&node) = symbols.functions.get(name) {
+            return self.top_level_hit(node, name);
         }
-        if let Some(&stored) = symbols.variables.get(name) {
-            return self.top_level_hit(stored, name);
+        if let Some(&node) = symbols.variables.get(name) {
+            return self.top_level_hit(node, name);
         }
         None
     }
@@ -91,11 +91,11 @@ impl Resolver {
             return self.item_hit(info, kind);
         }
         let symbols = self.packages.get(qname.package().as_str())?;
-        let stored = symbols
+        let node = symbols
             .functions
             .get(qname.local().as_str())
             .or_else(|| symbols.variables.get(qname.local().as_str()))?;
-        self.top_level_hit(*stored, qname.local().as_str())
+        self.top_level_hit(*node, qname.local().as_str())
     }
 
     /// Declaration hit for a package-table class/interface/
@@ -118,17 +118,21 @@ impl Resolver {
     }
 
     /// Name-token span for a package item, or its stored span when
-    /// the retained program has no matching declaration.
+    /// the retained program has no matching declaration. Matching
+    /// is by declaring node id; the stored span only serves
+    /// synthetic items recorded without one.
     pub(super) fn refine_item_span(&self, info: &ItemInfo, kind: &BindingKind) -> Span {
         let program = self.programs.get(info.file);
         match (program, kind) {
             (Some(program), BindingKind::Class) => find_stmt(program, |s| match &s.kind {
-                StmtKind::Class(c) if c.span == info.span => Some(c.name_span.unwrap_or(c.span)),
+                StmtKind::Class(c) if item_matches(info, c.id, c.span) => {
+                    Some(c.name_span.unwrap_or(c.span))
+                }
                 _ => None,
             })
             .unwrap_or(info.span),
             (Some(program), BindingKind::Interface) => find_stmt(program, |s| match &s.kind {
-                StmtKind::Interface(i) if i.span == info.span => {
+                StmtKind::Interface(i) if item_matches(info, i.id, i.span) => {
                     Some(i.name_span.unwrap_or(i.span))
                 }
                 _ => None,
@@ -137,7 +141,7 @@ impl Resolver {
             (Some(program), BindingKind::Namespace) => find_stmt(program, |s| match &s.kind {
                 StmtKind::NamespaceDef {
                     span, name_span, ..
-                } if *span == info.span => Some(name_span.unwrap_or(*span)),
+                } if item_matches(info, s.id, *span) => Some(name_span.unwrap_or(*span)),
                 _ => None,
             })
             .unwrap_or(info.span),
@@ -145,9 +149,14 @@ impl Resolver {
         }
     }
 
-    /// Attribute a top-level function/variable stored span to its
-    /// file and refine it to the binding's name token.
-    pub(super) fn top_level_hit(&self, stored: Span, name: &str) -> Option<SymbolHit> {
+    /// Attribute a top-level function/variable declaring node to
+    /// its file and refine it to the binding's name token.
+    pub(super) fn top_level_hit(&self, node: NodeId, name: &str) -> Option<SymbolHit> {
+        // Id 0 is the synthetic sentinel shared per file; a stored
+        // unnumbered node identifies nothing.
+        if node == UNNUMBERED_NODE {
+            return None;
+        }
         for (index, program) in self.programs.iter().enumerate() {
             let file = self.files.get(index)?;
             for package in &program.packages {
@@ -157,7 +166,7 @@ impl Resolver {
                     };
                     let hit = match &stmt.kind {
                         StmtKind::Function(f)
-                            if f.span == stored && f.name.as_deref() == Some(name) =>
+                            if f.id == node && f.name.as_deref() == Some(name) =>
                         {
                             Some(SymbolHit {
                                 name: name.to_string(),
@@ -167,7 +176,7 @@ impl Resolver {
                                 declared_type: None,
                             })
                         }
-                        StmtKind::Var(v) if v.span == stored => v
+                        StmtKind::Var(v) if v.id == node => v
                             .bindings
                             .iter()
                             .find(|b| b.name == name)
@@ -306,7 +315,7 @@ impl Resolver {
     ) -> Option<(Span, BindingKind)> {
         let program = self.programs.get(info.file)?;
         let class = find_stmt(program, |s| match &s.kind {
-            StmtKind::Class(c) if c.span == info.span => Some(c),
+            StmtKind::Class(c) if item_matches(info, c.id, c.span) => Some(c),
             _ => None,
         });
         if let Some(c) = class {
@@ -331,7 +340,7 @@ impl Resolver {
             return None;
         }
         let iface = find_stmt(program, |s| match &s.kind {
-            StmtKind::Interface(i) if i.span == info.span => Some(i),
+            StmtKind::Interface(i) if item_matches(info, i.id, i.span) => Some(i),
             _ => None,
         })?;
         for m in &iface.members {
@@ -347,5 +356,16 @@ impl Resolver {
             }
         }
         None
+    }
+}
+
+/// Whether a retained declaration is the one `info` was recorded
+/// from: by node id, with the stored span only for synthetic items
+/// recorded without one (never by matching the shared id 0).
+fn item_matches(info: &ItemInfo, node: NodeId, span: Span) -> bool {
+    if info.node != UNNUMBERED_NODE {
+        node == info.node
+    } else {
+        span == info.span
     }
 }

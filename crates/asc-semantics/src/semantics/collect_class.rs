@@ -170,6 +170,7 @@ impl CollectVisitor<'_> {
                         is_dynamic: c.attrs.iter().any(|a| a == "dynamic"),
                         is_final: c.attrs.iter().any(|a| a == "final"),
                         span: c.span,
+                        node: c.id,
                     },
                 );
             }
