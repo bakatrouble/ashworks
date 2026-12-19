@@ -59,6 +59,7 @@ pub(super) fn begin_declarations_ir(
         state.declared_slots.push(DeclaredSlotIr {
             scope: new_activation_expr(),
             name: Rc::from(trait_name.as_str()),
+            name_index: i32::try_from(tsc.name).unwrap_or(i32::MAX),
         });
         state.declared_properties.push(trait_name.clone());
         let target = Expr::new(ExprKind::GetLex {
@@ -88,7 +89,9 @@ fn is_store_new_activation(stmt: &Stmt) -> bool {
         Stmt::Expr(e) => {
             matches!(&e.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "StoreNewActivationAvm2Item")
         }
-        Stmt::Text(text, _) => text.contains("§§newactivation"),
+        // The converter renders store-new-activation items
+        // as empty text (legacy `appendTo` is empty).
+        Stmt::Text(text, _) => text.is_empty() || text.contains("§§newactivation"),
         _ => false,
     }
 }
@@ -105,7 +108,11 @@ fn begin_assign_parts(stmt: &Stmt) -> Option<(String, Option<ExprRef>)> {
         _ => return None,
     };
     match &target.kind {
-        ExprKind::Slot { display, .. } => Some((display.to_string(), value)),
+        ExprKind::Slot {
+            display,
+            slot_name_index,
+            ..
+        } if *slot_name_index >= 0 => Some((display.to_string(), value)),
         ExprKind::Member {
             base: None,
             eval_name: Some(name),

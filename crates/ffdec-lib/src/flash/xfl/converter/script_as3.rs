@@ -15,12 +15,6 @@ use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2Item;
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
@@ -153,57 +147,31 @@ fn find_pack(indexing: &AbcIndexing, class_name: &str) -> Option<(ScriptPack, i3
 /// XFLConverter.java:4103-4148): frame index ->
 /// method trait name pairs in item order.
 fn add_frame_script_calls(
-    items: &[Box<dyn crate::graph::graph_target_item::GraphTargetItem>],
-    pool: &Avm2ConstantPool,
+    items: &[crate::ir::Stmt],
+    _pool: &Avm2ConstantPool,
 ) -> Vec<(i32, String)> {
     let mut out = Vec::new();
     for item in items {
-        let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
+        let crate::ir::Stmt::Expr(e) = item else {
             continue;
         };
-        let Some(name_item) = call
-            .property_name
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
-        else {
+        let Some((_receiver, call_name, arguments)) = crate::ir::query::call_parts(e) else {
             continue;
         };
-        if name_item.resolved_multiname_name.as_deref() != Some("addFrameScript") {
+        if call_name.as_deref() != Some("addFrameScript") {
             continue;
         }
         let mut i = 0_usize;
-        while i + 1 < call.arguments.len() {
-            if let Some(int_item) = call.arguments[i]
-                .as_any()
-                .downcast_ref::<IntegerValueAvm2Item>()
-            {
-                let frame = int_item.value;
-                let arg = &call.arguments[i + 1];
-                let trait_name = if let Some(lex) = arg.as_any().downcast_ref::<GetLexAvm2Item>() {
-                    Some(pool.multiname_get_name(
-                        lex.multiname_index,
-                        &HashSet::new(),
-                        &[],
-                        false,
-                        true,
-                    ))
-                } else if let Some(get) = arg.as_any().downcast_ref::<GetPropertyAvm2Item>()
-                    && get.object.as_any().downcast_ref::<ThisAvm2Item>().is_some()
-                {
-                    get.property_name
-                        .as_any()
-                        .downcast_ref::<FullMultinameAvm2Item>()
-                        .map(|fm| {
-                            pool.multiname_get_name(
-                                fm.multiname_index,
-                                &HashSet::new(),
-                                &[],
-                                false,
-                                true,
-                            )
-                        })
-                } else {
-                    None
+        while i + 1 < arguments.len() {
+            if let crate::ir::ExprKind::Lit(crate::ir::Lit::Int(frame, _, _)) = &arguments[i].kind {
+                let frame = *frame;
+                let arg = &arguments[i + 1];
+                let trait_name = match &arg.kind {
+                    crate::ir::ExprKind::GetLex { raw, .. } => Some(raw.to_string()),
+                    crate::ir::ExprKind::Member { .. } => {
+                        crate::flash::xfl::initializer_analysis::instance_name(arg)
+                    }
+                    _ => None,
                 };
                 if let Some(trait_name) = trait_name {
                     out.push((frame, trait_name));
@@ -218,21 +186,14 @@ fn add_frame_script_calls(
 /// Whether an item is a `__setTab_*`/`__setAcc_*`
 /// call removed from frame scripts upstream
 /// (XFLConverter.java:4163-4178).
-pub(super) fn is_set_tab_call(item: &dyn crate::graph::graph_target_item::GraphTargetItem) -> bool {
-    let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
+pub(super) fn is_set_tab_call(item: &crate::ir::Stmt) -> bool {
+    let crate::ir::Stmt::Expr(e) = item else {
         return false;
     };
-    let Some(name_item) = call
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let Some((_receiver, name, _arguments)) = crate::ir::query::call_parts(e) else {
         return false;
     };
-    name_item
-        .resolved_multiname_name
-        .as_deref()
-        .is_some_and(|name| name.starts_with("__setTab_") || name.starts_with("__setAcc_"))
+    name.is_some_and(|name| name.starts_with("__setTab_") || name.starts_with("__setAcc_"))
 }
 
 /// AS3 frame scripts by absolute frame index
@@ -290,7 +251,7 @@ pub fn frame_scripts_from_pack(
         &mut HashSet::new(),
         &HashSet::new(),
     );
-    let frame_traits = add_frame_script_calls(&ctor_items, &pool);
+    let frame_traits = add_frame_script_calls(&ctor_items.stmts, &pool);
     if frame_traits.is_empty() {
         return ret;
     }

@@ -287,7 +287,7 @@ pub fn script_pack_tokens(
                         used_deobfuscations,
                     );
                 crate::flash::abc::types::method_cache::CachedMethod {
-                    items,
+                    body: items,
                     seen_methods: seen,
                     used_deobfuscations: used_deobfuscations.clone(),
                     local_reg_names,
@@ -297,7 +297,7 @@ pub fn script_pack_tokens(
             crate::flash::abc::types::method_body::method_body_tokens_full_with_names(
                 abc,
                 &body_rc,
-                &cached.items,
+                &cached.body,
                 swf_version,
                 pack.script_index,
                 -1,

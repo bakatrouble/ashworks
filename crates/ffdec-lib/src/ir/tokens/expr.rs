@@ -82,7 +82,8 @@ impl<S: Syntax> Printer<'_, S> {
             } => match declared_ty {
                 Some(dt) => {
                     let name = self.ctx.reg_name(*reg);
-                    let t = dt.as_str();
+                    let t_owned = self.declared_type_text(dt);
+                    let t = t_owned.as_str();
                     quote!(var $name:$t)
                 }
                 None => self.local(*reg, computed.as_ref()),
@@ -92,7 +93,8 @@ impl<S: Syntax> Printer<'_, S> {
                 declared_ty: Some(dt),
                 ..
             } => {
-                let t = dt.as_str();
+                let t_owned = self.declared_type_text(dt);
+                let t = t_owned.as_str();
                 quote!(var $(&**display):$t)
             }
             ExprKind::This { display, .. }
@@ -122,7 +124,12 @@ impl<S: Syntax> Printer<'_, S> {
                 ..
             } => {
                 if declared_ty.is_some() {
-                    self.declared_assign(target, value.as_ref(), declared_ty.as_ref())
+                    self.declared_assign(
+                        target,
+                        value.as_ref(),
+                        compound.as_ref().map(|op| (op.as_ref(), value.as_ref())),
+                        declared_ty.as_ref(),
+                    )
                 } else {
                     let tail = self.assign_tail(value.as_ref(), compound.as_deref(), ty.as_ref());
                     quote!($(self.expr(target))$tail)

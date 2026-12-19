@@ -15,26 +15,17 @@ use abc::structured::Trait;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
-use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::swf::Swf;
 use crate::flash::xfl::component_collection::ComponentCollectionResult;
 use crate::flash::xfl::component_definition::{ComponentDefinition, ComponentParameter};
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::false_item::FalseItem;
-use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
-use crate::graph::model::true_item::TrueItem;
+use crate::ir::query;
+use crate::ir::{ExprKind, ExprRef, Lit, Stmt};
 
 use super::{
     Initializer, convert_method, instance_name, is_number_value_item, item_name, name_of_trait,
+    stmt_assign_parts, stmt_set_local_parts, uncoerced,
 };
 
 /// Recognizes one `__setProp_*` initializer method
@@ -64,7 +55,7 @@ pub(super) fn read_initializer(
     if !method.params.is_empty() {
         return None;
     }
-    let items = convert_method(
+    let converted = convert_method(
         swf,
         abc_index,
         pack,
@@ -72,6 +63,7 @@ pub(super) fn read_initializer(
         method_index,
         deobfuscation_mode,
     )?;
+    let items = &converted.stmts;
     let body = std::sync::Arc::new((*find_body_rc(&pack.abc, method_index)?).clone());
     let mut result = Initializer {
         instance_name: None,
@@ -80,9 +72,14 @@ pub(super) fn read_initializer(
         values: Vec::new(),
     };
     let mut found_definition: Option<std::sync::Arc<ComponentDefinition>> = None;
-    for item in &items {
-        if let Some(set) = item.as_any().downcast_ref::<SetPropertyAvm2Item>() {
-            let instance = instance_name(set.object.as_ref());
+    for item in items {
+        if let Some((target, _, init_property)) = stmt_assign_parts(item)
+            && !init_property
+            && let ExprKind::Member {
+                base: Some(base), ..
+            } = &target.kind
+        {
+            let instance = instance_name(base);
             if let Some(instance) = instance
                 && let Some(definition) = fields.get(&instance)
             {
@@ -102,33 +99,16 @@ pub(super) fn read_initializer(
         })
         .count();
     let mut start = 0usize;
-    while start < items.len()
-        && items[start]
-            .as_any()
-            .downcast_ref::<DeclarationAvm2Item>()
-            .is_some()
-    {
-        let Some(declaration) = items[start].as_any().downcast_ref::<DeclarationAvm2Item>() else {
-            break;
-        };
-        let assignment = declaration
-            .assignment
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()?;
-        if assignment.reg_index <= 0 {
+    while start < items.len() && is_declaration_stmt(&items[start]) {
+        let (reg, value) = stmt_set_local_parts(&items[start])?;
+        if reg <= 0 {
             return None;
         }
-        let value = assignment
-            .base()
-            .value
-            .as_ref()
-            .map(|value| value.get_not_coerced())?;
-        let is_nullish = value.as_any().downcast_ref::<NullAvm2Item>().is_some()
-            || value.as_any().downcast_ref::<UndefinedAvm2Item>().is_some()
-            || value
-                .as_any()
-                .downcast_ref::<IntegerValueAvm2Item>()
-                .is_some_and(|item| item.int_value() == 0);
+        let value = uncoerced(value.as_ref()?);
+        let is_nullish = matches!(
+            &value.kind,
+            ExprKind::Lit(Lit::Null | Lit::Undefined | Lit::Int(0, _, _))
+        );
         if !is_nullish {
             return None;
         }
@@ -140,18 +120,19 @@ pub(super) fn read_initializer(
     let mut i = start + 1;
     while i < items.len() - 1 {
         let mut collection: Option<ComponentCollectionResult> = None;
-        if items[i]
-            .as_any()
-            .downcast_ref::<SetPropertyAvm2Item>()
-            .is_none()
-        {
-            collection = ComponentCollectionResult::read(&pool, &items, i);
+        if !is_set_property_stmt(&items[i]) {
+            collection = ComponentCollectionResult::read(&pool, items, i);
             collection.as_ref()?;
             i += 4;
         }
-        let set = items[i].as_any().downcast_ref::<SetPropertyAvm2Item>()?;
-        let instance = instance_name(set.object.as_ref());
-        let parameter_name = item_name(set.property_name.as_ref());
+        let (target, set_value, _) = stmt_assign_parts(&items[i])?;
+        let instance = match &target.kind {
+            ExprKind::Member {
+                base: Some(base), ..
+            } => instance_name(base),
+            _ => None,
+        };
+        let parameter_name = item_name(&target);
         let (Some(instance), Some(parameter_name)) = (instance, parameter_name) else {
             return None;
         };
@@ -168,7 +149,7 @@ pub(super) fn read_initializer(
         }
         let value = match &collection {
             Some(collection) => collection.serialize(schema)?,
-            None => scalar_value(schema, set.base().value.as_deref()?)?,
+            None => scalar_value(schema, set_value.as_ref()?)?,
         };
         result.instance_name = Some(instance);
         result.values.push((parameter_name, value));
@@ -178,8 +159,8 @@ pub(super) fn read_initializer(
         return None;
     }
     let instance_name = result.instance_name.as_deref()?;
-    if !inspector_guard(items[start].as_ref(), instance_name, true)
-        || !inspector_guard(items[items.len() - 1].as_ref(), instance_name, false)
+    if !inspector_guard(&items[start], instance_name, true)
+        || !inspector_guard(&items[items.len() - 1], instance_name, false)
     {
         return None;
     }
@@ -187,32 +168,29 @@ pub(super) fn read_initializer(
 }
 
 /// Literal parameter value (Java `scalarValue`).
-fn scalar_value(parameter: &ComponentParameter, item: &dyn GraphTargetItem) -> Option<String> {
+fn scalar_value(parameter: &ComponentParameter, item: &ExprRef) -> Option<String> {
     match parameter.parameter_type.as_str() {
         "Boolean" => {
-            if item.as_any().downcast_ref::<TrueItem>().is_some()
-                || item.as_any().downcast_ref::<FalseItem>().is_some()
-            {
-                item.get_result().map(|result| result.to_string_value())
+            if matches!(item.kind, ExprKind::Lit(Lit::Bool(_))) {
+                query::const_ecma_value(item).map(|result| result.to_string_value())
             } else {
                 None
             }
         }
         "String" | "Video Content Path" | "Video Skin" | "List" => {
             if parameter.parameter_type == "List"
-                && (item.as_any().downcast_ref::<TrueItem>().is_some()
-                    || item.as_any().downcast_ref::<FalseItem>().is_some())
+                && matches!(item.kind, ExprKind::Lit(Lit::Bool(_)))
             {
-                let boolean_value = item.get_result()?.to_string_value();
+                let boolean_value = query::const_ecma_value(item)?.to_string_value();
                 let enumeration = parameter.attribute("enumeration").unwrap_or_default();
                 return java_split_commas(enumeration)
                     .contains(&boolean_value)
                     .then_some(boolean_value);
             }
-            let string_item = item.as_any().downcast_ref::<StringAvm2Item>()?;
-            let EcmaValue::Str(value) = string_item.get_result()? else {
+            let ExprKind::Lit(Lit::Str(value)) = &item.kind else {
                 return None;
             };
+            let value = value.to_string();
             match parameter.attribute("enumeration") {
                 None => Some(value),
                 Some(enumeration) => java_split_commas(enumeration)
@@ -221,16 +199,17 @@ fn scalar_value(parameter: &ComponentParameter, item: &dyn GraphTargetItem) -> O
             }
         }
         "Number" => {
-            if is_number_value_item(item) && matches!(item.get_result(), Some(EcmaValue::Number(_)))
+            if is_number_value_item(item)
+                && matches!(query::const_ecma_value(item), Some(EcmaValue::Number(_)))
             {
-                item.get_result().map(|result| result.to_string_value())
+                query::const_ecma_value(item).map(|result| result.to_string_value())
             } else {
                 None
             }
         }
         "Color" => {
             if is_number_value_item(item)
-                && let Some(EcmaValue::Number(number)) = item.get_result()
+                && let Some(EcmaValue::Number(number)) = query::const_ecma_value(item)
             {
                 #[allow(
                     clippy::cast_possible_truncation,
@@ -265,36 +244,62 @@ fn java_split_commas(value: &str) -> Vec<String> {
 
 /// Component-inspector setter guard (Java
 /// `inspectorGuard`).
-fn inspector_guard(item: &dyn GraphTargetItem, instance: &str, value: bool) -> bool {
-    let Some(try_item) = item.as_any().downcast_ref::<TryAvm2Item>() else {
-        return false;
-    };
-    let Some(try_commands) = &try_item.try_commands else {
-        return false;
-    };
-    if try_commands.len() != 1
-        || try_item
-            .finally_commands
-            .as_ref()
-            .is_some_and(|commands| !commands.is_empty())
-        || try_item.catch_commands.len() != 1
-        || !try_item.catch_commands[0].is_empty()
-    {
-        return false;
-    }
-    let Some(set) = try_commands[0]
-        .as_any()
-        .downcast_ref::<SetPropertyAvm2Item>()
+fn inspector_guard(item: &Stmt, instance: &str, value: bool) -> bool {
+    let Stmt::Try {
+        body: try_commands,
+        catches,
+        finally,
+    } = item
     else {
         return false;
     };
-    let assigned = set.base().value.as_deref();
-    let value_matches = if value {
-        assigned.is_some_and(|item| item.as_any().downcast_ref::<TrueItem>().is_some())
-    } else {
-        assigned.is_some_and(|item| item.as_any().downcast_ref::<FalseItem>().is_some())
+    if try_commands.len() != 1
+        || finally
+            .as_ref()
+            .is_some_and(|commands| !commands.is_empty())
+        || catches.len() != 1
+        || !catches[0].body.is_empty()
+    {
+        return false;
+    }
+    let Some((target, assigned, _)) = stmt_assign_parts(&try_commands[0]) else {
+        return false;
     };
-    instance_name(set.object.as_ref()).as_deref() == Some(instance)
-        && item_name(set.property_name.as_ref()).as_deref() == Some("componentInspectorSetting")
+    let value_matches = matches!(
+        assigned.as_ref().map(|value| &value.kind),
+        Some(ExprKind::Lit(Lit::Bool(b))) if *b == value
+    );
+    let instance_ok = match &target.kind {
+        ExprKind::Member {
+            base: Some(base), ..
+        } => instance_name(base).as_deref() == Some(instance),
+        _ => false,
+    };
+    instance_ok
+        && item_name(&target).as_deref() == Some("componentInspectorSetting")
         && value_matches
+}
+
+/// Whether a statement is a declaration-wrapped
+/// set-local.
+fn is_declaration_stmt(stmt: &Stmt) -> bool {
+    match stmt {
+        Stmt::AssignLocal { declared, .. } => *declared,
+        Stmt::Expr(e) => matches!(
+            &e.kind,
+            ExprKind::AssignLocal {
+                declared_ty: Some(_),
+                ..
+            }
+        ),
+        _ => false,
+    }
+}
+
+/// Whether a statement is a set-property assignment
+/// (not init-property).
+fn is_set_property_stmt(stmt: &Stmt) -> bool {
+    stmt_assign_parts(stmt).is_some_and(|(target, _, init_property)| {
+        !init_property && matches!(target.kind, ExprKind::Member { .. })
+    })
 }

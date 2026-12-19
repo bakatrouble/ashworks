@@ -193,7 +193,22 @@ pub fn handle_declare_reg_ir(
 
     let mut vtype: Option<TypeExpr> = if matches!(assignment, DeclAssign::PostInc { .. }) {
         match assignment {
-            DeclAssign::PostInc { expr } => return_ty(expr),
+            DeclAssign::PostInc { expr } => {
+                // Legacy inc/dec return type is the object's
+                // type (param/local types from translate); the
+                // IR operand carries none, so fall back to the
+                // existing declaration instead of unbounded-ing
+                // it (elision regression guard).
+                let returned = return_ty(expr);
+                if returned.is_some() {
+                    returned
+                } else {
+                    declared_registers
+                        .get(reg_index)
+                        .and_then(|slot| slot.as_ref())
+                        .and_then(|decl| decl.ty.clone())
+                }
+            }
             _ => unreachable!(),
         }
     } else if let Some(v) = &value
@@ -367,6 +382,7 @@ fn wrap_assignment(assignment: &DeclAssign, master_ty: Option<&TypeExpr>) -> Dec
         DeclAssign::GetSlot { .. } => DeclWrapped::Expr(Expr::new(ExprKind::Slot {
             display: Rc::from(""),
             slot_index: -1,
+            slot_name_index: -1,
             scope: None,
             slot_object: None,
             ty: None,

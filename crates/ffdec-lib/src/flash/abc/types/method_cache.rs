@@ -15,7 +15,6 @@ use std::sync::Arc;
 use abc::structured::Abc;
 
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Cache key of one converted method body (method, owning class
 /// and script, static flag, initializer kind).
@@ -36,8 +35,8 @@ pub struct MethodCacheKey {
 /// Converted body items plus the conversion context the print
 /// pass needs.
 pub struct CachedMethod {
-    /// Converted graph items.
-    pub items: Vec<Box<dyn GraphTargetItem>>,
+    /// Converted structured body.
+    pub body: crate::ir::Body,
     /// Seen-methods set from conversion.
     pub seen_methods: HashSet<i32>,
     /// Used-deobfuscations set from conversion.

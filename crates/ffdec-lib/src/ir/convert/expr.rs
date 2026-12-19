@@ -237,6 +237,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                 ExprKind::Slot {
                     display: Rc::from(display.as_str()),
                     slot_index: v.slot_index,
+                    slot_name_index: v.slot_name_index.unwrap_or(-1),
                     scope: Some(scope),
                     slot_object: Some(convert_expr(ctx, v.slot_object.as_ref())),
                     ty: convert_ty_opt(v.slot_type.as_deref()),

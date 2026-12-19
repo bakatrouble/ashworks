@@ -25,8 +25,6 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::comment_item::CommentItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 
@@ -53,7 +51,7 @@ pub fn convert_method_body_items(
     init_traits: Option<Vec<abc::structured::Trait>>,
     seen_methods: &mut HashSet<i32>,
     used_deobfuscations: &HashSet<String>,
-) -> Vec<Box<dyn GraphTargetItem>> {
+) -> crate::ir::Body {
     convert_method_body_items_with_names(
         abc,
         abc_index,
@@ -97,7 +95,7 @@ pub fn convert_method_body_items_with_names(
     init_traits: Option<Vec<abc::structured::Trait>>,
     seen_methods: &mut HashSet<i32>,
     used_deobfuscations: &HashSet<String>,
-) -> (Vec<Box<dyn GraphTargetItem>>, HashMap<i32, String>) {
+) -> (crate::ir::Body, HashMap<i32, String>) {
     seen_methods.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
     // Java: `convertMethodBody(convertData.
     // deobfuscationMode != 0, ...)`
@@ -126,7 +124,7 @@ pub fn convert_method_body_items_with_names(
         local_reg_names.extend(extra);
     }
     let cached_local_reg_names = local_reg_names.clone();
-    let mut items = code.to_graph_target_items(
+    let mut body_ir = code.to_graph_target_items(
         used_deobfuscations.clone(),
         swf_version,
         call_stack,
@@ -148,15 +146,18 @@ pub fn convert_method_body_items_with_names(
         0,
         Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
+        seen_methods,
     );
-    convert_data.remove_ignored_method_calls(abc, class_index, &mut items);
+    convert_data.remove_ignored_method_calls(abc, class_index, &mut body_ir.stmts);
     if let Some(filter) = &convert_data.restored_statement_filter {
-        filter(body, &mut items);
+        filter(body, &mut body_ir.stmts);
     }
     for warning in warnings.iter().rev() {
-        items.insert(0, Box::new(CommentItem::new(warning.clone())));
+        body_ir
+            .stmts
+            .insert(0, crate::ir::Stmt::Comment(Rc::from(warning.clone())));
     }
-    (items, cached_local_reg_names)
+    (body_ir, cached_local_reg_names)
 }
 
 /// [`write_method_body_items_with_heuristic`] plus the `ConvertData.deobfuscationMode` carry (FLEX-256).
@@ -169,7 +170,7 @@ pub fn convert_method_body_items_with_names(
 pub fn method_body_tokens_full(
     abc: &Rc<Abc>,
     body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
+    converted: &crate::ir::Body,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -189,7 +190,7 @@ pub fn method_body_tokens_full(
     method_body_tokens_with_names(
         abc,
         body,
-        items,
+        converted,
         swf_version,
         script_index,
         class_index,
@@ -212,7 +213,7 @@ pub fn write_method_body_items_full(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
     body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
+    converted: &crate::ir::Body,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -226,7 +227,7 @@ pub fn write_method_body_items_full(
     let tokens = method_body_tokens_full(
         abc,
         body,
-        items,
+        converted,
         swf_version,
         script_index,
         class_index,
@@ -251,7 +252,7 @@ pub fn write_method_body_items_full(
 pub fn method_body_tokens_full_with_names(
     abc: &Rc<Abc>,
     body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
+    converted: &crate::ir::Body,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -266,7 +267,7 @@ pub fn method_body_tokens_full_with_names(
     method_body_tokens_with_names(
         abc,
         body,
-        items,
+        converted,
         swf_version,
         script_index,
         class_index,
@@ -289,7 +290,7 @@ pub fn write_method_body_items_full_with_names(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
     body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
+    converted: &crate::ir::Body,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -304,7 +305,7 @@ pub fn write_method_body_items_full_with_names(
     let tokens = method_body_tokens_full_with_names(
         abc,
         body,
-        items,
+        converted,
         swf_version,
         script_index,
         class_index,
@@ -328,7 +329,7 @@ pub fn write_method_body_items_full_with_names(
 pub fn method_body_tokens_with_names(
     abc: &Rc<Abc>,
     body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
+    converted: &crate::ir::Body,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -368,29 +369,11 @@ pub fn method_body_tokens_with_names(
     );
     local_data.heuristic_local_names = heuristic_local_names;
     local_data.deobfuscation_mode = deobfuscation_mode;
-    // FLEX-275 S3 print flip: the finished structured body tree
-    // prints through the closed IR printer (converter + naming
-    // pass). The legacy per-item append_to renderer stays as
-    // transitional fallback for non-AVM2 trees until S4.
-    let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, crate::ir::Dialect::As3);
-    ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
-    ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-    let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, items);
-    // FLEX-282 final passes on the IR tree (`ir::final_passes`).
-    crate::ir::final_passes::drop_trailing_script_ends(&mut stmts);
-    crate::ir::final_passes::remove_unreachable_commands(&mut stmts, crate::ir::Dialect::As3);
-    crate::ir::final_passes::remove_unread_set_temporaries(&mut stmts);
-    let temp_declarations = crate::ir::final_passes::handle_set_temporary_declarations(
-        &mut stmts,
-        crate::ir::Dialect::As3,
-    );
-    crate::ir::final_passes::drop_trailing_void_returns(&mut stmts);
+    // The structured body (conversion, final passes, and
+    // the toGraphTargetItems post-processing) is produced
+    // by `to_graph_target_items` (Plan D cut); printing is
+    // the naming pass over this LocalData.
     let print_ctx =
         crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
-    let body_ir = crate::ir::Body {
-        stmts,
-        dialect: crate::ir::Dialect::As3,
-        temp_declarations,
-    };
-    crate::ir::tokens::body_tokens(&print_ctx, &body_ir)
+    crate::ir::tokens::body_tokens(&print_ctx, converted)
 }

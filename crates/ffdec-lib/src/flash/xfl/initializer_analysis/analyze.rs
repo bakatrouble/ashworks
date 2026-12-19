@@ -15,36 +15,47 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::avm2_instructions::{CallPropVoid, CallProperty};
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
-use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-use crate::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2Item;
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::traits::trait_convert::script_pack::ScriptPack;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::timeline::builder::build_timeline;
 use crate::flash::xfl::component_definition::ComponentDefinition;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
+use crate::ir::query;
+use crate::ir::{Body, Dialect, ExprKind, ExprRef, Lit, Stmt};
 
 use super::read_initializer::read_initializer;
 use super::{
     Initializer, InitializerAnalysis, body_key, character_id_of, convert_method, instance_name,
-    item_name, multiname_display_name, name_of_trait, qualified_name,
+    multiname_display_name, name_of_trait, qualified_name,
 };
 
 /// Caller-items accumulator preserving insertion
 /// order (Java `LinkedHashMap<Integer, List>`).
-type Callers = Vec<(i32, Vec<Box<dyn GraphTargetItem>>)>;
+type Callers = Vec<(i32, Body)>;
 
-fn callers_entry(callers: &mut Callers, frame: i32) -> &mut Vec<Box<dyn GraphTargetItem>> {
+fn callers_entry(callers: &mut Callers, frame: i32) -> &mut Vec<Stmt> {
     if let Some(pos) = callers.iter().position(|(key, _)| *key == frame) {
-        &mut callers[pos].1
+        &mut callers[pos].1.stmts
     } else {
-        callers.push((frame, Vec::new()));
+        callers.push((
+            frame,
+            Body {
+                stmts: Vec::new(),
+                dialect: Dialect::As3,
+                temp_declarations: HashSet::new(),
+            },
+        ));
         let last = callers.len() - 1;
-        &mut callers[last].1
+        &mut callers[last].1.stmts
+    }
+}
+
+/// Call parts of a statement expression, if any.
+fn stmt_call_parts(stmt: &Stmt) -> Option<(&ExprRef, Option<String>, &[ExprRef])> {
+    match stmt {
+        Stmt::Expr(e) => query::call_parts(e),
+        _ => None,
     }
 }
 
@@ -146,27 +157,22 @@ pub(super) fn analyze(
     let mut frame_methods: HashMap<String, i32> = HashMap::new();
     {
         let constructor_items = &callers[0].1;
-        for item in constructor_items {
-            let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
+        for item in &constructor_items.stmts {
+            let Some((_receiver, call_name, arguments)) = stmt_call_parts(item) else {
                 continue;
             };
-            if item_name(call.property_name.as_ref()).as_deref() != Some("addFrameScript")
-                || call.arguments.len() % 2 != 0
-            {
+            if call_name.as_deref() != Some("addFrameScript") || arguments.len() % 2 != 0 {
                 continue;
             }
-            for i in (0..call.arguments.len()).step_by(2) {
-                let Some(frame_item) = call.arguments[i]
-                    .as_any()
-                    .downcast_ref::<IntegerValueAvm2Item>()
-                else {
+            for i in (0..arguments.len()).step_by(2) {
+                let ExprKind::Lit(Lit::Int(frame, _, _)) = &arguments[i].kind else {
                     continue;
                 };
-                let frame = frame_item.int_value();
-                let target = call.arguments[i + 1].as_ref();
-                let method = match target.as_any().downcast_ref::<GetLexAvm2Item>() {
-                    Some(get_lex) => Some(multiname_display_name(&pool, get_lex.multiname_index)),
-                    None => instance_name(target),
+                let frame = *frame;
+                let target = &arguments[i + 1];
+                let method = match &target.kind {
+                    ExprKind::GetLex { raw, .. } => Some(raw.to_string()),
+                    _ => instance_name(target),
                 };
                 if let Some(method) = method
                     && frame >= 0
@@ -197,7 +203,7 @@ pub(super) fn analyze(
                 deobfuscation_mode,
             )
         {
-            callers_entry(&mut callers, frame).extend(items);
+            callers_entry(&mut callers, frame).extend(items.stmts);
             supported_callers.insert(trait_.method_info());
         }
     }
@@ -227,16 +233,11 @@ pub(super) fn analyze(
         }
     }
     let mut direct_calls: HashMap<String, i32> = HashMap::new();
-    for (_, items) in &callers {
-        for item in items {
-            if let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>()
-                && call
-                    .receiver
-                    .as_any()
-                    .downcast_ref::<ThisAvm2Item>()
-                    .is_some()
-                && call.arguments.is_empty()
-                && let Some(name) = item_name(call.property_name.as_ref())
+    for (_, body) in &callers {
+        for item in &body.stmts {
+            if let Some((receiver, Some(name), arguments)) = stmt_call_parts(item)
+                && matches!(receiver.kind, ExprKind::This { .. })
+                && arguments.is_empty()
             {
                 *direct_calls.entry(name).or_insert(0) += 1;
             }
@@ -262,24 +263,15 @@ pub(super) fn analyze(
     let timeline = build_timeline(swf, owner_tags, character_id);
     let mut by_instance: HashMap<String, BTreeMap<i32, Initializer>> = HashMap::new();
     let mut restored_methods: HashSet<super::MethodBodyKey> = HashSet::new();
-    for (frame_index, items) in &callers {
-        for item in items {
-            let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
-                continue;
-            };
-            let Some(name) = item_name(call.property_name.as_ref()) else {
+    for (frame_index, body) in &callers {
+        for item in &body.stmts {
+            let Some((receiver, Some(name), arguments)) = stmt_call_parts(item) else {
                 continue;
             };
             let Some(initializer) = methods.get(&name) else {
                 continue;
             };
-            if call
-                .receiver
-                .as_any()
-                .downcast_ref::<ThisAvm2Item>()
-                .is_none()
-                || !call.arguments.is_empty()
-            {
+            if !matches!(receiver.kind, ExprKind::This { .. }) || !arguments.is_empty() {
                 continue;
             }
             let Some(definition_character_id) = swf

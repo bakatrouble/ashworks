@@ -96,7 +96,7 @@ pub(super) fn cached_initializers(
                     &used,
                 );
             CachedMethod {
-                items,
+                body: items,
                 seen_methods: seen,
                 used_deobfuscations: used,
                 local_reg_names,
@@ -105,7 +105,7 @@ pub(super) fn cached_initializers(
     });
     let class_initializer_is_empty = cinit_cached
         .as_ref()
-        .is_none_or(|cached| cached.items.iter().all(|item| item.is_empty()));
+        .is_none_or(|cached| cached.body.stmts.iter().all(crate::ir::Stmt::is_empty_stmt));
     let iinit_rc = abc
         .bodies
         .iter()
@@ -144,7 +144,7 @@ pub(super) fn cached_initializers(
                         &used,
                     );
                 CachedMethod {
-                    items,
+                    body: items,
                     seen_methods: seen,
                     used_deobfuscations: used,
                     local_reg_names,
@@ -203,7 +203,7 @@ pub(super) fn constructor_tokens(
         crate::flash::abc::types::method_body::method_body_tokens_full_with_names(
             abc,
             body_rc,
-            &cached.items,
+            &cached.body,
             swf_version,
             script_index,
             class_index,

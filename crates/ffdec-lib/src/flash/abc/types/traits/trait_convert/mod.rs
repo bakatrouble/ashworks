@@ -4,21 +4,19 @@
 //! synthesis deferred, identity identifier printing, highlight
 //! calls dropped (emitted text unchanged).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use abc::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::avm2_constant_pool::namespace_kind_to_prefix;
-use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::LocalData;
 
 /// `GraphTextWriter.TRAIT_SCRIPT_INITIALIZER`.
 pub const TRAIT_SCRIPT_INITIALIZER: i32 = -3;
@@ -222,14 +220,6 @@ pub fn write_modifiers(
     }
 }
 
-fn find_body_rc(abc: &Rc<Abc>, method: i32) -> Option<Rc<abc::structured::MethodBody>> {
-    let method_u32 = u32::try_from(method).ok()?;
-    abc.bodies
-        .iter()
-        .find(|body| body.method == method_u32)
-        .map(|body| Rc::new(body.clone()))
-}
-
 /// Prints an assigned initializer value (Java
 /// `getValueStr` assigned branch; highlight
 /// start/end calls dropped).
@@ -241,27 +231,25 @@ fn write_assigned_value(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
-    assignment: &crate::flash::abc::types::assigned_value::AssignedValue,
+    assignment: &crate::flash::abc::types::assigned_value::AssignedValueIr,
     swf_version: i32,
     class_index: i32,
     script_index: i32,
     fully_qualified_names: &[DottedChain],
 ) {
-    let _ = abc_index;
-    let call_stack: Vec<Rc<abc::structured::MethodBody>> =
-        find_body_rc(abc, assignment.method).into_iter().collect();
-    let local_data = LocalData::create(
-        call_stack,
+    let mut generated =
+        crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new();
+    let tokens = decl_tokens::items::assigned_value_tokens(
         abc,
-        HashMap::new(),
-        fully_qualified_names.to_vec(),
-        HashSet::new(),
+        abc_index,
+        assignment,
         swf_version,
-        HashSet::new(),
         class_index,
         script_index,
+        fully_qualified_names,
+        &mut generated,
     );
-    assignment.value.append_to(writer, &local_data);
+    crate::ir::tokens::write_tokens(writer, &tokens);
 }
 
 /// Slot/const trait AS conversion (Java
@@ -315,11 +303,10 @@ pub fn slot_const_to_string(
     if class_index == -1
         && let Some(assignment) = assigned
         && assignment.initializer == TRAIT_SCRIPT_INITIALIZER
-        && assignment
-            .value
-            .as_any()
-            .downcast_ref::<NewFunctionAvm2Item>()
-            .is_some()
+        && matches!(
+            assignment.value.kind,
+            crate::ir::ExprKind::FunctionRef { .. }
+        )
     {
         write_assigned_value(
             writer,

@@ -67,7 +67,7 @@ pub fn trait_decl_tokens(
             abc,
             abc_index,
             trait_,
-            convert_data,
+            convert_data.assigned_value(&TraitKey::of(trait_)),
             swf_version,
             is_static,
             class_index,
@@ -262,7 +262,7 @@ pub fn class_trait_tokens(
             crate::flash::abc::types::method_body::method_body_tokens_full_with_names(
                 abc,
                 body_rc,
-                &cached.items,
+                &cached.body,
                 swf_version,
                 script_index,
                 class_index,

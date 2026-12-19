@@ -27,6 +27,10 @@ pub struct DeclaredSlotIr {
     pub scope: ExprRef,
     /// Slot property name.
     pub name: Rc<str>,
+    /// Stored multiname index (legacy `Slot.multinameIndex`;
+    /// the already-declared lookup compares it through
+    /// `getString`, mirroring the legacy port exactly).
+    pub name_index: i32,
 }
 
 /// Stand-in new-activation scope expression (Java
@@ -65,9 +69,9 @@ pub fn is_new_activation(expr: &Expr) -> bool {
 }
 
 /// ForIn/ForEachIn loop-variable declaration (Java inline
-/// blocks): types the loop object register. The object
-/// operand of the `in` binary expression is replaced by
-/// its declaration-wrapped form when newly declared.
+/// blocks): types the loop key register (the `in` binary
+/// expression's left/object operand), replaced by its
+/// declaration-wrapped form when newly declared.
 pub(super) fn handle_for_in_object_ir(
     stmt: &mut Stmt,
     minreg: i32,
@@ -85,7 +89,7 @@ pub(super) fn handle_for_in_object_ir(
     else {
         return;
     };
-    let ExprKind::Local { reg, ty, .. } = &right.kind else {
+    let ExprKind::Local { reg, ty, .. } = &left.kind else {
         return;
     };
     let reg = *reg;
@@ -101,12 +105,12 @@ pub(super) fn handle_for_in_object_ir(
             wrapped_expr,
         )) = wrapped
     {
-        let new_right = wrapped_expr;
+        let new_left = wrapped_expr;
         let new_expr = Expr::at(
             ExprKind::Binary {
                 op: crate::ir::BinOp::In,
-                left: left.clone(),
-                right: new_right,
+                left: new_left,
+                right: right.clone(),
                 coerce_left: None,
                 coerce_right: None,
             },
@@ -149,7 +153,13 @@ impl ListCtx<'_> {
 
     /// Inserts a declaration copy (value hidden) before
     /// `index`.
-    pub(super) fn insert_decl_at(&mut self, index: usize, target: ExprRef, ty: Option<&TypeExpr>) {
+    pub(super) fn insert_decl_at(
+        &mut self,
+        index: usize,
+        target: ExprRef,
+        compound_op: Option<&str>,
+        ty: Option<&TypeExpr>,
+    ) {
         match self {
             Self::Stmts(items) => {
                 let dtype = crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty);
@@ -158,7 +168,7 @@ impl ListCtx<'_> {
                     Stmt::Assign {
                         target,
                         value: None,
-                        compound: None,
+                        compound: compound_op.map(Rc::from),
                         ty: Some(dtype),
                         declared: true,
                     },
@@ -171,7 +181,7 @@ impl ListCtx<'_> {
                     Expr::new(ExprKind::Assign {
                         target,
                         value: None,
-                        compound: None,
+                        compound: compound_op.map(Rc::from),
                         ty: None,
                         declared_ty: Some(dtype),
                         init_property: false,
@@ -191,6 +201,7 @@ impl ListCtx<'_> {
 pub(super) fn handle_set_property_declaration_ir(
     target: &ExprRef,
     value: Option<&ExprRef>,
+    compound_op: Option<&str>,
     is_current: bool,
     index: usize,
     items: &mut ListCtx<'_>,
@@ -232,11 +243,19 @@ pub(super) fn handle_set_property_declaration_ir(
     declared_slots.push(DeclaredSlotIr {
         scope: new_activation_expr(),
         name: prop_name.clone(),
+        name_index: i32::try_from(tsc.name).unwrap_or(i32::MAX),
     });
     if is_current {
-        replace_declared(items, index, target.clone(), value.cloned(), ty.as_ref());
+        replace_declared(
+            items,
+            index,
+            target.clone(),
+            value.cloned(),
+            compound_op,
+            ty.as_ref(),
+        );
     } else {
-        items.insert_decl_at(index, target.clone(), ty.as_ref());
+        items.insert_decl_at(index, target.clone(), compound_op, ty.as_ref());
         *inserted += 1;
     }
 }
@@ -248,6 +267,7 @@ fn replace_declared(
     index: usize,
     target: ExprRef,
     value: Option<ExprRef>,
+    compound_op: Option<&str>,
     ty: Option<&TypeExpr>,
 ) {
     use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped;
@@ -255,14 +275,14 @@ fn replace_declared(
         ListCtx::Stmts(_) => DeclWrapped::Stmt(Stmt::Assign {
             target,
             value,
-            compound: None,
+            compound: compound_op.map(Rc::from),
             ty: Some(crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty)),
             declared: true,
         }),
         ListCtx::Exprs(_) => DeclWrapped::Expr(Expr::new(ExprKind::Assign {
             target,
             value,
-            compound: None,
+            compound: compound_op.map(Rc::from),
             ty: None,
             declared_ty: Some(
                 crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty),
@@ -282,6 +302,7 @@ fn replace_declared(
 pub(super) fn handle_set_slot_declaration_ir(
     target: &ExprRef,
     value: Option<&ExprRef>,
+    compound_op: Option<&str>,
     is_current: bool,
     index: usize,
     items: &mut ListCtx<'_>,
@@ -296,11 +317,15 @@ pub(super) fn handle_set_slot_declaration_ir(
     let ExprKind::Slot {
         display,
         scope: Some(scope),
+        slot_name_index,
         ..
     } = &target.kind
     else {
         return;
     };
+    if *slot_name_index < 0 {
+        return;
+    }
     if !is_new_activation(scope) {
         return;
     }
@@ -308,10 +333,15 @@ pub(super) fn handle_set_slot_declaration_ir(
     if param_names.iter().any(|name| name == slot_name) {
         return;
     }
-    let slot_pos = declared_slots
+    // Legacy `slotListIndexOf`: compares
+    // `constants.getString(slot.multinameIndex)` (the stored
+    // multiname index read as a string index) with the slot
+    // name, so begin-declared slots almost never match and
+    // assignments re-declare at their sites (master behavior).
+    let already_declared = declared_slots
         .iter()
-        .position(|slot| slot.name.as_ref() == slot_name);
-    if let Some(_idx) = slot_pos {
+        .any(|slot| constants.get_string(slot.name_index) == slot_name);
+    if already_declared {
         // Already declared: legacy back-link only.
         return;
     }
@@ -322,12 +352,20 @@ pub(super) fn handle_set_slot_declaration_ir(
     declared_slots.push(DeclaredSlotIr {
         scope: scope.clone(),
         name: display.clone(),
+        name_index: *slot_name_index,
     });
     declared_properties.push(slot_name.to_string());
     if is_current {
-        replace_declared(items, index, target.clone(), value.cloned(), ty.as_ref());
+        replace_declared(
+            items,
+            index,
+            target.clone(),
+            value.cloned(),
+            compound_op,
+            ty.as_ref(),
+        );
     } else {
-        items.insert_decl_at(index, target.clone(), ty.as_ref());
+        items.insert_decl_at(index, target.clone(), compound_op, ty.as_ref());
         *inserted += 1;
     }
 }

@@ -249,7 +249,8 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     let local_reg_names =
         code.get_local_reg_names_from_debug(abc, i32::try_from(body.max_locals).unwrap_or(0));
     let mut convert_data = ConvertData::new();
-    let items = code.to_graph_target_items(
+    let mut seen_methods: HashSet<i32> = HashSet::new();
+    let body_ir = code.to_graph_target_items(
         HashSet::new(),
         10,
         Vec::new(),
@@ -271,28 +272,12 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
         0,
         Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
+        &mut seen_methods,
     );
-    let count = items.len();
+    let count = body_ir.stmts.len();
     let local_data = LocalData::new();
-    let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, crate::ir::Dialect::As3);
-    ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
-    ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-    let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &items);
-    crate::ir::final_passes::drop_trailing_script_ends(&mut stmts);
-    crate::ir::final_passes::remove_unreachable_commands(&mut stmts, crate::ir::Dialect::As3);
-    crate::ir::final_passes::remove_unread_set_temporaries(&mut stmts);
-    let temp_declarations = crate::ir::final_passes::handle_set_temporary_declarations(
-        &mut stmts,
-        crate::ir::Dialect::As3,
-    );
-    crate::ir::final_passes::drop_trailing_void_returns(&mut stmts);
     let print_ctx =
         crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
-    let body_ir = crate::ir::Body {
-        stmts,
-        dialect: crate::ir::Dialect::As3,
-        temp_declarations,
-    };
     let mut writer = GraphTextWriter::new();
     crate::ir::tokens::write_body(&mut writer, &print_ctx, &body_ir);
     (count, writer.as_str().to_string())

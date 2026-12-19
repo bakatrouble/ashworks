@@ -206,11 +206,14 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
             // deviation: a None assigned value (Java null)
             // puts no entry here, so the constant rendering
             // stands in.
+            let mut ctx = crate::ir::convert::ConvertCtx::new(local_data, crate::ir::Dialect::As3);
+            ctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+            ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
             convert_data.put_assigned_value(
                 crate::flash::abc::types::convert_data::TraitKey::of(&self.trait_),
-                crate::flash::abc::types::assigned_value::AssignedValue::new(
+                crate::flash::abc::types::assigned_value::AssignedValueIr::new(
                     None,
-                    value.clone_box(),
+                    crate::ir::convert::convert_expr(&mut ctx, value.as_ref()),
                     self.initializer,
                     self.method_index,
                 ),

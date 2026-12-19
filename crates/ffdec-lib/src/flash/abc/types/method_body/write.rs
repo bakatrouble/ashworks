@@ -11,7 +11,6 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::to_source::{convert_method_body_items, write_method_body_items_full};
 
@@ -27,7 +26,7 @@ pub fn write_method_body_items(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
     body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
+    converted: &crate::ir::Body,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -40,7 +39,7 @@ pub fn write_method_body_items(
         writer,
         abc,
         body,
-        items,
+        converted,
         swf_version,
         script_index,
         class_index,
@@ -65,7 +64,7 @@ pub fn write_method_body_items_with_heuristic(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
     body: &MethodBody,
-    items: &[Box<dyn GraphTargetItem>],
+    converted: &crate::ir::Body,
     swf_version: i32,
     script_index: i32,
     class_index: i32,
@@ -79,7 +78,7 @@ pub fn write_method_body_items_with_heuristic(
         writer,
         abc,
         body,
-        items,
+        converted,
         swf_version,
         script_index,
         class_index,

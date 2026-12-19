@@ -6,6 +6,7 @@
 //! is absent (override path via `FFDEC_SDT_SWF`).
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
@@ -114,7 +115,8 @@ fn sdt_swf_decompiles_cleanly() {
                     i32::try_from(body_ref.max_locals).unwrap_or(0),
                 );
                 let mut convert_data = ConvertData::new();
-                let items = code.to_graph_target_items(
+                let mut seen_methods: HashSet<i32> = HashSet::new();
+                let body_ir = code.to_graph_target_items(
                     std::collections::HashSet::new(),
                     10,
                     Vec::new(),
@@ -136,13 +138,16 @@ fn sdt_swf_decompiles_cleanly() {
                     0,
                     Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
                     Vec::new(),
+                    &mut seen_methods,
                 );
-                let count = items.len();
+                let count = body_ir.stmts.len();
                 let local_data = LocalData::new();
-                for item in &items {
-                    let mut writer = GraphTextWriter::new();
-                    item.append_to(&mut writer, &local_data);
-                }
+                let print_ctx = ffdec_lib::ir::names::PrintCtx::from_local_data(
+                    &local_data,
+                    ffdec_lib::ir::Dialect::As3,
+                );
+                let mut writer = GraphTextWriter::new();
+                ffdec_lib::ir::tokens::write_body(&mut writer, &print_ctx, &body_ir);
                 count
             }));
             match result {

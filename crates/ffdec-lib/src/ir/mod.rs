@@ -38,6 +38,7 @@ pub mod names;
 pub mod node;
 pub mod ops;
 pub mod query;
+pub mod query_call;
 pub mod query_type;
 pub mod shape;
 pub mod simplify;
@@ -96,4 +97,16 @@ pub struct Body {
     /// handle pass (merged into the print context by the
     /// token printers).
     pub temp_declarations: std::collections::HashSet<i32>,
+}
+
+impl Body {
+    /// Empty AS3 body.
+    #[must_use]
+    pub fn default_as3() -> Self {
+        Self {
+            stmts: Vec::new(),
+            dialect: Dialect::As3,
+            temp_declarations: std::collections::HashSet::new(),
+        }
+    }
 }

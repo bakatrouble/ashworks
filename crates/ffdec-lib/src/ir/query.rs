@@ -389,3 +389,5 @@ pub fn invert(expr: &ExprRef) -> ExprRef {
         }),
     }
 }
+
+pub use super::query_call::{call_parts, const_ecma_value};

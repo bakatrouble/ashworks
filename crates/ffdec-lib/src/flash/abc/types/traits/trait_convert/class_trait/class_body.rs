@@ -135,7 +135,7 @@ pub fn class_trait_to_string(
                     &used,
                 );
             crate::flash::abc::types::method_cache::CachedMethod {
-                items,
+                body: items,
                 seen_methods: seen,
                 used_deobfuscations: used,
                 local_reg_names,
@@ -144,7 +144,7 @@ pub fn class_trait_to_string(
     });
     let class_initializer_is_empty = cinit_cached
         .as_ref()
-        .is_none_or(|cached| cached.items.iter().all(|item| item.is_empty()));
+        .is_none_or(|cached| cached.body.stmts.iter().all(crate::ir::Stmt::is_empty_stmt));
     let iinit = find_body_rc(abc, instance.init_method);
     let iinit_cached = if is_interface {
         None
@@ -179,7 +179,7 @@ pub fn class_trait_to_string(
                         &used,
                     );
                 crate::flash::abc::types::method_cache::CachedMethod {
-                    items,
+                    body: items,
                     seen_methods: seen,
                     used_deobfuscations: used,
                     local_reg_names,
@@ -212,7 +212,7 @@ pub fn class_trait_to_string(
         && let (Some((_, body_rc)), Some(cached)) = (&cinit, &cinit_cached)
         && !class_initializer_is_empty
     {
-        let items = &cached.items;
+        let items = &cached.body;
         if !first {
             writer.new_line();
         }
@@ -262,7 +262,7 @@ pub fn class_trait_to_string(
             &pool,
             &instance,
             iinit.as_ref(),
-            iinit_cached.as_ref().map(|cached| &cached.items),
+            iinit_cached.as_ref().map(|cached| &cached.body),
             iinit_cached.as_ref().map(|cached| &cached.local_reg_names),
             swf_version,
             script_index,

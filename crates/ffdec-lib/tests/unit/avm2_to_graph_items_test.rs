@@ -7,14 +7,9 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
-use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_items_helpers::{
-    collect_uninitialized_instance_slots, is_method_local_item,
-};
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
-use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
-use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 
 use crate::avm2_property_fixture::make_abc;
@@ -51,7 +46,8 @@ fn body() -> Rc<abc::structured::MethodBody> {
 fn to_graph_target_items_straight_line() {
     let mut code = straight_code();
     let mut convert_data = ConvertData::new();
-    let items = code.to_graph_target_items(
+    let mut seen_methods: HashSet<i32> = HashSet::new();
+    let body_ir = code.to_graph_target_items(
         HashSet::new(),
         10,
         Vec::new(),
@@ -73,21 +69,20 @@ fn to_graph_target_items_straight_line() {
         0,
         Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
+        &mut seen_methods,
     );
-    assert!(!items.is_empty(), "graph items produced");
+    assert!(!body_ir.stmts.is_empty(), "graph items produced");
     assert!(
-        items.iter().any(|item| item
-            .as_any()
-            .downcast_ref::<
-                ffdec_lib::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item,
-            >()
-            .is_some()
-            || item
-                .as_any()
-                .downcast_ref::<
-                    ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
-                >()
-                .is_some()),
+        body_ir.stmts.iter().any(|stmt| {
+            matches!(
+                stmt,
+                ffdec_lib::ir::Stmt::AssignLocal { declared: true, .. }
+            ) || matches!(
+                stmt,
+                ffdec_lib::ir::Stmt::Expr(e)
+                    if matches!(e.kind, ffdec_lib::ir::ExprKind::AssignLocal { .. })
+            )
+        }),
         "declaration or setlocal produced"
     );
 }
@@ -108,7 +103,8 @@ fn to_graph_target_items_with_init_traits_no_match() {
         value_kind: 0,
         metadata: None,
     }];
-    let items = code.to_graph_target_items(
+    let mut seen_methods2: HashSet<i32> = HashSet::new();
+    let body_ir = code.to_graph_target_items(
         HashSet::new(),
         10,
         Vec::new(),
@@ -130,43 +126,11 @@ fn to_graph_target_items_with_init_traits_no_match() {
         0,
         Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
         Vec::new(),
+        &mut seen_methods2,
     );
-    assert!(!items.is_empty(), "items produced with init traits");
+    assert!(!body_ir.stmts.is_empty(), "items produced with init traits");
     assert!(
         convert_data.assigned_values.is_empty(),
         "no promotion without a matching property init"
     );
-}
-
-#[test]
-fn collect_uninitialized_slots_filters() {
-    let abc = make_abc();
-    let convert_data = ConvertData::new();
-    let slot = |name: u32, kind: u8, value_kind: u8| abc::structured::Trait {
-        name,
-        kind,
-        slot_or_disp: 1,
-        type_or_target: 0,
-        value: 0,
-        value_kind,
-        metadata: None,
-    };
-    let traits = vec![
-        slot(1, 0, 0), // slot without constant -> collected
-        slot(1, 6, 3), // const with constant value -> skipped
-        slot(1, 1, 0), // method trait -> skipped
-        slot(0, 0, 0), // nameless -> skipped
-    ];
-    let (mut slots, mut names) = (Vec::new(), HashSet::new());
-    collect_uninitialized_instance_slots(&abc, &traits, &convert_data, &mut slots, &mut names);
-    assert_eq!(slots, vec![1]);
-    assert!(names.contains(&1), "multiname name index collected");
-}
-
-#[test]
-fn is_method_local_item_shapes() {
-    let local = LocalRegAvm2Item::new(None, None, 1, None, None);
-    assert!(is_method_local_item(&local));
-    let plain = IntegerValueItem::new(None, None, None, 3);
-    assert!(!is_method_local_item(&plain));
 }

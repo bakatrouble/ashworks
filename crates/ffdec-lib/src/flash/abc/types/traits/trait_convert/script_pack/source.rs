@@ -81,14 +81,15 @@ impl ScriptPack {
                 convert_data.store_method(
                     key,
                     crate::flash::abc::types::method_cache::CachedMethod {
-                        items,
+                        body: items,
                         seen_methods: seen,
                         used_deobfuscations: used_deobfuscations.clone(),
                         local_reg_names,
                     },
                 )
             };
-            script_initializer_is_empty = cached.items.iter().all(|item| item.is_empty());
+            script_initializer_is_empty =
+                cached.body.stmts.iter().all(crate::ir::Stmt::is_empty_stmt);
         }
         let pool = Avm2ConstantPool::new(self.abc.clone());
         let mut generated = GeneratedNamespaces::new();

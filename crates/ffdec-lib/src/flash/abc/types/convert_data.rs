@@ -16,9 +16,9 @@ use std::sync::Arc;
 
 use abc::structured::{Abc, Trait};
 
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::ir::{ExprKind, Stmt};
 
-use super::assigned_value::AssignedValue;
+use super::assigned_value::AssignedValueIr;
 use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey, MethodRenderSeed};
 
 /// Structural identity of a trait for
@@ -56,8 +56,7 @@ impl TraitKey {
 
 /// Restored-statement filter (Java
 /// `restoredStatementFilter` functional interface).
-pub type RestoredStatementFilter =
-    Rc<dyn Fn(&abc::structured::MethodBody, &mut Vec<Box<dyn GraphTargetItem>>)>;
+pub type RestoredStatementFilter = Rc<dyn Fn(&abc::structured::MethodBody, &mut Vec<Stmt>)>;
 
 /// Data for conversion (Java `ConvertData`).
 #[allow(
@@ -74,7 +73,7 @@ pub struct ConvertData {
     pub deobfuscation_mode: i32,
     /// Assigned trait values in insertion order (Java
     /// `assignedValues`, a `LinkedHashMap`).
-    pub assigned_values: Vec<(TraitKey, AssignedValue)>,
+    pub assigned_values: Vec<(TraitKey, AssignedValueIr)>,
     /// Default-to-primitive flag (Java
     /// `thisHasDefaultToPrimitive`).
     pub this_has_default_to_primitive: bool,
@@ -193,7 +192,7 @@ impl ConvertData {
     /// Assigned value for a trait key, if any (Java
     /// `assignedValues.get`).
     #[must_use]
-    pub fn assigned_value(&self, key: &TraitKey) -> Option<&AssignedValue> {
+    pub fn assigned_value(&self, key: &TraitKey) -> Option<&AssignedValueIr> {
         self.assigned_values
             .iter()
             .find(|(existing, _)| existing == key)
@@ -211,7 +210,7 @@ impl ConvertData {
 
     /// Inserts/replaces an assigned value keeping
     /// insertion order (Java `LinkedHashMap.put`).
-    pub fn put_assigned_value(&mut self, key: TraitKey, value: AssignedValue) {
+    pub fn put_assigned_value(&mut self, key: TraitKey, value: AssignedValueIr) {
         if let Some(existing) = self
             .assigned_values
             .iter_mut()
@@ -226,12 +225,7 @@ impl ConvertData {
     /// Java `removeIgnoredMethodCalls`: removes direct
     /// no-arg `this` calls to ignored instance methods
     /// from the top-level item list.
-    pub fn remove_ignored_method_calls(
-        &self,
-        abc: &Abc,
-        class_index: i32,
-        items: &mut Vec<Box<dyn GraphTargetItem>>,
-    ) {
+    pub fn remove_ignored_method_calls(&self, abc: &Abc, class_index: i32, items: &mut Vec<Stmt>) {
         if self.ignored_instance_methods.is_empty() || class_index < 0 {
             return;
         }
@@ -264,34 +258,42 @@ impl ConvertData {
             }
         }
         items.retain(|item| {
-            use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-            use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-            use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
-
-            let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
+            let Stmt::Expr(e) = item else {
                 return true;
             };
-            if call
-                .receiver
-                .as_any()
-                .downcast_ref::<ThisAvm2Item>()
-                .is_none()
-                || !call.arguments.is_empty()
-            {
+            // No-arg `this.<name>()` call forms (CallMethod
+            // and Call over a member callee).
+            let (is_this, method_name, argc) = match &e.kind {
+                ExprKind::CallMethod {
+                    receiver,
+                    method,
+                    args,
+                } => (
+                    matches!(receiver.kind, ExprKind::This { .. }),
+                    Some(method.clone()),
+                    args.len(),
+                ),
+                ExprKind::Call { callee, args, .. } => match &callee.kind {
+                    ExprKind::Member {
+                        base: Some(base),
+                        eval_name,
+                        ..
+                    } => (
+                        matches!(base.kind, ExprKind::This { .. }),
+                        eval_name.clone(),
+                        args.len(),
+                    ),
+                    _ => (false, None, args.len()),
+                },
+                _ => return true,
+            };
+            if !is_this || argc != 0 {
                 return true;
             }
-            let Some(multiname) = call
-                .property_name
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
-            else {
+            let Some(method_name) = method_name else {
                 return true;
             };
-            let resolved = multiname
-                .resolved_multiname_name
-                .clone()
-                .unwrap_or_default();
-            !names.contains(&resolved)
+            !names.contains(method_name.as_ref())
         });
     }
 }

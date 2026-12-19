@@ -32,7 +32,7 @@ pub(super) fn is_store_new_activation(stmt: &Stmt) -> bool {
         Stmt::Expr(e) => {
             matches!(&e.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "StoreNewActivationAvm2Item")
         }
-        Stmt::Text(text, _) => text.contains("§§newactivation"),
+        Stmt::Text(text, _) => text.is_empty() || text.contains("§§newactivation"),
         _ => false,
     }
 }
@@ -66,6 +66,17 @@ pub(super) fn is_declaration_stmt(stmt: &Stmt) -> bool {
 /// `getAllSubItemsRecursively` order approximation:
 /// preorder over IR children).
 pub(super) fn expr_tree(expr: &ExprRef, out: &mut Vec<ExprRef>) {
+    let mut visited: HashSet<usize> = HashSet::new();
+    expr_tree_inner(expr, out, &mut visited);
+}
+
+fn expr_tree_inner(expr: &ExprRef, out: &mut Vec<ExprRef>, visited: &mut HashSet<usize>) {
+    // Shared subtrees (dup DAGs) walk once per distinct
+    // node, mirroring legacy identity-visited walks.
+    let key = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
+    if !visited.insert(key) {
+        return;
+    }
     out.push(expr.clone());
     if matches!(expr.kind, ExprKind::Local { .. }) {
         if let ExprKind::Local {
@@ -73,12 +84,12 @@ pub(super) fn expr_tree(expr: &ExprRef, out: &mut Vec<ExprRef>) {
             ..
         } = &expr.kind
         {
-            expr_tree(computed, out);
+            expr_tree_inner(computed, out, visited);
         }
         return;
     }
     for child in query::children(expr) {
-        expr_tree(&child, out);
+        expr_tree_inner(&child, out, visited);
     }
 }
 

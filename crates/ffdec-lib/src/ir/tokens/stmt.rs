@@ -157,10 +157,16 @@ impl<S: Syntax> Printer<'_, S> {
             Stmt::Assign {
                 target,
                 value,
+                compound,
                 ty,
                 declared: true,
                 ..
-            } => self.declared_assign(target, value.as_ref(), ty.as_ref()),
+            } => self.declared_assign(
+                target,
+                value.as_ref(),
+                compound.as_ref().map(|op| (op.as_ref(), value.as_ref())),
+                ty.as_ref(),
+            ),
             Stmt::Assign {
                 target,
                 value,

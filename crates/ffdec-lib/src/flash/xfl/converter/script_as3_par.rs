@@ -81,7 +81,7 @@ pub(super) fn render_frame_body(
         &mut seen_methods,
         &used_deobfuscations,
     );
-    items.retain(|item| !is_set_tab_call(item.as_ref()));
+    items.stmts.retain(|item| !is_set_tab_call(item));
     let tokens = crate::flash::abc::types::method_body::method_body_tokens_full(
         abc,
         body,

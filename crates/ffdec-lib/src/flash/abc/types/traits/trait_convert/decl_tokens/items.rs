@@ -12,7 +12,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
-use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use crate::graph::model::local_data::LocalData;
 use crate::ir::names::PrintCtx;
@@ -46,18 +45,17 @@ pub fn slot_const_item_tokens(
     if hide_skin_parts {
         return Tokens::new();
     }
-    let mut convert_data = ConvertData::new();
-    if let Some(value) = &item.assigned_value {
-        convert_data.put_assigned_value(
-            crate::flash::abc::types::convert_data::TraitKey::of(&item.trait_),
-            crate::flash::abc::types::assigned_value::AssignedValue::new(
-                None,
-                value.clone_box(),
-                item.initializer,
-                item.method_index,
-            ),
-        );
-    }
+    let assigned = item.assigned_value.as_ref().map(|value| {
+        let mut ctx = crate::ir::convert::ConvertCtx::new(local_data, crate::ir::Dialect::As3);
+        ctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        crate::flash::abc::types::assigned_value::AssignedValueIr::new(
+            None,
+            crate::ir::convert::convert_expr(&mut ctx, value.as_ref()),
+            item.initializer,
+            item.method_index,
+        )
+    });
     let inside_interface = item.class_index > -1
         && abc
             .instances
@@ -68,7 +66,7 @@ pub fn slot_const_item_tokens(
         abc,
         indexing,
         &item.trait_,
-        &convert_data,
+        assigned.as_ref(),
         local_data.swf_version,
         item.is_static,
         item.class_index,
@@ -156,7 +154,7 @@ pub fn slot_const_stmt_tokens(
             .get(usize::try_from(class_index).unwrap_or(usize::MAX))
             .is_some_and(|instance| instance.flags & 0x04 != 0);
     let mut generated = GeneratedNamespaces::new();
-    super::slotconst::slot_const_tokens_ir(
+    super::slotconst::slot_const_tokens(
         &abc_rc,
         indexing,
         trait_,
@@ -171,15 +169,15 @@ pub fn slot_const_stmt_tokens(
     )
 }
 
-/// IR form of [`assigned_value_tokens`]: the value is
-/// already a converted IR expression, so only the
+/// Prints an assigned initializer value to tokens:
+/// the value is already a converted IR expression, so only the
 /// `NewFunction` reconstruction remains (via a rebuilt
 /// legacy item carrying the retained identity fields).
 #[allow(
     clippy::too_many_arguments,
     reason = "Java setter assignment arity mirrors the upstream signature"
 )]
-pub fn assigned_value_tokens_ir(
+pub fn assigned_value_tokens(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     assignment: &AssignedValueIr,

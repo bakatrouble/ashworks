@@ -25,7 +25,7 @@ pub(super) fn write_constructor(
     pool: &Avm2ConstantPool,
     instance: &abc::structured::Instance,
     iinit: Option<&(usize, Rc<abc::structured::MethodBody>)>,
-    iinit_items: Option<&Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>>,
+    iinit_items: Option<&crate::ir::Body>,
     iinit_names: Option<&std::collections::HashMap<i32, String>>,
     swf_version: i32,
     script_index: i32,

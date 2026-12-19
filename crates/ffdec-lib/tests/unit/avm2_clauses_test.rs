@@ -195,127 +195,97 @@ fn set_type_and_assignment_traits() {
 
 #[test]
 fn handle_declare_reg_minreg_numeric_default_and_undefined() {
-    use ffdec_lib::flash::abc::avm2::avm2_code::declarations::handle_declare_reg;
-    use ffdec_lib::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
-    use ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-    use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-    use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-    use ffdec_lib::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-    use ffdec_lib::graph::type_item::TypeItem;
+    use ffdec_lib::flash::abc::avm2::avm2_code::inject_declare_ir::{
+        DeclAssign, DeclaredRegisters, handle_declare_reg_ir,
+    };
+    use ffdec_lib::ir::{Expr, ExprKind, Lit};
+    use std::rc::Rc;
 
-    let set_local = |value: Box<dyn GraphTargetItem>| {
-        Box::new(SetLocalAvm2Item::new(None, None, 3, Some(value), None))
-            as Box<dyn GraphTargetItem>
+    let int_zero = || Expr::new(ExprKind::Lit(Lit::Int(0, Rc::from("0"), false)));
+    let set_local = |value: ffdec_lib::ir::ExprRef| DeclAssign::AssignLocalStmt {
+        reg: 3,
+        value: Some(value),
+        compound_op: None,
+        compound_value: None,
+        ty: None,
+        hide_value: false,
     };
 
-    // Reserved register (reg < minreg): returned unchanged.
-    let mut declared: Vec<Option<Box<DeclarationAvm2Item>>> = Vec::new();
-    let unchanged = handle_declare_reg(
-        4,
-        set_local(Box::new(IntegerValueAvm2Item::new(None, None, 0))),
-        &mut declared,
-        3,
-    );
+    // Reserved register (reg < minreg): unchanged.
+    let mut declared: DeclaredRegisters = Vec::new();
+    let (wrapped, declared_now) =
+        handle_declare_reg_ir(4, &set_local(int_zero()), &mut declared, 3);
     assert!(
-        unchanged
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
-            .is_some(),
-        "reserved register stays a plain setlocal"
+        !declared_now && wrapped.is_none(),
+        "reserved register stays plain"
     );
     assert!(declared.is_empty());
 
     // First declaration with a 0 initializer: numeric
     // default flag on the stored declaration.
-    let first = handle_declare_reg(
-        1,
-        set_local(Box::new(IntegerValueAvm2Item::new(None, None, 0))),
-        &mut declared,
-        3,
-    );
+    let (wrapped, declared_now) =
+        handle_declare_reg_ir(1, &set_local(int_zero()), &mut declared, 3);
     assert!(
-        first
-            .as_any()
-            .downcast_ref::<DeclarationAvm2Item>()
-            .is_some(),
+        declared_now && wrapped.is_some(),
         "first assignment declares"
     );
     let master = declared[3].as_ref().expect("declared");
-    assert!(master.type_is_numeric_default);
+    assert!(master.is_numeric_default);
 
     // A later coerced assignment to int retypes the
     // declaration and clears the numeric-default flag.
-    let coerced = ConvertAvm2Item::new(
-        None,
-        None,
-        Box::new(IntegerValueAvm2Item::new(None, None, 7)),
-        Box::new(TypeItem::int()),
-    );
-    let second = handle_declare_reg(1, set_local(Box::new(coerced)), &mut declared, 3);
-    assert!(
-        second.as_any().downcast_ref::<SetLocalAvm2Item>().is_some(),
-        "later assignment is not re-wrapped"
-    );
+    let coerced = Expr::new(ExprKind::Coerce {
+        value: int_zero(),
+        ty: ffdec_lib::ir::TypeExpr::new("int"),
+        display_downcast: false,
+    });
+    let (_wrapped, declared_now) = handle_declare_reg_ir(1, &set_local(coerced), &mut declared, 3);
+    assert!(!declared_now, "later assignment is not re-declared");
     let master = declared[3].as_ref().expect("declared");
-    assert!(!master.type_is_numeric_default);
-    let retyped = master
-        .type_item
-        .as_ref()
-        .expect("type present")
-        .as_any()
-        .downcast_ref::<TypeItem>()
-        .expect("type item");
-    assert!(retyped.type_eq(&TypeItem::int()));
+    assert!(!master.is_numeric_default);
+    assert_eq!(
+        master.ty.as_ref().map(ffdec_lib::ir::TypeExpr::as_str),
+        Some("int"),
+        "declaration retyped to int"
+    );
 
     // Undefined initializer: type-is-undefined flag.
-    let mut declared2: Vec<Option<Box<DeclarationAvm2Item>>> = Vec::new();
-    let _ = handle_declare_reg(
-        1,
-        set_local(Box::new(UndefinedAvm2Item::new(None, None))),
-        &mut declared2,
-        2,
-    );
-    assert!(declared2[2].as_ref().expect("declared").type_is_undefined);
+    let mut declared2: DeclaredRegisters = Vec::new();
+    let undefined = Expr::new(ExprKind::Lit(Lit::Undefined));
+    let _ = handle_declare_reg_ir(1, &set_local(undefined), &mut declared2, 2);
+    assert!(declared2[2].as_ref().expect("declared").is_undefined);
 }
 
 #[test]
 fn move_super_out_of_early_return_moves_rest_into_negated_if() {
-    use ffdec_lib::flash::abc::avm2::avm2_code::inject_declarations::move_super_out_of_early_return;
-    use ffdec_lib::flash::abc::avm2::model::construct_super_avm2_item::ConstructSuperAvm2Item;
-    use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-    use ffdec_lib::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
-    use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
-    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-    use ffdec_lib::graph::model::if_item::IfItem;
+    use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_ir_tail::move_super_out_of_early_return_ir;
+    use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
+    use std::rc::Rc;
 
-    let early_return_if = IfItem::new(
-        None,
-        None,
-        None,
-        Box::new(IntegerValueAvm2Item::new(None, None, 1)),
-        vec![Box::new(ReturnVoidAvm2Item::new(None, None))],
-        Vec::new(),
-    );
-    let construct_super = ConstructSuperAvm2Item::new(
-        None,
-        None,
-        Box::new(ThisAvm2Item::new(None, None, None, false, false)),
-        Vec::new(),
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> =
-        vec![Box::new(early_return_if), Box::new(construct_super)];
-    move_super_out_of_early_return(&mut list);
+    let mut list: Vec<Stmt> = vec![
+        Stmt::If {
+            cond: Expr::new(ExprKind::Lit(Lit::Int(1, Rc::from("1"), false))),
+            then_: vec![Stmt::Return(None)],
+            els: Vec::new(),
+        },
+        Stmt::Expr(Expr::new(ExprKind::SuperConstruct {
+            prefix: None,
+            args: Vec::new(),
+        })),
+    ];
+    move_super_out_of_early_return_ir(&mut list);
 
     assert_eq!(list.len(), 1, "early-return if absorbs the rest");
-    let moved = list[0].as_any().downcast_ref::<IfItem>().expect("if item");
-    assert_eq!(moved.on_true.len(), 1);
+    let Stmt::If { then_, els, .. } = &list[0] else {
+        panic!("if statement expected");
+    };
+    assert_eq!(then_.len(), 1);
     assert!(
-        moved.on_true[0]
-            .as_any()
-            .downcast_ref::<ConstructSuperAvm2Item>()
-            .is_some(),
+        matches!(
+            &then_[0],
+            Stmt::Expr(e) if matches!(e.kind, ExprKind::SuperConstruct { .. })
+        ),
         "super() moved into the negated branch"
     );
-    assert!(moved.on_false.is_empty());
+    assert!(els.is_empty());
 }

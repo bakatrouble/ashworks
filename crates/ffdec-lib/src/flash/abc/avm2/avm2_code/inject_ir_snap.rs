@@ -5,6 +5,9 @@
 //! `visitRecursivelyNoBlock` descendants) over IR
 //! statements/expressions.
 
+use std::collections::HashSet;
+use std::rc::Rc;
+
 use abc::structured::Trait;
 
 use crate::ir::query;
@@ -61,59 +64,80 @@ fn is_candidate_expr_kind(kind: &ExprKind) -> bool {
 /// statement itself is already snapshot position 0, so
 /// an `Expr` statement's own expression is not
 /// re-collected when `include_self` is false.
-pub(super) fn collect_from_stmt(stmt: &Stmt, include_self: bool, out: &mut Vec<Snap>) {
+pub(super) fn collect_from_stmt(
+    stmt: &Stmt,
+    include_self: bool,
+    out: &mut Vec<Snap>,
+    visited: &mut HashSet<usize>,
+) {
     if include_self && matches!(stmt, Stmt::AssignLocal { .. } | Stmt::Assign { .. }) {
         out.push(Snap::Stmt(stmt.clone()));
     }
     if let Stmt::Expr(e) = stmt
         && !include_self
     {
-        collect_children_of_expr(e, out);
+        collect_children_of_expr(e, out, visited);
     } else {
         for e in stmt.no_block_exprs() {
-            collect_from_expr(&e, out);
+            collect_from_expr(&e, out, visited);
         }
     }
     if stmt.descends_no_block(crate::ir::Dialect::As3) {
         for sub in stmt.subs() {
             for s in sub {
-                collect_from_stmt(s, true, out);
+                collect_from_stmt(s, true, out, visited);
             }
         }
     }
 }
 
-fn collect_from_expr(expr: &ExprRef, out: &mut Vec<Snap>) {
+fn collect_from_expr(expr: &ExprRef, out: &mut Vec<Snap>, visited: &mut HashSet<usize>) {
+    // Legacy `visitRecursivelyNoBlock` dedupes by item
+    // identity before descending (shared dup DAGs walk
+    // once per distinct node).
+    let key = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
+    if !visited.insert(key) {
+        return;
+    }
     if is_candidate_expr_kind(&expr.kind) {
         out.push(Snap::Expr(expr.clone()));
     }
-    collect_children_of_expr(expr, out);
+    collect_children_of_expr(expr, out, visited);
 }
 
 /// Collects snapshot descendants below an expression
 /// (without the expression itself).
-pub(super) fn collect_children_of_expr(expr: &ExprRef, out: &mut Vec<Snap>) {
+pub(super) fn collect_children_of_expr(
+    expr: &ExprRef,
+    out: &mut Vec<Snap>,
+    visited: &mut HashSet<usize>,
+) {
     match &expr.kind {
         // Legacy `visitChildren` on locals walks only the
         // base value slot (never computed), mirroring here.
         ExprKind::Local { .. } => {}
         ExprKind::As2Function { body, .. } => {
             for s in body {
-                collect_from_stmt(s, true, out);
+                collect_from_stmt(s, true, out, visited);
             }
         }
         _ => {
             for child in query::children(expr) {
-                collect_from_expr(&child, out);
+                collect_from_expr(&child, out, visited);
             }
         }
     }
 }
 
 /// Assignment parts of a statement/expression snapshot.
-fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>)> {
+fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>, Option<Rc<str>>)> {
     match snap {
-        Snap::Stmt(Stmt::Assign { target, value, .. }) => Some((target.clone(), value.clone())),
+        Snap::Stmt(Stmt::Assign {
+            target,
+            value,
+            compound,
+            ..
+        }) => Some((target.clone(), value.clone(), compound.clone())),
         Snap::Expr(e)
             if matches!(
                 e.kind,
@@ -123,10 +147,16 @@ fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>)> {
                 }
             ) =>
         {
-            let ExprKind::Assign { target, value, .. } = &e.kind else {
+            let ExprKind::Assign {
+                target,
+                value,
+                compound,
+                ..
+            } = &e.kind
+            else {
                 unreachable!()
             };
-            Some((target.clone(), value.clone()))
+            Some((target.clone(), value.clone(), compound.clone()))
         }
         _ => None,
     }
@@ -327,12 +357,13 @@ pub(super) fn process_snap(
     }
 
     // SetProperty/SetSlot paths.
-    if let Some((target, value)) = assign_parts(snap) {
+    if let Some((target, value, compound_op)) = assign_parts(snap) {
         match &target.kind {
             ExprKind::Member { .. } => {
                 handle_set_property_declaration_ir(
                     &target,
                     value.as_ref(),
+                    compound_op.as_deref(),
                     is_current,
                     index,
                     ctx,
@@ -349,6 +380,7 @@ pub(super) fn process_snap(
                 handle_set_slot_declaration_ir(
                     &target,
                     value.as_ref(),
+                    compound_op.as_deref(),
                     is_current,
                     index,
                     ctx,

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `AVM2Code.toGraphTargetItems` (graph
 //! translation entry plus trait-initializer
-//! promotion). Script/class tail and declarations
-//! live in `to_graph_items_script`; slot collection
-//! helpers in `to_graph_items_helpers`. Multiname
-//! equality ports as pool-index equality
-//! (documented proxy, cf. helpers module doc).
+//! promotion). Plan D cut (FLEX-282): the legacy
+//! graph list converts to the structured IR right
+//! after `translateViaGraph`, the IR final passes
+//! run, and the post-processing tail (promotion,
+//! trims, script/class finish, declaration
+//! injection + type unification) operates on IR
+//! statements (`to_graph_ir_*` / `inject_ir` ports).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -13,28 +15,31 @@ use std::rc::Rc;
 
 use abc::structured::{Abc, MethodBody, Trait};
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclaredReg;
+use crate::flash::abc::avm2::avm2_code::inject_ir::{InjectState, inject_declarations_ir};
+use crate::flash::abc::avm2::avm2_code::inject_ir_begin::unite_locals_declaration_types_ir;
 use crate::flash::abc::avm2::graph::avm2_graph::translate_via_graph;
 use crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type::multiname_to_type;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::{
-    TRAIT_INSTANCE_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
-};
+use crate::flash::helpers::graph_text_writer::{TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER};
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::script_end_item::ScriptEndItem;
+use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
+use crate::graph::type_item::TypeItem;
+use crate::ir::convert::convert_ty_opt;
+use crate::ir::final_passes;
+use crate::ir::{Body, Dialect};
 
 use super::Avm2Code;
-use super::inject_declarations::move_super_out_of_early_return;
-use super::to_graph_items_declarations::inject_to_graph_declarations;
-use super::to_graph_items_promote::promote_trait_initializers;
-use super::to_graph_items_script::finish_trait_list;
+use super::to_graph_ir_finish::finish_trait_list_ir;
+use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
+use super::to_graph_ir_tail::apply_trailing_trims_ir;
 
 impl Avm2Code {
-    /// Java `toGraphTargetItems`.
+    /// Java `toGraphTargetItems`, returning the
+    /// structured IR body (Plan D cut inside this fn).
     #[allow(
         clippy::too_many_arguments,
         clippy::too_many_lines,
@@ -42,6 +47,10 @@ impl Avm2Code {
         clippy::implicit_hasher,
         clippy::needless_pass_by_value,
         reason = "Java signature arity (21 params) forwarded to translateViaGraph (owned sets like Java); promotion loop mirrors the Java indexed loop"
+    )]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "Java toGraphTargetItems body kept sequential through the Plan D cut"
     )]
     pub fn to_graph_target_items(
         &mut self,
@@ -66,9 +75,11 @@ impl Avm2Code {
         static_operation: i32,
         local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
         init_trait_classes: Vec<i32>,
-    ) -> Vec<Box<dyn GraphTargetItem>> {
+        seen_methods: &mut HashSet<i32>,
+    ) -> Body {
         self.init_to_source();
-        let constants = Avm2ConstantPool::new(abc.clone());
+        let constants =
+            crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc.clone());
         let reg_count = self.get_register_count();
         let mut local_regs: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
             crate::graph::fast_hasher::fast_hash_map();
@@ -81,7 +92,14 @@ impl Avm2Code {
         // whose setlocal operands make reg_count enormous
         // (FLEX-243 corpus bodies).
         if reg_count > 0 {
-            local_regs.insert(0, Box::new(UndefinedAvm2Item::new(None, None)));
+            local_regs.insert(
+                0,
+                Box::new(
+                    crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item::new(
+                        None, None,
+                    ),
+                ),
+            );
         }
         let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
             i32,
@@ -130,15 +148,60 @@ impl Avm2Code {
                 this_has_default_to_primitive,
             )
         };
-        let mut list = match translate(None) {
+        let legacy_items = match translate(None) {
             Ok(items) => items,
             Err(second_pass) => translate(Some(second_pass.get_data().clone())).unwrap_or_default(),
         };
 
-        let mut script_local_initializers: HashSet<usize> = HashSet::new();
+        // Plan D cut: convert to IR with the print-pass
+        // LocalData (Java `toString` fqn adjustment:
+        // fullyQualifiedNames minus this body's trait
+        // names), then the IR final passes in the
+        // Graph.translate order.
+        let mut fqn2: Vec<DottedChain> = fully_qualified_names.clone();
+        if let Some(body_ref) = &body {
+            for trait_ in &body_ref.traits {
+                let name = constants.multiname_get_name(
+                    i32::try_from(trait_.name).unwrap_or(0),
+                    &used_deobfuscations,
+                    &[],
+                    false,
+                    true,
+                );
+                let chain = DottedChain::parse_with_suffix(Some(&name));
+                fqn2.retain(|existing| *existing != chain);
+            }
+        }
+        let mut local_data = LocalData::create(
+            call_stack.clone(),
+            &abc,
+            local_reg_names.clone(),
+            fqn2,
+            seen_methods.clone(),
+            swf_version,
+            used_deobfuscations.clone(),
+            class_index,
+            script_index,
+        );
+        local_data.heuristic_local_names = convert_data.heuristic_local_names;
+        local_data.deobfuscation_mode = convert_data.deobfuscation_mode;
+        let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, Dialect::As3);
+        ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
+        ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
+        drop(legacy_items);
+        drop(ctx);
+        final_passes::drop_trailing_script_ends(&mut stmts);
+        final_passes::remove_unreachable_commands(&mut stmts, Dialect::As3);
+        final_passes::remove_unread_set_temporaries(&mut stmts);
+        let temp_declarations =
+            final_passes::handle_set_temporary_declarations(&mut stmts, Dialect::As3);
+        final_passes::drop_trailing_void_returns(&mut stmts);
+
+        let mut script_local_initializers: Vec<crate::ir::Stmt> = Vec::new();
         if let Some(init_traits_vec) = &init_traits {
-            promote_trait_initializers(
-                &mut list,
+            promote_trait_initializers_ir(
+                &mut stmts,
                 &constants,
                 &used_deobfuscations,
                 initializer_type,
@@ -150,85 +213,132 @@ impl Avm2Code {
                 &fully_qualified_names,
                 init_traits_vec,
                 &init_trait_classes,
-                convert_data,
+                &mut convert_data.assigned_values,
                 &mut script_local_initializers,
+                &local_data,
             );
         }
 
-        // Trailing trims (Java lines 2973-2999).
-        let mut last_pos = list.len().saturating_sub(1);
-        if list
-            .get(last_pos)
-            .is_some_and(|item| item.as_any().downcast_ref::<ScriptEndItem>().is_some())
-        {
-            last_pos = last_pos.saturating_sub(1);
-        }
-        if list
-            .get(last_pos)
-            .is_some_and(|item| {
-                item.as_any()
-                    .downcast_ref::<crate::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item>()
-                    .is_some()
-            })
-        {
-            list.remove(last_pos);
-        }
-        if initializer_type == TRAIT_INSTANCE_INITIALIZER {
-            move_super_out_of_early_return(&mut list);
-        }
-        if initializer_type == TRAIT_SCRIPT_INITIALIZER
-            && let Some(rv) = list
-                .get(last_pos)
-                .and_then(|item| item.as_any().downcast_ref::<crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item>())
-                .cloned()
-        {
-            let value = rv.get_value().map(crate::graph::graph_target_item::GraphTargetItem::clone_box);
-            match value {
-                Some(value)
-                    if value
-                        .as_any()
-                        .downcast_ref::<LocalRegAvm2Item>()
-                        .is_none() =>
-                {
-                    list[last_pos] = value;
-                }
-                _ => {
-                    list.remove(last_pos);
-                }
-            }
-        }
+        apply_trailing_trims_ir(&mut stmts, initializer_type);
 
-        list = finish_trait_list(
-            list,
+        stmts = finish_trait_list_ir(
+            stmts,
             initializer_type,
             is_static,
             script_index,
             class_index,
             method_index,
             &abc,
-            convert_data,
+            &convert_data.assigned_values,
             init_traits.as_deref(),
             &script_local_initializers,
         );
-        if list.is_empty()
-            && (initializer_type
-                == crate::flash::helpers::graph_text_writer::TRAIT_CLASS_INITIALIZER
+        if stmts.is_empty()
+            && (initializer_type == TRAIT_CLASS_INITIALIZER
                 || initializer_type == TRAIT_SCRIPT_INITIALIZER)
         {
-            return list;
+            return Body {
+                stmts,
+                dialect: Dialect::As3,
+                temp_declarations,
+            };
         }
 
         if let Some(body_ref) = &body {
-            inject_to_graph_declarations(
-                &mut list,
+            inject_ir_declarations(
+                &mut stmts,
                 &abc,
                 body_ref,
+                method_index,
+                &constants,
                 &used_deobfuscations,
                 &local_reg_names,
                 reg_count,
             );
         }
-        let _ = constants;
-        list
+        Body {
+            stmts,
+            dialect: Dialect::As3,
+            temp_declarations,
+        }
     }
+}
+
+/// Parameter-seeded declaration injection + type
+/// unification (Java declarations tail of
+/// `toGraphTargetItems`; legacy port in
+/// `to_graph_items_declarations.rs`, IR ports in
+/// `inject_ir*`).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "Java declarations tail over the shared registries"
+)]
+fn inject_ir_declarations(
+    stmts: &mut Vec<crate::ir::Stmt>,
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    method_index: i32,
+    constants: &crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool,
+    used_deobfuscations: &HashSet<String>,
+    local_reg_names: &HashMap<i32, String>,
+    reg_count: i32,
+) {
+    let mut declared: Vec<Option<DeclaredReg>> =
+        vec![None; usize::try_from(reg_count).unwrap_or(0)];
+    let param_types = &abc
+        .methods
+        .get(usize::try_from(method_index).unwrap_or(usize::MAX))
+        .map_or_else(Vec::new, |method| method.params.clone());
+    let flags = abc
+        .methods
+        .get(usize::try_from(method_index).unwrap_or(usize::MAX))
+        .map_or(0, |method| method.flags);
+    let param_ty = |param_type: u32| -> Option<crate::ir::TypeExpr> {
+        if param_type == 0 {
+            None
+        } else {
+            let chain = constants.multiname_get_name_with_namespace(
+                i32::try_from(param_type).unwrap_or(0),
+                used_deobfuscations,
+                true,
+            );
+            let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::from_chain(chain));
+            convert_ty_opt(Some(boxed.as_ref()))
+        }
+    };
+    let mut r: i32 = 1;
+    for param_type in param_types {
+        if let Some(slot) = declared.get_mut(usize::try_from(r).unwrap_or(usize::MAX)) {
+            *slot = Some(DeclaredReg {
+                ty: param_ty(*param_type),
+                is_null: false,
+                is_undefined: false,
+                is_numeric_default: false,
+            });
+        }
+        r += 1;
+    }
+    // FFDec MethodInfo flags: 1=need_arguments, 4=need_rest.
+    for flag in [1u8, 4u8] {
+        if flags & flag == flag {
+            if let Some(slot) = declared.get_mut(usize::try_from(r).unwrap_or(usize::MAX)) {
+                let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::array());
+                *slot = Some(DeclaredReg {
+                    ty: convert_ty_opt(Some(boxed.as_ref())),
+                    is_null: false,
+                    is_undefined: false,
+                    is_numeric_default: false,
+                });
+            }
+            r += 1;
+        }
+    }
+    let param_names: Vec<String> = (0..r)
+        .map(|ir| local_reg_name(local_reg_names, ir, used_deobfuscations))
+        .collect();
+    let mut state = InjectState::new(used_deobfuscations, constants, declared);
+    inject_declarations_ir(&mut state, 0, &param_names, stmts, 1, body);
+    let declared_registers = std::mem::take(&mut state.declared_registers);
+    unite_locals_declaration_types_ir(stmts, &declared_registers);
 }

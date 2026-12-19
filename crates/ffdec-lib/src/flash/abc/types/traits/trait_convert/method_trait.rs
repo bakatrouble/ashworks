@@ -193,7 +193,7 @@ fn write_method_body(
         convert_data.store_method(
             key,
             crate::flash::abc::types::method_cache::CachedMethod {
-                items,
+                body: items,
                 seen_methods,
                 used_deobfuscations,
                 local_reg_names,
@@ -208,7 +208,7 @@ fn write_method_body(
         writer,
         abc,
         &body,
-        &cached.items,
+        &cached.body,
         swf_version,
         script_index,
         class_index,

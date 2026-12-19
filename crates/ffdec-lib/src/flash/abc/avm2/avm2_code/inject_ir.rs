@@ -111,7 +111,8 @@ fn inject_walk_stmts(
         handle_for_in_object_ir(&mut items[i], minreg, &mut state.declared_registers);
 
         let mut snapshot: Vec<Snap> = vec![Snap::Stmt(items[i].clone())];
-        collect_from_stmt(&items[i], false, &mut snapshot);
+        let mut visited: HashSet<usize> = HashSet::new();
+        collect_from_stmt(&items[i], false, &mut snapshot, &mut visited);
 
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
@@ -164,7 +165,8 @@ fn inject_walk_exprs(
     let mut i = 0usize;
     while i < exprs.len() {
         let mut snapshot: Vec<Snap> = vec![Snap::Expr(exprs[i].clone())];
-        collect_children_of_expr(&exprs[i], &mut snapshot);
+        let mut visited: HashSet<usize> = HashSet::new();
+        collect_children_of_expr(&exprs[i], &mut snapshot, &mut visited);
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
             process_snap(

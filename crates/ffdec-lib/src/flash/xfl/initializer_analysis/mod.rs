@@ -44,6 +44,8 @@
 
 /// Per-class analysis (Java `analyze`).
 pub mod analyze;
+pub(crate) mod helpers;
+pub(crate) use helpers::{stmt_assign_parts, stmt_set_local_parts, uncoerced};
 /// Single-initializer recognition (Java
 /// `readInitializer`).
 pub mod read_initializer;
@@ -54,16 +56,12 @@ use std::rc::Rc;
 use abc::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::to_source::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::ir::{ExprKind, ExprRef, Lit};
 
 use super::component_definition::ComponentDefinition;
 
@@ -122,17 +120,47 @@ pub fn body_key(abc: &Rc<Abc>, method_index: u32) -> MethodBodyKey {
 /// Plain name of a multiname item (Java static
 /// `ComponentConverter.name`).
 #[must_use]
-pub fn item_name(item: &dyn GraphTargetItem) -> Option<String> {
-    let multiname = item.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
-    if let Some(name_item) = &multiname.name
-        && let Some(string_item) = name_item.as_any().downcast_ref::<StringAvm2Item>()
-    {
-        return match string_item.get_result() {
-            Some(crate::flash::EcmaValue::Str(text)) => Some(text),
+pub fn item_name(item: &ExprRef) -> Option<String> {
+    match &item.kind {
+        ExprKind::Member {
+            name: Some(name), ..
+        } => expr_string_value(name).or_else(|| match &item.kind {
+            ExprKind::Member {
+                eval_name: Some(resolved),
+                ..
+            } => Some(resolved.to_string()),
             _ => None,
-        };
+        }),
+        ExprKind::Member {
+            eval_name: Some(name),
+            ..
+        } => Some(name.to_string()),
+        ExprKind::NameExpr { text, .. } => Some(unquote_name(text)),
+        ExprKind::Lit(Lit::Str(text)) => Some(text.to_string()),
+        _ => None,
     }
-    multiname.resolved_multiname_name.clone()
+}
+
+/// String value of a runtime-name expression (Java
+/// `StringAvm2Item.getResult`).
+fn expr_string_value(expr: &ExprRef) -> Option<String> {
+    match &expr.kind {
+        ExprKind::Lit(Lit::Str(text)) => Some(text.to_string()),
+        ExprKind::NameExpr { text, .. } => Some(unquote_name(text)),
+        _ => None,
+    }
+}
+
+/// Strips surrounding quotes from a rendered name text.
+fn unquote_name(text: &str) -> String {
+    let bytes = text.as_bytes();
+    if bytes.len() >= 2
+        && ((bytes[0] == b'"' && bytes[bytes.len() - 1] == b'"')
+            || (bytes[0] == b'\'' && bytes[bytes.len() - 1] == b'\''))
+    {
+        return text[1..text.len() - 1].to_string();
+    }
+    text.to_string()
 }
 
 /// Qualified multiname string (Java static
@@ -162,15 +190,13 @@ pub fn name_of_trait(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 /// `this.<name>` instance name (Java static
 /// `ComponentConverter.instanceName`).
 #[must_use]
-pub fn instance_name(item: &dyn GraphTargetItem) -> Option<String> {
-    let property = item.as_any().downcast_ref::<GetPropertyAvm2Item>()?;
-    if property
-        .object
-        .as_any()
-        .downcast_ref::<ThisAvm2Item>()
-        .is_some()
+pub fn instance_name(item: &ExprRef) -> Option<String> {
+    if let ExprKind::Member {
+        base: Some(base), ..
+    } = &item.kind
+        && matches!(base.kind, ExprKind::This { .. })
     {
-        item_name(property.property_name.as_ref())
+        item_name(item)
     } else {
         None
     }
@@ -195,7 +221,7 @@ pub fn convert_method(
     class_index: i32,
     method_index: u32,
     deobfuscation_mode: i32,
-) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+) -> Option<crate::ir::Body> {
     let body = find_body_rc(&pack.abc, method_index)?;
     let mut convert_data = ConvertData::new();
     convert_data.deobfuscation_mode = deobfuscation_mode;
@@ -223,21 +249,13 @@ pub fn convert_method(
 /// class; registry over its five concrete
 /// subclasses).
 #[must_use]
-pub(crate) fn is_number_value_item(item: &dyn GraphTargetItem) -> bool {
-    use std::any::TypeId;
-
-    use crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
-    use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
-    use crate::flash::abc::avm2::model::float_value_avm2_item::FloatValueAvm2Item;
-    use crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item;
-    use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-
-    let type_id = item.as_any().type_id();
-    type_id == TypeId::of::<IntegerValueAvm2Item>()
-        || type_id == TypeId::of::<DoubleValueAvm2Item>()
-        || type_id == TypeId::of::<FloatValueAvm2Item>()
-        || type_id == TypeId::of::<Float4ValueAvm2Item>()
-        || type_id == TypeId::of::<DecimalValueAvm2Item>()
+pub(crate) fn is_number_value_item(item: &ExprRef) -> bool {
+    matches!(
+        item.kind,
+        ExprKind::Lit(
+            Lit::Int(..) | Lit::Number(_) | Lit::Float(_) | Lit::Decimal(_) | Lit::Float4(_)
+        )
+    )
 }
 
 /// Character id of a resolved tag (Java

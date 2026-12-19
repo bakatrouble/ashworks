@@ -83,6 +83,21 @@ impl Stmt {
         }
     }
 
+    /// Whether the statement prints empty (Java
+    /// `GraphTargetItem.isEmpty` over converted forms).
+    #[must_use]
+    pub fn is_empty_stmt(&self) -> bool {
+        match self {
+            Self::Empty => true,
+            Self::Decl(tokens) => tokens.is_empty(),
+            Self::Text(text, _) | Self::ScriptEnd(text) | Self::CapturedDecl { text, .. } => {
+                text.is_empty()
+            }
+            Self::Expr(expr) => matches!(expr.kind, ExprKind::Empty),
+            _ => false,
+        }
+    }
+
     /// Expressions directly owned by this statement (all
     /// slots, print order).
     #[must_use]

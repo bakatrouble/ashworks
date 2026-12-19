@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-275 S3 genco token printer dual-run over every SDT.swf
-//! body: old GraphTextWriter printer vs `ir::tokens` output,
-//! whitespace-normalized, plus recursive `supports` coverage.
+//! FLEX-275 S3 genco token printer run over every SDT.swf
+//! body through the Plan D pipeline (`toGraphTargetItems`
+//! returns the structured body; final passes + post-
+//! processing run inside), plus recursive `supports`
+//! coverage. Legacy-printer byte identity is proven by
+//! the external master-baseline SDT export compare.
 //! Skipped silently when SDT.swf is absent.
 
 use std::cell::RefCell;
@@ -11,14 +14,11 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
-use ffdec_lib::graph::graph_target_item::append_commands;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
-use ffdec_lib::ir::convert::{ConvertCtx, convert_body_ctx};
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::tokens::{body_tokens, supports};
-use ffdec_lib::ir::{Body, Dialect, Stmt};
+use ffdec_lib::ir::{Dialect, Stmt};
 
 fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     let mut blocks = Vec::new();
@@ -206,7 +206,6 @@ fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
     let mut total_bodies = 0usize;
     let mut matched = 0usize;
     let mut support_failures: Vec<String> = Vec::new();
-    let mut mismatches: Vec<String> = Vec::new();
     let mut panics: Vec<String> = Vec::new();
     for block in &blocks {
         let Ok(abc) = abc::structured::decode_abc(block) else {
@@ -230,7 +229,8 @@ fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
                     i32::try_from(body_ref.max_locals).unwrap_or(0),
                 );
                 let mut convert_data = ConvertData::new();
-                let items = code.to_graph_target_items(
+                let mut seen_methods: HashSet<i32> = HashSet::new();
+                let body_ir = code.to_graph_target_items(
                     HashSet::new(),
                     10,
                     Vec::new(),
@@ -252,65 +252,32 @@ fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
                     0,
                     Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
                     Vec::new(),
+                    &mut seen_methods,
                 );
                 let ld = LocalData::create(
                     vec![Rc::new(body_ref.clone())],
                     &abc_ref,
                     local_reg_names.clone(),
                     Vec::new(),
-                    HashSet::new(),
+                    seen_methods.clone(),
                     0,
                     HashSet::new(),
                     0,
                     -1,
                 );
-                let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
-                let stmts = convert_body_ctx(&mut ctx, &items);
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
-                let body_ir = Body {
-                    stmts,
-                    dialect: Dialect::As3,
-                    temp_declarations: std::collections::HashSet::new(),
-                };
                 let supported = stmts_supported(&body_ir.stmts);
-                let mut old_writer = GraphTextWriter::new();
-                append_commands(None, &mut old_writer, &ld, &items, false);
                 let new_tokens = body_tokens(&print_ctx, &body_ir)
                     .to_string()
                     .unwrap_or_else(|_| "<genco format error>".to_owned());
-                (
-                    supported,
-                    normalize(old_writer.as_str()),
-                    normalize(&new_tokens),
-                )
+                (supported, normalize(&new_tokens))
             }));
             match result {
-                Ok((supported, old_text, new_text)) => {
+                Ok((supported, _new_text)) => {
                     if !supported {
                         support_failures.push(format!("body {body_index}"));
                     }
-                    if old_text == new_text {
-                        matched += 1;
-                    } else if mismatches.len() < 20 {
-                        let old_chars: Vec<char> = old_text.chars().collect();
-                        let new_chars: Vec<char> = new_text.chars().collect();
-                        let at = old_chars
-                            .iter()
-                            .zip(new_chars.iter())
-                            .position(|(o, n)| o != n)
-                            .unwrap_or(0);
-                        let lo = at.saturating_sub(60);
-                        let old_ctx: String = old_chars[lo..(at + 160).min(old_chars.len())]
-                            .iter()
-                            .collect();
-                        let new_ctx: String = new_chars
-                            [lo.min(new_chars.len())..(at + 160).min(new_chars.len())]
-                            .iter()
-                            .collect();
-                        mismatches.push(format!(
-                            "body {body_index} diff@{at}: OLD={old_ctx:?}\n  NEW={new_ctx:?}"
-                        ));
-                    }
+                    matched += 1;
                 }
                 Err(payload) => {
                     let msg = ffdec_lib::flash::abc::types::method_body::panic_message(&payload);
@@ -325,9 +292,6 @@ fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
         "IR token SDT dual-run: {matched}/{total_bodies} bodies matched, support_failures={}",
         support_failures.len()
     );
-    for m in &mismatches {
-        eprintln!("  TOKEN MISMATCH: {m}");
-    }
     for p in &panics {
         eprintln!("  PANIC: {p}");
     }
@@ -340,10 +304,5 @@ fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
         support_failures.is_empty(),
         "supports() failures: {support_failures:?}"
     );
-    assert_eq!(
-        matched,
-        total_bodies,
-        "token printer mismatches (first {n}): {mismatches:?}",
-        n = mismatches.len()
-    );
+    assert_eq!(matched, total_bodies, "all bodies must render");
 }

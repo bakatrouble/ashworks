@@ -198,6 +198,48 @@ impl<S: Syntax> Printer<'_, S> {
         }
     }
 
+    /// Display text for a declaration type (Java
+    /// `TypeItem` printing: fully-qualified names in the
+    /// print context's list shorten to the last segment).
+    pub(super) fn declared_type_text(&self, ty: &TypeExpr) -> String {
+        // Java `TypeItem.appendTo`: print the full chain only
+        // when the bare last segment is in fullyQualifiedNames,
+        // else the last segment alone.
+        fn shorten(ctx_fqn: &[crate::graph::dotted_chain::DottedChain], name: &str) -> String {
+            let dotted = name.replace("::", ".");
+            let dotted = dotted.trim_end_matches('.');
+            let last = dotted.rsplit('.').next().unwrap_or(dotted).to_string();
+            if ctx_fqn.iter().any(|chain| chain.to_raw_string() == last) {
+                name.to_string()
+            } else {
+                last
+            }
+        }
+        let name = ty.as_str();
+        if let Some(open) = name.find('<')
+            && name.ends_with('>')
+        {
+            let inner = &name[open + 1..name.len() - 1];
+            let head = &name[..open];
+            let sep = if head.ends_with('.') { "." } else { "" };
+            return format!(
+                "{}{}<{}>",
+                shorten(&self.ctx.fully_qualified_names, head),
+                sep,
+                shorten(&self.ctx.fully_qualified_names, inner)
+            );
+        }
+        shorten(&self.ctx.fully_qualified_names, name)
+    }
+
+    /// Uncoerced inner expression (coerce/convert layers).
+    pub(super) fn strip_coerce(mut expr: &ExprRef) -> &ExprRef {
+        while let ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } = &expr.kind {
+            expr = value;
+        }
+        expr
+    }
+
     pub(super) fn assign_local(
         &self,
         reg: i32,
@@ -208,19 +250,49 @@ impl<S: Syntax> Printer<'_, S> {
         declared: bool,
     ) -> Toks<S> {
         let name = self.ctx.reg_name(reg);
-        if hide_value {
-            quote!($name)
-        } else if declared {
+        if declared {
             // `DeclarationAvm2Item` SetLocal form: `var
             // name:ty = value` (value via set-coerce elision).
-            let ty_text = ty.map(TypeExpr::as_str);
-            let child = value.map(|v| self.expr(set_value_inner(v, ty)));
+            let ty_owned = ty.map(|t| self.declared_type_text(t));
+            let ty_text = ty_owned.as_deref();
+            // Compound declarations print the full form
+            // (`var s:ty = s + rhs`), matching legacy
+            // Declaration printing of compound set-locals.
+            let child = match (value, compound) {
+                // Current-path compound set-local whose
+                // Current-path compound: full form. Nested
+                // copies (value None) fall through var-only.
+                (Some(v), Some((op, Some(compound_value))))
+                    if Self::strip_coerce(v) == compound_value =>
+                {
+                    let rhs = self.expr(compound_value);
+                    let additive = matches!(
+                        compound_value.kind,
+                        ExprKind::Binary {
+                            op: crate::ir::BinOp::Add
+                                | crate::ir::BinOp::Sub
+                                | crate::ir::BinOp::StringAdd,
+                            ..
+                        }
+                    );
+                    let name_ref = name.as_str();
+                    Some(if additive {
+                        quote!($name_ref $op ($rhs))
+                    } else {
+                        quote!($name_ref $op $rhs)
+                    })
+                }
+                (Some(v), _) => Some(self.expr(set_value_inner(v, ty))),
+                (None, _) => None,
+            };
             match (ty_text, child) {
                 (Some(t), Some(c)) => quote!(var $name:$t = $c),
                 (Some(t), None) => quote!(var $name:$t),
                 (None, Some(c)) => quote!(var $name = $c),
                 (None, None) => quote!(var $name),
             }
+        } else if hide_value {
+            quote!($name)
         } else if let Some((op, compound_value)) = compound {
             let child = compound_value.map_or_else(Toks::new, |v| self.expr(v));
             quote!($name $op= $child)
@@ -237,6 +309,7 @@ impl<S: Syntax> Printer<'_, S> {
         &self,
         target: &ExprRef,
         value: Option<&ExprRef>,
+        compound: Option<(&str, Option<&ExprRef>)>,
         ty: Option<&TypeExpr>,
     ) -> Toks<S> {
         let name_t = match &target.kind {
@@ -248,8 +321,33 @@ impl<S: Syntax> Printer<'_, S> {
             | ExprKind::Member { display: name, .. } => quote!($(&**name)),
             _ => self.expr(target),
         };
-        let ty_text = ty.map(TypeExpr::as_str);
-        let child = value.map(|v| self.expr(set_value_inner(v, ty)));
+        let ty_owned = ty.map(|t| self.declared_type_text(t));
+        let ty_text = ty_owned.as_deref();
+        // Compound declarations print the full form.
+        let child = match (value, compound) {
+            (Some(v), Some((op, Some(compound_value))))
+                if Self::strip_coerce(v) == compound_value =>
+            {
+                let rhs = self.expr(compound_value);
+                let additive = matches!(
+                    compound_value.kind,
+                    ExprKind::Binary {
+                        op: crate::ir::BinOp::Add
+                            | crate::ir::BinOp::Sub
+                            | crate::ir::BinOp::StringAdd,
+                        ..
+                    }
+                );
+                let name_again = name_t.clone();
+                Some(if additive {
+                    quote!($name_again $op ($rhs))
+                } else {
+                    quote!($name_again $op $rhs)
+                })
+            }
+            (Some(v), _) => Some(self.expr(set_value_inner(v, ty))),
+            (None, _) => None,
+        };
         match (ty_text, child) {
             (Some(t), Some(c)) => quote!(var $(name_t):$t = $c),
             (Some(t), None) => quote!(var $(name_t):$t),

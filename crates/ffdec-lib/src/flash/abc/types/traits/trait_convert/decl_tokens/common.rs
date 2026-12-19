@@ -2,7 +2,6 @@
 //! Shared declaration-token helpers (metadata, modifiers,
 //! assigned values, new-function expressions).
 
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use abc::structured::{Abc, Trait};
@@ -16,18 +15,12 @@ use crate::flash::abc::avm2::avm2_constant_pool::namespace_kind_to_prefix;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::assigned_value::AssignedValue;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::get_metadata_table;
 use crate::flash::abc::types::traits::trait_convert::value_kind::{
     is_namespace_value_kind, value_kind_as_string,
 };
 use crate::graph::model::local_data::LocalData;
-use crate::ir::convert::{ConvertCtx, convert_expr};
-use crate::ir::names::PrintCtx;
-use crate::ir::tokens::expr_tokens;
-
-use super::super::namespaces::GeneratedNamespaces;
 
 pub const METADATA_DEFINITION: &str = "__go_to_definition_help";
 pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
@@ -272,59 +265,6 @@ pub fn new_function_tokens(
     let mut result = Tokens::new();
     result.append(function);
     result
-}
-
-/// Prints an assigned initializer value to tokens (Java
-/// `getValueStr` assigned branch). `NewFunction` assigned values use
-/// the declaration token tree directly; expressions go through the
-/// closed IR converter.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java setter assignment arity mirrors the upstream signature"
-)]
-pub fn assigned_value_tokens(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    assignment: &AssignedValue,
-    swf_version: i32,
-    class_index: i32,
-    script_index: i32,
-    fully_qualified_names: &[crate::graph::dotted_chain::DottedChain],
-    generated: &mut GeneratedNamespaces,
-) -> Tokens {
-    let body_rc = abc
-        .bodies
-        .iter()
-        .find(|body| body.method == assignment.method.cast_unsigned())
-        .map(|body| Rc::new(body.clone()));
-    let call_stack: Vec<Rc<abc::structured::MethodBody>> = body_rc.into_iter().collect();
-    let mut local_data = LocalData::create(
-        call_stack,
-        abc,
-        HashMap::new(),
-        fully_qualified_names.to_vec(),
-        HashSet::new(),
-        swf_version,
-        HashSet::new(),
-        class_index,
-        script_index,
-    );
-    local_data.abc_index = Some(Rc::new(abc_index.clone()));
-    if let Some(new_fn) = assignment
-        .value
-        .as_any()
-        .downcast_ref::<NewFunctionAvm2Item>()
-    {
-        return new_function_tokens(new_fn, &local_data, Some(abc_index));
-    }
-    let mut ctx = ConvertCtx::new(&local_data, crate::ir::Dialect::As3);
-    ctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-    ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-    ctx.gen_ns.clone_from(&generated.clone().into_map());
-    let converted = convert_expr(&mut ctx, assignment.value.as_ref());
-    generated.extend(&ctx.gen_ns);
-    let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
-    expr_tokens(&print_ctx, &converted)
 }
 
 /// Value-kind literal token text (Java `valueKindAsString`).

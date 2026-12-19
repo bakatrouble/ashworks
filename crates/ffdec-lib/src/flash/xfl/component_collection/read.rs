@@ -1,47 +1,26 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.xfl.ComponentCollectionConverter`:
-//! recognizes the complete collection-copy loop
-//! emitted by Flash (DataProvider population) without
-//! executing it, and serializes it back to the
-//! Inspector collection string.
+//! recognizes the collection-copy loop emitted by
+//! Flash (DataProvider population) without executing
+//! it, and serializes it back to the Inspector
+//! collection string. IR form (FLEX-282 Plan D):
+//! statement/expression pattern matching over the
+//! structured tree instead of legacy item downcasts;
+//! multiname identity ports by resolved name/display.
 //!
-//! Documented deviations: `WhileItem` command /
-//! expression lists port as `Option<Vec<_>>` (`None`
-//! reads as a mismatch, Java lists are non-null after
-//! graph construction); numeric `data` cell rendering
-//! uses ECMA number-to-string (Java
+//! Documented deviations: numeric `data` cell
+//! rendering uses ECMA number-to-string (Java
 //! `String.valueOf(Number)` — see
 //! `initializer_analysis` module doc).
 
-use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
-use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-use crate::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
-use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
-use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
-use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
-use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
-use crate::flash::abc::avm2::model::operations::lt_avm2_item::LtAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::binary_op::BinaryOp;
-use crate::graph::model::false_item::FalseItem;
-use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
-use crate::graph::model::true_item::TrueItem;
-use crate::graph::model::while_item::WhileItem;
-
 use crate::flash::xfl::component_definition::ComponentParameter;
-use crate::flash::xfl::initializer_analysis::{is_number_value_item, item_name, qualified_name};
+use crate::flash::xfl::initializer_analysis::{
+    is_number_value_item, stmt_assign_parts, stmt_set_local_parts, uncoerced,
+};
+use crate::ir::query;
+use crate::ir::{BinOp, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 /// Recognized collection construction (Java
 /// `Result`).
@@ -122,84 +101,99 @@ impl ComponentCollectionResult {
     )]
     #[must_use]
     pub fn read(
-        pool: &Avm2ConstantPool,
-        items: &[Box<dyn GraphTargetItem>],
+        _pool: &Avm2ConstantPool,
+        items: &[Stmt],
         start: usize,
     ) -> Option<ComponentCollectionResult> {
         if start + 4 >= items.len() {
             return None;
         }
-        let provider = set_local(items[start].as_ref())?;
-        let array = set_local(items[start + 1].as_ref())?;
-        let index = set_local(items[start + 2].as_ref())?;
-        let array_value = set_local_value(array)?;
-        array_value
-            .get_not_coerced()
-            .as_any()
-            .downcast_ref::<NewArrayAvm2Item>()?;
-        let index_value = set_local_value(index)?;
-        if index_value
-            .as_any()
-            .downcast_ref::<IntegerValueAvm2Item>()
-            .is_none_or(|item| item.int_value() != 0)
+        let (provider_reg, provider_value) = stmt_set_local_parts(&items[start])?;
+        let (array_reg, array_value) = stmt_set_local_parts(&items[start + 1])?;
+        let (index_reg, index_value) = stmt_set_local_parts(&items[start + 2])?;
+        let array_value = array_value?;
+        if !matches!(uncoerced(&array_value).kind, ExprKind::ArrayLit(_)) {
+            return None;
+        }
+        let index_value = index_value?;
+        if !matches!(&index_value.kind, ExprKind::Lit(Lit::Int(0, _, _))) {
+            return None;
+        }
+        let Stmt::While { cond, body, .. } = &items[start + 3] else {
+            return None;
+        };
+        let (final_target, final_value, _) = stmt_assign_parts(&items[start + 4])?;
+        if cond.len() != 1 {
+            return None;
+        }
+        let ExprKind::Binary {
+            op: BinOp::Lt,
+            left: cond_left,
+            right: cond_right,
+            ..
+        } = &cond[0].kind
+        else {
+            return None;
+        };
+        if body.len() != 5 {
+            return None;
+        }
+        let (item_reg, item_value) = stmt_set_local_parts(&body[0])?;
+        let (object_reg, object_value) = stmt_set_local_parts(&body[1])?;
+        if register(cond_left) != index_reg
+            || !property(cond_right, array_reg, -1, Some("length"))
+            || !property(object_value.as_ref()?, array_reg, index_reg, None)
         {
             return None;
         }
-        let loop_item = items[start + 3].as_any().downcast_ref::<WhileItem>()?;
-        let final_assignment = items[start + 4]
-            .as_any()
-            .downcast_ref::<SetPropertyAvm2Item>()?;
-        let expression = loop_item.expression.as_ref()?;
-        if expression.len() != 1 {
+        let Stmt::ForIn {
+            expr,
+            body: copy_body,
+            ..
+        } = &body[2]
+        else {
+            return None;
+        };
+        let ExprKind::Binary {
+            op: BinOp::In,
+            left: key_expr,
+            right: collection_expr,
+            ..
+        } = &expr.kind
+        else {
+            return None;
+        };
+        // addItem call statement.
+        let Stmt::Expr(add_expr) = &body[3] else {
+            return None;
+        };
+        let (add_receiver, add_name, add_args) = query::call_parts(add_expr)?;
+        // Increment statement.
+        let inc_reg = match &body[4] {
+            Stmt::Expr(e) => match &e.kind {
+                ExprKind::Unary {
+                    op: UnOp::PostInc | UnOp::PreInc,
+                    operand,
+                    ..
+                } => register(operand),
+                _ => return None,
+            },
+            _ => return None,
+        };
+        if inc_reg != index_reg {
             return None;
         }
-        let condition = expression[0].as_any().downcast_ref::<LtAvm2Item>()?;
-        let commands = loop_item.commands.as_ref()?;
-        if commands.len() != 5 {
+        let key = register(key_expr);
+        if register(collection_expr) != object_reg || copy_body.len() != 1 {
             return None;
         }
-        let item = set_local(commands[0].as_ref())?;
-        let object = set_local(commands[1].as_ref())?;
-        if register(condition.get_left_side()) != index.reg_index
-            || !property(
-                condition.get_right_side(),
-                array.reg_index,
-                -1,
-                Some("length"),
-            )
-            || !property(
-                set_local_value(object)?,
-                array.reg_index,
-                index.reg_index,
-                None,
-            )
-        {
-            return None;
-        }
-        let copy = commands[2].as_any().downcast_ref::<ForInAvm2Item>()?;
-        let add = commands[3]
-            .as_any()
-            .downcast_ref::<CallPropertyAvm2Item>()?;
-        let inc = commands[4].as_any().downcast_ref::<IncLocalAvm2Item>()?;
-        if inc.reg_index != index.reg_index {
-            return None;
-        }
-        let key = register(copy.expression.object.as_ref());
-        let copy_commands = copy.commands.as_ref()?;
-        if register(copy.expression.collection.as_ref()) != object.reg_index
-            || copy_commands.len() != 1
-        {
-            return None;
-        }
-        let assignment = copy_commands[0]
-            .as_any()
-            .downcast_ref::<SetPropertyAvm2Item>()?;
+        let (assign_target, assign_value, _) = stmt_assign_parts(&copy_body[0])?;
         let registers = [
-            provider.reg_index,
-            array.reg_index,
-            index.reg_index,
-            item.reg_index,
-            object.reg_index,
+            provider_reg,
+            array_reg,
+            index_reg,
+            item_reg,
+            object_reg,
             key,
         ];
         let distinct = registers
@@ -208,20 +202,21 @@ impl ComponentCollectionResult {
             .all(|(i, reg)| !registers[..i].contains(reg));
         if !distinct
             || registers.iter().any(|reg| *reg <= 0)
-            || register(assignment.object.as_ref()) != item.reg_index
-            || !property_name(assignment.property_name.as_ref(), key, None)
-            || !property(assignment_value(assignment)?, object.reg_index, key, None)
-            || register(add.receiver.as_ref()) != provider.reg_index
-            || !property_name(add.property_name.as_ref(), -1, Some("addItem"))
-            || add.arguments.len() != 1
-            || register(add.arguments[0].as_ref()) != item.reg_index
-            || register(final_assignment_value(final_assignment)?) != provider.reg_index
+            || register_of_member_base(&assign_target) != item_reg
+            || !property_name(&assign_target, key, None)
+            || !property(assign_value.as_ref()?, object_reg, key, None)
+            || register(add_receiver) != provider_reg
+            || add_name.as_deref() != Some("addItem")
+            || add_args.len() != 1
+            || register(&add_args[0]) != item_reg
+            || register(final_value.as_ref()?) != provider_reg
+            || !matches!(&final_target.kind, ExprKind::Member { .. })
         {
             return None;
         }
         let mut result = ComponentCollectionResult {
-            provider_class: construction(pool, set_local_value(provider)?),
-            item_class: construction(pool, set_local_value(item)?),
+            provider_class: construction(provider_value.as_ref()?),
+            item_class: construction(item_value.as_ref()?),
             rows: Vec::new(),
         };
         if result.provider_class.as_deref() != Some("fl.data.DataProvider")
@@ -232,38 +227,31 @@ impl ComponentCollectionResult {
         {
             return None;
         }
-        let uncoerced_array = array_value.get_not_coerced();
-        let new_array = uncoerced_array
-            .as_any()
-            .downcast_ref::<NewArrayAvm2Item>()?;
-        for row in &new_array.values {
-            let new_object = row.as_any().downcast_ref::<NewObjectAvm2Item>()?;
+        let ExprKind::ArrayLit(rows) = &uncoerced(&array_value).kind else {
+            return None;
+        };
+        for row in rows {
+            let ExprKind::ObjectLit(pairs) = &row.kind else {
+                return None;
+            };
             let mut values: Vec<(String, String)> = Vec::new();
-            for pair in &new_object.pairs {
-                let pair_value: &dyn GraphTargetItem = pair.base().value.as_deref()?;
-                let name_item = pair.name.as_any().downcast_ref::<StringAvm2Item>()?;
-                let EcmaValue::Str(name) = name_item.get_result()? else {
+            for pair in pairs {
+                let (name_expr, pair_value) = (&pair.name, &pair.value);
+                let ExprKind::Lit(Lit::Str(name)) = &name_expr.kind else {
                     return None;
                 };
-                let value = if pair_value
-                    .as_any()
-                    .downcast_ref::<StringAvm2Item>()
-                    .is_some()
-                {
-                    match pair_value.get_result()? {
-                        EcmaValue::Str(text) => text,
-                        _ => return None,
-                    }
+                let name = name.to_string();
+                let value = if let ExprKind::Lit(Lit::Str(text)) = &pair_value.kind {
+                    text.to_string()
                 } else if name == "data"
                     && (is_number_value_item(pair_value)
-                        || pair_value.as_any().downcast_ref::<TrueItem>().is_some()
-                        || pair_value.as_any().downcast_ref::<FalseItem>().is_some()
-                        || pair_value.as_any().downcast_ref::<NullAvm2Item>().is_some())
+                        || matches!(pair_value.kind, ExprKind::Lit(Lit::Bool(_)))
+                        || matches!(pair_value.kind, ExprKind::Lit(Lit::Null)))
                 {
-                    if pair_value.as_any().downcast_ref::<NullAvm2Item>().is_some() {
+                    if matches!(pair_value.kind, ExprKind::Lit(Lit::Null)) {
                         "null".to_string()
                     } else {
-                        pair_value.get_result()?.to_string_value()
+                        query::const_ecma_value(pair_value)?.to_string_value()
                     }
                 } else {
                     return None;
@@ -285,97 +273,85 @@ impl ComponentCollectionResult {
     }
 }
 
-/// Unwraps a declaration to its set-local assignment
-/// (Java `setLocal`).
-fn set_local(item: &dyn GraphTargetItem) -> Option<&SetLocalAvm2Item> {
-    let target: &dyn GraphTargetItem =
-        if let Some(declaration) = item.as_any().downcast_ref::<DeclarationAvm2Item>() {
-            declaration.assignment.as_ref()
-        } else {
-            item
-        };
-    target.as_any().downcast_ref::<SetLocalAvm2Item>()
+/// Register index of an expression after uncoercing
+/// (Java `register`); -1 when not a local read.
+fn register(expr: &ExprRef) -> i32 {
+    match &uncoerced(expr).kind {
+        ExprKind::Local { reg, .. } => *reg,
+        _ => -1,
+    }
 }
 
-/// Assigned value of a set-local (Java `value`
-/// field, held in the shared base slot).
-fn set_local_value(item: &SetLocalAvm2Item) -> Option<&dyn GraphTargetItem> {
-    item.base().value.as_deref()
-}
-
-/// Assigned value of a set-property (Java `value`
-/// field, held in the shared base slot).
-fn assignment_value(item: &SetPropertyAvm2Item) -> Option<&dyn GraphTargetItem> {
-    item.base().value.as_deref()
-}
-
-/// Assigned value of the final set-property.
-fn final_assignment_value(item: &SetPropertyAvm2Item) -> Option<&dyn GraphTargetItem> {
-    assignment_value(item)
-}
-
-/// Local register index after uncoercing (Java
-/// `register`).
-fn register(item: &dyn GraphTargetItem) -> i32 {
-    let uncoerced = item.get_not_coerced();
-    uncoerced
-        .as_any()
-        .downcast_ref::<LocalRegAvm2Item>()
-        .map_or(-1, |reg| reg.reg_index)
+/// Register of a member target's base (Java
+/// `register(assignment.object)`).
+fn register_of_member_base(target: &ExprRef) -> i32 {
+    match &target.kind {
+        ExprKind::Member {
+            base: Some(base), ..
+        } => register(base),
+        _ => -1,
+    }
 }
 
 /// Constructed class qualified name (Java
-/// `construction`).
-fn construction(pool: &Avm2ConstantPool, value: &dyn GraphTargetItem) -> Option<String> {
-    let uncoerced = value.get_not_coerced();
-    let construct = uncoerced.as_any().downcast_ref::<ConstructPropAvm2Item>()?;
-    if !construct.args.is_empty() {
+/// `construction`): findproperty `new` with no args;
+/// the retained member display ports the qualified
+/// multiname (`::` reads as `.`).
+fn construction(value: &ExprRef) -> Option<String> {
+    let ExprKind::New { callee, args } = &uncoerced(value).kind else {
+        return None;
+    };
+    if !args.is_empty() {
         return None;
     }
-    let multiname = construct
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()?;
-    let find = construct
-        .object
-        .as_any()
-        .downcast_ref::<FindPropertyAvm2Item>()?;
-    if multiname.name.is_some()
-        || multiname.namespace.is_some()
-        || !construct
-            .property_name
-            .item_equals(find.property_name.as_ref())
-    {
+    let ExprKind::Member {
+        base: None,
+        display,
+        eval_name: Some(_),
+        name,
+        namespace,
+        ..
+    } = &callee.kind
+    else {
+        return None;
+    };
+    if name.is_some() || namespace.is_some() {
         return None;
     }
-    Some(qualified_name(pool, multiname.multiname_index))
+    Some(display.replace("::", "."))
 }
 
 /// `object.name`/`object[<reg>]` match (Java
 /// `property`).
-fn property(item: &dyn GraphTargetItem, object_reg: i32, index: i32, name: Option<&str>) -> bool {
-    let uncoerced = item.get_not_coerced();
-    let Some(get) = uncoerced.as_any().downcast_ref::<GetPropertyAvm2Item>() else {
+fn property(item: &ExprRef, object_reg: i32, index: i32, name: Option<&str>) -> bool {
+    let ExprKind::Member { base, .. } = &uncoerced(item).kind else {
         return false;
     };
-    register(get.object.as_ref()) == object_reg
-        && property_name(get.property_name.as_ref(), index, name)
+    let Some(base) = base else {
+        return false;
+    };
+    register(base) == object_reg && property_name(item, index, name)
 }
 
 /// Multiname shape match (Java `propertyName`).
-fn property_name(item: &dyn GraphTargetItem, index: i32, name: Option<&str>) -> bool {
-    let Some(multiname) = item.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
+fn property_name(item: &ExprRef, index: i32, name: Option<&str>) -> bool {
+    let ExprKind::Member {
+        eval_name,
+        name: runtime_name,
+        namespace,
+        ..
+    } = &uncoerced(item).kind
+    else {
         return false;
     };
-    if multiname.namespace.is_some() {
+    if namespace.is_some() {
         return false;
     }
     match name {
-        None => multiname
-            .name
+        None => runtime_name
             .as_ref()
-            .is_some_and(|name| register(name.as_ref()) == index),
-        Some(expected) => multiname.name.is_none() && item_name(item).as_deref() == Some(expected),
+            .is_some_and(|runtime| register(runtime) == index),
+        Some(expected) => runtime_name.is_none() && eval_name.as_deref() == Some(expected),
     }
 }
 

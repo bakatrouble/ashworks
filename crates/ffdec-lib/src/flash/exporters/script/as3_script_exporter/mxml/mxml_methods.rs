@@ -3,30 +3,48 @@
 //! layout gate): Java `handleMxmlMethod`
 //! (AS3ScriptExporter.java:138-211) and
 //! `handleMxmlArrMethod` (:213-251) over the
-//! converted method bodies.
+//! converted method bodies (IR form).
 
-use std::collections::HashSet;
 use std::fmt::Write as _;
 
 use abc::structured::Trait;
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
-use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-use crate::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
-use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::traits::trait_convert::script_pack::ScriptPack;
+use crate::flash::xfl::initializer_analysis::{stmt_assign_parts, uncoerced};
+use crate::ir::query;
+use crate::ir::{ExprKind, ExprRef, Stmt};
 
-use crate::graph::graph_target_item::GraphTargetItem;
+use super::{
+    Namespaces, convert_for_mxml, ecma_to_string, get_tag_name_for_member,
+    matching_method_traits_by_name,
+};
 
-use super::{Namespaces, convert_for_mxml, ecma_to_string, get_tag_name, matching_method_traits};
+/// Declared set-local `(reg, value)` of a statement.
+fn declared_set_local(stmt: &Stmt) -> Option<(i32, ExprRef)> {
+    match stmt {
+        Stmt::AssignLocal {
+            reg,
+            value: Some(value),
+            declared: true,
+            ..
+        } => Some((*reg, value.clone())),
+        Stmt::Expr(e) => {
+            if let ExprKind::AssignLocal {
+                reg,
+                value: Some(value),
+                declared_ty: Some(_),
+                ..
+            } = &e.kind
+            {
+                Some((*reg, value.clone()))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
 
 /// MXML for one method's constructed object (Java
 /// `handleMxmlMethod`, AS3ScriptExporter.java:138-211).
@@ -53,95 +71,68 @@ pub(super) fn handle_mxml_method(
         swf_version,
         deobfuscation_mode,
     );
-    let Some(first) = items.first() else {
+    let Some(first) = items.stmts.first() else {
         return out;
     };
-    let Some(declaration) = first.as_any().downcast_ref::<DeclarationAvm2Item>() else {
+    let Some((asg_reg, value)) = declared_set_local(first) else {
         return out;
     };
-    let Some(asg) = declaration
-        .assignment
-        .as_any()
-        .downcast_ref::<SetLocalAvm2Item>()
+    let ExprKind::Coerce { value: inner, .. } = &value.kind else {
+        return out;
+    };
+    let ExprKind::New { callee, .. } = &inner.kind else {
+        return out;
+    };
+    let ExprKind::Member {
+        eval_name: Some(_), ..
+    } = &callee.kind
     else {
         return out;
     };
-    let Some(value) = asg.base().value.as_ref() else {
-        return out;
-    };
-    let Some(coerce) = value.as_any().downcast_ref::<CoerceAvm2Item>() else {
-        return out;
-    };
-    let Some(inner) = coerce.base().value.as_ref() else {
-        return out;
-    };
-    let Some(construct) = inner.as_any().downcast_ref::<ConstructPropAvm2Item>() else {
-        return out;
-    };
-    let Some(cp_name) = construct
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
-        return out;
-    };
-    let construct_name = cp_name.multiname_index;
-    let tag_name = get_tag_name(pack, construct_name, construct_name, namespaces);
+    let tag_name = get_tag_name_for_member(callee, namespaces);
     let mut props = String::new();
     let mut tag_content = String::new();
-    let pool = Avm2ConstantPool::new(pack.abc.clone());
-    for item in items.iter().skip(1) {
-        let Some(sp) = item.as_any().downcast_ref::<SetPropertyAvm2Item>() else {
+    for item in items.stmts.iter().skip(1) {
+        let Some((target, val, init_property)) = stmt_assign_parts(item) else {
             continue;
         };
-        let Some(local) = sp.object.as_any().downcast_ref::<LocalRegAvm2Item>() else {
-            continue;
-        };
-        if local.reg_index != asg.reg_index {
+        if init_property {
             continue;
         }
-        let Some(sp_name) = sp
-            .property_name
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
+        let ExprKind::Member {
+            base: Some(base),
+            eval_name: Some(prop_name),
+            ..
+        } = &target.kind
         else {
             continue;
         };
-        let prop_name =
-            pool.multiname_get_name(sp_name.multiname_index, &HashSet::new(), &[], true, true);
-        let Some(val) = sp.base().value.as_ref() else {
+        if !matches!(&base.kind, ExprKind::Local { reg, .. } if *reg == asg_reg) {
+            continue;
+        }
+        let prop_name = prop_name.to_string();
+        let Some(val) = val.as_ref() else {
             continue;
         };
-        if let Some(call) = val.as_any().downcast_ref::<CallPropertyAvm2Item>() {
-            if let Some(call_name) = call
-                .property_name
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
-            {
-                for matched in matching_method_traits(pack, class_index, call_name.multiname_index)
-                {
-                    tag_content.push_str(&handle_mxml_method(
-                        swf_version,
-                        abc_index,
-                        namespaces,
-                        pack,
-                        class_index,
-                        matched,
-                        deobfuscation_mode,
-                    ));
-                }
+        if let Some((_receiver, Some(call_name), _args)) = query::call_parts(val) {
+            for matched in matching_method_traits_by_name(pack, class_index, &call_name) {
+                tag_content.push_str(&handle_mxml_method(
+                    swf_version,
+                    abc_index,
+                    namespaces,
+                    pack,
+                    class_index,
+                    matched,
+                    deobfuscation_mode,
+                ));
             }
-        } else if val
-            .as_any()
-            .downcast_ref::<ConstructPropAvm2Item>()
-            .is_some()
-        {
+        } else if matches!(val.kind, ExprKind::New { .. }) {
             // Java: //??? (no-op)
         } else {
             let _ = write!(
                 props,
                 " {prop_name}=\"{}\"",
-                ecma_to_string(val.get_result())
+                ecma_to_string(query::const_ecma_value(val))
             );
         }
     }
@@ -180,46 +171,23 @@ pub(super) fn handle_mxml_arr_method(
         swf_version,
         deobfuscation_mode,
     );
-    let Some(first) = items.first() else {
+    let Some(first) = items.stmts.first() else {
         return out;
     };
-    let Some(declaration) = first.as_any().downcast_ref::<DeclarationAvm2Item>() else {
+    let Some((_reg, value)) = declared_set_local(first) else {
         return out;
     };
-    let Some(asg) = declaration
-        .assignment
-        .as_any()
-        .downcast_ref::<SetLocalAvm2Item>()
-    else {
+    let ExprKind::ArrayLit(values) = &uncoerced(&value).kind else {
         return out;
     };
-    let Some(value) = asg.base().value.as_ref() else {
-        return out;
-    };
-    let array = value.get_not_coerced();
-    let Some(nav) = array.as_any().downcast_ref::<NewArrayAvm2Item>() else {
-        return out;
-    };
-    for entry in &nav.values {
-        let Some(call) = entry.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
+    for entry in values {
+        let Some((receiver, Some(call_name), _args)) = query::call_parts(entry) else {
             continue;
         };
-        if call
-            .receiver
-            .as_any()
-            .downcast_ref::<ThisAvm2Item>()
-            .is_none()
-        {
+        if !matches!(receiver.kind, ExprKind::This { .. }) {
             continue;
         }
-        let Some(call_name) = call
-            .property_name
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
-        else {
-            continue;
-        };
-        for matched in matching_method_traits(pack, class_index, call_name.multiname_index) {
+        for matched in matching_method_traits_by_name(pack, class_index, &call_name) {
             out.push_str(&handle_mxml_method(
                 swf_version,
                 abc_index,

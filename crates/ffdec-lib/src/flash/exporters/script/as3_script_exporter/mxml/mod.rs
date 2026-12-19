@@ -32,20 +32,15 @@ use abc::structured::Trait;
 use crate::flash::EcmaValue;
 
 pub mod mxml_methods;
+pub mod mxml_tag;
+use mxml_tag::{get_tag_name_for_member, get_tag_name_named, matching_method_traits_by_name};
 pub mod xml_pretty;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-use crate::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
-use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
-use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
-use crate::graph::graph_target_item::GraphTargetItem;
 use mxml_methods::{handle_mxml_arr_method, handle_mxml_method};
 use xml_pretty::pretty_format_xml;
 
@@ -133,9 +128,9 @@ pub(super) fn convert_for_mxml(
     trait_: &Trait,
     swf_version: i32,
     deobfuscation_mode: i32,
-) -> Vec<Box<dyn GraphTargetItem>> {
+) -> crate::ir::Body {
     let Some(body) = find_body_rc(&pack.abc, method_index) else {
-        return Vec::new();
+        return crate::ir::Body::default_as3();
     };
     let mut convert_data = ConvertData::new();
     convert_data.deobfuscation_mode = deobfuscation_mode;
@@ -156,30 +151,6 @@ pub(super) fn convert_for_mxml(
         &mut HashSet::new(),
         &HashSet::new(),
     )
-}
-
-/// Instance method/getter/setter traits named by a
-/// multiname index (Java trait scans at
-pub(super) fn matching_method_traits(
-    pack: &ScriptPack,
-    class_index: i32,
-    name_index: i32,
-) -> Vec<&Trait> {
-    let mut ret = Vec::new();
-    let Some(instance) = pack
-        .abc
-        .instances
-        .get(usize::try_from(class_index).unwrap_or(usize::MAX))
-    else {
-        return ret;
-    };
-    for trait_ in &instance.traits {
-        if i32::try_from(trait_.name).unwrap_or(0) == name_index && (1..=3).contains(&trait_.tag())
-        {
-            ret.push(trait_);
-        }
-    }
-    ret
 }
 
 /// Tag name with namespace prefix (Java
@@ -218,8 +189,9 @@ pub(super) fn get_tag_name(
 
 /// MXML for one method's constructed object (Java
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
+    clippy::cognitive_complexity,
     reason = "single Java method port (generateMxml)"
 )]
 pub fn generate_mxml(
@@ -240,7 +212,7 @@ pub fn generate_mxml(
     else {
         return out;
     };
-    let pool = Avm2ConstantPool::new(pack.abc.clone());
+    let _pool = Avm2ConstantPool::new(pack.abc.clone());
     for ti in &pack.trait_indices {
         let Some(trait_) = script.traits.get(*ti) else {
             continue;
@@ -269,80 +241,62 @@ pub fn generate_mxml(
             swf_version,
             deobfuscation_mode,
         );
-        for item in &items {
-            let Some(ip) = item.as_any().downcast_ref::<InitPropertyAvm2Item>() else {
+        for item in &items.stmts {
+            let Some((target, value, init_property)) =
+                crate::flash::xfl::initializer_analysis::stmt_assign_parts(item)
+            else {
                 continue;
             };
-            if ip.object.as_any().downcast_ref::<ThisAvm2Item>().is_none() {
+            if !init_property {
                 continue;
             }
-            let prop_name = pool.multiname_get_name(
-                ip.property_name.multiname_index,
-                &HashSet::new(),
-                &[],
-                true,
-                true,
-            );
-            let Some(val) = ip.base().value.as_ref() else {
+            let crate::ir::ExprKind::Member {
+                base: Some(base),
+                eval_name: Some(prop_name),
+                ..
+            } = &target.kind
+            else {
                 continue;
             };
-            if let Some(call) = val.as_any().downcast_ref::<CallPropertyAvm2Item>() {
-                if let Some(call_name) = call
-                    .property_name
-                    .as_any()
-                    .downcast_ref::<FullMultinameAvm2Item>()
-                {
-                    let subtag = get_tag_name(
-                        pack,
-                        super_index,
-                        ip.property_name.multiname_index,
+            if !matches!(base.kind, crate::ir::ExprKind::This { .. }) {
+                continue;
+            }
+            let prop_name = prop_name.to_string();
+            let Some(val) = value.as_ref() else {
+                continue;
+            };
+            if let Some((_receiver, Some(call_name), _args)) = crate::ir::query::call_parts(val) {
+                let subtag = get_tag_name_named(pack, super_index, &prop_name, &mut namespaces);
+                tag_content.push('<');
+                tag_content.push_str(&subtag);
+                tag_content.push('>');
+                for matched in matching_method_traits_by_name(pack, class_index, &call_name) {
+                    tag_content.push_str(&handle_mxml_method(
+                        swf_version,
+                        abc_index,
                         &mut namespaces,
-                    );
-                    tag_content.push('<');
-                    tag_content.push_str(&subtag);
-                    tag_content.push('>');
-                    for matched in
-                        matching_method_traits(pack, class_index, call_name.multiname_index)
-                    {
-                        tag_content.push_str(&handle_mxml_method(
-                            swf_version,
-                            abc_index,
-                            &mut namespaces,
-                            pack,
-                            class_index,
-                            matched,
-                            deobfuscation_mode,
-                        ));
-                    }
-                    tag_content.push_str("</");
-                    tag_content.push_str(&subtag);
-                    tag_content.push('>');
+                        pack,
+                        class_index,
+                        matched,
+                        deobfuscation_mode,
+                    ));
                 }
-            } else if let Some(construct) = val.as_any().downcast_ref::<ConstructPropAvm2Item>() {
-                if let Some(cp_name) = construct
-                    .property_name
-                    .as_any()
-                    .downcast_ref::<FullMultinameAvm2Item>()
-                {
-                    let qualified = pool
-                        .multiname_get_name_with_namespace(
-                            cp_name.multiname_index,
-                            &HashSet::new(),
-                            true,
-                        )
-                        .to_raw_string();
+                tag_content.push_str("</");
+                tag_content.push_str(&subtag);
+                tag_content.push('>');
+            } else if let crate::ir::ExprKind::New { callee, args } = &val.kind {
+                if let crate::ir::ExprKind::Member { display, .. } = &callee.kind {
+                    let qualified = display.replace("::", ".");
                     if qualified == "mx.core.DeferredInstanceFromFunction"
-                        && let Some(arg) = construct.args.first()
-                        && let Some(get) = arg.as_any().downcast_ref::<GetPropertyAvm2Item>()
-                        && get.object.as_any().downcast_ref::<ThisAvm2Item>().is_some()
-                        && let Some(gp_name) = get
-                            .property_name
-                            .as_any()
-                            .downcast_ref::<FullMultinameAvm2Item>()
+                        && let Some(arg) = args.first()
+                        && let crate::ir::ExprKind::Member {
+                            base: Some(arg_base),
+                            eval_name: Some(gp_name),
+                            ..
+                        } = &arg.kind
+                        && matches!(arg_base.kind, crate::ir::ExprKind::This { .. })
                     {
-                        for matched in
-                            matching_method_traits(pack, class_index, gp_name.multiname_index)
-                        {
+                        for matched in matching_method_traits_by_name(pack, class_index, gp_name) {
                             tag_content.push_str(&handle_mxml_arr_method(
                                 swf_version,
                                 abc_index,
@@ -359,7 +313,7 @@ pub fn generate_mxml(
                 let _ = write!(
                     tag_prop,
                     " {prop_name}=\"{}\"",
-                    ecma_to_string(val.get_result())
+                    ecma_to_string(crate::ir::query::const_ecma_value(val))
                 );
             }
         }

@@ -4,7 +4,6 @@
 //! temporary assignment short-circuit recognition.
 
 use crate::flash::EcmaValue;
-use crate::flash::abc::avm2::avm2_code::declarations::is_unbounded_type;
 use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::graph::Graph;
@@ -13,6 +12,13 @@ use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
 
 use super::Avm2Graph;
+
+/// Whether an item is the unbounded type (`TypeItem.UNBOUNDED`).
+fn is_unbounded_type(item: &dyn GraphTargetItem) -> bool {
+    item.as_any()
+        .downcast_ref::<crate::graph::model::unbounded_type_item::UnboundedTypeItem>()
+        .is_some()
+}
 
 impl Avm2Graph {
     /// Java `getShortCircuitRightSide` body.

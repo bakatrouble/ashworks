@@ -106,7 +106,7 @@ pub fn method_trait_body_tokens(
         convert_data.store_method(
             key,
             crate::flash::abc::types::method_cache::CachedMethod {
-                items,
+                body: items,
                 seen_methods,
                 used_deobfuscations,
                 local_reg_names,
@@ -121,7 +121,7 @@ pub fn method_trait_body_tokens(
         crate::flash::abc::types::method_body::to_source::method_body_tokens_full_with_names(
             abc,
             &body,
-            &cached.items,
+            &cached.body,
             swf_version,
             script_index,
             class_index,

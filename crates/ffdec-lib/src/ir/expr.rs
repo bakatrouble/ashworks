@@ -45,6 +45,7 @@ pub enum ExprKind {
     Slot {
         display: Rc<str>,
         slot_index: i32,
+        slot_name_index: i32,
         scope: Option<ExprRef>,
         /// Slot object item (traversal only).
         slot_object: Option<ExprRef>,
@@ -102,7 +103,6 @@ pub enum ExprKind {
         qualified: bool,
         /// Namespace prefix text (without quotes/`+`).
         ns_prefix: Option<Rc<str>>,
-        /// Runtime name expression.
         name: ExprRef,
     },
     /// `super.name` read.
