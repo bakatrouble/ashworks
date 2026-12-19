@@ -28,9 +28,9 @@ fn resolve_child(body: &str, base_path: &str) -> Vec<String> {
     );
     let program = asc_frontend::parser::parse(&child).unwrap();
     let mut symbols = SymbolTable::default();
-    symbols.define("Base3", base_path);
+    symbols.define_str("Base3", base_path);
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let mut resolver = Resolver::new();
     // Strict mode: undefined-load errors are static-semantics-gated
     // (`-strict=false` suppresses them, dynamic lookup instead).
@@ -48,9 +48,9 @@ fn resolve_child(body: &str, base_path: &str) -> Vec<String> {
 fn sibling_base_view_carries_declared_members() {
     let base = base_unit("view");
     let mut symbols = SymbolTable::default();
-    symbols.define("Base3", &base);
+    symbols.define_str("Base3", &base);
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let view = tables
         .resolve_class(None, "Base3")
         .expect("sibling source unit resolves to a class view");
@@ -114,10 +114,10 @@ fn method_inherited_through_sibling_interface_resolves() {
     let body = "package {\npublic class U {\npublic function u():void {\nvar x:IMid = null;\ntrace(x.getName() + x.base());\n}\n}\n}\n";
     let program = asc_frontend::parser::parse(body).unwrap();
     let mut symbols = SymbolTable::default();
-    symbols.define("IMid", &mid);
-    symbols.define("IBase", &base);
+    symbols.define_str("IMid", &mid);
+    symbols.define_str("IBase", &base);
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let mut resolver = Resolver::new();
     resolver.add_source("U.as", &program);
     let catalog = SymbolCatalog::new(&symbols);

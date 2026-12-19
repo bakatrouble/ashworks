@@ -71,9 +71,10 @@ impl SubCompiler for Fake {
                 }
                 ["def", qname] => unit.defs.add_top_level(flex_ids::QName::parse_any(qname)),
                 ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
-                ["inh", local] => unit
-                    .resolve_state
-                    .add_inheritance(MultiName::new(vec![String::new()], (*local).to_string())),
+                ["inh", local] => unit.resolve_state.add_inheritance(MultiName::new(
+                    vec![flex_ids::Symbol::intern("")],
+                    flex_ids::Symbol::intern(local),
+                )),
                 _ => {}
             }
         }

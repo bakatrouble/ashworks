@@ -25,7 +25,7 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
             .unwrap();
         for chunk in catalog.split("script name=\"").skip(1) {
             let end = chunk.find('"').unwrap_or(chunk.len());
-            symbols.define(&chunk[..end].replace('/', "."), swc);
+            symbols.define_str(&chunk[..end].replace('/', "."), swc);
         }
     }
 

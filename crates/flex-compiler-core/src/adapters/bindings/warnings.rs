@@ -63,7 +63,7 @@ pub(crate) fn binding_warnings(
     let (vars, imports) = script_vars(script_programs);
     let id_classes = text::id_classes(text);
     let cache = crate::resolve::AbcCache::new();
-    let tables = crate::resolve::AbcMemberTables::new(symbols, &cache);
+    let tables = crate::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let ctx = ChainCtx {
         vars: &vars,
         imports: &imports,

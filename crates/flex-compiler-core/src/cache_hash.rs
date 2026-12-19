@@ -120,8 +120,8 @@ fn resolve_hash(hash: &mut Hash64, unit: &CompilationUnit) {
     for set in sets {
         hash.count(u64::try_from(set.len()).unwrap_or(u64::MAX));
         for name in set {
-            hash.texts(name.namespaces.iter().map(String::as_str));
-            hash.text(&name.local);
+            hash.texts(name.namespaces.iter().map(|ns| ns.as_str()));
+            hash.text(name.local.as_str());
         }
     }
     let histories = [
@@ -133,13 +133,13 @@ fn resolve_hash(hash: &mut Hash64, unit: &CompilationUnit) {
     for history in histories {
         hash.count(u64::try_from(history.len()).unwrap_or(u64::MAX));
         for (name, qname) in history {
-            hash.texts(name.namespaces.iter().map(String::as_str));
-            hash.text(&name.local);
-            hash.text(qname);
+            hash.texts(name.namespaces.iter().map(|ns| ns.as_str()));
+            hash.text(name.local.as_str());
+            hash.text(&qname.dotted().to_string());
         }
     }
-    hash.texts(state.import_packages.iter().map(String::as_str));
-    hash.texts(state.import_definitions.iter().map(String::as_str));
+    hash.texts(state.import_packages.iter().map(|ns| ns.as_str()));
+    hash_qnames(hash, state.import_definitions.iter().copied());
 }
 
 fn bool_events_hash(hash: &mut Hash64, events: &[(String, bool)]) {
@@ -352,15 +352,23 @@ pub(crate) fn unit_state_hash(
 /// Fingerprint of the global symbol registry a `generate` may consult
 /// (definition → source map, MultiName promotions, resource bundles).
 pub(crate) fn symbols_hash(symbols: &SymbolTable) -> u64 {
-    let mut hash = Hash64::new("flex-symbols-v1");
-    let mut defs: Vec<(&String, &String)> = symbols.definitions.iter().collect();
-    defs.sort_by(|a, b| a.0.cmp(b.0));
+    let mut hash = Hash64::new("flex-symbols-v2");
+    let mut defs: Vec<(String, &str)> = symbols
+        .definitions
+        .iter()
+        .map(|(qname, source)| (qname.dotted().to_string(), source.as_str()))
+        .collect();
+    defs.sort_by(|a, b| a.0.cmp(&b.0));
     hash.count(u64::try_from(defs.len()).unwrap_or(u64::MAX));
     for (qname, source) in defs {
-        hash.text(qname);
+        hash.text(&qname);
         hash.text(source);
     }
-    let mut bundles: Vec<(&String, &String)> = symbols.resource_bundle_sources.iter().collect();
+    let mut bundles: Vec<(&str, &str)> = symbols
+        .resource_bundle_sources
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
     bundles.sort_by(|a, b| a.0.cmp(b.0));
     hash.count(u64::try_from(bundles.len()).unwrap_or(u64::MAX));
     for (name, source) in bundles {
@@ -372,9 +380,14 @@ pub(crate) fn symbols_hash(symbols: &SymbolTable) -> u64 {
         .iter()
         .map(|(name, qname)| {
             format!(
-                "{}\u{1f}{}\u{1f}{qname}",
-                name.namespaces.join("\u{1f}"),
-                name.local
+                "{}\u{1f}{}\u{1f}{}",
+                name.namespaces
+                    .iter()
+                    .map(|ns| ns.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\u{1f}"),
+                name.local.as_str(),
+                qname.dotted()
             )
         })
         .collect();

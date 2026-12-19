@@ -15,6 +15,8 @@
 //! records its owning thread and debug-asserts `finish`/drop
 //! run on it.
 
+use flex_ids::{PackageName, QName};
+use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::path::PathBuf;
 
@@ -36,10 +38,20 @@ pub enum ProbeOutcome {
     PathExists(PathBuf, bool),
 }
 
+/// What a recorded probe asked about: a qualified name, a
+/// package, or a literal path (the three channels the catalog
+/// and source-path probes consult).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ProbeTarget {
+    QName(QName),
+    Package(PackageName),
+    Path(PathBuf),
+}
+
 /// One recorded source-path probe.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProbeRecord {
-    pub qname: String,
+    pub target: ProbeTarget,
     pub outcome: ProbeOutcome,
 }
 
@@ -111,7 +123,7 @@ fn push_record(record: ProbeRecord) {
 /// Append one `has_definition` outcome to the innermost session.
 pub(crate) fn record_has_definition(qname: &str, found: bool) {
     push_record(ProbeRecord {
-        qname: qname.to_string(),
+        target: ProbeTarget::QName(QName::parse_any(qname)),
         outcome: ProbeOutcome::HasDef(found),
     });
 }
@@ -119,7 +131,7 @@ pub(crate) fn record_has_definition(qname: &str, found: bool) {
 /// Append one `has_package` outcome to the innermost session.
 pub(crate) fn record_has_package(package: &str, found: bool) {
     push_record(ProbeRecord {
-        qname: package.to_string(),
+        target: ProbeTarget::Package(PackageName::intern(package)),
         outcome: ProbeOutcome::HasPkg(found),
     });
 }
@@ -128,7 +140,7 @@ pub(crate) fn record_has_package(package: &str, found: bool) {
 /// absolute-path fallback) to the innermost session.
 pub(crate) fn record_path_exists(path: &std::path::Path, exists: bool) {
     push_record(ProbeRecord {
-        qname: path.to_string_lossy().into_owned(),
+        target: ProbeTarget::Path(path.to_path_buf()),
         outcome: ProbeOutcome::PathExists(path.to_path_buf(), exists),
     });
 }
@@ -142,7 +154,7 @@ pub(crate) fn record_probe(qname: &str, result: &Result<Option<PathBuf>, MoreTha
         Err(_) => ProbeOutcome::Duplicate,
     };
     push_record(ProbeRecord {
-        qname: qname.to_string(),
+        target: ProbeTarget::QName(QName::parse_any(qname)),
         outcome,
     });
 }

@@ -91,27 +91,39 @@ fn symbol_table_register_qname_first_wins_and_folds() {
     // `findSourceByQName(ns, local)` (`:411-414`) answers across the
     // dotted/colon folds the port stores.
     let mut symbols = SymbolTable::default();
-    assert!(symbols.register_qname("foo.Bar", "first.as"));
-    assert!(!symbols.register_qname("foo.Bar", "second.as"));
-    assert_eq!(symbols.lookup("foo.Bar"), Some("first.as"));
+    assert!(symbols.register_qname(&flex_ids::QName::parse_any("foo.Bar"), "first.as"));
+    assert!(!symbols.register_qname(&flex_ids::QName::parse_any("foo.Bar"), "second.as"));
     assert_eq!(
-        symbols.find_source_by_qname("foo", "Bar").as_deref(),
+        symbols.lookup_str("foo.Bar"),
+        Some(flex_ids::Symbol::intern("first.as"))
+    );
+    assert_eq!(
+        symbols
+            .find_source_by_qname(&flex_ids::QName::from_parts("foo", "Bar"))
+            .as_deref(),
         Some("first.as")
     );
     // Colon-registered defs answer the same lookup.
     let mut colon = SymbolTable::default();
-    assert!(colon.register_qname("foo:Bar", "colon.as"));
+    assert!(colon.register_qname(&flex_ids::QName::parse_any("foo:Bar"), "colon.as"));
     assert_eq!(
-        colon.find_source_by_qname("foo", "Bar").as_deref(),
+        colon
+            .find_source_by_qname(&flex_ids::QName::from_parts("foo", "Bar"))
+            .as_deref(),
         Some("colon.as")
     );
     // Global-namespace lookup is the bare local name.
-    assert!(colon.register_qname("Bare", "bare.as"));
+    assert!(colon.register_qname(&flex_ids::QName::parse_any("Bare"), "bare.as"));
     assert_eq!(
-        colon.find_source_by_qname("", "Bare").as_deref(),
+        colon
+            .find_source_by_qname(&flex_ids::QName::from_parts("", "Bare"))
+            .as_deref(),
         Some("bare.as")
     );
-    assert_eq!(symbols.find_source_by_qname("foo", "Missing"), None);
+    assert_eq!(
+        symbols.find_source_by_qname(&flex_ids::QName::from_parts("foo", "Missing")),
+        None
+    );
 }
 
 #[test]
@@ -120,21 +132,30 @@ fn symbol_table_multi_name_cache_roundtrip_and_overwrite() {
     // (`SymbolTable.java:424-441`): a plain map put — last write
     // wins, unknown names resolve to nothing.
     let mut symbols = SymbolTable::default();
-    let multi = MultiName::new(vec!["probe".to_string()], "DeepProbe".to_string());
-    assert_eq!(symbols.is_multi_name_resolved(&multi), None);
-    symbols.register_multi_name(&multi, "probe.DeepProbe");
-    assert_eq!(
-        symbols.is_multi_name_resolved(&multi).as_deref(),
-        Some("probe.DeepProbe")
+    let multi = MultiName::new(
+        vec![flex_ids::Symbol::intern("probe")],
+        flex_ids::Symbol::intern("DeepProbe"),
     );
-    symbols.register_multi_name(&multi, "probe.Other");
+    assert_eq!(symbols.is_multi_name_resolved(&multi), None);
+    symbols.register_multi_name(&multi, &flex_ids::QName::parse_any("probe.DeepProbe"));
     assert_eq!(
-        symbols.is_multi_name_resolved(&multi).as_deref(),
-        Some("probe.Other")
+        symbols.is_multi_name_resolved(&multi),
+        Some(flex_ids::QName::parse_any("probe.DeepProbe"))
+    );
+    symbols.register_multi_name(&multi, &flex_ids::QName::parse_any("probe.Other"));
+    assert_eq!(
+        symbols.is_multi_name_resolved(&multi),
+        Some(flex_ids::QName::parse_any("probe.Other"))
     );
     // Candidate fold for one namespace URI (`QName(namespaceURI,
     // local)` at `CompilerAPI.java:3920-3929`): dotted join, bare
     // local for the global namespace.
-    assert_eq!(multi.candidate_qname("probe"), "probe.DeepProbe");
-    assert_eq!(multi.candidate_qname(""), "DeepProbe");
+    assert_eq!(
+        multi.candidate_qname(flex_ids::Symbol::intern("probe")),
+        flex_ids::QName::parse_any("probe.DeepProbe")
+    );
+    assert_eq!(
+        multi.candidate_qname(flex_ids::Symbol::empty()),
+        flex_ids::QName::from_parts("", "DeepProbe")
+    );
 }

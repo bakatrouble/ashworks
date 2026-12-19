@@ -88,16 +88,12 @@ pub struct PersistentCache {
     pub(crate) external_memo: Option<crate::cache_external::ExternalMemo>,
 }
 
-/// Memoized `symbols_hash` for one table state (slice 12): valid
-/// while identity + mutation `version` + map lengths match (lengths
-/// catch direct writes bypassing the version-bumping methods).
-#[derive(Debug, Clone, Copy)]
+/// Memoized `symbols_hash` for one published snapshot (slice 12):
+/// valid while the snapshot `Arc` identity matches (driver publish
+/// points are the invalidation contract).
+#[derive(Debug, Clone)]
 pub(crate) struct SymbolsMemo {
-    pub(crate) definitions_addr: usize,
-    pub(crate) version: u64,
-    pub(crate) definitions_len: usize,
-    pub(crate) bundles_len: usize,
-    pub(crate) multi_names_len: usize,
+    pub(crate) index: std::sync::Arc<crate::SymbolIndex>,
     pub(crate) hash: u64,
 }
 
@@ -118,7 +114,7 @@ pub(crate) struct ParsePending {
     pub(crate) payload: Option<ParsedPayload>,
     /// Entry census snapshot for seeding adapters (slice 8);
     /// `None` for adapters whose `parse1` never defines.
-    pub(crate) pre_definitions: Option<HashMap<String, String>>,
+    pub(crate) pre_definitions: Option<HashMap<flex_ids::QName, flex_ids::Symbol>>,
 }
 
 impl PersistentCache {

@@ -73,7 +73,13 @@ pub(super) fn harvest_multi_names(
         if !kinds.contains(&use_.kind) {
             continue;
         }
-        let name = MultiName::new(use_.namespaces, use_.local);
+        let name = MultiName::new(
+            use_.namespaces
+                .iter()
+                .map(|ns| flex_ids::Symbol::intern(ns))
+                .collect(),
+            flex_ids::Symbol::intern(&use_.local),
+        );
         match use_.kind {
             DepKind::Inheritance => unit.resolve_state.add_inheritance(name),
             DepKind::Namespace => unit.resolve_state.add_namespace(name),
@@ -93,13 +99,7 @@ pub(super) fn harvest_multi_names(
 /// demand — the same provisioning shape as the hermetic
 /// generated-unit tests.
 pub(crate) fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::SymbolTable> {
-    let mut augmented = crate::SymbolTable {
-        definitions: symbols.definitions.clone(),
-        multi_names: symbols.multi_names.clone(),
-        resource_bundle_sources: symbols.resource_bundle_sources.clone(),
-        version: symbols.version,
-        suffix_index: std::sync::RwLock::new(None),
-    };
+    let mut augmented = symbols.clone();
     seed_factory_stubs(&mut augmented).then_some(augmented)
 }
 
@@ -118,7 +118,7 @@ pub fn seed_factory_stubs(symbols: &mut crate::SymbolTable) -> bool {
     for line in STUBS.lines() {
         let mut parts = line.splitn(3, '|');
         if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next())
-            && symbols.lookup(qname).is_none()
+            && symbols.lookup_str(qname).is_none()
         {
             needed.push((qname, file, text));
         }
@@ -146,8 +146,11 @@ pub fn seed_factory_stubs(symbols: &mut crate::SymbolTable) -> bool {
             && (std::fs::rename(&staged, &path).is_ok() || path.is_file());
         let _ = std::fs::remove_file(&staged);
         if published {
-            seeded |= symbols.define(qname, &path.to_string_lossy());
+            seeded |= symbols.define_str(qname, &path.to_string_lossy());
         }
+    }
+    if seeded {
+        symbols.publish_snapshot();
     }
     seeded
 }

@@ -33,7 +33,7 @@ struct Outcome {
     units: Vec<Projection>,
     parse_hits: u64,
     parse_stores: u64,
-    definitions: HashMap<String, String>,
+    definitions: HashMap<flex_ids::QName, flex_ids::Symbol>,
 }
 
 fn run(cache: Option<&Path>, dirs: &[PathBuf], roots: Vec<Source>) -> Outcome {

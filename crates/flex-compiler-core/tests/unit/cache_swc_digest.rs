@@ -75,7 +75,7 @@ fn run(
     let mut driver = Driver::new(config, compilers, &mut bench);
     let mut symbols = SymbolTable::default();
     for (qname, origin) in seed {
-        symbols.define(qname, origin);
+        symbols.define_str(qname, origin);
     }
     let mut pre = NoPreLink;
     match driver.compile(roots, &mut symbols, &mut pre) {

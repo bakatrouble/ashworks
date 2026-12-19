@@ -29,7 +29,7 @@ fn multiname_cache_promotes_without_definition_lookup() {
             Source::new("B.as", mime::AS, "test", 2),
         ],
     );
-    assert!(symbols.lookup("foo.Base").is_none());
+    assert!(symbols.lookup_str("foo.Base").is_none());
     for unit in &link.units {
         assert_eq!(
             dep_kinds(unit, "foo.Base").as_deref(),
@@ -53,7 +53,7 @@ fn strict_resolve_import_statements_prunes_unseen_imports() {
     assert_eq!(unit.resolve_state.import_packages, vec!["foo".to_string()]);
     assert_eq!(
         unit.resolve_state.import_definitions,
-        vec!["foo.Base".to_string()]
+        vec![flex_ids::QName::parse_any("foo.Base")]
     );
 }
 
@@ -70,7 +70,7 @@ fn non_strict_keeps_import_statements_unpruned() {
     assert_eq!(unit.resolve_state.import_packages, vec!["nope".to_string()]);
     assert_eq!(
         unit.resolve_state.import_definitions,
-        vec!["nope.Missing".to_string()]
+        vec![flex_ids::QName::parse_any("nope.Missing")]
     );
 }
 
@@ -110,9 +110,9 @@ fn asc_adapter_harvest_promotes_through_driver_phases() {
         &mut bench as &mut dyn Benchmark,
     );
     let mut symbols = SymbolTable::default();
-    symbols.define("foo.Base", base_path.to_string_lossy().as_ref());
-    symbols.define("foo.Widget", "foo/Widget.as");
-    symbols.define("mx.core.mx_internal", "framework.swc");
+    symbols.define_str("foo.Base", base_path.to_string_lossy().as_ref());
+    symbols.define_str("foo.Widget", "foo/Widget.as");
+    symbols.define_str("mx.core.mx_internal", "framework.swc");
     let mut pre = NoPreLink;
     let link = driver
         .compile(
@@ -128,29 +128,31 @@ fn asc_adapter_harvest_promotes_through_driver_phases() {
         .expect("main unit");
     // Driver-phase effects (histories + cache), not adapter dep harvest:
     assert!(
-        unit.resolve_state
-            .inheritance_history
-            .contains(&(multi(&["foo"], "Base"), "foo.Base".to_string())),
+        unit.resolve_state.inheritance_history.contains(&(
+            multi(&["foo"], "Base"),
+            flex_ids::QName::parse_any("foo.Base")
+        )),
         "inheritance promotion missing: {:?}",
         unit.resolve_state.inheritance_history
     );
     assert!(
         unit.resolve_state.namespace_history.contains(&(
             multi(&["mx.core"], "mx_internal"),
-            "mx.core.mx_internal".to_string()
+            flex_ids::QName::parse_any("mx.core.mx_internal")
         )),
         "namespace promotion missing: {:?}",
         unit.resolve_state.namespace_history
     );
     assert!(
-        unit.resolve_state
-            .type_history
-            .contains(&(multi(&["foo"], "Widget"), "foo.Widget".to_string())),
+        unit.resolve_state.type_history.contains(&(
+            multi(&["foo"], "Widget"),
+            flex_ids::QName::parse_any("foo.Widget")
+        )),
         "type promotion missing: {:?}",
         unit.resolve_state.type_history
     );
     assert_eq!(
         symbols.is_multi_name_resolved(&multi(&["foo"], "Base")),
-        Some("foo.Base".to_string())
+        Some(flex_ids::QName::parse_any("foo.Base"))
     );
 }

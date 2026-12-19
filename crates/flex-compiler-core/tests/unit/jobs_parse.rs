@@ -256,7 +256,8 @@ fn view_projection(
     cache: &flex_compiler_core::AbcCache,
     qname: &str,
 ) -> String {
-    match flex_compiler_core::AbcMemberTables::new(symbols, cache).class_view(qname) {
+    match flex_compiler_core::AbcMemberTables::new(symbols.snapshot_arc(), cache).class_view(qname)
+    {
         Some(view) => class_projection(&view),
         None => String::new(),
     }
@@ -306,8 +307,8 @@ fn abc_cache_concurrent_queries_are_stable() {
     .expect("write Sib2.as");
 
     let mut symbols = SymbolTable::default();
-    symbols.define("pkg.Sib", &sib.to_string_lossy());
-    symbols.define("pkg.Sib2", &sib2.to_string_lossy());
+    symbols.define_str("pkg.Sib", &sib.to_string_lossy());
+    symbols.define_str("pkg.Sib2", &sib2.to_string_lossy());
 
     let cache = flex_compiler_core::AbcCache::new();
     let baseline: Vec<String> = ["pkg.Sib", "pkg.Sib2"]

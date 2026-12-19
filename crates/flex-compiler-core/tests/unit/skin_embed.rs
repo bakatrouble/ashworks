@@ -48,7 +48,7 @@ fn skin_class_embed_records_skin_dependency() {
         "mx.utils.NameUtil",
         "flash.display.Sprite",
     ] {
-        symbols.define(qname, "framework.swc");
+        symbols.define_str(qname, "framework.swc");
     }
     // Real stub sources for the members the generated subclass
     // accesses (`generated_units.rs` stub shape).
@@ -61,7 +61,7 @@ fn skin_class_embed_records_skin_dependency() {
          public var top:Number; public var right:Number; public var bottom:Number; } }",
     )
     .expect("rectangle stub");
-    symbols.define("flash.geom.Rectangle", &rectangle.to_string_lossy());
+    symbols.define_str("flash.geom.Rectangle", &rectangle.to_string_lossy());
     let plain_skin = dir.join("PlainSkin.as");
     std::fs::write(
         &plain_skin,
@@ -70,7 +70,7 @@ fn skin_class_embed_records_skin_dependency() {
          public var x:Number; public var y:Number; public var scale9Grid:Rectangle; } }",
     )
     .expect("plain skin stub");
-    symbols.define("skins.PlainSkin", &plain_skin.to_string_lossy());
+    symbols.define_str("skins.PlainSkin", &plain_skin.to_string_lossy());
     let mut pre = NoPreLink;
     let roots = vec![Source::inline("Main.as", mime::AS, SKIN_CLASS_EMBED_AS3)];
     let link = driver

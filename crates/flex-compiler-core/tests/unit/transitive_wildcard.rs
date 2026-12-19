@@ -79,12 +79,12 @@ fn wildcard_imported_member_type_resolves_to_wildcard_package() {
     );
     let mut unit = CompilationUnit::for_source(&source);
     let mut symbols = SymbolTable::default();
-    symbols.define("spark.components.Label", "label.swc");
+    symbols.define_str("spark.components.Label", "label.swc");
     adapter
         .parse1(&source, &mut unit, &mut symbols)
         .expect("parse1 wildcard doc");
     let cache = AbcCache::new();
-    let tables = AbcMemberTables::new(&symbols, &cache);
+    let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let info = component_info_with_sources(&tables, &cache, Some(&source_path), "helpers.Holder")
         .expect("Holder view folds");
     assert_eq!(

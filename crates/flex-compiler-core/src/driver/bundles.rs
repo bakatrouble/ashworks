@@ -38,16 +38,19 @@ pub(super) fn register_resource_bundles(units: &[CompilationUnit], symbols: &mut
         .collect();
     for unit in units {
         for name in &unit.assets.resource_bundle_history {
-            let name = name.name.as_str();
-            if symbols.find_source_by_resource_bundle_name(name).is_some() {
+            let name_sym = name.name;
+            if symbols
+                .find_source_by_resource_bundle_name(name_sym)
+                .is_some()
+            {
                 continue;
             }
-            let (namespace, local) = split_bundle_name(name);
+            let (namespace, local) = split_bundle_name(name_sym.as_str());
             if let Some((source, _)) = providers
                 .iter()
                 .find(|(_, dotted)| bundle_matches(dotted, &namespace, &local))
             {
-                symbols.register_resource_bundle(name, source);
+                symbols.register_resource_bundle(name_sym, source);
             }
         }
     }
@@ -71,10 +74,9 @@ pub(super) fn check_resource_bundles(units: &mut [CompilationUnit], symbols: &Sy
         .map(|unit| {
             let mut resolved: Vec<String> = Vec::new();
             for name in &unit.assets.resource_bundle_history {
-                if let Some(source) =
-                    symbols.find_source_by_resource_bundle_name(name.name.as_str())
-                    && source != unit.source_name
-                    && let Some(defs) = by_source.get(source)
+                if let Some(source) = symbols.find_source_by_resource_bundle_name(name.name)
+                    && source.as_str() != unit.source_name
+                    && let Some(defs) = by_source.get(source.as_str())
                 {
                     for def in defs {
                         if !resolved.contains(def) {
@@ -271,7 +273,5 @@ fn is_generated_companion(unit: &CompilationUnit, class: &str) -> bool {
 fn class_resolves(census: &HashSet<String>, symbols: &SymbolTable, class: &str) -> bool {
     census.contains(class)
         || census.contains(&class.replace(':', "."))
-        || symbols.lookup(class).is_some()
-        || symbols.lookup(&class.replace('.', ":")).is_some()
-        || symbols.lookup(&class.replace(':', ".")).is_some()
+        || symbols.lookup_str(class).is_some()
 }

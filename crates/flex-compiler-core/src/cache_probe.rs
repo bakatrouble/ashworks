@@ -190,7 +190,7 @@ pub(crate) fn census_origins_hash(
     let mut origins: Vec<&str> = symbols
         .definitions
         .values()
-        .map(String::as_str)
+        .map(|s| s.as_str())
         .filter(|origin| {
             let path = Path::new(origin);
             if swc_only {
@@ -231,8 +231,9 @@ pub(crate) fn file_content_hash(path: &std::path::Path) -> Option<u64> {
 /// are snapshot-consistent) and fill hit content hashes (slice
 /// 9/10 capture shared by parse, analyze, and generate payloads).
 pub(crate) fn fill_probe_hashes(probes: &mut Vec<crate::cache_payload::StoredProbe>) {
-    let mut seen: std::collections::HashSet<(String, u8)> = std::collections::HashSet::new();
-    probes.retain(|probe| seen.insert((probe.qname.clone(), probe.code / 3)));
+    let mut seen: std::collections::HashSet<(crate::resolve::probe::ProbeTarget, u8)> =
+        std::collections::HashSet::new();
+    probes.retain(|probe| seen.insert((probe.target.clone(), probe.code / 3)));
     for probe in probes.iter_mut() {
         if let Some(path) = &probe.path {
             probe.content_hash = file_content_hash(Path::new(path));
@@ -249,29 +250,46 @@ pub(crate) fn verify_probes(
     probe: &SourcePath,
     stored: &[crate::cache_payload::StoredProbe],
 ) -> bool {
-    stored.iter().all(|record| match record.code {
-        0 => matches!(probe.find_file(&record.qname), Ok(None)),
-        1 => probe.find_file(&record.qname).is_err(),
-        2 => match (record.path.as_deref(), probe.find_file(&record.qname)) {
-            (Some(path), Ok(Some(found))) => {
-                found.to_string_lossy() == path && file_content_hash(&found) == record.content_hash
+    stored
+        .iter()
+        .all(|record| match (&record.target, record.code) {
+            (crate::resolve::probe::ProbeTarget::QName(qname), 0) => {
+                matches!(probe.find_file(&qname.to_string()), Ok(None))
             }
+            (crate::resolve::probe::ProbeTarget::QName(qname), 1) => {
+                probe.find_file(&qname.to_string()).is_err()
+            }
+            (crate::resolve::probe::ProbeTarget::QName(qname), 2) => {
+                match (record.path.as_deref(), probe.find_file(&qname.to_string())) {
+                    (Some(path), Ok(Some(found))) => {
+                        found.to_string_lossy() == path
+                            && file_content_hash(&found) == record.content_hash
+                    }
+                    _ => false,
+                }
+            }
+            (crate::resolve::probe::ProbeTarget::QName(qname), 3) => {
+                probe.has_definition(&qname.to_string())
+            }
+            (crate::resolve::probe::ProbeTarget::QName(qname), 4) => {
+                !probe.has_definition(&qname.to_string())
+            }
+            (crate::resolve::probe::ProbeTarget::Package(package), 5) => {
+                probe.has_package(package.as_str())
+            }
+            (crate::resolve::probe::ProbeTarget::Package(package), 6) => {
+                !probe.has_package(package.as_str())
+            }
+            (_, 7) => record
+                .path
+                .as_deref()
+                .is_some_and(|p| Path::new(p).exists()),
+            (_, 8) => record
+                .path
+                .as_deref()
+                .is_some_and(|p| !Path::new(p).exists()),
             _ => false,
-        },
-        3 => probe.has_definition(&record.qname),
-        4 => !probe.has_definition(&record.qname),
-        5 => probe.has_package(&record.qname),
-        6 => !probe.has_package(&record.qname),
-        7 => record
-            .path
-            .as_deref()
-            .is_some_and(|p| Path::new(p).exists()),
-        8 => record
-            .path
-            .as_deref()
-            .is_some_and(|p| !Path::new(p).exists()),
-        _ => false,
-    })
+        })
 }
 
 fn origin_content_hash(

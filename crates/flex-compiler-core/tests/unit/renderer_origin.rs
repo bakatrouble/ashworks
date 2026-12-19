@@ -82,13 +82,13 @@ fn compile_main_keep(
         "package spark.components { [Frame(factoryClass=\"mx.managers.SystemManager\")] public class Application extends SkinnableContainer {} }",
     )
     .expect("write Application stub");
-    symbols.define("spark.components.Application", &app_stub.to_string_lossy());
+    symbols.define_str("spark.components.Application", &app_stub.to_string_lossy());
     // Presence-only definitions so the now-active component model does
     // not reject the documents' other framework tags as unresolved.
     for qname in "mx.controls.List mx.controls.Label spark.components.List spark.components.Label spark.components.Button spark.components.SkinnableContainer"
         .split_whitespace()
     {
-        symbols.define(qname, "framework.swc");
+        symbols.define_str(qname, "framework.swc");
     }
     let mut pre = DependencyPreLink::new(source_path).with_config(keep_config);
     let roots = vec![Source::file(&main, mime::MXML)];

@@ -52,7 +52,7 @@ struct Outcome {
     units: Vec<Projection>,
     parse_hits: u64,
     parse_stores: u64,
-    definitions: HashMap<String, String>,
+    definitions: HashMap<flex_ids::QName, flex_ids::Symbol>,
 }
 
 fn run(cache: Option<&Path>, dirs: &[PathBuf], roots: Vec<Source>) -> Result<Outcome, String> {
@@ -182,7 +182,10 @@ fn consulted_candidate_changes_miss() {
     let cache = dir.join("cache");
     let roots = || vec![Source::file(app.clone(), mime::MXML)];
     let cold = run(Some(&cache), &dirs, roots()).expect("cold compiles");
-    let origin = cold.definitions.get("sibling.Widget").expect("seeded");
+    let origin = cold
+        .definitions
+        .get(&flex_ids::QName::parse_any("sibling.Widget"))
+        .expect("seeded");
     assert!(origin.contains("srcB"), "seeded from srcB: {origin}");
     assert_eq!(
         run(Some(&cache), &dirs, roots()).expect("warm").parse_hits,
@@ -264,8 +267,8 @@ fn old_format_entry_heals() {
     assert_eq!(&bytes[..8], b"FLXPAR01", "stored with the serde magic");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        5,
-        "stored as format v5"
+        7,
+        "stored as format v7"
     );
     bytes[..8].copy_from_slice(b"FLXPARSE");
     bytes[8..12].copy_from_slice(&4u32.to_le_bytes());
@@ -279,8 +282,8 @@ fn old_format_entry_heals() {
     assert_eq!(&bytes[..8], b"FLXPAR01", "healed entry has the serde magic");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        5,
-        "healed entry is format v5"
+        7,
+        "healed entry is format v7"
     );
     assert_eq!(
         run(Some(&cache), std::slice::from_ref(&src), roots())

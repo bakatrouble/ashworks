@@ -242,13 +242,13 @@ impl SwcLibpath {
             for lib in swc.catalog.libraries.values() {
                 for script in &lib.scripts {
                     for def in &script.defs {
-                        symbols.define(def, loc);
-                        symbols.define(&def.replace(':', "."), loc);
+                        symbols.define(&flex_ids::QName::parse_any(def), loc);
                         count += 1;
                     }
                 }
             }
         }
+        symbols.publish_snapshot();
         count
     }
 }
@@ -305,7 +305,7 @@ pub fn discover_missing_sources(
             if is_wildcard_spec(dep) {
                 continue;
             }
-            if symbols.lookup(dep).is_some() {
+            if symbols.lookup_str(dep).is_some() {
                 continue;
             }
             if swc.is_some_and(|lib| lib.lookup_def(dep).is_some()) {

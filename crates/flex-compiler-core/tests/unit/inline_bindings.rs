@@ -281,7 +281,7 @@ fn inline_bindings_resolve_inherited_root_members() {
             .unwrap();
         for chunk in catalog.split("script name=\"").skip(1) {
             let end = chunk.find('"').unwrap_or(chunk.len());
-            symbols.define(&chunk[..end].replace('/', "."), swc);
+            symbols.define_str(&chunk[..end].replace('/', "."), swc);
         }
     }
     let flex = std::env::var("FLEX_HOME").unwrap_or_default();

@@ -90,8 +90,8 @@ fn catalog_reports_package_presence() {
     // package visible for bare-head and wildcard-import resolution; the
     // empty package never counts.
     let mut symbols = SymbolTable::default();
-    symbols.define("helpers.Util", "helpers/Util.as");
-    symbols.define("mx.controls:Button", "framework.swc");
+    symbols.define_str("helpers.Util", "helpers/Util.as");
+    symbols.define_str("mx.controls:Button", "framework.swc");
     let catalog = SymbolCatalog::new(&symbols);
     assert!(catalog.has_package("helpers"));
     assert!(catalog.has_package("mx.controls"));

@@ -36,7 +36,7 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
             .unwrap();
         for chunk in catalog.split("script name=\"").skip(1) {
             let end = chunk.find('"').unwrap_or(chunk.len());
-            symbols.define(&chunk[..end].replace('/', "."), swc);
+            symbols.define_str(&chunk[..end].replace('/', "."), swc);
         }
     }
 
@@ -51,7 +51,7 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
     // Top-level playerglobal classes live inside the `Object` script
     // in the catalog, so name them explicitly (the CLI catalog
     // carries them from its ABC scan).
-    symbols.define("String", &format!("{flex}/player/10.2/playerglobal.swc"));
+    symbols.define_str("String", &format!("{flex}/player/10.2/playerglobal.swc"));
     symbols
 }
 

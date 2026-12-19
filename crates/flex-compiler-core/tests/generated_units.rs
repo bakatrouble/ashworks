@@ -64,14 +64,14 @@ fn generated_unit_symbols() -> SymbolTable {
         if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next()) {
             let path = dir.join(file);
             std::fs::write(&path, text).unwrap();
-            symbols.define(qname, &path.to_string_lossy());
+            symbols.define_str(qname, &path.to_string_lossy());
         }
     }
     // Presence-only definitions for manifest-resolved doc classes:
     // seeding symbols otherwise trips `collect_component_model`'s
     // resolved-but-unknown check.
     for qname in "spark.components.Button spark.components.Label spark.components.SkinnableContainer mx.containers.VBox mx.controls.Button".split_whitespace() {
-        symbols.define(qname, "framework.swc");
+        symbols.define_str(qname, "framework.swc");
     }
     symbols
 }

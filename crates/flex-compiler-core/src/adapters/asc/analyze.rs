@@ -116,10 +116,12 @@ impl AscAdapter {
                     if self.strict {
                         let (packages, definitions) = resolver.import_statements();
                         for package in packages {
-                            unit.resolve_state.add_import_package(package);
+                            unit.resolve_state
+                                .add_import_package(flex_ids::Symbol::intern(&package));
                         }
                         for definition in definitions {
-                            unit.resolve_state.add_import_definition(definition);
+                            unit.resolve_state
+                                .add_import_definition(flex_ids::QName::parse_any(&definition));
                         }
                     }
                 }
@@ -131,7 +133,7 @@ impl AscAdapter {
         // `resolveImportStatements` running against the SWC context — plus
         // the member tables for SWC-defined bases, mirroring the
         // reference's ABC-backed inheritance checks.
-        let tables = crate::resolve::AbcMemberTables::new(symbols, &self.abc);
+        let tables = crate::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &self.abc);
         // Thin-config compiles (no SWC seeds for the generated
         // factory's bare framework references) provision minimal
         // stub definitions for the resolution check only, mirroring
@@ -147,7 +149,8 @@ impl AscAdapter {
                     augmented,
                     self.source_path.as_ref(),
                 );
-                let tables = crate::resolve::AbcMemberTables::new(augmented, &self.abc);
+                let tables =
+                    crate::resolve::AbcMemberTables::new(augmented.snapshot_arc(), &self.abc);
                 resolver.finish_with_catalog(Some(&catalog), Some(&tables))
             }
             None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),

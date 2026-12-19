@@ -104,8 +104,8 @@ fn swc_libpath_seeds_symbols_and_lookup() {
     let count = libpath.seed_symbols(&mut symbols);
     assert_eq!(count, 1);
     assert_eq!(
-        symbols.lookup("mx.controls:Button"),
-        Some(swc_path.to_string_lossy().as_ref() as &str)
+        symbols.lookup_str("mx.controls:Button"),
+        Some(flex_ids::Symbol::intern(&swc_path.to_string_lossy()))
     );
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -150,7 +150,7 @@ fn discover_missing_sources_skips_satisfied() {
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
     let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let mut symbols = SymbolTable::default();
-    symbols.define("flash.display:Sprite", "playerglobal");
+    symbols.define_str("flash.display:Sprite", "playerglobal");
 
     let units = vec![blank_main_unit(&[
         "com.example.Foo",
@@ -178,8 +178,8 @@ fn wildcard_specs_detected() {
 #[test]
 fn symbol_catalog_covers_both_qname_folds() {
     let mut symbols = SymbolTable::default();
-    symbols.define("mx.controls:Button", "framework.swc");
-    symbols.define("flash.display.Sprite", "playerglobal");
+    symbols.define_str("mx.controls:Button", "framework.swc");
+    symbols.define_str("flash.display.Sprite", "playerglobal");
     let catalog = SymbolCatalog::new(&symbols);
     assert!(catalog.has_definition("mx.controls:Button"));
     assert!(catalog.has_definition("mx.controls.Button"));

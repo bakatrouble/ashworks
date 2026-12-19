@@ -13,12 +13,11 @@
 pub(crate) fn provable_families(symbols: &crate::SymbolTable) -> std::collections::HashSet<String> {
     let mut families = std::collections::HashSet::new();
     for (qname, source) in &symbols.definitions {
-        if source.to_ascii_lowercase().ends_with(".swc") && std::path::Path::new(source).is_file() {
-            let family = qname
-                .split(['.', ':'])
-                .next()
-                .unwrap_or_default()
-                .to_string();
+        if source.as_str().to_ascii_lowercase().ends_with(".swc")
+            && std::path::Path::new(source.as_str()).is_file()
+        {
+            let dotted = qname.dotted().to_string();
+            let family = dotted.split('.').next().unwrap_or_default().to_string();
             if !family.is_empty() {
                 families.insert(family);
             }

@@ -141,14 +141,17 @@ fn resolve_state_sets_dedup_and_skip_history_promotions() {
     // (`add_unique` in `resolve_state.rs`): re-adding a pending
     // MultiName is a no-op, and a name its history already promoted
     // is skipped (`As3Compiler.transferDependencies:1201-1204`).
-    let multi = MultiName::new(vec!["probe".to_string()], "DeepProbe".to_string());
+    let multi = MultiName::new(
+        vec![flex_ids::Symbol::intern("probe")],
+        flex_ids::Symbol::intern("DeepProbe"),
+    );
     let mut state = UnitResolveState::default();
     state.add_type(multi.clone());
     state.add_type(multi.clone());
     assert_eq!(state.types, vec![multi.clone()]);
     state
         .type_history
-        .push((multi.clone(), "probe.DeepProbe".to_string()));
+        .push((multi.clone(), flex_ids::QName::parse_any("probe.DeepProbe")));
     state.add_type(multi.clone());
     assert_eq!(state.types.len(), 1, "promoted name stays out of the set");
     state.add_expression(multi.clone());

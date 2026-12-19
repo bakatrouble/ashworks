@@ -13,7 +13,7 @@ fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable
     for unit in units.iter() {
         for definition in unit.defs.definitions().collect::<Vec<_>>() {
             let dotted = definition.to_string();
-            symbols.define(&dotted, &unit.source_name.clone());
+            symbols.define_str(&dotted, &unit.source_name.clone());
         }
     }
     for unit in units.iter_mut() {
@@ -27,17 +27,17 @@ fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable
             if let Some(qname) = symbols.is_multi_name_resolved(multi) {
                 unit.resolve_state
                     .inheritance_history
-                    .push((multi.clone(), qname.clone()));
+                    .push((multi.clone(), qname));
                 qnames.push(qname);
                 continue;
             }
-            let mut found: Option<String> = None;
-            let mut ambiguous: Option<String> = None;
+            let mut found: Option<flex_ids::QName> = None;
+            let mut ambiguous: Option<flex_ids::QName> = None;
             for ns in &multi.namespaces {
-                let Some(_src) = symbols.find_source_by_qname(ns, &multi.local) else {
+                let Some(_src) = symbols.find_source_by_qname(&multi.candidate_qname(*ns)) else {
                     continue;
                 };
-                let qname = multi.candidate_qname(ns);
+                let qname = multi.candidate_qname(*ns);
                 match &found {
                     None => found = Some(qname),
                     Some(first) if *first != qname => ambiguous = Some(qname),
@@ -54,7 +54,7 @@ fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable
                     symbols.register_multi_name(multi, &qname);
                     unit.resolve_state
                         .inheritance_history
-                        .push((multi.clone(), qname.clone()));
+                        .push((multi.clone(), qname));
                     qnames.push(qname);
                 }
                 (Some(first), Some(second)) => {
@@ -68,10 +68,8 @@ fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable
         }
         unit.resolve_state.inheritance = remaining;
         for qname in qnames {
-            unit.deps.add_kinded(
-                flex_ids::QName::parse_any(&(qname)),
-                flex_ids::DepKinds::from_codes("i"),
-            );
+            unit.deps
+                .add_kinded(qname, flex_ids::DepKinds::from_codes("i"));
         }
     }
 }
@@ -121,7 +119,7 @@ fn parse1_grouping_changes_promotion_outcomes() {
             .resolve_state
             .inheritance_history
             .iter()
-            .any(|(_, q)| q == "pkg.Worker"),
+            .any(|(_, q)| *q == flex_ids::QName::parse_any("pkg.Worker")),
         "serial schedule must promote Uses extends Worker to pkg.Worker: {:?}",
         uses_serial.resolve_state.inheritance_history
     );
@@ -154,7 +152,7 @@ fn parse1_grouping_changes_promotion_outcomes() {
             .resolve_state
             .inheritance_history
             .iter()
-            .any(|(_, q)| q == "pkg.Worker"),
+            .any(|(_, q)| *q == flex_ids::QName::parse_any("pkg.Worker")),
         "grouped schedule must not promote to pkg.Worker"
     );
 }

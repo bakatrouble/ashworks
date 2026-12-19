@@ -46,14 +46,17 @@ impl Driver<'_> {
                     appended = true;
                     // `registerMultiName` + `registerQName` (`:3535-3538`).
                     let dotted = embed.qname.to_string();
-                    symbols.register_qname(&dotted, &gname);
+                    symbols.register_qname(&embed.qname, &gname);
                     let (namespace, local) = match dotted.rfind('.') {
                         Some(at) => (&dotted[..at], &dotted[at + 1..]),
                         None => ("", dotted.as_str()),
                     };
                     symbols.register_multi_name(
-                        &MultiName::new(vec![namespace.to_string()], local.to_string()),
-                        &dotted,
+                        &MultiName::new(
+                            vec![flex_ids::Symbol::intern(namespace)],
+                            flex_ids::Symbol::intern(local),
+                        ),
+                        &embed.qname,
                     );
                 }
                 units[idx].deps.add(embed.qname);

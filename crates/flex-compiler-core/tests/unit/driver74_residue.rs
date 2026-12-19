@@ -262,11 +262,11 @@ fn extra_sources_registers_bundles_and_marks_units() {
         .expect("compile");
 
     assert_eq!(
-        symbols.find_source_by_resource_bundle_name("a.foo.Bar"),
-        Some("a/foo/Bar.properties")
+        symbols.find_source_by_resource_bundle_name(flex_ids::Symbol::intern("a.foo.Bar")),
+        Some(flex_ids::Symbol::intern("a/foo/Bar.properties"))
     );
     assert_eq!(
-        symbols.find_source_by_resource_bundle_name("zzz.Bar"),
+        symbols.find_source_by_resource_bundle_name(flex_ids::Symbol::intern("zzz.Bar")),
         None,
         "namespace mismatch must not register"
     );

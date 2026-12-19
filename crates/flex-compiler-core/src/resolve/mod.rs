@@ -150,19 +150,8 @@ impl<'a> SymbolCatalog<'a> {
 
 impl asc_frontend::semantics::DefinitionCatalog for SymbolCatalog<'_> {
     fn has_definition(&self, qname: &str) -> bool {
-        if self.symbols.lookup(qname).is_some() {
+        if self.symbols.lookup_str(qname).is_some() {
             return true;
-        }
-        let dotted = qname.replace(':', ".");
-        if self.symbols.lookup(&dotted).is_some() {
-            return true;
-        }
-        if let Some(i) = dotted.rfind('.') {
-            let mut colon = dotted.clone();
-            colon.replace_range(i..=i, ":");
-            if self.symbols.lookup(&colon).is_some() {
-                return true;
-            }
         }
         // `SourcePath.hasDefinition` half (`CompilerAPI.java:3401-3410`).
         self.source_path
@@ -190,11 +179,10 @@ impl asc_frontend::semantics::DefinitionCatalog for SymbolCatalog<'_> {
             return false;
         }
         let dot_prefix = format!("{package}.");
-        let colon_prefix = format!("{package}:");
-        self.symbols
-            .definitions
-            .keys()
-            .any(|defn| defn.starts_with(&dot_prefix) || defn.starts_with(&colon_prefix))
+        self.symbols.definitions.keys().any(|defn| {
+            let pkg = defn.package.as_str();
+            pkg == package || pkg.starts_with(&dot_prefix)
+        })
     }
 }
 

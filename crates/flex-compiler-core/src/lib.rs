@@ -46,6 +46,7 @@ pub mod resolve;
 mod resolve_state;
 mod source;
 pub mod structdiag;
+mod symbol_table;
 mod unit;
 pub mod watch;
 mod workflow;
@@ -86,9 +87,10 @@ pub use resolve_state::{MultiName, UnitResolveState};
 pub use source::{
     GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
 };
+pub use symbol_table::{SymbolIndex, SymbolTable};
 pub use unit::{
     Assets, CompilationUnit, CompilerContext, DefKind, Definition, Defs, Dependency, Deps,
-    Diagnostic, Diags, GeneratedArtifact, LicensedClassReq, SymbolTable, UnitAsset, UnitEmbed,
-    UnitEmbedClass, UnitImage,
+    Diagnostic, Diags, GeneratedArtifact, LicensedClassReq, UnitAsset, UnitEmbed, UnitEmbedClass,
+    UnitImage,
 };
 pub use workflow::Workflow;

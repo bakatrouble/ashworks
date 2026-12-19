@@ -51,7 +51,7 @@ pub(super) fn run_generated_resolver(
     let thin = !has_swc_seeds;
     let catalog_symbols = augmented.as_ref().unwrap_or(symbols);
     let catalog = crate::resolve::SymbolCatalog::with_source_path(catalog_symbols, source_path);
-    let tables = crate::resolve::AbcMemberTables::new(catalog_symbols, abc);
+    let tables = crate::resolve::AbcMemberTables::new(catalog_symbols.snapshot_arc(), abc);
     let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
     (resolution, thin, provable_families(symbols))
 }

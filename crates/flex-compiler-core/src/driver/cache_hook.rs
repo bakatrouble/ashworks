@@ -54,35 +54,18 @@ pub(super) fn gate(
 impl PersistentCache {
     /// `symbols_hash` memoized per compile (slice 12, gap 7): the
     /// framework-seeded table is re-sorted per unit per stage
-    /// otherwise. Valid while table identity + mutation version +
-    /// map lengths match (see `SymbolsMemo`); a miss recomputes
-    /// with the identical `symbols_hash`, so keys never change.
+    /// otherwise. Valid while the published snapshot `Arc` matches
+    /// (see `SymbolsMemo`); a miss recomputes with the identical
+    /// `symbols_hash`, so keys never change.
     pub(crate) fn memoized_symbols_hash(&mut self, symbols: &SymbolTable) -> u64 {
-        let definitions_addr = std::ptr::addr_of!(symbols.definitions) as usize;
-        let version = symbols.version;
-        let (definitions_len, bundles_len, multi_names_len) = (
-            symbols.definitions.len(),
-            symbols.resource_bundle_sources.len(),
-            symbols.multi_names.len(),
-        );
+        let index = symbols.snapshot_arc();
         if let Some(memo) = &self.symbols_memo
-            && memo.definitions_addr == definitions_addr
-            && memo.version == version
-            && memo.definitions_len == definitions_len
-            && memo.bundles_len == bundles_len
-            && memo.multi_names_len == multi_names_len
+            && std::sync::Arc::ptr_eq(&memo.index, &index)
         {
             return memo.hash;
         }
         let hash = symbols_hash(symbols);
-        self.symbols_memo = Some(crate::cache_store::SymbolsMemo {
-            definitions_addr,
-            version,
-            definitions_len,
-            bundles_len,
-            multi_names_len,
-            hash,
-        });
+        self.symbols_memo = Some(crate::cache_store::SymbolsMemo { index, hash });
         hash
     }
 
@@ -215,7 +198,7 @@ impl Driver<'_> {
         &self,
         units: &[CompilationUnit],
         symbols: &mut SymbolTable,
-        pick: fn(&UnitResolveState) -> &Vec<(MultiName, String)>,
+        pick: fn(&UnitResolveState) -> &Vec<(MultiName, flex_ids::QName)>,
         committed: &dyn Fn(&CompilationUnit) -> bool,
     ) {
         if self.cache.is_none() {

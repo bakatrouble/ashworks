@@ -14,7 +14,7 @@ pub(super) fn already_have(sources: &[Source], symbols: &SymbolTable, qname: &st
             .replace('\\', "/")
             .replace('/', ".")
             .contains(want.as_str())
-    }) || symbols.lookup(qname).is_some()
+    }) || symbols.lookup_str(qname).is_some()
 }
 
 /// Symbols provided by units that already carry generated companion
@@ -26,7 +26,7 @@ pub(super) fn provided_symbols(units: &[CompilationUnit]) -> SymbolTable {
         if let Some(names) = unit.context.get("mxml.extra_units") {
             for name in names.split(',') {
                 let generated = format!("{name}-generated.as");
-                symbols.define(name, &generated);
+                symbols.define_str(name, &generated);
             }
         }
     }

@@ -37,23 +37,28 @@ fn resolve_phases_promote_multinames_to_kinded_dependencies() {
     assert!(unit.resolve_state.types.is_empty());
     assert_eq!(
         unit.resolve_state.inheritance_history,
-        vec![(base.clone(), "foo.Base".to_string())]
+        vec![(base.clone(), flex_ids::QName::parse_any("foo.Base"))]
     );
     assert_eq!(
         unit.resolve_state.namespace_history,
-        vec![(ns.clone(), "mx.core.mx_internal".to_string())]
+        vec![(
+            ns.clone(),
+            flex_ids::QName::parse_any("mx.core.mx_internal")
+        )]
     );
     assert_eq!(
         unit.resolve_state.type_history,
-        vec![(widget.clone(), "foo.Widget".to_string())]
+        vec![(widget.clone(), flex_ids::QName::parse_any("foo.Widget"))]
     );
     // Symbol-table effects: MultiName cache + QName registration.
     assert_eq!(
         symbols.is_multi_name_resolved(&base),
-        Some("foo.Base".to_string())
+        Some(flex_ids::QName::parse_any("foo.Base"))
     );
     assert_eq!(
-        symbols.find_source_by_qname("foo", "Base").as_deref(),
+        symbols
+            .find_source_by_qname(&flex_ids::QName::from_parts("foo", "Base"))
+            .as_deref(),
         Some("foo/Base.as")
     );
 }
@@ -100,7 +105,7 @@ fn unresolved_multinames_stay_unresolved() {
 #[test]
 fn ambiguous_multiname_is_recorded_and_stays_unresolved() {
     let mut symbols = seeded_symbols();
-    symbols.define("bar.Widget", "bar/Widget.as");
+    symbols.define_str("bar.Widget", "bar/Widget.as");
     let fake = PhaseFake {
         types_p2: vec![multi(&["foo", "bar"], "Widget")],
         ..PhaseFake::default()
@@ -112,8 +117,8 @@ fn ambiguous_multiname_is_recorded_and_stays_unresolved() {
         unit.resolve_state.ambiguous,
         vec![(
             multi(&["foo", "bar"], "Widget"),
-            "foo.Widget".to_string(),
-            "bar.Widget".to_string()
+            flex_ids::QName::parse_any("foo.Widget"),
+            flex_ids::QName::parse_any("bar.Widget")
         )]
     );
     assert!(dep_kinds(unit, "foo.Widget").is_none());

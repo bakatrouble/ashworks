@@ -23,7 +23,8 @@ struct Fake {
 }
 
 fn multi(local: &str) -> MultiName {
-    MultiName::new(vec![String::new()], local.to_string())
+    let empty = flex_ids::Symbol::empty();
+    MultiName::new(vec![empty], flex_ids::Symbol::intern(local))
 }
 
 impl SubCompiler for Fake {
@@ -105,7 +106,7 @@ impl SubCompiler for Fake {
         let text = source.load_text().unwrap_or_default();
         match pass {
             1 => {
-                let dep = if symbols.lookup("util.Helper").is_some() {
+                let dep = if symbols.lookup_str("util.Helper").is_some() {
                     "saw.Helper"
                 } else {
                     "miss.Helper"
@@ -124,12 +125,11 @@ impl SubCompiler for Fake {
                         unit.resolve_state.add_type(multi(local.trim()));
                     }
                 }
-                unit.resolve_state.add_import_package("util".to_string());
-                unit.resolve_state.add_import_package("nope".to_string());
-                unit.resolve_state
-                    .add_import_definition("util.Helper".to_string());
-                unit.resolve_state
-                    .add_import_definition("nope.Thing".to_string());
+                let rs = &mut unit.resolve_state;
+                rs.add_import_package(flex_ids::Symbol::intern("util"));
+                rs.add_import_package(flex_ids::Symbol::intern("nope"));
+                rs.add_import_definition(flex_ids::QName::parse_any("util.Helper"));
+                rs.add_import_definition(flex_ids::QName::parse_any("nope.Thing"));
                 unit.diags.push_text("az-diag".to_string());
             }
             _ => {}
@@ -340,8 +340,7 @@ fn sibling_and_define_edits_miss_analyze() {
     let cache = dir.join("cache");
     let _cold = run_compile(Some(&cache), "", &two(MAIN, HELPER));
 
-    // Body-only edit: Main's entry-symbols unchanged -> its
-    // analyze still hits; only Helper re-analyzes.
+    // Body-only edit: Main's entry-symbols unchanged -> its analyze still hits; only Helper re-analyzes.
     let body = run_compile(Some(&cache), "", &two(MAIN, HELPER_BODY2));
     assert!(
         body.calls
@@ -354,8 +353,7 @@ fn sibling_and_define_edits_miss_analyze() {
         run_compile(None, "", &two(MAIN, HELPER_BODY2)).projections
     );
 
-    // Renaming the sibling definition changes Main's entry
-    // symbols (and its analyze1 saw/miss outcome): both miss.
+    // Renaming the sibling definition changes Main's entry symbols (and its analyze1 saw/miss outcome): both miss.
     let renamed = run_compile(Some(&cache), "", &two(MAIN, HELPER_RENAMED));
     assert!(
         renamed
