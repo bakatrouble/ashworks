@@ -183,7 +183,10 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
     let opts = LintOptions::only(&[RuleId::MissingSemicolon]);
     // Same walk contract as format_corpus_tests: never descend
     // into build output, VCS internals, or root-anchored
-    // `.gitignore`d trees (matched by root-relative path).
+    // `.gitignore`d trees (matched by root-relative path), nor
+    // into the `flex-as2` fixture tree — AS2 dialect sources
+    // are not AS3 corpus (their `.as` extension is upstream
+    // Rascal naming; AS2-only syntax legitimately fires here).
     let mut skip_rels: Vec<String> = Vec::new();
     if let Ok(ignore) = std::fs::read_to_string(root.join(".gitignore")) {
         for line in ignore.lines() {
@@ -197,6 +200,7 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
             }
         }
     }
+    skip_rels.push("crates/flex-as2/tests/fixtures".to_string());
     let mut files = Vec::new();
     let mut stack = vec![root.clone()];
     while let Some(dir) = stack.pop() {

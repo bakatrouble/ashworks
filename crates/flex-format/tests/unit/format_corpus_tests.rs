@@ -110,7 +110,11 @@ static REFUSED: &[(&str, &str)] = &[
 /// by root-relative path (e.g. a locally vendored tree such as
 /// `vendor/ruffle` in the main checkout — untracked content is
 /// not committed corpus, and its `.as` dialect legitimately
-/// refuses here).
+/// refuses here), plus the `flex-as2` fixture tree: AS2 dialect
+/// sources are not AS3 corpus (the `.as` extension is upstream
+/// Rascal naming there, and the AS3 formatter legitimately
+/// refuses AS2-only syntax). Directory-level rule, mirroring
+/// the lint corpus sweep (`lint_semis_tests`).
 fn skipped_rel_paths(root: &Path) -> Vec<String> {
     let mut rels: Vec<String> = Vec::new();
     if let Ok(ignore) = std::fs::read_to_string(root.join(".gitignore")) {
@@ -125,6 +129,7 @@ fn skipped_rel_paths(root: &Path) -> Vec<String> {
             }
         }
     }
+    rels.push("crates/flex-as2/tests/fixtures".to_string());
     rels
 }
 
