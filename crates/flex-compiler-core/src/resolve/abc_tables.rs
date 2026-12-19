@@ -11,51 +11,6 @@ use super::catalog_map::{StoredClass, catalog_into, package_functions_from_catal
 use super::vector_fold::fold_vector_specializations;
 use crate::SymbolTable;
 
-/// Parse + resolve one source unit alone and view its classes/interfaces.
-fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> {
-    // Synthesized `.mxml` views are partial (script/id surface only).
-    let partial_traits = location.to_ascii_lowercase().ends_with(".mxml");
-    let text = if partial_traits {
-        super::mxml_class::mxml_superclass(location, canonical)?.text
-    } else {
-        std::fs::read_to_string(location).ok()?
-    };
-    let program = asc_frontend::parser::parse(&text).ok()?;
-    let mut resolver = asc_frontend::semantics::Resolver::new();
-    resolver.add_source(location, &program);
-    let resolution = resolver.finish();
-    let mut tables = SharedTables::new();
-    for symbols in resolution.packages.values() {
-        for info in symbols.classes.values() {
-            tables.insert(ClassView {
-                qname: info.fqname.clone(),
-                base: info.base.clone(),
-                interfaces: info.interfaces.clone(),
-                members: info.sorted_member_names(),
-                member_details: info.member_details.clone(),
-                is_interface: false,
-                is_final: info.is_final,
-                is_dynamic: info.is_dynamic,
-                partial_traits,
-            });
-        }
-        for info in symbols.interfaces.values() {
-            tables.insert(ClassView {
-                qname: info.fqname.clone(),
-                base: None,
-                interfaces: info.bases.clone(),
-                members: info.sorted_member_names(),
-                member_details: info.member_details.clone(),
-                is_interface: true,
-                is_final: info.is_final,
-                is_dynamic: info.is_dynamic,
-                partial_traits,
-            });
-        }
-    }
-    Some(tables)
-}
-
 /// Per-compile ABC cache: SWC reader plus one parsed class map per archive.
 ///
 /// Both parsed maps are process-wide shared (FLEX-266): adapters
@@ -136,7 +91,7 @@ impl AbcCache {
                 None => {}
             }
         }
-        let tables = parse_source_tables(location, canonical);
+        let tables = super::source_tables::parse_source_tables(location, canonical);
         if let Ok(mut sources) = self.sources.write() {
             sources
                 .entry(location.to_string())

@@ -59,7 +59,7 @@ pub(crate) struct WalkState<'c> {
     /// Own-class method parameter types (printed forms), parallel to
     /// `class_methods` (argument-coercion expected types).
     pub(crate) class_params: Vec<HashMap<String, Vec<String>>>,
-    pub(crate) fn_returns: Vec<Option<String>>,
+    pub(crate) fn_returns: Vec<Option<asc_parser::ast::TypeRef>>,
     pub(crate) with_depth: u32,
     /// Package of the items currently walked (class-view hints).
     pub(crate) current_package: String,
@@ -308,6 +308,7 @@ impl Resolver {
                         .class_stack
                         .last()
                         .and_then(|class| self.member_decl_type(class, *name))
+                        .map(|t| t.head())
                 }),
             ExprKind::Member { base, selector } => {
                 let SelectorKind::Name(member) = &selector.kind else {
@@ -317,7 +318,7 @@ impl Resolver {
                     ExprKind::This => state.class_stack.last()?.clone(),
                     _ => self.infer_type(base, state)?,
                 };
-                self.member_decl_type(&base_ty, *member)
+                self.member_decl_type(&base_ty, *member).map(|t| t.head())
             }
             ExprKind::Paren(items) if items.len() == 1 => self.target_type(&items[0], state),
             _ => None,

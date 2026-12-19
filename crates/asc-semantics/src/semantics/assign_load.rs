@@ -10,7 +10,7 @@
 //! Dynamic and partial (synthesized `.mxml`) receivers stay silent.
 
 use super::assign_readonly::{is_dynamic_type, receiver_display};
-use super::core::{Resolver, Use, UseKind, type_head};
+use super::core::{Resolver, Use, UseKind};
 use super::receiver::base_receiver;
 use super::symbols::{Diagnostic, Severity};
 use crate::type_lattice::is_any;
@@ -26,8 +26,12 @@ fn callable_shape(detail: &MemberDetail) -> bool {
         return true;
     }
     detail.value_type.as_deref().is_none_or(|value_type| {
-        let head = type_head(value_type);
-        matches!(head, "Function" | "Class" | "Object" | "*")
+        let ty =
+            asc_parser::ast::TypeRef::from_printed(value_type, asc_parser::lexer::Span::default());
+        ty.head_is("Function")
+            || ty.head_is("Class")
+            || ty.head_is("Object")
+            || ty.head_is("*")
             || value_type == "*"
             || is_any(value_type)
     })

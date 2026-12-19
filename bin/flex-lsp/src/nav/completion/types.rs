@@ -5,8 +5,8 @@
 use std::collections::HashSet;
 
 use asc_frontend::ast::{
-    ClassDef, InterfaceDef, InterfaceMember, PackageItem, Stmt, StmtKind, TypeExpression,
-    VarBinding, VarDef,
+    ClassDef, InterfaceDef, InterfaceMember, PackageItem, Stmt, StmtKind, TypeRef, VarBinding,
+    VarDef,
 };
 use asc_frontend::lexer::Span;
 
@@ -147,13 +147,14 @@ pub(super) fn find_by_name<'a>(
 /// preferring the referring type's package.
 fn find_by_type_expr<'a>(
     types: &'a [TypeCand<'a>],
-    expr: &TypeExpression,
+    expr: &TypeRef,
     prefer_package: Option<&str>,
 ) -> Option<usize> {
+    let head = expr.head();
     find_by_name(
         types,
-        short_name(&expr.base),
-        qualified_package(&expr.base),
+        short_name(&head),
+        qualified_package(&head),
         prefer_package,
     )
 }

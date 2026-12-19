@@ -12,8 +12,10 @@
 pub mod expr;
 pub mod member;
 pub mod meta;
+pub mod name_ref;
 pub mod program;
 pub mod stmt;
+pub mod ty;
 
 pub use expr::{AssignOp, BinOp, Expr, ExprKind, ObjectKey, UnOp, XmlPart};
 pub use flex_ids::{NodeId, Symbol};
@@ -28,7 +30,9 @@ pub use member::{
     Selector, SelectorKind, VarBinding, VarDef,
 };
 pub use meta::{MetaData, MetaItem};
-pub use program::{Attrs, Import, ImportPath, Package, PackageItem, Program, TypeExpression};
+pub use name_ref::{NamePart, QNameRef};
+pub use program::{Attrs, Import, ImportPath, Package, PackageItem, Program};
 pub use stmt::{
     BinaryDef, Case, Catch, ForInBinding, ForInit, PragmaArg, PragmaItem, Stmt, StmtKind,
 };
+pub use ty::{TypeKind, TypeRef};

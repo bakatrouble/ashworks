@@ -263,10 +263,9 @@ pub(crate) fn sig_param_types(params: &[asc_parser::ast::Param]) -> Vec<String> 
             if p.rest {
                 "...".to_string()
             } else {
-                let ty = p.ty.as_ref().map_or_else(
-                    || "*".to_string(),
-                    asc_parser::ast::TypeExpression::qualified,
-                );
+                let ty =
+                    p.ty.as_ref()
+                        .map_or_else(|| "*".to_string(), asc_parser::ast::TypeRef::qualified);
                 if p.default.is_some() {
                     format!("?{ty}")
                 } else {
@@ -305,10 +304,7 @@ pub(crate) fn member_details_of(
                     is_final: false,
                     is_data: true,
                     param_types: Vec::new(),
-                    value_type: b
-                        .ty
-                        .as_ref()
-                        .map(asc_parser::ast::TypeExpression::qualified),
+                    value_type: b.ty.as_ref().map(asc_parser::ast::TypeRef::qualified),
                     init_null: v.is_const
                         && b.init.as_ref().is_some_and(|init| {
                             matches!(init.kind, asc_parser::ast::ExprKind::Null)
@@ -333,7 +329,7 @@ pub(crate) fn member_details_of(
                     .sig
                     .return_type
                     .as_ref()
-                    .map(asc_parser::ast::TypeExpression::qualified),
+                    .map(asc_parser::ast::TypeRef::qualified),
                 init_null: false,
             }]
         }),

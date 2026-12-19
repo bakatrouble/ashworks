@@ -10,7 +10,7 @@
 //! it over the seeded symbol table. [`is_assignable`] is the single query
 //! the `flex-as3` lowering and the flow-typing receiver checks share.
 
-use asc_parser::ast::TypeExpression;
+use asc_parser::ast::TypeRef;
 
 /// A nominal superclass/interface source: dotted QNames (`a.b.C`).
 /// `None` from [`ClassHierarchy::base_of`] means "no base" (like `Object`)
@@ -62,7 +62,7 @@ pub fn qualifier_of(qname: &str) -> Option<&str> {
 /// 83-93`): a nullable target admits `Null` where the plain type does not,
 /// so erasing it would misjudge `Null` → `int?`.
 #[must_use]
-pub fn normalize_annotation(ty: &TypeExpression) -> String {
+pub fn normalize_annotation(ty: &TypeRef) -> String {
     let base = ty.qualified();
     if ty.nullable && !base.ends_with('?') {
         format!("{base}?")

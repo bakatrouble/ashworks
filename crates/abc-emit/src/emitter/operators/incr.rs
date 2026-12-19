@@ -29,7 +29,7 @@ impl super::super::Emitter<'_> {
             && fr
                 .local_types
                 .get(name)
-                .is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
+                .is_some_and(|t| t.is_name("int") && !t.is_star())
     }
 
     /// Increment opcode for `op` (+`_i` when `is_int`).
@@ -288,8 +288,8 @@ impl super::super::Emitter<'_> {
     /// members; the fallbacks cover the shapes it cannot see
     /// (`super.`, same-file typed-receiver getters).
     pub(super) fn incr_target_is_int(&self, fr: &Frame, target: &A::Expr) -> bool {
-        fn is_int_ty(t: &A::TypeExpression) -> bool {
-            t.base == "int" && t.args.is_empty() && !t.is_star()
+        fn is_int_ty(t: &A::TypeRef) -> bool {
+            t.is_name("int") && !t.is_star()
         }
         if let Some(ty) = self.expr_static_type(fr, target) {
             return is_int_ty(&ty);
@@ -307,7 +307,7 @@ impl super::super::Emitter<'_> {
                     return self.member_is_int(field, target.span);
                 }
                 match self.expr_static_type(fr, base) {
-                    Some(ty) => self.same_file_member_is_int(&ty.base.clone(), field),
+                    Some(ty) => self.same_file_member_is_int(&ty.head(), field),
                     None => false,
                 }
             }

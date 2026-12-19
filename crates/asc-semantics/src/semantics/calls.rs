@@ -1,10 +1,11 @@
 //! Semantics: Call checking, receiver links, and lowering.
 
-use super::core::{ChainLink, Receiver, ReceiverLink, Resolver, Use, UseKind, type_head};
+use super::core::{ChainLink, Receiver, ReceiverLink, Resolver, Use, UseKind};
 use super::deps::DefinitionCatalog;
 use super::symbols::{BindingKind, ItemInfo, ScopeId};
+use asc_parser::ast::{QNameRef, TypeRef};
 
-use crate::type_lattice::{is_any, short_name};
+use crate::type_lattice::short_name;
 use crate::typed::{CallKind, CallSite, ClassCatalog, Lowering, VarType};
 use std::collections::HashSet;
 
@@ -14,25 +15,27 @@ impl Resolver {
     pub(crate) fn local_receiver_link(&self, scope: ScopeId, name: &str) -> Option<ReceiverLink> {
         let (_, kind) = self.binding_scope_of(scope, name)?;
         match kind {
-            BindingKind::Class | BindingKind::Interface => {
-                Some(ReceiverLink::Class(name.to_string()))
-            }
+            BindingKind::Class | BindingKind::Interface => Some(ReceiverLink::Class(
+                QNameRef::single(flex_ids::Symbol::intern(name)),
+            )),
             BindingKind::Import { path, .. } => {
                 if self.import_ok(&asc_parser::ast::ImportPath::parse(&path), None) {
                     // The imported name itself is the class under test
                     // (`Utils.check()` checks the `Utils` class members).
                     // A broken import contributes nothing: dynamic.
-                    Some(ReceiverLink::Class(short_name(&path).to_string()))
+                    Some(ReceiverLink::Class(QNameRef::single(
+                        flex_ids::Symbol::intern(short_name(&path)),
+                    )))
                 } else {
                     Some(ReceiverLink::Dynamic)
                 }
             }
             BindingKind::Var | BindingKind::Const | BindingKind::Param => {
                 let ty = self.static_type_of(scope, flex_ids::Symbol::intern(name));
-                if is_any(&ty) || ty == "void" {
+                if ty.is_any() || ty.is_void() {
                     Some(ReceiverLink::Dynamic)
                 } else {
-                    Some(ReceiverLink::Type(type_head(&ty).to_string()))
+                    Some(ReceiverLink::Type(ty))
                 }
             }
             BindingKind::Function | BindingKind::Namespace | BindingKind::Builtin => {
@@ -45,7 +48,11 @@ impl Resolver {
     /// base, an interface's `extends` list).
     pub(crate) fn link_of_item(info: &ItemInfo) -> ChainLink {
         ChainLink {
-            members: info.sorted_member_names(),
+            members: info
+                .sorted_member_names()
+                .into_iter()
+                .map(|n| flex_ids::Symbol::intern(&n))
+                .collect(),
             parents: info
                 .base
                 .clone()
@@ -76,12 +83,17 @@ impl Resolver {
         let classes = classes?;
         let view = self.catalog_view(short, scope, classes)?;
         Some(ChainLink {
-            members: view.members,
+            members: view
+                .members
+                .into_iter()
+                .map(|n| flex_ids::Symbol::intern(&n))
+                .collect(),
             parents: view
                 .base
                 .map_or_default(|b| vec![b])
                 .into_iter()
                 .chain(view.interfaces)
+                .map(|b| TypeRef::from_printed(&b, asc_parser::lexer::Span::default()))
                 .collect(),
         })
     }
@@ -102,19 +114,54 @@ impl Resolver {
                 | Receiver::StaticClass(_)
                 | Receiver::Super { .. },
             ) => None,
-            Some(Receiver::This { class_name, .. }) => Some(class_name.clone()),
-            Some(Receiver::Class(name)) => Some(name.clone()),
-            Some(Receiver::Local { scope, name }) => match self.local_receiver_link(*scope, name) {
-                Some(ReceiverLink::Class(name)) => Some(name),
-                Some(ReceiverLink::Type(ty)) => {
-                    if is_any(&ty) || ty == "void" {
-                        None
-                    } else {
-                        Some(short_name(type_head(&ty)).to_string())
+            Some(Receiver::This { class_name, .. }) => Some(class_name.as_str().to_string()),
+            Some(Receiver::Class(name)) => Some(name.dotted()),
+            Some(Receiver::Local { scope, name }) => {
+                match self.local_receiver_link(*scope, name.as_str()) {
+                    Some(ReceiverLink::Class(qname)) => Some(qname.dotted()),
+                    Some(ReceiverLink::Type(ty)) => {
+                        if ty.is_any() || ty.is_void() {
+                            None
+                        } else {
+                            ty.last_segment().map(|s| s.as_str().to_string())
+                        }
                     }
+                    _ => None,
                 }
-                _ => None,
-            },
+            }
+        }
+    }
+
+    /// Structured receiver type for [`crate::typed::CallSite::receiver_ty`]:
+    /// the written receiver type behind [`Self::static_receiver_name`]
+    /// (full dotted/applied form where the string view keeps only the
+    /// short name).
+    pub(crate) fn static_receiver_ty(&self, use_: &Use) -> Option<TypeRef> {
+        match &use_.receiver {
+            None
+            | Some(
+                Receiver::Member { .. }
+                | Receiver::Cast(_)
+                | Receiver::StaticClass(_)
+                | Receiver::Super { .. },
+            ) => None,
+            Some(Receiver::This { class_name, .. }) => {
+                Some(TypeRef::named(QNameRef::single(*class_name), use_.span))
+            }
+            Some(Receiver::Class(name)) => Some(TypeRef::named(name.clone(), use_.span)),
+            Some(Receiver::Local { scope, name }) => {
+                match self.local_receiver_link(*scope, name.as_str()) {
+                    Some(ReceiverLink::Class(qname)) => Some(TypeRef::named(qname, use_.span)),
+                    Some(ReceiverLink::Type(ty)) => {
+                        if ty.is_any() || ty.is_void() {
+                            None
+                        } else {
+                            Some(ty)
+                        }
+                    }
+                    _ => None,
+                }
+            }
         }
     }
 
@@ -148,38 +195,48 @@ impl Resolver {
             } else {
                 None
             };
+            let receiver_ty = if kind == CallKind::Method {
+                self.static_receiver_ty(use_)
+            } else {
+                None
+            };
             let resolved_qname = match kind {
                 CallKind::Bare | CallKind::New => {
                     self.resolve_bare(&use_.path, use_.scope, catalog)
                 }
                 CallKind::Method => None,
             };
+            let resolved = resolved_qname.as_deref().map(flex_ids::QName::parse_any);
             calls.push(CallSite {
                 file: self.files[use_.file].clone(),
                 name: use_.path.clone(),
                 span: use_.span,
                 kind,
+                receiver_ty,
                 receiver_static,
+                resolved,
                 resolved_qname,
             });
         }
         let mut vars = Vec::with_capacity(self.var_order.len());
         for (file, scope, name) in &self.var_order {
-            let declared = self
+            let declared_ty = self
                 .decl_types
                 .get(&(*scope, *name))
                 .cloned()
-                .unwrap_or_else(|| "*".to_string());
-            let flow = self
+                .unwrap_or_else(|| TypeRef::any(asc_parser::lexer::Span::default()));
+            let flow_ty = self
                 .flow_types
                 .get(&(*scope, *name))
                 .cloned()
-                .unwrap_or_else(|| declared.clone());
+                .unwrap_or_else(|| declared_ty.clone());
             vars.push(VarType {
                 file: self.files[*file].clone(),
                 name: name.to_string(),
-                declared,
-                flow,
+                declared: declared_ty.head(),
+                flow: flow_ty.head(),
+                declared_ty,
+                flow_ty,
             });
         }
         Lowering { calls, vars }
@@ -257,15 +314,17 @@ impl Resolver {
             if steps > 256 {
                 return false;
             }
-            if link.members.iter().any(|m| m == name) {
+            if link.members.iter().any(|m| m.as_str() == name) {
                 return true;
             }
             for parent in link.parents {
-                let head = type_head(&parent).to_string();
+                let head = parent.head();
                 if !seen.insert(head.clone()) {
                     continue;
                 }
-                let short = short_name(&head).to_string();
+                let short = parent
+                    .last_segment()
+                    .map_or_else(|| head.clone(), |s| s.as_str().to_string());
                 match self
                     .local_link(&short, scope, file)
                     .or_else(|| self.shared_link(&head, scope, classes))
@@ -288,16 +347,23 @@ impl Resolver {
     /// the unknown-receiver fallback.
     pub(crate) fn receiver_type_name(&self, use_: &Use) -> String {
         match &use_.receiver {
-            Some(Receiver::This { class_name, .. }) => class_name.clone(),
-            Some(Receiver::Cast(name) | Receiver::StaticClass(name)) => {
-                short_name(name).to_string()
+            Some(Receiver::This { class_name, .. }) => class_name.as_str().to_string(),
+            Some(Receiver::Cast(ty)) => ty
+                .last_segment()
+                .map_or_else(|| "Object".to_string(), |s| s.as_str().to_string()),
+            Some(Receiver::StaticClass(qname)) => qname
+                .last()
+                .map_or_else(|| "Object".to_string(), |s| s.as_str().to_string()),
+            Some(Receiver::Class(name)) => name.dotted(),
+            Some(Receiver::Local { scope, name }) => {
+                match self.local_receiver_link(*scope, name.as_str()) {
+                    Some(ReceiverLink::Class(qname)) => qname.dotted(),
+                    Some(ReceiverLink::Type(ty)) => ty
+                        .last_segment()
+                        .map_or_else(|| "Object".to_string(), |s| s.as_str().to_string()),
+                    _ => "Object".to_string(),
+                }
             }
-            Some(Receiver::Class(name)) => name.clone(),
-            Some(Receiver::Local { scope, name }) => match self.local_receiver_link(*scope, name) {
-                Some(ReceiverLink::Class(name)) => name,
-                Some(ReceiverLink::Type(ty)) => short_name(type_head(&ty)).to_string(),
-                _ => "Object".to_string(),
-            },
             Some(Receiver::Member { .. } | Receiver::Super { .. }) | None => "Object".to_string(),
         }
     }

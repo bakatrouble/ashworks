@@ -3,7 +3,7 @@
 //! time constant.` per parameter at the initializer
 //! node's Java position (see `news` module docs).
 
-use asc_frontend::ast::{Expr, ExprKind, Selector, SelectorKind, TypeExpression, XmlPart};
+use asc_frontend::ast::{Expr, ExprKind, Selector, SelectorKind, TypeRef, XmlPart};
 
 use crate::asdoc::constdefault::{
     has_unknown_const_binary, has_unknown_const_unary, incompatible_message,
@@ -42,7 +42,7 @@ pub(crate) fn collect_param_default(
     ctx: NewCtx,
     scope: &ExprScope<'_>,
     surface: &mut Surface,
-    param_ty: Option<&TypeExpression>,
+    param_ty: Option<&TypeRef>,
 ) {
     let NewCtx::ParamDefault { stage, .. } = ctx else {
         walk_expr(src, pkg, imports, expr, ctx, scope, surface);

@@ -2,7 +2,7 @@
 //! `DocumentSymbol` assembly, flat-form conversion, and the
 //! end-offset derivations described in the module docs there.
 
-use asc_frontend::ast::{FunctionSig, TypeExpression, VarDef};
+use asc_frontend::ast::{FunctionSig, TypeRef, VarDef};
 use asc_frontend::lexer::{Span, Token, TokenKind};
 use serde_json::{Value, json};
 
@@ -107,11 +107,11 @@ pub(super) fn sig_end(sig: &FunctionSig, name_span: Option<Span>) -> usize {
 
 /// `"extends A, B"` for an interface's bases; `None` when it
 /// extends nothing.
-pub(super) fn bases_detail(bases: &[TypeExpression]) -> Option<String> {
+pub(super) fn bases_detail(bases: &[TypeRef]) -> Option<String> {
     (!bases.is_empty()).then(|| {
         let list = bases
             .iter()
-            .map(TypeExpression::qualified)
+            .map(TypeRef::qualified)
             .collect::<Vec<_>>()
             .join(", ");
         format!("extends {list}")
@@ -120,10 +120,7 @@ pub(super) fn bases_detail(bases: &[TypeExpression]) -> Option<String> {
 
 /// `"extends B implements I, J"` for classes. `None` when the
 /// class neither extends nor implements anything.
-pub(super) fn inheritance_detail(
-    base: Option<&TypeExpression>,
-    interfaces: &[TypeExpression],
-) -> Option<String> {
+pub(super) fn inheritance_detail(base: Option<&TypeRef>, interfaces: &[TypeRef]) -> Option<String> {
     let mut parts = Vec::new();
     if let Some(base) = base {
         parts.push(format!("extends {}", base.qualified()));
@@ -131,7 +128,7 @@ pub(super) fn inheritance_detail(
     if !interfaces.is_empty() {
         let list = interfaces
             .iter()
-            .map(TypeExpression::qualified)
+            .map(TypeRef::qualified)
             .collect::<Vec<_>>()
             .join(", ");
         parts.push(format!("implements {list}"));

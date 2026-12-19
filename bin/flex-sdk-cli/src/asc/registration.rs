@@ -101,21 +101,21 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                 let mut deps = match &def.base {
                     Some(base) => {
                         refs.push(BaseRef {
-                            written: base.base.clone(),
+                            written: base.head(),
                             span: base.span,
                             kind: RefKind::Base,
                         });
-                        vec![base.base.clone()]
+                        vec![base.head()]
                     }
                     None => vec!["Object".to_string()],
                 };
                 for iface in &def.interfaces {
                     refs.push(BaseRef {
-                        written: iface.base.clone(),
+                        written: iface.head(),
                         span: iface.span,
                         kind: RefKind::InterfaceRef,
                     });
-                    deps.push(iface.base.clone());
+                    deps.push(iface.head());
                 }
                 out.push(DefSite {
                     qualified: qualified(package, &def.name),
@@ -133,7 +133,7 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                     .bases
                     .iter()
                     .map(|base| BaseRef {
-                        written: base.base.clone(),
+                        written: base.head(),
                         span: base.span,
                         kind: RefKind::InterfaceRef,
                     })
@@ -141,7 +141,7 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                 let deps = if def.bases.is_empty() {
                     vec!["Object".to_string()]
                 } else {
-                    def.bases.iter().map(|ty| ty.base.clone()).collect()
+                    def.bases.iter().map(|ty| ty.head()).collect()
                 };
                 out.push(DefSite {
                     qualified: qualified(package, &def.name),

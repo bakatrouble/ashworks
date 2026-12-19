@@ -20,8 +20,8 @@ impl super::super::Emitter<'_> {
         &self,
         fr: &Frame,
         e: &A::Expr,
-    ) -> Option<A::TypeExpression> {
-        let simple = |base: &str| Some(A::TypeExpression::simple(base.to_string(), e.span));
+    ) -> Option<A::TypeRef> {
+        let simple = |base: &str| Some(A::TypeRef::simple(base.to_string(), e.span));
         match &e.kind {
             A::ExprKind::Ident(_) => self.receiver_declared_type(fr, e),
             A::ExprKind::Str(_) => simple("String"),
@@ -43,24 +43,22 @@ impl super::super::Emitter<'_> {
             A::ExprKind::Object(_) => simple("Object"),
             A::ExprKind::Regex { .. } => simple("RegExp"),
             A::ExprKind::Function(_) => simple("Function"),
-            A::ExprKind::Vector { ty, .. } => Some(A::TypeExpression {
-                base: "Vector".to_string(),
-                args: vec![ty.clone()],
-                nullable: false,
-                span: e.span,
-            }),
+            A::ExprKind::Vector { ty, .. } => Some(A::TypeRef::apply(
+                A::TypeRef::simple("Vector", e.span),
+                vec![ty.clone()],
+                e.span,
+            )),
             A::ExprKind::New { callee, .. } => match &callee.kind {
                 A::ExprKind::Ident(name) => simple(name),
                 A::ExprKind::Member { base, selector } => match (&selector.kind, &base.kind) {
                     (A::SelectorKind::ApplyType(types), A::ExprKind::Ident(id))
                         if id == "Vector" =>
                     {
-                        Some(A::TypeExpression {
-                            base: "Vector".to_string(),
-                            args: types.clone(),
-                            nullable: false,
-                            span: e.span,
-                        })
+                        Some(A::TypeRef::apply(
+                            A::TypeRef::simple("Vector", e.span),
+                            types.clone(),
+                            e.span,
+                        ))
                     }
                     _ => None,
                 },
@@ -122,8 +120,8 @@ impl super::super::Emitter<'_> {
         fr: &Frame,
         callee: &A::Expr,
         span: asc_parser::lexer::Span,
-    ) -> Option<A::TypeExpression> {
-        let simple = |base: &str| Some(A::TypeExpression::simple(base.to_string(), span));
+    ) -> Option<A::TypeRef> {
+        let simple = |base: &str| Some(A::TypeRef::simple(base.to_string(), span));
         match &callee.kind {
             A::ExprKind::Ident(name)
                 if matches!(
@@ -168,16 +166,15 @@ impl super::super::Emitter<'_> {
                 let bty = self.static_call_receiver_type(fr, base)?;
                 if let Some(rt) = Self::builtin_method_return(&bty, m) {
                     return Some(match rt {
-                        "Vector" => A::TypeExpression {
-                            base: "Vector".to_string(),
-                            args: bty.args.clone(),
-                            nullable: false,
+                        "Vector" => A::TypeRef::apply(
+                            A::TypeRef::simple("Vector", span),
+                            bty.args().to_vec(),
                             span,
-                        },
-                        other => A::TypeExpression::simple(other.to_string(), span),
+                        ),
+                        other => A::TypeRef::simple(other.to_string(), span),
                     });
                 }
-                match bty.base.as_str() {
+                match bty.head().as_str() {
                     "XML" => match m.as_str() {
                         "name" => simple("XMLName"),
                         "toXMLString" | "toString" => simple("String"),
@@ -189,18 +186,18 @@ impl super::super::Emitter<'_> {
                         "toXMLString" | "toString" => simple("String"),
                         _ => simple("XMLList"),
                     },
-                    "Object" if bty.args.is_empty() => {
-                        Some(A::TypeExpression::simple("*".to_string(), span))
+                    "Object" if bty.args().is_empty() => {
+                        Some(A::TypeRef::simple("*".to_string(), span))
                     }
                     _ => self
-                        .known_method_return(&bty.base, m)
-                        .or_else(|| self.library_method_return(&bty.base, m, span))
+                        .known_method_return(&bty.head(), m)
+                        .or_else(|| self.library_method_return(&bty.head(), m, span))
                         .or_else(|| {
                             // Undeclared call on a dynamic receiver:
                             // unbound result type `*`, as for member
                             // loads (`ReferenceValue.java:155-164`).
                             self.receiver_is_dynamic(fr, base, m)
-                                .then(|| A::TypeExpression::simple("*".to_string(), span))
+                                .then(|| A::TypeRef::simple("*".to_string(), span))
                         }),
                 }
             }
@@ -226,7 +223,7 @@ impl super::super::Emitter<'_> {
         &self,
         name: &str,
         span: asc_parser::lexer::Span,
-    ) -> Option<A::TypeExpression> {
+    ) -> Option<A::TypeRef> {
         if let Some(m) = self.own_member(name) {
             return (m.kind == TRAIT_METHOD).then(|| m.ret.clone()).flatten();
         }
@@ -243,8 +240,8 @@ impl super::super::Emitter<'_> {
         base: &A::Expr,
         selector: &A::Selector,
         span: asc_parser::lexer::Span,
-    ) -> Option<A::TypeExpression> {
-        let simple = |base: &str| Some(A::TypeExpression::simple(base.to_string(), span));
+    ) -> Option<A::TypeRef> {
+        let simple = |base: &str| Some(A::TypeRef::simple(base.to_string(), span));
         if matches!(base.kind, A::ExprKind::This)
             && let A::SelectorKind::Name(n) = &selector.kind
         {
@@ -259,7 +256,7 @@ impl super::super::Emitter<'_> {
                     && self.is_known_type_name(name)
                 {
                     let (pkg, short) = self.resolve_type_name(name);
-                    A::TypeExpression::simple(
+                    A::TypeRef::simple(
                         if pkg.is_empty() {
                             short
                         } else {
@@ -273,17 +270,17 @@ impl super::super::Emitter<'_> {
             }
         };
         if bty.is_star() {
-            return Some(A::TypeExpression::simple("*".to_string(), span));
+            return Some(A::TypeRef::simple("*".to_string(), span));
         }
         match &selector.kind {
-            A::SelectorKind::Name(n) => match bty.base.as_str() {
+            A::SelectorKind::Name(n) => match bty.head().as_str() {
                 "XML" | "XMLList" => simple("XMLList"),
-                "Object" if bty.args.is_empty() => {
-                    Some(A::TypeExpression::simple("*".to_string(), span))
+                "Object" if bty.args().is_empty() => {
+                    Some(A::TypeRef::simple("*".to_string(), span))
                 }
                 _ => self
-                    .known_member_type(&bty.base, n)
-                    .or_else(|| self.library_member_type(&bty.base, n, span))
+                    .known_member_type(&bty.head(), n)
+                    .or_else(|| self.library_member_type(&bty.head(), n, span))
                     .or_else(|| {
                         // Unbound access on a dynamic receiver: the
                         // reference types the result `*` (no slot ->
@@ -291,28 +288,28 @@ impl super::super::Emitter<'_> {
                         // so a chained access (`ws.getPrice.send()`)
                         // resolves dynamically too.
                         self.receiver_is_dynamic(fr, base, n)
-                            .then(|| A::TypeExpression::simple("*".to_string(), span))
+                            .then(|| A::TypeRef::simple("*".to_string(), span))
                     }),
             },
-            A::SelectorKind::Computed(_) => match bty.base.as_str() {
+            A::SelectorKind::Computed(_) => match bty.head().as_str() {
                 "XML" | "XMLList" => simple("XML"),
-                _ => Some(A::TypeExpression::simple("*".to_string(), span)),
+                _ => Some(A::TypeRef::simple("*".to_string(), span)),
             },
-            A::SelectorKind::Descendants(_) => match bty.base.as_str() {
+            A::SelectorKind::Descendants(_) => match bty.head().as_str() {
                 "XML" | "XMLList" => simple("XMLList"),
-                _ => Some(A::TypeExpression::simple("*".to_string(), span)),
+                _ => Some(A::TypeRef::simple("*".to_string(), span)),
             },
             A::SelectorKind::Filter(_) => simple("XMLList"),
             A::SelectorKind::Qualified(q) => match &q.name {
-                Some(n) => match bty.base.as_str() {
-                    "XML" | "XMLList" if bty.args.is_empty() => {
-                        Some(A::TypeExpression::simple("*".to_string(), span))
+                Some(n) => match bty.head().as_str() {
+                    "XML" | "XMLList" if bty.args().is_empty() => {
+                        Some(A::TypeRef::simple("*".to_string(), span))
                     }
                     _ => self
-                        .known_member_type(&bty.base, n)
-                        .or_else(|| self.library_member_type(&bty.base, n, span)),
+                        .known_member_type(&bty.head(), n)
+                        .or_else(|| self.library_member_type(&bty.head(), n, span)),
                 },
-                None => Some(A::TypeExpression::simple("*".to_string(), span)),
+                None => Some(A::TypeRef::simple("*".to_string(), span)),
             },
             A::SelectorKind::ApplyType(_) => None,
         }
@@ -320,7 +317,7 @@ impl super::super::Emitter<'_> {
 
     /// Declared slot/const type of `name` on a same-file class (walking
     /// same-file bases), when known.
-    fn known_member_type(&self, ty_base: &str, name: &str) -> Option<A::TypeExpression> {
+    fn known_member_type(&self, ty_base: &str, name: &str) -> Option<A::TypeRef> {
         let (pkg, short) = self.resolve_type_name(ty_base);
         let mut cur = if pkg.is_empty() {
             short.clone()

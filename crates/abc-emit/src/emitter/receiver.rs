@@ -43,18 +43,16 @@ impl super::Emitter<'_> {
         fn member_is_fn(m: &MemberDecl) -> bool {
             m.kind == TRAIT_METHOD
                 || m.kind == TRAIT_GETTER
-                || m.ty
-                    .as_ref()
-                    .is_some_and(|t| t.base == "Function" && t.args.is_empty())
+                || m.ty.as_ref().is_some_and(|t| t.is_name("Function"))
         }
         match &base.kind {
             A::ExprKind::Function(_) => true,
-            A::ExprKind::Coerce { target, .. } => target == "Function",
+            A::ExprKind::Coerce { target, .. } => target.is_name("Function"),
             A::ExprKind::Ident(id) => {
                 if fr
                     .local_types
                     .get(id)
-                    .is_some_and(|t| t.base == "Function" && t.args.is_empty())
+                    .is_some_and(|t| t.is_name("Function"))
                 {
                     return true;
                 }
@@ -106,7 +104,7 @@ impl super::Emitter<'_> {
         &self,
         fr: &Frame,
         base: &A::Expr,
-    ) -> Option<A::TypeExpression> {
+    ) -> Option<A::TypeRef> {
         let A::ExprKind::Ident(id) = &base.kind else {
             return None;
         };
@@ -141,11 +139,11 @@ impl super::Emitter<'_> {
         &self,
         fr: &Frame,
         base: &A::Expr,
-    ) -> Option<A::TypeExpression> {
+    ) -> Option<A::TypeRef> {
         self.expr_static_type(fr, base)
             .or_else(|| match &base.kind {
                 A::ExprKind::Ident(n) if self.is_known_type_name(n) => {
-                    Some(A::TypeExpression::simple(*n, base.span))
+                    Some(A::TypeRef::simple(*n, base.span))
                 }
                 _ => None,
             })
@@ -164,7 +162,7 @@ impl super::Emitter<'_> {
         &self,
         name: &str,
         span: asc_parser::lexer::Span,
-    ) -> Option<A::TypeExpression> {
+    ) -> Option<A::TypeRef> {
         if let Some(m) = self.own_member(name) {
             return Self::member_decl_value_type(&m);
         }
@@ -176,7 +174,7 @@ impl super::Emitter<'_> {
 
     /// Value type of one same-file member declaration: getter return,
     /// else slot/const storage type; methods/setters have none.
-    fn member_decl_value_type(m: &MemberDecl) -> Option<A::TypeExpression> {
+    fn member_decl_value_type(m: &MemberDecl) -> Option<A::TypeRef> {
         if m.kind == TRAIT_GETTER {
             m.ret.clone()
         } else if m.kind == TRAIT_METHOD {
@@ -194,16 +192,16 @@ impl super::Emitter<'_> {
         &self,
         name: &str,
         span: asc_parser::lexer::Span,
-    ) -> Option<A::TypeExpression> {
+    ) -> Option<A::TypeRef> {
         let src = self.chain_src?;
         let cur = self.cur_class.as_ref()?;
         let own = qualify_pkg(&cur.pkg_uri, &cur.short);
         if let Some(ret) = src.library_member_return(&own, name) {
-            return Some(A::TypeExpression::simple(ret, span));
+            return Some(A::TypeRef::simple(ret, span));
         }
         for dotted in cur.chain.iter().rev() {
             if let Some(ret) = src.library_member_return(dotted, name) {
-                return Some(A::TypeExpression::simple(ret, span));
+                return Some(A::TypeRef::simple(ret, span));
             }
         }
         None

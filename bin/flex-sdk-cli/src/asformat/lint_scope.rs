@@ -14,7 +14,7 @@
 use crate::asformat::lint::{Diagnostic, LintOptions, RuleId};
 use crate::asformat::lint_checks::push_diag;
 use crate::asformat::lint_suppress::Suppressions;
-use asc_frontend::ast::{FunctionDef, Param, TypeExpression, VarBinding, VarDef};
+use asc_frontend::ast::{FunctionDef, Param, TypeRef, VarBinding, VarDef};
 
 /// The parser's non-namespace attribute keywords
 /// (`program.rs parse_attrs`): every other attribute token —
@@ -31,7 +31,7 @@ pub(crate) fn has_namespace(attrs: &[String]) -> bool {
         .any(|a| !NON_NAMESPACE_ATTRS.contains(&a.as_str()))
 }
 
-fn is_any_type(ty: &TypeExpression) -> bool {
+fn is_any_type(ty: &TypeRef) -> bool {
     ty.is_star()
 }
 

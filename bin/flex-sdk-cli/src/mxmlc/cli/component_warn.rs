@@ -167,12 +167,12 @@ fn resolved_classes(programs: &[Program]) -> HashMap<String, ResolvedClass> {
                 let bases = class
                     .base
                     .iter()
-                    .flat_map(|base| resolve_candidates(&base.base, &imports, Some(&package)))
+                    .flat_map(|base| resolve_candidates(&base.head(), &imports, Some(&package)))
                     .collect();
                 let interfaces = class
                     .interfaces
                     .iter()
-                    .flat_map(|i| resolve_candidates(&i.base, &imports, Some(&package)))
+                    .flat_map(|i| resolve_candidates(&i.head(), &imports, Some(&package)))
                     .collect();
                 classes.insert(
                     name.clone(),

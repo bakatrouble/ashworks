@@ -8,7 +8,7 @@ use super::tokens::{
     kind_is, peek_if, peek_map, skip_to_match, state_ctx, take_next, tok_at,
 };
 use super::type_fold::{Segment, cast_access, fold_segments};
-use crate::ast::TypeExpression;
+use crate::ast::{QNameRef, TypeRef};
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -18,9 +18,9 @@ use chumsky::prelude::*;
 /// the current token, skip to an identifier adopting its text), and
 /// the close takes `missing_gt_close` skip recovery — mirroring
 /// `parse_type_args` + `expect_gt_close` in recovery mode.
-fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeExpression>) -> BP<'a, Vec<TypeExpression>> {
+fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeRef>) -> BP<'a, Vec<TypeRef>> {
     let gt = gt_close(ctx);
-    custom::<_, &[Token], Vec<TypeExpression>, SpikeExtra>(move |inp| {
+    custom::<_, &[Token], Vec<TypeRef>, SpikeExtra>(move |inp| {
         let mut args = Vec::new();
         loop {
             let start_idx = cursor_index(inp);
@@ -29,13 +29,10 @@ fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeExpression>) -> BP<'a, Vec<TypeE
                 Err(e) => {
                     emit_now(inp, e);
                     let adopted = skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty()));
-                    let base = adopted.map_or_else(String::new, |tok| ident_text(&tok).to_string());
                     let span = tok_at(state_ctx(inp.state()), start_idx).span;
-                    TypeExpression {
-                        base,
-                        args: Vec::new(),
-                        nullable: false,
-                        span,
+                    match adopted {
+                        Some(tok) => TypeRef::named(QNameRef::single(ident_text(&tok)), span),
+                        None => TypeRef::error(span),
                     }
                 }
             };
@@ -54,7 +51,7 @@ fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeExpression>) -> BP<'a, Vec<TypeE
 
 /// Type arguments after `.<` was consumed in expression position
 /// (cast-mode arguments, mirroring the hand apply-type path).
-pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeExpression>> {
+pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeRef>> {
     type_args_with(ctx, type_parser(ctx, false))
 }
 
@@ -64,13 +61,12 @@ pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeExpression>> {
 /// annotation vs cast qualified-tail diagnostics. The grammar is
 /// knotted with `recursive` because type arguments recurse
 /// (`Vector.<Vector.<int>>`); the mode propagates into arguments.
-pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeExpression> {
-    let parser =
-        recursive::<'a, 'a, &'a [Token], TypeExpression, super::tokens::SpikeExtra, _, _>(|ty| {
-            let ty_b: BP<'a, TypeExpression> = super::tokens::guarded(ty.boxed());
-            type_body(ctx, allow_nullable, ty_b)
-        })
-        .boxed();
+pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeRef> {
+    let parser = recursive::<'a, 'a, &'a [Token], TypeRef, super::tokens::SpikeExtra, _, _>(|ty| {
+        let ty_b: BP<'a, TypeRef> = super::tokens::guarded(ty.boxed());
+        type_body(ctx, allow_nullable, ty_b)
+    })
+    .boxed();
     if allow_nullable {
         super::tokens::guarded(parser)
     } else {
@@ -78,7 +74,7 @@ pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeExp
     }
 }
 
-fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segment> {
+fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeRef>) -> BP<'a, Segment> {
     // Type-argument depth: cast-mode Access outcomes are
     // suppressed inside `.<…>` (`as Vector.<CONFIG::N>` accepts);
     // the committed dot_lt custom below maintains it.
@@ -108,7 +104,7 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
     .boxed();
     let dot_ident = kind_is(&TokenKind::Dot)
         .ignore_then(ident_tok())
-        .map(|tok| Segment::Name(ident_text(&tok).to_string()));
+        .map(|tok| Segment::Name(ident_text(&tok)));
     let qualified_bracket = kind_is(&TokenKind::ColonColon)
         .then_ignore(kind_is(&TokenKind::LBracket))
         .ignore_then(args_ty.clone())
@@ -116,9 +112,7 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
         .map(|_| Segment::QualifiedBracket);
     let qualified_name = kind_is(&TokenKind::ColonColon)
         .ignore_then(ident_tok())
-        .map_with(|tok, extra| {
-            Segment::QualifiedName(ident_text(&tok).to_string(), extra.span().start + 1)
-        });
+        .map_with(|tok, extra| Segment::QualifiedName(ident_text(&tok), extra.span().start + 1));
     let qualified_star = kind_is(&TokenKind::ColonColon)
         .then_ignore(kind_is(&TokenKind::Star))
         .map_with(|_tok, extra| Segment::QualifiedStar(extra.span().start + 1));
@@ -131,23 +125,11 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
     ]
 }
 
-fn type_body<'a>(
-    ctx: &Ctx,
-    allow_nullable: bool,
-    args_ty: BP<'a, TypeExpression>,
-) -> BP<'a, TypeExpression> {
-    let star = kind_is(&TokenKind::Star).map_with(|tok, extra| TypeExpression {
-        base: "*".to_string(),
-        args: Vec::new(),
-        nullable: false,
-        span: super::tokens::thru_extra(extra, tok.span),
-    });
-    let void = kind_is(&TokenKind::KwVoid).map_with(|tok, extra| TypeExpression {
-        base: "void".to_string(),
-        args: Vec::new(),
-        nullable: false,
-        span: super::tokens::thru_extra(extra, tok.span),
-    });
+fn type_body<'a>(ctx: &Ctx, allow_nullable: bool, args_ty: BP<'a, TypeRef>) -> BP<'a, TypeRef> {
+    let star = kind_is(&TokenKind::Star)
+        .map_with(|tok, extra| TypeRef::any(super::tokens::thru_extra(extra, tok.span)));
+    let void = kind_is(&TokenKind::KwVoid)
+        .map_with(|tok, extra| TypeRef::void(super::tokens::thru_extra(extra, tok.span)));
     let segments = segment_parser(ctx, args_ty).repeated().collect::<Vec<_>>();
     let question: BP<'a, bool> = if allow_nullable {
         kind_is(&TokenKind::Question)
@@ -161,7 +143,7 @@ fn type_body<'a>(
         move |((tok, segs), nullable): ((super::tokens::Tok<'_>, Vec<Segment>), bool), extra| {
             let first_name = ident_text(&tok);
             let first_idx = extra.span().start;
-            let (base, args, qualified) = fold_segments(&tok, segs);
+            let (parts, args, qualified) = fold_segments(&tok, segs);
             if allow_nullable {
                 // Qualified types report `kError_UnknownType` at the
                 // last name token in annotation positions.
@@ -187,12 +169,16 @@ fn type_body<'a>(
                     .config_errors
                     .push(SpikeError::at(SimpleSpan::from(idx..idx), message));
             }
-            TypeExpression {
-                base,
-                args,
-                nullable,
-                span: super::tokens::thru_extra(extra, tok.span),
-            }
+            let span = super::tokens::thru_extra(extra, tok.span);
+            let head = TypeRef::named(QNameRef { parts }, tok.span);
+            let mut ty = if args.is_empty() {
+                head
+            } else {
+                TypeRef::apply(head, args, span)
+            };
+            ty.span = span;
+            ty.nullable = nullable;
+            ty
         },
     );
     choice_bp![star.boxed(), void.boxed(), dotted.boxed(),]
@@ -202,7 +188,7 @@ fn type_body<'a>(
 /// calls `parse_type_expression` unconditionally there, so a missing
 /// type is its `expecting identifier before …` diagnostic at the
 /// found token, not a silent swallow by a surrounding `or_not`.
-pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
+pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeRef> {
     let dummy = peek_if("type", |t| {
         !matches!(
             t.kind,
@@ -214,18 +200,13 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
             let idx = extra.span().end;
             let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
             emit.emit(SpikeError::expecting(extra.span(), "identifier"));
-            TypeExpression {
-                base: String::new(),
-                args: Vec::new(),
-                nullable: false,
-                span: found.span,
-            }
+            TypeRef::error(found.span)
         }),
     );
     let parser = type_parser(ctx, true)
         .recover_with(chumsky::recovery::via_parser(dummy))
         .boxed();
-    custom::<_, &[Token], (TypeExpression, Option<usize>), super::tokens::SpikeExtra>(move |inp| {
+    custom::<_, &[Token], (TypeRef, Option<usize>), super::tokens::SpikeExtra>(move |inp| {
         let start = super::tokens::cursor_index(inp);
         let trips = inp.state().depth_trips;
         let result = inp.parse(parser.clone());
@@ -245,15 +226,7 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
             super::tokens::take_next(inp);
         }
         let span = tok_at(super::tokens::state_ctx(inp.state()), start).span;
-        Ok((
-            TypeExpression {
-                base: String::new(),
-                args: Vec::new(),
-                nullable: false,
-                span,
-            },
-            Some(depth_at),
-        ))
+        Ok((TypeRef::error(span), Some(depth_at)))
     })
     .validate(|(ty, depth), _, emit| {
         if let Some(idx) = depth {

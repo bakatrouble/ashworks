@@ -95,7 +95,7 @@ impl super::Emitter<'_> {
         let mut bases = Vec::new();
         if !iface.bases.is_empty() {
             for b in &iface.bases {
-                bases.push(self.interface_mn(&b.base, pkg_uri));
+                bases.push(self.interface_mn(b, pkg_uri));
             }
         }
         let member_ns = {

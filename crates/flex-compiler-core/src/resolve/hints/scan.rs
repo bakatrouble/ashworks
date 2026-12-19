@@ -4,7 +4,7 @@ use super::SourceHints;
 use asc_frontend::ast::StmtKind;
 use asc_frontend::ast::{
     Catch, Expr, ExprKind, FunctionDef, InterfaceMember, PackageItem, Param, Program, Qualified,
-    Selector, SelectorKind, Stmt, TypeExpression, VarBinding,
+    Selector, SelectorKind, Stmt, TypeRef, VarBinding,
 };
 
 pub(super) fn scan_program(program: &Program, hints: &mut SourceHints) {
@@ -181,19 +181,18 @@ pub(super) fn scan_catch(catch: &Catch, hints: &mut SourceHints) {
     scan_stmt(&catch.body, hints);
 }
 
-fn scan_type(ty: &TypeExpression, hints: &mut SourceHints) {
-    if !ty.is_star() && ty.base != "void" && (ty.base.contains('.') || ty.base.contains(':')) {
+fn scan_type(ty: &TypeRef, hints: &mut SourceHints) {
+    if !ty.is_star() && !ty.is_void() && (ty.is_dotted() || ty.has_qualified()) {
         push_chain(
             hints,
-            &ty.base
-                .replace(':', ".")
+            &ty.head_dotted()
                 .split('.')
                 .map(str::to_string)
                 .collect::<Vec<_>>(),
         );
     }
     // Bare annotations probe through the binding-precise pass only.
-    for arg in &ty.args {
+    for arg in ty.args() {
         scan_type(arg, hints);
     }
 }

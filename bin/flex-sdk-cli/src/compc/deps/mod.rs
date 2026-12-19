@@ -150,31 +150,31 @@ pub(super) fn push(out: &mut Vec<Dependency>, qname: String, kind: DependencyKin
 }
 
 pub(super) fn type_dep(
-    ty: &A::TypeExpression,
+    ty: &A::TypeRef,
     ctx: &Ctx,
     kind: DependencyKind,
     out: &mut Vec<Dependency>,
 ) {
-    if ty.base == "Vector" {
+    if ty.head_is("Vector") {
         // Parameterized Vector is unresolved in every phase; bare
         // Vector only in the Inheritance phase (Context.java:1301-1315).
-        if !ty.args.is_empty() || ctx.pkg_level {
+        if !ty.args().is_empty() || ctx.pkg_level {
             push(out, VECTOR_QNAME.to_string(), kind);
         }
-    } else if let Some(qname) = qualify(&ty.base, ctx, true) {
+    } else if let Some(qname) = qualify(&ty.head(), ctx, true) {
         push(out, qname, kind);
     }
-    for arg in &ty.args {
+    for arg in ty.args() {
         type_dep(arg, ctx, kind, out);
     }
 }
 
-pub(super) fn inherit_dep(ty: &A::TypeExpression, ctx: &Ctx, out: &mut Vec<Dependency>) {
+pub(super) fn inherit_dep(ty: &A::TypeRef, ctx: &Ctx, out: &mut Vec<Dependency>) {
     // Explicit `extends Object` records exactly like the implicit
     // form (InheritanceEvaluator.java:145-171).
-    if ty.base == "Object" {
+    if ty.head_is("Object") {
         push(out, "Object".to_string(), Inheritance);
-    } else if let Some(qname) = qualify(&ty.base, ctx, true) {
+    } else if let Some(qname) = qualify(&ty.head(), ctx, true) {
         push(out, qname, Inheritance);
     }
 }

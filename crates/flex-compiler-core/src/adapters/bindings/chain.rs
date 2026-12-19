@@ -59,7 +59,7 @@ pub(crate) fn script_vars(
                 let bindable = var.metadata.iter().any(|m| m.id == "Bindable");
                 for binding in &var.bindings {
                     vars.entry(binding.name.to_string()).or_insert(ScriptVar {
-                        ty: binding.ty.as_ref().map(|ty| ty.base.clone()),
+                        ty: binding.ty.as_ref().map(|ty| ty.head()),
                         bindable,
                         is_const: var.is_const,
                     });

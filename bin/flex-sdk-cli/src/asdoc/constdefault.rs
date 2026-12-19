@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{BinOp, Expr, ExprKind, TypeExpression, UnOp};
+use asc_frontend::ast::{BinOp, Expr, ExprKind, TypeRef, UnOp};
 
 use crate::asdoc::coercion::operand_ty;
 
@@ -155,13 +155,11 @@ pub(crate) fn has_unknown_const_binary(
 /// target — `Object`, untyped, custom classes — accepts any).
 /// `None` when the initializer is not a folded constant or
 /// the value is compatible.
-pub(crate) fn incompatible_message(
-    param_ty: Option<&TypeExpression>,
-    expr: &Expr,
-) -> Option<String> {
+pub(crate) fn incompatible_message(param_ty: Option<&TypeRef>, expr: &Expr) -> Option<String> {
     let from = const_value(expr)?;
     let target = param_ty?;
-    let leaf = target.base.rsplit('.').next().unwrap_or(&target.base);
+    let head = target.head();
+    let leaf = head.rsplit('.').next().unwrap_or(&head);
     // `*`/`Object`/custom targets fall through to accept-any.
     let compatible = match leaf {
         "String" => matches!(from, LitTy::Str | LitTy::Null),

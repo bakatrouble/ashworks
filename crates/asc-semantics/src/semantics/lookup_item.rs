@@ -192,7 +192,7 @@ impl Resolver {
                                 declared_type: b
                                     .ty
                                     .as_ref()
-                                    .map(asc_parser::ast::TypeExpression::qualified),
+                                    .map(asc_parser::ast::TypeRef::qualified),
                             }),
                         _ => None,
                     };
@@ -290,7 +290,7 @@ impl Resolver {
                     declared_type: None,
                 });
             }
-            let parents: Vec<String> = info
+            let parents: Vec<asc_parser::ast::TypeRef> = info
                 .base
                 .iter()
                 .chain(info.bases.iter())
@@ -298,7 +298,8 @@ impl Resolver {
                 .cloned()
                 .collect();
             for parent in parents {
-                if let Some((parent_info, _)) = self.item_for_type(&parent, use_) {
+                // Historical printed key into the string-keyed lookup.
+                if let Some((parent_info, _)) = self.item_for_type(&parent.qualified(), use_) {
                     stack.push(parent_info);
                 }
             }

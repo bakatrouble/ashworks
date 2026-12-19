@@ -54,9 +54,7 @@ impl super::super::Emitter<'_> {
                     // (`Context.java:682-700`), so a top-level ternary
                     // takes the return type as its expected type.
                     let expected = match &fr.return_ty {
-                        Some(t)
-                            if !t.is_star() && t.base != "void" && Self::is_conditional_top(e) =>
-                        {
+                        Some(t) if !t.is_star() && !t.is_void() && Self::is_conditional_top(e) => {
                             Some(t.clone())
                         }
                         _ => None,

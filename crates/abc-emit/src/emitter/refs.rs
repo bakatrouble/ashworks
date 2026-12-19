@@ -49,12 +49,14 @@ pub fn referenced_names(prog: &A::Program) -> HashSet<String> {
     out
 }
 
-fn ty(t: &A::TypeExpression, out: &mut HashSet<String>) {
-    out.insert(t.base.clone());
-    if let Some((_, short)) = t.base.rsplit_once(['.', ':']) {
-        out.insert(short.to_string());
+fn ty(t: &A::TypeRef, out: &mut HashSet<String>) {
+    out.insert(t.head());
+    if t.segment_count() > 1
+        && let Some(short) = t.last_segment()
+    {
+        out.insert(short.as_str().to_string());
     }
-    for a in &t.args {
+    for a in t.args() {
         ty(a, out);
     }
 }

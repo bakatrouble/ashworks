@@ -78,7 +78,7 @@ impl CollectVisitor<'_> {
             // Typed rest must be `Array` (`ConstantEvaluator.java:3236-3242`, 1140).
             if p.rest
                 && let Some(ty) = &p.ty
-                && ty.base != "Array"
+                && !ty.head_is("Array")
             {
                 // Reference points at `RestParameterNode.pos` (at `)`,
                 // mark-derived); with no space before `)` the type end is it.
@@ -138,12 +138,7 @@ impl CollectVisitor<'_> {
             self.resolver
                 .collect_type(file, fn_scope, ret, UseKind::Type);
         }
-        self.resolver.fn_returns.push(
-            f.sig
-                .return_type
-                .as_ref()
-                .map(asc_parser::ast::TypeExpression::qualified),
-        );
+        self.resolver.fn_returns.push(f.sig.return_type.clone());
         if let Some(body) = &f.body {
             self.collect_block(body);
         }

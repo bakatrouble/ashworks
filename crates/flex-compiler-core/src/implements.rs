@@ -16,12 +16,8 @@ use crate::CompilationUnit;
 fn collect_stmt(stmt: &A::Stmt, out: &mut Vec<String>) {
     if let A::StmtKind::Class(class) = &stmt.kind {
         for iface in &class.interfaces {
-            let short = iface
-                .base
-                .rsplit(['.', ':'])
-                .next()
-                .unwrap_or(&iface.base)
-                .to_string();
+            let head = iface.head();
+            let short = head.rsplit(['.', ':']).next().unwrap_or(&head).to_string();
             out.push(short);
         }
     }

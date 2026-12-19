@@ -1,5 +1,5 @@
 use asc_parser::ast::{
-    FunctionDef, InterfaceMember, PackageItem, Program, Stmt, StmtKind, TypeExpression,
+    FunctionDef, InterfaceMember, PackageItem, Program, Stmt, StmtKind, TypeRef,
 };
 use asc_parser::lexer::Span;
 
@@ -53,8 +53,8 @@ pub(crate) struct ClassInfo {
     pub(crate) file: usize,
     pub(crate) name: String,
     pub(crate) package: String,
-    pub(crate) base: Option<String>,
-    pub(crate) interfaces: Vec<String>,
+    pub(crate) base: Option<TypeRef>,
+    pub(crate) interfaces: Vec<TypeRef>,
     pub(crate) methods: Vec<MethodSigRecord>,
     pub(crate) fields: Vec<FieldRecord>,
     pub(crate) span: Span,
@@ -78,7 +78,7 @@ pub(crate) struct FieldRecord {
 pub(crate) struct IfaceInfo {
     pub(crate) name: String,
     pub(crate) package: String,
-    pub(crate) bases: Vec<String>,
+    pub(crate) bases: Vec<TypeRef>,
     pub(crate) methods: Vec<String>,
 }
 
@@ -97,8 +97,8 @@ pub(crate) struct Tables {
     pub(crate) top_funcs: Vec<(String, TopFunc)>,
 }
 
-pub(crate) fn printed_ty(ty: Option<&TypeExpression>) -> String {
-    ty.map_or_else(|| "*".to_string(), TypeExpression::qualified)
+pub(crate) fn printed_ty(ty: Option<&TypeRef>) -> String {
+    ty.map_or_else(|| "*".to_string(), TypeRef::qualified)
 }
 
 pub(crate) fn sig_of(f: &FunctionDef) -> MethodSig {
@@ -183,8 +183,8 @@ impl Tables {
                     file,
                     name: c.name.to_string(),
                     package: package.to_string(),
-                    base: c.base.as_ref().map(TypeExpression::qualified),
-                    interfaces: c.interfaces.iter().map(TypeExpression::qualified).collect(),
+                    base: c.base.clone(),
+                    interfaces: c.interfaces.clone(),
                     span: c.span,
                     is_final: c.attrs.iter().any(|a| a == "final"),
                     ..Default::default()
@@ -228,7 +228,7 @@ impl Tables {
                 self.interfaces.push(IfaceInfo {
                     name: i.name.to_string(),
                     package: package.to_string(),
-                    bases: i.bases.iter().map(TypeExpression::qualified).collect(),
+                    bases: i.bases.clone(),
                     methods,
                 });
             }
@@ -272,13 +272,14 @@ impl Tables {
         let mut seen = std::collections::HashSet::new();
         let mut next = class.base.clone();
         let mut steps = 0;
-        while next.is_some() {
+        while let Some(base) = next.clone() {
             steps += 1;
             if steps > 64 {
                 break;
             }
-            let base = next.clone().unwrap_or_default();
-            let simple = simple_name(&base).to_string();
+            // Historical printed key: `simple_name` over the qualified
+            // print form (apply forms key as `<args>`, as before).
+            let simple = simple_name(&base.qualified()).to_string();
             if !seen.insert(simple.clone()) {
                 break;
             }
@@ -319,7 +320,7 @@ impl Tables {
             if steps > 64 {
                 break;
             }
-            if let Some(info) = self.find_iface(&iface.package, &base) {
+            if let Some(info) = self.find_iface(&iface.package, &base.qualified()) {
                 for m in &info.methods {
                     if seen.insert(m.clone()) {
                         out.push(m.clone());

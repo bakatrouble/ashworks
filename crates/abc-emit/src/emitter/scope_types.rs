@@ -28,8 +28,8 @@ pub(crate) struct MemberDecl {
     pub(crate) attrs: Vec<String>,
     pub(crate) is_static: bool,
     pub(crate) kind: u8,
-    pub(crate) ty: Option<A::TypeExpression>,
-    pub(crate) ret: Option<A::TypeExpression>,
+    pub(crate) ty: Option<A::TypeRef>,
+    pub(crate) ret: Option<A::TypeRef>,
 }
 
 /// Object-first store shapes: instance bare stores initialize; explicit-`this`

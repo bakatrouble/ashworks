@@ -10,9 +10,7 @@ use super::tokens::{
 };
 
 use super::types::committed_type;
-use crate::ast::{
-    Expr, ExprKind, FunctionSig, Param, PragmaArg, PragmaItem, TypeExpression, VarBinding,
-};
+use crate::ast::{Expr, ExprKind, FunctionSig, Param, PragmaArg, PragmaItem, TypeRef, VarBinding};
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -66,7 +64,7 @@ fn head_name_parser<'a>() -> BP<'a, (Option<flex_ids::Symbol>, Option<Span>)> {
 /// Parameter type after `:`: a type, or — for a reserved word (other
 /// than `void`) — the production `… is not a valid type.` diagnostic
 /// with the keyword consumed and no annotation.
-fn param_type<'a>(ctx: &Ctx) -> BP<'a, Option<TypeExpression>> {
+fn param_type<'a>(ctx: &Ctx) -> BP<'a, Option<TypeRef>> {
     let keyword_bad = token_if("type", |t| {
         t.kind.keyword_text().is_some() && !matches!(t.kind, TokenKind::KwVoid)
     })

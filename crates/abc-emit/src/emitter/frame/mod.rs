@@ -148,7 +148,7 @@ pub(super) struct FinallyCtx {
 /// and whether it holds a nested function declaration.
 pub(super) struct ActSlot {
     pub(super) name: Symbol,
-    pub(super) ty: Option<A::TypeExpression>,
+    pub(super) ty: Option<A::TypeRef>,
     pub(super) is_fn: bool,
     /// The `...rest` parameter slot (trait name/type are special).
     pub(super) is_rest: bool,
@@ -185,7 +185,7 @@ pub(super) struct Frame {
     /// Declared type per local (for future `convert`/`coerce` on stores;
     /// absent = untyped/dynamic, no conversion). Stored uninterred so
     /// frame setup never disturbs pool order; intern at the use site.
-    pub(super) local_types: HashMap<Symbol, A::TypeExpression>,
+    pub(super) local_types: HashMap<Symbol, A::TypeRef>,
     /// Enclosing method's `init_scope` (nested emits inherit it).
     pub(super) init_scope: u32,
     /// Next free register. Reg 0 is `this`; 1..=nparams are parameters
@@ -240,7 +240,7 @@ pub(super) struct Frame {
     /// `ReturnStatementNode` coerces to `return_type`,
     /// `ConstantEvaluator.java:2562`, pushing the coercion into each
     /// conditional branch, `Context.java:682-700`).
-    pub(super) return_ty: Option<A::TypeExpression>,
+    pub(super) return_ty: Option<A::TypeRef>,
     /// Whether this frame emitted the `getlocal0;pushscope` prologue
     /// (nested closures do not — they run on the captured scope).
     pub(super) has_prologue: bool,
@@ -270,7 +270,7 @@ pub(super) struct Frame {
     /// the reference type-checker propagates the context type into
     /// conditional branches). Set/restored by assignment and operand
     /// sites via `gen_value_expected`.
-    pub(super) expected_ty: Option<A::TypeExpression>,
+    pub(super) expected_ty: Option<A::TypeRef>,
     /// Unified type of the logical node currently generated as an
     /// operand of an enclosing logical node (`Root` at a branch-test
     /// root; `None` outside `gen_test_value` contexts).

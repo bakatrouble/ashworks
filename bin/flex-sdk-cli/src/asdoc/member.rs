@@ -6,7 +6,7 @@
 //! or walks inner expressions when a descendant/filter/
 //! qualified/apply-type selector breaks the chain.
 
-use asc_frontend::ast::{Expr, ExprKind, SelectorKind, TypeExpression};
+use asc_frontend::ast::{Expr, ExprKind, SelectorKind, TypeRef};
 
 use crate::asdoc::callroot::call_result_root;
 use crate::asdoc::chain::{Sel, chain_root, name_offset};
@@ -193,16 +193,16 @@ pub(crate) fn cast_refs(
     src: &str,
     pkg: &str,
     imports: &[String],
-    ty: &TypeExpression,
+    ty: &TypeRef,
     ctx: NewCtx,
     surface: &mut Surface,
 ) {
     let _ = src;
-    let base = &ty.base;
-    let simple = !base.contains('.') && !base.contains(':');
-    if base != "*" && base != "void" && !(simple && BUILTINS.contains(&base.as_str())) {
+    let base = ty.head();
+    let simple = !ty.is_dotted() && !ty.has_qualified();
+    if !ty.is_star() && !ty.is_void() && !(simple && BUILTINS.contains(&base.as_str())) {
         let (mut candidates, allow_file, shown) = if simple {
-            (candidates_for(pkg, imports, base), true, base.clone())
+            (candidates_for(pkg, imports, &base), true, base.clone())
         } else {
             let first = base
                 .split(['.', ':'])
@@ -233,8 +233,8 @@ pub(crate) fn cast_refs(
     if let NewCtx::ParamDefault { start, stage } = ctx {
         surface.refs.push(param_init_ref(stage, start));
     }
-    let anchor = ty.span.offset + leaf_of(&ty.base).1;
-    for arg in &ty.args {
+    let anchor = ty.span.offset + leaf_of(&ty.head()).1;
+    for arg in ty.args() {
         vector_arg_refs_at(src, pkg, imports, arg, ctx, anchor, false, surface);
     }
 }
@@ -247,11 +247,11 @@ pub(crate) fn vector_arg_refs(
     src: &str,
     pkg: &str,
     imports: &[String],
-    ty: &TypeExpression,
+    ty: &TypeRef,
     ctx: NewCtx,
     surface: &mut Surface,
 ) {
-    let anchor = ty.span.offset + leaf_of(&ty.base).1;
+    let anchor = ty.span.offset + leaf_of(&ty.head()).1;
     vector_arg_refs_at(src, pkg, imports, ty, ctx, anchor, true, surface);
 }
 
@@ -263,19 +263,19 @@ pub(crate) fn vector_arg_refs_at(
     src: &str,
     pkg: &str,
     imports: &[String],
-    ty: &TypeExpression,
+    ty: &TypeRef,
     ctx: NewCtx,
     anchor: usize,
     emit_param_init: bool,
     surface: &mut Surface,
 ) {
     let _ = src;
-    let base = &ty.base;
-    let simple = !base.contains('.') && !base.contains(':');
-    if base != "*" && base != "void" && !(simple && BUILTINS.contains(&base.as_str())) {
-        let (leaf, _) = leaf_of(base);
+    let base = ty.head();
+    let simple = !ty.is_dotted() && !ty.has_qualified();
+    if !ty.is_star() && !ty.is_void() && !(simple && BUILTINS.contains(&base.as_str())) {
+        let (leaf, _) = leaf_of(&base);
         let candidates = if simple {
-            candidates_for(pkg, imports, base)
+            candidates_for(pkg, imports, &base)
         } else {
             vec![base.replace("::", ".").replace(':', ".")]
         };
@@ -291,7 +291,7 @@ pub(crate) fn vector_arg_refs_at(
             surface.refs.push(param_init_ref(stage, anchor));
         }
     }
-    for arg in &ty.args {
+    for arg in ty.args() {
         vector_arg_refs_at(
             src,
             pkg,

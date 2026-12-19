@@ -105,9 +105,9 @@ impl<'a> super::Emitter<'a> {
     /// same-file class — keeps its own package and is never re-prefixed
     /// with the current one. A bare name the local index cannot resolve
     /// keeps the pre-existing current-package shape.
-    pub(super) fn interface_mn(&mut self, base: &str, pkg_uri: &str) -> u32 {
-        let head = base.split_once(".<").map_or(base, |(h, _)| h);
-        let (ns_uri, short) = self.resolve_type_name(head);
+    pub(super) fn interface_mn(&mut self, ty: &A::TypeRef, pkg_uri: &str) -> u32 {
+        let head = ty.head();
+        let (ns_uri, short) = self.resolve_type_name(&head);
         let ns_uri = if ns_uri.is_empty() && !head.contains(['.', ':']) {
             pkg_uri.to_string()
         } else {
@@ -124,21 +124,21 @@ impl<'a> super::Emitter<'a> {
     /// `*` → 0 (absent/Any); dotted `a.b.C` splits into package-ns + short
     /// name (explicit imports, same-file classes, and `__AS3__.vec` `Vector`
     /// resolve first); `Vector.<T>` → `TypeName` over the qualified base.
-    pub(super) fn type_to_mn(&mut self, t: &A::TypeExpression) -> u32 {
-        if t.is_star() || t.base.is_empty() || t.base == "void" {
+    pub(super) fn type_to_mn(&mut self, t: &A::TypeRef) -> u32 {
+        if t.is_star() || t.is_error() || t.is_void() {
             return 0;
         }
-        let (ns_uri, short) = self.resolve_type_name(&t.base);
+        let (ns_uri, short) = self.resolve_type_name(&t.head());
         let ns = self.pool.package_ns(&ns_uri);
         let base = {
             let n = self.pool.string(&short);
             self.pool.multiname(Multiname::QName { ns, name: n })
         };
-        if t.args.is_empty() {
+        if t.args().is_empty() {
             return base;
         }
-        let mut params = Vec::with_capacity(t.args.len());
-        for a in &t.args {
+        let mut params = Vec::with_capacity(t.args().len());
+        for a in t.args() {
             params.push(self.type_to_mn(a));
         }
         self.pool
@@ -147,10 +147,10 @@ impl<'a> super::Emitter<'a> {
 
     /// Return-type multiname: explicit `:void` is `QName(public, "void")`
     /// (the reference records it; only *missing* annotations use index 0).
-    pub(super) fn return_type_to_mn(&mut self, t: Option<&A::TypeExpression>) -> u32 {
+    pub(super) fn return_type_to_mn(&mut self, t: Option<&A::TypeRef>) -> u32 {
         match t {
             None => 0,
-            Some(ty) if ty.base == "void" && ty.args.is_empty() => {
+            Some(ty) if ty.is_void() => {
                 let ns = self.pool.public_ns();
                 let n = self.pool.string("void");
                 self.pool.multiname(Multiname::QName { ns, name: n })
@@ -349,7 +349,8 @@ pub(super) fn dotted_qname(
     pkg_uri: &str,
     same_file: &HashMap<String, Vec<String>>,
 ) -> String {
-    let head = base.split_once(".<").map_or(base, |(h, _)| h);
+    let head_owned = A::TypeRef::from_printed(base, asc_parser::lexer::Span::default()).head();
+    let head = head_owned.as_str();
     if head.contains(['.', ':']) {
         return head.replace(':', ".");
     }

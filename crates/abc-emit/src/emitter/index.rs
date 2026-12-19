@@ -58,7 +58,7 @@ impl super::Emitter<'_> {
                 }
                 self.same_file_bases
                     .entry(qname.clone())
-                    .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
+                    .or_insert_with(|| c.base.as_ref().map(|t| t.head()));
                 self.same_file_members
                     .entry(qname.clone())
                     .or_insert_with(|| class_member_decls(&c.members));
@@ -79,7 +79,7 @@ impl super::Emitter<'_> {
                 self.same_file_interfaces.insert(qname.clone());
                 self.same_file_iface_bases
                     .entry(qname.clone())
-                    .or_insert_with(|| i.bases.iter().map(|b| b.base.clone()).collect());
+                    .or_insert_with(|| i.bases.iter().map(|b| b.head()).collect());
                 self.same_file_bases.entry(qname.clone()).or_insert(None);
                 self.same_file_members
                     .entry(qname)

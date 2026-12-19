@@ -352,7 +352,10 @@ impl super::Emitter<'_> {
         let second_mn = if self.strict {
             base_mn
         } else {
-            let printed = c.base.as_ref().map_or("Object", |t| t.base.as_str());
+            let printed = c
+                .base
+                .as_ref()
+                .map_or_else(|| "Object".to_string(), |t| t.head());
             let short = printed
                 .rsplit(['.', ':'])
                 .next()

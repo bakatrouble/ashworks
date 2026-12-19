@@ -6,7 +6,7 @@
 use super::tokens::{BP, Ctx, expect_insert, kind_is, thru};
 use super::types::type_parser;
 use super::unary::unary_parser;
-use crate::ast::{AssignOp, BinOp, Expr, ExprKind, TypeExpression};
+use crate::ast::{AssignOp, BinOp, Expr, ExprKind, TypeRef};
 use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 /// Build the full expression parser (assignment level).
@@ -245,7 +245,7 @@ fn cast_kind(kind: &TokenKind) -> Option<CastKind> {
 struct BinOperands<'a> {
     atom: BP<'a, Expr>,
     rhs: BP<'a, Expr>,
-    cast_type: BP<'a, TypeExpression>,
+    cast_type: BP<'a, TypeRef>,
     allow_in: bool,
 }
 

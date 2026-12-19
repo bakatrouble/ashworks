@@ -31,11 +31,7 @@ impl CollectVisitor<'_> {
             file,
             base: None,
             interfaces: Vec::new(),
-            bases: i
-                .bases
-                .iter()
-                .map(asc_parser::ast::TypeExpression::qualified)
-                .collect(),
+            bases: i.bases.clone(),
             members: HashMap::new(),
             member_details: Vec::new(),
             is_namespace: false,
@@ -82,7 +78,7 @@ impl CollectVisitor<'_> {
                         value_type: sig
                             .return_type
                             .as_ref()
-                            .map(asc_parser::ast::TypeExpression::qualified),
+                            .map(asc_parser::ast::TypeRef::qualified),
                         init_null: false,
                     });
                 }

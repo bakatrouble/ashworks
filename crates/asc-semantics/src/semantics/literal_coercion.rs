@@ -5,7 +5,7 @@ use super::coerce_infer::{const_folded, unwrapped};
 use super::core::Resolver;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use super::util::position_trailer;
-use asc_parser::ast::{Expr, ExprKind, TypeExpression};
+use asc_parser::ast::{Expr, ExprKind, TypeRef};
 use asc_parser::diag::AscCode;
 
 impl Resolver {
@@ -32,11 +32,11 @@ impl Resolver {
     pub(crate) fn check_implicit_coercion(
         &mut self,
         file: usize,
-        declared: &TypeExpression,
+        declared: &TypeRef,
         init: &Expr,
         at_class_member: bool,
     ) {
-        if !declared.args.is_empty() {
+        if !declared.args().is_empty() {
             return;
         }
         // `null` initializers: class members fail `checkDefaultValue`
@@ -46,7 +46,7 @@ impl Resolver {
         // `LintEvaluator.java:1317` family). String/Object accept.
         if matches!(init.kind, ExprKind::Null) {
             if !matches!(
-                declared.base.as_str(),
+                declared.head().as_str(),
                 "int" | "uint" | "Number" | "Boolean"
             ) {
                 return;
@@ -57,7 +57,7 @@ impl Resolver {
                     path,
                     message: format!(
                         "Incompatible default value of type Null where {} is expected.{}",
-                        declared.base,
+                        declared.head(),
                         position_trailer(&init.span),
                     ),
                     span: init.span,
@@ -67,7 +67,7 @@ impl Resolver {
             } else {
                 self.diagnostics.push(Diagnostic {
                     path,
-                    message: format!("null used where a {} value was expected.", declared.base),
+                    message: format!("null used where a {} value was expected.", declared.head()),
                     span: init.span,
                     severity: Severity::Warning,
                     code: AscCode::BadNullAssignment,
@@ -77,7 +77,7 @@ impl Resolver {
         }
         // Only value-typed declarations coerce (`*`/object/void accept
         // anything).
-        let declared_family = value_family(&declared.base);
+        let declared_family = value_family(&declared.head());
         if declared_family == 0 {
             return;
         }
@@ -102,14 +102,14 @@ impl Resolver {
                 path: path.clone(),
                 message: format!(
                     "Incompatible default value of type {actual} where {} is expected.{}",
-                    declared.base,
+                    declared.head(),
                     position_trailer(&init.span),
                 ),
                 span: init.span,
                 severity: Severity::Error,
                 code: AscCode::IncompatibleDefaultValue,
             });
-            if declared.base == "Boolean" {
+            if declared.head_is("Boolean") {
                 return;
             }
             self.note_no_dup_init(file, init.id);
@@ -121,7 +121,7 @@ impl Resolver {
                     path,
                     message: format!(
                         "Implicit coercion of a value of type {actual} to an unrelated type {}.{}",
-                        declared.base,
+                        declared.head(),
                         position_trailer(&init.span),
                     ),
                     span: init.span,
@@ -131,7 +131,7 @@ impl Resolver {
             }
             return;
         }
-        if declared.base == "Boolean" {
+        if declared.head_is("Boolean") {
             self.diagnostics.push(Diagnostic {
                 path,
                 message: format!(
@@ -148,7 +148,7 @@ impl Resolver {
                 path,
                 message: format!(
                     "Implicit coercion of a value of type {actual} to an unrelated type {}.{}",
-                    declared.base,
+                    declared.head(),
                     position_trailer(&init.span),
                 ),
                 span: init.span,
@@ -169,7 +169,7 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        declared: Option<&TypeExpression>,
+        declared: Option<&TypeRef>,
         default: &Expr,
     ) {
         let path = self.files[file].clone();
@@ -187,16 +187,16 @@ impl Resolver {
             return;
         };
         let Some(declared) = declared else { return };
-        if !declared.args.is_empty() {
+        if !declared.args().is_empty() {
             return;
         }
-        let declared_family = value_family(&declared.base);
+        let declared_family = value_family(&declared.head());
         if declared_family == 0 {
             return;
         }
         let mismatch = if actual == "Null" {
             matches!(
-                declared.base.as_str(),
+                declared.head().as_str(),
                 "int" | "uint" | "Number" | "Boolean"
             )
         } else if actual == "*" {
@@ -209,7 +209,7 @@ impl Resolver {
                 path,
                 message: format!(
                     "Incompatible default value of type {actual} where {} is expected.{}",
-                    declared.base,
+                    declared.head(),
                     position_trailer(&default.span),
                 ),
                 span: default.span,
@@ -243,7 +243,7 @@ impl Resolver {
                 }
                 Some(
                     self.infer_value_type(scope, expr)
-                        .unwrap_or_else(|| "*".to_string()),
+                        .map_or_else(|| "*".to_string(), |t| t.head()),
                 )
             }
             ExprKind::Unary { operand, .. } => self.param_const_type(scope, operand),

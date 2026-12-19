@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 
 use asc_frontend::ast::{
-    Attrs, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, MetaData, TypeExpression,
+    Attrs, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, MetaData, TypeRef,
 };
 
 use crate::asc::doc::{DocUnit, Scope, has_attr};
@@ -24,9 +24,9 @@ fn access_kind(attrs: &Attrs) -> &'static str {
 
 /// `DocCommentNode.getRefName` over a written type: dotted base
 /// plus `$`-joined type arguments (`Vector.<T>` → `Vector$T`).
-pub(crate) fn ref_name(ty: &TypeExpression) -> String {
-    let mut out = ty.base.clone();
-    for arg in &ty.args {
+pub(crate) fn ref_name(ty: &TypeRef) -> String {
+    let mut out = ty.head();
+    for arg in ty.args() {
         out.push('$');
         out.push_str(&ref_name(arg));
     }

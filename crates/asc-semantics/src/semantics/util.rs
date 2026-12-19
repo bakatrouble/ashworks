@@ -2,7 +2,7 @@
 
 use super::core::UseKind;
 use super::symbols::{ItemInfo, PackageSymbols, Severity};
-use asc_parser::ast::{FunctionDef, Stmt, StmtKind, TypeExpression};
+use asc_parser::ast::{FunctionDef, Stmt, StmtKind, TypeRef};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 
@@ -108,17 +108,8 @@ pub(crate) fn after_dot(span: Span) -> Span {
 }
 
 /// Printed form of a type (`Vector.<T>`, nullable `?`).
-pub(crate) fn print_ty(ty: &TypeExpression) -> String {
-    let mut out = ty.base.clone();
-    if !ty.args.is_empty() {
-        use std::fmt::Write as _;
-        let args: Vec<String> = ty.args.iter().map(print_ty).collect();
-        let _ = write!(out, ".<{}>", args.join(","));
-    }
-    if ty.nullable {
-        out.push('?');
-    }
-    out
+pub(crate) fn print_ty(ty: &TypeRef) -> String {
+    ty.printed()
 }
 
 /// Playerglobal / top-level builtins bound in the global scope.
@@ -174,7 +165,7 @@ pub(crate) const BUILTINS: &[&str] = &[
 
 /// Printed form of a type annotation for accessor comparison (`*` when
 /// absent, matching the untyped default).
-pub(crate) fn printed_ty(ty: Option<&TypeExpression>) -> String {
+pub(crate) fn printed_ty(ty: Option<&TypeRef>) -> String {
     ty.map_or_else(|| "*".to_string(), print_ty)
 }
 

@@ -4,10 +4,10 @@ use super::core::{Resolver, Use, UseKind};
 use super::deps::DefinitionCatalog;
 use super::symbols::{Binding, BindingKind, Diagnostic, Scope, ScopeId, ScopeKind, Severity};
 use super::util::{after_dot, package_has};
-use crate::type_lattice::{is_any, short_name};
+use crate::type_lattice::short_name;
 use crate::typed::{ClassCatalog, ClassView};
 use asc_parser::ast::{
-    AssignOp, Expr, ExprKind, NodeId, Selector, SelectorKind, TypeExpression, UNNUMBERED_NODE,
+    AssignOp, Expr, ExprKind, NodeId, Selector, SelectorKind, TypeRef, UNNUMBERED_NODE,
 };
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
@@ -91,9 +91,12 @@ impl Resolver {
         file: usize,
         scope: ScopeId,
         name: flex_ids::Symbol,
-        ty: Option<&TypeExpression>,
+        ty: Option<&TypeRef>,
     ) {
-        let printed = ty.map_or_else(|| "*".to_string(), |t| t.base.clone());
+        let printed = ty.map_or_else(
+            || asc_parser::ast::TypeRef::any(Span::default()),
+            |t| t.clone(),
+        );
         let key = (scope, name);
         if !self.decl_types.contains_key(&key) {
             self.var_order.push((file, scope, key.1));
@@ -109,7 +112,7 @@ impl Resolver {
         &mut self,
         scope: ScopeId,
         name: flex_ids::Symbol,
-        inferred: Option<String>,
+        inferred: Option<asc_parser::ast::TypeRef>,
     ) {
         let Some((bscope, _)) = self.binding_scope_of(scope, name.as_str()) else {
             return;
@@ -119,13 +122,15 @@ impl Resolver {
             .decl_types
             .get(&key)
             .cloned()
-            .unwrap_or_else(|| "*".to_string());
-        if !is_any(&declared) {
+            .unwrap_or_else(|| asc_parser::ast::TypeRef::any(Span::default()));
+        if !declared.is_any() {
             self.flow_types.insert(key, declared);
             return;
         }
-        self.flow_types
-            .insert(key, inferred.unwrap_or_else(|| "*".to_string()));
+        self.flow_types.insert(
+            key,
+            inferred.unwrap_or_else(|| asc_parser::ast::TypeRef::any(Span::default())),
+        );
     }
 
     /// Innermost scope (from `scope` outward) binding `name`, with its kind.
@@ -256,16 +261,20 @@ impl Resolver {
 
     /// Declared-or-narrowed static type of `name` visible from `scope`
     /// (`*` when absent/dynamic).
-    pub(crate) fn static_type_of(&self, scope: ScopeId, name: flex_ids::Symbol) -> String {
+    pub(crate) fn static_type_of(
+        &self,
+        scope: ScopeId,
+        name: flex_ids::Symbol,
+    ) -> asc_parser::ast::TypeRef {
         let Some((bscope, _)) = self.binding_scope_of(scope, name.as_str()) else {
-            return "*".to_string();
+            return asc_parser::ast::TypeRef::any(Span::default());
         };
         let key = (bscope, name);
         self.flow_types
             .get(&key)
             .or_else(|| self.decl_types.get(&key))
             .cloned()
-            .unwrap_or_else(|| "*".to_string())
+            .unwrap_or_else(|| asc_parser::ast::TypeRef::any(Span::default()))
     }
 }
 

@@ -195,7 +195,7 @@ impl<'a> super::Emitter<'a> {
         &mut self,
         idx: u32,
         debug_name: Option<&str>,
-        return_type: Option<&A::TypeExpression>,
+        return_type: Option<&A::TypeRef>,
         params: &[A::Param],
         mut flags: u8,
         has_param_names: bool,

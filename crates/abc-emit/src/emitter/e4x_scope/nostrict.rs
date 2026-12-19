@@ -45,17 +45,14 @@ impl super::super::Emitter<'_> {
     /// through `ApplyType`; see the emitter module docs). Under
     /// `-strict=false` the type name is an ordinary identifier and
     /// takes the scope-set multiname (dotted bases stay qualified).
-    pub(in crate::emitter) fn late_type_mn(
-        &mut self,
-        t: &asc_parser::ast::TypeExpression,
-    ) -> Option<u32> {
-        if t.is_star() || t.base.is_empty() || t.base == "void" || !t.args.is_empty() {
+    pub(in crate::emitter) fn late_type_mn(&mut self, t: &asc_parser::ast::TypeRef) -> Option<u32> {
+        if t.is_star() || t.is_error() || t.is_void() || !t.args().is_empty() {
             return None;
         }
-        if let Some(mn) = self.nostrict_ident_mn(&t.base) {
+        if let Some(mn) = self.nostrict_ident_mn(&t.head()) {
             return Some(mn);
         }
-        let (ns_uri, short) = self.resolve_type_name(&t.base);
+        let (ns_uri, short) = self.resolve_type_name(&t.head());
         Some(self.pool.qname_package(&ns_uri, &short))
     }
 

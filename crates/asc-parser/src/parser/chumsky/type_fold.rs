@@ -2,15 +2,16 @@
 //! (split from `types` for the layout cap).
 
 use super::tokens::ident_text;
-use crate::ast::TypeExpression;
+use crate::ast::{NamePart, TypeRef};
 use crate::lexer::Token;
+use flex_ids::Symbol;
 
 /// One segment after the first name: `.name`, `.<args>`, `::name`.
 /// Indices are token positions for cast-outcome diagnostics.
 pub(crate) enum Segment {
-    Name(String),
-    Apply(Vec<TypeExpression>),
-    QualifiedName(String, usize),
+    Name(Symbol),
+    Apply(Vec<TypeRef>),
+    QualifiedName(Symbol, usize),
     QualifiedStar(usize),
     QualifiedBracket,
 }
@@ -26,11 +27,9 @@ pub(crate) struct QualifiedTail {
     pub(crate) applied: bool,
 }
 
-/// Folds segments into `(base, args, qualified)`; the tail is the
-/// trailing dotted segment after `::` (empty if bare). Cast-mode
-/// Access outcomes (mirrors hand `cast_access_outcome`): bracket
-/// and non-config tails report the qualifier, star reports `*`,
-/// config tails report the name unless defined (consts defer to
+/// Cast-mode Access outcomes (mirrors hand `cast_access_outcome`):
+/// bracket and non-config tails report the qualifier, star reports
+/// `*`, config tails report the name unless defined (consts defer to
 /// semantics coercion, reference-like defines stay silent).
 pub(crate) fn cast_access(
     tail: &QualifiedTail,
@@ -65,24 +64,29 @@ pub(crate) fn cast_access(
     }
 }
 
+/// Folds segments into `(name parts, apply args, qualified)`; the
+/// apply args are the last `.<…>` segment's arguments (mirroring the
+/// historical `(base, args)` fold, where a later dotted segment
+/// after an apply extended the base path). The tail is the trailing
+/// dotted segment after `::` (empty if bare).
 pub(crate) fn fold_segments(
     tok: &Token,
     segments: Vec<Segment>,
-) -> (String, Vec<TypeExpression>, Option<QualifiedTail>) {
-    let mut base = ident_text(tok).to_string();
-    let mut last_seg = base.clone();
+) -> (Vec<NamePart>, Vec<TypeRef>, Option<QualifiedTail>) {
+    let first = ident_text(tok);
+    let mut parts = vec![NamePart::Segment(first)];
+    let mut last_seg = first;
     let mut args = Vec::new();
     let mut qualified: Option<QualifiedTail> = None;
     for seg in segments {
         match seg {
             Segment::Name(name) => {
-                base.push('.');
+                parts.push(NamePart::Segment(name));
                 if let Some(q) = &mut qualified {
-                    q.tail.clone_from(&name);
+                    q.tail = name.as_str().to_string();
                 } else {
-                    last_seg.clone_from(&name);
+                    last_seg = name;
                 }
-                base.push_str(&name);
             }
             Segment::Apply(a) => {
                 if let Some(q) = &mut qualified {
@@ -91,12 +95,11 @@ pub(crate) fn fold_segments(
                 args = a;
             }
             Segment::QualifiedName(name, idx) => {
-                base.push_str("::");
-                base.push_str(&name);
+                parts.push(NamePart::Qualified(name));
                 qualified = Some(QualifiedTail {
                     tail: String::new(),
-                    ns: last_seg.clone(),
-                    name: name.clone(),
+                    ns: last_seg.as_str().to_string(),
+                    name: name.as_str().to_string(),
                     name_idx: idx,
                     star_idx: None,
                     bracket: false,
@@ -105,10 +108,10 @@ pub(crate) fn fold_segments(
                 last_seg = name;
             }
             Segment::QualifiedStar(idx) => {
-                base.push_str("::*");
+                parts.push(NamePart::QualifiedStar);
                 qualified = Some(QualifiedTail {
                     tail: String::new(),
-                    ns: last_seg.clone(),
+                    ns: last_seg.as_str().to_string(),
                     name: String::new(),
                     name_idx: idx,
                     star_idx: Some(idx),
@@ -117,10 +120,10 @@ pub(crate) fn fold_segments(
                 });
             }
             Segment::QualifiedBracket => {
-                base.push_str("::[]");
+                parts.push(NamePart::QualifiedBracket);
                 qualified = Some(QualifiedTail {
                     tail: String::new(),
-                    ns: last_seg.clone(),
+                    ns: last_seg.as_str().to_string(),
                     name: String::new(),
                     name_idx: 0,
                     star_idx: None,
@@ -130,5 +133,5 @@ pub(crate) fn fold_segments(
             }
         }
     }
-    (base, args, qualified)
+    (parts, args, qualified)
 }

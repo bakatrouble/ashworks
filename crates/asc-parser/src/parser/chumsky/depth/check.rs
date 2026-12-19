@@ -23,7 +23,7 @@ pub(crate) fn check_ast_depth(prog: &Program) -> PResult<()> {
         let d = depth + 1;
         match node {
             DepthNode::T(t) => {
-                for a in &t.args {
+                for a in t.args() {
                     stack.push((DepthNode::T(a), d));
                 }
             }

@@ -123,12 +123,12 @@ pub struct ItemInfo {
     /// table (last `add_source` wins); method checks only trust the entry
     /// from the use's own file (single-file compilation reality).
     pub file: usize,
-    /// `extends` target (printed `TypeExpression`), classes only.
-    pub base: Option<String>,
+    /// `extends` target (written type), classes only.
+    pub base: Option<asc_parser::ast::TypeRef>,
     /// `implements` targets, classes only.
-    pub interfaces: Vec<String>,
+    pub interfaces: Vec<asc_parser::ast::TypeRef>,
     /// `extends` targets, interfaces only.
-    pub bases: Vec<String>,
+    pub bases: Vec<asc_parser::ast::TypeRef>,
     /// Method/field names (classes) or method names (interfaces).
     pub members: HashMap<String, Span>,
     /// Per-trait namespace/access detail (inherited-slot matching).

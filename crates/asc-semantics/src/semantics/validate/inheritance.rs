@@ -4,6 +4,7 @@
 use super::checks::FileChecks;
 use super::tables::{ClassInfo, simple_name};
 use super::{CheckDiagnostic, DiagKind};
+use asc_parser::ast::TypeRef;
 
 impl FileChecks<'_> {
     /// `resolveInheritance` rejections across the staged siblings:
@@ -14,7 +15,7 @@ impl FileChecks<'_> {
         let Some(base) = &info.base else {
             return;
         };
-        let Some(base_info) = self.tables.find_class(&info.package, base) else {
+        let Some(base_info) = self.tables.find_class(&info.package, &base.qualified()) else {
             return;
         };
         if !base_info.is_final {
@@ -44,7 +45,7 @@ impl FileChecks<'_> {
         let mut current = info;
         let mut circular = false;
         while let Some(base) = &current.base {
-            let simple = simple_name(base).to_string();
+            let simple = simple_name(&base.qualified()).to_string();
             if simple == info.name {
                 circular = true;
                 break;
@@ -52,7 +53,7 @@ impl FileChecks<'_> {
             if !seen.insert(simple.clone()) {
                 break;
             }
-            let Some(next) = self.tables.find_class(&current.package, base) else {
+            let Some(next) = self.tables.find_class(&current.package, &base.qualified()) else {
                 break;
             };
             current = next;
@@ -70,8 +71,11 @@ impl FileChecks<'_> {
     }
 
     /// `(line, col)` of the `extends` base name on the class declaration.
-    pub(crate) fn base_position(&self, info: &ClassInfo, base: &str) -> (u32, u32) {
-        let simple = simple_name(base);
+    pub(crate) fn base_position(&self, info: &ClassInfo, base: &TypeRef) -> (u32, u32) {
+        let head = base.head();
+        let simple = base
+            .last_segment()
+            .map_or_else(|| simple_name(&head), |s| s.as_str());
         let start = usize::try_from(info.span.line).unwrap_or(1);
         for (index, line) in self.text.lines().enumerate() {
             let lineno = index + 1;

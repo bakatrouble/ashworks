@@ -105,10 +105,10 @@ impl super::super::Emitter<'_> {
                         Some((Some(t), _)) => Some(t),
                         _ => None,
                     })?;
-                if !ty.args.is_empty() || ty.is_star() {
+                if !ty.args().is_empty() || ty.is_star() {
                     return None;
                 }
-                match ty.base.as_str() {
+                match ty.head().as_str() {
                     "String" => Some("string"),
                     "int" | "Number" => Some("number"),
                     "Boolean" => Some("boolean"),
@@ -136,7 +136,7 @@ impl super::super::Emitter<'_> {
                 Self::is_int_local(fr, name)
                     || Self::act_slot_is_int(fr, name)
                     || self.member_is_int(name, operand.span)
-                    || matches!(self.captured_var(name), Some((Some(t), _)) if t.base == "int" && t.args.is_empty() && !t.is_star())
+                    || matches!(self.captured_var(name), Some((Some(t), _)) if t.is_name("int") && !t.is_star())
             }
             A::ExprKind::Member { base, selector } => {
                 let A::SelectorKind::Name(field) = &selector.kind else {
@@ -149,7 +149,7 @@ impl super::super::Emitter<'_> {
                 if let A::ExprKind::Ident(recv) = &base.kind
                     && let Some(ty) = fr.local_types.get(recv)
                 {
-                    return self.same_file_member_is_int(&ty.base.clone(), field);
+                    return self.same_file_member_is_int(&ty.head(), field);
                 }
                 false
             }
@@ -183,7 +183,7 @@ impl super::super::Emitter<'_> {
                 } else {
                     m.ty.as_ref()
                 };
-                return ty.is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star());
+                return ty.is_some_and(|t| t.is_name("int") && !t.is_star());
             }
             match self.same_file_bases.get(&cur) {
                 Some(Some(base)) => cur = base.clone(),

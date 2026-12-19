@@ -7,11 +7,7 @@ impl super::super::Emitter<'_> {
     /// Declared return type of a same-file method/getter on `ty_base`
     /// (walking same-file bases); slot/const members keep their slot
     /// type. Mirrors [`Self::known_member_type`] for call results.
-    pub(super) fn known_method_return(
-        &self,
-        ty_base: &str,
-        name: &str,
-    ) -> Option<A::TypeExpression> {
+    pub(super) fn known_method_return(&self, ty_base: &str, name: &str) -> Option<A::TypeRef> {
         use super::super::{TRAIT_GETTER, TRAIT_METHOD};
         let (pkg, short) = self.resolve_type_name(ty_base);
         let mut cur = if pkg.is_empty() {
@@ -47,7 +43,7 @@ impl super::super::Emitter<'_> {
         ty_base: &str,
         name: &str,
         span: asc_parser::lexer::Span,
-    ) -> Option<A::TypeExpression> {
+    ) -> Option<A::TypeRef> {
         let (pkg, short) = self.resolve_type_name(ty_base);
         let dotted = if pkg.is_empty() {
             short
@@ -55,7 +51,7 @@ impl super::super::Emitter<'_> {
             format!("{pkg}.{short}")
         };
         let ret = self.chain_src?.library_member_return(&dotted, name)?;
-        Some(A::TypeExpression::simple(ret, span))
+        Some(A::TypeRef::simple(ret, span))
     }
 
     /// Return-type base name for a builtin-class prototype method call
@@ -65,11 +61,8 @@ impl super::super::Emitter<'_> {
         clippy::match_same_arms,
         reason = "arms mirror the reference type-name tables per shape"
     )]
-    pub(super) fn builtin_method_return(
-        ty: &A::TypeExpression,
-        method: &str,
-    ) -> Option<&'static str> {
-        let result = match (ty.base.as_str(), method) {
+    pub(super) fn builtin_method_return(ty: &A::TypeRef, method: &str) -> Option<&'static str> {
+        let result = match (ty.head().as_str(), method) {
             ("String", "split" | "match") => "Array",
             (
                 "String",

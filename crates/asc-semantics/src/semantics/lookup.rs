@@ -323,7 +323,7 @@ impl Resolver {
             declared_type: self
                 .decl_types
                 .get(&(scope, flex_ids::Symbol::intern(name)))
-                .cloned(),
+                .map(asc_parser::ast::TypeRef::head),
         }
     }
 

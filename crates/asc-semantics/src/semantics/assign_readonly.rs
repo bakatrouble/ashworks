@@ -68,7 +68,7 @@
 
 use super::assign_const::{trait_const_store, trait_defined_const_store, trait_function_store};
 use super::assign_lookup::{TraitLookup, getter_only_shape};
-use super::core::{Receiver, Resolver, Use, UseKind, type_head};
+use super::core::{Receiver, Resolver, Use, UseKind};
 use super::receiver::base_receiver;
 use super::symbols::{Diagnostic, ScopeId, ScopeKind, Severity};
 use crate::type_lattice::short_name;
@@ -79,7 +79,8 @@ use asc_parser::diag::AscCode;
 /// dynamically (`Object`, `XML`, `XMLList`): assignments through
 /// them never report read-only.
 pub(crate) fn is_dynamic_type(ty: &str) -> bool {
-    matches!(type_head(ty), "Object" | "XML" | "XMLList")
+    let ty = asc_parser::ast::TypeRef::from_printed(ty, asc_parser::lexer::Span::default());
+    ty.head_is("Object") || ty.head_is("XML") || ty.head_is("XMLList")
 }
 
 /// Static-type display for the slot-null diagnostics: the

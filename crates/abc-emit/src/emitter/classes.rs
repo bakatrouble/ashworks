@@ -327,7 +327,7 @@ impl super::Emitter<'_> {
         let mut interfaces = Vec::new();
         if !c.interfaces.is_empty() {
             for it in &c.interfaces {
-                interfaces.push(self.interface_mn(&it.base, pkg_uri));
+                interfaces.push(self.interface_mn(it, pkg_uri));
             }
         }
         let ctraits = self.build_ctraits(pkg_uri, c, ctx.private_ns, split, built);
@@ -340,7 +340,7 @@ impl super::Emitter<'_> {
         let mut interfaces = Vec::new();
         if !c.interfaces.is_empty() {
             for it in &c.interfaces {
-                interfaces.push(self.interface_mn(&it.base, pkg_uri));
+                interfaces.push(self.interface_mn(it, pkg_uri));
             }
         }
         let name_idx = self.pool.qname(class_ns, &c.name);

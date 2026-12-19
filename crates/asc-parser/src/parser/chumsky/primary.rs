@@ -7,7 +7,7 @@ use super::tokens::{BP, Ctx, SpikeExtra, Tok, expect_insert, kind_is, peek_map, 
 use super::types::type_args;
 
 pub(crate) use super::qualified::{at_qualified_tail, member_text, qualified_tail};
-use crate::ast::{Expr, ExprKind, Qualified, TypeExpression};
+use crate::ast::{Expr, ExprKind, QNameRef, Qualified, TypeRef};
 use crate::lexer::{Span, Token, TokenKind, XmlMark, XmlSeg};
 use chumsky::prelude::*;
 
@@ -256,22 +256,16 @@ fn new_or_primary<'a>(
             .then_ignore(expect_insert(ctx, TokenKind::RBracket))
             .map(|(mut tys, items)| {
                 let ty = if tys.len() == 1 {
-                    tys.pop().unwrap_or_else(|| {
-                        TypeExpression::simple(String::new(), crate::lexer::Span::default())
-                    })
+                    tys.pop()
+                        .unwrap_or_else(|| TypeRef::error(crate::lexer::Span::default()))
                 } else {
                     let joined = tys
                         .iter()
-                        .map(TypeExpression::qualified)
+                        .map(TypeRef::qualified)
                         .collect::<Vec<_>>()
                         .join(", ");
                     let span = tys.first().map_or_else(Default::default, |t| t.span);
-                    TypeExpression {
-                        base: joined,
-                        args: Vec::new(),
-                        nullable: false,
-                        span,
-                    }
+                    TypeRef::named(QNameRef::single(flex_ids::Symbol::intern(&joined)), span)
                 };
                 ExprKind::Vector { ty, items }
             });

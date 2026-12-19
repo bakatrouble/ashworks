@@ -2,7 +2,7 @@
 //! Everything here renders from real AST fields; defaults and
 //! initializers are sliced from the declaring file's text.
 
-use asc_frontend::ast::{ClassDef, FunctionDef, FunctionSig, InterfaceDef, Param, TypeExpression};
+use asc_frontend::ast::{ClassDef, FunctionDef, FunctionSig, InterfaceDef, Param, TypeRef};
 use asc_frontend::semantics::{BindingKind, SymbolHit};
 
 /// Fallback signature from the hit alone (kind/name/declared type),
@@ -84,10 +84,10 @@ pub(super) fn format_function(f: &FunctionDef, text: &str) -> String {
     )
 }
 
-pub(super) fn type_list(types: &[TypeExpression]) -> String {
+pub(super) fn type_list(types: &[TypeRef]) -> String {
     types
         .iter()
-        .map(TypeExpression::qualified)
+        .map(TypeRef::qualified)
         .collect::<Vec<_>>()
         .join(", ")
 }

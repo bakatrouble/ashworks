@@ -12,7 +12,7 @@ pub use walk_decl::{
     walk_function_def_mut, walk_function_sig_mut, walk_import_mut, walk_interface_def_mut,
     walk_interface_member_mut, walk_meta_data_mut, walk_package_item_mut, walk_package_mut,
     walk_param_mut, walk_qualified_mut, walk_selector_kind_mut, walk_selector_mut,
-    walk_type_expression_mut, walk_var_binding_mut, walk_var_def_mut,
+    walk_type_ref_mut, walk_var_binding_mut, walk_var_def_mut,
 };
 pub use walk_expr::{walk_expr_mut, walk_xml_part_mut};
 pub use walk_stmt::{walk_program_mut, walk_stmt_mut};
@@ -20,7 +20,7 @@ pub use walk_stmt::{walk_program_mut, walk_stmt_mut};
 use crate::ast::{
     Case, Catch, ClassDef, Expr, ForInBinding, ForInit, FunctionDef, FunctionSig, Import,
     InterfaceDef, InterfaceMember, MetaData, Package, PackageItem, Param, Program, Qualified,
-    Selector, SelectorKind, Stmt, TypeExpression, VarBinding, VarDef, XmlPart,
+    Selector, SelectorKind, Stmt, TypeRef, VarBinding, VarDef, XmlPart,
 };
 
 /// Mutable AST visitor. Override the `visit_*` methods you care
@@ -111,8 +111,8 @@ pub trait VisitMut {
         walk_qualified_mut(self, node);
     }
     /// Visit a type expression.
-    fn visit_type_expression(&mut self, node: &mut TypeExpression) {
-        walk_type_expression_mut(self, node);
+    fn visit_type_ref(&mut self, node: &mut TypeRef) {
+        walk_type_ref_mut(self, node);
     }
     /// Visit one metadata annotation (leaf: key/value text only).
     fn visit_meta_data(&mut self, node: &mut MetaData) {

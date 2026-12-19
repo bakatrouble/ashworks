@@ -178,7 +178,14 @@ fn inherited_member_resolves_across_files() {
         resolution.warnings().collect::<Vec<_>>()
     );
     let sub_info = &resolution.packages["demo"].classes["Sub"];
-    assert_eq!(sub_info.base.as_deref(), Some("Base"));
+    assert_eq!(
+        sub_info
+            .base
+            .as_ref()
+            .map(asc_parser::ast::TypeRef::head)
+            .as_deref(),
+        Some("Base")
+    );
 }
 
 #[test]

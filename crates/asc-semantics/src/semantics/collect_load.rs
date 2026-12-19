@@ -187,7 +187,9 @@ impl Resolver {
         allow_super: bool,
     ) -> Option<Receiver> {
         if let Some(path) = self.qualified_chain(scope, base) {
-            return Some(Receiver::StaticClass(path));
+            return Some(Receiver::StaticClass(
+                asc_parser::ast::QNameRef::from_dotted(&path),
+            ));
         }
         match &base.kind {
             ExprKind::Super => {
@@ -209,10 +211,10 @@ impl Resolver {
                 Some(Receiver::Member {
                     scope,
                     base: Box::new(self.member_receiver_static(scope, inner, allow_super)?),
-                    name: name.to_string(),
+                    name: *name,
                 })
             }
-            ExprKind::As { ty, .. } => Some(Receiver::Cast(ty.base.replace("::", "."))),
+            ExprKind::As { ty, .. } => Some(Receiver::Cast(ty.clone())),
             ExprKind::Paren(exprs) if exprs.len() == 1 => {
                 self.member_receiver_static(scope, &exprs[0], allow_super)
             }
@@ -220,8 +222,12 @@ impl Resolver {
                 self.call_cast_receiver(scope, callee)
             }
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(Receiver::Class(name.to_string())),
-                _ => self.qualified_chain(scope, callee).map(Receiver::Class),
+                ExprKind::Ident(name) => {
+                    Some(Receiver::Class(asc_parser::ast::QNameRef::single(*name)))
+                }
+                _ => self
+                    .qualified_chain(scope, callee)
+                    .map(|p| Receiver::Class(asc_parser::ast::QNameRef::from_dotted(&p))),
             },
             _ => self.receiver_static(scope, base),
         }
@@ -238,10 +244,15 @@ impl Resolver {
                     kind,
                     BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
                 )
-                .then(|| Receiver::Cast(name.to_string()))
+                .then(|| {
+                    Receiver::Cast(asc_parser::ast::TypeRef::named(
+                        asc_parser::ast::QNameRef::single(*name),
+                        callee.span,
+                    ))
+                })
             }
             ExprKind::Member { .. } => {
-                let mut parts: Vec<String> = Vec::new();
+                let mut parts: Vec<flex_ids::Symbol> = Vec::new();
                 let mut current = callee;
                 loop {
                     match &current.kind {
@@ -249,18 +260,18 @@ impl Resolver {
                             let SelectorKind::Name(name) = &selector.kind else {
                                 return None;
                             };
-                            parts.push(name.to_string());
+                            parts.push(*name);
                             current = base;
                         }
                         ExprKind::Ident(head) => {
-                            parts.push(head.to_string());
+                            parts.push(*head);
                             break;
                         }
                         _ => return None,
                     }
                 }
-                let head = parts.last()?;
-                if let Some((_, kind)) = self.binding_scope_of(scope, head)
+                let head = *parts.last()?;
+                if let Some((_, kind)) = self.binding_scope_of(scope, head.as_str())
                     && !matches!(
                         kind,
                         BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
@@ -269,7 +280,10 @@ impl Resolver {
                     return None;
                 }
                 parts.reverse();
-                Some(Receiver::Cast(parts.join(".")))
+                Some(Receiver::Cast(asc_parser::ast::TypeRef::named(
+                    asc_parser::ast::QNameRef::from_segments(parts),
+                    callee.span,
+                )))
             }
             _ => None,
         }

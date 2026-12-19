@@ -88,7 +88,7 @@ impl super::Emitter<'_> {
             .sig
             .return_type
             .as_ref()
-            .is_none_or(|t| t.base == "void" || t.is_star());
+            .is_none_or(|t| t.is_void() || t.is_star());
         // Param registers include `...rest` (it takes a `MethodInfo` slot).
         let mut fr = {
             let nparams = f.sig.params.len() as u32;
@@ -316,7 +316,7 @@ impl super::Emitter<'_> {
         f: &A::FunctionDef,
         body: &[A::Stmt],
         hoisted: &[super::scan::HoistedVar],
-        declared: &[(Symbol, Option<A::TypeExpression>, bool)],
+        declared: &[(Symbol, Option<A::TypeRef>, bool)],
         anon_id: Option<u32>,
         has_arguments: bool,
     ) {

@@ -361,7 +361,7 @@ pub struct Emitter<'a> {
     script_iface_alloc: bool,
     /// Declared names (with types) of enclosing function frames, outermost
     /// first, for captured-variable resolution in nested closures.
-    cap_scopes: Vec<Vec<(asc_parser::Symbol, Option<A::TypeExpression>, bool)>>,
+    cap_scopes: Vec<Vec<(asc_parser::Symbol, Option<A::TypeRef>, bool)>>,
     /// Dotted names of same-file `dynamic` classes.
     dynamic_classes: HashSet<String>,
     /// Reporting name of the source file under emission (driver-supplied

@@ -89,7 +89,7 @@ impl super::Emitter<'_> {
         r?;
         let statically_bool = matches!(
             self.expr_static_type(fr, cond),
-            Some(ref t) if t.base == "Boolean" && t.args.is_empty()
+            Some(ref t) if t.is_name("Boolean")
         );
         if !yields_boolean(cond) && !statically_bool {
             fr.op0(OP_CONVERT_B, 0);

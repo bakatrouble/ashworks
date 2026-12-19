@@ -129,8 +129,11 @@ fn walk_forin(
                 surface,
             );
             if !each && let Some(binding) = var.bindings.last() {
-                let leaf = binding.ty.as_ref().map(|ty| ty_leaf(&ty.base));
-                forin_key_diag(surface, binding.span.offset, leaf);
+                let leaf = binding
+                    .ty
+                    .as_ref()
+                    .map(|ty| ty_leaf(&ty.head()).to_string());
+                forin_key_diag(surface, binding.span.offset, leaf.as_deref());
             }
         }
         ForInBinding::Expr(expr) => {
