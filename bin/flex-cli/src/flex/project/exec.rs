@@ -274,7 +274,7 @@ pub fn run_project(
 /// A spec matching a `[[target]]` main inherits that target's
 /// options and output; several positionals delegate the
 /// pipeline's own `only one source` rejection untouched.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
 )]
@@ -313,7 +313,7 @@ fn run_filespec(
 /// project mode the spec names targets, never legacy sources —
 /// the pipeline project's rule) or compile every target
 /// sequentially, failing fast.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
 )]

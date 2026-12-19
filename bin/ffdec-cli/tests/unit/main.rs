@@ -23,14 +23,14 @@ fn run(args: &[&str]) -> (ExitCode, String, String) {
     (code, stdout, stderr)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixtures are tiny and local")]
+#[expect(clippy::unwrap_used, reason = "test fixtures are tiny and local")]
 fn write_swf(dir: &std::path::Path, name: &str, bytes: &[u8]) -> std::path::PathBuf {
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
     path
 }
 
-#[allow(clippy::unwrap_used, reason = "test assertions parse our own JSON")]
+#[expect(clippy::unwrap_used, reason = "test assertions parse our own JSON")]
 fn json_line(stdout: &str) -> serde_json::Value {
     assert_eq!(
         stdout.lines().count(),
@@ -66,7 +66,7 @@ fn check_ok_json_shape_and_exit() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one scenario: json+human+verbose assertions"
 )]

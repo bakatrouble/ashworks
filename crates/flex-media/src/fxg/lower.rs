@@ -1,6 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     reason = "Java ShapeBuilder/ShapeHelper twip conversions: rint/trunc casts are contractual; coordinates are canvas-bounded"
 )]
 use super::emit::Transform;
@@ -57,7 +56,7 @@ fn cubic_to_quads(p0: Px, c1: Px, c2: Px, p3: Px) -> [(Px, Px); 4] {
     [(c1q, a1), (c2q, a2), (c3q, a3), (c4q, p3)]
 }
 
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "ShapeBuilder state fields mirror the Java builder (fill0/line selection, first-styled, closed)"
 )]

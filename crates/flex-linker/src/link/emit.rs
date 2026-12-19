@@ -65,10 +65,6 @@ pub fn link_with_framework<S: std::hash::BuildHasher>(
 /// Shared by the single-frame and FlexMovie paths. Ids are TEMPORARY;
 /// the caller dedups and rewrites them (see [`crate::define_dedup`]).
 /// `pub` for the CLI movie path (see [`PreparedAsset`]).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "positional tag-emission plumbing (slices plus out-params) mirrors the MovieEncoder visitAfter call shape"
-)]
 /// Mutable emission sinks shared by one asset's tag writers (tag
 /// stream plus binding/export/grid/license side tables and next id).
 pub(super) struct EmitSinks<'x, 'a> {
@@ -86,7 +82,7 @@ pub(super) struct EmitSinks<'x, 'a> {
 
 /// Emit one `DefineFont2` plus the license that rides `visitAfter`
 /// under the font's id.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "font tag plumbing plus the optional precomputed glyph conversion (slice 24)"
 )]
@@ -131,7 +127,7 @@ fn emit_font2_tags<'a>(
 /// Jobs-less [`emit_asset_tags_inner`] entry: delegates to
 /// the pooled glyph precompute at the default pool
 /// (`jobs == 0` resolution; FLEX-253: always pool).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "positional tag-emission plumbing (slices plus out-params) mirrors the MovieEncoder visitAfter call shape"
 )]
@@ -167,7 +163,7 @@ pub fn emit_asset_tags<'a>(
 /// conversion may be precomputed concurrently (`precomputed_fonts`,
 /// slice 24); every other arm and all sink/id assignment stays
 /// in this serial loop in asset order.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "positional tag-emission plumbing over the AssetKind table mirrors the MovieEncoder visitAfter shape"

@@ -118,7 +118,7 @@ pub(crate) enum MemberFnKind {
 }
 
 #[derive(Clone, Debug, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "independent member-kind flags (var/method/getter/setter/ctor)"
 )]
@@ -172,7 +172,7 @@ impl MemberFrame {
     }
 
     /// One method/getter/setter member definition.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "member facts (kind/static/span/return) threaded explicitly"
     )]
@@ -239,10 +239,6 @@ impl MemberFrame {
 
     /// Constructor-name misuse for a member named exactly as
     /// its class (probed matrix); always handled (`true`).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "member facts (kind/static/span/return) threaded explicitly"
-    )]
     fn ctor_named_member(
         &mut self,
         surface: &mut Surface,

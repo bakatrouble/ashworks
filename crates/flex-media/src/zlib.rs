@@ -18,7 +18,7 @@ pub fn zlib_compress_best(raw: &[u8]) -> Vec<u8> {
     zlib_compress_with(raw, flate2::Compression::best())
 }
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "flate2 over a Vec sink cannot fail; the invariant is local to this function"
 )]

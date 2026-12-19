@@ -290,10 +290,6 @@ fn stmt_is_empty(s: &A::Stmt) -> bool {
     probe.empty
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "document-order walk mirroring the reference codegen order"
-)]
 pub(in super::super) fn flip_default_names(
     body: &[A::Stmt],
     declared: &HashSet<Symbol>,

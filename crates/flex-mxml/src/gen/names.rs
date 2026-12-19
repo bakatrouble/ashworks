@@ -118,7 +118,7 @@ pub(crate) fn is_style_attr(name: &str, info: Option<&ComponentInfo>) -> bool {
 /// (styles) (`AbstractBuilder.java:511-523,688-692`, used at `:369,:649`).
 /// Both formats are harvested and consulted by `is_color_prop`; `named_color`
 /// is the fixed CSS list (`Descriptor.convertColorName`), no type direction.
-#[allow(
+#[expect(
     clippy::unreadable_literal,
     reason = "color table reads better as plain 0xRRGGBB than with separators"
 )]

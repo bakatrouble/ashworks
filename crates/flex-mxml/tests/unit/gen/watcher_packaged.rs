@@ -15,11 +15,7 @@ const PACKAGED_DOC: &str = r#"<s:VGroup xmlns:fx="http://ns.adobe.com/mxml/2009"
     <s:Label id="lab" text="{title}"/>
 </s:VGroup>"#;
 
-#[allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helper: fixtures are known-valid"
-)]
+#[expect(clippy::expect_used, reason = "test helper: fixtures are known-valid")]
 fn generate_packaged(package: &str, class: &str) -> flex_mxml::r#gen::Generated {
     let doc = parse(PACKAGED_DOC).expect("packaged fixture parses");
     generate(&doc, &GenOptions::new(package, class)).expect("packaged fixture generates")

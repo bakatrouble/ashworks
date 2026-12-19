@@ -39,7 +39,7 @@ fn is_font_tag(tag: &swf::Tag<'_>) -> bool {
 ///
 /// Four flags because `MovieEncoder` reads four independent header/tag
 /// switches here (network sandbox, debugger, telemetry, metadata).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the four independent MovieEncoder prefix switches (network, debug, telemetry, metadata)"
 )]
@@ -53,7 +53,7 @@ struct EchoPrefix {
     product_build: u64,
 }
 
-#[allow(
+#[expect(
     clippy::elidable_lifetime_names,
     reason = "the shared lifetime ties the returned tags to the moved-in buffer; elision would split them"
 )]
@@ -94,10 +94,6 @@ fn echo_prefix<'a>(tags: Vec<swf::Tag<'a>>) -> (EchoPrefix, Vec<swf::Tag<'a>>) {
 }
 
 /// Fold one frame-level tag into the open echo frame.
-#[allow(
-    clippy::elidable_lifetime_names,
-    reason = "the shared lifetime ties echoed tags to their frame buffers; elision would split them"
-)]
 fn echo_tag<'a>(cur: &mut EchoFrame<'a>, tag: swf::Tag<'a>) {
     match tag {
         swf::Tag::FrameLabel(fl) => {

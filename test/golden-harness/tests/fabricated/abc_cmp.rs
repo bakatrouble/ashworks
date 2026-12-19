@@ -2,12 +2,6 @@
 //! shared live-tag divergence text. Hashes align with DoABC tags in
 //! order; raw sizes stay in outcome details as diagnostics only.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use super::areas::CaseInput;
 use super::norm::squash_detail;
 use super::outcome::{Outcome, short};
@@ -156,7 +150,7 @@ pub(crate) fn compare_doabc_hashes(
 
 /// Failure outcome for the first positional hash mismatch (used when
 /// the frame fallback also rejects).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "diagnostic fields of one mismatch"
 )]

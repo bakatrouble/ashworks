@@ -28,7 +28,7 @@ pub use paths::resolve_virtual_file;
 /// Committed configuration state the tool (and its validate
 /// phase) reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one bool per committed setter flag, mirroring the Java config fields"
 )]

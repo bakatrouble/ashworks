@@ -5,11 +5,6 @@
 //! Scopes distinguish port-produced SWFs (`"port"`, expected clean)
 //! from reference SWFs, where a few ASC header tolerances are allowed.
 
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "SWF tag lengths/offsets are bounded by the in-memory body size"
-)]
-
 use abc::verify::VerifyError;
 
 /// Stable kind name for a [`VerifyError`] variant (allow-list keys).

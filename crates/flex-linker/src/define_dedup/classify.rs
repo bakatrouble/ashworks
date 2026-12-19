@@ -1,8 +1,4 @@
 //! `define_dedup::classify`: split from `define_dedup.rs`.
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "canonical keys mirror SWF enum field widths (u8), which are bounded by the encoding"
-)]
 /// Reference-key lookup for bitmap-fill children: temp id to canonical key.
 type ChildKeyFn<'a> = &'a dyn Fn(u16) -> Result<CanonKey, String>;
 

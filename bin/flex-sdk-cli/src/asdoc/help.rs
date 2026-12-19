@@ -53,7 +53,7 @@ fn var_help(name: &str) -> Option<&'static VarHelp> {
 /// Keyword flag resolution for `usage` (`CommandLineConfigurator
 /// .java:408-440` behavior loop, simplified: no advanced set).
 #[derive(Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one bool per usage() mode flag in the reference"
 )]

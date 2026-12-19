@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::format_push_string,
     reason = "emitter assembly mirrors the reference Java StringBuilder appends"
 )]

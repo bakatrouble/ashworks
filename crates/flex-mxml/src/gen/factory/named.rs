@@ -132,10 +132,6 @@ impl Codegen<'_> {
     /// (`prop.state`) — one `SetProperty` override per expanded state
     /// targeting the owner component's symbol (`member`; `None` is
     /// the document root, `StatesModel.java:1674-1677`).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "threads the named-assignment context (lines, target, prop, expr, scoped state, owner member)"
-    )]
     fn emit_named_value(
         &mut self,
         lines: &mut Vec<genco_as3::Tokens>,

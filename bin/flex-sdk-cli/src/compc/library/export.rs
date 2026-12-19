@@ -130,7 +130,7 @@ pub(super) fn catalog_components(roots: &Roots) -> Vec<CatalogComponent> {
         .collect()
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "export tail needs the assembled catalog pieces; a request struct would only rename them"
 )]

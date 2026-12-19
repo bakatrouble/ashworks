@@ -1,6 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     reason = "filter byte fields round before casting; canvas-bounded values"
 )]
@@ -153,7 +152,7 @@ fn gradient_filter(data: &flex_xfl::GradientFilterData, glow: bool) -> Option<sw
     let mut colors = Vec::with_capacity(data.entries.len());
     for stop in &data.entries {
         let color = bevel_color(stop.color.as_deref(), stop.alpha, (0, 0, 0))?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             reason = "ratio clamped to 0..=255 before casting"
@@ -311,7 +310,7 @@ fn adjust_color(data: &flex_xfl::AdjustColorData) -> swf::Filter {
     let contrast_factor = if ci == 0.0 {
         1.0
     } else if ci > 0.0 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             reason = "ci clamped to 0..=100 above"
@@ -334,7 +333,7 @@ fn adjust_color(data: &flex_xfl::AdjustColorData) -> swf::Filter {
     let mut matrix = [0.0f32; 20];
     for (i, row) in result.iter().take(4).enumerate() {
         for (j, v) in row.iter().enumerate() {
-            #[allow(
+            #[expect(
                 clippy::cast_possible_truncation,
                 reason = "matrix values are canvas-bounded color factors"
             )]

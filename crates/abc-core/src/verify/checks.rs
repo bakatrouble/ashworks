@@ -1,7 +1,7 @@
 //! Operand and range checks: pool/table indices, register bounds, branch
 //! and exception boundaries, `lookupswitch` case ordering.
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "pool/table indices are u30 fields compared against in-memory lengths"
 )]

@@ -71,7 +71,7 @@ pub(crate) fn expand_state_list(
 /// non-empty, else every declared state minus the exclude list
 /// (`consolidateStateNames`/`inverseOf`, StatesModel.java:582-586,
 /// 926-939), group-expanded both ways.
-#[allow(
+#[expect(
     clippy::similar_names,
     reason = "include/exclude lists are the Java consolidated-state inputs"
 )]

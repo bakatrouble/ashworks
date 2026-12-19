@@ -80,8 +80,7 @@ pub(crate) fn walk_stmts(
     }
 }
 
-#[allow(
-    clippy::cognitive_complexity,
+#[expect(
     clippy::match_same_arms,
     reason = "one match over the Stmt variants is the walk itself; several arms share the walk_expr body"
 )]
@@ -213,7 +212,7 @@ fn check_callee(
     }
 }
 
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "several ExprKind arms share the single-child walk body"
 )]

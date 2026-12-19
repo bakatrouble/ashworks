@@ -36,7 +36,7 @@ pub(super) fn scan_body_flags(stmts: &[A::Stmt]) -> (bool, bool, bool, bool) {
 /// `stmt`/`expr` recursion; now a `Visit` (FLEX-291 S1) — the `depth`
 /// threaded through the old signatures (incremented only inside filter
 /// predicates) is a field.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "four independent body-scan trigger flags"
 )]

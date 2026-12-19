@@ -49,7 +49,7 @@ pub struct PipeState {
 /// `BindableFirstPassEvaluator.registerBindableVariable`, which the
 /// reference calls from `HostComponentExtension.parse2` because
 /// Bindable's own parse1 already ran).
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "driver-side reflection tables keyed by class name; the standard hasher is fixed"
 )]

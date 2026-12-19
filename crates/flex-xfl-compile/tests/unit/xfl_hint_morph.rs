@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "test expectations round before casting; authored coords are small"
-)]
 //! Hinted shape-tween tests (FLEX-64 follow-up 15): hints pin
 //! arc-length fraction knots (Phoenix `pairSegment` rule);
 //! outlines resample at the union of both sides' anchors plus

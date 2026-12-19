@@ -84,7 +84,7 @@ fn merge_one_swc(
 
 /// Exhaustive gate: merge *every* `library.swf` script set in the binary
 /// SDK's `frameworks/libs` SWCs and check each merged blob.
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "test-only progress tally: SWC byte counts are MB-scale, far below 2^52"
 )]

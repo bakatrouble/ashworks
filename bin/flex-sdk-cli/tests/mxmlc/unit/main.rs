@@ -4,7 +4,7 @@
 //! [`flex_sdk_cli::mxmlc::cli::run`]; `movie`/`staging` helpers are exercised through
 //! their public functions. No test reaches private helpers.
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

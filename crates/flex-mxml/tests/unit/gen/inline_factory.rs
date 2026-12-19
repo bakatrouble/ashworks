@@ -11,11 +11,6 @@
 //! inline units and their whole dependency closure
 //! (`MXItemRendererTests.mxml` payload divergence, FLEX-35).
 
-#![allow(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use std::collections::HashSet;
 use std::sync::Arc;
 

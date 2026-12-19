@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "SWF paint lowering: alpha ratios clamped to 0..1, weights canvas-bounded; the u8/i32 casts cannot overflow"

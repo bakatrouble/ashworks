@@ -14,7 +14,7 @@ use crate::model::RawAttrs;
 use crate::motion_object::{MotionObject, MotionProperty};
 use crate::write_tokens::{Attr, attrs_of, concat, container, element, empty, pair};
 
-#[allow(
+#[expect(
     clippy::float_cmp,
     clippy::cast_possible_truncation,
     reason = "integral millisecond/point values print as integers (Java BigDecimal)"
@@ -122,7 +122,7 @@ fn filter_container_of(id: &str) -> Option<&'static str> {
 
 /// Serialize one frame's motion-object payload
 /// (Java writer structure, lines 409-494).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "mirrors the Java AnimationCore writer orchestration"
 )]

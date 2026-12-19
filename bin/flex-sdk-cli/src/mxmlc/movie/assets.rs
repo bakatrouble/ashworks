@@ -263,7 +263,7 @@ fn derived_cursor_symbols(
 /// loader-claimed units/scripts on the loader frame, `_Styles`
 /// cursors and the rest on the app frame, `-frames.frame` scripts
 /// on their extra frames. Missing bytes stage nothing.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "one staging pipeline: unit embeds, cursor splice, binaries, walker sort, exported-first partition"
 )]

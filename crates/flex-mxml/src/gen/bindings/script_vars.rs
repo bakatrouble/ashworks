@@ -279,7 +279,7 @@ impl Codegen<'_> {
 }
 
 /// One parsed script function declaration.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one flag per declaration-shape bit (get/set/static/bindable/style)"
 )]

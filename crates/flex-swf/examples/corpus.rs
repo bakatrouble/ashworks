@@ -215,7 +215,7 @@ fn gather_payloads(
     (payloads, read_errors, swc_entry_count)
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "report percentages over payload counts, far below 2^52 and exactly representable in f64"
 )]

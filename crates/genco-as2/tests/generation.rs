@@ -6,7 +6,7 @@ use genco_as2::{
     UndefinedItem, VariableItem, helpers as h,
 };
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "test helper shared by #[test] functions; clippy's test allowance does not see through it"
 )]

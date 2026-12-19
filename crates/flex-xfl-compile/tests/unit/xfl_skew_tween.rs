@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "test expectations round before casting; span/frame counts are tiny"
-)]
 //! Skew/reflection matrix interpolation (FLEX-64 follow-up
 //! 23): matrices outside the slice-13 single-theta fast path
 //! (orthogonal, det>0) blend via Phoenix's two-skew Auto

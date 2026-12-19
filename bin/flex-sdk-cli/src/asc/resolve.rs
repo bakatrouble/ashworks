@@ -120,10 +120,6 @@ fn build_pool<'a>(
 /// Resolve imports + includes + main and classify diagnostics
 /// into renderable errors and (lint-mode) coach warnings.
 #[must_use]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one filespec's sources and texts travel together"
-)]
 pub fn resolve_all(
     display: &str,
     text: &str,
@@ -269,7 +265,7 @@ fn drop_abc_name_rows(classified: &mut crate::asc::classify::Classified, importe
 /// the `-AS3`/`-use` namespace rows anchor at the first
 /// segment. Undefined calls merge the resolver's own `#1180`
 /// rows with synthesized rows for resolver-builtin names.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one filespec's sources and texts travel together"
 )]

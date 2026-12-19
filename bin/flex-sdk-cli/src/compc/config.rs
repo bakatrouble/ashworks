@@ -12,7 +12,7 @@ use crate::compc::args::CompcArgs;
 
 /// Resolved settings the pipeline reads.
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "debug/omit-trace/optimize/strict are independent compiler-configuration toggles, not a state machine"
 )]

@@ -66,10 +66,6 @@ pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
 /// of [`AsdocArgs`]. Disabled built-in help/version: `-help`/`-version`
 /// are reference triggers handled by the caller.
 #[derive(Debug, Parser)]
-#[allow(
-    dead_code,
-    reason = "templates-path/examples-path/package-description-file/left-frameset-width/load-config/flexlib/configname are covered-set inputs (validated/layered, template rendering deferred)"
-)]
 #[command(
     name = "asdoc",
     disable_version_flag = true,

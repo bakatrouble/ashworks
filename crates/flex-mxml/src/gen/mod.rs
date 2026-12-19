@@ -247,7 +247,7 @@ impl std::fmt::Debug for PackageClassCheck {
 }
 
 /// Source-text resolver for string-valued renderer MXML classes.
-#[allow(
+#[expect(
     clippy::type_complexity,
     reason = "shared source-text resolver callback for MXML renderer classes"
 )]

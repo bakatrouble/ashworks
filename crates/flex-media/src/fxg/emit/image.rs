@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
@@ -36,7 +36,7 @@ pub(super) enum ImageLeaf {
 /// over clipping; clipping needs an oversized clip-mode rect;
 /// invisible elements degrade to a solid rect and never define
 /// the image.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "image-leaf construction inputs mirror emit_leaf's context"
 )]
@@ -144,7 +144,7 @@ pub(super) fn emit_image_special(
 /// image sprite rides the parent stage under a fresh identity
 /// context. Leaf filters defer past clipping to a `MaskFilter`
 /// sprite (`:233-243`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "clip-leaf construction inputs mirror emit_leaf's context"
 )]

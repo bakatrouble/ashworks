@@ -127,7 +127,7 @@ struct OwnedMerge {
 fn frame_ranges(tags: &[swf::Tag<'_>]) -> Vec<Vec<usize>> {
     let mut frames: Vec<Vec<usize>> = vec![Vec::new()];
     for (i, tag) in tags.iter().enumerate() {
-        #[allow(
+        #[expect(
             clippy::expect_used,
             reason = "frames starts non-empty and only grows in this loop"
         )]

@@ -75,7 +75,7 @@ impl<'ast> Visit<'ast> for DxnsScan {
         self.fn_stack.pop();
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "statement walker mirrors FlagScan container traversal"

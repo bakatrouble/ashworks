@@ -25,7 +25,7 @@ pub const FORM_SWITCH: u8 = 6;
 pub const FORM_DEBUG: u8 = 7;
 
 /// Operand pool/table domains (low nibble of each packed byte).
-#[allow(
+#[expect(
     dead_code,
     reason = "DOM_RAW documents the packed encoding; raw operands use the wildcard arm"
 )]

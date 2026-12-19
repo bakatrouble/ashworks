@@ -78,10 +78,6 @@ impl Codegen<'_> {
     /// StatesModel.java:368-377). The caller has already kept the
     /// node out of the destination's content array. Without a state
     /// filter the node is not state-specific and nothing is queued.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "threads the AddItems destination context beside the reparent node"
-    )]
     pub(crate) fn queue_reparent(
         &mut self,
         attributes: &[Attribute],

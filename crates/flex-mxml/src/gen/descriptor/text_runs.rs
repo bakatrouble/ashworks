@@ -234,7 +234,7 @@ impl Codegen<'_> {
 /// One-call resolution for the descriptor children walk: builder
 /// diagnostics for the runs plus the scalar default-property
 /// entry (Array runs extend `default_items` in place).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "threads the walk accumulators beside the run context"
 )]

@@ -46,7 +46,7 @@ fn flash_header_options(flash: &flex_xfl::PublishFlashProps) -> Option<PublishHe
 /// AS3 strict derivation (outer `None` gates a malformed
 /// authored value; inner `None` = unauthored, caller keeps
 /// its current strict setting).
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None gates malformed; inner None = unauthored"
 )]
@@ -70,7 +70,7 @@ pub fn publish_as3_strict(settings: &flex_xfl::PublishSettings) -> Option<Option
 /// Omit-trace derivation (outer `None` gates a malformed
 /// authored value; inner `None` = unauthored, caller keeps
 /// its current omission behavior).
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None gates malformed; inner None = unauthored"
 )]

@@ -39,7 +39,7 @@ pub mod swcdepends;
 /// no retry, no fallback, no inline (ffdec-lib's
 /// Builder+inline pattern differs for its explicit
 /// 256MiB-stack workers).
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
 )]

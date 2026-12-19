@@ -7,12 +7,6 @@
 //! cli-config and mxml which use `expect.json` with `stdout`/`stderr` keys.
 //! JSON is scanned by hand (stdlib only, no serde).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use std::path::{Path, PathBuf};
 
 use super::json::{
@@ -167,7 +161,7 @@ pub const AREAS: [Area; 9] = [
 /// The four bool flags are independent per-case volatility switches (each
 /// maps to one reference `rebless.sh --check` rule); folding them into a
 /// bitfield would obscure the fingerprint mapping.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "four independent per-case volatility flags, see above"
 )]

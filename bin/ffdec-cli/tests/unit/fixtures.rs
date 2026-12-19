@@ -19,7 +19,7 @@ pub fn temp_dir(tag: &str) -> PathBuf {
 
 /// One tag record (short form below 63 payload bytes,
 /// long form above), mirroring the `ffdec-lib` tests.
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -37,7 +37,7 @@ pub fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
 /// FWS v10 container: 4-byte rect, 24 fps, the given
 /// tags, End tag. Same header bytes as the `ffdec-lib`
 /// AS3 exporter tests.
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub fn swf_with_tags(tags: &[Vec<u8>]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -158,7 +158,7 @@ pub fn fixture_abc(broken_body: bool) -> Abc {
 }
 
 /// DoABC tag (id 72, raw ABC payload) for a fixture ABC.
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub fn doabc_tag(abc: &Abc) -> Vec<u8> {
     let bytes = abc::structured::encode_abc(abc).unwrap();
     tag_bytes(72, &bytes)
@@ -244,7 +244,7 @@ pub fn minimal_timeline_swf() -> Vec<u8> {
     let mut out: Vec<u8> = Vec::new();
     out.extend(b"FWS");
     out.push(10);
-    #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+    #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
     let total = u32::try_from(8 + 2 + 2 + 2 + body.len()).unwrap();
     out.extend(total.to_le_bytes());
     out.extend([0x08, 0x00]);

@@ -10,7 +10,7 @@ pub(crate) struct MetaHit {
 /// `[...]` in metadata position (previous significant char opens a block,
 /// ends a statement, or starts the file), outside strings/comments and
 /// outside real array/computed nodes, whose content is not a metadata name.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "byte scanner over six lexer states: string, line/block comments, nesting, escapes"
 )]

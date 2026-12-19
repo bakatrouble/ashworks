@@ -239,7 +239,7 @@ impl Codegen<'_> {
     /// Append suffix-token creations to the chain at `chain_idx`
     /// under parent watcher `parent` (used for encoded-inner casts
     /// and call results, whose chains already exist in `out`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "sim walk state (sim/out/bid) plus chain location (index/parent/type) is the natural grouping here"
     )]

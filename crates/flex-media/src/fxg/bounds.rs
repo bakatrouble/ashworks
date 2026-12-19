@@ -1,6 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     reason = "Java ShapeHelper bounds port: (int) casts and rint semantics are contractual; coordinates are canvas-bounded"
 )]
 use super::gradient::TwipBounds;
@@ -76,7 +75,7 @@ fn curve_t_extrema(p0: i32, p1: i32, p2: i32) -> Option<f64> {
 }
 
 /// Java `ShapeHelper.computeCurveBounds` for one quadratic (twips).
-#[allow(
+#[expect(
     clippy::similar_names,
     reason = "control/anchor delta parameter pairs mirror the Java signature"
 )]

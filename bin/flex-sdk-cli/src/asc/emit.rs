@@ -16,7 +16,7 @@ use crate::asc::swf::{SwfError, encode_swf, parse_swf_options};
 /// `-o2` optimizer-config handling (`GlobalOptimizer.optimize`
 /// validation fall-through + plugin/unknown error blocks).
 /// `Some(Stop)` means the AssertionError crash path fired.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "trace-text blocks for each optimizer failure shape"
 )]
@@ -169,10 +169,6 @@ fn apply_o2_configs(
 
 /// `-swf` output tail (invalid options line, number-format crash,
 /// or the written `.swf` summary).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one filespec's output context travels together"
-)]
 fn emit_swf_part(
     scriptname: &str,
     out_dir: &Path,
@@ -248,7 +244,7 @@ fn emit_swf_part(
 /// Emit outputs for a merged program that resolved cleanly.
 /// `sink` accumulates summary lines (flushed to the log file when
 /// `-log` redirected stderr); diagnostics go to `err`.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one filespec's output context travels together"
 )]

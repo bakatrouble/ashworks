@@ -16,7 +16,7 @@ mod function;
 mod items;
 
 impl super::Emitter<'_> {
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "script emission context (package, items, imports, source) threads through every arm"
     )]
@@ -169,10 +169,6 @@ impl super::Emitter<'_> {
         Ok(())
     }
 
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "script-item context (package, script, frame, slot) threads through every arm"
-    )]
     pub(super) fn emit_script_item(
         &mut self,
         stmt: &A::Stmt,

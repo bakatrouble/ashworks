@@ -28,7 +28,7 @@
 //! count)`. Each case keeps its own scratch dir (case name + pid keys
 //! stay distinct within a process) and its own subprocess.
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"
@@ -272,7 +272,7 @@ fn run_cases(
 
 /// Floors start at 0 (measured 2026-12-10) and are meant to rise; the
 /// `>= 0` ratchets below trip `absurd_extreme_comparisons` until they do.
-#[allow(
+#[expect(
     clippy::absurd_extreme_comparisons,
     reason = "parity floors start at 0 and are meant to rise; the >= 0 ratchets trip this lint until they do"
 )]

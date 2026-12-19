@@ -28,7 +28,7 @@ struct AccessCtx {
 }
 
 /// Trait evidence for one member name over a class chain.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "seen flags are independent slot-null witnesses (hasNameUnqualified family), not a state machine"
 )]
@@ -252,7 +252,7 @@ impl Resolver {
     /// protected namespace is rewritten to the base class's
     /// (`FlowAnalyzer.java:705-707,6451-6468`) regardless of the
     /// receiver's displayed static type.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "lookup inputs are the shared store/load/call context; bundling would hide the receiver-staticness axes"
     )]

@@ -7,12 +7,6 @@
 //! sequences compare name-for-name. Decompression reuses the harness
 //! [`golden_harness::inflate`] helper (CWS) and handles FWS inline.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 /// Which reference tag-name table an area fingerprints with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TagTable {

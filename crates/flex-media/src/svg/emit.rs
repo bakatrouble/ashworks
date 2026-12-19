@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "SWF color/matrix fields from clamped ratios and user-space units; canvas-bounded so the u8/i32 casts cannot overflow"

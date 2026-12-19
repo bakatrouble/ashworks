@@ -180,7 +180,7 @@ pub fn build(
 }
 
 /// Build the library and write the configured output.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "linear library pipeline (catalog → payloads → export → benchmark tail) split only by the stage helpers it calls"
 )]

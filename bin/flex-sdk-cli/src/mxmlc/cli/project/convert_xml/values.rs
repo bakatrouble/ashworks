@@ -196,7 +196,7 @@ pub(super) fn required_arg<'a>(
         })
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one pair-slot helper, two call sites"
 )]

@@ -74,7 +74,7 @@ impl Semicolons {
 /// `asformat` options where the behaviour corresponds; defaults that
 /// diverge from Royale's are flagged.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "independent Royale formatter switches, not a state machine"
 )]

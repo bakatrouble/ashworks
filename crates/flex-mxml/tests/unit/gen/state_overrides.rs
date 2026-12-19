@@ -43,7 +43,7 @@ impl ComponentModel for OverrideModel {
 
 /// Like [`generated`] but with a caller-supplied `<s:states>` block and
 /// optional caller-supplied root attributes.
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]
@@ -59,7 +59,7 @@ fn generated_states(states: &str, root_attrs: &str, body: &str, class: &str) -> 
     generate(&doc, &opts).unwrap().code
 }
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]

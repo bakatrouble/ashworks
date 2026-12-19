@@ -70,7 +70,7 @@ fn var_info(name: &str) -> Option<&'static VarInfo> {
 /// Keyword flag resolution for `usage` (the behavior-decision
 /// loop, `CommandLineConfigurator.java:408-440`).
 #[derive(Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one bool per usage() mode flag in the reference"
 )]
@@ -240,7 +240,7 @@ fn arg_name(info: &VarInfo, index: usize) -> &'static str {
 /// indices; the reference works on UTF-16 units). The single
 /// loop with its sentinel indices is the reference algorithm;
 /// splitting it would obscure the port.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "literal port of the reference wrapping loop (ConfigurationBuffer.java:1302-1432)"
 )]

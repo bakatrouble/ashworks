@@ -87,7 +87,7 @@ fn dump_container(out: &mut String, label: &str, attributes: &[Attribute]) {
 /// Flat dispatch over the DOM node kinds (one arm per variant,
 /// mirroring the Java `MxmlNode` subclasses); kept as one function so
 /// the 1:1 mapping stays obvious.
-#[allow(clippy::too_many_lines, reason = "flat dispatch over DOM node kinds")]
+#[expect(clippy::too_many_lines, reason = "flat dispatch over DOM node kinds")]
 pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
     for _ in 0..indent {
         out.push_str("  ");

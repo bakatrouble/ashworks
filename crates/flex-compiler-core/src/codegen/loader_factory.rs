@@ -92,7 +92,7 @@ pub(super) fn loader_imports(data: &LoaderData, base: &str) -> Vec<ImportDirecti
 /// arguments: the arms for a top-level class, root attributes, RSLs,
 /// mixins, frames, locales and bundles are absent by that call, not
 /// stubbed out.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "flat codegenModuleFactory template walk (single emission sequence)"
 )]

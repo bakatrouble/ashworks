@@ -129,7 +129,7 @@ pub(crate) struct SpikeState {
     pub(crate) config_errors: RollbackStack<SpikeError>, // undefined CONFIG::name reads
 }
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "every parse sets SpikeState::ctx before running the grammar"
 )]

@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "test expectations round before casting; authored coords are small"
-)]
 //! Hinted group morph tests (FLEX-64 follow-up 20 Part B):
 //! group children morph indexwise through the existing
 //! hinted/automatic paths, hints snapped in document space

@@ -221,7 +221,7 @@ impl Resolver {
     /// Phrase one unresolved use as a diagnostic, mirroring the
     /// reference's strict-method / undefined-property / unknown-type /
     /// unknown-namespace texts (see the per-kind comments).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one phrasing arm per use kind, mirroring the reference error sites"
     )]

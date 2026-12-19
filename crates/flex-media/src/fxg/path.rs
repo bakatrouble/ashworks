@@ -1,9 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss,
-    reason = "path-coordinate lowering to twips: canvas-bounded floats, segment counts tiny; casts cannot overflow"
-)]
 use super::classify::parse_f32;
 use super::parse::parse_path_data;
 use super::tree::FxgNode;

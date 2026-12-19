@@ -4,9 +4,8 @@
 //! byte-identical canonical encodings (guarded by shared synthetic
 //! vectors asserted in the Rust unit tests and the Python self-check).
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     reason = "AVM2 u30/u32 fields and code offsets are bounded by the encoding"
 )]

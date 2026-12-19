@@ -10,11 +10,7 @@
 //! `mxmlc-cli` binary is built; the dev-loop script builds the release
 //! binaries first). Set `MXMLC_CLI_BIN` to override binary discovery.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use abc_transplant::doabc::{TAG_DO_ABC2, parse_abc, split_doabc2};
 use flex_swf::raw::RawSwf;

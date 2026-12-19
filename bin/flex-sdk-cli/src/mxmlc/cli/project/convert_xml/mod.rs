@@ -220,7 +220,7 @@ fn apply_list<T: Clone>(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one scalar-apply helper, few call sites"
 )]

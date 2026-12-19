@@ -304,7 +304,7 @@ impl PreLink for DependencyPreLink {
             return;
         }
         self.stamped = true;
-        #[allow(
+        #[expect(
             clippy::expect_used,
             reason = "fixed stamp source always emits ABC; failure is a programming error"
         )]

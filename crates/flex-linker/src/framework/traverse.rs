@@ -127,7 +127,7 @@ fn seed_dfs(
 }
 /// Classify one traversal start: the linked script key, or `None` when
 /// the start needs no DFS (local, extern, missing, or already visited).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "traversal state threaded through classify_start; grouping churns every call site"
 )]

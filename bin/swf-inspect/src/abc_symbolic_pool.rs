@@ -123,14 +123,10 @@ fn multiname_render(pool: &ConstantPool, mn: &Multiname) -> String {
             };
             format!("{flavor}({})", string_text(pool, *name))
         }
-        Multiname::RTQNameL | Multiname::RTQNameLA =>
-        {
-            #[allow(clippy::match_same_arms, reason = "distinct spellings per variant")]
-            match mn {
-                Multiname::RTQNameL => "RTQNameL".to_owned(),
-                _ => "RTQNameLA".to_owned(),
-            }
-        }
+        Multiname::RTQNameL | Multiname::RTQNameLA => match mn {
+            Multiname::RTQNameL => "RTQNameL".to_owned(),
+            _ => "RTQNameLA".to_owned(),
+        },
         Multiname::Multiname {
             namespace_set,
             name,

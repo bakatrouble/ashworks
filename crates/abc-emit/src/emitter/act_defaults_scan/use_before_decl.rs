@@ -13,7 +13,7 @@ use std::collections::HashSet;
 /// (FLEX-291 S1): `declared`/`init`/`out` are visitor fields and
 /// statement lists walk in `(stmt_span, index)` order exactly as the
 /// hand `walk_stmts` sorted them.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::match_same_arms,

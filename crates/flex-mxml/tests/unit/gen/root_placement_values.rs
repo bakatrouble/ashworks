@@ -6,8 +6,6 @@
 //! `AbstractBuilder.java:1203-1278`; messages
 //! `compiler_en.properties:205-206,252-253`).
 
-#![allow(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::sync::Arc;
 
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

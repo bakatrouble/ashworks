@@ -207,7 +207,7 @@ fn apply_outcomes(
 /// slices 15/17): one pool per thread count for the movie
 /// unit-level fan-out. Build failure panics immediately —
 /// no retry, no fallback, no inline (FLEX-253).
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
 )]

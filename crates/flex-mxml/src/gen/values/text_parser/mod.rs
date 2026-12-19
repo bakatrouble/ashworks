@@ -89,7 +89,7 @@ fn invalid_text(text: &str, type_name: &str, element_type: &str) -> TextParseDia
 /// (`AbstractBuilder.java:371,528-551`); FXG documents add the ignore
 /// flags (`AbstractBuilder.java:102-107`).
 #[derive(Debug, Clone, Copy, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the TextParser flag bits (TextParser.java:70-79) one-to-one"
 )]

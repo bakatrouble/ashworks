@@ -3,7 +3,7 @@
 //! `_documentDescriptor` assignment for halo-container values on
 //! the factory path (`ValueInitializer.java:533-561`).
 
-#![allow(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::sync::Arc;
 

@@ -38,7 +38,7 @@ fn linker_units(
 /// locale bundles: a linked script's `[ResourceBundle]` edge roots the
 /// compiled `.properties` unit that provides it, so the set is recomputed
 /// until no new bundle appears.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "bundle fixed-point inputs threaded verbatim; grouping churns the single call site"
 )]

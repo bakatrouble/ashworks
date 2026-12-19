@@ -216,7 +216,7 @@ fn selection_parses_pool_cleanup_but_all_excludes_it() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one whole-file scenario: removal counts, lens, idempotence and config checks"
 )]
@@ -281,7 +281,7 @@ fn positive_removal_and_remap_all_families() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one whole-file scenario: lens, entry-0 handling and config surface checks"
 )]

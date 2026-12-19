@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::asdoc::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, type_refs};
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
 )]

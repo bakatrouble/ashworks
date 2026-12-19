@@ -1,6 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     reason = "test expectations round before casting; tag metrics are small"
 )]
 //! Static-text lowering tests (FLEX-64 follow-up 11): static text

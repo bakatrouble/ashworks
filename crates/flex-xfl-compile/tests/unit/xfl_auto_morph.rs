@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "test expectations round before casting; authored coords are small"
-)]
 //! Unhinted automatic morph tests (FLEX-64 follow-up 18):
 //! differing-structure shape tweens without hints route
 //! through Phoenix's automatic pairing (leftmost anchor +

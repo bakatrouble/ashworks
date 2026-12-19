@@ -24,7 +24,7 @@ impl Codegen<'_> {
     /// (only array/vector contexts do, ibid.:216-222), while a
     /// default-property parent names its property. Nearest preceding persistent
     /// sibling is force-declared (`buildRelativeSiblingList`, ibid.:702-742).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         clippy::type_complexity,

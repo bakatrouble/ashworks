@@ -4,11 +4,7 @@
 use flex_mxml::r#gen::{GenOptions, generate};
 use flex_mxml::parse;
 
-#[allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helper: fixtures are known-valid"
-)]
+#[expect(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
 fn gen_with(source: &str, opts: &GenOptions) -> String {
     let doc = parse(source).unwrap();
     generate(&doc, opts).unwrap().code

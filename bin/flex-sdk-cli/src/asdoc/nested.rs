@@ -13,10 +13,6 @@ use crate::asdoc::paramdefault::collect_param_default;
 use crate::asdoc::precollect::WalkState;
 use crate::asdoc::surface::{NewCtx, RefKind, RefStage, Surface, type_refs};
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
 pub(crate) fn walk_nested_function(
     src: &str,
     pkg: &str,
@@ -66,10 +62,6 @@ pub(crate) fn walk_nested_function(
     );
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
 pub(crate) fn walk_literal(
     src: &str,
     pkg: &str,
@@ -126,10 +118,6 @@ pub(crate) fn walk_literal(
     );
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
 pub(crate) fn walk_try_stmt(
     src: &str,
     pkg: &str,

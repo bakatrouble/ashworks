@@ -39,7 +39,7 @@ fn manual_fixture_tag_decode() {
     assert!(swf.abc_units().is_empty());
 }
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "test helper: the hand-built fixture bytes always parse"
 )]

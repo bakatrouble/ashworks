@@ -19,11 +19,11 @@ use abc_core::op::{
 use asc_parser::ast as A;
 
 impl super::Emitter<'_> {
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "flat one-to-one dispatch over asc-frontend ExprKind mirroring the reference expression emitter"
     )]
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one match arm per ExprKind; splitting would scatter the dispatch the reference keeps in a single switch"
     )]

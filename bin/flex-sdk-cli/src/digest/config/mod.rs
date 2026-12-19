@@ -14,7 +14,7 @@ use std::collections::HashMap;
 
 /// One configuration variable's static shape.
 #[derive(Debug, Clone, Copy)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one bool per ConfigurationInfo predicate, mirroring the Java info classes"
 )]

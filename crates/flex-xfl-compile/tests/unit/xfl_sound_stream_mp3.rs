@@ -29,7 +29,7 @@ fn decode_blocks_at(tags: &[swf::Tag<'_>], rate_hz: u32) -> (Vec<(u16, i16)>, Ve
     (headers, decoded.samples)
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "test windows hold a few thousand samples, far under f64 exact-integer range"
 )]

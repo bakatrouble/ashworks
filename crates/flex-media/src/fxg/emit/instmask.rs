@@ -97,7 +97,7 @@ pub(super) fn wrap_instance_children(
 /// Instance as mask content (`mask()` `:577-580`
 /// `placeObjectInstance`): wrap content in a sprite so the
 /// clip lands on its single placement.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mask-content inputs mirror emit_node's context chain"
 )]
@@ -131,7 +131,7 @@ pub(super) fn emit_instance_mask_content(
 /// (leaf else-branch clip = mask depth + 1), then the instance
 /// sprite wrapping the definition content — into a
 /// `MaskFilter` wrap when the instance carries filters.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "masked-instance emit inputs mirror emit_leaf's context"
 )]
@@ -186,7 +186,7 @@ pub(super) fn emit_masked_instance(
 /// masked instances sprite-wrap via `emit_masked_instance`;
 /// plain instances inline their content (instance filters /
 /// blendMode gate — no placement exists when inlined).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "instance emit inputs mirror emit_node's context chain"
 )]

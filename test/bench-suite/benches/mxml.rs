@@ -1,8 +1,7 @@
 //! MXML benches: DOM parse, DOM → AS3 codegen, and the combined
 //! parse+generate — through public `flex-mxml` APIs.
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     reason = "benchmark setup fails loudly on a broken fixture"
 )]

@@ -27,7 +27,7 @@
 //! * Interface `Init` blocks are accepted but never emitted (they never run).
 //! * Nested classes/functions inside bodies use the public namespace for their names.
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
@@ -217,7 +217,7 @@ pub struct EmitStats {
     pub bytes: usize,
 }
 
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "static context, debug names, go-to-definition position/file flags, trace omission and Embed stripping are orthogonal mode toggles, not a state machine"
 )]

@@ -10,12 +10,6 @@
 //! multiset of lines — missing, extra, or changed elements still
 //! change the digest; only order is masked.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use super::norm::{mask_digits_before_bytes, mask_gen_names, mask_paren_bytes, mask_paths};
 
 /// How link-report script sizes are masked before hashing.

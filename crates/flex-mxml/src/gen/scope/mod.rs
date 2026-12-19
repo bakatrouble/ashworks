@@ -21,7 +21,7 @@ pub(crate) use types::{
     EventMethod, MemberInfo, PendingBinding, StyleBlock, SupportDef, SupportEntry, TwoWayDest,
 };
 
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "flags mirror MxmlDocument state (halo, version, bindings, states); grouping them would obscure the port"
 )]

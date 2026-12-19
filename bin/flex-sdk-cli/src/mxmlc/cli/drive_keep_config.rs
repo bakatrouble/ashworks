@@ -80,7 +80,7 @@ fn include_root_classes(request: &super::compile::CompileRequest<'_>) -> Vec<Str
 }
 
 /// Shared PreLink/adapter kept-write config (resolved keep flag + dir).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one kept-config builder over the staged compile inputs"
 )]

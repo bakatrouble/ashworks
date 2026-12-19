@@ -19,7 +19,7 @@
 //! the diagnostics (chumsky's `ParseResult` shape) instead of being
 //! discarded.
 
-#![allow(
+#![expect(
     clippy::needless_pass_by_value,
     reason = "spike builders take owned Rc-backed parser handles and clone them into combinators"
 )]

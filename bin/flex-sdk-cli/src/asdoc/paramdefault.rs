@@ -30,7 +30,7 @@ use crate::asdoc::surface::{NewCtx, Surface, SurfaceRef};
 /// `ConstantEvaluator.java:3041`): an incompatible constant
 /// type reports `Incompatible default value of type … where
 /// … is expected.` at the same position.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope/param_ty) threaded explicitly"
 )]

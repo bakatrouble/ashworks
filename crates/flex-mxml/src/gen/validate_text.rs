@@ -15,7 +15,7 @@ impl ElementValidator<'_> {
     /// `processPropertyText` usage + parse checks
     /// (AbstractBuilder.java:356-390, :1305-1338): single-initializer is
     /// the caller's ledger, then read-only, then flag-driven parsing.
-    #[allow(
+    #[expect(
         clippy::case_sensitive_file_extension_comparisons,
         reason = "Java checkImageType uses case-sensitive endsWith('.svg')"
     )]
@@ -92,7 +92,7 @@ impl ElementValidator<'_> {
 
     /// `processStyleText` checks (AbstractBuilder.java:636-688):
     /// image type, two-way rejection, @Clear style arm, scalar parse.
-    #[allow(
+    #[expect(
         clippy::case_sensitive_file_extension_comparisons,
         reason = "Java checkImageType uses case-sensitive endsWith('.svg')"
     )]

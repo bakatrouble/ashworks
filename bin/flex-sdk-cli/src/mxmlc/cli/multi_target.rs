@@ -211,7 +211,7 @@ pub(crate) fn validate_target_specs(
 /// (slice 41), so nested pools (driver/linker/optimizer
 /// inside a target compile) cannot oversubscribe:
 /// outer x inner <= jobs + outer.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors CompileRequest threading; grouping would churn the single call site"
 )]
@@ -327,7 +327,7 @@ fn divided_jobs_args(args: &MxmlcArgs, inner: usize) -> MxmlcArgs {
 
 /// One target's buffered outcome: (stdout, stderr, error count).
 /// Library targets never compile (one error, fixed line).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors CompileRequest threading; grouping would churn the single call site"
 )]

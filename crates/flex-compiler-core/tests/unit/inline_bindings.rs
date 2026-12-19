@@ -1,11 +1,7 @@
 //! Inline `<fx:Component>` binding scope tests (split from
 //! `builder_checks` for the 400-line layout cap).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,

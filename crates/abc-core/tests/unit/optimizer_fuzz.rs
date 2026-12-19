@@ -13,7 +13,7 @@
 //!    targets, exception ranges) run through each per-body pass:
 //!    no panic, and every `Ok` result must satisfy `validate`.
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "deterministic xorshift mutations deliberately reinterpret the low bits"
 )]
@@ -203,7 +203,7 @@ fn valid_ir() -> IrMethod {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "mutation loop interleaves four pass checks over the same mutated IR"
 )]

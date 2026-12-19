@@ -33,7 +33,7 @@ fn run_inherit_e2e(tag: &str) -> (std::path::PathBuf, String) {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "end-to-end assertion list over one generated HTML tree"
 )]

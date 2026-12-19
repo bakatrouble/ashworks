@@ -43,9 +43,8 @@ fn stage_background(hex: &str) -> Option<(u8, u8, u8)> {
 /// (size, frame rate, background from `DOMDocument` attrs —
 /// the FLA's authored stage, not linker defaults). Other
 /// defaults untouched when unauthored. `None` reports + gates.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     reason = "document stage px/rate round before casting; canvas-bounded values"
 )]
@@ -118,7 +117,7 @@ fn remap_sprite_ids(tags: &mut Vec<swf::Tag<'_>>) -> HashMap<u16, u16> {
 /// Authored AS3Strict override from the publish profile:
 /// outer `None` = already-reported gate; inner `None` =
 /// unauthored (caller keeps its strict setting).
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None = reported gate; inner None = unauthored"
 )]
@@ -150,7 +149,7 @@ fn publish_strict_override(
 /// Authored OmitTraceActions override from the publish
 /// profile: outer `None` = already-reported gate; inner
 /// `None` = unauthored (caller keeps today's omission).
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None = reported gate; inner None = unauthored"
 )]

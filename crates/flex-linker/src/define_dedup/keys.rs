@@ -1,8 +1,4 @@
 //! `define_dedup::keys`: split from `define_dedup.rs`.
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "canonical keys mirror SWF enum field widths (u8), which are bounded by the encoding"
-)]
 
 /// Canonical content key for one shape record.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

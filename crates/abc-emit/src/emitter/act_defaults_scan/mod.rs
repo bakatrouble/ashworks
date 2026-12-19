@@ -104,10 +104,6 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) ->
     }
 
     impl<'ast> Visit<'ast> for TryRefsScan<'_> {
-        #[allow(
-            clippy::too_many_lines,
-            reason = "exhaustive statement walk mirroring the reference AST"
-        )]
         fn visit_stmt(&mut self, s: &'ast A::Stmt) {
             match &s.kind {
                 A::StmtKind::Try {

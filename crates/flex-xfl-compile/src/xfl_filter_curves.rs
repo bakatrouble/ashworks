@@ -13,7 +13,7 @@ fn frame_time(mo: &MotionObject, time: f64, fps: f64) -> f64 {
     time / mo.time_scale * fps
 }
 
-#[allow(clippy::option_option, reason = "outer gates, inner = absent property")]
+#[expect(clippy::option_option, reason = "outer gates, inner = absent property")]
 pub(crate) fn evaluated_packed_color(
     mo: &MotionObject,
     id: &str,
@@ -44,7 +44,7 @@ pub(crate) fn evaluated_packed_color(
 
 type GradientGolden = (Vec<u32>, Vec<u8>);
 
-#[allow(clippy::option_option, reason = "outer gates, inner = absent property")]
+#[expect(clippy::option_option, reason = "outer gates, inner = absent property")]
 fn evaluated_gradient(
     mo: &MotionObject,
     id: &str,
@@ -81,7 +81,6 @@ fn evaluated_gradient(
     Some(current)
 }
 
-#[allow(clippy::unnecessary_wraps, reason = "gate propagation shape")]
 fn apply_gradient(
     mo: &MotionObject,
     data: &mut flex_xfl::GradientFilterData,
@@ -153,12 +152,11 @@ pub(crate) fn apply_filter_curves(
     Some(())
 }
 
-#[allow(clippy::option_option, reason = "outer gates, inner = absent property")]
+#[expect(clippy::option_option, reason = "outer gates, inner = absent property")]
 fn ev(mo: &MotionObject, id: &str, t: f64, s: f64, fps: f64) -> Option<Option<f64>> {
     evaluated(mo, id, t, s, fps)
 }
 
-#[allow(clippy::unnecessary_wraps, reason = "gate propagation shape")]
 fn apply_adjust(
     mo: &MotionObject,
     data: &mut flex_xfl::AdjustColorData,
@@ -181,7 +179,6 @@ fn apply_adjust(
     Some(())
 }
 
-#[allow(clippy::unnecessary_wraps, reason = "gate propagation shape")]
 fn apply_bevel(
     mo: &MotionObject,
     data: &mut flex_xfl::BevelData,
@@ -235,7 +232,6 @@ fn apply_blur(
     Some(())
 }
 
-#[allow(clippy::unnecessary_wraps, reason = "gate propagation shape")]
 fn apply_glow(
     mo: &MotionObject,
     data: &mut flex_xfl::GlowData,
@@ -259,7 +255,6 @@ fn apply_glow(
     Some(())
 }
 
-#[allow(clippy::unnecessary_wraps, reason = "gate propagation shape")]
 fn apply_shadow(
     mo: &MotionObject,
     data: &mut flex_xfl::DropShadowData,

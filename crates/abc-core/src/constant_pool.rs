@@ -9,11 +9,8 @@
 //! Strings and doubles are kept as raw bytes/bits so a decode→encode pass
 //! is bit-exact (UTF-8 is validated on access, not normalized on decode).
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss,
     reason = "constant-pool counts and TypeName arity are u30 fields bounded by the AVM2 encoding"
 )]
 

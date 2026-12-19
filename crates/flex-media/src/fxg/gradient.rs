@@ -1,6 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     reason = "Java FXGMatrix/TypeHelper port: (int) casts truncate toward zero by design; twip bounds are canvas-bounded"
 )]
 use super::classify::parse_f32;
@@ -38,7 +37,7 @@ impl FxgMatrix {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::many_single_char_names,
         reason = "Java FXGMatrix field-for-field port (a,b,c,d,tx,ty)"
     )]

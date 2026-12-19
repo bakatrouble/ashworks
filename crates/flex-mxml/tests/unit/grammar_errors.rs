@@ -21,7 +21,7 @@ fn app(inner: &str) -> String {
     format!("<s:Application {SPARK} {FX} {MX}>{inner}</s:Application>")
 }
 
-#[allow(clippy::expect_used, reason = "test helper: parser must reject")]
+#[expect(clippy::expect_used, reason = "test helper: parser must reject")]
 fn err_text(source: &str) -> String {
     parse(source)
         .expect_err("document must be rejected")

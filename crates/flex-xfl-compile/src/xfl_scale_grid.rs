@@ -33,11 +33,11 @@ fn has_grid_key(attrs: &flex_xfl::RawAttrs) -> bool {
 /// rect: outer `None` gates (single-attr form, partial or
 /// malformed corners, out-of-range values), inner `None`
 /// means unauthored (no tag emitted).
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None gates; inner None = unauthored"
 )]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "twips range-checked against i32 below before rounding casts"
 )]

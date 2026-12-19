@@ -21,7 +21,7 @@ fn java_available(sdk: &Path) -> bool {
             .is_ok_and(|o| o.status.success())
 }
 
-#[allow(
+#[expect(
     clippy::case_sensitive_file_extension_comparisons,
     reason = "test helper matches our own lowercase outputs"
 )]

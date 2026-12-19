@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
-)]
-
 use super::super::classify::FxgGate;
 use super::super::tree::FxgNode;
 use super::transform::Transform;
@@ -181,7 +176,7 @@ pub(super) struct Stage {
 /// bytes; tier-2 PixelBender modes gate (`None` = no blend byte,
 /// matching the reference placement; the Flex AS3 shader class
 /// is not generated). Unknown values gate and fall back to AUTO.
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "Java group() compares the parsed alpha double exactly (FXG2SWFTranscoder.java:430)"
 )]
@@ -268,10 +263,6 @@ impl Stage {
     /// Push with an explicit placement color transform (leaf
     /// `<colorTransform>` / `alpha`); the alpha field stays unset so
     /// the linker does not double-apply the tint.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "placement fields mirror FxgPlacement's construction sites"
-    )]
     pub(super) fn push_cx(
         &mut self,
         target: FxgTarget,

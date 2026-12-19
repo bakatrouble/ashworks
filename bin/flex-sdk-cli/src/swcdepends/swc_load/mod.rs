@@ -117,7 +117,7 @@ fn resolve_targets(path: &str) -> Result<Vec<TargetKind>, LoadFailure> {
                 continue;
             }
             let name = entry.file_name().to_string_lossy().to_lowercase();
-            #[allow(
+            #[expect(
                 clippy::case_sensitive_file_extension_comparisons,
                 reason = "mirrors Java lowercase-name endsWith checks (SwcCache.java); name is already lowercased"
             )]

@@ -32,7 +32,7 @@ pub(crate) struct ClassVarRec {
 
 /// One class-level `function` definition (method or accessor).
 #[derive(Clone, Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "getter/setter/static/ctor are independent definitional attributes mirroring FunctionDefinitionNode"
 )]

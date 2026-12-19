@@ -125,7 +125,7 @@ impl ClassCatalog for SharedTables {
     }
 }
 
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "concrete driver-side table; the standard hasher is fixed"
 )]

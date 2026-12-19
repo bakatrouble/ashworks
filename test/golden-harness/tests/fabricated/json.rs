@@ -1,12 +1,6 @@
 //! Minimal stdlib JSON scanners for the reference fingerprint files
 //! (fixed machine-written shape; hand-rolled, dependency-free).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 /// Extract `"key": "value"` (JSON string with escapes) from a fingerprint.
 #[must_use]
 pub fn json_string(text: &str, key: &str) -> Option<String> {

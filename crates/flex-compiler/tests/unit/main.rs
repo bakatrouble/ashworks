@@ -3,10 +3,6 @@
 //! [`flex_compiler::compile_argv`], hermetic minimal-config fixtures
 //! in the pattern of the mxmlc check-mode tests.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 mod compile;

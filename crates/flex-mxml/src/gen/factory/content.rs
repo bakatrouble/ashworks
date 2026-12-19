@@ -29,15 +29,11 @@ fn defaults_is_single_array(defaults: &[FlatChild<'_>]) -> bool {
 
 impl Codegen<'_> {
     /// Default-content children of `target` with class `class`.
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "one branch per container shape (service, collection, factory, mxmlContent), mirroring the reference content emitter"
     )]
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "threads the owning member (AddItems destination) beside the content view"
-    )]
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one branch per container shape (service, collection, factory, mxmlContent), mirroring the reference content emitter"
     )]

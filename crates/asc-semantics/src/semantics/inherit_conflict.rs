@@ -126,7 +126,7 @@ impl Resolver {
     /// ConstantEvaluator pass entirely (`As3Compiler.java:598-606`
     /// analyze2 error return; `CompilerAPI` workflow gating), which
     /// `finish_with_catalog` mirrors.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "single inheritance-check pass mirroring FlowAnalyzer.evaluate; the var-then-func phases share the matched-namespace state"

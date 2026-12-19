@@ -21,7 +21,7 @@ pub(crate) fn time_map_supported(map: &TimeMap) -> bool {
 
 /// `NativeTimeMap.progress` formulas (polynomial branch
 /// for power>=3, strength-blended basis otherwise).
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "interval widths are small authored counts"
 )]

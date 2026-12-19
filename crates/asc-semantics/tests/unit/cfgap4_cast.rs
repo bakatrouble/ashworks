@@ -37,7 +37,7 @@ fn init_err() -> ParseError {
 
 /// Parser-phase cast outcomes: identical exact diagnostic lists
 /// through the handwritten oracle and the Chumsky route.
-#[allow(
+#[expect(
     clippy::needless_pass_by_value,
     reason = "test helper owns the expected vector for exact-list assertions"
 )]

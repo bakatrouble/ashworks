@@ -5,7 +5,7 @@
 //! `parseRootAttributes` parsing, and root/declaration invalid-attribute
 //! checks. Public API only, synthetic inputs.
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "test helper: parse/generate must succeed for synthetic input"

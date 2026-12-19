@@ -104,7 +104,7 @@ fn components_feature_follows_nonempty_component_list() {
 /// digest intact — the `Swc.save` → `Swc.read` round trip
 /// (`Swc.java:396-443`, `CatalogReader`).
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "flat assertion sequence over one parsed catalog"
 )]

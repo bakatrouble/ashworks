@@ -7,7 +7,7 @@
 
 /// Accumulated `Main` statics. Defaults mirror `Main.java:38-77`.
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Main statics are independent switches, not a state machine"
 )]

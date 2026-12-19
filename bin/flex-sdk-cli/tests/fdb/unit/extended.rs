@@ -22,7 +22,7 @@ const SOURCE: &str = "package {\n\
 /// OutPassAllExceptionsToDebugger → InPassAllExceptionsToDebugger;
 /// OutStopDebug → fresh break; OutGetVariable → number atom;
 /// OutGetFrame → locals(args) frame.
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "each arm replies with its own paired In id"
 )]

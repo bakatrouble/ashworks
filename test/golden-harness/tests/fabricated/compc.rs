@@ -2,12 +2,6 @@
 //! reference SWC fingerprint (exit, normalized text, entry names/sizes,
 //! catalog digest). Sizes jitter when `swc_volatile` is set (names only).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use std::path::{Path, PathBuf};
 
 use super::areas::CaseInput;

@@ -14,7 +14,7 @@ use crate::diag::AscCode;
 
 impl Cursor<'_> {
     /// Scans a quoted string literal.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "single token production mirroring Scanner's string states (escapes, recovery)"
     )]

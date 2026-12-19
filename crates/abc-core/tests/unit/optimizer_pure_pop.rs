@@ -321,7 +321,7 @@ fn file_bytes(code: &[u8]) -> Vec<u8> {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one whole-file scenario: default exclusion, explicit run, parallel agreement, idempotence"
 )]

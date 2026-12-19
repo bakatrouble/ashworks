@@ -212,7 +212,7 @@ impl<'a> Lowerer<'a> {
     /// Placement for one bitmap-instance element in a sprite
     /// timeline (extracted from `place_element`): resolved
     /// char + composed matrix/cxform/name/filters/blend/cache; no clip.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "placement helper carries slot accumulators like place_element"
     )]

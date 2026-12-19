@@ -4,12 +4,6 @@
 //! recorded in `kind`/`detail`), `crash` (spawn failure or signal death) and
 //! `timeout` (per-case wall-clock exceeded).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use super::areas::CaseInput;
 use super::norm::{first_diff, squash_detail};
 

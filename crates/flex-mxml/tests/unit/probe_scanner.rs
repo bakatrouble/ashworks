@@ -34,7 +34,7 @@ fn app(inner: &str) -> String {
 }
 
 /// Text of the first `fx:Script` child of the root.
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "test helper: synthetic documents must parse with a script child"
 )]

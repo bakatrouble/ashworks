@@ -123,7 +123,7 @@ pub struct MemberCheck {
 /// resolve to, and the `(byte offset, message body)` diagnostics
 /// to emit (in order) when it resolves nowhere.
 #[derive(Clone, Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "independent resolution flags (unconditional/allow_file/param_default/is_call)"
 )]
@@ -313,7 +313,7 @@ pub enum NegUintKind {
 /// name in a unit, for duplicate-definition checks (see
 /// `conflict`).
 #[derive(Clone, Debug, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "independent top-level definition-kind flags"
 )]

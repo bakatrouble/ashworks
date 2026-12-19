@@ -43,11 +43,10 @@
 //! names, order and validity match. `minor == 15` 4-field exceptions are
 //! supported; decimal pools are supported structurally.
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cast_precision_loss,
     reason = "ABC u30 pool indices, method/class bases and opcode s24 offsets are bounded by the AVM2 encoding"
 )]
 
@@ -298,7 +297,7 @@ pub(crate) fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
     pool
 }
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
 )]

@@ -75,7 +75,7 @@ pub(crate) struct DepthPlan {
     pub(crate) bottom_up: Vec<usize>,
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "depth scan carries flat layers, slot map and cursor"
 )]

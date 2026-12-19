@@ -8,11 +8,7 @@
 //! (`tests/fabricated/link-swc/gen/common.py::masked_swf_digest`) on
 //! the identical bytes; drift on either side fails here.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use golden_harness::swf::masked_swf_digest;
 

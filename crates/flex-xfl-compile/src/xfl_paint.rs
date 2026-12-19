@@ -97,7 +97,7 @@ pub(crate) fn styles_compatible(s: &ShapeInterior, e: &ShapeInterior) -> bool {
 }
 
 /// Rounded byte mix (Phoenix `mixByte`, `shape_tween.cpp:31`).
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "value clamped to 0..=255 before casting"
@@ -111,7 +111,7 @@ fn mix_byte(a: u8, b: u8, p: f64) -> u8 {
 /// Blended `#RRGGBB` (None = black, the lowering default;
 /// both absent stays absent). Outer None gates an
 /// unparseable authored color.
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None gates; inner None preserves authored absence"
 )]
@@ -147,7 +147,7 @@ fn blend_alpha(aa: Option<f64>, ab: Option<f64>, p: f64) -> Option<f64> {
 /// decomposed scale/skew/translation blend via the shared
 /// tween decomposition). None = identity (lowering).
 /// Outer None gates a non-decomposable matrix.
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None gates; inner None preserves authored absence"
 )]

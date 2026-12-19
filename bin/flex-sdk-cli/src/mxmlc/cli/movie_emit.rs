@@ -181,10 +181,6 @@ pub(crate) struct ValidatedMovie {
 /// (`PreLink.swfmetadata`, `PreLink.java:743-819`), settings and
 /// bootstrap resolution, then RSL progress (`PreLink.java:2246`,
 /// `:1209`). The movie link itself stays in [`assemble_movie`] only.
-#[allow(
-    clippy::too_many_lines,
-    reason = "linear validation sequence in reference order (overrides → SWF meta → settings → bootstrap → RSL progress)"
-)]
 pub(crate) fn validate_movie(
     request: &MovieRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
@@ -287,10 +283,6 @@ pub(crate) fn validate_movie(
 
 /// Assemble the FlexMovie: [`validate_movie`], extra frame shells,
 /// then the merged `frameN` `DoABC2` link (link failures exit 1).
-#[allow(
-    clippy::too_many_lines,
-    reason = "linear assembly pipeline (validate → extra frames → link) with early exits in reference order"
-)]
 pub(crate) fn assemble_movie(
     request: &MovieRequest<'_>,
     stdout: &mut dyn std::fmt::Write,

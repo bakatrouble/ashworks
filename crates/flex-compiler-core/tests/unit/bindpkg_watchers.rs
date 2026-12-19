@@ -11,11 +11,7 @@
 //! files live in a scratch dir wired as the compile source path and
 //! staged up front (the CLI's component staging shape).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, GeneratedKind, MxmlAdapter,

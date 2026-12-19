@@ -263,7 +263,7 @@ const SPARK_SPARK_UTILS: &[&str] = &["DataItem", "MultiDPIBitmapSource", "TextUt
 const SPARK_SPARK_VALIDATORS: &[&str] = &["CurrencyValidator", "NumberValidator"];
 
 /// Spark-namespace families: every `spark-manifest.xml` row not resolved by the earlier arms in `manifest.rs` (lookup entries, effects, layouts, primitives, formatters, collections).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "manifest lookup table by namespace"
 )]

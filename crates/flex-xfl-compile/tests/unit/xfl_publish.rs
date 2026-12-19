@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "test fixtures use small authored values"
-)]
 //! Publish-settings lowering tests (FLEX-64 follow-up 14):
 //! the active profile's JPEG `Quality` becomes the default for
 //! bitmaps without a per-item quality; authored settings whose

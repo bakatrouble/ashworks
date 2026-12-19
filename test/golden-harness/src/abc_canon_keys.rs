@@ -5,11 +5,6 @@
 //! `abc_canon_parse.py`. Method/class keys (which recurse through the
 //! reference graph) live in [`crate::abc_canon_encode`].
 
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "pool indices are u30 fields bounded by the AVM2 encoding"
-)]
-
 use crate::abc_canon::{Abc, Enc, Method, oob};
 
 /// Recursion cap for `TypeName` multiname keys (malformed cycles only;

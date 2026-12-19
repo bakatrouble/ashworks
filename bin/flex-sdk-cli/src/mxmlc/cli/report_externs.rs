@@ -41,8 +41,7 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
 /// reference `HashSet` walk is incidental order, not content). Empty
 /// `missing` on a successful link (failures abort before any report,
 /// like Java's `LinkingFailed`).
-#[allow(
-    clippy::too_many_arguments,
+#[expect(
     clippy::implicit_hasher,
     reason = "report inputs threaded verbatim; grouping churns the single call site, \
               and every caller/test passes the std hasher"

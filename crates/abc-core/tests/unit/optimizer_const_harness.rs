@@ -1,6 +1,6 @@
 //! Shared fixture helpers for the const-fold / const-branch tests.
 
-#![allow(
+#![expect(
     dead_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,

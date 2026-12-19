@@ -6,8 +6,7 @@
 //! Run: `cargo run --release -p asc-frontend \
 //!   --example parse_bench -- <files...>`
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     clippy::cast_precision_loss,
     reason = "benchmark harness: fail loudly on unreadable inputs; timings are approximate"

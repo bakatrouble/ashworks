@@ -267,7 +267,7 @@ impl<'i> AtRuleParser<'i> for SheetDriver<'_> {
                     }
                     self.sheet.warnings.extend(errors);
                 }
-                #[allow(clippy::expect_used, reason = "media_target is set three lines above")]
+                #[expect(clippy::expect_used, reason = "media_target is set three lines above")]
                 let finished = self.media_target.take().expect("media target set above");
                 self.media_target = outer;
                 self.sheet.rules.push(Rule::Media(finished));

@@ -6,7 +6,7 @@
 //! elements. Classes with no default property anywhere in their
 //! hierarchy (the mx text classes) emit no text entry.
 
-#![allow(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::sync::Arc;
 

@@ -11,7 +11,7 @@ use std::collections::HashSet;
 /// mirrors the reference: top-level bindings of the body first (the
 /// preprocessing pass), then bindings nested inside blocks in
 /// encounter order.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::match_same_arms,
     reason = "exhaustive declaration walk mirroring the reference slot allocation"

@@ -205,7 +205,7 @@ pub trait Extension {
 /// Runs registered extensions in canonical slot order for one phase,
 /// collecting diagnostics. Mirrors the `for (ext : compilerExtensions)`
 /// loops in `As3Compiler`.
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "driver-side reflection tables keyed by class name; the standard hasher is fixed"
 )]

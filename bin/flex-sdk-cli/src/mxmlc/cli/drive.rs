@@ -40,7 +40,7 @@ pub(crate) struct Driven {
 /// Run the driver over the staged roots and the post-driver check.
 /// Reference exit on diagnostics mirrors the rule: exit == number of
 /// `Error:` lines.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "driver phase sequence (stage → adapters → compile → post-checks) is one linear pipeline"
 )]

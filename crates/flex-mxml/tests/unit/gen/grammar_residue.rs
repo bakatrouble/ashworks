@@ -5,9 +5,8 @@
 //! `ComponentBuilder.qualifiedAttribute` ComponentBuilder.java:289-315).
 //! Public API only, stub component model (`builder_stub`).
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
-    clippy::expect_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]
 

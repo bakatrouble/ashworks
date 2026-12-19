@@ -282,7 +282,7 @@ impl Buffer {
 
 /// `-foo` is an argument; `-5`, `-` are not (first char after the
 /// dash numeric per `Character.isDigit`).
-#[allow(
+#[expect(
     clippy::is_digit_ascii_radix,
     reason = "Java Character.isDigit is Unicode Nd, not ASCII-only"
 )]

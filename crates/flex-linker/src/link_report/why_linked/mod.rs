@@ -236,10 +236,6 @@ fn sorted_ids(ids: &[String]) -> Vec<String> {
 }
 
 /// Per-script entries plus the scripts no root reaches.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "analysis inputs threaded verbatim"
-)]
 fn build_entries(
     graph: &Graph,
     scripts: &[ReportScript],

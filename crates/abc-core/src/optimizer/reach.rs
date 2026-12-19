@@ -139,7 +139,7 @@ pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDe
 /// prelude stays serial in both paths; the `nclass <= 1`
 /// remainder below runs on the resolved pool (FLEX-253:
 /// always pool, never inline).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "one whole-file keep fixpoint: seeding, trait/signature/body scans share the keep sets"

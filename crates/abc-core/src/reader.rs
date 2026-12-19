@@ -6,11 +6,8 @@
 //! `writeU32` exactly: minimal 1–4 bytes for `0 <= v < 2^28`, otherwise the
 //! 5-byte form (also used for all negative `i32`, encoding all 32 bits).
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss,
     reason = "BytecodeBuffer LEB128/u30 fields are bounded by the AVM2 encoding; the writer masks after truncating on purpose"
 )]
 

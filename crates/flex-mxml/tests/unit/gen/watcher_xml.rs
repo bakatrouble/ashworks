@@ -2,11 +2,7 @@
 //! selectors, filter predicates, and index suffixes (Java
 //! `DataBindingFirstPassEvaluator` XML handling, `:579-649`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::sync::Arc;
 

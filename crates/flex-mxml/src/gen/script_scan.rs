@@ -73,7 +73,7 @@ fn identifier_tokens(text: &str) -> Vec<String> {
 
 /// Blank out `//`/`/* */` comments and `'...'`/`"..."` literals
 /// (newlines preserved), so name scans cannot fire inside them.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one arm per scanner mode, mirroring the ASC scanner states"
 )]

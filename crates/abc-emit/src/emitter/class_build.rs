@@ -174,8 +174,8 @@ impl super::Emitter<'_> {
     }
 
     /// Explicit iinit: non-constant field inits, implicit super, ctor body; constants in defaults.
-    #[allow(clippy::too_many_arguments, reason = "iinit build context threading")]
-    #[allow(
+    #[expect(clippy::too_many_arguments, reason = "iinit build context threading")]
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "mirrors doCtorSetup order"

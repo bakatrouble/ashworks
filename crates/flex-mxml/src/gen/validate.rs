@@ -45,7 +45,7 @@ pub(crate) struct ElementValidator<'a> {
 
 impl<'a> ElementValidator<'a> {
     /// `None` when there is no type information (validation stays silent).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "validator threads the document state context beside the class view"
     )]
@@ -88,7 +88,7 @@ impl<'a> ElementValidator<'a> {
     /// 385-422) over `DeclarationHandler.invoke` resolution (event,
     /// property, effect, style, dynamic, unknown); enumeration and
     /// dynamic targets need harvested model data the port lacks yet.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "mirrors the reference invoke dispatch order in one walk"
     )]

@@ -10,7 +10,7 @@
 //! onto the override declaration (`postProcessBindingInstance`,
 //! `StatesModel.java:880-920`).
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]

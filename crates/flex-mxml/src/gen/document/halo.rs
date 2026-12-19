@@ -51,10 +51,6 @@ impl Codegen<'_> {
     /// `compiler_en.properties:205-206`). RadioButtonGroup children
     /// are exempt (`DocumentBuilder.java:686-693`). Without a model
     /// the check stays silent (existing lenient lowering).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm per assignability exception, mirroring the reference nested-declaration dispatch"
-    )]
     pub(super) fn reject_root_nonvisual(&mut self, children: &[Node]) -> Result<(), GenError> {
         let Some(root_info) = self.component_info_for(&self.root_class.clone()) else {
             return Ok(());

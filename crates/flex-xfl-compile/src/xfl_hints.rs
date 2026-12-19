@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "arc-length tables are small; fractions stay within [0, 1]"
-)]
 //! Hint-guided morph resampling (Phoenix `pairSegment` rule):
 //! hints snap to contours, pair bijectively, and become
 //! arc-length fraction knots per pair; outlines cut at the

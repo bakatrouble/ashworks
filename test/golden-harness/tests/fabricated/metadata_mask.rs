@@ -8,11 +8,7 @@
 //! clock, so the raw tag-size compare flipped on the ambient
 //! `SOURCE_DATE_EPOCH` day width.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use std::path::PathBuf;
 

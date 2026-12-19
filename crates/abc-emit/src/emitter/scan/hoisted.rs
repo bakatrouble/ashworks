@@ -238,7 +238,7 @@ fn contains_filter_expr(e: &A::Expr) -> bool {
 /// Formerly the hand `walk` recursion with `in_flow`/`leaked` threaded
 /// as parameters; now a `Visit` whose branch arms save/restore the
 /// fields at exactly the old parameter boundaries (FLEX-291 S1).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "exhaustive hoisted-var walk mirroring the reference scope collection"
 )]

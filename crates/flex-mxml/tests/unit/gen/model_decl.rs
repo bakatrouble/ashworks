@@ -11,7 +11,7 @@ const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
      xmlns:s=\"library://ns.adobe.com/flex/spark\">\
      <fx:Declarations>";
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "test helper: fail loudly on bugs"

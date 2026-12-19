@@ -9,11 +9,7 @@
 //! * Diff report: `/tmp/opencode/abc_diff.tsv` (per-case ours vs blessed
 //!   method/class/trait counts), refreshed on every run.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use std::path::{Path, PathBuf};
 

@@ -26,7 +26,7 @@ pub enum Semicolons {
 /// closing brace. The remaining defaults follow Royale where they apply to
 /// generated code.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "public option fields mirror Apache Royale's boolean formatter settings"
 )]

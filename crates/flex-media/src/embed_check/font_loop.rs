@@ -124,7 +124,7 @@ fn unwrap_css_fn(entry: &str) -> (Option<&str>, &str) {
 
 /// Location building (`FontTranscoder.java:103-129,310-335`):
 /// `None` means a diagnostic was already pushed and the caller stops.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one resolver arg per Java doTranscode input"
 )]

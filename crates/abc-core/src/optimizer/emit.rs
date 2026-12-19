@@ -3,7 +3,7 @@
 //! `max_scope`. All-or-nothing: any invariant or range failure is a
 //! bounded [`IrError`] and no bytes are returned.
 
-#![allow(
+#![expect(
     clippy::cast_possible_wrap,
     reason = "pcs and code_len come from in-memory buffers; displacements are range-checked to s24 before encoding"
 )]

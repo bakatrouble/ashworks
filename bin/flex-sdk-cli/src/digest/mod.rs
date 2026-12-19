@@ -256,7 +256,7 @@ fn resolve_group(swc_path: &str) -> Result<Vec<Target>, LoadFailure> {
                 continue;
             }
             let name = entry.file_name().to_string_lossy().to_lowercase();
-            #[allow(
+            #[expect(
                 clippy::case_sensitive_file_extension_comparisons,
                 reason = "mirrors Java lowercase-name endsWith checks (SwcCache.java:216-219); name is already lowercased"
             )]

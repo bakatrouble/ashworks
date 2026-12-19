@@ -87,7 +87,7 @@ pub fn verify_library_digest(
 /// `true` when an RSL URL targets a signed RSL (`.swz` extension).
 /// Mirrors `RslPathInfo.isRslUrlSigned`.
 #[must_use]
-#[allow(
+#[expect(
     clippy::case_sensitive_file_extension_comparisons,
     reason = "mirrors Java RslPathInfo.isRslUrlSigned plain endsWith (query strings included); Path::extension would accept uppercase, which Java rejects"
 )]

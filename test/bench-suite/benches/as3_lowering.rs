@@ -1,8 +1,7 @@
 //! AS3 lowering benches: `asc-frontend` AST → `flex-as3` mini AST,
 //! class-info build, and the eight-extension pipeline (`run_all_phases`).
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     reason = "benchmark setup fails loudly on a broken fixture"
 )]

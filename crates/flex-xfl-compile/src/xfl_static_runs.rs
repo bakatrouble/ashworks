@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "px-to-twips margin conversion rounds before casting (layout precedent)"
 )]

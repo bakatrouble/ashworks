@@ -242,7 +242,7 @@ impl Emitter<'_> {
     /// Const trait for a class-body namespace definition (reference
     /// shape: static const, type `*`, namespace default value). `None`
     /// for non-literal initializers (slot + ctor-init fallback).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "namespace const trait threads visibility, package, class and slot context"
     )]

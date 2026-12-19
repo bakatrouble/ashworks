@@ -160,7 +160,7 @@ fn zero_function(f: &mut A::FunctionDef) {
 
 /// Zero every span in one statement (recursive over nested
 /// statements and expressions).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "one arm per Stmt variant mirroring stmt_line's span sources; splitting would scatter the variant table"

@@ -25,7 +25,7 @@ pub(crate) fn plain_call_ref(surface: &mut Surface, ctx: NewCtx, name: &str, off
 /// the name is locally bound (locals, own-class members, builtins);
 /// otherwise a conditional reference whose resolution `select`
 /// completes against the universe (with ancestry handling).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]

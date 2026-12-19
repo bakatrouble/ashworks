@@ -21,7 +21,7 @@ impl Canon {
     /// to pushes and property/local/scope reads — no nested calls
     /// or branches inside a unit — so the sequences are the known
     /// registration patterns, not arbitrary code.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one-pass run scanner with four unit pattern parsers; splitting would obscure the shared scan state"
     )]

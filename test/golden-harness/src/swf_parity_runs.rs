@@ -78,7 +78,7 @@ fn divergent(detail: String) -> SwfParity {
 /// Compare one maximal `Define*` run pair (ours `[oi..oj)`, blessed
 /// `[bi..bj)` already bounded by the caller): lengths, name
 /// multisets, and id-free payload multisets must all match.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "run slices plus both key tables and origins"
 )]

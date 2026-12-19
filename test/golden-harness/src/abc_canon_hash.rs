@@ -2,9 +2,8 @@
 //! hash (see [`crate::abc_canon`] for the design). Mirrors the `Canon`
 //! half of `abc_canon.py` in `tests/fabricated/gen_shared/`.
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
     reason = "AVM2 u30/u32 fields and code offsets are bounded by the encoding"
 )]
 

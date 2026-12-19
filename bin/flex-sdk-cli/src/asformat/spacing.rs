@@ -39,7 +39,7 @@ pub struct PieceInfo<'a> {
 /// FU18 Royale spacing options (`FormatterSettings`
 /// defaults: all true except anonymous-function).
 #[derive(Clone, Copy, Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirror of the four independent FormatOptions switches"
 )]

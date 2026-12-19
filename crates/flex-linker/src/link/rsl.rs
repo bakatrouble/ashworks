@@ -117,7 +117,7 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
         method_bodies: vec![],
     };
     let mut buf = Vec::new();
-    #[allow(clippy::expect_used, reason = "writing to a Vec cannot fail")]
+    #[expect(clippy::expect_used, reason = "writing to a Vec cannot fail")]
     swf::avm2::write::Writer::new(&mut buf)
         .write(abc)
         .expect("RSL ABC must encode");

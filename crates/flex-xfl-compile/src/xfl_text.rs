@@ -1,7 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
 //! Dynamic text-element lowering for the XFL `Lowerer` (slice D):
@@ -30,7 +28,7 @@ impl<'a> Lowerer<'a> {
     /// composed matrix/cxform/name/filters/blend/cache; no
     /// clip. `TextChar::Drop` (unembeddable library-face
     /// static text) skips the placement, not the document.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "placement helper carries slot accumulators like place_element"
     )]

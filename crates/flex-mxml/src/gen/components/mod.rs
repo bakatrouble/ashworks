@@ -43,7 +43,7 @@ impl Codegen<'_> {
     /// `AddItems` registration (`registerStateSpecificNode`,
     /// StatesModel.java:178-268). `preceding` is the parent's
     /// default-content siblings built so far, for relative placement.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "threads the AddItems context (destination/property/preceding siblings) beside the node"
     )]

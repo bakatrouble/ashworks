@@ -144,7 +144,7 @@ pub(crate) fn summary(sink: &mut String, errors: usize) {
 
 /// Parse `-import` filespecs (`.abc` validated, `.as` parsed);
 /// diagnostics append to `rows` in filespec order.
-#[allow(
+#[expect(
     clippy::case_sensitive_file_extension_comparisons,
     reason = "Java endsWith(\".abc\") is case-sensitive"
 )]
@@ -244,9 +244,8 @@ fn parse_includes(
 /// Compile one filespec with the flag snapshot taken at its token.
 /// `display` is the trimmed argv token; `ext` its `.as`/`.es`/`.js`
 /// suffix (or `""`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     reason = "one filespec pipeline in Main.handleFile order"
 )]
 pub fn compile_file(

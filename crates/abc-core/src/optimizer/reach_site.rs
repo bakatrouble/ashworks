@@ -190,7 +190,7 @@ const PRE_OPS: [u8; 12] = [
 
 /// Validate the script-init definition dance for `class` and return
 /// its excision window, or the reason it is unsupported.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "single-pattern validation: every check is load-bearing"
 )]

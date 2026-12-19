@@ -30,7 +30,7 @@ fn invalid_percent(line: u32, col: u32, name: &str, value: &str) -> FxgError {
 /// Java `MessageFormat` rendering of a range bound: integral
 /// values render grouped without decimals (`1,000`, `-255`),
 /// matching the reference (`OutOfRangeValue`, bundle `:68`).
-#[allow(
+#[expect(
     clippy::float_cmp,
     clippy::cast_possible_truncation,
     reason = "range bounds are integral constants by construction"

@@ -130,7 +130,7 @@ fn resolve_group(entry: &str) -> Vec<PathBuf> {
         let name = candidate
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().to_lowercase());
-        #[allow(
+        #[expect(
             clippy::case_sensitive_file_extension_comparisons,
             reason = "mirrors the lowercased Java endsWith checks in SwcCache.java:216-219"
         )]

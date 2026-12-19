@@ -4,11 +4,6 @@
 //! `processEventText` explicitly skips the binding check
 //! (`AbstractBuilder.java:616-621`).
 
-#![allow(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use std::sync::Arc;
 
 use flex_mxml::{GenOptions, generate, parse};

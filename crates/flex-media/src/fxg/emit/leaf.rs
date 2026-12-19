@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
-)]
-
 //! Leaf shape construction (flat and bitmap-clip paths), split from
 //! `node.rs` for file size: Java `FXG2SWFTranscoder.createDefineShape`
 //! plus the `placeDefineShape` bitmap-clip split.
@@ -27,7 +22,7 @@ pub(super) fn push_shape(cx: &mut FxgCx, shape: swf::Shape) -> usize {
 }
 
 /// One display-list placement for the clip structure's sprites.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "placement fields mirror FxgPlacement's construction sites"
 )]
@@ -98,7 +93,7 @@ pub(super) fn place_image_sprite(
 /// the clip sprite at depth 1 (clip depth 2) and rides the parent
 /// stage under a fresh identity context. Leaf filters defer past
 /// clipping to a `MaskFilter` sprite (`:997-1008`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "clip-leaf construction inputs mirror emit_leaf's context"
 )]
@@ -300,7 +295,7 @@ pub(super) fn push_solid_rect(
 /// lower once style-free for the bounds, then again with real styles.
 /// Shape records stay in the element's own space; position, scale and
 /// rotation live in the placement matrix.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "leaf construction inputs (geometry, paint source, ids) mirror emit_leaf's context"
 )]
@@ -337,10 +332,6 @@ pub(super) fn build_shape(
 /// pins the shape bounds to the edge bounds (Java's fill shape,
 /// `FXG2SWFTranscoder.java:956`); otherwise the stroke-expanded
 /// shape bounds ride, as for flat leaves.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "leaf construction inputs mirror build_shape's context"
-)]
 pub(super) fn build_shape_paint(
     geometry_node: &FxgNode,
     node: &FxgNode,

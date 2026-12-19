@@ -1,8 +1,4 @@
 //! `movie::emit`: split from `movie.rs`.
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "SWF frame counts are u16 by encoding; movies never approach the bound"
-)]
 use super::{
     FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION, FLEX_PRODUCT_ID, FlexFrame,
     FlexMovieConfig, FlexMovieSpec, NO_PASSWORD, current_metadata_date, current_product_date,

@@ -18,7 +18,7 @@
 //!   445-447`, `OkCoerceToArray` at AbstractBuilder.java:949-955),
 //!   so the empty array assignment/factory is emitted.
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

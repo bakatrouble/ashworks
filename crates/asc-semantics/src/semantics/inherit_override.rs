@@ -36,9 +36,8 @@ impl Resolver {
     /// Function/accessor override checks for one class record
     /// (see module docs). `dup_nodes` carries the nodes that already
     /// carry a collect-time `Duplicate function definition.`
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
-        clippy::too_many_lines,
         reason = "single inheritance pass mirroring FlowAnalyzer.evaluate; bundling would obscure the Java phase order"
     )]
     pub(crate) fn check_func_overrides(
@@ -105,7 +104,7 @@ impl Resolver {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,

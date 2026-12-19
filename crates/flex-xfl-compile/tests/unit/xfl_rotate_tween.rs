@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "test expectations round before casting; span/frame counts are tiny"
-)]
 //! Directed rotation in classic tweens (FLEX-64 follow-up
 //! 25): `motionTweenRotate` clockwise/counter-clockwise
 //! (Adobe JSFL spellings) with `motionTweenRotateTimes`

@@ -54,13 +54,9 @@ fn per_class(
 /// shards scripts/classes/methods over the pool against the
 /// keep snapshot, unions the deltas on this thread, and stops
 /// when a round adds nothing.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one fixpoint driver over shared statics + mutable keep sets"
-)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one delta round: three shard collects + ordered union apply"
 )]
 fn fixpoint_parallel(
     pool: &rayon::ThreadPool,

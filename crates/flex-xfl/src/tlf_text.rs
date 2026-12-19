@@ -4,7 +4,7 @@
 //! through the TLF cascade. Outside the subset: `None`
 //! (placement gates loudly on the preserved element).
 
-#![allow(
+#![expect(
     clippy::cast_precision_loss,
     reason = "twip bounds are small ints; px conversion only"
 )]

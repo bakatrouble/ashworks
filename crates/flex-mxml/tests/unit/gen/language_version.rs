@@ -11,11 +11,7 @@
 //! main document that is a container, or — only at version >= 4 —
 //! a simple-style component (`StandardDefs.java:762-766,825-829`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel};
 use flex_mxml::{GenOptions, generate, parse};

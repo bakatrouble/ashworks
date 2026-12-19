@@ -89,10 +89,6 @@ fn multiroot_failing_build_first_error_at_jobs8() {
 }
 
 #[test]
-#[allow(
-    clippy::cognitive_complexity,
-    reason = "flat per-field assertions over the jobs=8 projection"
-)]
 fn duplicate_def_roots_at_jobs8() {
     let dir = scratch("mr-dups");
     let src_a = dir.join("src-a");

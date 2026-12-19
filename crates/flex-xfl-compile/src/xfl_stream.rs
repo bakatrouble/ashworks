@@ -17,7 +17,7 @@
 //! envelopes decode, bake, and re-encode sample-accurate
 //! (`xfl_stream_mp3`); their first block instead seats
 //! SeekSamples at the encoder priming.
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
@@ -252,10 +252,6 @@ impl<'a> Lowerer<'a> {
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "slicer carries span payload format points and accumulators like place_element"
-)]
 fn slice_pcm<'a>(
     span: &StreamSpan,
     payload: &[u8],

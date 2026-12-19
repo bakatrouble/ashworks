@@ -2,11 +2,7 @@
 //! DefineFont3 payload pairs (identical decoded codes/metrics/
 //! shapes, different spellings) and structural rejections.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use golden_harness::font3_cmp::{define_font3_sizes_match, live_define_font3_java_len};
 

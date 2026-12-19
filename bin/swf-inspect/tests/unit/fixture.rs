@@ -87,7 +87,7 @@ impl Default for Variant {
 /// ExportAssets, DefineShape, DefineSprite, DefineBitsLossless2,
 /// PlaceObject2, DoAbc2, ShowFrame (+ writer-appended End).
 #[must_use]
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "fixture builder: the constructed tag set always encodes"
 )]

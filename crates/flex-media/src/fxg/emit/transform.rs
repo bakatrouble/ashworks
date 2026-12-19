@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
@@ -50,7 +50,7 @@ impl Transform {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::float_cmp,
         reason = "exact identity fast-path: fields only ever hold exact defaults (0.0/1.0) or decimal attr parses; near-identity still emits a correct explicit matrix"
     )]

@@ -4,11 +4,7 @@
 //! in the merged component views — the type-table candidates rule
 //! (`CompilerAPI.hasDefinition`, `CompilerAPI.java:3398-3410`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     AbcCache, AbcMemberTables, CompilationUnit, MxmlAdapter, Source, SourcePath, SubCompiler,

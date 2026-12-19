@@ -48,7 +48,7 @@ impl Codegen<'_> {
     }
 
     /// Entries of one descriptor node (`MovieClip.getSubDefinitionsIterator` order).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
         clippy::too_many_lines,

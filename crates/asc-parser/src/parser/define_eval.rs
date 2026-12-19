@@ -205,7 +205,7 @@ enum TopOut {
 /// `ObjectValue` type the fold constructs — probes in Round 8
 /// follow-up): literal `-n`/`+n` keep the literal type, `!`
 /// yields `Boolean`, binaries per `binary_result_type`.
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "each arm names its Java evaluator case explicitly"
 )]
@@ -230,7 +230,7 @@ fn folded_type_name(expr: &Expr, set: &DefineSet) -> &'static str {
     }
 }
 
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "each arm names its Java evaluator case explicitly"
 )]
@@ -302,7 +302,7 @@ fn config_ref(q: &Qualified, set: &DefineSet) -> Option<(String, String)> {
         .then(|| (ns.to_string(), name.to_string()))
 }
 
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "each arm names its Java evaluator case explicitly"
 )]

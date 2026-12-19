@@ -83,10 +83,6 @@ fn eof_structures_at(source: &str) -> ParseError {
 /// fatal, a stray end tag is misc markup, and character-data faults
 /// (stray `<`, references, invalid characters) rescan the text.
 /// Anything else stays a passthrough `Xml` error.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "scanner state (region, depth, root seen, bound prefixes) threads through the fault translation"
-)]
 pub(super) fn normalize_xml_error(
     message: String,
     source: &str,

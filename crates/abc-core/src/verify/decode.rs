@@ -4,10 +4,8 @@
 //! `lookupswitch` layout). Branch displacements are resolved to absolute
 //! code offsets here; boundary/pool validation lives in the checks module.
 
-#![allow(
-    clippy::cast_possible_truncation,
+#![expect(
     clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
     reason = "s24 displacements and u30 operands are bounded by the AVM2 encoding"
 )]
 

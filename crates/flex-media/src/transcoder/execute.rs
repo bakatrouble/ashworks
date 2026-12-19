@@ -168,7 +168,7 @@ pub fn transcode_embed(
 
 /// `LosslessImageTranscoder.getImage` compression/quality arms
 /// (`LosslessImageTranscoder.java:79-135`).
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "quality is range-checked to 0..=100 before the u8 cast (LosslessImageTranscoder.java:105-111)"

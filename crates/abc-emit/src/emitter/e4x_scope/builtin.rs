@@ -51,9 +51,8 @@ impl super::super::Emitter<'_> {
     /// (`length`, `lastIndex`, …) stay on the public QName. Applies to
     /// loads and calls alike (verified against `-optimize=false`
     /// probes: `s.split` loads and `d.getTime()` calls).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
-        clippy::match_same_arms,
         reason = "per-builtin member tables mirroring the reference resolution sets"
     )]
     pub(in crate::emitter) fn builtin_method_mn(

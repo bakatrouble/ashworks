@@ -128,7 +128,7 @@ impl<'a> InterfaceGen<'a> {
         result
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "flat DOM walk for the InterfaceDef.vm member scan"
     )]

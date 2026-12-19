@@ -10,7 +10,7 @@
 //! keyframes are cubic beziers in the (time, value) plane, TimeMaps
 //! remap progress (f81 waves, f82 colors, f84 filters in
 //! `xfl_filter_curves`).
-#![allow(
+#![expect(
     clippy::cast_precision_loss,
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
 )]
@@ -40,7 +40,7 @@ const TRANSFORM_IDS: [&str; 6] = [
     "Skew_X",
 ];
 
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "outer None gates; inner None = no TimeMap applies"
 )]
@@ -118,15 +118,11 @@ pub(crate) fn property<'m>(mo: &'m MotionObject, id: &str) -> Option<&'m MotionP
     mo.properties.iter().find(|p| p.enabled && p.id == id)
 }
 
-#[allow(
-    clippy::option_option,
-    reason = "outer None gates; inner None = property absent"
-)]
 pub(crate) fn frame_time(mo: &MotionObject, time: f64, fps: f64) -> f64 {
     time / mo.time_scale * fps
 }
 
-#[allow(clippy::option_option, reason = "outer gates, inner = absent property")]
+#[expect(clippy::option_option, reason = "outer gates, inner = absent property")]
 pub(crate) fn evaluated(
     mo: &MotionObject,
     id: &str,

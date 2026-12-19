@@ -65,7 +65,7 @@ pub(crate) const VALUE_BUILTINS: &[&str] = &[
     "unescape",
 ];
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
 )]
@@ -96,10 +96,6 @@ pub(crate) fn sig_refs(
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
-)]
 fn param_refs(
     src: &str,
     pkg: &str,
@@ -238,7 +234,7 @@ pub(crate) fn type_refs(
 /// `anchor` is the outermost type's leaf offset: generic argument
 /// errors report at the outer type's position (probed:
 /// `Vector.<MissingElem>` anchors at `Vector`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "anchor-threaded recursive type walk keeps the shared context explicit"
 )]

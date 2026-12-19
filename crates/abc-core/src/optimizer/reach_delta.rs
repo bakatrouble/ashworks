@@ -20,10 +20,6 @@ pub(super) type Deltas = (Vec<u32>, Vec<u32>);
 /// With `window = (body, instr)`, classes whose own
 /// definition window contains that instruction are exempt
 /// (the serial in-window rule for multiname edges).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one name-match scan: pool/names/statics + snapshot + accumulator"
-)]
 pub(super) fn push_matches(
     pool: &ConstantPool,
     names: &[Option<ClassName>],
@@ -55,7 +51,7 @@ pub(super) fn push_matches(
 /// Delta form of the serial `trait_keeps`: same conditions
 /// against the keep snapshot, recording newly-kept indices
 /// instead of mutating.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one trait transfer: shared statics + snapshot + accumulator, mirrors trait_keeps"
 )]
@@ -90,10 +86,6 @@ pub(super) fn trait_deltas(
 }
 
 /// Deltas from one script's traits (script-level rules).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one shard step over shared statics + keep snapshot"
-)]
 pub(super) fn script_deltas(
     abc: &Abc,
     names: &[Option<ClassName>],
@@ -120,10 +112,6 @@ pub(super) fn script_deltas(
 
 /// Deltas rooted at kept class `c`: init methods, traits,
 /// super/interface name matches.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one shard step over shared statics + keep snapshot"
-)]
 pub(super) fn class_deltas(
     abc: &Abc,
     names: &[Option<ClassName>],
@@ -172,7 +160,7 @@ pub(super) fn class_deltas(
 /// newclass/newfunction/callstatic/multiname edges (within
 /// this class's own definition window excluded, statically),
 /// exception types, body traits.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one shard step over shared statics + keep snapshot + body table"
 )]

@@ -9,11 +9,7 @@
 //! order (the reference iterates a hash set); both are documented in
 //! `spike-mxml-gen.md` and pinned by these goldens.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::env;
 use std::fs;

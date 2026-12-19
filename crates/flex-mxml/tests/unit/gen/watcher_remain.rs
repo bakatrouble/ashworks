@@ -4,7 +4,7 @@
 //! calls, and sibling-class receivers — all against the synthetic
 //! model (Java `DataBindingFirstPassEvaluator` creation order).
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

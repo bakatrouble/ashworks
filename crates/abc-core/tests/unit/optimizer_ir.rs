@@ -261,7 +261,7 @@ fn debug_operands_round_trip() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one bounded-error case table; splitting would hide the contract"
 )]
@@ -367,7 +367,7 @@ fn hand_broken_ir_fails_validation_and_emit() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "deterministic corruption sweep; splitting would hide the point"
 )]

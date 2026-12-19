@@ -17,7 +17,7 @@ use std::process::ExitCode;
 /// `.mxml` via genco-xml lowering — see
 /// `docs/workflow/formatter-linter.md`).
 #[derive(Debug, Parser)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one bool per clap flag; the struct mirrors the CLI surface"
 )]

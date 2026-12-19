@@ -75,11 +75,11 @@ fn sig(sig: &A::FunctionSig, out: &mut HashSet<String>) {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one match arm per statement shape mirroring the reference AST walk"
 )]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "exhaustive single-function walk keeps reference collection order obvious"
 )]

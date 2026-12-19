@@ -36,10 +36,6 @@ pub struct ParseError {
     pub message: String,
     /// ASC code stamped at the failing production, so recovery
     /// decisions never have to parse `message`.
-    #[allow(
-        dead_code,
-        reason = "consumed by downstream diagnostics; kept for the public error shape"
-    )]
     pub code: AscCode,
 }
 

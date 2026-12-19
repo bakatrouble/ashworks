@@ -3,11 +3,7 @@
 //! inline-component/definition child counts
 //! (`SyntaxAnalyzer.java:295-482`, messages in `compiler_en.properties`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,

@@ -40,10 +40,6 @@ pub(crate) fn typed_candidates(pkg: &str, imports: &[String], ty: &str) -> Vec<S
 /// Push one member-check reference; parameter defaults add
 /// the paired parameter-initializer diagnostic at the
 /// outermost selector (probed).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
 pub(crate) fn push_member_check(
     surface: &mut Surface,
     ctx: NewCtx,
@@ -82,7 +78,7 @@ pub(crate) fn plain_call_diag(surface: &mut Surface, ctx: NewCtx, name: &str, of
 }
 
 /// Dispatch a peeled chain on its root expression.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]
@@ -208,7 +204,7 @@ fn is_float_literal(text: &str) -> bool {
     text.contains('.') || text.contains('e') || text.contains('E')
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]

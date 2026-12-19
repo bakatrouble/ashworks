@@ -7,7 +7,7 @@ use asc_parser::ast::{Expr, ExprKind, SelectorKind};
 use asc_parser::visit::Visit;
 
 impl CoerceVisitor<'_, '_> {
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one arm per expression kind mirroring the ConstantEvaluator walk"
     )]

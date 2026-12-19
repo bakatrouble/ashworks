@@ -29,7 +29,7 @@ impl Codegen<'_> {
     /// the call expression (`_Class_TagN_c()` / `_i()`). The definition
     /// is appended to the current support buffer; callers order buffers
     /// (declarations sorted by id, then root sub-definitions).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one walk per support shape (Object/Array/component) in reference order; splitting would obscure the pre-order slot discipline"
     )]

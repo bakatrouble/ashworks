@@ -2,8 +2,7 @@
 //! the [`crate::abc_canon::Abc`] structures (see that module for the
 //! hash design). Mirrors `abc_canon_parse.py`.
 
-#![allow(
-    clippy::cast_possible_truncation,
+#![expect(
     clippy::redundant_closure_for_method_calls,
     reason = "pool/string lengths are u30 fields bounded by the AVM2 encoding; Reader::s32/u30 as fn pointers tie the buffer lifetime"
 )]

@@ -7,12 +7,6 @@
 //! with per-tag sizes (DoABC tags by canonical ABC hash when the
 //! fingerprint carries `swf_abc_sha256`), and the link-report digest.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 

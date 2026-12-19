@@ -59,7 +59,7 @@ fn basename_of(display: &str) -> &str {
 /// Raw CLI + config library-path entries in load order (CLI first).
 /// Comma lists split per value like the other multi-value CLI flags;
 /// `{locale}` config entries are skipped (the locale loader owns them).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "library/extern/include input order mirrors sequential FileConfigurator passes; one push closure drives all sources"
 )]

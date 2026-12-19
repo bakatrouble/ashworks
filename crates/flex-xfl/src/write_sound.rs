@@ -11,7 +11,7 @@ use crate::write_tokens::{Attr, container, empty, pair};
 /// Envelope numbers are integral 44.1 kHz marks / levels
 /// (Java `Long.toString` / `Integer.toString`); fractional
 /// model values fall back to plain formatting.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "integral checked via fract()==0 and magnitude < 2^53 above"
 )]

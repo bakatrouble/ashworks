@@ -14,7 +14,7 @@
 
 /// Parsed `asdoc` invocation.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "boolean configuration variables (keep-xml/skip-xsl/version/…) are independent Java toggles"
 )]

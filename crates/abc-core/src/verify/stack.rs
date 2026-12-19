@@ -14,11 +14,6 @@
 //! reference codegen emits such bodies); an undeclared return type
 //! (index 0) may use either.
 
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "argc operands are u30 fields; depths are bounded by max_stack checks"
-)]
-
 use std::collections::{HashMap, VecDeque};
 
 use super::checks::successors;
@@ -185,7 +180,7 @@ pub(crate) fn scope_delta(op: u8) -> i32 {
 
 /// One instruction step: entry-limit checks, operand/scope effects,
 /// return-kind check. Returns `(out_state, peak_candidate)`.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one helper mirrors the step's dataflow inputs"
 )]

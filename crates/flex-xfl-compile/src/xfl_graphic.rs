@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "frame counts are u16-bounded by timeline_tags before baking"
-)]
 //! Graphic-instance loop baking: SWF has no per-instance
 //! frame-sync, so loop/play-once/single-frame graphic
 //! instances bake per parent frame to single-frame variant

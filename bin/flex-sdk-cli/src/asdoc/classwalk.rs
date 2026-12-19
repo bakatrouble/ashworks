@@ -98,10 +98,6 @@ pub(crate) fn visit_interface(
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/owner) threaded explicitly"
-)]
 fn visit_interface_member(
     src: &str,
     pkg: &str,
@@ -201,10 +197,6 @@ fn visit_interface_member(
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
-)]
 fn visit_member(
     src: &str,
     pkg: &str,
@@ -231,7 +223,7 @@ fn visit_member(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
 )]
@@ -319,7 +311,7 @@ fn visit_function_stmt(
     );
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
 )]

@@ -26,7 +26,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 static POOLS: LazyLock<Mutex<HashMap<usize, Arc<rayon::ThreadPool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
 )]

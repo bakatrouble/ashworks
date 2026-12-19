@@ -22,7 +22,7 @@ use crate::asdoc::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, type_
 /// Walk one function body (method, package function, nested
 /// declaration or literal) with a fresh function scope layered on
 /// the outer (closure-captured) scope.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
 )]
@@ -122,10 +122,6 @@ pub(crate) fn walk_initializer_block(
     walk_stmts(src, pkg, imports, stmts, &state, false, surface);
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
 pub(crate) fn walk_stmts(
     src: &str,
     pkg: &str,
@@ -140,10 +136,6 @@ pub(crate) fn walk_stmts(
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
 pub(crate) fn walk_stmt(
     src: &str,
     pkg: &str,
@@ -238,7 +230,7 @@ pub(crate) fn walk_stmt(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
 )]
@@ -270,10 +262,6 @@ fn walk_labeled(
     walk_stmt(src, pkg, imports, body, &labeled, suppress_values, surface);
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state/scope) threaded explicitly"
-)]
 fn walk_super_call(
     src: &str,
     pkg: &str,
@@ -301,7 +289,7 @@ fn walk_super_call(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/scope) threaded explicitly"
 )]
@@ -348,10 +336,6 @@ pub(crate) fn walk_var(
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/scope) threaded explicitly"
-)]
 pub(crate) fn walk_expr(
     src: &str,
     pkg: &str,

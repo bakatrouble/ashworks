@@ -269,7 +269,7 @@ fn assert_kind_counts(movie: &swf::Swf<'_>, reach: &Reach, scripted_left: usize)
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "stage width expectation rounds px before casting"
 )]

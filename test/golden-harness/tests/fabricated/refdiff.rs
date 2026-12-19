@@ -10,12 +10,6 @@
 //! the two-sided diff exists only in this opt-in mode; default verdicts
 //! are identical to the digest-only comparison this replaced.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use std::path::Path;
 
 use super::areas::CaseInput;

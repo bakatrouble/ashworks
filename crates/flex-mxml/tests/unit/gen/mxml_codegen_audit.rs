@@ -182,7 +182,6 @@ impl ComponentModel for AuditModel {
     }
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
 fn gen_audit(body: &str) -> Result<String, String> {
     let text = format!(
         "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \

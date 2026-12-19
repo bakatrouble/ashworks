@@ -10,9 +10,7 @@
 //! bless twins record reference (Java) tag sizes verbatim and need no
 //! mirror, exactly like `SVG-SHAPE-SCALE`.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::similar_names,

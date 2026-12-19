@@ -6,12 +6,6 @@
 //! generated-class identity-hash masks (`<HASH>`), and diagnostic
 //! block-order sorting. Link-report canonicalization lives in [`super::link`].
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 /// Replace path roots with the reference placeholder tokens.
 #[must_use]
 pub fn mask_paths(text: &str, work: &str, flex: &str, ws: &str) -> String {

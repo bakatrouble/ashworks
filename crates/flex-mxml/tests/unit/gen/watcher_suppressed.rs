@@ -3,11 +3,7 @@
 //! member `FunctionReturnWatcher`s under suppressed bases
 //! (`PropertyWatcher.shouldWriteSelf`, `PropertyWatcher.java:39-62`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::sync::Arc;
 

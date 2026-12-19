@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 /// inputs are never reference linkables, and unreachable units (theme
 /// style modules, unused bundles — nothing traverses to them) never
 /// export, mirroring `DependencyWalker.traverse`.
-#[allow(
+#[expect(
     clippy::type_complexity,
     reason = "index-aligned (scripts, ABCs, dep kinds) triple threaded to the report resolver"
 )]

@@ -16,11 +16,7 @@
 //! `RepeaterComponentWatcher`s (`watchRootProperty`, `:1549-1555`),
 //! encoded `~repComp~…`.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::sync::Arc;
 

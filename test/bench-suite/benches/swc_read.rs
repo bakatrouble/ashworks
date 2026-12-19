@@ -3,8 +3,7 @@
 //! through public `flex-swc` APIs over the real `framework.swc` when
 //! the binary SDK is present, else a small synthetic SWC built here.
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     reason = "benchmark setup fails loudly on a broken fixture"
 )]

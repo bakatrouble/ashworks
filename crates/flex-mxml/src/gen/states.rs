@@ -288,7 +288,7 @@ impl Codegen<'_> {
     /// is discarded (`StatesModel.java:906-907`). The clone therefore
     /// carries the element's line (`ibid.:896`) for compile-error
     /// mapping, but never generates a reverse store to the source.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "threads the SetPropertyOverride constructor context (StatesModel.java:1644-1652)"
     )]

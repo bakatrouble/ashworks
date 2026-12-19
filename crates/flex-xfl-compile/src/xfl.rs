@@ -1,7 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
     reason = "XFL user units are small integers/halves; twips conversion rounds before casting, alpha clamped 0..1"
 )]
 //! XFL `DOMShape` lowering (slices A/I/K/M): fills+strokes

@@ -176,7 +176,7 @@ impl<'ast> Visit<'ast> for StickyScan {
         self.map.insert(sticky_key(f), self.acc);
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "statement walker mirrors the AST container shapes in source order"
     )]

@@ -19,7 +19,7 @@ pub(crate) struct BitmapChoice {
 }
 
 impl BitmapChoice {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "quality rounded and clamped to 0..=100 before cast"

@@ -8,7 +8,7 @@
 //! the `wrap`/`trunc` helpers below preserve bit-for-bit. Routing every
 //! narrowing conversion through these helpers keeps the justification in
 //! one place instead of scattered `allow`s.
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,

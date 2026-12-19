@@ -4,11 +4,7 @@
 //! (`TextParser.parseBindingExpression`, TextParser.java:317-378),
 //! never a bare-identifier source.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_mxml::{GenOptions, generate, parse};
 

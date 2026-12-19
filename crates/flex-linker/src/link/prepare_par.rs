@@ -27,7 +27,7 @@ use super::types::{AssetError, AssetKind, EmbedAsset, LinkError};
 /// Process-wide rayon pool cache (mirrors the abc merge cache,
 /// slice 15): cached by thread count. Build failure panics
 /// immediately — no retry, no fallback, no inline (FLEX-253).
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
 )]

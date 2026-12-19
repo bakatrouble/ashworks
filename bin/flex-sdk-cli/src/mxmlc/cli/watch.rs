@@ -110,10 +110,6 @@ fn composition_message(parsed: &MxmlcArgs, exactly_one_file_spec: bool) -> Optio
 /// fixed config at each baseline refresh (watch slice 4), which
 /// is a no-op here by construction — single-target source-path
 /// resolution has no re-read input. Only contents change.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors the driver context bundle; grouping would churn the single call site"
-)]
 pub(crate) fn run_watch_loop(
     parsed: &MxmlcArgs,
     config: &FlexConfig,

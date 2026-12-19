@@ -12,7 +12,7 @@ impl super::super::Emitter<'_> {
     /// keeps the static/public shape). Drives builtin-namespace and
     /// scope-set multiname choices for chained receivers
     /// (`s.split(",").join("-")`, `x.text().length()`, `"abc".replace(…)`).
-    #[allow(
+    #[expect(
         clippy::match_same_arms,
         reason = "arms mirror the reference type-name tables per shape"
     )]
@@ -111,10 +111,6 @@ impl super::super::Emitter<'_> {
     /// Static type of a call result: builtin-class method returns,
     /// E4X navigation calls, conversion calls, same-file slot-typed
     /// members; `None` when unknown.
-    #[allow(
-        clippy::match_same_arms,
-        reason = "arms mirror the reference type-name tables per shape"
-    )]
     fn call_result_type(
         &self,
         fr: &Frame,

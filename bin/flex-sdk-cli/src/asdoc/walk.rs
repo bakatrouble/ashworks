@@ -139,7 +139,7 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
     surface
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/imports/class/frame) threaded explicitly"
 )]

@@ -3,11 +3,7 @@
 //! syntax, leading-zero/octal rejection, canonical numeric forms,
 //! percent rules, `@`-escape cleanups, and scoped-name splitting.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo};
 use flex_mxml::{GenOptions, generate, parse};

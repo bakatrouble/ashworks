@@ -202,7 +202,7 @@ fn driver_composes_fold_branch_nop() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one whole-file scenario per pass: default exclusion, explicit run, idempotence"
 )]

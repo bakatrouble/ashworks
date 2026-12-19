@@ -1,5 +1,4 @@
-#![allow(
-    clippy::cast_possible_truncation,
+#![expect(
     clippy::cast_precision_loss,
     reason = "arc-length tables are small; fractions stay within [0, 1]"
 )]

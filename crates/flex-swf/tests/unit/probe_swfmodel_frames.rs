@@ -25,7 +25,7 @@ use super::probe_swfmodel::{bytes_of, color, sound_info, with_parsed};
 /// stream order. (Tags the earlier slices already pin — exports,
 /// symbol class, metadata, do-action/abc — are not repeated.)
 #[test]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "one tag stream carrying every frame/control case in order"
 )]

@@ -37,7 +37,7 @@ fn frame_err(pc: usize, op: u8, what: &str, needed: u32, have: u32) -> IrError {
 /// scope_depth)`, joins min-merge. No overflow checks (emission
 /// recomputes the headers from the peaks, so overflow against the
 /// emitted header is impossible for reachable code).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "one worklist mirrors the verifier's stack run (verify/stack.rs)"
 )]
@@ -184,7 +184,7 @@ fn operand_arity(minor: u16, ins: &IrInstr) -> Result<usize, IrError> {
 /// the verifier): block partition, operand arity vs. the verifier
 /// table, target/block consistency, switch case order, exception
 /// ranges, and `u8` operand ranges.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "single invariant sweep: partition, arity, successors, exceptions (see optimizer-ir.md)"

@@ -6,7 +6,7 @@
 //! roots after the AE watcher, and following segments suppress
 //! on the unknown `Array` element type.
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

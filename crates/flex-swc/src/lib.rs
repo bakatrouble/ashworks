@@ -120,7 +120,7 @@ pub(crate) fn read_misses(
 /// cache loads instead of a fresh build per `load_recursive`
 /// call (FLEX-266). Build failure panics immediately — no
 /// retry, no fallback, no inline (FLEX-253).
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
 )]

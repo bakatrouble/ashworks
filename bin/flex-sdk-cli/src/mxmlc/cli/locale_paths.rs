@@ -60,10 +60,6 @@ pub(crate) fn locale_library_path_error(
 /// Config-commit path checks (`expandTokens`): declared
 /// external/library entries, then `{locale}` expansions. `true` when
 /// the compile must stop (the report already printed the block).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one-pass commit check over the resolved driver inputs"
-)]
 pub(crate) fn report_commit_path_errors(
     parsed: &super::config_args::mxmlc_args::MxmlcArgs,
     config: &flex_config::FlexConfig,

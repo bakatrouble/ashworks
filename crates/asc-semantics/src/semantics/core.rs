@@ -178,7 +178,7 @@ pub(crate) type FuncDeclKey = (ScopeId, Symbol, String, bool, bool);
 /// Builds scopes and symbol tables over any number of sources, then
 /// resolves. Mirrors `FlowAnalyzer` fa_part1 + `resolveInheritance`.
 #[derive(Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "strict/wildcard-strict/closed-world/generated are independent resolution modes, not a state machine"
 )]

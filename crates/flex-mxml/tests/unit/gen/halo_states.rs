@@ -20,7 +20,7 @@
 //! states declaration (`MxmlDocument.getStatesDeclaration`,
 //! MxmlDocument.java:1023-1027).
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]

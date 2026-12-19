@@ -151,7 +151,7 @@ impl super::super::Emitter<'_> {
     /// `NaN` goes inline (`pushnan`); finite nonzero integral values that
     /// fit `i32` take the int ladder (`5.` → `pushbyte 5`); anything else
     /// interns in the double pool (`0.0`, fractions, infinities).
-    #[allow(
+    #[expect(
         clippy::float_cmp,
         reason = "exact integrality test selects the int-ladder pool shape; an epsilon would misroute near-integral doubles"
     )]

@@ -37,7 +37,7 @@ use crate::asc::flags::{
 };
 
 /// Run the tool over `args` (without argv[0]); returns the exit code.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     clippy::case_sensitive_file_extension_comparisons,

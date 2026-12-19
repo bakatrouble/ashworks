@@ -190,7 +190,7 @@ fn parse_java_hex_float(text: &str) -> Option<f64> {
 /// literal `"NaN"` version) falls through Java's `==`/`<` checks to
 /// "greater", and so does it here.
 #[must_use]
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "Java compares the parsed doubles exactly (VersionInfo.java:243)"
 )]

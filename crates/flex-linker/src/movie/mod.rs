@@ -60,7 +60,7 @@ pub const NO_PASSWORD: &str = "NO-PASSWORD";
 /// Movie-level layout knobs (the `SimpleMovie` ctor subset plus the volatile
 /// stamps, all caller-controlled so tests can mask them).
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the SimpleMovie ctor option flags (network, debug, telemetry, metadata, compress)"
 )]

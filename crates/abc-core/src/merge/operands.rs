@@ -51,7 +51,7 @@ pub(crate) enum Operand {
     DebugFile,
 }
 
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "one arm per AVM2 opcode mirroring ActionBlockConstants; identical bodies across distinct opcodes are the table"
 )]

@@ -8,7 +8,7 @@ use std::collections::HashSet;
 /// nested function, touched by an E4X filter, referenced inside a
 /// `try` (exception flow can bypass the initializer assignment), or
 /// loaded before its declaration point.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::match_same_arms,

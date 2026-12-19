@@ -18,7 +18,7 @@ use swf::avm2::types::{AbcFile, TraitKind};
 /// Returns one [`MergeReport`] per fresh, in the same order.
 /// On failure returns the valve plus the fresh index that caused it
 /// (index 0 for the shared delete/reorganize/verify stages).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "single-pass batch orchestration: version/union/delete/merges/reorders/verify"
 )]

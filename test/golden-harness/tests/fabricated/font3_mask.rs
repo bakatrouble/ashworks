@@ -7,11 +7,7 @@
 //! both decoded sides are identical (codes, metrics, shapes); only
 //! the three spellings above differ, 41 vs 44 bytes.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use std::path::PathBuf;
 

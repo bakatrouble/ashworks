@@ -5,11 +5,7 @@
 //! formatter corpus cases (static const leaf, literal leaf, style
 //! method) without naming them.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::sync::Arc;
 

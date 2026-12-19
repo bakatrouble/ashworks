@@ -57,7 +57,7 @@ impl super::super::Emitter<'_> {
     /// Return-type base name for a builtin-class prototype method call
     /// (`String.split` → `Array`, `Array.join` → `String`, …); `None`
     /// when the method is not a known builtin prototype method.
-    #[allow(
+    #[expect(
         clippy::match_same_arms,
         reason = "arms mirror the reference type-name tables per shape"
     )]

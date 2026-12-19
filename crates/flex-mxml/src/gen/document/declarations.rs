@@ -11,7 +11,7 @@ use super::super::{Codegen, GenError, LayerInfo, PendingBinding};
 impl Codegen<'_> {
     /// Build one declaration: a supporting function plus a sorted
     /// constructor call. Numbering happens here, in document order.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one match arm per declaration kind, mirroring the reference declaration switch"
     )]

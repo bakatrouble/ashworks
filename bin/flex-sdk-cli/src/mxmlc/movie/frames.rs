@@ -64,7 +64,7 @@ pub(crate) fn check_link_inputs(
 /// [`merge_frame_abcs`].
 type FrameMerge = (Option<FrameAbcs>, FrameAbcs, Vec<Option<FrameAbcs>>);
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "frame-merge context (units, framework, frames, reachable, debug, loader, RSL, keep set) threads through one call"
 )]

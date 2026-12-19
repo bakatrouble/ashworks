@@ -20,7 +20,7 @@ pub struct FontFaceInfo {
 
 /// One settable (or readable) component property.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one flag per harvested trait bit (writable/PercentProxy/Bindable/const/static)"
 )]

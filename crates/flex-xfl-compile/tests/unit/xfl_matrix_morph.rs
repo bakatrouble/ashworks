@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "test expectations round before casting; authored coords are small"
-)]
 //! Shape-matrix morph tests (FLEX-64 follow-up 19): pairing
 //! happens in local space; points lerp in document space and
 //! map back through the start matrix (Phoenix

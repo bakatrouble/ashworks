@@ -54,10 +54,6 @@ fn error_outside(diags: &mut Vec<Diag>, class_name: &str, name: &str) {
 
 /// Ensure an accessor exists for `name` (registration is by first
 /// arm seen, like Java `addAccessorVariable`/`addAccessorFunction`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "registration carries the member identity plus both pair-arm bits"
-)]
 fn ensure_accessor(
     info: &mut ManagedInfo,
     lazy: Option<&HashMap<String, Vec<String>>>,

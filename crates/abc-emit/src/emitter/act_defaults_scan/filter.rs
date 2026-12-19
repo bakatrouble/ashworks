@@ -16,7 +16,7 @@ use std::collections::HashSet;
 /// in a nested block (probe-verified: a top-level filter result with
 /// a constant predicate gets no entry default). Statement-position
 /// filters pull in nothing here (see `flip_default_names`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "exhaustive expression walk mirroring the reference AST"
 )]

@@ -41,7 +41,7 @@ fn init_err() -> ParseError {
 
 /// Both parsers reject with exactly `expected` (parse_all lists)
 /// and the fail-fast first error is its head.
-#[allow(
+#[expect(
     clippy::needless_pass_by_value,
     reason = "test helper owns the expected vector for exact-list assertions"
 )]

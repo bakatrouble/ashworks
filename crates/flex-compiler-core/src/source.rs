@@ -54,7 +54,7 @@ pub enum GeneratedKind {
 /// One input file being compiled. Mirrors `flex2.compiler.Source`
 /// (identity: file + path root + QName; flags: internal/root/debuggable).
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "flags mirror flex2.compiler.Source (internal/root/debuggable/TextFile-verbatim); grouping them would obscure the port"
 )]

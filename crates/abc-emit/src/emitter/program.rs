@@ -11,10 +11,6 @@ use asc_parser::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
 
-#[allow(
-    clippy::elidable_lifetime_names,
-    reason = "the 'a ties `chains` to `chain_src`; eliding breaks that assignment"
-)]
 impl<'a> super::Emitter<'a> {
     #[must_use]
     pub fn new() -> Self {
@@ -187,10 +183,6 @@ impl<'a> super::Emitter<'a> {
     }
 
     /// Fill a reserved method record (mirrors `FinishMethod`).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors FinishMethod's (debug_name, return_type, params, flags, names) parameter block"
-    )]
     pub(super) fn record_method(
         &mut self,
         idx: u32,

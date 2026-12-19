@@ -1,8 +1,7 @@
 //! ABC merge benches: `abc::merge_abcs` over pre-emitted ABC images
 //! (emit cost is measured in `abc_emit`; merge setup is untimed).
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     reason = "benchmark setup fails loudly on a broken fixture"
 )]

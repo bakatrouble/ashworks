@@ -21,7 +21,7 @@ pub(super) fn key_subtree<S: std::hash::BuildHasher>(
     Ok(())
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "recursive walk state (lookup, memos, templates, exempt set, owning frame) threads through one call"
 )]
@@ -135,7 +135,7 @@ fn child_ids(tag: &swf::Tag<'_>) -> Vec<u16> {
 /// `DefineSprite` (like `DefineFont2` and `DefineFont4`) share an
 /// identical body because both structs carry `.id`, but the bindings have
 /// different types so the arms cannot merge.
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "one arm per SWF define tag (ids live on different structs, so identical bodies cannot merge)"
 )]

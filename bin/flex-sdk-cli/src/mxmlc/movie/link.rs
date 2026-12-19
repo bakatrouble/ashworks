@@ -246,10 +246,6 @@ fn app_frame_label(bootstrap: &flex_linker::FlexBootstrap) -> String {
 /// Stage 5b root supply for this movie: extract the SWF
 /// reachability roots from the staged asset block/bookkeeping
 /// and apply the closed-world gate (see `super::optroots`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "the gate's inputs are exactly the movie facts link_movie_reported already computed"
-)]
 fn movie_shake_roots(
     bootstrap: &flex_linker::FlexBootstrap,
     assets: &super::asset_block::AssetBlock<'_>,
@@ -325,7 +321,7 @@ pub fn movie_config(
     // exact (`parse_positive` only rejects non-positive input, so a huge CLI
     // value would otherwise lose precision; anything above 2^24 fps is
     // garbage-in anyway).
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "clamped to 2^24, exactly representable in f32, so the u32 cast cannot lose precision"
     )]

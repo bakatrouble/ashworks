@@ -250,7 +250,7 @@ fn collect_bases(stmts: &[Stmt], spans: &mut Vec<Span>) {
 
 /// First top-level statement offset (best effort per variant;
 /// spanless statements like `;` do not count).
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "several variants expose their span differently but yield the same offset"
 )]

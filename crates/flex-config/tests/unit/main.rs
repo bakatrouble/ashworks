@@ -1,10 +1,6 @@
 //! Unit tests for `flex-config` (moved out of `src/` per the layout rules).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 mod benchmark_config;
 mod compat;

@@ -11,11 +11,7 @@
 //! equality plus masked-length equality, never raw compressed size:
 //! any other content change, even at identical size, must diverge.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use golden_harness::reference::swf_stable_problems;
 use golden_harness::swf::{mask_swf, masked_swf_digest};

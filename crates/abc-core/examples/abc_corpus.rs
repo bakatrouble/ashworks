@@ -212,7 +212,7 @@ fn report_corpus(payloads: &[Payload], stats: &CorpusStats) {
         stats.ruffle_ok, stats.ruffle_fail
     );
     if !payloads.is_empty() {
-        #[allow(
+        #[expect(
             clippy::cast_precision_loss,
             reason = "payload counts are far below 2^52, exactly representable in f64"
         )]

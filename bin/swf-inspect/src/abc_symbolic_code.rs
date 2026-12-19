@@ -97,7 +97,7 @@ fn class_name(pool: &ConstantPool, abc: &AbcFile, wire: u32) -> String {
 
 /// Render one instruction's operands symbolically (opcode byte is
 /// rendered by the caller).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "one arm per resolved operand shape; the catch-all renders raw-op Debug"
 )]

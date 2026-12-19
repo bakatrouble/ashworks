@@ -11,7 +11,7 @@ use super::super::{Codegen, GenError};
 impl Codegen<'_> {
     /// Spark root: declarations first (numbered in document order, emitted
     /// sorted by id), then root attributes and content.
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         clippy::match_same_arms,

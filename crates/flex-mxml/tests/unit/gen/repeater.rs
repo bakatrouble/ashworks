@@ -5,7 +5,7 @@
 //! `BindingExpression.java:626-658,761-763`;
 //! `InterfaceCompiler.java:1097-1112,1365-1368`).
 
-#![allow(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::sync::Arc;
 

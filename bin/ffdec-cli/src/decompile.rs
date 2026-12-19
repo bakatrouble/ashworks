@@ -73,7 +73,7 @@ fn load_swf(
 }
 
 /// Runs `ffdec decompile`.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/verbose)"
 )]
@@ -121,7 +121,7 @@ pub fn run_decompile(
 /// `run_decompile` body under the progress ticker
 /// (FLEX-270): load phase, conversion with the
 /// sink, package writing inside the export entry.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the CLI flag set plus the progress sink"
 )]
@@ -211,7 +211,7 @@ fn run_decompile_tracked(
 }
 
 /// Runs `ffdec export-as3`.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/export_embed/verbose)"
 )]

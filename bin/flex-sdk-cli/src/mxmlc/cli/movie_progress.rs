@@ -20,10 +20,6 @@ pub(crate) fn absolute_target(target: &str) -> String {
 
 /// RSL progress lines for the movie (`Required RSLs:` + URLs, or the
 /// loader-less warning). Extracted from [`super::movie_emit::assemble_movie`].
-#[allow(
-    clippy::too_many_arguments,
-    reason = "RSL fork needs framework, links, urls, loader state and both streams; a request struct would churn every caller"
-)]
 pub(crate) fn emit_rsl_progress(
     framework: &[FrameworkScript],
     rsl_links: &[RslLink],

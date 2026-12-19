@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     reason = "test expectations round before casting; span/frame counts are tiny"
@@ -333,7 +333,7 @@ pub(super) fn mover_tx(lowerer: &flex_xfl_compile::Lowerer<'_>, sprite_id: u16) 
 }
 
 #[test]
-#[allow(clippy::type_complexity, reason = "table-driven case tuple")]
+#[expect(clippy::type_complexity, reason = "table-driven case tuple")]
 fn graphic_loop_shape_span_group_members_bake() {
     // Depth-1 differing specs (f59) and depth-2 equal
     // specs: recursion admits both; variant sequences and

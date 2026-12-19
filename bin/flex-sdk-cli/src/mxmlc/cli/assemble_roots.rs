@@ -8,7 +8,7 @@ use super::drive::Driven;
 /// extra classes of the compiled units, and `-includes` (mxmlc spelling of
 /// compc `-include-classes`, like Java's `getIncludeClasses`), colon-folded
 /// like the catalog defs.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "forced root inventory mirrors the sequential link-root stages; splitting would scatter one call site"
 )]

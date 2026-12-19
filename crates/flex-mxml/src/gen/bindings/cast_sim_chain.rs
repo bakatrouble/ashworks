@@ -24,10 +24,6 @@ impl Codegen<'_> {
     /// creations, the FR creation (classed for a bare static-class
     /// base), then argument roots. Returns the chain index in `out`,
     /// the FR watcher id, and the base receiver type.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "sim walk state (sim/out/bid) plus call shape (base/method/args) is the natural grouping here"
-    )]
     pub(super) fn sim_member_call_head(
         &self,
         sim: &mut Sim,

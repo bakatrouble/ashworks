@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "test fixtures use small authored values"
-)]
 //! Graphic-loop corrective/tween-span pins: motion/
 //! classic, motion-object and shape self-pair spans
 //! bake; plain-spec pairs lower without variants

@@ -36,7 +36,7 @@ fn rect_filters(filters: &str) -> (Vec<swf::Filter>, Vec<FxgGate>) {
     (list, swf.main.gates)
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "test helper: Fixed16 raw bits from small exact values"
 )]

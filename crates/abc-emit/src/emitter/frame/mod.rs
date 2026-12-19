@@ -285,7 +285,7 @@ pub(super) struct Frame {
 /// emitters; the `DebugFile` half still goes through the emitter's
 /// explicit flush sites, which own the pool).
 #[derive(Clone, Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "debug flush gates mirror the reference ActionBlockEmitter state"
 )]

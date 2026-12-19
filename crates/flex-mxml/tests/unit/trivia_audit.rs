@@ -13,7 +13,7 @@ use flex_mxml::{Attribute, Node, parse};
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "test helper: fail loudly on a sample that must parse"
 )]

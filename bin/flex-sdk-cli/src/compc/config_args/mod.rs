@@ -23,7 +23,7 @@ use crate::compc::args::{CompcArgs, push_list};
 /// Disabled built-in help/version: `-help`/`-version` are reference
 /// triggers handled by the caller, not clap actions.
 #[derive(Debug, Parser)]
-#[allow(
+#[expect(
     dead_code,
     reason = "strict/verbose-stacktraces/file_specs are accepted-and-ignored covered-set inputs"
 )]

@@ -97,7 +97,7 @@ fn neg_starts(
 /// (at the target); other targets defer to stage resolution.
 /// Compound assignments do not warn (probed). Parameter
 /// defaults are excluded (their own checks report there).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (pkg/imports/expr/ctx/scope) threaded explicitly"
 )]
@@ -170,10 +170,6 @@ pub(crate) fn neg_uint_assign(
 /// arguments whose callee parameter type resolves to `uint`
 /// at the stage gate. Conversion calls such as `uint(-1)`
 /// resolve to no parsed signature and stay silent (probed).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (pkg/imports/expr/ctx/scope) threaded explicitly"
-)]
 pub(crate) fn neg_uint_call(
     pkg: &str,
     imports: &[String],
@@ -231,10 +227,6 @@ pub(crate) fn neg_uint_call(
 /// Record constructor-argument forms of `NegativeUintLiteral`
 /// for `new Type(...)` callees spelled as plain or dotted
 /// type names.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (pkg/imports/expr/ctx/scope) threaded explicitly"
-)]
 pub(crate) fn neg_uint_new(
     pkg: &str,
     imports: &[String],

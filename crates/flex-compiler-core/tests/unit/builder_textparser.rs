@@ -3,7 +3,7 @@
 //! bracketed lists, quote-aware splits, surviving empty elements,
 //! and unescaped-token binding detection on state filters.
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

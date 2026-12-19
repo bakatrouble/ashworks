@@ -8,7 +8,7 @@
 //! `AddItemsOverride.generateDefinitionBody` (StatesModel.java:1462-1586),
 //! `genSharedFactoriesAST` (StatesGenerator.java:138-179).
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]

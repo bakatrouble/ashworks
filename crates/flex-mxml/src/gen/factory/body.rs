@@ -16,12 +16,12 @@ use super::super::{Codegen, GenError, LayerInfo};
 
 impl Codegen<'_> {
     /// One factory-function body (indent added at assembly).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::type_complexity,
         reason = "factory bodies thread the full (class, tag-number, line, attrs, children, member) context; the named-span triple is the body-lines carrier"
     )]
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "mirrors the reference property/event/style/named/default/id ordering; splitting would obscure the emission order"

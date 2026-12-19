@@ -9,7 +9,7 @@
 //! path; other invertible keys blend Phoenix two-skew parts.
 //! Modern `motion object` spans, mismatched structures,
 //! malformed hints and singular/zero-scale keys gate loudly.
-#![allow(
+#![expect(
     clippy::cast_precision_loss,
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
 )]

@@ -1,8 +1,7 @@
 //! ABC emit benches: parsed `asc-frontend` program → ABC bytes via the
 //! `abc` emitter (and the `flex-compiler-core` wrapper the driver calls).
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     reason = "benchmark setup fails loudly on a broken fixture"
 )]

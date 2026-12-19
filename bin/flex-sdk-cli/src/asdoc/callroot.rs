@@ -11,7 +11,7 @@ use crate::asdoc::surface::{BUILTINS, MemberRoot, NewCtx, Surface, VALUE_BUILTIN
 
 /// Root `new C(args).chain`: receiver type is the constructed
 /// type (probed: `new String("x").nosuch` reports at `String`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]
@@ -126,7 +126,7 @@ fn is_ident(text: &str) -> bool {
 /// from the callee's declared return type where statically
 /// known (own methods, package functions, builtin globals
 /// and type conversions); otherwise the chain stops.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]
@@ -167,7 +167,7 @@ pub(crate) fn call_result_root(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]

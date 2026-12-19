@@ -3,6 +3,12 @@
 //! every field defaults on read (missing = `Default::default()`),
 //! unknown keys are ignored, duplicate keys last-wins. `skip` fields
 //! are absent from both directions.
+//!
+//! The `#[allow(unused_imports)]` attributes inside the `quote!`
+//! templates below are emitted into downstream crates: whether the
+//! trait import is unused depends on the downstream struct's
+//! fields, so `#[expect]` there would be unfulfilled in downstream
+//! crates where the import is used. They stay bare `allow`.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};

@@ -122,7 +122,7 @@ fn digit_from_float(value: f32) -> Option<u32> {
     if !value.is_finite() || value < 0.0 || value > 255.0 {
         return None;
     }
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "checked finite and within 0.0..=255.0 just above"
@@ -139,7 +139,7 @@ fn int_from_float(value: f32) -> Option<i32> {
     }
     let rounded = value.round();
     if (I32_MIN_F32..=I32_MAX_F32).contains(&rounded) {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "checked finite and within i32 range just above"
         )]

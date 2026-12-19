@@ -277,7 +277,7 @@ pub(crate) fn walk_interface(
     scopes.pop();
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "walker helpers share the scan context tuple"
 )]
@@ -309,7 +309,7 @@ pub(crate) fn walk_for(
     walk_stmt(body, scopes, file, text, in_function, rows);
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "walker helpers share the scan context tuple"
 )]
@@ -334,7 +334,7 @@ pub(crate) fn walk_for_in(
     walk_stmt(body, scopes, file, text, in_function, rows);
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "walker helpers share the scan context tuple"
 )]

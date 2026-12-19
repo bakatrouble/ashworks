@@ -155,10 +155,6 @@ impl SharedLoads {
     /// and seed symbols), then replay/clone it for every target.
     /// `output_path` is this target's derived output, used only for
     /// the partial-externs empty-file side effect.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors load_swc_side threading; grouping would churn the single call site"
-    )]
     pub(crate) fn swc_side(
         &mut self,
         build: impl FnOnce(&mut SymbolTable, &mut String) -> Result<SwcSide, ExitCode>,

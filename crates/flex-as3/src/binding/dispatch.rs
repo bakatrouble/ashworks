@@ -10,10 +10,6 @@ pub(crate) fn bindable_meta(metas: &[Metadata]) -> Option<&Metadata> {
 }
 
 /// Register one getter/setter pair (either arm drives; deduped by name).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "pair registration needs both member positions plus the class-level flag"
-)]
 pub(crate) fn collect_pair_at(
     info: &mut BindableInfo,
     class: &ClassDef,
@@ -242,7 +238,7 @@ pub(crate) fn wrap_accessor(class: &mut ClassDef, acc: &Accessor) {
 /// Classes already implementing `IEventDispatcher` (directly or via
 /// a superclass in reflection) get wrappers only; a class defining
 /// dispatcher methods without the interface aborts with an error.
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "driver-side reflection tables keyed by class name; the standard hasher is fixed"
 )]

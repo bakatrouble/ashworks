@@ -3,12 +3,6 @@
 //! (`PropertyWatcher.java:39-62`); bare suppressed roots stay
 //! silent but consume their id.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use flex_mxml::{GenOptions, generate, parse};
 
 /// A plain (non-`[Bindable]`) script XML var suppresses alone

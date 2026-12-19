@@ -65,10 +65,6 @@ fn name_arg(code: AscCode, message: &str) -> String {
     }
 }
 
-#[allow(
-    clippy::implicit_hasher,
-    reason = "callers pass the resolver text map built with the default hasher"
-)]
 fn convert_error(
     diag: &asc_frontend::semantics::Diagnostic,
     texts: &HashMap<String, String>,
@@ -90,7 +86,7 @@ fn convert_error(
 
 /// Split resolver diagnostics into phase buckets.
 #[must_use]
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "callers pass the resolver text map built with the default hasher"
 )]

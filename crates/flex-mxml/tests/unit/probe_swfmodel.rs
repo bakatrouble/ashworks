@@ -20,11 +20,7 @@
 //!   `\x` pair keeps both characters. Reached through
 //!   `ValueInitializer.literalString` (`:1548-1551`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_mxml::r#gen::{
     ComponentInfo, ComponentModel, GenError, PropertyInfo, is_binding_expression,

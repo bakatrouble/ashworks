@@ -17,7 +17,7 @@ impl super::Emitter<'_> {
     /// then record the signature. Mirrors the `StartMethod` … body …
     /// `FinishMethod` order (pool: body multinames precede
     /// signature/debug strings).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "single-pass body emission mirroring the reference StartMethod/FinishMethod order"
@@ -306,7 +306,7 @@ impl super::Emitter<'_> {
     /// activation mode emits bare defaults and the param copy first
     /// (the `this` slot precedes both); register mode emits hoisted
     /// defaults (flushing first only when they actually emit ops).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "entry sequence threads frame, signature, body, hoisted/declared tables and the anonymous ordinal"
     )]

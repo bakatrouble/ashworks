@@ -4,12 +4,6 @@
 //! `rebless.sh`: copy everything except the fingerprint files), builds the
 //! port argv from the reference command, and locates the emitted outputs.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use std::path::{Path, PathBuf};
 
 use super::areas::CaseInput;

@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "DefineSound rate is 11025/22050/44100 by the probe match above; the u16 cast is exact"
 )]
@@ -176,7 +176,7 @@ const MP3_BITRATE_INDICES: [[i32; 4]; 4] = [
 /// skip-prefixed `DefineSound` data, including the LAME off-by-one
 /// retry. (Deviation: a negative computed frame length breaks the
 /// walk instead of stepping backwards like Java.)
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "start stays within data bounds by the loop guard and frame_length<=0 break; casts mirror Java int indexing"

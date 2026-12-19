@@ -212,7 +212,7 @@ pub(crate) fn stmt_list<'a>(
         .boxed()
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "flat first-token statement dispatch table"
 )]

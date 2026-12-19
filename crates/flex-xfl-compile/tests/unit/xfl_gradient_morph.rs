@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "test expectations round before casting; authored coords are small"
-)]
 //! Gradient stop/transform interpolation in morphs
 //! (FLEX-64 follow-up 22): equal-kind gradients with equal
 //! stop counts blend per Phoenix `blendFillContents` +

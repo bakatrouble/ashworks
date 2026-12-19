@@ -164,7 +164,7 @@ fn opt_in_entry_point_reports_no_transforms() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "round-trip plus reported-entry checks in one real-program scenario"
 )]
@@ -221,7 +221,7 @@ fn real_emitter_program_round_trips() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one whole-file scenario: passes, idempotence and report checks"
 )]

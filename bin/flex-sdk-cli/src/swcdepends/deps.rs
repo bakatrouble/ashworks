@@ -263,7 +263,7 @@ impl DepInfo {
 
 /// `SwcDependencyUtil.getSwcDependencyInfo`.
 #[must_use]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "literal port of the single-pass resolution in SwcDependencyUtil.java:74-279"
 )]

@@ -107,10 +107,6 @@ impl CollectVisitor<'_> {
     }
 
     /// Function declarations: bindings, params, body.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one walk over binding/params/body mirroring the reference function evaluation"
-    )]
     /// `namespace` definitions: bind plus table entry.
     pub(crate) fn collect_namespace(
         &mut self,

@@ -66,7 +66,7 @@ impl ComponentModel for RootPropModel {
     }
 }
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]

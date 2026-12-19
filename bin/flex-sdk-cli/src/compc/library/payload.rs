@@ -14,7 +14,7 @@ use super::Unit;
 /// definition overlap. Any failure leaves payloads unset (the export
 /// falls back to minimal ABCs, the pre-wiring behavior); the catalog
 /// path above is parse-based and untouched either way.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "payload inputs threaded verbatim (roots + generated root + bench/stdout sinks)"
 )]

@@ -142,10 +142,6 @@ fn parse_ui_child(
     )
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors the Grammar.jj production flags"
-)]
 fn parse_ui_child_ex(
     cursor: &mut Cursor,
     open: Open,

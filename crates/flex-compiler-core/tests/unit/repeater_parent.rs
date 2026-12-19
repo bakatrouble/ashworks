@@ -4,11 +4,7 @@
 //! (`StandardDefs.java:762-767`). Needs `FLEX_HOME` for the
 //! harvested views (skip precedent: `component_info`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     AscAdapter, CompileConfig, CompileError, CssAdapter, Driver, MxmlAdapter, NoPreLink,

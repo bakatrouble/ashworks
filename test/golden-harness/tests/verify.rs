@@ -4,12 +4,6 @@
 //! verified unit by unit; failures not allow-listed in
 //! `tests/fabricated/verify-allowlist.tsv` fail the test.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

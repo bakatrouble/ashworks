@@ -12,7 +12,7 @@ use super::super::span_range;
 
 /// One `DocumentSymbol` value; `detail` and `children` are
 /// omitted when empty.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one DocumentSymbol field per argument, construction-site readability"
 )]

@@ -4,12 +4,9 @@
 //! outside the class (other blend modes, non-identity scale with a
 //! mismatched stored length, inconsistent sizes) still diverges.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::similar_names,
     reason = "integration test: fail loudly on bugs"
 )]
 

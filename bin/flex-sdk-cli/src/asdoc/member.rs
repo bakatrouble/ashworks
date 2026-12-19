@@ -15,7 +15,7 @@ use crate::asdoc::resolve::candidates_for;
 use crate::asdoc::surface::{BUILTINS, NewCtx, Surface, SurfaceRef, leaf_of};
 
 /// Member chain root dispatch (see module docs).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]
@@ -106,10 +106,6 @@ pub(crate) fn member_chain(
 /// Legacy path for chains broken by descendant/filter/
 /// qualified/apply-type selectors: walk the inner root and
 /// every selector expression, with no member check.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
 fn legacy_chain(
     src: &str,
     pkg: &str,
@@ -137,7 +133,7 @@ fn legacy_chain(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]
@@ -255,7 +251,7 @@ pub(crate) fn vector_arg_refs(
     vector_arg_refs_at(src, pkg, imports, ty, ctx, anchor, true, surface);
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx) threaded explicitly"
 )]

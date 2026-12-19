@@ -202,7 +202,7 @@ impl<'a> Validator<'a> {
     }
 
     /// True iff the element pushed a Java node (`FXGSAXScanner.java:311`).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one Java-ordered start-tag walk: Private validation, vocabulary, drift, attrs"
     )]

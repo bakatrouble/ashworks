@@ -285,7 +285,7 @@ impl super::Emitter<'_> {
 
     /// Assemble the class record: protected ns, itrait types, ctraits,
     /// itraits, names and super (reference pool order).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "class-record phase threads the open context, split tables and built methods in reference pool order"
     )]

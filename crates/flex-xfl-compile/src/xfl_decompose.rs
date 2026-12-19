@@ -1,7 +1,3 @@
-#![allow(
-    clippy::cast_precision_loss,
-    reason = "matrix components are small authored decimals"
-)]
 //! Matrix decomposition for tween interpolation: slice-13
 //! single-theta fast path (orthogonal, det>0) kept
 //! bit-identical, Phoenix two-skew parts for other

@@ -27,7 +27,7 @@ pub(super) fn wav_pcm16_mono(rate: u32, samples: &[i16]) -> Vec<u8> {
 
 /// A real encoded MP3 tone (sine per channel, same phase),
 /// via the workspace encoder dependency.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     reason = "test tone: sample indices and amplitudes are small (callers pass <=22050 samples at <=12000 amplitude), so the f64 math fits exactly"

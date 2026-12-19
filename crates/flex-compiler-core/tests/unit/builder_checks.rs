@@ -2,11 +2,7 @@
 //! `@` directives, state filters, reparenting, Vector elements, and
 //! binding-expression syntax — the checks that need no SWC type table.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,

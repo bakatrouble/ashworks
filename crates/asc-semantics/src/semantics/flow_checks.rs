@@ -368,7 +368,7 @@ impl<'ast> asc_parser::visit::Visit<'ast> for ReturnsValue {
 /// End position of a single-line span (the reference caret for a value is
 /// at the token after it). Spans are byte offsets; columns count source
 /// columns, which agree for the ASCII value literals this serves.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "spans are far below 4 GiB; columns agree for the ASCII literals served"
 )]

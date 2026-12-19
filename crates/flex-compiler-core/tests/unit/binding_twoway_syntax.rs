@@ -4,11 +4,7 @@
 //! `AbstractSyntaxTreeUtil.parseExpression` (`:1302-1305`), so a broken
 //! expression reports twice — at the document end and the binding line.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,

@@ -1,9 +1,8 @@
 //! Opacity-group raster collection: which paths/clips are inside
 //! the byte-identical raster slice (see `super::raster`).
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     reason = "canvas dims guarded to u16; opacity ratios clamped 0..1 and origins canvas-bounded before conversion"
 )]

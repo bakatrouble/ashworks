@@ -41,7 +41,7 @@ impl Codegen<'_> {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "one arm per states-initializer shape, mirroring the reference compatibility dispatch"

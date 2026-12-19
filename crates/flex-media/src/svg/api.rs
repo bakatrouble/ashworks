@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "sprite canvas size in twips; document sizes are canvas-bounded so the i32 cast cannot overflow"
 )]

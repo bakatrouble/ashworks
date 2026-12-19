@@ -44,7 +44,7 @@ const CATALOG: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </files>
 </swc>"#;
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "fixture builder: constructed entries always write"
 )]

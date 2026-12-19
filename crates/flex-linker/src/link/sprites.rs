@@ -1,5 +1,5 @@
 //! `link::sprites`: split from `link.rs`.
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "SWF character ids are u16 by encoding; per-asset shape counts never approach the bound"
 )]

@@ -72,7 +72,7 @@ impl ManagedMode {
 /// One wrapped property. Mirrors `GenerativeClassInfo.AccessorInfo` +
 /// the `ManagedClassInfo` mode/transient bookkeeping.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the Java ManagedClassInfo flags: pair, explicit-mode, transient and definition-side are independent bits"
 )]
@@ -108,7 +108,7 @@ pub struct ManagedInfo {
 /// `lazy` maps `destination -> association props` (Java:
 /// `ServicesDependenciesWrapper.getLazyAssociations`); `None` means no
 /// `--services` configuration was given.
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "driver-side reflection tables keyed by class name; the standard hasher is fixed"
 )]
@@ -192,7 +192,7 @@ fn already_implements(
 /// vars) when the interface must be implemented, then the
 /// IEventDispatcher section. Infrastructure is generated for every
 /// `[Managed]` class, even with zero accessors.
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "driver-side reflection tables keyed by class name; the standard hasher is fixed"
 )]

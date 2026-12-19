@@ -262,7 +262,7 @@ fn validate_output(out: &[u8], app: &AppSet, modified: &HashSet<usize>) -> Resul
 }
 
 /// Transplant every `--replace` file; validated in memory before writing.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "route-then-batch per tag plus output assembly"
 )]

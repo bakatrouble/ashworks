@@ -43,7 +43,7 @@ impl Walker<'_, '_> {
 }
 
 impl<'ast> Visit<'ast> for Walker<'_, '_> {
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "exhaustive AST mirror: one arm per statement shape, like the sibling collectors"
@@ -257,7 +257,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "exhaustive AST mirror: one arm per expression shape"

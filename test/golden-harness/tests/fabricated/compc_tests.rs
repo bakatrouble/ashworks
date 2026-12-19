@@ -1,11 +1,7 @@
 //! Synthetic-vector tests for `compc::compare_swc` (extracted
 //! from `compc.rs` so both files stay under the layout limit).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

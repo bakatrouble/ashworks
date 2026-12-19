@@ -14,12 +14,6 @@
 //! (`rusty_mp3::encode::lametag::ENCODER_DELAY`), leaving
 //! only the decoder-side priming every MP3 decode carries
 //! plus tail padding under one MP3 frame.
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "cumulative sample targets are range-checked (i64) before casting; counts derive from in-memory payloads"
-)]
 
 use crate::xfl_stream::ideal_target;
 use crate::xfl_stream_loop::{StreamLoops, bake_envelope};
@@ -45,7 +39,7 @@ pub(crate) struct EncodedEnvelope {
 /// `docs/workflow/xfl-compilation.md` — non-Layer-III,
 /// channel or rate mismatch, invalid envelope, encoder
 /// failure).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "encode route carries span trim/loop/envelope points like slice_pcm"
 )]

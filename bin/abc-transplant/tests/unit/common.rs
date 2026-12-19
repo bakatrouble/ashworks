@@ -3,7 +3,6 @@
 //!
 //! Each test binary uses a subset; unused helpers in any one binary are
 //! expected.
-#![allow(dead_code, reason = "shared fixtures: each test binary uses a subset")]
 use swf::avm2::types::{Class, Index, Method, MethodBody, MethodFlags, Multiname, Namespace};
 
 pub fn idx_string(v: u32) -> Index<String> {

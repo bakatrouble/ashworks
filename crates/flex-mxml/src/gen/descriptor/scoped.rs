@@ -78,10 +78,6 @@ impl Codegen<'_> {
     /// clones onto the override declaration's `value`,
     /// `StatesModel.java:880-920`), then the remaining binding
     /// attributes onto this element's member, in attribute order.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "threads the descriptor member/bindings context (target, attrs, class view, event sink, element line) like collect_state_overrides"
-    )]
     pub(super) fn register_descriptor_bindings(
         &mut self,
         name: &str,

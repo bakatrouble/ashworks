@@ -1,7 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
 //! Static-text line layout (explicit-newline splitting
@@ -69,7 +67,7 @@ fn stamp_boundary(lines: &mut Vec<LinePlan<'_>>, prev: Option<usize>) {
 /// Validate runs and plan lines: each run splits on explicit breaks
 /// into segments on successive lines. `paragraph_start` runs
 /// (TLF-origin) stamp explicit boundaries; classic uses post-pass.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "single planning loop over runs/segments; boundary stamping is inseparable state"
 )]
@@ -345,10 +343,6 @@ pub(crate) fn build_line_records(
 /// Records for one content line: entries, justification
 /// distribution, alignment offset, and chunked records.
 /// Returns (records, line offset, final line width).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "line emission carries fonts, baseline, box and paragraph flags"
-)]
 fn emit_line(
     line: &LinePlan<'_>,
     fonts: &HashMap<StaticFontKey, FontEntry>,

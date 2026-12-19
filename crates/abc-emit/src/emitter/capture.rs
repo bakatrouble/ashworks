@@ -91,7 +91,7 @@ impl<'ast> Visit<'ast> for CaptureScan<'_> {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "exhaustive statement walk mirroring the reference AST"

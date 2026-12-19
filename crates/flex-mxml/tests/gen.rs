@@ -12,11 +12,7 @@
 //! * `PROBE=1`: print per-case parse/gen status instead of asserting
 //!   (survey tool for writing `docs/workflow/spike-mxml-gen.md`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 use std::env;
 use std::fs;

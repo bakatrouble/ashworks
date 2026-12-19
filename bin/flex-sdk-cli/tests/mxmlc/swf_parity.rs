@@ -26,7 +26,7 @@
 //! count)`. Each case keeps its own scratch dir (case name + pid keys
 //! stay distinct within a process) and its own subprocess.
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"
@@ -111,7 +111,7 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// One case's tally: which buckets it counts toward, and its row.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "four independent parity buckets, one flag per bucket"
 )]

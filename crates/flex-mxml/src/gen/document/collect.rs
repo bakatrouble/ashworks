@@ -36,7 +36,7 @@ impl Codegen<'_> {
     /// are rejected. Returns `true` when fully consumed (special
     /// attributes, and percentage dimensions whose attribute Java
     /// removes from the node, :1063-1075/:1092-1106).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one arm per parseRootAttributes special, mirroring the reference"
     )]
@@ -155,7 +155,7 @@ impl Codegen<'_> {
 
     /// Application-only width/height (`isApplication`,
     /// StandardDefs.java:709-714; percent removal :1040-1110).
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java Double.intValue() truncates toward zero for SWF dimensions"
     )]

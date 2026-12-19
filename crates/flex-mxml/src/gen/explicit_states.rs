@@ -208,11 +208,7 @@ impl Codegen<'_> {
     /// Default content for classes other than collections/content
     /// factories. The target property comes from `[DefaultProperty]`
     /// (`ComponentInfo`, with the framework fallback above).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "threads the owning member (AddItems destination) beside the content view"
-    )]
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one branch per default-content shape (text, state-filtered, targetFactory, array wrap), mirroring the reference content emitter"
     )]

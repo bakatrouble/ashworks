@@ -222,10 +222,6 @@ pub(crate) fn child_element(node: &Node, fallback: (u32, u32)) -> (String, u32, 
 /// merge, and prefix lookup. `push` (non-empty elements) keeps the
 /// merged scope for children; empty elements resolve against a merged
 /// copy without pushing.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "scanner state (scopes, language namespace, source position) threads through both tag arms"
-)]
 pub(crate) fn resolve_open(
     scopes: &mut Vec<std::collections::HashMap<String, String>>,
     language_namespace: &mut Option<String>,
@@ -257,13 +253,9 @@ pub(crate) fn resolve_open(
 
 /// Build the [`Tok::Open`] for one start/empty tag: position, namespace
 /// resolution, and language classification in one place.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "scanner state (scopes, language namespace, source position, tag payload) threads through register_open"
-)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "mirrors the MxmlScanner startElement sequence (position, namespaces, classification)"
 )]
 pub(crate) fn register_open(
     scopes: &mut Vec<std::collections::HashMap<String, String>>,

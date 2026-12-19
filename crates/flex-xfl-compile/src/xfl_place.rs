@@ -1,7 +1,5 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
 //! Shared placement helpers for XFL sprite/button lowering,
@@ -80,7 +78,7 @@ pub(crate) struct Placement<'a> {
     pub(crate) is_bitmap_cached: Option<bool>,
 }
 
-#[allow(
+#[expect(
     clippy::fn_params_excessive_bools,
     reason = "include_* flags mirror the PO2/PO3 delta fields emit_transition decides per field"
 )]

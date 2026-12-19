@@ -19,7 +19,7 @@ pub(crate) use super::stage_roots::Staged;
 
 /// Stage everything the driver and linker need (early exits mirror
 /// the single-file pipeline: package rule → 1, missing theme → 2).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "single staging pipeline mirroring sequential FileConfigurator passes; splitting would scatter early-exit order"

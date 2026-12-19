@@ -100,7 +100,7 @@ impl DefinitionCatalog for () {
     }
 }
 
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "test-only catalog over HashSet<String>; the hasher is irrelevant"
 )]

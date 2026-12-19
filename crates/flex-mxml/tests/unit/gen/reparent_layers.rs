@@ -11,7 +11,7 @@
 //! (`ValueInitializer.java:519-530,872-894`), orphan layers
 //! (SyntaxAnalyzer.java:513-517; DocumentBuilder.java:571-585).
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]

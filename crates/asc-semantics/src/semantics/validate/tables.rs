@@ -21,7 +21,7 @@ pub(crate) fn vis_of(attrs: &asc_parser::ast::Attrs) -> Vis {
 }
 
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "attribute flags mirror ASC AttributeListNode: override, final, getter, setter and rest are independent"
 )]
@@ -263,7 +263,7 @@ impl Tables {
     }
 
     /// Base chain for `class` (simple names), nearest first.
-    #[allow(
+    #[expect(
         clippy::assigning_clones,
         reason = "the base chain reassigns `next` from table entries each step"
     )]

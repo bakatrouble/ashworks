@@ -107,7 +107,7 @@ fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
 
 /// Composite primaries plus the leaf dispatch (mirrors
 /// `parse_primary`): `(…)`, `[…]`, `{…}`, `function…`, `@…`, leaves.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "flat primary dispatch table plus the array element loop"
 )]

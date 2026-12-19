@@ -1,5 +1,4 @@
-#![allow(
-    clippy::cast_possible_truncation,
+#![expect(
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "Java HashMap model: signed spread hashes and small power-of-two table indices"

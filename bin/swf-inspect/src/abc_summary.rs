@@ -3,10 +3,6 @@
 //! (`abc::model::decode_with_spans`, FLEX-296) — structure from the
 //! model, byte ranges from the decoder's span record.
 //!
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "u30 values are bounded by the AVM2 encoding; counts that index a Vec go through usize::try_from at the call site"
-)]
 
 use abc::ConstantPool;
 

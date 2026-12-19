@@ -16,7 +16,7 @@ use std::collections::HashMap;
 mod dispatch;
 
 /// One accessor selected for codegen.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the Java Bindable accessor flags: static, prop-level, getter/setter-pair and user-managed are independent bits"
 )]
@@ -40,7 +40,7 @@ pub struct Accessor {
 
 /// Per-class collection result. Mirrors `BindableInfo` (+
 /// `GenerativeClassInfo` accessor map).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the Java BindableInfo flags: class-level, static-required, and the two second-pass need bits are independent"
 )]

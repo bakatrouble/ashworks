@@ -67,7 +67,7 @@ pub(crate) fn reachable_instrs(instrs: &[IrInstr], exceptions: &[IrException]) -
     seen
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "leader collection plus per-flow successor wiring in one partition pass"

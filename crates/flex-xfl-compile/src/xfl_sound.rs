@@ -4,9 +4,8 @@
 //! span start; button state-frame sounds -> `DefineButtonSound`.
 //! Attrs follow real-export schema (Phoenix/JPEXS); stream
 //! sync and preset effects without envelope points gate.
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     reason = "mark44/level conversions are range-checked before casting; levels are finite 0..=32768"
 )]

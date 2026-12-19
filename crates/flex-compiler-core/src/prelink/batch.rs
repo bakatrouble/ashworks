@@ -230,7 +230,7 @@ fn push_secondary_watchers(role: &MainRole, units: &[CompilationUnit], batch: &m
 
 /// Styles + FlexInit + loader subclass for an MXML loader root.
 /// `base`/`kind` select the Application vs Module flavor.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "flat batch parameters mirroring the PreLink codegen inputs; a params struct would scatter the call sites"
 )]

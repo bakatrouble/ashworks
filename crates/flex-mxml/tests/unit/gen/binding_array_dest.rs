@@ -46,7 +46,7 @@ impl ComponentModel for ArrayDestModel {
     }
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
+#[expect(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
 fn generate_with(doc_text: &str, class: &str) -> String {
     let doc = parse(doc_text).unwrap();
     let mut opts = GenOptions::new("", class);

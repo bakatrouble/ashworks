@@ -190,7 +190,7 @@ fn merge_method_member(info: &mut ComponentInfo, member: &super::catalog_map::Me
 /// interface declaration visited before the implementing class (e.g.
 /// `IFlexDisplayObject.width`) must not shadow `UIComponent.width`'s
 /// `[PercentProxy]`).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "one fold per metadata kind (members, styles, effects, excludes, default, events, deprecation, flags)"

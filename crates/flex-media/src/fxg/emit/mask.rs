@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "SWF twips/depths from user-space units; canvas-bounded so the casts cannot overflow"
-)]
-
 //! Masked-node lowering: mask content placement with clip depth,
 //! `MaskFilter` deferral for masked groups/leaves, and the
 //! shared-child filter hoist (Java `FXG2SWFTranscoder.group`
@@ -82,7 +77,7 @@ pub(super) fn mask_usable(
 /// children — callers pass the count). Returns false when
 /// `mask_usable` already gated (nothing emitted). Mask content
 /// inherits no alpha (parent context copies only grid/maskType).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mask emission inputs mirror emit_node's context chain"
 )]
@@ -144,7 +139,7 @@ pub(super) fn wrap_stage_filters(
 /// Lower one leaf element: masked leaves defer via
 /// `emit_leaf_with_mask`; plain leaves carry filters directly
 /// (unless hoisted by a masked ancestor group).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "leaf emit inputs mirror the graphic-context chain"
 )]
@@ -177,7 +172,7 @@ pub(super) fn emit_leaf(
 /// then the leaf itself — into a `MaskFilter` wrap stage when the
 /// leaf carries filters (deferred past the mask), else the
 /// caller's stage with filters riding the leaf placement.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "masked-leaf emit inputs mirror emit_leaf's context"
 )]
@@ -265,7 +260,7 @@ fn deferred_filters(
 /// and never hoist), mask + children land in a `MaskFilter`
 /// sprite inside the group sprite instead of the group sprite
 /// directly.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "masked-group emit inputs mirror emit_group's context"
 )]

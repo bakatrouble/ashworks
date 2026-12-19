@@ -105,7 +105,7 @@ pub fn parse_unicode_ranges(spec: &str) -> Result<Vec<(u32, u32)>, String> {
 
 /// OS/2 `fsType` embedding bits, mirroring `flash.fonts.FSType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the Java flash.fonts.FSType option bitset one field per bit"
 )]

@@ -76,7 +76,7 @@ pub fn check_stylesheet_compat(
 ) -> CssCheck {
     let mut out = CssCheck::default();
     let cleaned = strip_comments(text);
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_possible_wrap,
         reason = "stylesheets are far smaller than i32::MAX lines"

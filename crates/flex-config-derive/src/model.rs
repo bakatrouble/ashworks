@@ -93,7 +93,7 @@ impl NumArgs {
 }
 
 /// One parsed field (cross-surface facts in one place).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "list/union/replace/skip are independent per-field merge/surface flags, not a state machine"
 )]
@@ -144,7 +144,7 @@ pub struct FieldSpec {
 
 /// Raw `#[flex(...)]` body before kind/default resolution.
 #[derive(Debug, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "list/union/replace/skip are independent per-field merge/surface flags, not a state machine"
 )]

@@ -142,7 +142,7 @@ impl SwfReachabilityRoots {
 /// before the optimize point (bootstrap, merged frame ABCs,
 /// RSL list, registration outputs).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "five independent movie-shape facts the gate matches on; an enum would hide which shapes co-occur"
 )]

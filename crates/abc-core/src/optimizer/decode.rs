@@ -1,6 +1,6 @@
 //! Decode a verifier [`MethodBody`] into [`IrMethod`] (see `ir`).
 
-#![allow(
+#![expect(
     clippy::cast_possible_wrap,
     reason = "code_len and pcs come from in-memory buffers; i64 targets cannot overflow"
 )]
@@ -111,7 +111,7 @@ fn convert_instr(
 /// `max_locals` lower bound (`1 + param_count`). Fails with a bounded
 /// [`IrError`] on unknown/truncated/unsupported input, misaligned
 /// targets, invalid exceptions, or frame underflow — never panics.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "decode pipeline: gates, exceptions, targets, frames, blocks (see optimizer-ir.md)"
 )]

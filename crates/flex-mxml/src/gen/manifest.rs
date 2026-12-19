@@ -118,7 +118,7 @@ pub(crate) fn check_root_namespace(tag: &crate::dom::Tag) -> Result<(), GenError
     Ok(())
 }
 
-#[allow(clippy::too_many_lines, reason = "manifest lookup table by namespace")]
+#[expect(clippy::too_many_lines, reason = "manifest lookup table by namespace")]
 pub(crate) fn component_class(tag: &Tag) -> Option<String> {
     let local = tag.local.as_str();
     // The Flex-1 service sub-tags have no manifest lookup entries of

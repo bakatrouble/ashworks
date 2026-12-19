@@ -26,7 +26,7 @@ pub(crate) fn strip_comments(text: &str) -> String {
 }
 
 /// 1-based line number of byte `offset` in `text`.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     reason = "stylesheets are far smaller than i32::MAX lines"

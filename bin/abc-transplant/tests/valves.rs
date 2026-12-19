@@ -4,11 +4,7 @@
 //! in-place. Each case must exit 3 (valve: fall back to FFDec) and
 //! write no output file.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use abc_transplant::doabc::{TAG_DO_ABC2, join_doabc2};
 use flex_swf::raw::{HeaderForm, TagOut, assemble_zlib};

@@ -11,11 +11,6 @@ use super::tree::{move_root_to_front, root_of, rotate_left, rotate_right, untree
 
 /// `TreeNode.balanceDeletion` (CLR deletion fix-up); `x` is the
 /// replacement node, possibly `None`.
-#[allow(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "direct transcription of JDK TreeNode.balanceDeletion (CLR deletion fix-up)"
-)]
 pub(super) fn balance_deletion(
     nodes: &mut [Node],
     mut root: usize,
@@ -139,7 +134,7 @@ fn delete_right(nodes: &mut [Node], root: &mut usize, x: usize, xp: usize) -> us
 /// (no right child, or no left-left grandchild — the JDK test
 /// that fires somewhere between 2 and 6 nodes); otherwise swap
 /// linkages with the successor, rebalance, move root to front.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "direct transcription of JDK TreeNode.removeTreeNode (movable path)"

@@ -132,10 +132,6 @@ pub(super) fn rotate_right(nodes: &mut [Node], mut root: usize, p: usize) -> usi
 }
 
 /// `TreeNode.balanceInsertion` (CLR insert fix-up).
-#[allow(
-    clippy::cognitive_complexity,
-    reason = "direct transcription of JDK TreeNode.balanceInsertion (CLR insertion fix-up)"
-)]
 pub(super) fn balance_insertion(nodes: &mut [Node], mut root: usize, mut x: usize) -> usize {
     nodes[x].red = true;
     loop {

@@ -84,7 +84,7 @@ pub fn optimize_method(
 /// shape): run when selected, add `simplified` to the pass's
 /// counter on change, record engine skips otherwise. Returns
 /// whether the body changed.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one step needs the pool, body, stats, selection, pass identity, counter and pass fn"
 )]

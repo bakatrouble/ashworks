@@ -170,7 +170,7 @@ pub fn format_value(value: &AtomValue) -> String {
     match value {
         AtomValue::Number(number) => {
             if number.fract() == 0.0 && number.is_finite() && *number >= 0.0 && *number < 9.3e18 {
-                #[allow(
+                #[expect(
                     clippy::cast_possible_truncation,
                     reason = "range-checked by the guard above"
                 )]

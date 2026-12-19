@@ -1,10 +1,6 @@
 //! Unit tests for the asdoc CLI (extraction, emitters, CLI wiring).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 mod ancestry;
 mod ancestry2;

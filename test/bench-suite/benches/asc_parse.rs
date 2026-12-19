@@ -1,8 +1,7 @@
 //! ASC frontend benches: lexer, single-error parse, recovery parse,
 //! and the semantics resolver — all through public `asc-frontend` APIs.
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     reason = "benchmark setup fails loudly on a broken fixture"
 )]

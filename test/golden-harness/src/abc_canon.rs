@@ -30,12 +30,6 @@
 //! bytes into pool/method/trait/body structures and computes the static
 //! pool keys; encoding lives in [`crate::abc_canon_encode`].
 
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "AVM2 u30/u32 fields are bounded by the encoding; casts mirror the Java reader"
-)]
-
 pub use crate::abc_canon_hash::{
     abc_sha256, doabc_debug_path_shape, doabc_phaseout_order_shape, doabc_sha256,
     swf_doabc_payloads, swf_doabc_sha256,

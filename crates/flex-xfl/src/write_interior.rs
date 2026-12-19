@@ -117,10 +117,6 @@ pub(crate) fn paint_xml(fill: &FillKind) -> Tokens {
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "gradient attr table mirrors the model fields"
-)]
 fn gradient_xml(
     tag: &str,
     spread_method: Option<&str>,

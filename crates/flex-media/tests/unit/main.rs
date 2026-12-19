@@ -1,6 +1,6 @@
 //! Unit tests for `flex-media` (public API only; see `src/` for the code).
 
-#![allow(
+#![expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

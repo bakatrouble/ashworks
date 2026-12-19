@@ -1,9 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "XFL px/twips conversions round before casting; canvas-bounded values"
-)]
 //! XFL symbol-instance lowering: library symbols -> `DefineSprite`s (buttons in
 //! `xfl_button`, text in `xfl_text`), spans -> transitions, graphic loops baked
 //! (`xfl_graphic`). Gated (`None`): other tweens, scripts, masks.
@@ -222,7 +216,7 @@ impl<'a> Lowerer<'a> {
         Some((tags, num_frames))
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         reason = "placement recursion carries transform, slot key, depths, nesting and accumulator"

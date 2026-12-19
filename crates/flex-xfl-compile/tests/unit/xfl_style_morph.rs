@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "test expectations round before casting; authored coords are small"
-)]
 //! Style interpolation in morphs (FLEX-64 follow-up 21):
 //! emission is per-frame synthetic shapes (styles cloned
 //! from the start keyframe today), so differing SOLID fill /

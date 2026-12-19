@@ -176,7 +176,7 @@ impl MemberKind {
 /// fields the variable type. `default` is the initializer source text
 /// (fields) — parameters carry their own defaults.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "static/final/override/const are orthogonal AS3 modifier flags mirrored from the reference records, not a state machine"
 )]

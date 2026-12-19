@@ -124,7 +124,7 @@ fn idx_class(v: u32) -> Index<Class> {
     Index::new(v)
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "order-independence fixture: one logical ABC built two ways in a single place"
 )]

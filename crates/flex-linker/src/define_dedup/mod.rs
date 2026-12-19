@@ -75,7 +75,7 @@ pub fn dedup_defines_with_grids<'a, S: std::hash::BuildHasher>(
 /// walking frame `i`'s tops emits on frame `i`, later frames reference
 /// it by id. Returns one tag vec per frame (final-id order within the
 /// frame) plus the temp→final map.
-#[allow(
+#[expect(
     clippy::type_complexity,
     reason = "per-frame tag buckets plus the temp→final map are the walk's whole output"
 )]

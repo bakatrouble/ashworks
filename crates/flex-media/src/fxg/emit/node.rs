@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
-)]
-
 use super::super::classify::{FxgGate, parse_f32};
 use super::super::filters::leaf_filters;
 use super::super::lower::LowerMode;
@@ -52,7 +47,7 @@ fn bitmap_fill_inputs<'a>(
 }
 
 /// Leaf shape emission with precomputed transform/filters.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "leaf emit inputs mirror the graphic-context chain"
 )]
@@ -170,7 +165,7 @@ pub(super) fn emit_leaf_inner(
 /// One `Group`: its own frameless `DefineSprite`, children placed
 /// relative to the group origin, group transform/alpha on its
 /// parent placement.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "group emit inputs mirror emit_node's context chain"
 )]
@@ -274,7 +269,7 @@ fn emit_group(
     Ok(())
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "emit recursion inputs (transform, alpha, grid context, definitions) mirror the graphic-context chain"
 )]

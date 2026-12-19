@@ -7,7 +7,7 @@ impl TokenKind {
     /// side of `kError_Parser_ExpectedToken` /
     /// `kError_Parser_ExpectedSemicolon` (and the whole message for
     /// fixed-text diagnostics like `kError_Parser_ExpectedLeftParen`).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "flat dispatch mirroring Tokens.tokenClassNames (one arm per token)"
     )]

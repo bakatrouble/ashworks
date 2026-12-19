@@ -206,7 +206,7 @@ impl NamespaceView {
 /// reads, a setter only writes, a method reads (implied GET name,
 /// `Builder.java:511-518`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "get/set/method/static are distinct ABC trait kinds (ObjectValue.java:394), not a state machine"
 )]
@@ -237,7 +237,7 @@ pub struct MemberDetail {
 /// One class/interface entry visible across units: the shape member checks
 /// and assignability walks need. QNames are dotted (`pkg.Class`).
 #[derive(Clone, Debug, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "ABC class flags are independent"
 )]

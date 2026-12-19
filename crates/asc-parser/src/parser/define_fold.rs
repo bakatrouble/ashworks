@@ -46,7 +46,7 @@ impl ConstVal {
     }
 
     /// `toInt` (`:367-380`, via `toNumber`).
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of a double truncates toward zero"
     )]
@@ -61,7 +61,7 @@ impl ConstVal {
     }
 
     /// `toUInt` (`:382-395`, via `toNumber`).
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "Java (long) cast of a double truncates toward zero"
@@ -90,7 +90,7 @@ impl ConstVal {
 /// AS numeric literal text → `f64` (hex via `0x`, else Rust parse,
 /// which covers decimal/scientific forms the lexer emits).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "hex literals widen to f64 exactly as Double.parseDouble does"
 )]
@@ -168,7 +168,7 @@ fn less_than(l: &ConstVal, r: &ConstVal) -> Option<bool> {
 /// Folded-number literal text (`Double.toString` through the
 /// emitter's number-literal reader): integral values print plain,
 /// infinities/NaN by name.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "integral values print plain via the i64 fast path"
 )]

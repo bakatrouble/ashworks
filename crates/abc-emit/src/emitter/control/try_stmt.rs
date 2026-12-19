@@ -87,7 +87,7 @@ enum ClauseBody<'a> {
 }
 
 impl super::super::Emitter<'_> {
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "single-loop try emission keeps handler/default/finally shapes in one place"
     )]

@@ -50,10 +50,6 @@ fn bool_str(value: bool) -> &'static str {
     if value { "true" } else { "false" }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "field element mirrors the reference attribute list"
-)]
 pub(crate) fn field_element(
     name: &str,
     fullname: &str,

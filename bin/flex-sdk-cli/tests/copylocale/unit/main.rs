@@ -1,10 +1,6 @@
 //! Unit/integration tests for `copylocale-cli`.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 mod common;
 mod compile_trim;

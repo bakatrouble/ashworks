@@ -7,11 +7,7 @@
 //! same-class-name targets in different directories (shared-load
 //! template built under concurrent lock contention).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use std::io::Write as _;
 

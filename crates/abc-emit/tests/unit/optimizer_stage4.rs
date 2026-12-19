@@ -148,7 +148,7 @@ fn enabled_applies_and_reports_truthfully() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "one selection scenario: only/nop, only/dead, and the file helper in sequence"
 )]

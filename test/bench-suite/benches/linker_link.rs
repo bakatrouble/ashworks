@@ -1,8 +1,7 @@
 //! Linker benches: `flex_linker::link` (units → SWF bytes) and
 //! `link_console` (units → ordered ABC list) over pre-emitted units.
 
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
     reason = "benchmark setup fails loudly on a broken fixture"
 )]

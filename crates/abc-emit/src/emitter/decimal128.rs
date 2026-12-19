@@ -66,7 +66,7 @@ pub(super) fn strip_int_suffix(raw: &str) -> (&str, Option<IntForce>) {
 /// Forced-uint value of an unsigned magnitude: low 32 bits
 /// (`DoubleNumberConstant.uintValue` launders through long then
 /// wraps, `ActionBlockEmitter.java:1772-1778`).
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "uint forcing keeps the low 32 bits by construction"
 )]
@@ -79,9 +79,8 @@ pub(super) fn forced_uint(magnitude: u128) -> u32 {
 /// above it (`DoubleNumberConstant.intValue` `(int)val`).
 pub(super) fn forced_int(magnitude: u128) -> i32 {
     if magnitude <= u128::from(u32::MAX) {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
             reason = "u32-range magnitudes wrap to i32 bits by construction"
         )]
         let wrapped = magnitude as u32 as i32;

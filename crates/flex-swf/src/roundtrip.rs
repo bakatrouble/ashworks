@@ -260,7 +260,7 @@ impl CorpusReport {
 
     /// Fraction of parsed files that are byte-identical, or `None` when
     /// nothing parsed (empty corpus).
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "report ratio over parsed-file counts, far below 2^52 and exactly representable in f64"
     )]

@@ -45,10 +45,6 @@ pub(crate) struct GrammarMaker;
 impl Cached for GrammarMaker {
     type Parser<'src> = Grammars<'src>;
 
-    #[allow(
-        clippy::expect_used,
-        reason = "cached grammar construction cannot fail; empty context is never parsed against"
-    )]
     fn make_parser<'src>(self) -> Self::Parser<'src> {
         let dummy: Ctx = Arc::from(Vec::<Token>::new());
         let expr_b = expr::expr_parser(&dummy);
@@ -71,10 +67,6 @@ thread_local! {
     pub(crate) static GRAMMARS: Cache<GrammarMaker> = Cache::default();
 }
 
-#[allow(
-    clippy::expect_used,
-    reason = "spike parse thread: spawn/join failure is a hard internal error, never a parse result"
-)]
 fn run<'a, O: Clone + Send>(
     parser: tokens::BP<'a, O>,
     ctx: &'a Ctx,
@@ -164,7 +156,7 @@ thread_local! {
 
 /// Run a parse on one reused 16 MiB-stack worker thread per caller
 /// thread. Boxed parsers wrap `Rc` and are built inside the job.
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "spike parse worker: spawn/channel failure is a hard internal error"
 )]

@@ -180,7 +180,7 @@ pub fn maybe_run_project(
 /// the file-spec or all-targets path. Shared by the one-shot
 /// entry and every watch iteration (re-entrant: argv- and
 /// file-derived only, no process-global state).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
 )]
@@ -255,7 +255,7 @@ fn run_project_body(
 /// CLI file-specs win as the target source: one driver run with the
 /// project layer injected underneath the real CLI flags. A spec
 /// matching a `[[target]]` main inherits that target's options/output.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
 )]
@@ -297,7 +297,7 @@ fn run_filespec(
 /// rides in `base` to both runners): aggregation stays fail-fast,
 /// and the multi-target `--output` guard is relaxed because check
 /// mode writes nothing for `-output` to collide over.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
 )]

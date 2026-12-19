@@ -77,9 +77,8 @@ pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, b
     }
 
     impl<'ast> Visit<'ast> for NestedScan {
-        #[allow(
+        #[expect(
             clippy::too_many_lines,
-            clippy::cognitive_complexity,
             reason = "one match arm per statement/expression shape mirroring the reference AST walk"
         )]
         fn visit_stmt(&mut self, s: &'ast A::Stmt) {

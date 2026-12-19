@@ -62,10 +62,6 @@ pub(crate) fn collect_news(
     walk_expr(src, pkg, imports, expr, ctx, scope, surface);
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
 pub(crate) fn walk_expr(
     src: &str,
     pkg: &str,
@@ -183,10 +179,6 @@ pub(crate) fn param_init_ref(stage: RefStage, offset: usize) -> SurfaceRef {
     reference
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
 fn classify_new_callee(
     src: &str,
     pkg: &str,
@@ -323,7 +315,7 @@ fn is_ident(text: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '$'))
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
 )]

@@ -143,10 +143,6 @@ pub fn fxg_top_ids(bindings: &[(u16, Option<usize>)], prepared: &[PreparedAsset]
 /// its id). `bindings`/`exports` ids are rewritten in place.
 ///
 /// `pub` for the CLI movie path (see [`PreparedAsset`]).
-#[allow(
-    clippy::type_complexity,
-    reason = "paired (defines, fonts) return keeps the visitAfter emission order obvious at the single call site"
-)]
 pub fn finalize_asset_tags<'a>(
     temp_tags: &[swf::Tag<'a>],
     bindings: &mut [(u16, Option<usize>)],
@@ -200,7 +196,7 @@ fn finalized_tag_id(tag: &swf::Tag<'_>) -> Option<u16> {
 /// defined while walking that frame's tops. Returns per-frame
 /// `(defines, fonts)` plus the owning frame of every `ExportAssets`
 /// entry (parallel to `exports` after id rewriting).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::type_complexity,
     reason = "mirrors finalize_asset_tags plus the frame partition inputs"

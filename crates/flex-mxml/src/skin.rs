@@ -14,7 +14,7 @@
 use crate::r#gen::GenOptions;
 
 /// Template context for `SkinClass.vm`: scalar flags gating fixed blocks.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the SkinClass.vm template context: one boolean per gated code block"
 )]

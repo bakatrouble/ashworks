@@ -12,7 +12,7 @@ use crate::asc::flags::java_parse_int;
 
 /// Parsed `-swf` options.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "independent SwfMaker option flags"
 )]

@@ -328,10 +328,6 @@ pub mod prototype_class_item {
 
         /// Construct the item and wrap it in a token stream.
         #[must_use]
-        #[allow(
-            clippy::too_many_arguments,
-            reason = "mirrors the constructor parameter list"
-        )]
         pub fn tokens(
             name: &str,
             extends: Option<&str>,

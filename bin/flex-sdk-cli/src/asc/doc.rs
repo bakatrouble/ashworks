@@ -147,7 +147,7 @@ fn body_for(
     body
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one container walk shares the doc context tuple"
 )]
@@ -175,7 +175,7 @@ fn walk_container(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one statement walk shares the doc context tuple"
 )]
@@ -224,7 +224,7 @@ fn walk_stmt(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one class walk shares the doc context tuple"
 )]
@@ -275,7 +275,7 @@ fn collect_class(
     deferred.push(class_rec(scope_pkg(scope), unit, def, &class_debug, &body));
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "one interface walk shares the doc context tuple"
 )]

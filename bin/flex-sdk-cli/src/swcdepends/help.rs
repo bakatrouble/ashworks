@@ -70,7 +70,7 @@ fn reverse_alias(var: &str) -> Option<String> {
 /// Keyword flag resolution for `usage`
 /// (`CommandLineConfigurator.java:400-437`).
 #[derive(Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one bool per usage() mode flag in the reference"
 )]
@@ -245,7 +245,7 @@ pub fn usage(keywords: &[String]) -> String {
 
 /// `ConfigurationBuffer.formatText` ported literally (the
 /// reference wrapping loop).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "literal port of the reference wrapping loop (ConfigurationBuffer.java:1302-1432)"
 )]

@@ -13,7 +13,7 @@ use super::{ParseError, Tok};
 /// `xmlns` declarations.
 pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>, Vec<(String, String)>);
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "one match arm per SAX event kind, mirroring MxmlScanner's handler methods"

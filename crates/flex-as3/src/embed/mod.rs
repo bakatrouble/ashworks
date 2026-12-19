@@ -166,8 +166,8 @@ impl Extension for EmbedExtension {
     // Flat parse2 walk mirrors `EmbedExtension.parse2`: allow the
     // line/complexity budgets here rather than splitting one branch
     // per metadata shape across helpers.
-    #[allow(clippy::too_many_lines, reason = "flat parse2 walk, see above")]
-    #[allow(clippy::cognitive_complexity, reason = "flat parse2 walk, see above")]
+    #[expect(clippy::too_many_lines, reason = "flat parse2 walk, see above")]
+    #[expect(clippy::cognitive_complexity, reason = "flat parse2 walk, see above")]
     fn parse2(&mut self, program: &mut Program, types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
         let mut diags = vec![];
         let chains = skin::class_chains(program);

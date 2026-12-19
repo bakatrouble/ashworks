@@ -148,7 +148,7 @@ impl CollectVisitor<'_> {
         self.scope = saved_scope;
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one match arm per statement shape mirroring the reference AST walk"
     )]

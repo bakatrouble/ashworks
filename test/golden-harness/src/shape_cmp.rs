@@ -20,10 +20,8 @@
 //! both-sides forms below serve the reference compare and the negative
 //! tests.
 
-#![allow(
-    clippy::cast_possible_truncation,
+#![expect(
     clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
     clippy::similar_names,
     reason = "SWF fields are bounded by the encoding; host/fixture paired bindings are the comparison itself"
 )]

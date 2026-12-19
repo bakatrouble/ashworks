@@ -182,7 +182,7 @@ fn skin_class_embed_generates_skin_subclass_source() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "synthetic member-kind matrix in one fixture"
 )]

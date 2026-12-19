@@ -54,7 +54,7 @@ pub(crate) const PARTIAL_EXTERNS: u8 = 7;
 /// entries, theme SWCs, and RSL SWCs (statically linked — the SDK default).
 /// Returns the seeded libpath plus the library-linkage and extern-linkage
 /// link-side SWC paths.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "staging threads config, CLI and locale state; a request struct would churn every caller"
 )]

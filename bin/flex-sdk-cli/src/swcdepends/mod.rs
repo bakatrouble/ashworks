@@ -184,7 +184,7 @@ fn run_dump(
     paths.extend(committed.external_library_path.iter().cloned());
     paths.extend(committed.rsl_excluded());
     for theme in &committed.theme_files {
-        #[allow(
+        #[expect(
             clippy::case_sensitive_file_extension_comparisons,
             reason = "Java String.endsWith('.swc') is case-sensitive here (SwcDependencies.java:109)"
         )]

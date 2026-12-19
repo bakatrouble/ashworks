@@ -25,7 +25,7 @@ impl Resolver {
     /// (`kWarning_BadBoolAssignment_specific`, 3591,
     /// `LintEvaluator.java:898-902`); other locals take the implicit
     /// coercion error.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "single site mirroring checkDefaultValue plus the Lint Boolean branch; splitting would scatter the site distinction"
     )]

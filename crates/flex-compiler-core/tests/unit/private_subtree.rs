@@ -5,11 +5,7 @@
 //! extra-attribute pass (`SyntaxAnalyzer.java:403-405,532-587` with
 //! `PrivateNode.attributes = {}`, `PrivateNode.java:38-41`).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
 use flex_compiler_core::{
     CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,

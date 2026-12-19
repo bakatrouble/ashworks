@@ -206,7 +206,7 @@ fn element_xml(el: &TimelineElement) -> Tokens {
 /// hex form (Java `MorphShapeTween.coordinate`:
 /// `#%X.%02X` of the twip value).
 fn hint_coordinate(x: f64, y: f64) -> String {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "24.8 grid rounding"

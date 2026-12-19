@@ -19,7 +19,7 @@ pub struct Versions {
 /// `CatalogReader.FeatureReader` switches in Java; a set or map would
 /// obscure the fixed schema.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "one bool per fixed catalog feature flag, mirroring Java CatalogReader.FeatureReader"
 )]

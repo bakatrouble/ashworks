@@ -11,10 +11,6 @@ use crate::asdoc::news::ExprScope;
 use crate::asdoc::precollect::WalkState;
 use crate::asdoc::surface::{RefStage, Surface, SurfaceRef};
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
 pub(crate) fn walk_control(
     src: &str,
     pkg: &str,
@@ -101,7 +97,7 @@ pub(crate) fn walk_control(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/state/scope) threaded explicitly"
 )]
@@ -214,7 +210,7 @@ fn ty_leaf(qualified: &str) -> &str {
         .trim_end_matches('?')
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/state/scope) threaded explicitly"
 )]
@@ -259,7 +255,7 @@ fn walk_for(
     walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/state/scope) threaded explicitly"
 )]

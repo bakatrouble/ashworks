@@ -123,7 +123,7 @@ impl Codegen<'_> {
     /// the descriptor section order), collecting bindings and deferring
     /// state filters. Called from `fn_body`; lives here (not in
     /// `validate.rs`) to keep the validation file under the line cap.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "attribute split threads the component view alongside the collected property/event/style sinks"
     )]

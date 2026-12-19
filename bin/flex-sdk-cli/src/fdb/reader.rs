@@ -13,7 +13,7 @@ use crate::fdb::protocol::ids;
 use crate::fdb::protocol::{Message, PayloadReader, decode_file, decode_line};
 use crate::fdb::session::{FrameInfo, ScriptInfo, SessionEvent};
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "reader thread captures the whole session bundle"
 )]

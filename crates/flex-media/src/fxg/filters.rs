@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "SWF filter records: quality/alpha/angle conversions are range-checked or clamped before the casts"

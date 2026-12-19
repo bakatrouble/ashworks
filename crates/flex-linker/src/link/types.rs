@@ -4,7 +4,7 @@
 /// `LinkerConfiguration`: size, framerate, version, bgcolor, debug, network,
 /// lazy-init, root/main definition).
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the LinkerConfiguration/LinkerAPI option flags (debug, network, lazy-init, compress)"
 )]
@@ -369,7 +369,7 @@ pub fn minimal_abc_bytes() -> Vec<u8> {
         method_bodies: vec![],
     };
     let mut buf = Vec::new();
-    #[allow(clippy::expect_used, reason = "writing to a Vec cannot fail")]
+    #[expect(clippy::expect_used, reason = "writing to a Vec cannot fail")]
     swf::avm2::write::Writer::new(&mut buf)
         .write(abc)
         .expect("empty ABC must encode");

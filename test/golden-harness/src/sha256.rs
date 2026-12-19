@@ -108,7 +108,7 @@ fn sha256_padded(data: &[u8]) -> Vec<u8> {
 }
 
 /// FIPS 180-4 §6.2.2 compression of one 512-bit block into the state.
-#[allow(
+#[expect(
     clippy::many_single_char_names,
     reason = "FIPS 180-4 names the eight working variables a-h; renaming would obscure the spec mapping"
 )]

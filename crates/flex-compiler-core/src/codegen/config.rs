@@ -134,7 +134,7 @@ pub fn select_defaults_css(
 /// `locales` (`-locale`, default `en_US`), the `-frames.frame` list, and
 /// `-include-resource-bundles`. `main_source` pins the main unit
 /// (default: auto-detect — the application/module/component target).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "prelink config fields mirror independent CLI flags"
 )]

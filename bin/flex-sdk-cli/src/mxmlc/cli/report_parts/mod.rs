@@ -95,7 +95,7 @@ pub(super) struct Qualify<'a> {
 
 /// Resolve one local script's `pre`/`deps` (ABC pairing, per-use
 /// enrichment, reportable filter).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "report resolution context threads through one call"
 )]

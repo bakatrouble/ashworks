@@ -1,8 +1,3 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "Java ShapeHelper.addJoint2Bounds port: rint/int casts contractual; coordinates canvas-bounded"
-)]
 use super::bounds::{move_point, rint};
 use super::gradient::TwipBounds;
 
@@ -103,10 +98,6 @@ fn rect_union_point(rect: TwipBounds, px: i32, py: i32) -> TwipBounds {
 }
 
 /// Java `ShapeHelper.addMiterLimitStrokeToBounds`.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "direct port of the Java signature (segment1, segment2, limit, halfWeight, bbox, prev, joint)"
-)]
 fn add_miter_limit_to_bounds(
     seg1: &swf::ShapeRecord,
     seg2: &swf::ShapeRecord,

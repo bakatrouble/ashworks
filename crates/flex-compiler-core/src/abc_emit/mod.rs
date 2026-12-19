@@ -25,7 +25,7 @@ use asc_frontend::ast::Program;
 /// `MetaDataEvaluator` go-to-definition entries;
 /// `keep-as3-metadata` naming `Embed` for the `keepEmbed` gate).
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "independent BytecodeEmitter knobs mirroring As3Configuration flags; interface_first_dep is consumed by the emitter setter pending the bigsink script-init slice"
 )]

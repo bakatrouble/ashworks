@@ -1,4 +1,4 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
