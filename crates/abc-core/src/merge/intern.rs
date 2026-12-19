@@ -13,9 +13,10 @@ use crate::constant_pool::{
 
 use super::MergeError;
 use super::NS_KINDS;
-use super::model::{Decoded, TraitRec};
 use super::operands::visit_code_operands;
 use super::pool::{MergedPool, pool_string};
+use crate::model;
+use model::Trait as TraitRec;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct MetaOut {
@@ -26,7 +27,7 @@ pub(crate) struct MetaOut {
 
 /// The merger: per-file decoded inputs plus the merged pool and remap tables.
 pub(crate) struct Merger<'a> {
-    pub(crate) files: Vec<Decoded>,
+    pub(crate) files: Vec<model::Abc>,
     pub(crate) debug: bool,
     /// Encoder peephole on (`MergeOptions::peephole`).
     pub(crate) peephole: bool,
@@ -44,7 +45,7 @@ pub(crate) struct Merger<'a> {
 
 impl<'a> Merger<'a> {
     pub(crate) fn new(
-        files: Vec<Decoded>,
+        files: Vec<model::Abc>,
         debug: bool,
         peephole: bool,
         keep_metadata: &'a HashSet<String>,
@@ -248,12 +249,12 @@ impl<'a> Merger<'a> {
 
     /// Visit one trait's pool references in `Encoder` visit order.
     fn visit_trait(&mut self, file: usize, t: &TraitRec) -> Result<(), MergeError> {
-        self.intern_mn_ref(file, t.name)?;
+        self.intern_mn_ref(file, t.name.raw())?;
         match t.kind & 0x0f {
             0x00 | 0x06 => {
-                self.intern_mn_ref(file, t.type_or_target)?;
-                if t.value != 0 {
-                    self.intern_value(file, t.value, t.value_kind)?;
+                self.intern_mn_ref(file, t.target)?;
+                if t.value.index != 0 {
+                    self.intern_value(file, t.value.index, t.value.kind)?;
                 }
             }
             // 0x01/0x02/0x03/0x05: method ref (shifted at emit, no pool).
@@ -269,19 +270,19 @@ impl<'a> Merger<'a> {
         for file in 0..n {
             for m in 0..self.files[file].methods.len() {
                 let method = self.files[file].methods[m].clone();
-                self.intern_mn_ref(file, method.return_type)?;
+                self.intern_mn_ref(file, method.return_type.raw())?;
                 for &p in &method.params.clone() {
-                    self.intern_mn_ref(file, p)?;
+                    self.intern_mn_ref(file, p.raw())?;
                 }
                 if self.debug {
-                    self.intern_string_ref(file, method.name)?;
+                    self.intern_string_ref(file, method.name.raw())?;
                 }
-                for &(value, kind) in &method.optional.clone() {
-                    self.intern_value(file, value, kind)?;
+                for value_ref in &method.optional.clone() {
+                    self.intern_value(file, value_ref.index, value_ref.kind)?;
                 }
                 if self.debug && method.flags & super::METHOD_HAS_PARAM_NAMES != 0 {
                     // NB: Java writes `returnType` here — mirrored exactly.
-                    self.intern_string_ref(file, self.files[file].methods[m].return_type)?;
+                    self.intern_string_ref(file, self.files[file].methods[m].return_type.raw())?;
                 }
             }
         }
@@ -294,18 +295,18 @@ impl<'a> Merger<'a> {
             let mut map = Vec::with_capacity(self.files[file].metadata.len());
             for meta in 0..self.files[file].metadata.len() {
                 let entry = self.files[file].metadata[meta].clone();
-                if !self.metadata_kept(file, entry.name)? {
+                if !self.metadata_kept(file, entry.name.raw())? {
                     map.push(None);
                     continue;
                 }
-                let name = self.intern_string_ref(file, entry.name)?;
+                let name = self.intern_string_ref(file, entry.name.raw())?;
                 let mut keys = Vec::with_capacity(entry.keys.len());
                 for &k in &entry.keys.clone() {
-                    keys.push(self.intern_string_ref(file, k)?);
+                    keys.push(self.intern_string_ref(file, k.raw())?);
                 }
                 let mut values = Vec::with_capacity(entry.values.len());
                 for &v in &entry.values.clone() {
-                    values.push(self.intern_string_ref(file, v)?);
+                    values.push(self.intern_string_ref(file, v.raw())?);
                 }
                 // `ByteArrayPool2` dedups identical entries across files.
                 let merged = MetaOut { name, keys, values };
@@ -326,13 +327,13 @@ impl<'a> Merger<'a> {
         for file in 0..n {
             for inst in 0..self.files[file].instances.len() {
                 let instance = self.files[file].instances[inst].clone();
-                self.intern_mn_ref(file, instance.name)?;
-                self.intern_mn_ref(file, instance.super_name)?;
+                self.intern_mn_ref(file, instance.name.raw())?;
+                self.intern_mn_ref(file, instance.super_name.raw())?;
                 if instance.has_protected_ns {
-                    self.intern_ns_ref(file, instance.protected_ns)?;
+                    self.intern_ns_ref(file, instance.protected_ns.raw())?;
                 }
                 for &i in &instance.interfaces.clone() {
-                    self.intern_mn_ref(file, i)?;
+                    self.intern_mn_ref(file, i.raw())?;
                 }
                 for t in self.files[file].instances[inst].traits.clone() {
                     self.visit_trait(file, &t)?;
@@ -374,9 +375,9 @@ impl<'a> Merger<'a> {
                 let (code, exceptions) = (b.code.clone(), b.exceptions.clone());
                 visit_code_operands(self, file, &code)?;
                 for ex in &exceptions {
-                    self.intern_mn_ref(file, ex.type_name)?;
-                    if ex.name != 0 {
-                        self.intern_mn_ref(file, ex.name)?;
+                    self.intern_mn_ref(file, ex.type_name.raw())?;
+                    if !ex.variable_name.is_zero() {
+                        self.intern_mn_ref(file, ex.variable_name.raw())?;
                     }
                 }
                 for t in self.files[file].bodies[body].traits.clone() {

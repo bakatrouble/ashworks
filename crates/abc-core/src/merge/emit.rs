@@ -6,11 +6,11 @@ use crate::reader::Writer;
 use super::MergeError;
 use super::intern::Merger;
 use super::lookup::{lookup_pool, merger_lookup_value};
-use super::model::TraitRec;
 use super::parse::CpKind;
 use super::pool::{merged_count, write_count};
 use super::remap::remap_code;
 use super::{METHOD_HAS_OPTIONAL, METHOD_HAS_PARAM_NAMES, TRAIT_FLAG_METADATA};
+use crate::model::Trait as TraitRec;
 
 fn emit_pool(w: &mut Writer, merger: &Merger<'_>) {
     w.write_u30(merged_count(&merger.pool.ints) as u32);
@@ -67,7 +67,7 @@ fn emit_trait(
     method_base: u32,
     class_base: u32,
 ) -> Result<(), MergeError> {
-    let name = lookup_pool(merger, file, t.name, CpKind::Mn)?;
+    let name = lookup_pool(merger, file, t.name.raw(), CpKind::Mn)?;
     w.write_u30(name);
     // Trimmed metadata first (decides whether the flag survives).
     let new_metadata: Option<Vec<u32>> = match &t.metadata {
@@ -75,7 +75,7 @@ fn emit_trait(
         Some(list) => {
             let kept: Vec<u32> = list
                 .iter()
-                .filter_map(|old| merger.meta_map[file].get(*old as usize).copied().flatten())
+                .filter_map(|old| merger.meta_map[file].get(old.get()).copied().flatten())
                 .collect();
             if kept.is_empty() { None } else { Some(kept) }
         }
@@ -88,23 +88,23 @@ fn emit_trait(
     match t.kind & 0x0f {
         0x00 | 0x06 => {
             w.write_u30(t.slot_or_disp);
-            let ty = lookup_pool(merger, file, t.type_or_target, CpKind::Mn)?;
+            let ty = lookup_pool(merger, file, t.target, CpKind::Mn)?;
             w.write_u30(ty);
             // `Encoder.slotTrait`: false/true/null/0 (and zero) pass
             // through; the kind byte is only present for non-zero values.
-            let new_value = merger_lookup_value(merger, file, t.value, t.value_kind)?;
+            let new_value = merger_lookup_value(merger, file, t.value.index, t.value.kind)?;
             w.write_u30(new_value);
             if new_value != 0 {
-                w.write_u8(t.value_kind);
+                w.write_u8(t.value.kind);
             }
         }
         0x01 | 0x02 | 0x03 | 0x05 => {
             w.write_u30(t.slot_or_disp);
-            w.write_u30(method_base + t.type_or_target);
+            w.write_u30(method_base + t.target);
         }
         0x04 => {
             w.write_u30(t.slot_or_disp);
-            w.write_u30(class_base + t.type_or_target);
+            w.write_u30(class_base + t.target);
         }
         tag => return Err(MergeError::Decode(format!("bad trait tag {tag}"))),
     }
@@ -125,14 +125,14 @@ fn emit_methods(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
         for m in 0..merger.files[file].methods.len() {
             let method = merger.files[file].methods[m].clone();
             write_count(w, method.params.len())?;
-            let ret = lookup_pool(merger, file, method.return_type, CpKind::Mn)?;
+            let ret = lookup_pool(merger, file, method.return_type.raw(), CpKind::Mn)?;
             w.write_u30(ret);
             for p in method.params.clone() {
-                let new_p = lookup_pool(merger, file, p, CpKind::Mn)?;
+                let new_p = lookup_pool(merger, file, p.raw(), CpKind::Mn)?;
                 w.write_u30(new_p);
             }
             if merger.debug {
-                let name = lookup_pool(merger, file, method.name, CpKind::Str)?;
+                let name = lookup_pool(merger, file, method.name.raw(), CpKind::Str)?;
                 w.write_u30(name);
             } else {
                 w.write_u30(0);
@@ -144,17 +144,18 @@ fn emit_methods(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
             w.write_u8(flags);
             if flags & METHOD_HAS_OPTIONAL != 0 {
                 write_count(w, method.optional.len())?;
-                for (value, kind) in method.optional {
-                    let new_value = merger_lookup_value(merger, file, value, kind)?;
+                for value_ref in method.optional {
+                    let new_value =
+                        merger_lookup_value(merger, file, value_ref.index, value_ref.kind)?;
                     w.write_u30(new_value);
-                    w.write_u8(kind);
+                    w.write_u8(value_ref.kind);
                 }
             }
             if flags & METHOD_HAS_PARAM_NAMES != 0 {
                 // NB: Java writes the *return type's* string here
                 // (quirk, mirrored); see the intern pass.
                 let ret_str =
-                    lookup_pool(merger, file, method.return_type, CpKind::Str).unwrap_or(0);
+                    lookup_pool(merger, file, method.return_type.raw(), CpKind::Str).unwrap_or(0);
                 for _ in 0..method.param_names.len() {
                     w.write_u30(ret_str);
                 }
@@ -185,21 +186,21 @@ fn emit_classes(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
     for file in 0..merger.files.len() {
         for inst in 0..merger.files[file].instances.len() {
             let instance = merger.files[file].instances[inst].clone();
-            let name = lookup_pool(merger, file, instance.name, CpKind::Mn)?;
+            let name = lookup_pool(merger, file, instance.name.raw(), CpKind::Mn)?;
             w.write_u30(name);
-            let super_name = lookup_pool(merger, file, instance.super_name, CpKind::Mn)?;
+            let super_name = lookup_pool(merger, file, instance.super_name.raw(), CpKind::Mn)?;
             w.write_u30(super_name);
             w.write_u8(instance.flags);
             if instance.has_protected_ns {
-                let ns = lookup_pool(merger, file, instance.protected_ns, CpKind::Ns)?;
+                let ns = lookup_pool(merger, file, instance.protected_ns.raw(), CpKind::Ns)?;
                 w.write_u30(ns);
             }
             write_count(w, instance.interfaces.len())?;
             for i in instance.interfaces {
-                let new_i = lookup_pool(merger, file, i, CpKind::Mn)?;
+                let new_i = lookup_pool(merger, file, i.raw(), CpKind::Mn)?;
                 w.write_u30(new_i);
             }
-            w.write_u30(merger.method_base[file] + instance.iinit);
+            w.write_u30(merger.method_base[file] + instance.init_method.raw());
             write_count(w, instance.traits.len())?;
             for t in instance.traits {
                 emit_trait(
@@ -216,7 +217,7 @@ fn emit_classes(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
     for file in 0..merger.files.len() {
         for class in 0..merger.files[file].classes.len() {
             let record = merger.files[file].classes[class].clone();
-            w.write_u30(merger.method_base[file] + record.cinit);
+            w.write_u30(merger.method_base[file] + record.init_method.raw());
             write_count(w, record.traits.len())?;
             for t in record.traits {
                 emit_trait(
@@ -239,7 +240,7 @@ fn emit_scripts(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
     for (file, source) in merger.files.iter().enumerate() {
         for record in &source.scripts {
             let record = record.clone();
-            w.write_u30(merger.method_base[file] + record.init);
+            w.write_u30(merger.method_base[file] + record.init_method.raw());
             write_count(w, record.traits.len())?;
             for t in record.traits {
                 emit_trait(
@@ -267,11 +268,11 @@ fn emit_bodies(
     for file in 0..merger.files.len() {
         for body in 0..merger.files[file].bodies.len() {
             let record = merger.files[file].bodies[body].clone();
-            w.write_u30(merger.method_base[file] + record.method);
+            w.write_u30(merger.method_base[file] + record.method.raw());
             w.write_u30(record.max_stack);
-            w.write_u30(record.max_regs);
-            w.write_u30(record.scope_depth);
-            w.write_u30(record.max_scope);
+            w.write_u30(record.max_locals);
+            w.write_u30(record.init_scope_depth);
+            w.write_u30(record.max_scope_depth);
             let (method_base, class_base) = (merger.method_base[file], merger.class_base[file]);
             let (new_code, new_exceptions) =
                 match remapped.as_mut().and_then(|files| files[file][body].take()) {
@@ -289,12 +290,12 @@ fn emit_bodies(
             w.write_bytes(&new_code);
             write_count(w, new_exceptions.len())?;
             for ex in new_exceptions {
-                w.write_u30(ex.start);
-                w.write_u30(ex.end);
-                w.write_u30(ex.target);
-                w.write_u30(ex.type_name);
+                w.write_u30(ex.from_offset);
+                w.write_u30(ex.to_offset);
+                w.write_u30(ex.target_offset);
+                w.write_u30(ex.type_name.raw());
                 if minor != 15 {
-                    w.write_u30(ex.name);
+                    w.write_u30(ex.variable_name.raw());
                 }
             }
             write_count(w, record.traits.len())?;

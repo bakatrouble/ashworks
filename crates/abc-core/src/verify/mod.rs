@@ -66,7 +66,6 @@ use std::collections::{HashMap, HashSet};
 pub use self::error::VerifyError;
 
 use crate::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use crate::merge::model;
 
 /// Declared signature facts the verifier needs from the method table.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -211,7 +210,7 @@ pub fn verify_body(
 /// [`VerifyError::Decode`]; per-body failures are collected in the
 /// report (the first failure per body, in body order).
 pub fn verify_abc(bytes: &[u8]) -> Result<VerifyReport, VerifyError> {
-    let decoded = model::decode_one(bytes).map_err(|e| VerifyError::Decode(format!("{e:?}")))?;
+    let decoded = crate::model::decode(bytes).map_err(|e| VerifyError::Decode(format!("{e:?}")))?;
     let method_count = to_u32(decoded.methods.len());
     let class_count = to_u32(decoded.classes.len());
     let mut report = VerifyReport {
@@ -219,36 +218,36 @@ pub fn verify_abc(bytes: &[u8]) -> Result<VerifyReport, VerifyError> {
         ..VerifyReport::default()
     };
     for (i, b) in decoded.bodies.iter().enumerate() {
-        let Some(m) = decoded.methods.get(b.method as usize) else {
+        let Some(m) = decoded.methods.get(b.method.get()) else {
             report.failures.push(BodyFailure {
                 body: i,
                 error: VerifyError::InvalidMethodIndex {
-                    method: b.method,
+                    method: b.method.raw(),
                     method_count,
                 },
             });
             continue;
         };
         let method = MethodInfo {
-            return_type: m.return_type,
+            return_type: m.return_type.raw(),
             param_count: to_u32(m.params.len()),
         };
         let body = MethodBody {
-            method: b.method,
+            method: b.method.raw(),
             max_stack: b.max_stack,
-            max_registers: b.max_regs,
-            scope_depth: b.scope_depth,
-            max_scope: b.max_scope,
+            max_registers: b.max_locals,
+            scope_depth: b.init_scope_depth,
+            max_scope: b.max_scope_depth,
             code: b.code.clone(),
             exceptions: b
                 .exceptions
                 .iter()
                 .map(|e| ExceptionEntry {
-                    from: e.start,
-                    to: e.end,
-                    target: e.target,
-                    type_name: e.type_name,
-                    name: e.name,
+                    from: e.from_offset,
+                    to: e.to_offset,
+                    target: e.target_offset,
+                    type_name: e.type_name.raw(),
+                    name: e.variable_name.raw(),
                 })
                 .collect(),
         };
