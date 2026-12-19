@@ -1,11 +1,17 @@
 //! Source-order use-before-declaration scan (see `mod` docs).
 
 use asc_parser::ast as A;
+use asc_parser::visit::Visit;
 use std::collections::HashSet;
 
 /// Declared vars loaded before their declaration point in textual
 /// execution order (nested function bodies excluded): the reference
 /// flags those slots `needsInit` (`usedBeforeInitialized`).
+///
+/// Formerly the hand `walk_stmts`/`walk_stmt`/`walk_expr` recursion
+/// (FLEX-291 S1): `declared`/`init`/`out` are visitor fields and
+/// statement lists walk in `(stmt_span, index)` order exactly as the
+/// hand `walk_stmts` sorted them.
 #[allow(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
@@ -17,108 +23,6 @@ pub(in super::super) fn use_before_decl_names(
     declared: &HashSet<String>,
     params: &[A::Param],
 ) -> HashSet<String> {
-    fn walk_expr(
-        e: &A::Expr,
-        declared: &HashSet<String>,
-        init: &HashSet<String>,
-        out: &mut HashSet<String>,
-    ) {
-        match &e.kind {
-            A::ExprKind::Ident(n) => {
-                if declared.contains(n) && !init.contains(n) {
-                    out.insert(n.clone());
-                }
-            }
-            A::ExprKind::Function(_) => {}
-            A::ExprKind::Array(items) | A::ExprKind::Paren(items) => {
-                for x in items {
-                    walk_expr(x, declared, init, out);
-                }
-            }
-            A::ExprKind::Object(fields) => {
-                for (_, v) in fields {
-                    walk_expr(v, declared, init, out);
-                }
-            }
-            A::ExprKind::Member { base, selector } => {
-                walk_expr(base, declared, init, out);
-                match &selector.kind {
-                    A::SelectorKind::Computed(x) => walk_expr(x, declared, init, out),
-                    A::SelectorKind::Filter(es) => {
-                        for x in es {
-                            walk_expr(x, declared, init, out);
-                        }
-                    }
-                    A::SelectorKind::Descendants(inner) => {
-                        if let A::SelectorKind::Name(_) = &**inner {}
-                        // recurse into computed qualified
-                    }
-                    A::SelectorKind::Qualified(q) => {
-                        if let Some(x) = &q.qualifier {
-                            walk_expr(x, declared, init, out);
-                        }
-                        if let Some(x) = &q.computed {
-                            walk_expr(x, declared, init, out);
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            A::ExprKind::Qualified(q) => {
-                if let Some(x) = &q.qualifier {
-                    walk_expr(x, declared, init, out);
-                }
-                if let Some(x) = &q.computed {
-                    walk_expr(x, declared, init, out);
-                }
-            }
-            A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
-                walk_expr(callee, declared, init, out);
-                for a in args {
-                    walk_expr(a, declared, init, out);
-                }
-            }
-            A::ExprKind::Assign { target, value, .. } => {
-                walk_expr(target, declared, init, out);
-                walk_expr(value, declared, init, out);
-            }
-            A::ExprKind::Binary { left, right, .. } => {
-                walk_expr(left, declared, init, out);
-                walk_expr(right, declared, init, out);
-            }
-            A::ExprKind::Unary { operand, .. }
-            | A::ExprKind::Delete(operand)
-            | A::ExprKind::Void(operand) => walk_expr(operand, declared, init, out),
-            A::ExprKind::Conditional {
-                cond,
-                then_branch,
-                else_branch,
-            } => {
-                walk_expr(cond, declared, init, out);
-                walk_expr(then_branch, declared, init, out);
-                walk_expr(else_branch, declared, init, out);
-            }
-            A::ExprKind::As { value, .. }
-            | A::ExprKind::Is { value, .. }
-            | A::ExprKind::InstanceOf { value, .. } => walk_expr(value, declared, init, out),
-            A::ExprKind::Box(x)
-            | A::ExprKind::ToObject(x)
-            | A::ExprKind::Coerce { expr: x, .. } => walk_expr(x, declared, init, out),
-            A::ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let A::XmlPart::Expr(x) = p {
-                        walk_expr(x, declared, init, out);
-                    }
-                }
-            }
-            A::ExprKind::Vector { items, .. } => {
-                for x in items {
-                    walk_expr(x, declared, init, out);
-                }
-            }
-            _ => {}
-        }
-    }
     fn stmt_span(s: &A::Stmt) -> usize {
         match &s.kind {
             A::StmtKind::Var(v) => v.span.offset,
@@ -156,143 +60,274 @@ pub(in super::super) fn use_before_decl_names(
             | A::StmtKind::Break { span, .. }
             | A::StmtKind::Continue { span, .. }
             | A::StmtKind::UseNamespace { span, .. } => span.offset,
-            _ => usize::MAX,
+            A::StmtKind::Block(_)
+            | A::StmtKind::Empty
+            | A::StmtKind::Class(_)
+            | A::StmtKind::Interface(_)
+            | A::StmtKind::Import(_)
+            | A::StmtKind::Include(_)
+            | A::StmtKind::UsePragma(_)
+            | A::StmtKind::BinaryDef(_)
+            | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::Error(_) => usize::MAX,
         }
     }
-    fn walk_stmts(
-        /*dbg*/
-        stmts: &[A::Stmt],
-        declared: &HashSet<String>,
-        init: &mut HashSet<String>,
-        out: &mut HashSet<String>,
-    ) {
-        let mut order: Vec<usize> = (0..stmts.len()).collect();
-        order.sort_by_key(|&i| (stmt_span(&stmts[i]), i));
-        for i in order {
-            walk_stmt(&stmts[i], declared, init, out);
+
+    struct UseBeforeDeclScan<'a> {
+        declared: &'a HashSet<String>,
+        init: HashSet<String>,
+        out: HashSet<String>,
+    }
+
+    impl UseBeforeDeclScan<'_> {
+        fn walk_sorted(&mut self, stmts: &[A::Stmt]) {
+            let mut order: Vec<usize> = (0..stmts.len()).collect();
+            order.sort_by_key(|&i| (stmt_span(&stmts[i]), i));
+            for i in order {
+                self.visit_stmt(&stmts[i]);
+            }
         }
     }
-    fn walk_stmt(
-        s: &A::Stmt,
-        declared: &HashSet<String>,
-        init: &mut HashSet<String>,
-        out: &mut HashSet<String>,
-    ) {
-        match &s.kind {
-            A::StmtKind::Var(v) => {
-                for b in &v.bindings {
-                    if let Some(e) = &b.init {
-                        walk_expr(e, declared, init, out);
+
+    impl<'ast> Visit<'ast> for UseBeforeDeclScan<'_> {
+        fn visit_stmt(&mut self, s: &'ast A::Stmt) {
+            match &s.kind {
+                A::StmtKind::Var(v) => {
+                    for b in &v.bindings {
+                        if let Some(e) = &b.init {
+                            self.visit_expr(e);
+                        }
+                        self.init.insert(b.name.clone());
                     }
-                    init.insert(b.name.clone());
                 }
-            }
-            A::StmtKind::Function(f) => {
-                if let Some(n) = &f.name {
-                    init.insert(n.clone());
+                A::StmtKind::Function(f) => {
+                    if let Some(n) = &f.name {
+                        self.init.insert(n.clone());
+                    }
                 }
-            }
-            A::StmtKind::Block(ss) => walk_stmts(ss, declared, init, out),
-            A::StmtKind::If {
-                cond,
-                then_branch,
-                else_branch,
-            } => {
-                walk_expr(cond, declared, init, out);
-                walk_stmt(then_branch, declared, init, out);
-                if let Some(e) = else_branch {
-                    walk_stmt(e, declared, init, out);
+                A::StmtKind::Block(ss) => self.walk_sorted(ss),
+                A::StmtKind::If {
+                    cond,
+                    then_branch,
+                    else_branch,
+                } => {
+                    self.visit_expr(cond);
+                    self.visit_stmt(then_branch);
+                    if let Some(e) = else_branch {
+                        self.visit_stmt(e);
+                    }
                 }
-            }
-            A::StmtKind::While { cond, body } => {
-                walk_expr(cond, declared, init, out);
-                walk_stmt(body, declared, init, out);
-            }
-            A::StmtKind::DoWhile { body, cond } => {
-                walk_stmt(body, declared, init, out);
-                walk_expr(cond, declared, init, out);
-            }
-            A::StmtKind::For {
-                init: for_init,
-                cond,
-                step,
-                body,
-            } => {
-                match for_init {
-                    Some(A::ForInit::Var(v)) => {
-                        for b in &v.bindings {
-                            if let Some(e) = &b.init {
-                                walk_expr(e, declared, init, out);
+                A::StmtKind::While { cond, body } => {
+                    self.visit_expr(cond);
+                    self.visit_stmt(body);
+                }
+                A::StmtKind::DoWhile { body, cond } => {
+                    self.visit_stmt(body);
+                    self.visit_expr(cond);
+                }
+                A::StmtKind::For {
+                    init: for_init,
+                    cond,
+                    step,
+                    body,
+                } => {
+                    match for_init {
+                        Some(A::ForInit::Var(v)) => {
+                            for b in &v.bindings {
+                                if let Some(e) = &b.init {
+                                    self.visit_expr(e);
+                                }
+                                self.init.insert(b.name.clone());
                             }
-                            init.insert(b.name.clone());
+                        }
+                        Some(A::ForInit::Expr(e)) => self.visit_expr(e),
+                        None => {}
+                    }
+                    if let Some(c) = cond {
+                        self.visit_expr(c);
+                    }
+                    self.visit_stmt(body);
+                    if let Some(st) = step {
+                        self.visit_expr(st);
+                    }
+                }
+                A::StmtKind::ForIn {
+                    binding,
+                    target,
+                    body,
+                    ..
+                } => {
+                    self.visit_expr(target);
+                    if let A::ForInBinding::Var(v) = binding {
+                        for b in &v.bindings {
+                            self.init.insert(b.name.clone());
                         }
                     }
-                    Some(A::ForInit::Expr(e)) => walk_expr(e, declared, init, out),
-                    None => {}
+                    self.visit_stmt(body);
                 }
-                if let Some(c) = cond {
-                    walk_expr(c, declared, init, out);
-                }
-                walk_stmt(body, declared, init, out);
-                if let Some(st) = step {
-                    walk_expr(st, declared, init, out);
-                }
-            }
-            A::StmtKind::ForIn {
-                binding,
-                target,
-                body,
-                ..
-            } => {
-                walk_expr(target, declared, init, out);
-                if let A::ForInBinding::Var(v) = binding {
-                    for b in &v.bindings {
-                        init.insert(b.name.clone());
+                A::StmtKind::Switch { scrutinee, cases } => {
+                    self.visit_expr(scrutinee);
+                    for c in cases {
+                        if let Some(v) = &c.value {
+                            self.visit_expr(v);
+                        }
+                        self.walk_sorted(&c.body);
                     }
                 }
-                walk_stmt(body, declared, init, out);
-            }
-            A::StmtKind::Switch { scrutinee, cases } => {
-                walk_expr(scrutinee, declared, init, out);
-                for c in cases {
-                    if let Some(v) = &c.value {
-                        walk_expr(v, declared, init, out);
+                A::StmtKind::Try {
+                    body,
+                    catches,
+                    finally,
+                } => {
+                    self.visit_stmt(body);
+                    for c in catches {
+                        self.visit_stmt(&c.body);
                     }
-                    walk_stmts(&c.body, declared, init, out);
+                    if let Some(f) = finally {
+                        self.visit_stmt(f);
+                    }
                 }
-            }
-            A::StmtKind::Try {
-                body,
-                catches,
-                finally,
-            } => {
-                walk_stmt(body, declared, init, out);
-                for c in catches {
-                    walk_stmt(&c.body, declared, init, out);
+                A::StmtKind::With { target, body } => {
+                    self.visit_expr(target);
+                    self.visit_stmt(body);
                 }
-                if let Some(f) = finally {
-                    walk_stmt(f, declared, init, out);
+                A::StmtKind::Labeled { body, .. } => self.visit_stmt(body),
+                A::StmtKind::Expr(e)
+                | A::StmtKind::Return { expr: Some(e), .. }
+                | A::StmtKind::Throw(e)
+                | A::StmtKind::DefaultXmlNamespace(e) => self.visit_expr(e),
+                A::StmtKind::SuperCall { args, .. } => {
+                    for a in args {
+                        self.visit_expr(a);
+                    }
                 }
+                A::StmtKind::Empty
+                | A::StmtKind::Class(_)
+                | A::StmtKind::Interface(_)
+                | A::StmtKind::Import(_)
+                | A::StmtKind::Include(_)
+                | A::StmtKind::UseNamespace { .. }
+                | A::StmtKind::Break { .. }
+                | A::StmtKind::Continue { .. }
+                | A::StmtKind::NamespaceDef { .. }
+                | A::StmtKind::UsePragma(_)
+                | A::StmtKind::BinaryDef(_)
+                | A::StmtKind::Return { expr: None, .. }
+                | A::StmtKind::Error(_) => {}
             }
-            A::StmtKind::With { target, body } => {
-                walk_expr(target, declared, init, out);
-                walk_stmt(body, declared, init, out);
-            }
-            A::StmtKind::Labeled { body, .. } => walk_stmt(body, declared, init, out),
-            A::StmtKind::Expr(e)
-            | A::StmtKind::Return { expr: Some(e), .. }
-            | A::StmtKind::Throw(e)
-            | A::StmtKind::DefaultXmlNamespace(e) => walk_expr(e, declared, init, out),
-            A::StmtKind::SuperCall { args, .. } => {
-                for a in args {
-                    walk_expr(a, declared, init, out);
+        }
+
+        fn visit_expr(&mut self, e: &'ast A::Expr) {
+            match &e.kind {
+                A::ExprKind::Ident(n) => {
+                    if self.declared.contains(n) && !self.init.contains(n) {
+                        self.out.insert(n.clone());
+                    }
                 }
+                A::ExprKind::Array(items) | A::ExprKind::Paren(items) => {
+                    for x in items {
+                        self.visit_expr(x);
+                    }
+                }
+                A::ExprKind::Object(fields) => {
+                    for (_, v) in fields {
+                        self.visit_expr(v);
+                    }
+                }
+                A::ExprKind::Member { base, selector } => {
+                    self.visit_expr(base);
+                    match &selector.kind {
+                        A::SelectorKind::Computed(x) => self.visit_expr(x),
+                        A::SelectorKind::Filter(es) => {
+                            for x in es {
+                                self.visit_expr(x);
+                            }
+                        }
+                        // The hand walk's Descendants arm was an empty
+                        // stub (name-only check, no recursion).
+                        A::SelectorKind::Descendants(_) => {}
+                        A::SelectorKind::Qualified(q) => {
+                            if let Some(x) = &q.qualifier {
+                                self.visit_expr(x);
+                            }
+                            if let Some(x) = &q.computed {
+                                self.visit_expr(x);
+                            }
+                        }
+                        A::SelectorKind::Name(_) | A::SelectorKind::ApplyType(_) => {}
+                    }
+                }
+                A::ExprKind::Qualified(q) => {
+                    if let Some(x) = &q.qualifier {
+                        self.visit_expr(x);
+                    }
+                    if let Some(x) = &q.computed {
+                        self.visit_expr(x);
+                    }
+                }
+                A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
+                    self.visit_expr(callee);
+                    for a in args {
+                        self.visit_expr(a);
+                    }
+                }
+                A::ExprKind::Assign { target, value, .. } => {
+                    self.visit_expr(target);
+                    self.visit_expr(value);
+                }
+                A::ExprKind::Binary { left, right, .. } => {
+                    self.visit_expr(left);
+                    self.visit_expr(right);
+                }
+                A::ExprKind::Unary { operand, .. }
+                | A::ExprKind::Delete(operand)
+                | A::ExprKind::Void(operand) => self.visit_expr(operand),
+                A::ExprKind::Conditional {
+                    cond,
+                    then_branch,
+                    else_branch,
+                } => {
+                    self.visit_expr(cond);
+                    self.visit_expr(then_branch);
+                    self.visit_expr(else_branch);
+                }
+                A::ExprKind::As { value, .. }
+                | A::ExprKind::Is { value, .. }
+                | A::ExprKind::InstanceOf { value, .. } => self.visit_expr(value),
+                A::ExprKind::Box(x)
+                | A::ExprKind::ToObject(x)
+                | A::ExprKind::Coerce { expr: x, .. } => self.visit_expr(x),
+                A::ExprKind::Xml { parts, .. } => {
+                    for p in parts {
+                        if let A::XmlPart::Expr(x) = p {
+                            self.visit_expr(x);
+                        }
+                    }
+                }
+                A::ExprKind::Vector { items, .. } => {
+                    for x in items {
+                        self.visit_expr(x);
+                    }
+                }
+                A::ExprKind::Null
+                | A::ExprKind::Bool(_)
+                | A::ExprKind::Number(_)
+                | A::ExprKind::Str(_)
+                | A::ExprKind::Regex { .. }
+                | A::ExprKind::Error(_)
+                | A::ExprKind::This
+                | A::ExprKind::Super
+                | A::ExprKind::Function(_)
+                | A::ExprKind::Iterator(_) => {}
             }
-            _ => {}
         }
     }
-    let mut init: HashSet<String> = params.iter().map(|p| p.name.clone()).collect();
-    let mut out = HashSet::new();
-    walk_stmts(body, declared, &mut init, &mut out);
-    out
+
+    let mut scan = UseBeforeDeclScan {
+        declared,
+        init: params.iter().map(|p| p.name.clone()).collect(),
+        out: HashSet::new(),
+    };
+    scan.walk_sorted(body);
+    scan.out
 }

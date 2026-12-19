@@ -10,196 +10,120 @@
 //! scan (see `filter_default_names` for its separate rule).
 
 use asc_parser::ast as A;
+use asc_parser::visit::Visit;
 use std::collections::HashSet;
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "document-order walk mirroring the reference codegen order"
-)]
-pub(in super::super) fn flip_default_names(
-    body: &[A::Stmt],
-    declared: &HashSet<String>,
-) -> HashSet<String> {
-    /// `(has_filter, has_ternary)` for an expression, nested function
-    /// bodies excluded.
-    fn expr_flags(e: &A::Expr) -> (bool, bool) {
-        fn sel_filter(k: &A::SelectorKind) -> bool {
-            match k {
-                A::SelectorKind::Filter(_) => true,
-                A::SelectorKind::Descendants(inner) => sel_filter(inner),
-                A::SelectorKind::Computed(x) => expr_flags(x).0,
-                _ => false,
-            }
-        }
-        match &e.kind {
-            A::ExprKind::Conditional {
-                cond,
-                then_branch,
-                else_branch,
-            } => {
-                let a = expr_flags(cond);
-                let b = expr_flags(then_branch);
-                let c = expr_flags(else_branch);
-                (a.0 || b.0 || c.0, true)
-            }
-            A::ExprKind::Member { base, selector } => {
-                let b = expr_flags(base);
-                (b.0 || sel_filter(&selector.kind), b.1)
-            }
-            A::ExprKind::Array(items) | A::ExprKind::Paren(items) => {
-                fold(items.iter().map(expr_flags))
-            }
-            A::ExprKind::Vector { items, .. } => fold(items.iter().map(expr_flags)),
-            A::ExprKind::Object(fields) => fold(fields.iter().map(|(_, v)| expr_flags(v))),
-            A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
-                let c = expr_flags(callee);
-                let a = fold(args.iter().map(expr_flags));
-                (c.0 || a.0, c.1 || a.1)
-            }
-            A::ExprKind::Assign { target, value, .. } => {
-                let t = expr_flags(target);
-                let v = expr_flags(value);
-                (t.0 || v.0, t.1 || v.1)
-            }
-            A::ExprKind::Binary { left, right, .. } => {
-                let l = expr_flags(left);
-                let r = expr_flags(right);
-                (l.0 || r.0, l.1 || r.1)
-            }
-            A::ExprKind::Unary { operand, .. }
-            | A::ExprKind::Delete(operand)
-            | A::ExprKind::Void(operand) => expr_flags(operand),
-            A::ExprKind::As { value, .. }
-            | A::ExprKind::Is { value, .. }
-            | A::ExprKind::InstanceOf { value, .. } => expr_flags(value),
-            A::ExprKind::Box(x)
-            | A::ExprKind::ToObject(x)
-            | A::ExprKind::Coerce { expr: x, .. } => expr_flags(x),
-            A::ExprKind::Xml { parts, .. } => fold(parts.iter().filter_map(|p| match p {
-                A::XmlPart::Expr(x) => Some(expr_flags(x)),
-                A::XmlPart::Text(_) => None,
-            })),
-            A::ExprKind::Qualified(q) => {
-                let a = q.qualifier.as_deref().map_or((false, false), expr_flags);
-                let b = q.computed.as_deref().map_or((false, false), expr_flags);
-                (a.0 || b.0, a.1 || b.1)
-            }
-            _ => (false, false),
-        }
-    }
-    fn fold(it: impl Iterator<Item = (bool, bool)>) -> (bool, bool) {
-        it.fold((false, false), |acc, x| (acc.0 || x.0, acc.1 || x.1))
-    }
+use super::probes::expr_flags;
 
-    struct Flip {
-        pre_candidates: Vec<String>,
-        retroactive: HashSet<String>,
-        post: HashSet<String>,
-        depth: Option<usize>,
-        /// Stop adding retroactive candidates: a ternary before the
-        /// flip, or an activating `try` before the flip, closes the
-        /// candidate set to vars declared before it.
-        pre_closed: bool,
-        /// Flip came from a non-initializer filter: only the next
-        /// declared var defaults.
-        mini_mode: bool,
-        mini_next: bool,
-    }
+/// Flip-state visitor (former hand `walk_stmt`/`scan_expr`/
+/// `process_binding` recursion, FLEX-291 S1): the walk depth becomes
+/// a field incremented across block/switch boundaries as before.
+struct Flip {
+    pre_candidates: Vec<String>,
+    retroactive: HashSet<String>,
+    post: HashSet<String>,
+    depth: Option<usize>,
+    /// Stop adding retroactive candidates: a ternary before the
+    /// flip, or an activating `try` before the flip, closes the
+    /// candidate set to vars declared before it.
+    pre_closed: bool,
+    /// Flip came from a non-initializer filter: only the next
+    /// declared var defaults.
+    mini_mode: bool,
+    mini_next: bool,
+    walk_depth: usize,
+}
 
-    fn stmt_is_empty(s: &A::Stmt) -> bool {
-        match &s.kind {
-            A::StmtKind::Block(ss) => ss.iter().all(stmt_is_empty),
-            _ => false,
-        }
-    }
-
-    fn scan_expr(e: &A::Expr, depth: usize, st: &mut Flip) {
+impl Flip {
+    fn scan_expr(&mut self, e: &A::Expr) {
         let (has_filter, has_ternary) = expr_flags(e);
         if has_filter {
-            if st.depth.is_none() {
-                st.depth = Some(depth);
-                st.mini_mode = true;
+            if self.depth.is_none() {
+                self.depth = Some(self.walk_depth);
+                self.mini_mode = true;
             }
-            if st.mini_mode {
-                st.mini_next = true;
+            if self.mini_mode {
+                self.mini_next = true;
             }
         }
-        if has_ternary && st.depth.is_none() {
-            st.pre_closed = true;
+        if has_ternary && self.depth.is_none() {
+            self.pre_closed = true;
         }
     }
 
-    fn process_binding(name: &str, init: Option<&A::Expr>, depth: usize, st: &mut Flip) {
+    fn process_binding(&mut self, name: &str, init: Option<&A::Expr>) {
         let (has_filter, has_ternary) = init.map_or((false, false), expr_flags);
         if has_filter {
-            let was_flipped = st.depth.is_some();
+            let was_flipped = self.depth.is_some();
             if !was_flipped {
-                st.depth = Some(depth);
+                self.depth = Some(self.walk_depth);
             }
-            st.mini_mode = false;
-            st.mini_next = false;
+            self.mini_mode = false;
+            self.mini_next = false;
             // (Re-)arm retroactive defaults for pre-flip declarations.
-            st.retroactive = st.pre_candidates.iter().cloned().collect();
-            if was_flipped && depth >= st.depth.unwrap_or(0) {
-                st.post.insert(name.to_string());
+            self.retroactive = self.pre_candidates.iter().cloned().collect();
+            if was_flipped && self.walk_depth >= self.depth.unwrap_or(0) {
+                self.post.insert(name.to_string());
             }
             return;
         }
-        if st.mini_mode {
-            if st.mini_next {
-                st.post.insert(name.to_string());
-                st.mini_next = false;
+        if self.mini_mode {
+            if self.mini_next {
+                self.post.insert(name.to_string());
+                self.mini_next = false;
             }
             return;
         }
-        if st.depth.is_some() {
-            if depth >= st.depth.unwrap_or(0) {
-                st.post.insert(name.to_string());
+        if self.depth.is_some() {
+            if self.walk_depth >= self.depth.unwrap_or(0) {
+                self.post.insert(name.to_string());
             }
             // A ternary in a post-flip initializer cancels the
             // retroactive set (post-flip vars keep their defaults).
             if has_ternary {
-                st.retroactive.clear();
+                self.retroactive.clear();
             }
             return;
         }
         if has_ternary {
-            st.pre_closed = true;
+            self.pre_closed = true;
             return;
         }
-        if !st.pre_closed {
-            st.pre_candidates.push(name.to_string());
+        if !self.pre_closed {
+            self.pre_candidates.push(name.to_string());
         }
     }
+}
 
-    fn walk_stmts(stmts: &[A::Stmt], depth: usize, st: &mut Flip) {
-        for s in stmts {
-            walk_stmt(s, depth, st);
-        }
-    }
-
+impl<'ast> Visit<'ast> for Flip {
     #[allow(
         clippy::cognitive_complexity,
         reason = "exhaustive statement walk mirroring the reference AST"
     )]
-    fn walk_stmt(s: &A::Stmt, depth: usize, st: &mut Flip) {
+    fn visit_stmt(&mut self, s: &'ast A::Stmt) {
         match &s.kind {
             A::StmtKind::Var(v) => {
                 for b in &v.bindings {
-                    process_binding(&b.name, b.init.as_ref(), depth, st);
+                    self.process_binding(&b.name, b.init.as_ref());
                 }
             }
-            A::StmtKind::Block(ss) => walk_stmts(ss, depth + 1, st),
+            A::StmtKind::Block(ss) => {
+                self.walk_depth += 1;
+                for x in ss {
+                    self.visit_stmt(x);
+                }
+                self.walk_depth -= 1;
+            }
             A::StmtKind::Expr(e)
             | A::StmtKind::Throw(e)
             | A::StmtKind::DefaultXmlNamespace(e)
             | A::StmtKind::Return { expr: Some(e), .. }
             | A::StmtKind::NamespaceDef { value: Some(e), .. } => {
-                scan_expr(e, depth, st);
+                self.scan_expr(e);
             }
             A::StmtKind::SuperCall { args, .. } => {
                 for a in args {
-                    scan_expr(a, depth, st);
+                    self.scan_expr(a);
                 }
             }
             A::StmtKind::If {
@@ -207,15 +131,15 @@ pub(in super::super) fn flip_default_names(
                 then_branch,
                 else_branch,
             } => {
-                scan_expr(cond, depth, st);
-                walk_stmt(then_branch, depth, st);
+                self.scan_expr(cond);
+                self.visit_stmt(then_branch);
                 if let Some(e) = else_branch {
-                    walk_stmt(e, depth, st);
+                    self.visit_stmt(e);
                 }
             }
             A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { cond, body } => {
-                scan_expr(cond, depth, st);
-                walk_stmt(body, depth, st);
+                self.scan_expr(cond);
+                self.visit_stmt(body);
             }
             A::StmtKind::For {
                 init,
@@ -226,19 +150,19 @@ pub(in super::super) fn flip_default_names(
                 match init {
                     Some(A::ForInit::Var(v)) => {
                         for b in &v.bindings {
-                            process_binding(&b.name, b.init.as_ref(), depth, st);
+                            self.process_binding(&b.name, b.init.as_ref());
                         }
                     }
-                    Some(A::ForInit::Expr(e)) => scan_expr(e, depth, st),
+                    Some(A::ForInit::Expr(e)) => self.scan_expr(e),
                     None => {}
                 }
                 if let Some(c) = cond {
-                    scan_expr(c, depth, st);
+                    self.scan_expr(c);
                 }
                 if let Some(x) = step {
-                    scan_expr(x, depth, st);
+                    self.scan_expr(x);
                 }
-                walk_stmt(body, depth, st);
+                self.visit_stmt(body);
             }
             A::StmtKind::ForIn {
                 binding,
@@ -249,21 +173,27 @@ pub(in super::super) fn flip_default_names(
                 match binding {
                     A::ForInBinding::Var(v) => {
                         for b in &v.bindings {
-                            process_binding(&b.name, b.init.as_ref(), depth, st);
+                            self.process_binding(&b.name, b.init.as_ref());
                         }
                     }
-                    A::ForInBinding::Expr(e) => scan_expr(e, depth, st),
+                    A::ForInBinding::Expr(e) => self.scan_expr(e),
                 }
-                scan_expr(target, depth, st);
-                walk_stmt(body, depth, st);
+                self.scan_expr(target);
+                self.visit_stmt(body);
             }
             A::StmtKind::Switch { scrutinee, cases } => {
-                scan_expr(scrutinee, depth, st);
+                self.scan_expr(scrutinee);
                 for c in cases {
                     if let Some(v) = &c.value {
-                        scan_expr(v, depth + 1, st);
+                        self.walk_depth += 1;
+                        self.scan_expr(v);
+                        self.walk_depth -= 1;
                     }
-                    walk_stmts(&c.body, depth + 1, st);
+                    self.walk_depth += 1;
+                    for x in &c.body {
+                        self.visit_stmt(x);
+                    }
+                    self.walk_depth -= 1;
                 }
             }
             A::StmtKind::Try {
@@ -271,28 +201,101 @@ pub(in super::super) fn flip_default_names(
                 catches,
                 finally,
             } => {
-                if st.depth.is_none()
+                if self.depth.is_none()
                     && (finally.is_some() || catches.iter().any(|c| !stmt_is_empty(&c.body)))
                 {
-                    st.pre_closed = true;
+                    self.pre_closed = true;
                 }
-                walk_stmt(body, depth, st);
+                self.visit_stmt(body);
                 for c in catches {
-                    walk_stmt(&c.body, depth, st);
+                    self.visit_stmt(&c.body);
                 }
                 if let Some(f) = finally {
-                    walk_stmt(f, depth, st);
+                    self.visit_stmt(f);
                 }
             }
             A::StmtKind::With { target, body } => {
-                scan_expr(target, depth, st);
-                walk_stmt(body, depth, st);
+                self.scan_expr(target);
+                self.visit_stmt(body);
             }
-            A::StmtKind::Labeled { body, .. } => walk_stmt(body, depth, st),
-            _ => {}
+            A::StmtKind::Labeled { body, .. } => self.visit_stmt(body),
+            A::StmtKind::Empty
+            | A::StmtKind::Function(_)
+            | A::StmtKind::Class(_)
+            | A::StmtKind::Interface(_)
+            | A::StmtKind::Import(_)
+            | A::StmtKind::Include(_)
+            | A::StmtKind::UseNamespace { .. }
+            | A::StmtKind::Break { .. }
+            | A::StmtKind::Continue { .. }
+            | A::StmtKind::NamespaceDef { value: None, .. }
+            | A::StmtKind::UsePragma(_)
+            | A::StmtKind::BinaryDef(_)
+            | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::Error(_) => {}
         }
     }
+}
 
+fn stmt_is_empty(s: &A::Stmt) -> bool {
+    #[derive(Default)]
+    struct EmptyProbe {
+        empty: bool,
+    }
+    impl<'ast> Visit<'ast> for EmptyProbe {
+        fn visit_stmt(&mut self, s: &'ast A::Stmt) {
+            match &s.kind {
+                A::StmtKind::Block(ss) => {
+                    for x in ss {
+                        self.visit_stmt(x);
+                    }
+                }
+                A::StmtKind::Empty
+                | A::StmtKind::Expr(_)
+                | A::StmtKind::Var(_)
+                | A::StmtKind::Function(_)
+                | A::StmtKind::Class(_)
+                | A::StmtKind::Interface(_)
+                | A::StmtKind::Import(_)
+                | A::StmtKind::Include(_)
+                | A::StmtKind::UseNamespace { .. }
+                | A::StmtKind::Break { .. }
+                | A::StmtKind::Continue { .. }
+                | A::StmtKind::If { .. }
+                | A::StmtKind::While { .. }
+                | A::StmtKind::DoWhile { .. }
+                | A::StmtKind::For { .. }
+                | A::StmtKind::ForIn { .. }
+                | A::StmtKind::Switch { .. }
+                | A::StmtKind::Try { .. }
+                | A::StmtKind::Return { .. }
+                | A::StmtKind::Throw(_)
+                | A::StmtKind::Labeled { .. }
+                | A::StmtKind::SuperCall { .. }
+                | A::StmtKind::With { .. }
+                | A::StmtKind::DefaultXmlNamespace(_)
+                | A::StmtKind::NamespaceDef { .. }
+                | A::StmtKind::UsePragma(_)
+                | A::StmtKind::BinaryDef(_)
+                | A::StmtKind::Error(_) => {
+                    self.empty = false;
+                }
+            }
+        }
+    }
+    let mut probe = EmptyProbe { empty: true };
+    probe.visit_stmt(s);
+    probe.empty
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "document-order walk mirroring the reference codegen order"
+)]
+pub(in super::super) fn flip_default_names(
+    body: &[A::Stmt],
+    declared: &HashSet<String>,
+) -> HashSet<String> {
     let mut st = Flip {
         pre_candidates: Vec::new(),
         retroactive: HashSet::new(),
@@ -301,8 +304,11 @@ pub(in super::super) fn flip_default_names(
         pre_closed: false,
         mini_mode: false,
         mini_next: false,
+        walk_depth: 0,
     };
-    walk_stmts(body, 0, &mut st);
+    for s in body {
+        st.visit_stmt(s);
+    }
     let mut out: HashSet<String> = st.post;
     out.extend(st.retroactive);
     out.retain(|n| declared.contains(n));
