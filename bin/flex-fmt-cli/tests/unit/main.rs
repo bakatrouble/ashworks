@@ -2,11 +2,7 @@
 //! (public API only; moved with the CLI code from
 //! `flex-sdk-cli` in FLEX-301).
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
+#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 mod cli_tests;
 mod format_config_tests;

@@ -303,6 +303,10 @@ pub struct CompletionsArgs {
 /// [`super::fmt_lint`]. Compilation is never involved; the
 /// project layer never applies.
 #[derive(Debug, ClapArgs)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one bool per asformat flag; the struct mirrors the standalone CLI surface"
+)]
 pub struct FmtArgs {
     /// Write formatted output back to each file.
     #[arg(short = 'w', long)]

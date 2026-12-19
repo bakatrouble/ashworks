@@ -326,6 +326,7 @@ impl AstLinter<'_> {
 /// explicit-semicolon offsets by walking the AST with
 /// recording sinks (diagnostics produced en route are
 /// discarded; sinks record unconditionally).
+#[must_use]
 pub fn semicolon_sites(
     program: &asc_parser::ast::Program,
     toks: &[asc_parser::lexer::Token],

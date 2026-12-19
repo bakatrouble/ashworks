@@ -20,6 +20,10 @@ use std::process::ExitCode;
 /// `--list-files`, `--check`, spacing options, config
 /// loading, worker threads, and the file paths (`-` = stdin).
 #[derive(Clone, Debug, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one bool per standalone asformat flag; the struct mirrors the CLI surface"
+)]
 pub struct FormatRunParams {
     /// Write formatted output back to each file.
     pub write_files: bool,
