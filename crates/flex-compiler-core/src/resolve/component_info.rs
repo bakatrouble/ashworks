@@ -6,15 +6,15 @@
 //! types, `PercentProxy`, `[DefaultProperty]`, `[Style]`, `[Exclude]` and
 //! `[Effect]` metadata through the whole inheritance chain. This builds
 //! the same merged view from SWC ABC traits (see
-//! [`super::abc_parse`]); anything unresolvable answers `None` (the
+//! [`super::catalog_map`]); anything unresolvable answers `None` (the
 //! lowering stays silent, as before).
 
 use std::collections::HashSet;
 
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
-use super::abc_parse::StoredClass;
 use super::abc_tables::AbcMemberTables;
+use super::catalog_map::StoredClass;
 
 /// Merged [`ComponentInfo`] for `qname` (dotted or colon), walking the
 /// base chain and interfaces. Subclass entries win; styles accumulate;
@@ -161,7 +161,7 @@ pub fn source_class_extent(
 /// method branch (`DataBindingFirstPassEvaluator.java:990-1011`):
 /// method `[Bindable]` events and the `style="true"` marker decide
 /// written `FunctionReturnWatcher`s.
-fn merge_method_member(info: &mut ComponentInfo, member: &super::abc_parse::MemberInfo) {
+fn merge_method_member(info: &mut ComponentInfo, member: &super::catalog_map::MemberInfo) {
     info.methods.insert(member.name.clone());
     if let Some(ret) = &member.type_name {
         info.method_return_types
@@ -324,54 +324,4 @@ fn merge_class_bindable(info: &mut ComponentInfo, stored: &StoredClass) {
             info.class_bindable_events.push(event.clone());
         }
     }
-}
-
-/// `[Bindable]` change events of one trait, deduplicated in encounter
-/// order (Java `addBindables`/`getEventName`: `event=` attr or single
-/// positional param, else the `propertyChange` default; `style=true`
-/// entries contribute none).
-pub(super) fn bindable_events_of(
-    pool: &super::abc_parse::Pool,
-    abc: &swf::avm2::types::AbcFile,
-    trait_ref: &swf::avm2::types::Trait,
-) -> Vec<(String, bool)> {
-    use super::abc_parse::pool_str;
-    let mut events: Vec<(String, bool)> = Vec::new();
-    for index in &trait_ref.metadata {
-        let Some(entry) = abc.metadata.get(index.0 as usize) else {
-            continue;
-        };
-        if pool_str(pool, entry.name).as_deref() != Some("Bindable") {
-            continue;
-        }
-        let item = |key: &str| {
-            entry.items.iter().find_map(|item| {
-                (pool_str(pool, item.key).as_deref() == Some(key))
-                    .then(|| pool_str(pool, item.value))
-                    .flatten()
-            })
-        };
-        if item("style").as_deref() == Some("true") {
-            continue;
-        }
-        let event = if let Some(name) = item("event") {
-            Some(name)
-        } else {
-            let positional: Vec<String> = entry
-                .items
-                .iter()
-                .filter(|item| pool_str(pool, item.key).is_none_or(|key| key.is_empty()))
-                .filter_map(|item| pool_str(pool, item.value))
-                .collect();
-            match positional.as_slice() {
-                [only] if only != "Bindable" => Some(only.clone()),
-                _ => None,
-            }
-        };
-        let event = event.unwrap_or_else(|| "propertyChange".to_string());
-        if !events.contains(&(event.clone(), true)) {
-            events.push((event, true));
-        }
-    }
-    events
 }

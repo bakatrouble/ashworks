@@ -27,10 +27,8 @@
 
 use crate::SymbolTable;
 
-mod abc_meta;
-mod abc_parse;
-mod abc_sig;
 mod abc_tables;
+mod catalog_map;
 mod component_info;
 mod hints;
 mod manifests;
@@ -45,7 +43,6 @@ mod sourcepath_overlap;
 mod sources;
 mod vector_fold;
 
-pub(crate) use abc_parse::package_functions_into;
 pub use abc_tables::{AbcCache, AbcMemberTables};
 pub use component_info::{
     component_info, component_info_with_sources, source_class_extent, source_class_info,

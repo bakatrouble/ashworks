@@ -1,6 +1,6 @@
 //! Class-level MXML metadata folds for sibling source classes.
 //!
-//! Mirrors the SWC harvest (`super::abc_meta::harvest_class_meta`
+//! Mirrors the SWC harvest (`abc_core::catalog (the unified harvest)`
 //! feeding `super::component_info::merge_stored`): validation reads
 //! sibling `.as` classes through the source fold before their units
 //! seed the census, so every class-level metadata kind the harvest

@@ -4,13 +4,13 @@
 
 use std::collections::HashMap;
 
-use super::abc_parse::StoredClass;
+use super::catalog_map::StoredClass;
 
 /// Player-generic fold: merge `playerglobal`'s `Vector$*` specialization
 /// members into `__AS3__.vec.Vector` (which carries no traits) so
 /// `Vector.<T>` calls do not error as possibly-undefined.
 pub(super) fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
-    use super::abc_parse::MemberInfo;
+    use super::catalog_map::MemberInfo;
     const GENERIC: &str = "__AS3__.vec.Vector";
     let mut extra = Vec::new();
     for suffix in ["$int", "$uint", "$double", "$object"] {

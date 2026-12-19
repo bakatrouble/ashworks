@@ -151,13 +151,14 @@ impl PlayerglobalChains {
         if let Some(bytes) = library
             && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
         {
-            for abc in index
+            let payloads: Vec<&[u8]> = index
                 .abc_by_script
                 .values()
                 .chain(index.unnamed_abcs.iter())
-            {
-                crate::resolve::package_functions_into(abc, &mut package_functions);
-            }
+                .map(Vec::as_slice)
+                .collect();
+            let catalog = abc::catalog::ClassCatalog::from_payloads(&payloads);
+            package_functions.clone_from(catalog.package_functions());
         }
         Ok(Self {
             supers,

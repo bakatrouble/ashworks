@@ -1,5 +1,5 @@
-//! Player/framework member tables from SWC `library.swf` ABC traits.
-//! Java `CompilerSwcContext`/ABC side of `resolveInheritance`; lazy per-archive.
+//! Player/framework member tables from SWC `library.swf` ABC traits
+//! (projected from the shared `abc_core::catalog::ClassCatalog`).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
-use super::abc_parse::{StoredClass, package_functions_into, parse_abc_into};
+use super::catalog_map::{StoredClass, catalog_into, package_functions_from_catalog};
 use super::vector_fold::fold_vector_specializations;
 use crate::SymbolTable;
 
@@ -76,7 +76,6 @@ type SwcKey = Option<(i64, u64)>;
 /// Process-shared parsed-class memo: location → `(key, classes)`.
 type ParsedClasses = HashMap<String, (SwcKey, Arc<HashMap<String, StoredClass>>)>;
 
-/// Process-shared package-function memo: location → `(key, names)`.
 type PackageFunctions = HashMap<String, (SwcKey, HashSet<String>)>;
 
 #[derive(Debug)]
@@ -85,7 +84,7 @@ pub struct AbcCache {
     parsed: Arc<RwLock<ParsedClasses>>,
     /// Package-level function QNames per SWC (see [`AbcCache::is_package_function`]).
     package_functions: Arc<RwLock<PackageFunctions>>,
-    /// Sibling `.as` units parsed once per compile; `None` = unparseable (not retried).
+    /// Sibling `.as` units parsed once per compile.
     sources: RwLock<HashMap<String, Option<SharedTables>>>,
 }
 
@@ -224,13 +223,14 @@ impl AbcCache {
         let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes) else {
             return out;
         };
-        for abc in index
+        let payloads: Vec<&[u8]> = index
             .abc_by_script
             .values()
             .chain(index.unnamed_abcs.iter())
-        {
-            parse_abc_into(abc, &mut out);
-        }
+            .map(Vec::as_slice)
+            .collect();
+        let catalog = abc::catalog::ClassCatalog::from_payloads(&payloads);
+        catalog_into(&catalog, &mut out);
         fold_vector_specializations(&mut out);
         out
     }
@@ -249,13 +249,14 @@ impl AbcCache {
         if let Some(bytes) = self.library_bytes(location)
             && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
         {
-            for abc in index
+            let payloads: Vec<&[u8]> = index
                 .abc_by_script
                 .values()
                 .chain(index.unnamed_abcs.iter())
-            {
-                package_functions_into(abc, &mut out);
-            }
+                .map(Vec::as_slice)
+                .collect();
+            let catalog = abc::catalog::ClassCatalog::from_payloads(&payloads);
+            out = package_functions_from_catalog(&catalog);
         }
         if let Ok(mut w) = self.package_functions.write() {
             w.insert(location.to_string(), (key, out.clone()));
