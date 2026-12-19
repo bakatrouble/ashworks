@@ -125,6 +125,10 @@ fn skim_counts_matches_decode() {
 /// SDK SWCs (FLEX-296 proof): decode -> encode -> decode equal
 /// for each payload. Skips when no SDK is configured/found.
 #[test]
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "single corpus walk over SDK SWC trees"
+)]
 fn real_sdk_payloads_semantic_round_trip() {
     let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
     let mut roots: Vec<std::path::PathBuf> = Vec::new();
