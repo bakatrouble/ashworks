@@ -11,6 +11,7 @@ mod ops;
 mod render;
 mod stmt;
 mod stmt_flow;
+mod supports;
 
 pub use expr::{expr_bool_tokens, expr_tokens, supports, try_tokens};
 pub use render::{tokens_to_string, tokens_to_string_indented, write_body, write_tokens};
@@ -19,33 +20,8 @@ pub use stmt::{block_tokens, body_tokens, needs_semicolon, stmt_semicoloned_toke
 use genco::tokens::static_literal;
 use genco_as3::Tokens;
 
-use super::names::PrintCtx;
-use super::shape::{self, Prec, WrapSide};
-use super::{ExprKind, ExprRef, Lit};
-
 /// Appends a static literal without allocating.
 #[inline]
 pub(super) fn sl(out: &mut Tokens, text: &'static str) {
     out.append(static_literal(text));
-}
-
-pub(super) fn emit_args(ctx: &PrintCtx, args: &[ExprRef], out: &mut Tokens) {
-    for (i, arg) in args.iter().enumerate() {
-        if i > 0 {
-            sl(out, ",");
-        }
-        expr::emit_expr(ctx, arg, out);
-    }
-}
-
-pub(super) fn emit_base(ctx: &PrintCtx, base: &ExprRef, out: &mut Tokens) {
-    let is_int = matches!(base.kind, ExprKind::Lit(Lit::Int(..)));
-    let wrap = shape::wraps(base, Prec::Primary, WrapSide::Operand) || is_int;
-    if wrap {
-        sl(out, "(");
-    }
-    expr::emit_expr(ctx, base, out);
-    if wrap {
-        sl(out, ")");
-    }
 }

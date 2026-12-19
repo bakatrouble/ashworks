@@ -1,128 +1,32 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Genco-as3 token emission for the closed expression IR.
 
-use genco_as3::Tokens;
+use genco::quote;
+use genco::tokens::static_literal;
+use genco_as3::{ArrayItem, CallItem, GroupItem, IndexItem, MemberItem, Tokens};
 
 use super::super::names::PrintCtx;
 use super::super::ops::UnOp;
 use super::super::shape::{self, Prec, WrapSide};
-use super::super::{Expr, ExprKind, ExprRef};
+use super::super::{ExprKind, ExprRef, Lit};
 use super::call::emit_call;
 use super::ops::{
     display_convert, emit_assign_local, emit_assign_tail, emit_binary, emit_comma, emit_inc_amt,
     emit_lit, emit_object, emit_temp, emit_ternar, emit_unary, needs_coerce,
 };
-use super::{emit_args, emit_base, sl};
 
-/// Whether `expr` recursively consists of kinds covered by the
-/// token printer.
-#[must_use]
-pub fn supports(expr: &Expr) -> bool {
-    match &expr.kind {
-        ExprKind::Local { computed, .. } => computed.as_ref().is_none_or(|c| {
-            !matches!(&c.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "FilterAvm2Item")
-                || supports(c)
-        }),
-        ExprKind::Binary { left, right, .. } => supports(left) && supports(right),
-        ExprKind::Unary { operand, .. } => supports(operand),
-        ExprKind::Temp {
-            value,
-            dup_src,
-            dup,
-            index,
-        } => {
-            if *index == 0 && (*dup || *dup_src) {
-                value.as_ref().is_none_or(|v| supports(v))
-            } else {
-                true
-            }
-        }
-        ExprKind::Lit(_)
-        | ExprKind::This { .. }
-        | ExprKind::GetLex { .. }
-        | ExprKind::Slot { .. }
-        | ExprKind::FunctionRef { .. }
-        | ExprKind::Global
-        | ExprKind::Swap
-        | ExprKind::Default
-        | ExprKind::Empty
-        | ExprKind::Opaque { .. } => true,
-        ExprKind::NameExpr {
-            name, namespace, ..
-        } => {
-            name.as_ref().is_none_or(|v| supports(v))
-                && namespace.as_ref().is_none_or(|v| supports(v))
-        }
-        ExprKind::Member { base, .. } => base.as_ref().is_none_or(|b| supports(b)),
-        ExprKind::Index { base, index } => supports(base) && supports(index),
-        ExprKind::Call { callee, args } | ExprKind::New { callee, args } => {
-            supports(callee) && args.iter().all(|a| supports(a))
-        }
-        ExprKind::CallMethod { receiver, args, .. } => {
-            supports(receiver) && args.iter().all(|a| supports(a))
-        }
-        ExprKind::GetDefByName { name, .. }
-        | ExprKind::FindProperty { name }
-        | ExprKind::GetVariable { name, .. } => supports(name),
-        ExprKind::SuperMember { prefix, name } => {
-            prefix.as_ref().is_none_or(|p| supports(p)) && supports(name)
-        }
-        ExprKind::SuperCall { prefix, name, args } => {
-            prefix.as_ref().is_none_or(|p| supports(p))
-                && supports(name)
-                && args.iter().all(|a| supports(a))
-        }
-        ExprKind::SuperConstruct { prefix, args } => {
-            prefix.as_ref().is_none_or(|p| supports(p)) && args.iter().all(|a| supports(a))
-        }
-        ExprKind::Assign { target, value, .. } => {
-            supports(target) && value.as_ref().is_none_or(|v| supports(v))
-        }
-        ExprKind::AssignLocal {
-            value,
-            compound_value,
-            ..
-        } => {
-            value.as_ref().is_none_or(|v| supports(v))
-                && compound_value.as_ref().is_none_or(|v| supports(v))
-        }
-        ExprKind::Conditional { cond, then_, else_ } => {
-            supports(cond) && supports(then_) && supports(else_)
-        }
-        ExprKind::Comma(items) => items.iter().all(|v| supports(v)),
-        ExprKind::ArrayLit(values) => values.iter().all(|v| supports(v)),
-        ExprKind::ObjectLit(pairs) => pairs
-            .iter()
-            .all(|p| supports(&p.name) && supports(&p.value)),
-        ExprKind::ApplyType { object, params } => {
-            supports(object) && params.iter().all(|v| supports(v))
-        }
-        ExprKind::Descendants { object, name } => supports(object) && supports(name),
-        ExprKind::Next {
-            index,
-            obj,
-            local_reg,
-            ..
-        } => supports(index) && supports(obj) && local_reg.as_ref().is_none_or(|l| supports(l)),
-        ExprKind::HasNext { obj, index } => {
-            obj.as_ref().is_none_or(|o| supports(o)) && index.as_ref().is_none_or(|i| supports(i))
-        }
-        ExprKind::CheckFilter { object } => supports(object),
-        ExprKind::Pop(resolved) => resolved.as_ref().is_none_or(|v| supports(v)),
-        ExprKind::Coerce { value, .. }
-        | ExprKind::Convert { value, .. }
-        | ExprKind::Delete { target: value }
-        | ExprKind::IncAmt { value, .. }
-        | ExprKind::Paren(value) => supports(value),
-    }
-}
+pub use super::supports::supports;
 
 /// Produces genco-as3 tokens for an expression.
 #[must_use]
 pub fn expr_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
-    let mut out = Tokens::new();
-    emit_expr(ctx, expr, &mut out);
-    out
+    let mut tokens = Tokens::new();
+    emit_expr(ctx, expr, &mut tokens);
+    tokens
+}
+
+fn child_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
+    expr_tokens(ctx, expr)
 }
 
 /// Java `appendTry` funnel: implicit coercion, Boolean
@@ -134,9 +38,9 @@ pub fn try_tokens(
     implicit_coerce: &str,
     no_parenthesis: bool,
 ) -> Tokens {
-    let mut out = Tokens::new();
-    emit_try(ctx, expr, implicit_coerce, no_parenthesis, &mut out);
-    out
+    let mut tokens = Tokens::new();
+    emit_try(ctx, expr, implicit_coerce, no_parenthesis, &mut tokens);
+    tokens
 }
 
 pub(super) fn emit_try(
@@ -171,15 +75,13 @@ pub(super) fn emit_try(
             return;
         }
     }
-    if needs_coerce(ctx, expr, implicit_coerce) {
-        let display = display_convert(implicit_coerce, expr, false, false);
-        if display {
-            out.append(implicit_coerce.to_owned());
-            sl(out, "(");
-            emit_expr(ctx, expr, out);
-            sl(out, ")");
-            return;
-        }
+    if needs_coerce(ctx, expr, implicit_coerce)
+        && display_convert(implicit_coerce, expr, false, false)
+    {
+        let callee: Tokens = quote!($implicit_coerce);
+        let arg = child_tokens(ctx, expr);
+        out.append(CallItem::tokens(&callee, &[arg]));
+        return;
     }
     emit_expr(ctx, expr, out);
 }
@@ -187,9 +89,9 @@ pub(super) fn emit_try(
 /// Java `toStringBoolean`.
 #[must_use]
 pub fn expr_bool_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
-    let mut out = Tokens::new();
-    emit_bool(ctx, expr, &mut out);
-    out
+    let mut tokens = Tokens::new();
+    emit_bool(ctx, expr, &mut tokens);
+    tokens
 }
 
 pub(super) fn emit_bool(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
@@ -202,25 +104,30 @@ pub(super) fn emit_bool(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
     reason = "single token-emitter match over ExprKind"
 )]
 pub(super) fn emit_expr(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
-    match &expr.kind {
-        ExprKind::Lit(lit) => emit_lit(lit, out),
+    let result: Tokens = match &expr.kind {
+        ExprKind::Lit(lit) => {
+            let mut tokens = Tokens::new();
+            emit_lit(lit, &mut tokens);
+            tokens
+        }
         ExprKind::Local { reg, computed, .. } => {
             if let Some(c) = computed
                 && matches!(&c.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "FilterAvm2Item")
             {
-                emit_expr(ctx, c, out);
-                return;
+                return emit_expr(ctx, c, out);
             }
-            out.append(ctx.reg_name(*reg));
+            let name = ctx.reg_name(*reg);
+            quote!($(&name))
         }
         ExprKind::This { display, .. }
         | ExprKind::GetLex { display, .. }
         | ExprKind::Slot { display, .. }
         | ExprKind::FunctionRef { display }
         | ExprKind::NameExpr { text: display, .. } => {
-            out.append(display.to_string());
+            let text: &str = display;
+            quote!($text)
         }
-        ExprKind::Global => sl(out, "global"),
+        ExprKind::Global => quote!(global),
         ExprKind::Member {
             base,
             display,
@@ -228,32 +135,68 @@ pub(super) fn emit_expr(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
             null_cond,
             ..
         } => {
+            let text: &str = display;
             if let Some(b) = base {
-                emit_base(ctx, b, out);
-                if *dot {
-                    sl(out, if *null_cond { "?." } else { "." });
+                let inner = child_tokens(ctx, b);
+                let is_int = matches!(b.kind, ExprKind::Lit(Lit::Int(..)));
+                let wrap = shape::wraps(b, Prec::Primary, WrapSide::Operand) || is_int;
+                if *dot && !*null_cond && wrap {
+                    return out.append(MemberItem::tokens(&inner, text));
                 }
+                let base_t = if wrap {
+                    GroupItem::tokens(&inner)
+                } else {
+                    inner
+                };
+                if *dot {
+                    let sep: Tokens = if *null_cond { quote!(?.) } else { quote!(.) };
+                    quote!($(&base_t)$(&sep)$text)
+                } else {
+                    quote!($(&base_t)$text)
+                }
+            } else {
+                quote!($text)
             }
-            out.append(display.to_string());
         }
         ExprKind::Index { base, index } => {
-            emit_base(ctx, base, out);
-            sl(out, "[");
-            emit_expr(ctx, index, out);
-            sl(out, "]");
+            let inner = child_tokens(ctx, base);
+            let index_t = child_tokens(ctx, index);
+            let is_int = matches!(base.kind, ExprKind::Lit(Lit::Int(..)));
+            let wrap = shape::wraps(base, Prec::Primary, WrapSide::Operand) || is_int;
+            if wrap {
+                IndexItem::tokens(&inner, &index_t)
+            } else {
+                quote!($(&inner)[$(&index_t)])
+            }
         }
         ExprKind::Binary {
             op, left, right, ..
-        } => emit_binary(ctx, *op, left, right, out),
-        ExprKind::Unary { op, operand, .. } => emit_unary(ctx, *op, operand, out),
+        } => {
+            let mut tokens = Tokens::new();
+            emit_binary(ctx, *op, left, right, &mut tokens);
+            tokens
+        }
+        ExprKind::Unary { op, operand, .. } => {
+            let mut tokens = Tokens::new();
+            emit_unary(ctx, *op, operand, &mut tokens);
+            tokens
+        }
         ExprKind::Assign {
             target,
             value,
             compound,
             ty,
         } => {
-            emit_expr(ctx, target, out);
-            emit_assign_tail(ctx, value.as_ref(), compound.as_deref(), ty.as_ref(), out);
+            let target_t = child_tokens(ctx, target);
+            let mut tail_t = Tokens::new();
+            emit_assign_tail(
+                ctx,
+                value.as_ref(),
+                compound.as_deref(),
+                ty.as_ref(),
+                &mut tail_t,
+            );
+            quote!($(&target_t)$(&tail_t))
         }
         ExprKind::AssignLocal {
             reg,
@@ -262,67 +205,86 @@ pub(super) fn emit_expr(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
             compound_value,
             ty,
             hide_value,
-        } => emit_assign_local(
-            ctx,
-            *reg,
-            value.as_ref(),
-            compound_op.as_deref(),
-            compound_value.as_ref(),
-            ty.as_ref(),
-            *hide_value,
-            out,
-        ),
-        ExprKind::Conditional { cond, then_, else_ } => emit_ternar(ctx, cond, then_, else_, out),
-        ExprKind::Comma(items) => emit_comma(ctx, items, true, out),
+        } => {
+            let mut tokens = Tokens::new();
+            emit_assign_local(
+                ctx,
+                *reg,
+                value.as_ref(),
+                compound_op.as_deref(),
+                compound_value.as_ref(),
+                ty.as_ref(),
+                *hide_value,
+                &mut tokens,
+            );
+            tokens
+        }
+        ExprKind::Conditional { cond, then_, else_ } => {
+            let mut tokens = Tokens::new();
+            emit_ternar(ctx, cond, then_, else_, &mut tokens);
+            tokens
+        }
+        ExprKind::Comma(items) => {
+            let mut tokens = Tokens::new();
+            emit_comma(ctx, items, true, &mut tokens);
+            tokens
+        }
         ExprKind::Coerce {
             value,
             ty,
             display_downcast,
         } => {
+            let inner = child_tokens(ctx, value);
             if display_convert(ty.as_str(), value, true, *display_downcast) {
-                out.append(ty.as_str().to_owned());
-                sl(out, "(");
-                emit_expr(ctx, value, out);
-                sl(out, ")");
+                let callee: Tokens = quote!($(ty.as_str()));
+                CallItem::tokens(&callee, &[inner])
             } else {
-                emit_expr(ctx, value, out);
+                inner
             }
         }
         ExprKind::Convert { value, ty } => {
+            let inner = child_tokens(ctx, value);
             if display_convert(ty.as_str(), value, false, false) {
-                out.append(ty.as_str().to_owned());
-                sl(out, "(");
-                emit_expr(ctx, value, out);
-                sl(out, ")");
+                let callee: Tokens = quote!($(ty.as_str()));
+                CallItem::tokens(&callee, &[inner])
             } else {
-                emit_expr(ctx, value, out);
+                inner
             }
         }
         ExprKind::ArrayLit(values) => {
-            sl(out, "[");
-            emit_args(ctx, values, out);
-            sl(out, "]");
+            let elements: Vec<Tokens> = values
+                .iter()
+                .map(|value| child_tokens(ctx, value))
+                .collect();
+            ArrayItem::tokens(&elements)
         }
-        ExprKind::ObjectLit(pairs) => emit_object(ctx, pairs, out),
+        ExprKind::ObjectLit(pairs) => {
+            let mut tokens = Tokens::new();
+            emit_object(ctx, pairs, &mut tokens);
+            tokens
+        }
         ExprKind::Temp {
             index,
             value,
             dup_src,
             dup,
-        } => emit_temp(ctx, *index, value.as_ref(), *dup_src, *dup, out),
-        ExprKind::GetVariable { name, .. } => emit_expr(ctx, name, out),
+        } => {
+            let mut tokens = Tokens::new();
+            emit_temp(ctx, *index, value.as_ref(), *dup_src, *dup, &mut tokens);
+            tokens
+        }
+        ExprKind::GetVariable { name, .. } => child_tokens(ctx, name),
         ExprKind::Pop(resolved) => {
             if let Some(v) = resolved {
-                let wrap = shape::wraps(v, Prec::Primary, WrapSide::Operand);
-                if wrap {
-                    sl(out, "(");
-                }
-                emit_expr(ctx, v, out);
-                if wrap {
-                    sl(out, ")");
+                let inner = child_tokens(ctx, v);
+                if shape::wraps(v, Prec::Primary, WrapSide::Operand) {
+                    GroupItem::tokens(&inner)
+                } else {
+                    inner
                 }
             } else {
-                sl(out, "\u{00a7}\u{00a7}pop()");
+                let callee: Tokens = quote!($(static_literal("§§pop")));
+                CallItem::tokens(&callee, &[])
             }
         }
         ExprKind::IncAmt {
@@ -330,16 +292,25 @@ pub(super) fn emit_expr(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
             increment,
             integer,
             value_is_int,
-        } => emit_inc_amt(ctx, value, *increment, *integer, *value_is_int, out),
-        ExprKind::Paren(inner) => {
-            sl(out, "(");
-            emit_expr(ctx, inner, out);
-            sl(out, ")");
+        } => {
+            let mut tokens = Tokens::new();
+            emit_inc_amt(ctx, value, *increment, *integer, *value_is_int, &mut tokens);
+            tokens
         }
-        ExprKind::Swap => sl(out, "\u{00a7}\u{00a7}swap()"),
-        ExprKind::Default => sl(out, "default"),
-        ExprKind::Empty => {}
-        ExprKind::Opaque { rendered, .. } => out.append(rendered.to_string()),
+        ExprKind::Paren(inner) => {
+            let inner_t = child_tokens(ctx, inner);
+            GroupItem::tokens(&inner_t)
+        }
+        ExprKind::Swap => {
+            let callee: Tokens = quote!($(static_literal("§§swap")));
+            CallItem::tokens(&callee, &[])
+        }
+        ExprKind::Default => quote!(default),
+        ExprKind::Empty => Tokens::new(),
+        ExprKind::Opaque { rendered, .. } => {
+            let text: &str = rendered;
+            quote!($text)
+        }
         ExprKind::Call { .. }
         | ExprKind::CallMethod { .. }
         | ExprKind::New { .. }
@@ -353,6 +324,11 @@ pub(super) fn emit_expr(ctx: &PrintCtx, expr: &ExprRef, out: &mut Tokens) {
         | ExprKind::Descendants { .. }
         | ExprKind::Next { .. }
         | ExprKind::HasNext { .. }
-        | ExprKind::CheckFilter { .. } => emit_call(ctx, expr, out),
-    }
+        | ExprKind::CheckFilter { .. } => {
+            let mut tokens = Tokens::new();
+            emit_call(ctx, expr, &mut tokens);
+            tokens
+        }
+    };
+    out.append(result);
 }
