@@ -149,6 +149,39 @@ pub fn run(
     }
 }
 
+/// Materialize typed-compile artifacts to disk (FLEX-316 slice
+/// 1 made `compile_typed` emission in-memory; this front end is
+/// a CLI, so its outputs land on disk like the legacy bins —
+/// parent directories created as the pipeline would). Check-only
+/// results carry placeholder paths and write nothing. A failed
+/// write reports in the pipeline's `cannot write` shape, exit 2.
+fn materialize_artifacts(
+    result: &flex_compiler::CompileResult,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let _ = write!(stdout, "{}", result.stdout);
+    let _ = write!(stderr, "{}", result.stderr);
+    if result.check_only {
+        return ExitCode::SUCCESS;
+    }
+    for artifact in &result.artifacts {
+        let Some(path) = &artifact.path else {
+            continue;
+        };
+        let written = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(path, &artifact.bytes));
+        if let Err(error) = written {
+            let _ = writeln!(stderr, "Error: cannot write '{}': {error}", path.display());
+            return ExitCode::from(2);
+        }
+    }
+    ExitCode::SUCCESS
+}
+
 /// Run application groups through the typed compile API,
 /// re-emitting captured text verbatim with the numeric exit code.
 pub(crate) fn run_typed_app(
@@ -157,11 +190,7 @@ pub(crate) fn run_typed_app(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     match flex_compiler::compile_typed(&flex_compiler::CompileRequest::application(groups)) {
-        Ok(result) => {
-            let _ = write!(stdout, "{}", result.stdout);
-            let _ = write!(stderr, "{}", result.stderr);
-            ExitCode::SUCCESS
-        }
+        Ok(result) => materialize_artifacts(&result, stdout, stderr),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
             let _ = write!(stderr, "{}", diagnostics.stderr());
@@ -178,11 +207,7 @@ pub(crate) fn run_typed_lib(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     match flex_compiler::compile_typed(&flex_compiler::CompileRequest::library(args)) {
-        Ok(result) => {
-            let _ = write!(stdout, "{}", result.stdout);
-            let _ = write!(stderr, "{}", result.stderr);
-            ExitCode::SUCCESS
-        }
+        Ok(result) => materialize_artifacts(&result, stdout, stderr),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
             let _ = write!(stderr, "{}", diagnostics.stderr());

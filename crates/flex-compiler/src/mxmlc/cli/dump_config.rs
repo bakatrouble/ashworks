@@ -45,14 +45,11 @@ pub(crate) fn maybe_dump_config(
     });
     let shown = shown.as_deref().unwrap_or(dump_path);
     let _ = writeln!(stdout, "Writing configuration dump to {}", shown.display());
-    if crate::compile_api::write_primary(
-        sink,
-        dump_path,
-        dumped.as_bytes(),
-        crate::compile_api::ArtifactKind::DumpConfig,
-    )
-    .is_err()
-    {
+    // The dump is an explicit-path side file: it lands on disk in
+    // both emission modes (a later compile failure still leaves
+    // it behind, as in the reference), and the typed sink also
+    // records a copy for the in-memory result.
+    if std::fs::write(dump_path, &dumped).is_err() {
         // `Error: unable to open 'sub/dump.xml'` with `StartMessage`
         // already on stdout.
         let _ = write!(stdout, "{}", super::help::start_message());
@@ -63,6 +60,13 @@ pub(crate) fn maybe_dump_config(
             super::help::HELP_SUFFIX
         );
         return Some(ExitCode::from(1));
+    }
+    if let Some(sink) = sink {
+        sink.record(
+            dump_path.clone(),
+            dumped.into_bytes(),
+            crate::compile_api::ArtifactKind::DumpConfig,
+        );
     }
     // Fall through to compile after dumping.
     None

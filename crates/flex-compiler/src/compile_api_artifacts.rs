@@ -128,7 +128,14 @@ pub(crate) fn collect_artifacts_memory(
                 .find(|a| a.kind == kind && a.path.as_deref() == Some(path.as_path()))
                 .or_else(|| captured.iter().find(|a| a.kind == kind));
             match found {
-                Some(artifact) => Ok(vec![artifact.clone()]),
+                Some(artifact) => {
+                    // Directory outputs ride along after the
+                    // primary payload (catalog + extras, capture
+                    // order); a non-directory capture has none.
+                    let mut out = vec![artifact.clone()];
+                    out.extend(captured.iter().filter(|a| a.kind != kind).cloned());
+                    Ok(out)
+                }
                 None => Err((
                     format!("cannot read output '{}': not emitted", path.display()),
                     Some(path),

@@ -118,6 +118,11 @@ pub enum ArtifactKind {
     Swc,
     /// `library.swf` payload of a library directory output.
     LibrarySwf,
+    /// `catalog.xml` of a library directory output.
+    CatalogXml,
+    /// Auxiliary file of a library directory output (included
+    /// files / resource-bundle payloads).
+    AuxiliaryFile,
     /// `--dump-config` resolved-configuration dump.
     DumpConfig,
 }

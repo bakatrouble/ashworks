@@ -151,14 +151,35 @@ pub(super) fn write_output(
         let dir = Path::new(output);
         let swf = library_swf_with_payloads(script_payloads, root_class);
         if let Some(sink) = sink {
-            // Typed in-memory emission: only the `library.swf`
-            // payload is an artifact (the read-back contract);
-            // catalog/extras stay unwritten too — no disk at all.
+            // Typed in-memory emission: the whole directory
+            // output (library.swf + catalog + extras) is captured
+            // as artifacts and nothing touches disk; callers that
+            // front a CLI materialize them (flex-cli does).
+            let digest = compute_sha256_hex(&swf);
+            let catalog = render(&CatalogInput {
+                scripts,
+                components,
+                files,
+                metadata,
+                digest: &digest,
+            });
             sink.record(
                 dir.join("library.swf"),
                 swf,
                 crate::compile_api::ArtifactKind::LibrarySwf,
             );
+            sink.record(
+                dir.join("catalog.xml"),
+                catalog.into_bytes(),
+                crate::compile_api::ArtifactKind::CatalogXml,
+            );
+            for extra in extras {
+                sink.record(
+                    dir.join(&extra.name),
+                    extra.bytes.clone(),
+                    crate::compile_api::ArtifactKind::AuxiliaryFile,
+                );
+            }
             return Ok(());
         }
         std::fs::create_dir_all(dir).map_err(|e| format!("cannot create '{output}': {e}"))?;
