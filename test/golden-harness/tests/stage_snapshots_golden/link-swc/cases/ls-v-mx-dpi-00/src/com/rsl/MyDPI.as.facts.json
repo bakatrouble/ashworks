@@ -40,5 +40,11 @@
         "column": 9
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Number"
+    ]
   ]
 }

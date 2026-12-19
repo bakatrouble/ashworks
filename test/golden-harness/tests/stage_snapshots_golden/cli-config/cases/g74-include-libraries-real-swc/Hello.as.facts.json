@@ -100,5 +100,19 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Class"
+    ],
+    [
+      "",
+      "Foo"
+    ],
+    [
+      "",
+      "String"
+    ]
   ]
 }

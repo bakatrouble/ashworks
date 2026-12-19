@@ -47,5 +47,11 @@
         "column": 9
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "ButtonSkin"
+    ]
   ]
 }

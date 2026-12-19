@@ -47,5 +47,11 @@
         "column": 10
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Application"
+    ]
   ]
 }

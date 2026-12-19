@@ -207,5 +207,23 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "String"
+    ],
+    [
+      "",
+      "XMLList"
+    ],
+    [
+      "",
+      "int"
+    ],
+    [
+      "",
+      "void"
+    ]
   ]
 }

@@ -153,5 +153,15 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "NSHelp"
+    ],
+    [
+      "",
+      "Sprite"
+    ]
   ]
 }

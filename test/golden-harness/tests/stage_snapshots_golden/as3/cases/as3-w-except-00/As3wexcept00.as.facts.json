@@ -213,5 +213,19 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Custom1"
+    ],
+    [
+      "",
+      "Error"
+    ],
+    [
+      "",
+      "Sprite"
+    ]
   ]
 }

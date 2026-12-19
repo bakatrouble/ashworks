@@ -9,6 +9,7 @@
 mod emitter_act_defaults;
 mod emitter_activation;
 mod emitter_basics;
+mod emitter_census_facts;
 mod emitter_cinit_class_ref;
 mod emitter_cinit_construct;
 mod emitter_class_facts;

@@ -78,5 +78,15 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "RetV300"
+    ],
+    [
+      "",
+      "Sprite"
+    ]
   ]
 }

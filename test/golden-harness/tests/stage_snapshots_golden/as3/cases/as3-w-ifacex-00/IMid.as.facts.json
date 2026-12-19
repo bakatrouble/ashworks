@@ -38,5 +38,11 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "IBase"
+    ]
   ]
 }

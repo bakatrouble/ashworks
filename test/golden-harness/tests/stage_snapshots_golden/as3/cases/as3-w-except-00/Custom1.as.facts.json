@@ -83,5 +83,23 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Error"
+    ],
+    [
+      "",
+      "String"
+    ],
+    [
+      "",
+      "m"
+    ],
+    [
+      "",
+      "message"
+    ]
   ]
 }

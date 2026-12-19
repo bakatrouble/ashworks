@@ -74,5 +74,11 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "int"
+    ]
   ]
 }

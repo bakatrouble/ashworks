@@ -306,5 +306,35 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Event"
+    ],
+    [
+      "",
+      "EventDispatcher"
+    ],
+    [
+      "",
+      "_w"
+    ],
+    [
+      "",
+      "dispatchEvent"
+    ],
+    [
+      "",
+      "int"
+    ],
+    [
+      "",
+      "void"
+    ],
+    [
+      "",
+      "x"
+    ]
   ]
 }

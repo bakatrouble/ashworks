@@ -153,5 +153,19 @@
         "column": 16
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Function"
+    ],
+    [
+      "",
+      "String"
+    ],
+    [
+      "",
+      "f"
+    ]
   ]
 }

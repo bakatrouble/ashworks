@@ -100,5 +100,15 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Class"
+    ],
+    [
+      "",
+      "Sprite"
+    ]
   ]
 }

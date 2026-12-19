@@ -247,5 +247,15 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Helper4"
+    ],
+    [
+      "",
+      "Sprite"
+    ]
   ]
 }

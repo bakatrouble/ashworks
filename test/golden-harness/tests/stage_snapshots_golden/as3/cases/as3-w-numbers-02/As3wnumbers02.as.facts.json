@@ -205,5 +205,15 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Number"
+    ],
+    [
+      "",
+      "Sprite"
+    ]
   ]
 }

@@ -149,5 +149,19 @@
         "column": 10
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Class"
+    ],
+    [
+      "",
+      "Font"
+    ],
+    [
+      "",
+      "MyFontCls"
+    ]
   ]
 }

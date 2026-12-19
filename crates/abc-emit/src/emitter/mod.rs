@@ -39,9 +39,7 @@ mod error;
 mod scope_types;
 
 pub use error::EmitError;
-
 pub(super) use scope_types::{CurClass, ImportScope, MemberDecl, StoreShape};
-
 pub mod act_slots;
 mod activation;
 mod assigns;
@@ -88,7 +86,9 @@ mod program;
 mod receiver;
 pub mod refs;
 pub use self::class_chain::ClassChainSource;
-pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census_from_facts};
+pub use self::cross_refs::{
+    ClassCensus, ExternalClasses, class_census_from_facts, defined_classes_from_facts,
+};
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
 mod scripts;

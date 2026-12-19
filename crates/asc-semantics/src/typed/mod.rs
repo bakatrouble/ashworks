@@ -146,6 +146,13 @@ pub struct Lowering {
     /// namespace-free units keep their stage-snapshot shape.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub namespaces: Vec<NamespaceFact>,
+    /// Every identifier-like name the unit references (bare
+    /// identifiers, qualified names, type-expression heads in full
+    /// and short form), sorted and deduped (FLEX-341; additive —
+    /// empty for reference-free units). The forward-reference
+    /// census the driver matches against other units' definitions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub referenced: Vec<QName>,
 }
 
 impl Lowering {
@@ -339,6 +346,7 @@ pub mod builtin_calls;
 pub mod classes;
 pub mod imports;
 pub mod namespaces;
+pub mod referenced;
 pub mod tables;
 
 pub use builtin_calls::{BUILTIN_CALLS, BuiltinCall, BuiltinKind};

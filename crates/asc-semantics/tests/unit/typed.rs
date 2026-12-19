@@ -315,3 +315,48 @@ fn shared_tables_merge_and_resolve() {
         "{fallback}"
     );
 }
+
+#[test]
+fn lowering_referenced_census_replicates_walk_quirks() {
+    let lowering = lowering_of(
+        "package p {\n\
+             public class T {\n\
+                 public var w:acme.Widget;\n\
+                 public function m(c:Vector.<acme.Gadget>):void {\n\
+                     trace(Widget);\n\
+                     var f = function():void { var x:Hidden; };\n\
+                     try { risky(); } catch (e:acme.Err) { report(e); }\n\
+                 }\n\
+             }\n\
+         }",
+    );
+    let names: Vec<String> = lowering
+        .referenced
+        .iter()
+        .map(|q| q.dotted().to_string())
+        .collect();
+    // Sorted by (package, name) + deduped.
+    let keys: Vec<(String, String)> = lowering
+        .referenced
+        .iter()
+        .map(|q| (q.package.as_str().to_string(), q.name.as_str().to_string()))
+        .collect();
+    let mut sorted = keys.clone();
+    sorted.sort();
+    sorted.dedup();
+    assert_eq!(keys, sorted, "{keys:?}");
+    let has = |n: &str| names.iter().any(|x| x == n);
+    // Type heads in full and short form.
+    assert!(has("acme.Widget") && has("Widget"), "{names:?}");
+    assert!(
+        has("Vector") && has("acme.Gadget") && has("Gadget"),
+        "{names:?}"
+    );
+    assert!(has("acme.Err") && has("Err"), "{names:?}");
+    assert!(has("risky") && has("report"), "{names:?}");
+    // The reference parser drops bare trace(...) statements, and the
+    // census does not descend into anonymous function bodies: neither
+    // name appears from those positions (Widget still appears via the
+    // field type above).
+    assert!(!has("Hidden"), "{names:?}");
+}

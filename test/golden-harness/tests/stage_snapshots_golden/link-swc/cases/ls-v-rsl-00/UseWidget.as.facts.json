@@ -153,5 +153,11 @@
         "column": 10
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Widget"
+    ]
   ]
 }

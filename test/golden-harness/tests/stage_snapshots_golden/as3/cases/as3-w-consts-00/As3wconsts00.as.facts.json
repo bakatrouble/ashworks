@@ -232,5 +232,23 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Boolean"
+    ],
+    [
+      "",
+      "Sprite"
+    ],
+    [
+      "",
+      "String"
+    ],
+    [
+      "",
+      "int"
+    ]
   ]
 }

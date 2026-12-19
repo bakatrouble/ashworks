@@ -30,5 +30,11 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "VerLib"
+    ]
   ]
 }

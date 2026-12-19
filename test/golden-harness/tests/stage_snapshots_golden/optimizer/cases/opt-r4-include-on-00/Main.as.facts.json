@@ -63,5 +63,11 @@
         "column": 47
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Sprite"
+    ]
   ]
 }

@@ -89,5 +89,15 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "Object"
+    ],
+    [
+      "",
+      "uint"
+    ]
   ]
 }

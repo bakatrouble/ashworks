@@ -28,6 +28,19 @@ pub struct ClassCensus {
     pub iface_bases: Vec<String>,
 }
 
+/// Package-level classes/interfaces a program defines, from
+/// semantics class facts (FLEX-341, censuses slice): the
+/// package-scoped subset of the facts, in fact order. Replaces the
+/// former AST-walk `refs::defined_classes`.
+#[must_use]
+pub fn defined_classes_from_facts(facts: &[ClassFact]) -> Vec<flex_ids::QName> {
+    facts
+        .iter()
+        .filter(|fact| !fact.outside_package)
+        .map(|fact| flex_ids::QName::from_parts(&fact.package, &fact.short))
+        .collect()
+}
+
 /// Census rows from semantics class facts (FLEX-330, R5
 /// cross_refs slice): packaged definitions only
 /// (outside-`package` definitions never enter the cross-unit

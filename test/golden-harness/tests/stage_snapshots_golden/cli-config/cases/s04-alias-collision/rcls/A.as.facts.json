@@ -73,5 +73,11 @@
         "column": 8
       }
     }
+  ],
+  "referenced": [
+    [
+      "",
+      "String"
+    ]
   ]
 }
