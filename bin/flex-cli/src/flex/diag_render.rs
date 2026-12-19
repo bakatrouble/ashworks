@@ -234,6 +234,28 @@ pub(crate) fn emit_stderr(
     }
 }
 
+/// Emit one spanless front-end warning (legacy shape, or
+/// the modern short/pretty rendering).
+pub(crate) fn write_simple_warning(
+    stderr: &mut dyn std::fmt::Write,
+    diag: ModernDiag,
+    message: &str,
+) {
+    match diag.render {
+        DiagRender::Modern(format) => {
+            let diagnostic = KitDiagnostic::warning(message);
+            let _ = writeln!(
+                stderr,
+                "{}",
+                render_diagnostic(&diagnostic, format, diag.color)
+            );
+        }
+        DiagRender::PassThrough => {
+            let _ = writeln!(stderr, "Warning: {message}");
+        }
+    }
+}
+
 /// Emit one spanless front-end error (`Error: <message>`
 /// legacy shape, or the modern short/pretty rendering).
 pub(crate) fn write_simple_error(
