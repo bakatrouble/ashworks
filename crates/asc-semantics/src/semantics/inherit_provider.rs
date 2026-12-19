@@ -7,6 +7,7 @@ use super::util::{accessor_name, is_keyword_attr};
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
 use asc_parser::ast::Stmt;
 use asc_parser::lexer::Span;
+use flex_ids::QName;
 use std::collections::HashMap;
 
 /// One `var`/`const` binding of a class defined in a resolver source,
@@ -108,20 +109,15 @@ impl OpenEntry {
 }
 
 pub(crate) fn colon_qname(dotted: &str) -> String {
-    match dotted.rsplit_once('.') {
-        Some((pkg, simple)) if !pkg.is_empty() => format!("{pkg}:{simple}"),
-        _ => dotted.to_string(),
-    }
+    QName::parse_any(dotted).colon().to_string()
 }
 
 pub(crate) fn package_of(dotted: &str) -> String {
-    dotted
-        .rsplit_once('.')
-        .map_or_else(String::new, |(pkg, _)| pkg.to_string())
+    QName::parse_dotted(dotted).package().as_str().to_string()
 }
 
 pub(crate) fn simple_of(dotted: &str) -> &str {
-    dotted.rsplit(['.', ':']).next().unwrap_or(dotted)
+    QName::parse_dotted(dotted).local().as_str()
 }
 
 impl Provider<'_> {

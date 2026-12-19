@@ -90,17 +90,7 @@ impl RootError {
 /// Only the last dot is the package separator; `:` forms pass through.
 #[must_use]
 pub fn to_colon(name: &str) -> String {
-    if name.contains(':') {
-        return name.to_string();
-    }
-    match name.rfind('.') {
-        Some(dot) => {
-            let mut out = name.to_string();
-            out.replace_range(dot..=dot, ":");
-            out
-        }
-        None => name.to_string(),
-    }
+    flex_ids::QName::parse_any(name).colon().to_string()
 }
 
 /// Source-path directories (`-source-path`, CLI wins) in search order.

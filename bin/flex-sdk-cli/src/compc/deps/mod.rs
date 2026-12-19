@@ -142,17 +142,7 @@ pub(super) fn qualify(name: &str, ctx: &Ctx, same_package: bool) -> Option<Strin
 /// Dotted name → reference QName (`com.acme.Foo` → `com.acme:Foo`).
 #[must_use]
 pub fn to_colon(name: &str) -> String {
-    if name.contains(':') {
-        return name.to_string();
-    }
-    match name.rfind('.') {
-        Some(dot) => {
-            let mut out = name.to_string();
-            out.replace_range(dot..=dot, ":");
-            out
-        }
-        None => name.to_string(),
-    }
+    flex_ids::QName::parse_any(name).colon().to_string()
 }
 
 pub(super) fn push(out: &mut Vec<Dependency>, qname: String, kind: DependencyKind) {
