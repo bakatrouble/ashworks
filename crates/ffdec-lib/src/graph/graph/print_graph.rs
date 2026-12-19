@@ -20,19 +20,19 @@
 //! finalization in `handle_loop.rs`, switch handling in
 //! `handle_switch.rs`.
 
-use crate::ir::node::Node;
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_len, cmd_list_new, cmd_push};
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_stack_ref::StackRef;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{
+    StmtList, sl_extend_plain, sl_len, sl_push, sl_snapshot, stmt_list_new,
+};
+use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
 thread_local! {
     static PRINT_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
@@ -73,9 +73,9 @@ impl Graph {
         part_in: Option<GraphPartRef>,
         stop_part_in: Option<Vec<GraphPartRef>>,
         stop_part_kind_in: Option<Vec<StopPartKind>>,
-        ret_in: Option<CmdList>,
+        ret_in: Option<StmtList>,
         recursion_level: i32,
-    ) -> CmdList {
+    ) -> StmtList {
         PRINT_DEPTH.with(|d| {
             if d.get() == 0 {
                 crate::graph::graph_target_item::target_base::reset_work_counters();
@@ -83,7 +83,7 @@ impl Graph {
             d.set(d.get() + 1);
         });
         let _budget_guard = PrintBudgetGuard;
-        let ret = ret_in.unwrap_or_else(cmd_list_new);
+        let ret = ret_in.unwrap_or_else(stmt_list_new);
         let original_ret = ret.clone();
         // Java dereferences the code field throughout; a graph
         // without code (constructor allows it) yields the
@@ -100,7 +100,7 @@ impl Graph {
         let mut state = PrintState::new();
         // Assigned from ret_local at each iteration start
         // (before any read).
-        let mut current_ret: CmdList;
+        let mut current_ret: StmtList;
         let mut parent: Option<GraphPartRef> = parent_in;
         let mut part_in_loop: Option<GraphPartRef> = part_in;
         let mut stop_part: Vec<GraphPartRef> = stop_part_in.unwrap_or_default();
@@ -129,6 +129,7 @@ impl Graph {
                 break 'loop_print_graph;
             };
             let Some(checked) = self.check_part_with_output(
+                cx,
                 &ret_local,
                 stack_ref.as_mut(),
                 cx.local_data,
@@ -139,7 +140,7 @@ impl Graph {
                 break 'loop_print_graph;
             };
             let part = checked;
-            state.precontinue_commands = cmd_list_new();
+            state.precontinue_commands = stmt_list_new();
 
             let local_line_start = cx.local_data.borrow().line_start_instruction();
             let broke_out = self.check_loop_boundaries(
@@ -182,21 +183,21 @@ impl Graph {
                     // (set together above); skip item creation.
                     continue 'loop_print_graph;
                 };
-                let loop_item_box: Box<dyn GraphTargetItem> = Box::new(UniversalLoopItem::new(
-                    self.dialect.clone(),
-                    None,
-                    local_line_start.clone(),
-                    loop_ref,
-                    Some(Vec::new()),
-                ));
-                state.loop_item = Some(loop_item_box.clone_box());
-                cmd_push(&ret_local, loop_item_box);
+                let loop_stmt = Stmt::UniversalLoop {
+                    cond: vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))],
+                    body: Vec::new(),
+                    label: None,
+                    loop_id: loop_ref.borrow().id,
+                    line: 0,
+                };
+                state.loop_item = Some(loop_stmt.clone());
+                sl_push(&ret_local, loop_stmt);
                 // currentRet aliases loopItem.commands in Java;
                 // here the loop item's commands are taken at
                 // handleLoop time, so currentRet is a fresh
                 // cell and loop_item receives its contents then.
-                current_ret = cmd_list_new();
-                state.li = state.loop_item.as_ref().map(|item| item.clone_box());
+                current_ret = stmt_list_new();
+                state.li = state.loop_item.clone();
                 if state
                     .current_loop
                     .as_ref()
@@ -252,7 +253,7 @@ impl Graph {
                         parent.as_ref().is_some_and(|p| Rc::ptr_eq(assigned, p))
                     }))
             {
-                linear_output_start = cmd_len(&current_ret);
+                linear_output_start = sl_len(&current_ret);
             }
             last_translated_part = None;
             expression_stack_join = None;
@@ -261,14 +262,14 @@ impl Graph {
                 borrowed.clear_current_parts();
             }
 
-            let output = cmd_list_new();
+            let output = stmt_list_new();
             current_ret.borrow().start_part(part.clone());
             {
                 let marks = current_ret.borrow().current_parts().clone();
                 let marks_snapshot: Vec<GraphPartRef> = marks.borrow().clone();
                 output.borrow().start_parts(&marks_snapshot);
             }
-            self.stack_set_connected(stack_ref.as_mut(), &current_ret, cx.local_data, 0);
+            self.stack_set_connected_stmt(stack_ref.as_mut(), &current_ret, 0);
             let stop = self.check_part_output(
                 cx,
                 &current_ret,
@@ -310,21 +311,18 @@ impl Graph {
                 );
                 if let Some(check_items) = ret_check {
                     if !check_items.is_empty() {
-                        let mut borrowed = current_ret.borrow_mut();
-                        for item in check_items {
-                            borrowed.add(Node::from_legacy(item));
-                        }
+                        sl_extend_plain(&current_ret, check_items);
                     }
                     parse_next = false;
                 } else {
-                    let output_items = crate::graph::graph::cmd_list::cmd_snapshot(&output);
-                    cmd_extend_plain(&current_ret, output_items);
+                    let output_items = sl_snapshot(&output);
+                    sl_extend_plain(&current_ret, output_items);
                     last_translated_part = Some(part.clone());
                 }
             }
 
             if parse_next {
-                self.stack_set_connected(stack_ref.as_mut(), &current_ret, cx.local_data, 0);
+                self.stack_set_connected_stmt(stack_ref.as_mut(), &current_ret, 0);
                 self.handle_part_branches(
                     cx,
                     &mut state,
@@ -348,9 +346,9 @@ impl Graph {
                     .get_next_parts(&*cx.local_data.borrow(), &part)
                     .is_empty()
                 {
-                    self.make_all_commands_cmd(&current_ret, stack_ref.as_mut());
+                    self.make_all_commands_cmd(cx, &current_ret, stack_ref.as_mut());
                 }
-                self.stack_restore_connected(stack_ref.as_mut(), &current_ret);
+                self.stack_restore_connected_stmt(stack_ref.as_mut(), &current_ret);
             }
 
             if let Some(next_part) = state.next_one_part.take() {

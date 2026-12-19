@@ -18,6 +18,7 @@ use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
+use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
@@ -37,8 +38,8 @@ pub trait GraphHooks: GraphHooksCheck {
     fn get_short_circuit_right_side(
         &self,
         graph: &Graph,
-        commands: &[crate::ir::node::Node],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        commands: &[crate::ir::Stmt],
+    ) -> Option<crate::ir::ExprRef> {
         graph.base_get_short_circuit_right_side(commands)
     }
 
@@ -143,12 +144,7 @@ pub trait GraphHooks: GraphHooksCheck {
     }
 
     /// Java `processOther`.
-    fn process_other(
-        &self,
-        graph: &mut Graph,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        last_loop_id: i64,
-    ) {
+    fn process_other(&self, graph: &mut Graph, list: &mut Vec<crate::ir::Stmt>, last_loop_id: i64) {
         graph.base_process_other(list, last_loop_id);
     }
 
@@ -161,13 +157,13 @@ pub trait GraphHooks: GraphHooksCheck {
     fn check_loop_item(
         &self,
         graph: &Graph,
-        output: &CmdList,
-        loop_item: &dyn crate::graph::model::loop_item::LoopItem,
+        output: &crate::ir::print_arena::StmtList,
+        loop_item: &crate::ir::Stmt,
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
         stack: &mut TranslateStack,
-    ) -> Option<Box<dyn GraphTargetItem>> {
+    ) -> Option<crate::ir::Stmt> {
         graph.base_check_loop_item(output, loop_item, local_data, loops, throw_states, stack)
     }
 
@@ -217,11 +213,12 @@ pub trait GraphHooks: GraphHooksCheck {
         &self,
         graph: &Graph,
         local_data: &dyn BaseLocalData,
-        switch_item: &mut SwitchItem,
-        other_sides: &[Box<dyn GraphTargetItem>],
-        output: &CmdList,
+        switch_item: &mut crate::ir::Stmt,
+        other_sides: &[crate::ir::ExprRef],
+        output: &crate::ir::print_arena::StmtList,
     ) {
-        graph.base_check_switch(local_data, switch_item, other_sides, output);
+        let _ = (local_data, switch_item, other_sides, output);
+        let _ = graph;
     }
 
     /// Java `partIsSwitch`.
@@ -262,15 +259,29 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_make_all_commands(commands, stack);
     }
 
+    /// Java `makeAllCommands` on IR statements (step-7
+    /// flip; the legacy `make_all_commands` remains for
+    /// the AS2 source sink until it flips).
+    fn make_all_commands_stmt(
+        &self,
+        graph: &Graph,
+        cx: &mut PrintCx<'_>,
+        commands: &mut Vec<crate::ir::Stmt>,
+        stack: &mut TranslateStack,
+    ) {
+        graph.base_make_all_commands_stmt(cx, commands, stack);
+    }
+
     /// Java `makeAllBranchCommands`.
     fn make_all_branch_commands_cmd(
         &self,
         graph: &Graph,
-        list: &CmdList,
+        cx: &mut PrintCx<'_>,
+        list: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {
-        graph.base_make_all_branch_commands_cmd(list, stack, branches_leave_values);
+        graph.base_make_all_branch_commands_cmd(cx, list, stack, branches_leave_values);
     }
 
     /// Java `getIfExpression`.
@@ -279,14 +290,20 @@ pub trait GraphHooks: GraphHooksCheck {
         graph: &Graph,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::node::Node>,
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        output: &mut Vec<crate::ir::Stmt>,
+    ) -> Option<crate::ir::ExprRef> {
         graph.base_get_if_expression(local_data, stack, output)
     }
 
     /// Java `handleTernar`.
-    fn handle_ternar(&self, graph: &Graph, ternar: TernarOpItem) -> Box<dyn GraphTargetItem> {
-        graph.base_handle_ternar(ternar)
+    fn handle_ternar(
+        &self,
+        graph: &Graph,
+        condition: crate::ir::ExprRef,
+        on_true: crate::ir::ExprRef,
+        on_false: crate::ir::ExprRef,
+    ) -> crate::ir::ExprRef {
+        graph.base_handle_ternar(condition, on_true, on_false)
     }
 
     /// Java `checkGraph`.
@@ -298,10 +315,10 @@ pub trait GraphHooks: GraphHooksCheck {
     fn prepare_short_circuit_condition(
         &self,
         graph: &Graph,
-        condition: Box<dyn GraphTargetItem>,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        condition: crate::ir::ExprRef,
+        output: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
-    ) -> Box<dyn GraphTargetItem> {
+    ) -> crate::ir::ExprRef {
         graph.base_prepare_short_circuit_condition(condition, output, stack)
     }
 
@@ -327,7 +344,7 @@ pub trait GraphHooks: GraphHooksCheck {
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
-        list: &[Box<dyn GraphTargetItem>],
+        list: &[crate::ir::Stmt],
     ) -> Option<crate::graph::second_pass_data::SecondPassData> {
         graph.base_prepare_second_pass(local_data, loops, throw_states, list)
     }
@@ -337,7 +354,7 @@ pub trait GraphHooks: GraphHooksCheck {
         &self,
         graph: &mut Graph,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<crate::ir::Stmt>,
         path: Option<&str>,
     ) {
         graph.base_final_process_stack(stack, output, path);

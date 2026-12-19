@@ -17,13 +17,9 @@ use ffdec_lib::flash::action::action_graph_source::{ActionGraphSource, SharedAct
 use ffdec_lib::flash::action::action_list::ActionList;
 use ffdec_lib::flash::action::action_register_usage::ActionRegisterUsage;
 use ffdec_lib::flash::action::action_second_pass::ActionSecondPassContext;
-use ffdec_lib::flash::action::model::clauses::tell_target_action_item::TellTargetActionItem;
-use ffdec_lib::flash::action::model::function_action_item::FunctionActionItem;
-use ffdec_lib::flash::action::model::operand_items::TraceActionItem;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::graph::graph_source::GraphSource;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::model::if_item::IfItem;
+use ffdec_lib::ir::{ExprKind, Stmt};
 
 fn params_for(list: ActionList, version: i32) -> TranslateViaGraphParams {
     TranslateViaGraphParams {
@@ -49,7 +45,7 @@ fn params_for(list: ActionList, version: i32) -> TranslateViaGraphParams {
 
 /// Translates, following the second-pass failure
 /// retry (Java `actionsPartToTree` catch shape).
-fn translate_full(params: &TranslateViaGraphParams) -> Vec<Box<dyn GraphTargetItem>> {
+fn translate_full(params: &TranslateViaGraphParams) -> Vec<Stmt> {
     match translate_via_graph(params) {
         Ok((ret, _captured)) => ret,
         Err(failure) => {
@@ -62,10 +58,10 @@ fn translate_full(params: &TranslateViaGraphParams) -> Vec<Box<dyn GraphTargetIt
     }
 }
 
-fn any_item<T: 'static>(items: &[Box<dyn GraphTargetItem>]) -> bool {
-    items
-        .iter()
-        .any(|item| item.as_any().downcast_ref::<T>().is_some())
+fn has_trace_call(items: &[Stmt]) -> bool {
+    items.iter().any(|item| {
+        matches!(item, Stmt::Expr(expr) if matches!(&expr.kind, ExprKind::Call { callee, .. } if matches!(&callee.kind, ExprKind::NameExpr { text, .. } if text.as_ref() == "trace")))
+    })
 }
 
 #[test]
@@ -75,7 +71,7 @@ fn straight_line_trace_translates() {
     let list = read_action_list_from_bytes(&bytes, 4);
     let params = params_for(list, 4);
     let ret = translate_full(&params);
-    assert!(any_item::<TraceActionItem>(&ret));
+    assert!(has_trace_call(&ret));
 }
 
 #[test]
@@ -92,7 +88,7 @@ fn if_branch_becomes_if_item() {
     let list = read_action_list_from_bytes(&bytes, 4);
     let params = params_for(list, 4);
     let ret = translate_full(&params);
-    assert!(any_item::<IfItem>(&ret));
+    assert!(ret.iter().any(|item| matches!(item, Stmt::If { .. })));
 }
 
 #[test]
@@ -111,14 +107,17 @@ fn define_function_nests_body() {
     let list = read_action_list_from_bytes(&bytes, 5);
     let params = params_for(list, 5);
     let ret = translate_full(&params);
-    let funcs: Vec<&FunctionActionItem> = ret
+    let funcs: Vec<&Stmt> = ret
         .iter()
-        .filter_map(|item| item.as_any().downcast_ref::<FunctionActionItem>())
+        .filter(|item| {
+            matches!(item, Stmt::Expr(expr) if matches!(&expr.kind, ExprKind::As2Function { name: Some(name), .. } if name.as_ref() == "f"))
+        })
         .collect();
     assert_eq!(funcs.len(), 1);
-    assert_eq!(funcs[0].function_name, "f");
-    assert!(!funcs[0].actions.is_empty());
-    assert!(any_item::<TraceActionItem>(&ret));
+    assert!(
+        matches!(funcs[0], Stmt::Expr(expr) if matches!(&expr.kind, ExprKind::As2Function { body, .. } if !body.is_empty()))
+    );
+    assert!(has_trace_call(&ret));
 }
 
 #[test]
@@ -138,7 +137,10 @@ fn telltarget_restructures_set_target2_run() {
     let list = read_action_list_from_bytes(&bytes, 4);
     let params = params_for(list, 4);
     let ret = translate_full(&params);
-    assert!(any_item::<TellTargetActionItem>(&ret));
+    assert!(
+        ret.iter()
+            .any(|item| matches!(item, Stmt::As2TellTarget { .. }))
+    );
 }
 
 #[test]

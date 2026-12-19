@@ -48,6 +48,9 @@ fn resolve_pops_after_exit_if_assigns_push_values() {
             cond: lit_bool(true),
             then_: vec![Stmt::ScriptEnd("".into())],
             els: Vec::new(),
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         },
         Stmt::Pop(None, -1),
     ];
@@ -110,11 +113,17 @@ fn structure_shared_tail_one_loop_form() {
             body: None,
         }],
         els: Vec::new(),
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
     };
     let branch = Stmt::If {
         cond: lit_bool(true),
         then_: vec![Stmt::Label("a".into()), Stmt::Expr(lit_bool(true))],
         els: vec![gate],
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
     };
     let mut commands: Vec<Stmt> = vec![branch];
     let root: Vec<Stmt> = commands.clone();
@@ -147,6 +156,9 @@ fn structure_shared_tail_nested_form() {
             label: Some("a".into()),
             body: None,
         }],
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
     };
     let mut commands: Vec<Stmt> = vec![branch];
     let root: Vec<Stmt> = commands.clone();
@@ -206,6 +218,9 @@ fn base_final_process_flattens_true_if() {
             cond: lit_bool(true),
             then_: vec![Stmt::Expr(lit_bool(true))],
             els: vec![Stmt::Expr(lit_bool(false))],
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         },
         Stmt::Expr(lit_bool(false)),
     ];
@@ -292,6 +307,9 @@ fn remove_unreachable_if_both_branches_transfer() {
             cond: lit_bool(true),
             then_: vec![brk()],
             els: vec![brk()],
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         },
         Stmt::Expr(lit_bool(false)),
     ];
@@ -325,6 +343,9 @@ fn handle_set_temporary_declarations_inserts_for_nested() {
         cond: nested,
         then_: vec![Stmt::Expr(lit_bool(true))],
         els: Vec::new(),
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
     }];
     ffdec_lib::ir::final_passes::handle_set_temporary_declarations(&mut list, Dialect::As3);
     assert_eq!(list.len(), 2);

@@ -53,41 +53,42 @@ fn exception_record(from_offset: u32) -> abc::structured::Exception {
 #[test]
 fn process_other_strips_try_continues() {
     let (_hooks, mut graph) = avm2_graph();
-    let try_item = TryAvm2Item::new(
-        Some(vec![cont(5), cont(5)]),
-        Vec::new(),
-        vec![vec![cont(5)], vec![cont(9)]],
-        Some(vec![cont(5)]),
-        String::new(),
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(try_item)];
+    let cont = |loop_id: i64| ffdec_lib::ir::Stmt::Continue {
+        label: None,
+        loop_id,
+    };
+    let mut list: Vec<ffdec_lib::ir::Stmt> = vec![ffdec_lib::ir::Stmt::Try {
+        body: vec![cont(5), cont(5)],
+        catches: vec![
+            ffdec_lib::ir::Catch {
+                var: String::new(),
+                ty: String::new(),
+                body: vec![cont(5)],
+            },
+            ffdec_lib::ir::Catch {
+                var: String::new(),
+                ty: String::new(),
+                body: vec![cont(9)],
+            },
+        ],
+        finally: Some(vec![cont(5)]),
+    }];
     graph.process_other(&mut list, 5);
-    let try_item = list[0]
-        .as_any()
-        .downcast_ref::<TryAvm2Item>()
-        .expect("try item kept");
+    let ffdec_lib::ir::Stmt::Try {
+        body,
+        catches,
+        finally,
+    } = &list[0]
+    else {
+        panic!("try stmt kept");
+    };
+    assert_eq!(body.len(), 1, "only the trailing continue is stripped");
+    assert_eq!(catches[0].body.len(), 0, "matching catch stripped");
+    assert_eq!(catches[1].body.len(), 1, "foreign-loop catch continue kept");
     assert_eq!(
-        try_item.try_commands.as_ref().map_or(usize::MAX, Vec::len),
-        1,
-        "only the trailing continue is stripped"
-    );
-    assert_eq!(
-        try_item.catch_commands[0].len(),
+        finally.as_ref().map_or(usize::MAX, Vec::len),
         0,
-        "matching catch stripped"
-    );
-    assert_eq!(
-        try_item.catch_commands[1].len(),
-        1,
-        "foreign-loop catch continue kept"
-    );
-    assert_eq!(
-        try_item
-            .finally_commands
-            .as_ref()
-            .map_or(usize::MAX, Vec::len),
-        0,
-        "finally stripped"
+        "matching finally stripped"
     );
 }
 

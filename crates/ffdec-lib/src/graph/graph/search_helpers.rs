@@ -11,6 +11,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
+use crate::ir::{ExprKind, ExprRef, Stmt};
 
 /// Visitor adapter recording the first matching item (Java
 /// anonymous `AbstractGraphTargetVisitor` searches).
@@ -171,6 +172,76 @@ impl Graph {
                     ) {
                         return true;
                     }
+                }
+            }
+        }
+        false
+    }
+
+    /// `contains_pop_items` over IR statements (step-7
+    /// flip): unresolved pop anywhere in the statement
+    /// or expression subtrees (memoized descent, as in
+    /// `ir::resolve_pops`).
+    #[must_use]
+    pub fn contains_pop_items_stmt(list: &[Stmt]) -> bool {
+        fn expr_has_pop(expr: &ExprRef, seen: &mut std::collections::HashSet<usize>) -> bool {
+            let ptr = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
+            if !seen.insert(ptr) {
+                return false;
+            }
+            if matches!(expr.kind, ExprKind::Pop(None, _)) {
+                return true;
+            }
+            crate::ir::query::children(expr)
+                .into_iter()
+                .any(|child| expr_has_pop(&child, seen))
+        }
+        fn list_has_pop(list: &[Stmt], seen: &mut std::collections::HashSet<usize>) -> bool {
+            list.iter().any(|stmt| {
+                matches!(stmt, Stmt::Pop(None, _))
+                    || stmt
+                        .direct_exprs()
+                        .iter()
+                        .any(|expr| expr_has_pop(expr, seen))
+                    || stmt.subs().iter().any(|sub| list_has_pop(sub, seen))
+            })
+        }
+        list_has_pop(list, &mut std::collections::HashSet::new())
+    }
+
+    /// `count_continues_commands` over IR statements.
+    #[must_use]
+    pub fn count_continues_commands_stmt(commands: &[Stmt], loop_id: i64) -> usize {
+        let mut count = 0;
+        for item in commands {
+            if matches!(item, Stmt::Continue { loop_id: id, .. } if *id == loop_id) {
+                count += 1;
+            }
+            for sub in item.subs() {
+                count += Self::count_continues_commands_stmt(sub, loop_id);
+            }
+        }
+        count
+    }
+
+    /// `insert_into_first_continue_list` over IR
+    /// statements.
+    pub fn insert_into_first_continue_list_stmt(
+        commands: &mut Vec<Stmt>,
+        loop_id: i64,
+        items: Vec<Stmt>,
+    ) -> bool {
+        for index in 0..commands.len() {
+            if matches!(&commands[index], Stmt::Continue { loop_id: id, .. } if *id == loop_id) {
+                let at = commands.len() - 1;
+                for (offset, new_item) in items.into_iter().enumerate() {
+                    commands.insert(at + offset, new_item);
+                }
+                return true;
+            }
+            for sub in commands[index].subs_mut() {
+                if Self::insert_into_first_continue_list_stmt(sub, loop_id, items.clone()) {
+                    return true;
                 }
             }
         }

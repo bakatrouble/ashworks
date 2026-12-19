@@ -7,25 +7,32 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::graph::avm2_graph::Avm2Graph;
-use ffdec_lib::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::operations::eq_avm2_item::EqAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::operations::neq_avm2_item::NeqAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
+use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph::Graph;
-use ffdec_lib::graph::graph::cmd_list::cmd_list_new;
+use ffdec_lib::graph::graph::print_state::PrintCx;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::model::ternar_op_item::TernarOpItem;
+use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
+use ffdec_lib::helpers::reference::Reference;
+use ffdec_lib::ir::print_arena::stmt_list_new;
+use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use crate::avm2_property_fixture::make_abc;
 
 fn local(reg: i32) -> Box<dyn GraphTargetItem> {
     Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+}
+
+fn local_expr(reg: i32) -> ExprRef {
+    Expr::new(ExprKind::Local {
+        reg,
+        computed: None,
+        ty: None,
+        declared_ty: None,
+    })
 }
 
 fn graph_with_version(swf_version: i32) -> Graph {
@@ -79,18 +86,31 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
     let mut stack = TranslateStack::new(None);
     stack.set_connected_output(0, Vec::new(), None);
     stack.push(new_function_item());
-    let list = cmd_list_new();
-    graph.make_all_branch_commands_cmd(&list, &mut stack, true);
+    let list = stmt_list_new();
+    let has_empty = Reference::new(false);
+    let mut found_gotos: Vec<Option<String>> = Vec::new();
+    let mut part_codes = Vec::new();
+    let mut part_code_pos = Vec::new();
+    let mut visited = Vec::new();
+    let mut loops = Vec::new();
+    let mut throw_states: Vec<ThrowState> = Vec::new();
+    let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(BaseLocalDataBase::new()));
+    let mut cx = PrintCx {
+        has_empty_stack_pops: &has_empty,
+        found_gotos: &mut found_gotos,
+        part_codes: &mut part_codes,
+        part_code_pos: &mut part_code_pos,
+        visited: &mut visited,
+        local_data: &cell,
+        all_parts: &[],
+        loops: &mut loops,
+        throw_states: &mut throw_states,
+        static_operation: 0,
+        path: None,
+    };
+    graph.make_all_branch_commands_cmd(&mut cx, &list, &mut stack, true);
     let has_new_function = list.borrow().items().iter().any(|item| {
-        item.as_any()
-            .downcast_ref::<NewFunctionAvm2Item>()
-            .is_some()
-            || item.base().value.as_deref().is_some_and(|value| {
-                value
-                    .as_any()
-                    .downcast_ref::<NewFunctionAvm2Item>()
-                    .is_some()
-            })
+        matches!(item, Stmt::Push { value: Some(value), .. } | Stmt::Expr(value) if matches!(&value.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "NewFunctionAvm2Item"))
     });
     assert!(has_new_function, "ternar candidates keep new-functions");
 }
@@ -103,12 +123,11 @@ fn get_if_expression_dup_setlocal() {
     let mut set_local = SetLocalAvm2Item::new(None, None, 2, Some(local(5)), None);
     set_local.directly_caused_by_dup = true;
     stack.set_mark("firstSetLocal", Box::new(set_local));
-    let mut output: Vec<ffdec_lib::ir::node::Node> = Vec::new();
+    let mut output: Vec<Stmt> = Vec::new();
     let result = graph.get_if_expression(&BaseLocalDataBase::new(), &mut stack, &mut output);
-    let result_reg = result.and_then(|item| {
-        item.as_any()
-            .downcast_ref::<LocalRegAvm2Item>()
-            .map(|local| local.reg_index)
+    let result_reg = result.map(|expr| match &expr.kind {
+        ExprKind::Local { reg, .. } => *reg,
+        _ => -1,
     });
     assert_eq!(result_reg, Some(0), "popped result is the stack top");
     assert_eq!(output.len(), 1, "dup setlocal clone appended to output");
@@ -119,59 +138,70 @@ fn get_if_expression_dup_setlocal() {
     assert!(hidden, "marked setlocal value hidden");
 }
 
-fn get_property(object_reg: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(GetPropertyAvm2Item::new(
-        None,
-        None,
-        local(object_reg),
-        local(3),
-        None,
-        None,
-        false,
-    ))
+fn member_expr(object_reg: i32) -> ExprRef {
+    Expr::new(ExprKind::Member {
+        base: Some(local_expr(object_reg)),
+        display: Rc::from("prop"),
+        dot: true,
+        null_cond: false,
+        eval_name: None,
+        ty: None,
+        call_type: None,
+        name: None,
+        namespace: None,
+    })
+}
+
+fn null_expr() -> ExprRef {
+    Expr::new(ExprKind::Lit(Lit::Null))
 }
 
 #[test]
 fn handle_ternar_eq_null_folds_property() {
-    let ternar = |version_graph: &Graph| {
-        let eq = EqAvm2Item::new(
-            None,
-            None,
-            local(0),
-            Box::new(NullAvm2Item::new(None, None)),
-        );
-        let ternar = TernarOpItem::new(None, None, None, Box::new(eq), local(1), get_property(0));
-        version_graph.handle_ternar(ternar)
-    };
-    let old = ternar(&graph_with_version(10));
+    let cond = Expr::new(ExprKind::Binary {
+        op: BinOp::Eq,
+        left: local_expr(0),
+        right: null_expr(),
+        coerce_left: None,
+        coerce_right: None,
+    });
+    let old = graph_with_version(10).handle_ternar(cond.clone(), local_expr(1), member_expr(0));
     assert!(
-        old.as_any().downcast_ref::<TernarOpItem>().is_some(),
+        matches!(old.kind, ExprKind::Conditional { .. }),
         "swf < 50 keeps the ternar"
     );
-    let folded = ternar(&graph_with_version(50));
-    let gp = folded
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .expect("eq-null folds to the property access");
-    assert!(gp.null_condition, "property access marked null-conditioned");
+    let folded = graph_with_version(50).handle_ternar(cond, local_expr(1), member_expr(0));
+    assert!(
+        matches!(
+            &folded.kind,
+            ExprKind::Member {
+                null_cond: true,
+                ..
+            }
+        ),
+        "eq-null folds to the null-conditioned property access"
+    );
 }
 
 #[test]
 fn handle_ternar_neq_null_folds_null_coalesce() {
     let graph = graph_with_version(50);
-    let neq = NeqAvm2Item::new(
-        None,
-        None,
-        local(0),
-        Box::new(NullAvm2Item::new(None, None)),
-    );
-    let ternar = TernarOpItem::new(None, None, None, Box::new(neq), local(0), local(1));
-    let folded = graph.handle_ternar(ternar);
+    let cond = Expr::new(ExprKind::Binary {
+        op: BinOp::Neq,
+        left: local_expr(0),
+        right: null_expr(),
+        coerce_left: None,
+        coerce_right: None,
+    });
+    let folded = graph.handle_ternar(cond, local_expr(0), local_expr(1));
     assert!(
-        folded
-            .as_any()
-            .downcast_ref::<NullCoalesceAvm2Item>()
-            .is_some(),
+        matches!(
+            &folded.kind,
+            ExprKind::Binary {
+                op: BinOp::NullCoalesce,
+                ..
+            }
+        ),
         "neq-null folds to null-coalesce"
     );
 }

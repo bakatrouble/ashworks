@@ -15,8 +15,11 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::block::is_block_item;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain};
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph::cmd_list::CmdList;
+use crate::graph::graph::handle_loop::stmt_cond_expr;
+use crate::graph::graph::print_state::{
+    PrintCx, dialect_of, is_block_stmt, temp_index_of_expr, through_duplicate,
+};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -30,6 +33,8 @@ use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
+use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
@@ -136,19 +141,20 @@ impl Graph {
     /// Whether items can be comma-ised (Java final
     /// `canBeCommaised`): no block items.
     #[must_use]
-    pub fn can_be_commaised(list: &[crate::ir::node::Node]) -> bool {
-        !list.iter().any(|item| is_block_item(item.as_ref()))
+    pub fn can_be_commaised(list: &[Stmt]) -> bool {
+        !list.iter().any(is_block_stmt)
     }
 
     /// If-expression from the stack (Java `getIfExpression`
     /// hook; base pops).
     pub fn base_get_if_expression(
         &self,
-        _local_data: &dyn BaseLocalData,
+        local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<crate::ir::node::Node>,
-    ) -> Option<Box<dyn GraphTargetItem>> {
-        stack.pop()
+        _output: &mut Vec<Stmt>,
+    ) -> Option<ExprRef> {
+        let ld = local_data.ir_local_data();
+        stack.pop_ir(&ld, dialect_of(local_data))
     }
 
     /// Whether the part is a terminal exit (Java
@@ -181,27 +187,30 @@ impl Graph {
     /// `getShortCircuitLeftSide`).
     pub fn get_short_circuit_left_side(
         &self,
-        previous: Box<dyn GraphTargetItem>,
-        condition: &dyn GraphTargetItem,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        previous: ExprRef,
+        condition: &ExprRef,
+        output: &mut Vec<Stmt>,
         stack: &mut TranslateStack,
-    ) -> Box<dyn GraphTargetItem> {
-        if let Some(duplicate) = condition.as_any().downcast_ref::<DuplicateItem>()
-            && let Some(assignment) = output
-                .last()
-                .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-            && assignment.temp_index == duplicate.temp_index
+    ) -> ExprRef {
+        let dup_index = match &condition.kind {
+            ExprKind::Temp {
+                index, dup: true, ..
+            } => Some(*index),
+            _ => None,
+        };
+        if let Some(index) = dup_index
+            && matches!(output.last(), Some(Stmt::TempAssign { index: out_index, .. }) if *out_index == index)
         {
             output.pop();
-            stack.move_to_stack(output);
-            return previous.get_through_duplicate();
+            stack.move_push_stmts_to_stack(output);
+            return through_duplicate(&previous);
         }
         // A saved value can have statements between evaluation
         // and this use; keep the read when it cannot inline.
-        if temp_index_of(previous.as_ref()).is_some() {
+        if temp_index_of_expr(&previous).is_some() {
             previous
         } else {
-            previous.get_through_duplicate()
+            through_duplicate(&previous)
         }
     }
 
@@ -209,8 +218,8 @@ impl Graph {
     /// short-circuit comma expression (Java
     /// `isShortCircuitExpression`).
     #[must_use]
-    pub fn is_short_circuit_expression(item: &dyn GraphTargetItem) -> bool {
-        !is_block_item(item)
+    pub fn is_short_circuit_expression(item: &Stmt) -> bool {
+        !is_block_stmt(item)
     }
 
     /// Right operand of a short-circuit branch (Java
@@ -218,37 +227,30 @@ impl Graph {
     /// discards the left operand and leaves `v` (comma-wrapped
     /// with the middle expressions when present).
     #[must_use]
-    pub fn base_get_short_circuit_right_side(
-        &self,
-        commands: &[crate::ir::node::Node],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+    pub fn base_get_short_circuit_right_side(&self, commands: &[Stmt]) -> Option<ExprRef> {
         let last_index = commands.len().checked_sub(1)?;
         if last_index < 1
-            || commands[0].as_any().downcast_ref::<PopItem>().is_none()
-            || commands[last_index]
-                .as_any()
-                .downcast_ref::<PushItem>()
-                .is_none()
+            || !matches!(commands[0], Stmt::Pop(..))
+            || !matches!(&commands[last_index], Stmt::Push { value: Some(_), .. })
             || !commands[1..last_index]
                 .iter()
-                .all(|item| Self::is_short_circuit_expression(item.as_ref()))
+                .all(Self::is_short_circuit_expression)
         {
             return None;
         }
-        let push = commands[last_index].as_any().downcast_ref::<PushItem>()?;
-        let right_side = push.value()?.clone_box();
+        let Stmt::Push {
+            value: Some(right_side),
+            ..
+        } = &commands[last_index]
+        else {
+            return None;
+        };
+        let right_side = right_side.clone();
         if last_index > 1 {
-            let mut right_commands: Vec<Box<dyn GraphTargetItem>> = commands[1..last_index]
-                .iter()
-                .map(|item| item.clone_box())
-                .collect();
-            right_commands.push(right_side.clone_box());
-            return Some(Box::new(CommaExpressionItem::new(
-                self.dialect.clone(),
-                None,
-                right_side.base().line_start_item.clone(),
-                right_commands,
-            )));
+            let mut exprs: Vec<ExprRef> =
+                commands[1..last_index].iter().map(stmt_cond_expr).collect();
+            exprs.push(right_side);
+            return Some(Expr::new(ExprKind::Comma(exprs)));
         }
         Some(right_side)
     }
@@ -258,10 +260,10 @@ impl Graph {
     /// identity).
     pub fn base_prepare_short_circuit_condition(
         &self,
-        condition: Box<dyn GraphTargetItem>,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        condition: ExprRef,
+        _output: &mut Vec<Stmt>,
         _stack: &mut TranslateStack,
-    ) -> Box<dyn GraphTargetItem> {
+    ) -> ExprRef {
         condition
     }
 
@@ -279,14 +281,6 @@ impl Graph {
         let mut stack = TranslateStack::new(path.map(str::to_string));
         stack.preserve_stack_on_script_end = self.has_shared_operand_stack();
         stack
-    }
-
-    /// Moves all stack items into a shared command list (Java
-    /// `makeAllCommands` on a `CmdList`).
-    pub fn make_all_commands_cmd(&self, list: &CmdList, stack: &mut TranslateStack) {
-        let mut drained: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-        stack.finish_block_make_branch(&mut drained, true);
-        cmd_extend_plain(list, drained);
     }
 
     /// Checks out a command list into the stack's connected
@@ -345,16 +339,16 @@ impl Graph {
     pub fn base_check(
         &self,
         _cx: &mut PrintCx<'_>,
-        _current_ret: &CmdList,
+        _current_ret: &StmtList,
         _code: &Rc<dyn GraphSource>,
         _stack: &mut TranslateStack,
         _parent: Option<&GraphPartRef>,
         _part: &GraphPartRef,
         _stop_part: &[GraphPartRef],
         _stop_part_kind: &[StopPartKind],
-        _output: &CmdList,
+        _output: &StmtList,
         _current_loop: Option<&LoopRef>,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    ) -> Option<Vec<crate::ir::Stmt>> {
         None
     }
 
@@ -367,7 +361,7 @@ impl Graph {
     pub fn base_check_part_output(
         &self,
         _cx: &mut PrintCx<'_>,
-        _current_ret: &CmdList,
+        _current_ret: &StmtList,
         _stack: &mut TranslateStack,
         _parent: Option<&GraphPartRef>,
         _part: &GraphPartRef,
@@ -383,7 +377,8 @@ impl Graph {
     /// base delegates to `checkPart`).
     pub fn base_check_part_with_output(
         &self,
-        _output: &CmdList,
+        _cx: &mut PrintCx<'_>,
+        _output: &StmtList,
         _stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,

@@ -250,11 +250,14 @@ impl Action for ActionWaitForFrame {
         static_operation: i32,
         path: &str,
     ) {
-        let frame = Box::new(
-            crate::flash::action::model::direct_value_action_item::DirectValueActionItem::new_value(
-                crate::flash::action::swf4::push::PushValue::Int(i64::from(self.frame) + 1),
-            ),
-        ) as Box<dyn GraphTargetItem>;
+        // Step-7 flip: emitted as a recorded-IR carrier
+        // statement (converted verbatim downstream).
+        let frame_value = i64::from(self.frame) + 1;
+        let frame =
+            crate::ir::Expr::new(crate::ir::ExprKind::Lit(match i32::try_from(frame_value) {
+                Ok(v) => crate::ir::Lit::Int(v, std::rc::Rc::from(v.to_string().as_str()), false),
+                Err(_) => crate::ir::Lit::Number(frame_value as f64),
+            }));
         let body = crate::flash::action::action_graph::wait_body::translate_wait_body(
             local_data,
             &self.skipped,
@@ -264,12 +267,13 @@ impl Action for ActionWaitForFrame {
             path,
         );
         stack.add_to_output(Box::new(
-            crate::flash::action::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem::new(
-                frame,
-                body,
-                Some(self.clone_rc()),
-                local_data.line_start_instruction(),
-            ),
+            crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![
+                crate::ir::Stmt::As2IfFrameLoaded {
+                    frame,
+                    body,
+                    store_size: Some(self.skip_count),
+                },
+            ]),
         ));
     }
 

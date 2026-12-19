@@ -371,18 +371,14 @@ fn translate_via_graph_straight_line() {
         }
     };
     assert!(
-        items.iter().any(|item| item
-            .as_any()
-            .downcast_ref::<
-                ffdec_lib::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item,
-            >()
-            .is_some()
-            || item
-                .as_any()
-                .downcast_ref::<
-                    ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
-                >()
-                .is_some()),
+        items.iter().any(|item| {
+            matches!(
+                item,
+                ffdec_lib::ir::Stmt::CapturedDecl { .. }
+                    | ffdec_lib::ir::Stmt::TempDecl { .. }
+                    | ffdec_lib::ir::Stmt::AssignLocal { .. }
+            )
+        }),
         "setlocal or declaration produced, got {} items",
         items.len()
     );

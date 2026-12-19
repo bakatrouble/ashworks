@@ -213,6 +213,9 @@ pub fn move_super_out_of_early_return_ir(list: &mut Vec<Stmt>) {
             cond: inverted,
             then_: rest,
             els: Vec::new(),
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         });
         return;
     }

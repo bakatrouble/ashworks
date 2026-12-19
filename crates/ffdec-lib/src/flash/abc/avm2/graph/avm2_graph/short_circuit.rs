@@ -2,69 +2,60 @@
 //! `getShortCircuitRightSide` split of `AVM2Graph`
 //! (layout split of `simple_hooks`): compound-free
 //! temporary assignment short-circuit recognition.
+//! Step-7 flip onto IR statements/expressions.
 
 use crate::flash::EcmaValue;
-use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::pop_item::PopItem;
-use crate::graph::model::push_item::PushItem;
+use crate::graph::graph::handle_loop::stmt_cond_expr;
+use crate::ir::query::{const_ecma_value, has_side_effect};
+use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
-
-/// Whether an item is the unbounded type (`TypeItem.UNBOUNDED`).
-fn is_unbounded_type(item: &dyn GraphTargetItem) -> bool {
-    item.as_any()
-        .downcast_ref::<crate::graph::model::unbounded_type_item::UnboundedTypeItem>()
-        .is_some()
-}
 
 impl Avm2Graph {
     /// Java `getShortCircuitRightSide` body.
     pub(super) fn get_short_circuit_right_side_impl(
         &self,
         graph: &Graph,
-        commands: &[crate::ir::node::Node],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        commands: &[Stmt],
+    ) -> Option<ExprRef> {
         let _ = self;
         if commands.len() == 3
-            && commands[0].as_any().downcast_ref::<PopItem>().is_some()
-            && commands[2].as_any().downcast_ref::<PushItem>().is_some()
-            && let Some(assignment) = commands[1].as_any().downcast_ref::<SetLocalAvm2Item>()
-            && let Some(assigned_ref) = assignment.get_value()
+            && matches!(commands[0], Stmt::Pop(..))
+            && let Stmt::Push {
+                value: Some(result_value),
+                ..
+            } = &commands[2]
+            && let Stmt::AssignLocal {
+                value: Some(assigned),
+                compound_op: None,
+                compound_value: None,
+                ..
+            } = &commands[1]
         {
-            let assignment = assignment.clone();
-            let assigned = assigned_ref.clone_box();
-            let mut result = commands[2]
-                .base()
-                .value
-                .as_ref()
-                .map_or_else(|| commands[2].clone_box(), |value| value.clone_box());
-            while result.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
-                && is_unbounded_type(result.return_type().as_ref())
-            {
-                result = result
-                    .base()
-                    .value
-                    .as_ref()
-                    .map_or_else(|| result.clone_box(), |value| value.clone_box());
-            }
-            if assignment.compound_operator.is_none()
-                && assigned.is_compile_time()
-                && result.is_compile_time()
-                && !assigned.has_side_effect()
-                && !result.has_side_effect()
-            {
-                let assigned_value = assigned.get_result();
-                let result_value = result.get_result();
-                if same_result_value(assigned_value.as_ref(), result_value.as_ref()) {
-                    // A compiler temporary can leave the
-                    // assigned constant on the stack
-                    // instead of duplicating the
-                    // assignment itself.
-                    return Some(Box::new(assignment));
+            let mut result = result_value.clone();
+            loop {
+                match &result.kind {
+                    ExprKind::Coerce { value, ty, .. } if ty.name.as_ref() == "*" => {
+                        result = value.clone();
+                    }
+                    _ => break,
                 }
+            }
+            if const_ecma_value(assigned).is_some()
+                && const_ecma_value(&result).is_some()
+                && !has_side_effect(assigned)
+                && !has_side_effect(&result)
+                && same_result_value(
+                    const_ecma_value(assigned).as_ref(),
+                    const_ecma_value(&result).as_ref(),
+                )
+            {
+                // A compiler temporary can leave the
+                // assigned constant on the stack
+                // instead of duplicating the
+                // assignment itself.
+                return Some(stmt_cond_expr(&commands[1]));
             }
         }
         graph.base_get_short_circuit_right_side(commands)

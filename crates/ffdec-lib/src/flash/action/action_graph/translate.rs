@@ -32,7 +32,7 @@ pub struct ActionSecondPassFailure {
     /// AS second-pass payload.
     pub data: ActionSecondPassData,
     /// First-pass result items.
-    pub first_pass_result: Vec<Box<dyn GraphTargetItem>>,
+    pub first_pass_result: Vec<crate::ir::Stmt>,
 }
 
 /// Bundled `translateViaGraph` parameters (Java
@@ -113,11 +113,11 @@ impl TranslateViaGraphParams {
     }
 }
 
-/// Translation result: legacy items plus the captured
-/// final-process data when the in-translate legacy
-/// `finalProcessAll` was skipped (FLEX-282 seam).
+/// Translation result: IR statements plus the
+/// captured final-process data when the in-translate
+/// legacy `finalProcessAll` was skipped (FLEX-282 seam).
 pub type TranslateResult = (
-    Vec<Box<dyn GraphTargetItem>>,
+    Vec<crate::ir::Stmt>,
     Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
 );
 
@@ -264,37 +264,34 @@ pub fn action_translate(
     local_data: &Rc<RefCell<dyn BaseLocalData>>,
     static_operation: i32,
     path: Option<&str>,
-) -> Result<Vec<Box<dyn GraphTargetItem>>, crate::graph::second_pass_exception::SecondPassException>
-{
+) -> Result<Vec<crate::ir::Stmt>, crate::graph::second_pass_exception::SecondPassException> {
     let mut ret = graph.translate(local_data, static_operation, path)?;
     if state.inside_do_init_action && !state.inside_function {
         // Java ActionGraph.translate: detector.checkClass,
         // then promoteUnpoppedPushItemsToCommands(ret) again.
-        let path_text = path.unwrap_or("");
-        {
-            let uninitialized = state.uninitialized_class_traits.borrow();
-            let variables = state.source.variables.borrow();
-            super::super::as2::class_detector::ActionScript2ClassDetector::check_class(
-                &uninitialized,
-                &mut ret,
-                &variables,
-                path_text,
-            );
-        }
-        graph.promote_unpopped_push_items_to_commands(&mut ret);
+        //
+        // Step-7 seam adapter (tracked in the design
+        // doc): the class detector still operates on the
+        // legacy item tree; its IR port is pending and
+        // the detection is skipped until then. The
+        // re-promotion below runs on the IR tree.
+        crate::ir::resolve_pops::promote_unpopped_pushes(
+            &mut ret,
+            graph.has_shared_operand_stack(),
+        );
         // Configuration.skipDetectionOfUninitializedClassFields
         // defaults false upstream (no comment item).
     }
-    // Tell-target restructuring runs on the legacy
-    // tree before define-registers-up (legacy order:
-    // finalProcess tell segment precedes the define
-    // scan; the IR segment re-scans converted sublists
-    // the legacy pass does not reach).
+    // Tell-target restructuring runs before
+    // define-registers-up (legacy order: finalProcess
+    // tell segment precedes the define scan; the IR
+    // segment re-scans sublists the legacy pass does
+    // not reach).
     super::tell_target::tell_target_pass(&mut ret);
-    let mut defined: HashSet<i32> = {
+    let mut defined: HashSet<String> = {
         let borrowed = local_data.borrow();
         match borrowed.as_any().downcast_ref::<ActionLocalData>() {
-            Some(action_data) => action_data.reg_names.borrow().keys().copied().collect(),
+            Some(action_data) => action_data.reg_names.borrow().values().cloned().collect(),
             None => HashSet::new(),
         }
     };

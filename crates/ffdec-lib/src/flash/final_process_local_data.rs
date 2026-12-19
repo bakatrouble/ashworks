@@ -60,6 +60,17 @@ pub struct FinalProcessLocalData {
     /// `processIfGotos` merges over them, then
     /// counts single-use labels, steps 6b/6c).
     pub goto_labels: Vec<Option<String>>,
+    /// Conversion harvest at capture (step-7 flip:
+    /// dup reads served during print-time conversions;
+    /// boundary unread-temp sweep accounting).
+    pub conversion_dup_reads: Vec<(i32, crate::ir::ExprRef)>,
+    /// Source addresses by converted-expr `Rc` pointer
+    /// harvested during print (final-process
+    /// register-usage keys).
+    pub conversion_expr_addrs: HashMap<usize, i32>,
+    /// Source positions by converted-expr `Rc` pointer
+    /// (AS2 key items; copied-enumeration matching).
+    pub conversion_expr_positions: HashMap<usize, i32>,
 }
 
 impl FinalProcessLocalData {
@@ -80,6 +91,9 @@ impl FinalProcessLocalData {
             as2_reg_names: HashMap::new(),
             stack_snapshot: None,
             goto_labels: Vec::new(),
+            conversion_dup_reads: Vec::new(),
+            conversion_expr_addrs: HashMap::new(),
+            conversion_expr_positions: HashMap::new(),
         }
     }
 

@@ -42,16 +42,16 @@ impl GraphHooksCheck for ActionGraph {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &crate::ir::print_arena::StmtList,
         code: &Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &CmdList,
+        output: &crate::ir::print_arena::StmtList,
         current_loop: Option<&LoopRef>,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    ) -> Option<Vec<crate::ir::Stmt>> {
         super::check_hook::check_impl(
             self,
             graph,
@@ -71,7 +71,8 @@ impl GraphHooksCheck for ActionGraph {
     fn check_part_with_output(
         &self,
         graph: &Graph,
-        output: &CmdList,
+        cx: &mut PrintCx<'_>,
+        output: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
@@ -84,23 +85,20 @@ impl GraphHooksCheck for ActionGraph {
                 Some(context) => context.register_external_label(target.as_ref()),
                 None => format!("addr{}", format_address(target.get_address())),
             };
-            let mut items = cmd_take_items(output);
-            graph.make_all_commands(&mut items, stack);
-            cmd_extend_plain(output, items);
-            let line_start = local_data.borrow().line_start_instruction();
-            cmd_push(
+            let mut items = crate::ir::print_arena::sl_take_items(output);
+            graph.make_all_commands_stmt(cx, &mut items, stack);
+            crate::ir::print_arena::sl_extend_plain(output, items);
+            crate::ir::print_arena::sl_push(
                 output,
-                Box::new(GotoItem::new(
-                    Some(ActionGraphTargetDialect::instance()),
-                    Some(target),
-                    line_start,
-                    Some(label),
-                )),
+                crate::ir::Stmt::Goto {
+                    label: Some(Rc::from(label.as_str())),
+                    body: None,
+                },
             );
             return None;
         }
         let _ = (prev, all_parts);
-        graph.base_check_part_with_output(output, stack, local_data, prev, part, all_parts)
+        graph.base_check_part_with_output(cx, output, stack, local_data, prev, part, all_parts)
     }
 }
 
@@ -158,18 +156,18 @@ impl GraphHooks for ActionGraph {
     fn get_short_circuit_right_side(
         &self,
         graph: &Graph,
-        commands: &[crate::ir::node::Node],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        commands: &[crate::ir::Stmt],
+    ) -> Option<crate::ir::ExprRef> {
         super::short_circuit::get_short_circuit_right_side_impl(self, graph, commands)
     }
 
     fn prepare_short_circuit_condition(
         &self,
         graph: &Graph,
-        condition: Box<dyn GraphTargetItem>,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        condition: crate::ir::ExprRef,
+        output: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
-    ) -> Box<dyn GraphTargetItem> {
+    ) -> crate::ir::ExprRef {
         super::short_circuit::prepare_short_circuit_condition_impl(
             self, graph, condition, output, stack,
         )
@@ -184,14 +182,24 @@ impl GraphHooks for ActionGraph {
         super::make_commands::make_all_commands_impl(self, graph, commands, stack);
     }
 
+    fn make_all_commands_stmt(
+        &self,
+        graph: &Graph,
+        cx: &mut PrintCx<'_>,
+        commands: &mut Vec<crate::ir::Stmt>,
+        stack: &mut TranslateStack,
+    ) {
+        super::make_commands::make_all_commands_stmt_impl(self, graph, cx, commands, stack);
+    }
+
     fn final_process_stack(
         &self,
         graph: &mut Graph,
         _stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<crate::ir::Stmt>,
         _path: Option<&str>,
     ) {
-        self.set_frame_loaded_scope(output.iter().map(|item| item.clone_box()).collect());
+        self.set_frame_loaded_scope(output.clone());
         let _ = graph;
     }
 
@@ -228,7 +236,7 @@ impl GraphHooks for ActionGraph {
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
-        list: &[Box<dyn GraphTargetItem>],
+        list: &[crate::ir::Stmt],
     ) -> Option<SecondPassData> {
         super::second_pass::prepare_second_pass_impl(
             self,

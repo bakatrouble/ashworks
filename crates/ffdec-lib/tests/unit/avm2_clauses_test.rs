@@ -267,6 +267,9 @@ fn move_super_out_of_early_return_moves_rest_into_negated_if() {
             cond: Expr::new(ExprKind::Lit(Lit::Int(1, Rc::from("1"), false))),
             then_: vec![Stmt::Return(None)],
             els: Vec::new(),
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         },
         Stmt::Expr(Expr::new(ExprKind::SuperConstruct {
             prefix: None,

@@ -297,6 +297,24 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             convert_store_register(ctx, v, line),
         ));
     }
+    if let Some(v) =
+        any.downcast_ref::<crate::flash::action::model::cast_op_action_item::CastOpActionItem>()
+    {
+        // Step-7 flip: structured conversion (was an
+        // opaque text capture) so typed-catch parsing
+        // can read cast operands after the print flip.
+        let value = convert_expr(ctx, v.object.as_ref());
+        let mut ty = super::convert_ty(v.constructor.as_ref())
+            .unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
+        let stripped = ty.name.trim_matches('"').to_string();
+        if stripped != ty.name.as_ref() {
+            ty = crate::ir::TypeExpr::new(&stripped);
+        }
+        return Some((
+            "CastOpActionItem",
+            Expr::at(ExprKind::Convert { value, ty }, line),
+        ));
+    }
     if let Some(v) = any.downcast_ref::<DefineLocalActionItem>() {
         return Some(("DefineLocalActionItem", convert_define_local(ctx, v, line)));
     }

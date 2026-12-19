@@ -13,21 +13,14 @@
 use std::collections::HashMap;
 
 use crate::flash::action::Action;
-use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
-use crate::flash::action::model::init_array_action_item::InitArrayActionItem;
-use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
-use crate::flash::action::model::set_property_action_item::SetPropertyActionItem;
-use crate::flash::action::model::set_type_action_item::set_type_get_value;
-use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
 use crate::flash::action::special::ActionEnd;
 use crate::flash::action::swf5::field::ActionConstantPool;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::clip_actions::ClipActionRecord;
 use crate::flash::xfl::component_definition::ComponentDefinition;
-use crate::graph::graph_target_item::GraphTargetItem;
 
-use super::literal::{empty_array, literal, parameter_value};
+use super::literal::{empty_array_expr, literal_expr, parameter_value_expr};
 use super::{As2RegistrationAnalysis, InitializerKey, place_info, remove_depth, tree_for};
 
 impl As2RegistrationAnalysis {
@@ -154,7 +147,7 @@ impl As2RegistrationAnalysis {
         let mut values: Vec<(String, String)> = Vec::new();
         let mut arrays: HashMap<String, Vec<Option<String>>> = HashMap::new();
         for item in &tree {
-            if !extract_parameter(item.as_ref(), definition, &mut values, &mut arrays) {
+            if !extract_parameter(item, definition, &mut values, &mut arrays) {
                 return false;
             }
         }
@@ -187,40 +180,48 @@ fn put_value(values: &mut Vec<(String, String)>, name: &str, value: String) -> b
 /// One construct-handler statement (Java tree
 /// loop). `false` aborts the analysis.
 fn extract_parameter(
-    item: &dyn GraphTargetItem,
+    stmt: &crate::ir::Stmt,
     definition: &ComponentDefinition,
     values: &mut Vec<(String, String)>,
     arrays: &mut HashMap<String, Vec<Option<String>>>,
 ) -> bool {
+    use crate::ir::{ExprKind, Stmt};
+
     // Flash 5 emits _name through SetProperty
-    // rather than SetVariable.
+    // rather than SetVariable (empty target converts
+    // to a bare `_name` name expression).
     if definition.smart_clip
-        && let Some(property) = item.as_any().downcast_ref::<SetPropertyActionItem>()
+        && let Stmt::Assign {
+            target,
+            value: Some(value),
+            ..
+        } = stmt
+        && matches!(&target.kind, ExprKind::NameExpr { text, .. } if text.as_ref() == "_name")
     {
-        let value = set_type_get_value(item).and_then(|value| literal(value.as_ref()));
-        let Some(value) = value else {
+        let Some(value) = literal_expr(value) else {
             return false;
         };
-        if literal(property.target.as_ref()).as_deref() != Some("")
-            || property.property_index != 13
-            || values.iter().any(|(key, _)| key == "_name")
-        {
+        if values.iter().any(|(key, _)| key == "_name") {
             return false;
         }
         values.push(("_name".to_string(), value));
         return true;
     }
-    if let Some(member) = item.as_any().downcast_ref::<SetMemberActionItem>() {
-        let name = member
-            .object
-            .as_any()
-            .downcast_ref::<GetVariableActionItem>()
-            .and_then(|variable| literal(variable.name.as_ref()));
+    if let Stmt::Assign {
+        target,
+        value: Some(value),
+        ..
+    } = stmt
+        && let ExprKind::Member { base, display, .. } = &target.kind
+    {
+        let name = match base.as_ref().map(|b| &b.kind) {
+            Some(ExprKind::GetVariable { name, .. }) => literal_expr(name),
+            _ => None,
+        };
         let Some(name) = name else {
             return false;
         };
-        let value = set_type_get_value(item).and_then(|value| literal(value.as_ref()));
-        let Some(value) = value else {
+        let Some(value) = literal_expr(value) else {
             return false;
         };
         if value.contains(',') || value.contains('\n') || value.contains('\r') {
@@ -229,45 +230,47 @@ fn extract_parameter(
         let Some(array) = arrays.get_mut(&name) else {
             return false;
         };
-        if literal(member.object_name.as_ref()).as_deref() != Some(array.len().to_string().as_str())
-        {
+        if display.as_ref() != array.len().to_string().as_str() {
             return false;
         }
         array.push(Some(value));
-        let joined = join_literals(array);
-        let Some(joined) = joined else {
+        let Some(joined) = join_literals(array) else {
             return false;
         };
         let _ = put_value(values, &name, joined);
         return true;
     }
-    let Some(assignment) = item.as_any().downcast_ref::<SetVariableActionItem>() else {
+    let Stmt::Assign {
+        target,
+        value: assigned,
+        ..
+    } = stmt
+    else {
         return false;
     };
-    let Some(name) = literal(assignment.name.as_ref()) else {
+    let ExprKind::GetVariable {
+        name: name_expr, ..
+    } = &target.kind
+    else {
+        return false;
+    };
+    let Some(name) = literal_expr(name_expr) else {
         return false;
     };
     let parameter = definition.parameter(&name);
-    let assigned = set_type_get_value(item);
     let Some(assigned) = assigned.as_ref() else {
         return false;
     };
     let is_array_parameter = parameter.is_some_and(|param| param.parameter_type == "Array");
-    if is_array_parameter
-        && let Some(init_array) = assigned.as_any().downcast_ref::<InitArrayActionItem>()
-    {
+    if is_array_parameter && let ExprKind::ArrayLit(values_array) = &assigned.kind {
         arrays.insert(
             name.clone(),
-            init_array
-                .values
-                .iter()
-                .map(|child| literal(child.as_ref()))
-                .collect(),
+            values_array.iter().map(literal_expr).collect(),
         );
-    } else if is_array_parameter && empty_array(assigned.as_ref()) {
+    } else if is_array_parameter && empty_array_expr(assigned) {
         arrays.insert(name.clone(), Vec::new());
     }
-    let Some(value) = parameter.and_then(|param| parameter_value(assigned.as_ref(), param)) else {
+    let Some(value) = parameter.and_then(|param| parameter_value_expr(assigned, param)) else {
         return false;
     };
     !put_value(values, &name, value)

@@ -45,9 +45,17 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     } else {
         (v.expression.as_ref(), &v.on_true, &v.on_false)
     };
+    let (on_true_part, on_false_part) = if inverted.is_some() {
+        (v.on_false_part.clone(), v.on_true_part.clone())
+    } else {
+        (v.on_true_part.clone(), v.on_false_part.clone())
+    };
     Stmt::If {
         cond: convert_expr(ctx, cond_item),
         then_: convert_list(ctx, then_items),
         els: convert_list(ctx, else_items),
+        decision_part: v.decision_part.clone(),
+        on_true_part,
+        on_false_part,
     }
 }

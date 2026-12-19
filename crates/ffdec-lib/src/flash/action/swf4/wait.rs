@@ -131,9 +131,12 @@ impl Action for ActionWaitForFrame2 {
         static_operation: i32,
         path: &str,
     ) {
+        // Step-7 flip: emitted as a recorded-IR carrier
+        // statement (converted verbatim downstream).
+        let ld = local_data.ir_local_data();
         let frame = stack
-            .pop()
-            .unwrap_or_else(|| Box::new(PopItem::fresh_for_stack()));
+            .pop_ir(&ld, crate::ir::Dialect::As2)
+            .unwrap_or_else(|| crate::ir::Expr::new(crate::ir::ExprKind::Pop(None, 0)));
         let body = crate::flash::action::action_graph::wait_body::translate_wait_body(
             local_data,
             &self.skipped,
@@ -142,12 +145,15 @@ impl Action for ActionWaitForFrame2 {
             static_operation,
             path,
         );
-        stack.add_to_output(Box::new(IfFrameLoadedActionItem::new(
-            frame,
-            body,
-            Some(self.clone_rc()),
-            local_data.line_start_instruction(),
-        )));
+        stack.add_to_output(Box::new(
+            crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![
+                crate::ir::Stmt::As2IfFrameLoaded {
+                    frame,
+                    body,
+                    store_size: Some(self.skip_count),
+                },
+            ]),
+        ));
     }
 
     fn java_to_string(&self) -> String {

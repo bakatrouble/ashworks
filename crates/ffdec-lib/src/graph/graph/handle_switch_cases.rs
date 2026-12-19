@@ -6,22 +6,17 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{cmd_is_empty, cmd_last, cmd_push, cmd_take_items};
 use crate::graph::graph::handle_switch::unique_parts;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::exit_item::is_exit_item;
-use crate::graph::model::goto_item::GotoItem;
-use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::Stmt;
+use crate::ir::print_arena::{sl_is_empty, sl_last, sl_push, sl_take_items};
 
 impl Graph {
     /// Sorts case bodies by leadsTo (Java loopi phase).
@@ -103,8 +98,9 @@ impl Graph {
         stack: &mut TranslateStack,
         current_loop: &LoopRef,
         local_line_start: Option<&Rc<dyn GraphSourceItem>>,
-    ) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-        let mut case_commands: Vec<Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    ) -> Vec<Vec<Stmt>> {
+        let _ = local_line_start;
+        let mut case_commands: Vec<Vec<Stmt>> = Vec::new();
         for i in 0..case_bodies.len() {
             let mut will_have_break = false;
             if i + 1 < case_bodies.len()
@@ -165,52 +161,44 @@ impl Graph {
                 0,
             );
             if will_have_break
-                && !cmd_is_empty(&commands_cell)
-                && let Some(last) = cmd_last(&commands_cell)
+                && !sl_is_empty(&commands_cell)
+                && let Some(last) = sl_last(&commands_cell)
             {
-                let last_is_control = last.as_any().downcast_ref::<ContinueItem>().is_some()
-                    || last.as_any().downcast_ref::<BreakItem>().is_some()
-                    || last.as_any().downcast_ref::<GotoItem>().is_some()
-                    || last.as_any().downcast_ref::<ScriptEndItem>().is_some()
-                    || is_exit_item(last.as_ref());
+                let last_is_control = matches!(
+                    last,
+                    Stmt::Continue { .. }
+                        | Stmt::Break { .. }
+                        | Stmt::Goto { .. }
+                        | Stmt::ScriptEnd(_)
+                ) || is_exit_stmt(&last);
                 if !last_is_control {
-                    cmd_push(
+                    sl_push(
                         &commands_cell,
-                        Box::new(BreakItem::new(
-                            self.dialect.clone(),
-                            None,
-                            local_line_start.cloned(),
-                            current_loop.borrow().id,
-                        )),
+                        Stmt::Break {
+                            label: None,
+                            script_end_return: false,
+                            loop_id: current_loop.borrow().id,
+                        },
                     );
                 }
             }
-            self.make_all_commands_cmd(&commands_cell, &mut sub_stack);
-            case_commands.push(cmd_take_items(&commands_cell));
+            self.make_all_commands_cmd(&branch_cx, &commands_cell, &mut sub_stack);
+            case_commands.push(sl_take_items(&commands_cell));
         }
         case_commands
     }
 
     /// Merges single-break case runs (Java trailing
     /// phase of `handleSwitch`).
-    pub(crate) fn merge_single_break_case_runs(
-        case_commands: &mut [Vec<Box<dyn GraphTargetItem>>],
-        loop_id: i64,
-    ) {
+    pub(crate) fn merge_single_break_case_runs(case_commands: &mut [Vec<Stmt>], loop_id: i64) {
         // Merge single-break case runs (Java trailing phase).
         for i in 0..case_commands.len() {
             let single_break = case_commands[i].len() == 1
-                && case_commands[i][0]
-                    .as_any()
-                    .downcast_ref::<BreakItem>()
-                    .is_some_and(|br| br.loop_id == loop_id);
+                && matches!(&case_commands[i][0], Stmt::Break { loop_id: id, .. } if *id == loop_id);
             if single_break {
                 for j in (i + 1)..case_commands.len() {
                     let next_single = case_commands[j].len() == 1
-                        && case_commands[j][0]
-                            .as_any()
-                            .downcast_ref::<BreakItem>()
-                            .is_some_and(|br| br.loop_id == loop_id);
+                        && matches!(&case_commands[j][0], Stmt::Break { loop_id: id, .. } if *id == loop_id);
                     if next_single {
                         case_commands[j - 1].remove(0);
                     } else {

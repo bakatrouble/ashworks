@@ -94,6 +94,7 @@ pub(super) fn structure_copied_enumeration_key(
         cond: end_cond,
         then_: end_true,
         els: end_false,
+        ..
     }) = body.get(1)
     else {
         return false;

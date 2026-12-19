@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! IR-only stack value carrier (FLEX-282 step-7 flip):
+//! flipped print handlers push computation results
+//! (ternar/short-circuit) onto the translate stack as
+//! IR expressions; instruction handlers still consume
+//! legacy boxes, so the value rides in a minimal item
+//! whose `recorded_ir` is authoritative (production
+//! conversion contexts honor it — see
+//! `ir::convert::convert_expr`). Deleted with the
+//! legacy stack in S4.
+
+use std::any::Any;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::model::local_data::LocalData;
+
+/// Placeholder item carrying only recorded IR.
+#[derive(Debug, Clone)]
+pub struct IrOnlyItem {
+    base: TargetBase,
+    /// Recorded statements for statement-level items
+    /// (step-7 flip bridge for AS2 container emission;
+    /// honored by `ir::convert::stmt::convert_stmt`).
+    pub recorded_stmts: Option<Vec<crate::ir::Stmt>>,
+}
+
+impl IrOnlyItem {
+    /// Constructs an empty carrier (recorded IR is set
+    /// by the pushing stack helper).
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            base: TargetBase::new(None, None, None, PRECEDENCE_PRIMARY, None),
+            recorded_stmts: None,
+        }
+    }
+
+    /// Constructs a statement carrier (AS2 container
+    /// emission bridge).
+    #[must_use]
+    pub fn new_stmts(stmts: Vec<crate::ir::Stmt>) -> Self {
+        let mut item = Self::new();
+        if let Some(crate::ir::Stmt::Expr(expr)) = stmts.first() {
+            item.base.recorded_ir = Some(expr.clone());
+        }
+        item.recorded_stmts = Some(stmts);
+        item
+    }
+}
+
+impl Default for IrOnlyItem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl crate::graph::simple_value::SimpleValue for IrOnlyItem {
+    fn is_simple_value(&self) -> bool {
+        // Never renders as a simple legacy value; the
+        // recorded IR decides downstream.
+        false
+    }
+}
+
+impl GraphTargetItem for IrOnlyItem {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn append_to(&self, _writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        // IR-only carrier: never rendered on the legacy
+        // path (converted before printing).
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        crate::graph::type_item::TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<IrOnlyItem>()
+            .is_some_and(|other_item| other_item.base.recorded_ir == self.base.recorded_ir)
+    }
+}
+
+impl PartialEq for IrOnlyItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.base.recorded_ir == other.base.recorded_ir
+            && self.recorded_stmts == other.recorded_stmts
+    }
+}
+
+impl Eq for IrOnlyItem {}

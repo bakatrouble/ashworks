@@ -149,16 +149,15 @@ impl Avm2Code {
                 seen_methods.clone(),
             )
         };
-        let (legacy_items, mut final_data) = match translate(None) {
+        let (items, mut final_data) = match translate(None) {
             Ok(pair) => pair,
             Err(second_pass) => translate(Some(second_pass.get_data().clone())).unwrap_or_default(),
         };
 
-        // Plan D cut: convert to IR with the print-pass
-        // LocalData (Java `toString` fqn adjustment:
-        // fullyQualifiedNames minus this body's trait
-        // names), then the IR final passes in the
-        // Graph.translate order.
+        // Step-7 flip: `translate` returns IR statements
+        // directly; boundary passes run below in
+        // Graph.translate order (LocalData feeds the
+        // snapshot conversions and render passes).
         let mut fqn2: Vec<DottedChain> = fully_qualified_names.clone();
         if let Some(body_ref) = &body {
             for trait_ in &body_ref.traits {
@@ -189,11 +188,14 @@ impl Avm2Code {
         let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, Dialect::As3);
         ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
         ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-        let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
-        drop(legacy_items);
+        let mut stmts = items;
         crate::ir::stack_finish::finish_boundary(&mut ctx, &mut stmts, &mut final_data);
-        let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
-        let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
+        let mut conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
+        let mut conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
+        if let Some(data) = &mut final_data {
+            conversion_dup_reads.extend(std::mem::take(&mut data.conversion_dup_reads));
+            conversion_expr_addrs.extend(std::mem::take(&mut data.conversion_expr_addrs));
+        }
         drop(ctx);
         crate::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut stmts);
         crate::ir::resolve_pops::promote_unpopped_pushes(&mut stmts, false);

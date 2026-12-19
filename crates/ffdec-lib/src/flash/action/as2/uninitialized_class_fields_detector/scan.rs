@@ -2,234 +2,291 @@
 //! Package registration and assignment scans of
 //! `UninitializedClassFieldsDetector` (Java phase 1
 //! registration + `this.x` scan, phase 2 static scan).
+//! Step-7 flip onto IR statements/expressions.
 
 use std::rc::Rc;
 
 use crate::flash::action::as2::method::Method;
 use crate::flash::action::as2::trait_::Trait;
 use crate::flash::action::as2::variable::Variable;
-use crate::flash::action::model::call_method_action_item::CallMethodActionItem;
-use crate::flash::action::model::clauses::class_action_item::ClassActionItem;
-use crate::flash::action::model::clauses::interface_action_item::InterfaceActionItem;
-use crate::flash::action::model::delete_action_item::DeleteActionItem;
-use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
-use crate::flash::action::model::function_action_item::FunctionActionItem;
-use crate::flash::action::model::get_member_action_item::GetMemberActionItem;
-use crate::flash::action::model::new_method_action_item::NewMethodActionItem;
-use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::graph_target_item::helpers::visit_recursively;
-use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::ir::{As2ClassMemberKind, ExprKind, ExprRef, Lit, Stmt};
 
-use super::{
-    ClassInheritanceMap, ClassTraitsMap, TraitAccumulator, contains_trait, get_full_path, join_path,
-};
+use super::{ClassInheritanceMap, ClassTraitsMap, TraitAccumulator, contains_trait};
+
+/// String carried by a name expression (Java
+/// `direct_string` over DirectValue name items).
+fn direct_string_expr(expr: &ExprRef) -> Option<String> {
+    match &expr.kind {
+        ExprKind::Lit(Lit::Str(text)) => Some(text.to_string()),
+        ExprKind::NameExpr { text, .. } => Some(text.to_string()),
+        ExprKind::GetVariable { name, .. } => direct_string_expr(name),
+        _ => None,
+    }
+}
+
+/// Dotted member path of an expression (Java
+/// `getMembersPath`): member chains over a variable /
+/// register root.
+fn expr_path(expr: &ExprRef) -> Option<Vec<String>> {
+    match &expr.kind {
+        ExprKind::Member {
+            base: Some(base),
+            display,
+            ..
+        } => {
+            let mut path = expr_path(base)?;
+            path.push(display.to_string());
+            Some(path)
+        }
+        ExprKind::GetVariable { name, .. } => direct_string_expr(name).map(|n| vec![n]),
+        ExprKind::NameExpr { text, .. } => Some(vec![text.to_string()]),
+        ExprKind::Lit(Lit::Str(text)) => Some(vec![text.to_string()]),
+        _ => None,
+    }
+}
+
+/// Full assignment path of an expression (Java
+/// `getFullPath`).
+fn full_path_expr(expr: &ExprRef) -> Option<Vec<String>> {
+    match &expr.kind {
+        ExprKind::Member { .. } => expr_path(expr),
+        ExprKind::Assign { target, .. } => expr_path(target),
+        ExprKind::Call { callee, .. } => expr_path(callee),
+        ExprKind::CallMethod {
+            receiver, method, ..
+        } => {
+            let mut path = expr_path(receiver)?;
+            path.push(method.to_string());
+            Some(path)
+        }
+        ExprKind::GetVariable { name, .. } => direct_string_expr(name).map(|n| vec![n]),
+        _ => None,
+    }
+}
+
+/// Joined dotted path (Java `join_path`).
+fn join_expr_path(expr: &ExprRef) -> String {
+    expr_path(expr).map_or_default(|path| path.join("."))
+}
 
 /// Registers interfaces/classes found at the top level
 /// of a `__Packages.*` script tree (Java phase 1 first
 /// loop).
 pub(super) fn register_packages_tree(
-    tree: &[Box<dyn GraphTargetItem>],
+    tree: &[Stmt],
     class_traits: &mut ClassTraitsMap,
     class_inheritance: &mut ClassInheritanceMap,
 ) {
     for item in tree {
-        if let Some(interface) = item.as_any().downcast_ref::<InterfaceActionItem>() {
-            let class_name = join_path(interface.name.as_ref());
+        let Stmt::Expr(expr) = item else {
+            continue;
+        };
+        if let ExprKind::As2Interface { name, supers } = &expr.kind {
+            let class_name = join_expr_path(name);
             let parents = class_inheritance.entry(class_name.clone()).or_default();
             parents.clear();
-            for imp in &interface.super_interfaces {
-                parents.push(join_path(imp.as_ref()));
+            for imp in supers {
+                parents.push(join_expr_path(imp));
             }
         }
-        if let Some(class) = item.as_any().downcast_ref::<ClassActionItem>() {
-            let class_name = join_path(class.class_name.as_ref());
+        if let ExprKind::As2Class {
+            name: class_name_expr,
+            extends,
+            implements,
+            members,
+            ..
+        } = &expr.kind
+        {
+            let class_name = join_expr_path(class_name_expr);
             let parents = class_inheritance.entry(class_name.clone()).or_default();
             parents.clear();
             let traits = class_traits.entry(class_name.clone()).or_default();
-            for (index, (key, value)) in class.traits.iter().enumerate() {
-                let Some(dv) = key.as_any().downcast_ref::<DirectValueActionItem>() else {
-                    continue;
-                };
-                let Some(name) = dv.get_as_string() else {
-                    continue;
-                };
-                let is_static = class.traits_static.get(index).copied().unwrap_or(false);
-                if value
-                    .as_ref()
-                    .is_some_and(|v| v.as_any().downcast_ref::<FunctionActionItem>().is_some())
-                {
-                    if let Some(short_name) = name
-                        .strip_prefix("__get__")
-                        .or_else(|| name.strip_prefix("__set__"))
-                    {
+            for member in members {
+                let is_static = member.static_;
+                match &member.kind {
+                    As2ClassMemberKind::Function(function_expr) => {
+                        let (fname, getter, setter) = match &function_expr.kind {
+                            ExprKind::As2Function {
+                                name,
+                                getter,
+                                setter,
+                                ..
+                            } => (
+                                name.as_ref().map_or_default(|n| n.to_string()),
+                                *getter,
+                                *setter,
+                            ),
+                            _ => (String::new(), false, false),
+                        };
+                        if getter || setter {
+                            // The converter already stripped
+                            // the __get__/__set__ prefix; the
+                            // legacy registration inserted
+                            // both the short variable and the
+                            // prefixed method.
+                            traits.insert(
+                                fname.clone(),
+                                Rc::new(Variable::new(is_static, &fname, &fname, &class_name))
+                                    as Rc<dyn Trait>,
+                            );
+                            let prefixed = if getter {
+                                format!("__get__{fname}")
+                            } else {
+                                format!("__set__{fname}")
+                            };
+                            traits.insert(
+                                prefixed.clone(),
+                                Rc::new(Method::new(is_static, &prefixed, "Unknown", &class_name))
+                                    as Rc<dyn Trait>,
+                            );
+                        } else {
+                            traits.insert(
+                                fname.clone(),
+                                Rc::new(Method::new(is_static, &fname, "Unknown", &class_name))
+                                    as Rc<dyn Trait>,
+                            );
+                        }
+                    }
+                    As2ClassMemberKind::Var(name) => {
+                        let name = name.to_string();
                         traits.insert(
-                            short_name.to_string(),
-                            Rc::new(Variable::new(
-                                is_static,
-                                short_name,
-                                short_name,
-                                &class_name,
-                            )) as Rc<dyn Trait>,
+                            name.clone(),
+                            Rc::new(Variable::new(is_static, &name, &name, &class_name))
+                                as Rc<dyn Trait>,
                         );
                     }
-                    traits.insert(
-                        name.clone(),
-                        Rc::new(Method::new(is_static, &name, "Unknown", &class_name))
-                            as Rc<dyn Trait>,
-                    );
-                } else {
-                    traits.insert(
-                        name.clone(),
-                        Rc::new(Variable::new(is_static, &name, &name, &class_name))
-                            as Rc<dyn Trait>,
-                    );
                 }
             }
-            if let Some(extends) = &class.extends_op {
-                parents.push(join_path(extends.as_ref()));
+            if let Some(extends) = extends {
+                parents.push(join_expr_path(extends));
             } else {
                 parents.push("Object".to_string());
             }
-            for imp in &class.implements_op {
-                parents.push(join_path(imp.as_ref()));
+            for imp in implements {
+                parents.push(join_expr_path(imp));
             }
         }
     }
 }
 
-/// Visitor for the `this.x` scan (Java anonymous visitor
-/// in the phase 1 second loop).
-struct ThisAssignVisitor<'a> {
-    class_name: String,
-    class_traits: &'a ClassTraitsMap,
-    class_inheritance: &'a ClassInheritanceMap,
-    result_instance: &'a mut TraitAccumulator,
-}
-
-impl GraphTargetVisitorInterface for ThisAssignVisitor<'_> {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
-        if let Some(path) = get_full_path(item) {
-            let (parent, last) = path.split_at(path.len() - 1);
-            let name = &last[0];
-            if parent == ["this"]
-                && !contains_trait(
-                    self.class_traits,
-                    self.class_inheritance,
-                    &self.class_name,
-                    name,
-                )
-                && !self
-                    .result_instance
-                    .get(&self.class_name)
-                    .is_some_and(|traits| traits.iter().any(|(n, _)| n == name))
-            {
-                self.result_instance
-                    .entry(self.class_name.clone())
-                    .or_default()
-                    .push((
-                        name.clone(),
-                        Rc::new(Variable::new(false, name, "", &self.class_name)) as Rc<dyn Trait>,
-                    ));
+/// Walks every expression in a statement tree
+/// (Java `visitRecursively` order approximation:
+/// statement exprs depth-first, then sublists).
+fn walk_exprs(stmts: &[Stmt], visit: &mut dyn FnMut(&ExprRef)) {
+    fn walk_expr(expr: &ExprRef, visit: &mut dyn FnMut(&ExprRef)) {
+        visit(expr);
+        for child in crate::ir::query::children(expr) {
+            walk_expr(&child, visit);
+        }
+    }
+    fn walk_stmt(stmt: &Stmt, visit: &mut dyn FnMut(&ExprRef)) {
+        for expr in stmt.direct_exprs() {
+            walk_expr(&expr, visit);
+        }
+        for sub in stmt.subs() {
+            for child in sub {
+                walk_stmt(child, visit);
             }
         }
-        true
+    }
+    for stmt in stmts {
+        walk_stmt(stmt, visit);
     }
 }
 
 /// Scans class trait bodies for `this.x` assignments
 /// (Java phase 1 second loop).
 pub(super) fn scan_this_assignments(
-    tree: &[Box<dyn GraphTargetItem>],
+    tree: &[Stmt],
     class_traits: &ClassTraitsMap,
     class_inheritance: &ClassInheritanceMap,
     result_instance: &mut TraitAccumulator,
 ) {
     for item in tree {
-        let Some(class) = item.as_any().downcast_ref::<ClassActionItem>() else {
+        let Stmt::Expr(expr) = item else {
             continue;
         };
-        let class_name = join_path(class.class_name.as_ref());
-        for (_, value) in &class.traits {
-            let Some(value) = value else {
+        let ExprKind::As2Class {
+            name: class_name_expr,
+            members,
+            ..
+        } = &expr.kind
+        else {
+            continue;
+        };
+        let class_name = join_expr_path(class_name_expr);
+        for member in members {
+            let As2ClassMemberKind::Function(function_expr) = &member.kind else {
                 continue;
             };
-            let mut visitor = ThisAssignVisitor {
-                class_name: class_name.clone(),
-                class_traits,
-                class_inheritance,
-                result_instance,
+            let ExprKind::As2Function { body, .. } = &function_expr.kind else {
+                continue;
             };
-            if visitor.visit(value.as_ref()) {
-                visit_recursively(value.as_ref(), &mut visitor);
-            }
+            let mut visit = |candidate: &ExprRef| {
+                if let Some(path) = full_path_expr(candidate) {
+                    let (parent, last) = path.split_at(path.len() - 1);
+                    let name = &last[0];
+                    if parent == ["this"]
+                        && !contains_trait(class_traits, class_inheritance, &class_name, name)
+                        && !result_instance
+                            .get(&class_name)
+                            .is_some_and(|traits| traits.iter().any(|(n, _)| n == name))
+                    {
+                        result_instance
+                            .entry(class_name.clone())
+                            .or_default()
+                            .push((
+                                name.clone(),
+                                Rc::new(Variable::new(false, name, "", &class_name))
+                                    as Rc<dyn Trait>,
+                            ));
+                    }
+                }
+            };
+            walk_exprs(body, &mut visit);
         }
-    }
-}
-
-/// Visitor for the static `ClassName.x` scan (Java
-/// anonymous visitor in phase 2).
-struct StaticAssignVisitor<'a> {
-    class_traits: &'a ClassTraitsMap,
-    class_inheritance: &'a ClassInheritanceMap,
-    result_instance: &'a TraitAccumulator,
-    result_static: &'a mut TraitAccumulator,
-}
-
-impl GraphTargetVisitorInterface for StaticAssignVisitor<'_> {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
-        let any = item.as_any();
-        let is_candidate = any.downcast_ref::<SetMemberActionItem>().is_some()
-            || any.downcast_ref::<CallMethodActionItem>().is_some()
-            || any.downcast_ref::<NewMethodActionItem>().is_some()
-            || any.downcast_ref::<DeleteActionItem>().is_some()
-            || any.downcast_ref::<GetMemberActionItem>().is_some();
-        if is_candidate && let Some(path) = get_full_path(item) {
-            let (parent, last) = path.split_at(path.len() - 1);
-            let class_name = parent.join(".");
-            let name = &last[0];
-            if self.class_inheritance.contains_key(&class_name)
-                && !contains_trait(self.class_traits, self.class_inheritance, &class_name, name)
-                && !self
-                    .result_instance
-                    .get(&class_name)
-                    .is_some_and(|traits| traits.iter().any(|(n, _)| n == name))
-                && !self
-                    .result_static
-                    .get(&class_name)
-                    .is_some_and(|traits| traits.iter().any(|(n, _)| n == name))
-            {
-                self.result_static
-                    .entry(class_name.clone())
-                    .or_default()
-                    .push((
-                        name.clone(),
-                        Rc::new(Variable::new(true, name, "", &class_name)) as Rc<dyn Trait>,
-                    ));
-            }
-        }
-        true
     }
 }
 
 /// Scans a script tree for static `ClassName.x` usages
 /// (Java phase 2 per-script visitor).
 pub(super) fn scan_static_assignments(
-    tree: &[Box<dyn GraphTargetItem>],
+    tree: &[Stmt],
     class_traits: &ClassTraitsMap,
     class_inheritance: &ClassInheritanceMap,
     result_instance: &TraitAccumulator,
     result_static: &mut TraitAccumulator,
 ) {
-    let mut visitor = StaticAssignVisitor {
-        class_traits,
-        class_inheritance,
-        result_instance,
-        result_static,
-    };
-    for item in tree {
-        if visitor.visit(item.as_ref()) {
-            visit_recursively(item.as_ref(), &mut visitor);
+    fn is_candidate(expr: &ExprRef) -> bool {
+        match &expr.kind {
+            ExprKind::Assign { target, .. } => matches!(target.kind, ExprKind::Member { .. }),
+            ExprKind::Call { .. } | ExprKind::CallMethod { .. } | ExprKind::Member { .. } => true,
+            _ => false,
         }
     }
+    let mut visit = |expr: &ExprRef| {
+        if is_candidate(expr)
+            && let Some(path) = full_path_expr(expr)
+            && path.len() >= 2
+        {
+            let (parent, last) = path.split_at(path.len() - 1);
+            let class_name = parent.join(".");
+            let name = &last[0];
+            if class_inheritance.contains_key(&class_name)
+                && !contains_trait(class_traits, class_inheritance, &class_name, name)
+                && !result_instance
+                    .get(&class_name)
+                    .is_some_and(|traits| traits.iter().any(|(n, _)| n == name))
+                && !result_static
+                    .get(&class_name)
+                    .is_some_and(|traits| traits.iter().any(|(n, _)| n == name))
+            {
+                result_static.entry(class_name.clone()).or_default().push((
+                    name.clone(),
+                    Rc::new(Variable::new(true, name, "", &class_name)) as Rc<dyn Trait>,
+                ));
+            }
+        }
+    };
+    walk_exprs(tree, &mut visit);
 }

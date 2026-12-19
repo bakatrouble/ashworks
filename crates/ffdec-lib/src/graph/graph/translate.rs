@@ -14,7 +14,6 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_list_new, cmd_take_items};
 use crate::graph::graph::populate::populate_parts;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
@@ -28,6 +27,7 @@ use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::second_pass_exception::SecondPassException;
 use crate::graph::throw_state::ThrowState;
 use crate::helpers::reference::Reference;
+use crate::ir::print_arena::{StmtList, sl_take_items, stmt_list_new};
 
 impl Graph {
     /// Translates the graph (Java `translate`).
@@ -40,7 +40,7 @@ impl Graph {
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         static_operation: i32,
         path: Option<&str>,
-    ) -> Result<Vec<Box<dyn GraphTargetItem>>, SecondPassException> {
+    ) -> Result<Vec<crate::ir::Stmt>, SecondPassException> {
         self.goto_target_ips.clear();
         let Some(heads) = self.heads.clone() else {
             return Ok(Vec::new());
@@ -77,11 +77,11 @@ impl Graph {
 
         // First pass print.
         let has_empty_stack_pops = Reference::new(false);
-        let mut gotos: Vec<GotoItem> = Vec::new();
-        let mut part_codes: Vec<(GraphPartRef, CmdList)> = Vec::new();
+        let mut gotos: Vec<Option<String>> = Vec::new();
+        let mut part_codes: Vec<(GraphPartRef, StmtList)> = Vec::new();
         let mut part_code_pos: Vec<(GraphPartRef, i32)> = Vec::new();
         let mut visited: Vec<GraphPartRef> = Vec::new();
-        let ret_cell = cmd_list_new();
+        let ret_cell = stmt_list_new();
         {
             let mut cx = PrintCx {
                 has_empty_stack_pops: &has_empty_stack_pops,
@@ -107,7 +107,7 @@ impl Graph {
                 0,
             );
         }
-        let mut ret = cmd_take_items(&ret_cell);
+        let mut ret = sl_take_items(&ret_cell);
 
         if !second_pass_present {
             let prepared =
@@ -129,13 +129,11 @@ impl Graph {
         // single-use label un-naming run on the IR at
         // the conversion boundaries; the print-phase
         // goto labels ride along in the captured data.
-        // `processScriptEnd` stays legacy here (step
-        // 6b-fix): its item-tree tail reach cannot be
-        // replicated post-conversion without changing
-        // AS2 final-process inputs (see script_end.rs).
+        // Step-7 flip: `processScriptEnd` runs on the
+        // direct-IR tree here (legacy position; see
+        // script_end.rs).
         Self::process_script_end(&mut ret);
-        let goto_labels: Vec<Option<String>> =
-            gotos.iter().map(|goto| goto.label_name.clone()).collect();
+        let goto_labels: Vec<Option<String>> = gotos;
 
         // FLEX-282 step 6a: `expandGotos` runs on the
         // IR at the conversion boundaries.
@@ -164,6 +162,12 @@ impl Graph {
         // conversion boundary consumes this data.
         final_data.do_not_process_ifs = self.do_not_process_ifs;
         final_data.goto_labels = goto_labels;
+        {
+            let mut harvest = stack.conversion_harvest.borrow_mut();
+            final_data.conversion_dup_reads = std::mem::take(&mut harvest.dup_reads);
+            final_data.conversion_expr_addrs = std::mem::take(&mut harvest.expr_addrs);
+            final_data.conversion_expr_positions = std::mem::take(&mut harvest.expr_positions);
+        }
         final_data.stack_snapshot = Some(stack.take_snapshot());
         self.captured_final_data = Some(final_data);
         // FLEX-282: `structureSharedConditionalTails` and
@@ -186,7 +190,7 @@ impl Graph {
         local_data: &dyn BaseLocalData,
         _loops: &[LoopRef],
         _throw_states: &[ThrowState],
-        _list: &[Box<dyn GraphTargetItem>],
+        _list: &[crate::ir::Stmt],
     ) -> Option<SecondPassData> {
         let mut data = SecondPassData::new();
         data.switch_cases = local_data.switch_cases().to_vec();

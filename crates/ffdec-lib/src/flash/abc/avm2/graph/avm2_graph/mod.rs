@@ -181,11 +181,11 @@ impl Avm2Graph {
     }
 }
 
-/// `translate_via_graph` result: legacy items plus the
-/// captured final-process data
+/// `translate_via_graph` result: IR statements plus
+/// the captured final-process data
 /// was set on the graph (FLEX-282 D3 seam).
 pub type TranslateViaGraphResult =
-    Result<(Vec<Box<dyn GraphTargetItem>>, Option<FinalProcessLocalData>), SecondPassException>;
+    Result<(Vec<crate::ir::Stmt>, Option<FinalProcessLocalData>), SecondPassException>;
 
 /// Translates via graph (Java `translateViaGraph`).
 #[allow(

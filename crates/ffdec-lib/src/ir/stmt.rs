@@ -5,6 +5,8 @@ use std::rc::Rc;
 
 use abc::structured::Trait;
 
+use crate::graph::graph_part::GraphPartRef;
+
 use super::{ExprRef, TypeExpr};
 
 /// One catch clause.
@@ -88,6 +90,12 @@ pub enum Stmt {
         then_: Vec<Stmt>,
         /// Else branch.
         els: Vec<Stmt>,
+        /// Decision part (Java `IfItem.decisionPart`).
+        decision_part: Option<GraphPartRef>,
+        /// On-true part (Java `IfItem.onTruePart`).
+        on_true_part: Option<GraphPartRef>,
+        /// On-false part (Java `IfItem.onFalsePart`).
+        on_false_part: Option<GraphPartRef>,
     },
     /// While loop; `label` pre-assigned (naming pass).
     While {

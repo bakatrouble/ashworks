@@ -49,13 +49,8 @@ use crate::ir::{ExprRef, node::Node};
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {
     items: Vec<Box<dyn GraphTargetItem>>,
-    /// IR counterparts aligned with `items` (FLEX-275 S3
-    /// producer flip, dual-carry: flipped producers record
-    /// their `ExprRef` here at push time; `None` = not yet
-    /// flipped / not converted, converted on demand by
-    /// `pop_ir`/`peek_ir`). Index-aligned with `items`;
-    /// `items_mut` direct mutation desyncs and the next
-    /// push heals by dropping IR (conservative reconvert).
+    /// IR counterparts aligned with `items` (dual-carry;
+    /// index-aligned, healed on desync).
     pub ir_items: Vec<Option<ExprRef>>,
     /// Generated-namespace registrations carried across
     /// IR conversions on this stack (converter state).
@@ -95,11 +90,11 @@ pub struct TranslateStack {
     /// Size of the connected output when connected (Java
     /// `prevOutputSize`); set by `set_connected_output`.
     pub prev_output_size: usize,
-    /// Fallback temp counter used when the local-data
-    /// cell is mutably borrowed elsewhere (port-only;
-    /// Java shares the object freely — see
+    /// Fallback temp counter (port-only; see
     /// `pop_from_output_inner`).
     pub fallback_temp_index: i32,
+    /// Conversion-report harvest shared across clones.
+    pub conversion_harvest: Rc<RefCell<ir_carry::ConversionHarvest>>,
 }
 
 impl Clone for TranslateStack {
@@ -146,6 +141,7 @@ impl Clone for TranslateStack {
                 .collect(),
             prev_output_size: self.prev_output_size,
             fallback_temp_index: self.fallback_temp_index,
+            conversion_harvest: self.conversion_harvest.clone(),
         }
     }
 }
@@ -188,6 +184,7 @@ impl TranslateStack {
             marks: HashMap::new(),
             prev_output_size: 0,
             fallback_temp_index: 0,
+            conversion_harvest: Rc::new(RefCell::new(ir_carry::ConversionHarvest::default())),
         }
     }
 

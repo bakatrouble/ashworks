@@ -23,7 +23,7 @@ use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 
 use super::eval::{self, EvalCtx};
 use super::expr::TypeExpr;
-use super::{Body, Dialect, Expr, ExprKind, ExprRef};
+use super::{Body, Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 mod capture;
 mod decl_item;
@@ -197,28 +197,28 @@ impl<'a> ConvertCtx<'a> {
     }
 }
 
-/// Converts an AS1/2 action tree to a token-printable `Body`.
+/// Finishes an AS1/2 action tree to a token-printable
+/// `Body` (step-7 flip: the tree is already IR from
+/// `printGraph`; the boundary passes run in legacy
+/// order over the captured final data).
 #[must_use]
 pub fn convert_actions_body(
-    tree: &[Box<dyn GraphTargetItem>],
+    mut stmts: Vec<Stmt>,
     local_data: &LocalData,
     captured_final_data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
     version: i32,
 ) -> Body {
-    let mut tree_size = tree.len();
-    if tree
-        .last()
-        .is_some_and(|last| last.as_any().downcast_ref::<ScriptEndItem>().is_some())
-    {
-        tree_size -= 1;
-    }
     let mut ctx = ConvertCtx::new(local_data, Dialect::As2);
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(size::COMPUTED_LIMIT);
-    let mut stmts = stmt::convert_list(&mut ctx, &tree[..tree_size]);
     crate::ir::stack_finish::finish_boundary_ref(&mut ctx, &mut stmts, captured_final_data);
-    let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
-    let conversion_expr_positions = std::mem::take(&mut ctx.report.expr_positions);
+    let mut conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
+    let mut conversion_expr_positions = std::mem::take(&mut ctx.report.expr_positions);
+    if let Some(data) = captured_final_data {
+        conversion_expr_addrs.extend(data.conversion_expr_addrs.iter().map(|(k, v)| (*k, *v)));
+        conversion_expr_positions
+            .extend(data.conversion_expr_positions.iter().map(|(k, v)| (*k, *v)));
+    }
     drop(ctx);
     // Promote unpopped pushes, then `finalProcessAll` on the IR.
     if let Some(data) = captured_final_data {
@@ -310,6 +310,16 @@ fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> E
     // reference (the old walk exhausted the budget on idx17866).
     if let Some((temp_index, ir)) = recorded_dup_ir(item) {
         ctx.report.dup_reads.push((temp_index, ir.clone()));
+        return ir;
+    }
+    // Step-7 flip: IR-only stack values (and other
+    // recorded items) convert to their recorded IR in
+    // production stack contexts (memo present); the
+    // whole-body boundary conversion (memo absent)
+    // keeps re-deriving from the item tree.
+    if ctx.memo.is_some()
+        && let Some(ir) = item.base().recorded_ir.clone()
+    {
         return ir;
     }
     if let Some(budget) = &mut ctx.budget {

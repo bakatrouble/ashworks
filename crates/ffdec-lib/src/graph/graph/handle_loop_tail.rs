@@ -1,47 +1,42 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Loop-item write-back helpers of `handleLoop` (split of
-//! `Graph.java`).
+//! `Graph.java`; step-7 flip onto `StmtList`).
 
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::universal_loop_item::UniversalLoopItem;
-use crate::ir::node::Node;
+use crate::ir::Stmt;
+use crate::ir::print_arena::StmtList;
 
 impl Graph {
-    pub(crate) fn put_back_loop_item(
-        ret: &crate::graph::graph::cmd_list::CmdList,
-        index: usize,
-        loop_item: Option<&dyn GraphTargetItem>,
-    ) {
+    pub(crate) fn put_back_loop_item(ret: &StmtList, index: usize, loop_item: Option<&Stmt>) {
         if let Some(item) = loop_item {
-            ret.borrow_mut()
-                .add_at(index, Node::from_legacy(item.clone_box()));
+            ret.borrow_mut().add_at(index, item.clone());
         }
     }
 
-    pub(crate) fn write_back_commands(
-        ret: &crate::graph::graph::cmd_list::CmdList,
-        commands: Vec<Box<dyn GraphTargetItem>>,
-    ) {
+    pub(crate) fn write_back_commands(ret: &StmtList, commands: Vec<Stmt>) {
         let mut borrowed = ret.borrow_mut();
         let Some(index) = borrowed
             .items()
             .iter()
-            .rposition(|item| item.as_any().downcast_ref::<UniversalLoopItem>().is_some())
+            .rposition(|item| matches!(item, Stmt::UniversalLoop { .. }))
         else {
             return;
         };
-        let mut boxed = borrowed.remove_at(index);
-        if let Some(universal) = boxed.as_any_mut().downcast_mut::<UniversalLoopItem>() {
-            universal.set_commands(commands);
+        let mut stmt = borrowed.remove_at(index);
+        if let Stmt::UniversalLoop { body, .. } = &mut stmt {
+            *body = commands;
         }
-        borrowed.add_at(index, boxed);
+        borrowed.add_at(index, stmt);
     }
 }
 
 /// Whether an item is a logical-op item (Java `instanceof
 /// LogicalOpItem`; concrete implementors enumerated).
-pub(crate) fn is_logical_op_item(item: &dyn GraphTargetItem) -> bool {
+/// Legacy-item version retained for not-yet-flipped
+/// consumers (deleted in S4).
+pub(crate) fn is_logical_op_item(
+    item: &dyn crate::graph::graph_target_item::GraphTargetItem,
+) -> bool {
     use std::any::TypeId;
 
     use crate::graph::model::and_item::AndItem;

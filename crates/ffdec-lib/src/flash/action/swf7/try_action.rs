@@ -189,8 +189,8 @@ impl Action for ActionTry {
 
     fn action_translate_container(
         &self,
-        mut content: Vec<Vec<Box<dyn GraphTargetItem>>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        mut content: Vec<Vec<crate::ir::Stmt>>,
+        _line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
         _output: &mut Vec<Box<dyn GraphTargetItem>>,
         _reg_names: &SharedRegNames,
@@ -198,11 +198,13 @@ impl Action for ActionTry {
         _functions: &SharedActionItems,
     ) {
         // Java translateContainer (typed-catch parsing in
-        // `parse_catch_typed` below).
+        // `parse_catch_typed` below). Step-7 flip: the
+        // try statement is emitted as a recorded-IR
+        // carrier (converted verbatim downstream).
         let try_commands = take_part(&mut content, 0);
-        let mut catch_exception_names: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-        let mut catch_exception_types: Vec<Option<Box<dyn GraphTargetItem>>> = Vec::new();
-        let mut catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        let mut catch_names: Vec<crate::ir::ExprRef> = Vec::new();
+        let mut catch_types: Vec<Option<crate::ir::ExprRef>> = Vec::new();
+        let mut catch_commands: Vec<Vec<crate::ir::Stmt>> = Vec::new();
         let mut p = 0usize;
         if self.catch_block_flag {
             p += 1;
@@ -211,19 +213,17 @@ impl Action for ActionTry {
                 parse_catch_typed(
                     body,
                     self.catch_register,
-                    &mut catch_exception_names,
-                    &mut catch_exception_types,
+                    &mut catch_names,
+                    &mut catch_types,
                     &mut catch_commands,
                 );
             } else {
-                catch_exception_names.push(Box::new(DirectValueActionItem::new(
-                    Some(self.clone_rc()),
-                    line_start_item,
-                    -1,
-                    PushValue::Str(self.catch_name.clone().unwrap_or_default()),
-                    Vec::new(),
+                catch_names.push(crate::ir::Expr::new(crate::ir::ExprKind::Lit(
+                    crate::ir::Lit::Str(std::rc::Rc::from(
+                        self.catch_name.clone().unwrap_or_default().as_str(),
+                    )),
                 )));
-                catch_exception_types.push(None);
+                catch_types.push(None);
                 catch_commands.push(body);
             }
         }
@@ -233,13 +233,48 @@ impl Action for ActionTry {
         } else {
             Vec::new()
         };
-        stack.add_to_output(Box::new(TryActionItem::new(
-            Some(try_commands),
-            catch_exception_names,
-            catch_exception_types,
-            catch_commands,
-            Some(finally_commands),
-        )));
+        fn expr_text(expr: &crate::ir::ExprRef) -> String {
+            match &expr.kind {
+                crate::ir::ExprKind::NameExpr { text, .. } => text.to_string(),
+                crate::ir::ExprKind::Lit(crate::ir::Lit::Str(text)) => text.to_string(),
+                crate::ir::ExprKind::GetVariable { name, .. } => match &name.kind {
+                    crate::ir::ExprKind::Lit(crate::ir::Lit::Str(text)) => text.to_string(),
+                    _ => String::new(),
+                },
+                _ => String::new(),
+            }
+        }
+        let catches: Vec<crate::ir::Catch> = catch_names
+            .iter()
+            .enumerate()
+            .map(|(index, name_expr)| {
+                let name_text = expr_text(name_expr);
+                let var = if name_text.is_empty() {
+                    TryActionItem::DEFAULT_EXCEPTION_NAME.to_string()
+                } else if !super::super::model::action_item::is_valid_name(&name_text, &[]) {
+                    super::super::model::action_item::print_identifier(&name_text)
+                } else {
+                    name_text
+                };
+                let ty = catch_types
+                    .get(index)
+                    .and_then(|t| t.as_ref())
+                    .map(|t| expr_text(t))
+                    .unwrap_or_default();
+                crate::ir::Catch {
+                    var,
+                    ty,
+                    body: catch_commands.get(index).cloned().unwrap_or_default(),
+                }
+            })
+            .collect();
+        stack.add_to_output(Box::new(
+            crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![crate::ir::Stmt::Try {
+                body: try_commands,
+                catches,
+                finally: Some(finally_commands),
+            }]),
+        ));
     }
 
     fn content_bytes_length(&self) -> i32 {

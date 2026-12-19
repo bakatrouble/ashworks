@@ -37,7 +37,7 @@ pub struct ActionSecondPassData {
     pub switch_on_false_parts: Vec<Vec<GraphPartRef>>,
     /// Case expressions for each switch statement
     /// (Java `switchCaseExpressions`).
-    pub switch_case_expressions: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    pub switch_case_expressions: Vec<Vec<crate::ir::ExprRef>>,
 }
 
 impl ActionSecondPassData {
@@ -60,11 +60,7 @@ impl ActionSecondPassData {
             base: self.base.clone(),
             switch_parts: self.switch_parts.clone(),
             switch_on_false_parts: self.switch_on_false_parts.clone(),
-            switch_case_expressions: self
-                .switch_case_expressions
-                .iter()
-                .map(|exprs| exprs.iter().map(|item| item.clone_box()).collect())
-                .collect(),
+            switch_case_expressions: self.switch_case_expressions.clone(),
         }
     }
 }

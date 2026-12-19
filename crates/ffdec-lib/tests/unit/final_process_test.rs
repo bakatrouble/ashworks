@@ -38,6 +38,9 @@ fn final_process_flattens_if_true() {
             cond: Expr::new(ExprKind::Lit(Lit::Bool(true))),
             then_: vec![stmt_lit(true)],
             els: vec![stmt_lit(false)],
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         },
         stmt_lit(false),
     ];
@@ -81,14 +84,19 @@ fn expand_gotos_appends_label_and_targets() {
 fn process_script_end_strips_trailing() {
     // FLEX-282 step 6b-fix: processScriptEnd stays
     // legacy in translate (see graph/graph/script_end.rs).
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![
-        true_box(),
-        Box::new(ScriptEndItem::new(None)),
-        Box::new(ScriptEndItem::new(None)),
+    // Step-7 flip: runs on the IR tree in translate.
+    let mut list: Vec<ffdec_lib::ir::Stmt> = vec![
+        ffdec_lib::ir::Stmt::Expr(ffdec_lib::ir::Expr::new(ffdec_lib::ir::ExprKind::Lit(
+            ffdec_lib::ir::Lit::Bool(true),
+        ))),
+        ffdec_lib::ir::Stmt::ScriptEnd("return;".into()),
+        ffdec_lib::ir::Stmt::ScriptEnd("return;".into()),
     ];
     Graph::process_script_end(&mut list);
     assert_eq!(list.len(), 1);
-    assert!(list[0].as_any().downcast_ref::<TrueItem>().is_some());
+    assert!(
+        matches!(&list[0], ffdec_lib::ir::Stmt::Expr(e) if matches!(e.kind, ffdec_lib::ir::ExprKind::Lit(ffdec_lib::ir::Lit::Bool(true))))
+    );
 }
 
 #[test]
@@ -105,6 +113,9 @@ fn process_if_gotos_merges_branch_gotos() {
             cond: Expr::new(ExprKind::Lit(Lit::Bool(true))),
             then_: vec![goto("a")],
             els: vec![goto("a")],
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         },
         Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(true)))),
     ];
@@ -284,6 +295,9 @@ fn merge_duplicated_conditionals_merges() {
         cond: temp(5, true, false, lit(true)),
         then_: vec![Stmt::Expr(lit(true))],
         els: Vec::new(),
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
     };
     let second = Stmt::If {
         cond: Expr::new(ExprKind::Unary {
@@ -293,6 +307,9 @@ fn merge_duplicated_conditionals_merges() {
         }),
         then_: vec![Stmt::Expr(lit(false))],
         els: Vec::new(),
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
     };
     let mut list: Vec<Stmt> = vec![saved, push, first, second];
     let root = list.clone();
@@ -300,7 +317,10 @@ fn merge_duplicated_conditionals_merges() {
     // SetTemporary + Push + second If removed; first If now
     // carries the second's then branch as its else branch.
     assert_eq!(list.len(), 1);
-    let Stmt::If { cond, then_, els } = &list[0] else {
+    let Stmt::If {
+        cond, then_, els, ..
+    } = &list[0]
+    else {
         panic!("merged if kept");
     };
     assert_eq!(then_.len(), 1);

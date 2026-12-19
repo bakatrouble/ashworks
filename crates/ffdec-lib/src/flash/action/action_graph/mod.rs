@@ -76,7 +76,7 @@ pub struct ActionGraph {
     labels_of_removed_gotos: RefCell<HashSet<String>>,
     register_usage: RefCell<Option<Rc<ActionRegisterUsage>>>,
     max_temp_index: RefCell<i32>,
-    frame_loaded_scope: RefCell<Option<Vec<Box<dyn GraphTargetItem>>>>,
+    frame_loaded_scope: RefCell<Option<Vec<crate::ir::Stmt>>>,
     frame_loaded_reserved_names: RefCell<Option<HashSet<String>>>,
     recursive_function_entries: RefCell<Vec<GraphPartRef>>,
     prepared_second_pass: RefCell<Option<ActionSecondPassData>>,
@@ -198,9 +198,7 @@ impl ActionGraph {
         if self.frame_loaded_reserved_names.borrow().is_none() {
             let mut reserved: HashSet<String> = HashSet::new();
             if let Some(scope) = self.frame_loaded_scope.borrow().as_ref() {
-                for item in scope {
-                    frame_loaded::collect_direct_strings(item.as_ref(), &mut reserved);
-                }
+                frame_loaded::collect_direct_strings_stmt(scope, &mut reserved);
             }
             *self.frame_loaded_reserved_names.borrow_mut() = Some(reserved);
         }
@@ -220,7 +218,7 @@ impl ActionGraph {
 
     /// Records the frame-loaded scope output (Java
     /// `finalProcessStack` field write).
-    pub fn set_frame_loaded_scope(&self, output: Vec<Box<dyn GraphTargetItem>>) {
+    pub fn set_frame_loaded_scope(&self, output: Vec<crate::ir::Stmt>) {
         *self.frame_loaded_scope.borrow_mut() = Some(output);
     }
 

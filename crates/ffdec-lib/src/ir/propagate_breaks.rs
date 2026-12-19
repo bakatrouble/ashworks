@@ -204,7 +204,10 @@ fn propagate_inner_loop_last(list: &mut [Stmt], last_index: usize, sw_loop_id: i
         // detect-while over the body's first command).
         let detected_cond = match &list[last_index] {
             Stmt::UniversalLoop { body, .. } => body.first().and_then(|first| {
-                let Stmt::If { cond, then_, els } = first else {
+                let Stmt::If {
+                    cond, then_, els, ..
+                } = first
+                else {
                     return None;
                 };
                 if !els.is_empty() || then_.len() != 1 {

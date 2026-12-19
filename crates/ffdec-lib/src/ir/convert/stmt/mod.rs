@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Converter: statement families (FLEX-275 S2).
-//! If-inversion (Java `IfItem.appendTo` print-time branch
-//! selection) is applied here once, so the IR printer is a
-//! dumb tree walk.
+//! Converter: statement families (FLEX-275 S2; if-inversion applied once).
 
 use std::rc::Rc;
 
@@ -68,7 +65,7 @@ use helpers::{
     collect_captured_temps, convert_try, list, opt_exprs, set_type_object, strip_quotes_expr,
     text_stmt,
 };
-pub(in crate::ir::convert) use helpers::{convert_list, convert_trimmed};
+pub(crate) use helpers::{convert_list, convert_trimmed};
 
 #[allow(
     clippy::too_many_lines,
@@ -76,6 +73,9 @@ pub(in crate::ir::convert) use helpers::{convert_list, convert_trimmed};
     reason = "statement dispatch chain"
 )]
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stmt> {
+    if let Some(stmts) = helpers::carrier_stmts(item) {
+        return stmts;
+    }
     if let Some(tokens) = decl_item_tokens(ctx, item) {
         return vec![Stmt::Decl(tokens)];
     }

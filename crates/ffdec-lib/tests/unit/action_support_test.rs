@@ -16,7 +16,6 @@ use ffdec_lib::flash::action::constant_pool_aware_action::{
 };
 use ffdec_lib::flash::action::constant_pool_too_big_exception::ConstantPoolTooBigException;
 use ffdec_lib::flash::action::invalid_action_exception::InvalidActionException;
-use ffdec_lib::flash::action::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem;
 use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
 use ffdec_lib::flash::action::model::operand_items::TraceActionItem;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
@@ -25,6 +24,7 @@ use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};
 use ffdec_lib::flash::action::unknown_action_exception::UnknownActionException;
 use ffdec_lib::flash::action::unknown_jump_exception::UnknownJumpException;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::ir::{ExprKind, Lit, Stmt};
 
 #[test]
 fn exception_types_render_java_messages() {
@@ -79,7 +79,7 @@ fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
     )))
 }
 
-fn translate_full(params: &TranslateViaGraphParams) -> Vec<Box<dyn GraphTargetItem>> {
+fn translate_full(params: &TranslateViaGraphParams) -> Vec<Stmt> {
     match translate_via_graph(params) {
         Ok((ret, _captured)) => ret,
         Err(failure) => {
@@ -115,10 +115,16 @@ fn params_for(bytes: &[u8], version: i32) -> TranslateViaGraphParams {
     }
 }
 
-fn find_if_frame_loaded(items: &[Box<dyn GraphTargetItem>]) -> Option<&IfFrameLoadedActionItem> {
+fn find_if_frame_loaded(items: &[Stmt]) -> Option<&Stmt> {
     items
         .iter()
-        .find_map(|item| item.as_any().downcast_ref::<IfFrameLoadedActionItem>())
+        .find(|item| matches!(item, Stmt::As2IfFrameLoaded { .. }))
+}
+
+fn has_trace_call(items: &[Stmt]) -> bool {
+    items.iter().any(|item| {
+        matches!(item, Stmt::Expr(expr) if matches!(&expr.kind, ExprKind::Call { callee, .. } if matches!(&callee.kind, ExprKind::NameExpr { text, .. } if text.as_ref() == "trace")))
+    })
 }
 
 #[test]
@@ -135,17 +141,11 @@ fn wait_for_frame2_translates_skipped_body() {
     let params = params_for(&bytes, 5);
     let ret = translate_full(&params);
     let item = find_if_frame_loaded(&ret).expect("IfFrameLoaded present");
-    assert!(
-        item.get_actions()
-            .iter()
-            .any(|a| a.as_any().downcast_ref::<TraceActionItem>().is_some())
-    );
-    let frame = item
-        .get_frame()
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-        .expect("frame is direct value");
-    assert!(matches!(frame.value, PushValue::Int(3)));
+    let Stmt::As2IfFrameLoaded { frame, body, .. } = item else {
+        panic!("IfFrameLoaded present");
+    };
+    assert!(has_trace_call(body));
+    assert!(matches!(frame.kind, ExprKind::Lit(Lit::Int(3, ..))));
 }
 
 #[test]
@@ -161,16 +161,10 @@ fn wait_for_frame_translates_skipped_body() {
     let params = params_for(&bytes, 4);
     let ret = translate_full(&params);
     let item = find_if_frame_loaded(&ret).expect("IfFrameLoaded present");
-    assert!(
-        item.get_actions()
-            .iter()
-            .any(|a| a.as_any().downcast_ref::<TraceActionItem>().is_some())
-    );
-    let frame = item
-        .get_frame()
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-        .expect("frame is direct value");
+    let Stmt::As2IfFrameLoaded { frame, body, .. } = item else {
+        panic!("IfFrameLoaded present");
+    };
+    assert!(has_trace_call(body));
     // Java pushes (long) frame + 1.
-    assert!(matches!(frame.value, PushValue::Int(3)));
+    assert!(matches!(frame.kind, ExprKind::Lit(Lit::Int(3, ..))));
 }

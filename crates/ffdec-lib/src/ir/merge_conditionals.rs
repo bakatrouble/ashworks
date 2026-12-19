@@ -159,7 +159,9 @@ fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool 
     };
     // The two ifs at i+2 / i+3.
     let (first_cond, first_els_empty, first_then) = match &list[i + 2] {
-        Stmt::If { cond, then_, els } => (cond.clone(), els.is_empty(), then_.clone()),
+        Stmt::If {
+            cond, then_, els, ..
+        } => (cond.clone(), els.is_empty(), then_.clone()),
         _ => return false,
     };
     let (second_cond, second_els_empty) = match &list[i + 3] {

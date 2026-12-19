@@ -39,6 +39,7 @@ pub mod print_if_branch;
 pub mod print_loop_boundary;
 pub mod print_stack_ref;
 pub mod print_state;
+pub mod print_stmt_connected;
 pub mod print_stop_visited;
 pub mod print_switch_branch;
 pub mod print_translate;
@@ -371,6 +372,19 @@ impl Graph {
         stack: &mut TranslateStack,
     ) {
         stack.finish_block_make_branch(commands, true);
+    }
+
+    /// Moves all stack items to IR statements (Java
+    /// `makeAllCommands`, step-7 flip).
+    pub fn base_make_all_commands_stmt(
+        &self,
+        cx: &crate::graph::graph::print_state::PrintCx<'_>,
+        commands: &mut Vec<crate::ir::Stmt>,
+        stack: &mut TranslateStack,
+    ) {
+        let ld = cx.ir_ld();
+        let dialect = cx.dialect();
+        stack.finish_block_stmts(commands, true, &ld, dialect);
     }
 }
 

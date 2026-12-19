@@ -23,6 +23,7 @@ pub mod exit_items;
 pub mod extends_implements_items;
 pub mod fscommand_items;
 pub mod function_action_item;
+pub mod function_action_item_expr;
 pub mod get_member_action_item;
 pub mod get_property_action_item;
 pub mod get_variable_action_item;

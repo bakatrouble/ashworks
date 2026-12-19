@@ -4,20 +4,23 @@
 //! `makeAllCommands`, `makeAllBranchCommands`,
 //! `getIfExpression`, `handleTernar`.
 
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
-use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
-use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
-use crate::flash::abc::avm2::model::operations::eq_avm2_item::EqAvm2Item;
-use crate::flash::abc::avm2::model::operations::neq_avm2_item::NeqAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use super::Avm2Graph;
+
+/// Strip coerce wrappers (Java `getNotCoerced`).
+fn strip_coerce(expr: &ExprRef) -> ExprRef {
+    match &expr.kind {
+        ExprKind::Coerce { value, .. } => strip_coerce(value),
+        _ => expr.clone(),
+    }
+}
 
 impl Avm2Graph {
     /// Java `makeAllCommands`: drop anonymous-function
@@ -33,23 +36,38 @@ impl Avm2Graph {
         graph.base_make_all_commands(commands, stack);
     }
 
+    /// Java `makeAllCommands` on IR statements (step-7
+    /// flip).
+    pub(super) fn make_all_commands_stmt_impl(
+        &self,
+        graph: &Graph,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        commands: &mut Vec<Stmt>,
+        stack: &mut TranslateStack,
+    ) {
+        let _ = self;
+        strip_new_functions(stack);
+        graph.base_make_all_commands_stmt(cx, commands, stack);
+    }
+
     /// Java `makeAllBranchCommands`: ternar candidates
     /// keep new-functions via the base move; other
     /// branches use the AVM2 `makeAllCommands` strip.
     pub(super) fn make_all_branch_commands_impl(
         &self,
         graph: &Graph,
-        list: &CmdList,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        list: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {
         let _ = self;
         if branches_leave_values {
-            graph.make_all_commands_cmd(list, stack);
+            graph.make_all_commands_cmd(cx, list, stack);
             return;
         }
         strip_new_functions(stack);
-        graph.make_all_commands_cmd(list, stack);
+        graph.make_all_commands_cmd(cx, list, stack);
     }
 
     /// Java `getIfExpression`: pop the result; a
@@ -57,11 +75,13 @@ impl Avm2Graph {
     /// output with its value hidden.
     pub(super) fn get_if_expression_impl(
         &self,
+        local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::node::Node>,
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        output: &mut Vec<Stmt>,
+    ) -> Option<ExprRef> {
         let _ = self;
-        let result = stack.pop();
+        let ld = local_data.ir_local_data();
+        let result = stack.pop_ir(&ld, Dialect::As3);
         let caused_by_dup = stack
             .get_mark("firstSetLocal")
             .and_then(|mark| mark.as_any().downcast_ref::<SetLocalAvm2Item>())
@@ -77,7 +97,8 @@ impl Avm2Graph {
                 set_local.hide_value = true;
             }
             if let Some(cloned) = cloned {
-                output.push(crate::ir::node::Node::from_legacy(cloned));
+                let stmts = stack.convert_queue_ir(&[cloned], &ld, Dialect::As3);
+                output.extend(stmts);
             }
         }
         result
@@ -89,61 +110,87 @@ impl Avm2Graph {
     /// `self.swf_version` (Java reads it from the
     /// local data built with the same value —
     /// documented equivalent).
-    pub(super) fn handle_ternar_impl(&self, ternar: TernarOpItem) -> Box<dyn GraphTargetItem> {
+    pub(super) fn handle_ternar_impl(
+        &self,
+        condition: ExprRef,
+        on_true: ExprRef,
+        on_false: ExprRef,
+    ) -> ExprRef {
+        let conditional = || {
+            Expr::at(
+                ExprKind::Conditional {
+                    cond: condition.clone(),
+                    then_: on_true.clone(),
+                    else_: on_false.clone(),
+                },
+                condition.line,
+            )
+        };
         if self.swf_version < 50 {
-            return Box::new(ternar);
+            return conditional();
         }
-        if let Some(eq) = ternar
-            .expression
-            .as_any()
-            .downcast_ref::<EqAvm2Item>()
-            .cloned()
+        if let ExprKind::Binary {
+            op: BinOp::Eq,
+            left,
+            right,
+            ..
+        } = &condition.kind
+            && matches!(right.kind, ExprKind::Lit(Lit::Null))
         {
-            let right_is_null = eq
-                .binary_base()
-                .right_side
-                .as_any()
-                .downcast_ref::<NullAvm2Item>()
-                .is_some();
-            if right_is_null {
-                let on_false = ternar.on_false.get_not_coerced();
-                if let Some(mut gp) = on_false
-                    .as_any()
-                    .downcast_ref::<GetPropertyAvm2Item>()
-                    .cloned()
-                    && gp.object.value_equals(eq.binary_base().left_side.as_ref())
-                {
-                    gp.null_condition = true;
-                    return Box::new(gp);
-                }
-            }
-        }
-        if let Some(neq) = ternar
-            .expression
-            .as_any()
-            .downcast_ref::<NeqAvm2Item>()
-            .cloned()
-        {
-            let right_is_null = neq
-                .binary_base()
-                .right_side
-                .as_any()
-                .downcast_ref::<NullAvm2Item>()
-                .is_some();
-            if right_is_null
-                && ternar
-                    .on_true
-                    .value_equals(neq.binary_base().left_side.as_ref())
+            let on_false_nc = strip_coerce(&on_false);
+            if let ExprKind::Member {
+                base: Some(obj), ..
+            } = &on_false_nc.kind
+                && obj == left
             {
-                return Box::new(NullCoalesceAvm2Item::new_with_src(
-                    ternar.base().src.clone(),
-                    ternar.base().line_start_item.clone(),
-                    ternar.on_true.clone_box(),
-                    ternar.on_false.clone_box(),
-                ));
+                let new_kind = match on_false_nc.kind.clone() {
+                    ExprKind::Member {
+                        base,
+                        display,
+                        dot,
+                        eval_name,
+                        ty,
+                        call_type,
+                        name,
+                        namespace,
+                        ..
+                    } => ExprKind::Member {
+                        base,
+                        display,
+                        dot,
+                        null_cond: true,
+                        eval_name,
+                        ty,
+                        call_type,
+                        name,
+                        namespace,
+                    },
+                    other => other,
+                };
+                return Expr::at(new_kind, on_false_nc.line);
             }
         }
-        Box::new(ternar)
+        if let ExprKind::Binary {
+            op: BinOp::Neq,
+            left,
+            right,
+            ..
+        } = &condition.kind
+            && matches!(right.kind, ExprKind::Lit(Lit::Null))
+            && on_true == *left
+        {
+            return Expr::at(
+                ExprKind::Binary {
+                    op: BinOp::NullCoalesce,
+                    left: on_true.clone(),
+                    right: on_false.clone(),
+                    coerce_left: None,
+                    coerce_right: None,
+                },
+                condition.line,
+            );
+        }
+        conditional()
     }
 }
 

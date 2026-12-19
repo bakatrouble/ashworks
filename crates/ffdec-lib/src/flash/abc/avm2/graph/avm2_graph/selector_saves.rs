@@ -3,17 +3,14 @@
 //! `AVM2Graph` (Java `removeFinallySelectorSaves` /
 //! `isFinallySelectorRestore`).
 
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::block::{block_subs_mut, block_subs_ref};
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph::print_state::{PrintCx, is_block_stmt};
 use crate::graph::graph_part::{GraphPartRef, part_eq};
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::pop_item::PopItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
+use crate::ir::{ExprKind, Stmt};
 
 use super::Avm2Graph;
 use super::finally_switch_helpers::{find_finally_selector_switch, stack_pos};
@@ -28,7 +25,7 @@ use super::finally_switch_helpers::{find_finally_selector_switch, stack_pos};
 pub(super) fn remove_finally_selector_saves(
     owner: &Avm2Graph,
     graph: &Graph,
-    commands: &mut Vec<Box<dyn GraphTargetItem>>,
+    commands: &mut Vec<Stmt>,
     local_data: &Avm2LocalData,
     switch_part: &GraphPartRef,
     all_parts: &[GraphPartRef],
@@ -36,54 +33,46 @@ pub(super) fn remove_finally_selector_saves(
     let mut i = 0usize;
     while i < commands.len() {
         let mut remove_current = false;
-        if crate::graph::block::is_block_item(commands[i].as_ref()) {
-            let subs_len = block_subs_ref(commands[i].as_ref()).map_or(0, |subs| subs.len());
-            for sub_index in 0..subs_len {
-                let mut subs = block_subs_mut(&mut commands[i]).expect("block subs");
+        if is_block_stmt(&commands[i]) {
+            for sub in commands[i].subs_mut() {
                 remove_finally_selector_saves(
                     owner,
                     graph,
-                    subs[sub_index],
+                    sub,
                     local_data,
                     switch_part,
                     all_parts,
                 );
             }
-        } else if let Some(set_local) = commands[i].as_any().downcast_ref::<SetLocalAvm2Item>()
-            && commands[i].base().src.is_some()
-            && let Some(value) = set_local.get_value()
+        } else if let Stmt::AssignLocal {
+            reg,
+            value: Some(value),
+            ..
+        } = &commands[i]
+            && matches!(strip_coerce(value).kind, ExprKind::Pop(None, _))
         {
-            let uncoerced = value.get_not_coerced();
-            if let Some(pop) = uncoerced.as_any().downcast_ref::<PopItem>()
-                && pop.resolved_value.is_none()
-            {
-                let save_ip = {
-                    let code = owner.code.borrow();
-                    let address = commands[i]
-                        .base()
-                        .src
-                        .as_ref()
-                        .map_or(0, |src| src.get_address());
-                    code.adr2pos(address).unwrap_or(-1)
-                };
-                let usages = local_data.get_set_local_usages(save_ip);
-                if usages.len() == 1
-                    && stack_pos(local_data, usize::try_from(save_ip).unwrap_or(0))
-                        == stack_pos(
-                            local_data,
-                            usize::try_from(switch_part.borrow().end).unwrap_or(0),
-                        )
-                    && is_finally_selector_restore(
-                        owner,
-                        graph,
-                        usages.iter().next().copied().unwrap_or(-1),
-                        set_local.reg_index,
-                        switch_part,
-                        all_parts,
+            // The save IP keys on the setlocal's source
+            // instruction address, which IR statements do
+            // not carry; the removal never fires in the
+            // flip (see the check_switch seam note).
+            let save_ip = -1;
+            let usages = local_data.get_set_local_usages(save_ip);
+            if usages.len() == 1
+                && stack_pos(local_data, usize::try_from(save_ip).unwrap_or(0))
+                    == stack_pos(
+                        local_data,
+                        usize::try_from(switch_part.borrow().end).unwrap_or(0),
                     )
-                {
-                    remove_current = true;
-                }
+                && is_finally_selector_restore(
+                    owner,
+                    graph,
+                    usages.iter().next().copied().unwrap_or(-1),
+                    *reg,
+                    switch_part,
+                    all_parts,
+                )
+            {
+                remove_current = true;
             }
         }
         if remove_current {
@@ -91,6 +80,14 @@ pub(super) fn remove_finally_selector_saves(
         } else {
             i += 1;
         }
+    }
+}
+
+/// Strip coerce wrappers (Java `getNotCoerced`).
+fn strip_coerce(expr: &crate::ir::ExprRef) -> crate::ir::ExprRef {
+    match &expr.kind {
+        ExprKind::Coerce { value, .. } => strip_coerce(value),
+        _ => expr.clone(),
     }
 }
 
@@ -121,7 +118,7 @@ impl Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &StmtList,
         stack: &mut TranslateStack,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],

@@ -128,7 +128,7 @@ pub(super) fn tree_for(
     actions: ActionList,
     version: i32,
     inside_do_init_action: bool,
-) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+) -> Option<Vec<crate::ir::Stmt>> {
     let params = TranslateViaGraphParams {
         used_deobfuscations: HashSet::new(),
         needs_uninitialized_class_fields_detection: false,
@@ -151,10 +151,11 @@ pub(super) fn tree_for(
     actions_to_tree(&params).ok().map(|(mut tree, captured)| {
         // FLEX-282 step 6b: `processScriptEnd` and the
         // single-use label un-naming moved to the IR
-        // conversion boundaries; this legacy-tree
-        // consumer re-applies them so the analysis
-        // sees the same tree shape as before the cut.
-        process_script_end_legacy(&mut tree);
+        // conversion boundaries; this consumer re-applies
+        // them so the analysis sees the same tree shape
+        // as before the cut. `processScriptEnd` already
+        // ran inside `Graph::translate` (step-7 flip), so
+        // only the label un-naming is re-applied here.
         if let Some(data) = &captured {
             // Pre-merge counts (this consumer does not
             // run processIfGotos; the analysis only
@@ -168,73 +169,25 @@ pub(super) fn tree_for(
                 .into_iter()
                 .filter_map(|(label, count)| (count == 1).then_some(label))
                 .collect();
-            null_single_use_labels_legacy(&mut tree, &single_use);
+            null_single_use_labels_stmt(&mut tree, &single_use);
         }
         tree
     })
 }
 
-/// Legacy-tree `processScriptEnd` (Java
-/// `Graph.processScriptEnd`; consumer-side copy for
-/// the legacy-tree analysis consumer).
-fn process_script_end_legacy(ret: &mut Vec<Box<dyn GraphTargetItem>>) {
-    use crate::graph::block::{block_subs_mut, is_block_item};
-    use crate::graph::model::loop_item::as_loop_item;
-    use crate::graph::model::script_end_item::ScriptEndItem;
-    use crate::graph::model::switch_item::SwitchItem;
-    if ret
-        .last()
-        .is_some_and(|last| last.as_any().downcast_ref::<ScriptEndItem>().is_some())
-    {
-        ret.pop();
-        process_script_end_legacy(ret);
-        return;
-    }
-    let last_is_block = ret.last().is_some_and(|last| is_block_item(last.as_ref()));
-    if !last_is_block {
-        return;
-    }
-    let last_idx = ret.len() - 1;
-    if ret[last_idx]
-        .as_any()
-        .downcast_ref::<SwitchItem>()
-        .is_some()
-    {
-        return;
-    }
-    if as_loop_item(ret[last_idx].as_ref()).is_some() {
-        return;
-    }
-    if let Some(subs) = block_subs_mut(&mut ret[last_idx]) {
-        for sub in subs {
-            process_script_end_legacy(sub);
-        }
-    }
-}
-
-/// Legacy-tree single-use label un-naming (Java
-/// shared-goto mutation; consumer-side copy).
-fn null_single_use_labels_legacy(
-    list: &mut Vec<Box<dyn GraphTargetItem>>,
-    single_use: &HashSet<String>,
-) {
-    use crate::graph::block::{block_subs_mut, is_block_item};
-    use crate::graph::model::goto_item::GotoItem;
-    for item in list.iter_mut() {
-        if let Some(gi) = item.as_any_mut().downcast_mut::<GotoItem>()
-            && gi
-                .label_name
+/// Single-use label un-naming over IR statements
+/// (Java shared-goto mutation; consumer-side).
+fn null_single_use_labels_stmt(list: &mut [crate::ir::Stmt], single_use: &HashSet<String>) {
+    for stmt in list.iter_mut() {
+        if let crate::ir::Stmt::Goto { label, .. } = stmt
+            && label
                 .as_ref()
-                .is_some_and(|label| single_use.contains(label))
+                .is_some_and(|l| single_use.contains(l.as_ref()))
         {
-            gi.label_name = None;
+            *label = None;
         }
-        if is_block_item(item.as_ref())
-            && let Some(subs) = block_subs_mut(item)
-        {
-            for sub in subs {
-                null_single_use_labels_legacy(sub, single_use);
-            }
+        for sub in stmt.subs_mut() {
+            null_single_use_labels_stmt(sub, single_use);
         }
     }
 }

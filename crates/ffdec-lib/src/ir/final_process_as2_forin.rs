@@ -94,6 +94,7 @@ fn detect_for_in(list: &[Stmt], index: usize) -> Option<Detection> {
             cond: inner_cond,
             then_: inner_true,
             els: inner_false,
+            ..
         } = &body[0]
         && inner_false.is_empty()
         && !inner_true.is_empty()

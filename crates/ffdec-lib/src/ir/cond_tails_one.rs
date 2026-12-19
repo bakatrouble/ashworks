@@ -48,6 +48,7 @@ pub(super) fn structure_one_loop_tail(
                 cond: _gate_cond,
                 then_: gate_true,
                 els: gate_false,
+                ..
             } = &other[0]
             else {
                 continue;
@@ -134,6 +135,7 @@ pub(super) fn structure_one_loop_tail(
                     cond: gate_cond,
                     then_: gate_true,
                     els: gate_false,
+                    ..
                 } = &mut other[0]
                 else {
                     return;

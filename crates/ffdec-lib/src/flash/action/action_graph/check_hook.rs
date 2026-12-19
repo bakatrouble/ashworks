@@ -15,21 +15,19 @@
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{
-    CmdList, cmd_extend_plain, cmd_last, cmd_list_from, cmd_pop, cmd_snapshot, cmd_take_items,
-};
+use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{
+    StmtList, sl_extend_plain, sl_last, sl_pop, sl_snapshot, sl_take_items, stmt_list_from,
+};
+use crate::ir::{BinOp, Expr, ExprKind, ExprRef, Stmt};
 
 use super::super::action_local_data::ActionLocalData;
-use super::super::model::enumerate_action_item::EnumerateActionItem;
-use super::super::model::operations::StrictEqActionItem;
-use super::super::model::store_register_action_item::StoreRegisterActionItem;
 use super::super::swf4::ActionJump;
 use super::ActionGraph;
 
@@ -44,11 +42,38 @@ fn find_part(ip: i32, all_parts: &[GraphPartRef]) -> Option<GraphPartRef> {
 /// Accumulation of the switch-detection state (Java
 /// locals in `check`).
 struct SwitchScan {
-    switched_object: Option<Box<dyn GraphTargetItem>>,
-    case_values: Vec<Box<dyn GraphTargetItem>>,
+    switched_object: Option<ExprRef>,
+    case_values: Vec<ExprRef>,
     case_body_parts: Vec<GraphPartRef>,
-    set_box: Option<Box<dyn GraphTargetItem>>,
+    set_box: Option<ExprRef>,
     second_found: bool,
+}
+
+/// Whether a statement is a store-register whose
+/// value is an `§§enumerate` call (legacy
+/// `StoreRegisterActionItem` over
+/// `EnumerateActionItem`).
+fn is_enumerate_store(stmt: &Stmt) -> bool {
+    fn is_enumerate_call(expr: &ExprRef) -> bool {
+        matches!(&expr.kind, ExprKind::Call { callee, .. } if matches!(&callee.kind, ExprKind::GetVariable { name, .. } if matches!(&name.kind, ExprKind::Lit(crate::ir::Lit::Str(text)) if text.as_ref() == "§§enumerate")))
+    }
+    matches!(stmt, Stmt::Expr(e) if matches!(&e.kind, ExprKind::As2Store { value: Some(v), .. } if is_enumerate_call(v)))
+        || matches!(stmt, Stmt::AssignLocal { value: Some(v), .. } if matches!(&v.kind, ExprKind::As2Store { value: Some(inner), .. } if is_enumerate_call(inner)))
+}
+
+/// Store-register value of a statement, if any.
+fn store_value(stmt: &Stmt) -> Option<ExprRef> {
+    match stmt {
+        Stmt::Expr(e) => match &e.kind {
+            ExprKind::As2Store { value, .. } => value.clone(),
+            _ => None,
+        },
+        Stmt::AssignLocal { value, .. } => match value.as_ref().map(|v| &v.kind) {
+            Some(ExprKind::As2Store { value: inner, .. }) => inner.clone(),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 #[allow(
@@ -60,38 +85,38 @@ pub(super) fn check_impl(
     _state: &ActionGraph,
     graph: &mut Graph,
     cx: &mut PrintCx<'_>,
-    current_ret: &CmdList,
+    current_ret: &StmtList,
     code: &Rc<dyn GraphSource>,
     stack: &mut TranslateStack,
     _parent: Option<&GraphPartRef>,
     part: &GraphPartRef,
     stop_part: &[GraphPartRef],
     stop_part_kind: &[StopPartKind],
-    output: &CmdList,
+    output: &StmtList,
     _current_loop: Option<&LoopRef>,
-) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+) -> Option<Vec<Stmt>> {
     let _ = current_ret;
-    if let Some(last) = cmd_last(output)
-        && let Some(store) = last.as_any().downcast_ref::<StoreRegisterActionItem>()
-        && store
-            .value()
-            .as_any()
-            .downcast_ref::<EnumerateActionItem>()
-            .is_some()
-    {
-        let _ = cmd_pop(output);
+    if sl_last(output).is_some_and(|last| is_enumerate_store(&last)) {
+        let _ = sl_pop(output);
     }
     let part_borrowed = part.borrow();
     if part_borrowed.next_parts.len() != 2 || stack.is_empty() {
         return None;
     }
-    let is_strict_eq = stack
-        .peek_ref()
-        .is_some_and(|top| top.as_any().downcast_ref::<StrictEqActionItem>().is_some());
+    let ld = cx.ir_ld();
+    let dialect = cx.dialect();
+    let is_strict_eq = stack.peek_ir(&ld, dialect).is_some_and(|top| {
+        matches!(
+            top.kind,
+            ExprKind::Binary {
+                op: BinOp::StrictEq,
+                ..
+            }
+        )
+    });
     if !is_strict_eq {
         return None;
     }
-    let switch_start_item = code.get(part_borrowed.start);
     let mut scan = SwitchScan {
         switched_object: None,
         case_values: Vec::new(),
@@ -99,28 +124,32 @@ pub(super) fn check_impl(
         set_box: None,
         second_found: false,
     };
-    if let Some(last) = cmd_last(output)
-        && let Some(store) = last.as_any().downcast_ref::<StoreRegisterActionItem>()
-    {
-        scan.switched_object = Some(store.value().clone_box());
+    if let Some(last) = sl_last(output) {
+        scan.switched_object = store_value(&last);
     }
-    let set_box = stack.pop()?;
-    let Some(set) = set_box.as_any().downcast_ref::<StrictEqActionItem>() else {
-        stack.push(set_box);
+    let set_box = stack.pop_ir(&ld, dialect)?;
+    let ExprKind::Binary {
+        op: BinOp::StrictEq,
+        left,
+        right,
+        ..
+    } = &set_box.kind
+    else {
+        stack.push_ir_only(set_box);
         return None;
     };
-    let (left, right) = {
-        let base = set.binary_base();
-        (base.left_side.clone_box(), base.right_side.clone_box())
-    };
-    if let Some(store) = left.as_any().downcast_ref::<StoreRegisterActionItem>() {
-        scan.switched_object = Some(store.value().clone_box());
+    let (left, right) = (left.clone(), right.clone());
+    if matches!(left.kind, ExprKind::As2Store { .. }) {
+        scan.switched_object = match &left.kind {
+            ExprKind::As2Store { value, .. } => value.clone().or(Some(left.clone())),
+            _ => Some(left.clone()),
+        };
     } else {
         scan.switched_object = Some(left);
     }
     scan.case_values.push(right);
     if scan.switched_object.is_none() {
-        stack.push(set_box);
+        stack.push_ir_only(set_box);
         return None;
     }
     scan.set_box = Some(set_box);
@@ -153,28 +182,27 @@ pub(super) fn check_impl(
                 .iter()
                 .filter_map(|seed| find_part(seed.borrow().start, cx.all_parts))
                 .collect();
-            scan.case_values = spd.switch_case_expressions[si]
-                .iter()
-                .map(|item| item.clone_box())
-                .collect();
+            {
+                scan.case_values = spd.switch_case_expressions[si].clone();
+            }
             scan.second_found = true;
         }
     }
 
     if !scan.second_found {
         if let Some(set_box) = scan.set_box {
-            stack.push(set_box);
+            stack.push_ir_only(set_box);
         }
         return None;
     }
-    let switched_object = scan.switched_object.take().unwrap_or_else(|| {
-        Box::new(crate::graph::model::pop_item::PopItem::fresh_for_stack())
-            as Box<dyn GraphTargetItem>
-    });
+    let switched_object = scan
+        .switched_object
+        .take()
+        .unwrap_or_else(|| Expr::new(ExprKind::Pop(None, 0)));
     let next_part = current_part.borrow().next_parts.get(1).cloned();
     let Some(next_part) = next_part else {
         if let Some(set_box) = scan.set_box {
-            stack.push(set_box);
+            stack.push_ir_only(set_box);
         }
         return None;
     };
@@ -192,13 +220,12 @@ pub(super) fn check_impl(
     if skip_jump_default && following_part.is_some() {
         default_part = following_part.unwrap_or_else(|| default_part.clone());
     }
-    let mut items = cmd_take_items(output);
-    graph.make_all_commands(&mut items, stack);
-    cmd_extend_plain(output, items);
-    let (mut switch_item, next, ti) = graph.handle_switch(
+    let mut items = sl_take_items(output);
+    graph.make_all_commands_stmt(cx, &mut items, stack);
+    sl_extend_plain(output, items);
+    let (mut switch_stmt, next, ti) = graph.handle_switch(
         cx,
         switched_object,
-        Some(switch_start_item),
         stack,
         stop_part,
         stop_part_kind,
@@ -207,14 +234,18 @@ pub(super) fn check_impl(
         &scan.case_body_parts,
         0,
     );
-    graph.fix_switch_end(&mut switch_item);
-    let mut ret = cmd_snapshot(output);
-    ret.push(Box::new(switch_item));
+    // Legacy runs fixSwitchEnd a second time here (the
+    // first run is inside handleSwitch).
+    if let Stmt::Switch { cases, loop_id, .. } = &mut switch_stmt {
+        crate::ir::process_switches::fix_switch_end(cases, *loop_id);
+    }
+    let mut ret = sl_snapshot(output);
+    ret.push(switch_stmt);
     if let Some(next_ref) = next {
         if let Some(ti_item) = ti {
             ret.push(ti_item);
         } else {
-            let cell = cmd_list_from(ret);
+            let cell = stmt_list_from(ret);
             let printed = graph.print_graph(
                 cx,
                 stack,
@@ -226,7 +257,7 @@ pub(super) fn check_impl(
                 0,
             );
             let _ = printed;
-            ret = cmd_take_items(&cell);
+            ret = sl_take_items(&cell);
         }
     }
     Some(ret)

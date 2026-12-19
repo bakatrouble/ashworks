@@ -60,7 +60,10 @@ pub fn process_ifs(list: &mut Vec<Stmt>, do_not_process_ifs: bool) {
         }
         if matches!(list[i], Stmt::If { .. }) {
             let mut taken = list.remove(i);
-            let Stmt::If { cond, then_, els } = &mut taken else {
+            let Stmt::If {
+                cond, then_, els, ..
+            } = &mut taken
+            else {
                 list.insert(i, taken);
                 i += 1;
                 continue;
@@ -210,7 +213,7 @@ fn process_one_if(
 /// `checkContinueAtTheEnd`). The removal loop
 /// removes while iterating (skipping elements) —
 /// replicated literally.
-fn check_continue_at_the_end(commands: &mut Vec<Stmt>, loop_id: i64) {
+pub(crate) fn check_continue_at_the_end(commands: &mut Vec<Stmt>, loop_id: i64) {
     if commands.is_empty() {
         return;
     }

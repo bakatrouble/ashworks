@@ -12,7 +12,6 @@ use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::cmd_take_items;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -21,6 +20,8 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::sl_take_items;
+use crate::ir::{ExprKind, Lit, Stmt};
 
 use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
@@ -35,11 +36,11 @@ pub(super) struct FinallyCtx {
     /// Finally exception, if any.
     pub(super) finally_exception: Option<abc::structured::Exception>,
     /// Try commands in/out.
-    pub(super) try_commands: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) try_commands: Vec<Stmt>,
     /// Finally commands in/out.
-    pub(super) finally_commands: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) finally_commands: Vec<Stmt>,
     /// Finally target items in/out.
-    pub(super) finally_target_items: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) finally_target_items: Vec<Stmt>,
     /// Inlined-finally flag in/out.
     pub(super) inlined_finally: bool,
     /// Finally-as-unnamed-exception flag in/out.
@@ -75,7 +76,7 @@ impl Avm2Graph {
     ) {
         let finally_index = ctx.finally_index;
         let finally_exception = ctx.finally_exception.clone();
-        let mut try_commands: Vec<Box<dyn GraphTargetItem>>;
+        let mut try_commands: Vec<Stmt>;
         let mut finally_commands = std::mem::take(&mut ctx.finally_commands);
         let mut finally_target_items = std::mem::take(&mut ctx.finally_target_items);
         let mut inlined_finally = ctx.inlined_finally;
@@ -141,8 +142,9 @@ impl Avm2Graph {
                 ));
                 Rc::new(RefCell::new(copy))
             };
+            let mut target_boxes: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             let translated = graph.translate_part(
-                &mut finally_target_items,
+                &mut target_boxes,
                 &cell2,
                 finally_target,
                 &mut st2,
@@ -151,45 +153,40 @@ impl Avm2Graph {
             );
             if translated.is_err() {
                 finally_target_items.clear();
+            } else {
+                let ld = cell2.borrow().ir_local_data();
+                finally_target_items =
+                    st2.convert_queue_ir(&target_boxes, &ld, crate::ir::Dialect::As3);
             }
         }
         if !finally_target_items.is_empty()
             && finally_target_items
                 .last()
-                .is_some_and(|item| item.as_any().downcast_ref::<ThrowAvm2Item>().is_some())
+                .is_some_and(|item| matches!(item, Stmt::Throw(_)))
         {
+            fn is_exception_value(value: &crate::ir::ExprRef) -> bool {
+                match &value.kind {
+                    ExprKind::Coerce { value: inner, .. } => is_exception_value(inner),
+                    ExprKind::Exception { .. } => true,
+                    _ => false,
+                }
+            }
             let mut is_empty = true;
             for item in &finally_target_items {
-                let any = item.as_any();
-                if let Some(set_temp) = any.downcast_ref::<SetTemporaryItem>() {
-                    let value_ok = set_temp.value().is_some_and(|value| {
-                        value
-                            .get_not_coerced()
-                            .as_any()
-                            .downcast_ref::<ExceptionAvm2Item>()
-                            .is_some()
-                    });
-                    if !value_ok {
-                        is_empty = false;
-                        break;
+                let empty_ok = match item {
+                    Stmt::TempAssign {
+                        value: Some(value), ..
+                    } => is_exception_value(value),
+                    Stmt::AssignLocal {
+                        value: Some(value), ..
+                    } => is_exception_value(value),
+                    Stmt::Throw(_) => true,
+                    Stmt::Expr(expr) => {
+                        matches!(expr.kind, ExprKind::Lit(Lit::Int(..)))
                     }
-                } else if let Some(set_local) = any.downcast_ref::<SetLocalAvm2Item>() {
-                    let value_ok = set_local.get_value().is_some_and(|value| {
-                        value
-                            .get_not_coerced()
-                            .as_any()
-                            .downcast_ref::<ExceptionAvm2Item>()
-                            .is_some()
-                    });
-                    if !value_ok {
-                        is_empty = false;
-                        break;
-                    }
-                } else if any.downcast_ref::<ThrowAvm2Item>().is_some()
-                    || any.downcast_ref::<IntegerValueAvm2Item>().is_some()
-                {
-                    // empty
-                } else {
+                    _ => false,
+                };
+                if !empty_ok {
                     is_empty = false;
                     break;
                 }
@@ -263,17 +260,11 @@ impl Avm2Graph {
             None,
             0,
         );
-        try_commands = cmd_take_items(&ret_cell);
-        graph.make_all_commands(&mut try_commands, stack);
-        graph.process_ifs(&mut try_commands);
+        try_commands = sl_take_items(&ret_cell);
+        graph.make_all_commands_stmt(cx, &mut try_commands, stack);
+        crate::ir::process_ifs::process_ifs(&mut try_commands, graph.do_not_process_ifs);
         if try_commands.last().is_some_and(|item| {
-            item.as_any().downcast_ref::<PushItem>().is_some()
-                && item.base().value.as_ref().is_some_and(|value| {
-                    value
-                        .as_any()
-                        .downcast_ref::<IntegerValueAvm2Item>()
-                        .is_some()
-                })
+            matches!(item, Stmt::Push { value: Some(value), .. } if matches!(value.kind, ExprKind::Lit(Lit::Int(..))))
         }) {
             try_commands.pop();
         }
@@ -295,7 +286,7 @@ impl Avm2Graph {
                 None,
                 0,
             );
-            finally_commands = cmd_take_items(&ret_cell);
+            finally_commands = sl_take_items(&ret_cell);
         }
         if let Some(switch_ref) = &switch_part {
             let finally_kind = {
@@ -320,8 +311,9 @@ impl Avm2Graph {
                     );
                 }
             }
+            let mut switch_boxes: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             let translated = graph.translate_part(
-                &mut finally_commands,
+                &mut switch_boxes,
                 cx.local_data,
                 switch_ref,
                 stack,
@@ -330,15 +322,13 @@ impl Avm2Graph {
             );
             if translated.is_err() {
                 finally_commands.clear();
+            } else {
+                let ld = cx.ir_ld();
+                let converted = stack.convert_queue_ir(&switch_boxes, &ld, crate::ir::Dialect::As3);
+                finally_commands.extend(converted);
             }
             if finally_commands.last().is_some_and(|item| {
-                item.as_any()
-                    .downcast_ref::<SetTemporaryItem>()
-                    .is_some_and(|set_temp| {
-                        set_temp
-                            .value()
-                            .is_some_and(|value| value.as_any().downcast_ref::<PopItem>().is_some())
-                    })
+                matches!(item, Stmt::TempAssign { value: Some(value), .. } if matches!(value.kind, ExprKind::Pop(..)))
             }) {
                 finally_commands.pop();
             }

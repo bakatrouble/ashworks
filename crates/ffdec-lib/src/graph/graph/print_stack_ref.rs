@@ -5,11 +5,11 @@
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
 
 pub(crate) fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
@@ -47,9 +47,9 @@ impl Graph {
         part: Option<GraphPartRef>,
         stop_part: Option<Vec<GraphPartRef>>,
         stop_part_kind: Option<Vec<StopPartKind>>,
-        ret: Option<CmdList>,
+        ret: Option<StmtList>,
         recursion_level: i32,
-    ) -> CmdList {
+    ) -> StmtList {
         self.print_graph_inner(
             cx,
             stack,

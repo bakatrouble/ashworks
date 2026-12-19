@@ -20,7 +20,9 @@ pub(super) fn find_and_mark_next_stmt(
 ) -> Option<bool> {
     match stmt {
         Stmt::Expr(e) => find_and_mark_next_expr(e, hn_obj, hn_index),
-        Stmt::If { cond, then_, els } => {
+        Stmt::If {
+            cond, then_, els, ..
+        } => {
             if let Some(found) = find_and_mark_next_expr(cond, hn_obj, hn_index) {
                 return Some(found);
             }

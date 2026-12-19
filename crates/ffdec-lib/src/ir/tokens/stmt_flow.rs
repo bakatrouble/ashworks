@@ -60,6 +60,7 @@ impl<S: Syntax> Printer<'_, S> {
                     cond: inner_cond,
                     then_: inner_then,
                     els: inner_els,
+                    ..
                 },
             ] => {
                 let block = S::block(&then_body);

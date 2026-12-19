@@ -49,7 +49,7 @@ pub(crate) fn translate_wait_body(
     charset: &str,
     static_operation: i32,
     path: &str,
-) -> Vec<Box<dyn GraphTargetItem>> {
+) -> Vec<crate::ir::Stmt> {
     let (reg_names, variables, functions, uninitialized, used_deobfuscations, inside_do_init) =
         match local_data.as_any().downcast_ref::<ActionLocalData>() {
             Some(data) => (

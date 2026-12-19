@@ -340,12 +340,10 @@ fn translate_inside_do_init_action_runs_detector_wiring() {
                 .map_or_else(Vec::new, |(ret, _captured)| ret)
         }
     };
-    assert!(
-        ret.iter()
-            .any(|item| item.as_any().downcast_ref::<TraceActionItem>().is_some())
-    );
-    assert!(
-        !ret.iter()
-            .any(|item| item.as_any().downcast_ref::<ClassActionItem>().is_some())
-    );
+    assert!(ret.iter().any(|item| {
+        matches!(item, ffdec_lib::ir::Stmt::Expr(expr) if matches!(&expr.kind, ffdec_lib::ir::ExprKind::Call { callee, .. } if matches!(&callee.kind, ffdec_lib::ir::ExprKind::NameExpr { text, .. } if text.as_ref() == "trace")))
+    }));
+    assert!(!ret.iter().any(|item| {
+        matches!(item, ffdec_lib::ir::Stmt::Expr(expr) if matches!(expr.kind, ffdec_lib::ir::ExprKind::As2Class { .. }))
+    }));
 }

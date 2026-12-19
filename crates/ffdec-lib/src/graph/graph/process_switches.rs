@@ -213,12 +213,7 @@ impl Graph {
 
     /// Processes other items (Java `processOther` hook; base
     /// no-op).
-    pub fn base_process_other(
-        &mut self,
-        _list: &mut Vec<Box<dyn GraphTargetItem>>,
-        _last_loop_id: i64,
-    ) {
-    }
+    pub fn base_process_other(&mut self, _list: &mut Vec<crate::ir::Stmt>, _last_loop_id: i64) {}
 
     /// Whether labeled breaks/continues are supported (Java
     /// `supportsLabeledBreaksAndContinues` hook; base true).

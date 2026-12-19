@@ -102,6 +102,59 @@ impl Graph {
         Ok(stack.pop())
     }
 
+    /// IR variant of `translate_part_get_stack_with_output`
+    /// (step-7 flip): returns the popped top as IR and
+    /// the translated output as statements.
+    pub fn translate_part_get_stack_with_output_ir(
+        &self,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
+        part: &GraphPartRef,
+        stack: &TranslateStack,
+        static_operation: i32,
+    ) -> Result<(Option<crate::ir::ExprRef>, Vec<crate::ir::Stmt>), GraphPartChangeException> {
+        let mut cloned_stack = stack.clone();
+        let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut part = part.clone();
+        self.translate_part(
+            &mut output,
+            local_data,
+            &part,
+            &mut cloned_stack,
+            static_operation,
+            None,
+        )?;
+        loop {
+            let next = {
+                let borrowed = part.borrow();
+                if borrowed.next_parts.len() == 1 && borrowed.next_parts[0].borrow().refs.len() == 1
+                {
+                    Some(borrowed.next_parts[0].clone())
+                } else {
+                    None
+                }
+            };
+            match next {
+                Some(next_part) => {
+                    part = next_part;
+                    self.translate_part(
+                        &mut output,
+                        local_data,
+                        &part,
+                        &mut cloned_stack,
+                        static_operation,
+                        None,
+                    )?;
+                }
+                None => break,
+            }
+        }
+        let ld = local_data.borrow().ir_local_data();
+        let dialect = crate::graph::graph::print_state::dialect_of(&*local_data.borrow());
+        let top = cloned_stack.pop_ir(&ld, dialect);
+        let stmts = cloned_stack.convert_queue_ir(&output, &ld, dialect);
+        Ok((top, stmts))
+    }
+
     /// Translates one part (Java final `translatePart`): each
     /// sub-part range is handed to `GraphSource::translate_part`.
     #[allow(
@@ -215,23 +268,15 @@ impl Graph {
     /// final `checkLoop`).
     pub fn base_check_loop(
         &self,
-        _output: &[Box<dyn GraphTargetItem>],
+        _output: &[crate::ir::Stmt],
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         loops: &[LoopRef],
         _throw_states: &[ThrowState],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+    ) -> Option<crate::ir::Stmt> {
         if contains_part(stop_part, part) {
             return None;
         }
-        let first_ins = self.code.as_ref().and_then(|code| {
-            let start = part.borrow().start;
-            if start >= 0 && start < code.size() {
-                Some(code.get(start))
-            } else {
-                None
-            }
-        });
         for loop_ref in loops {
             let borrowed = loop_ref.borrow();
             if borrowed.phase != 1 {
@@ -242,24 +287,21 @@ impl Graph {
                 .as_ref()
                 .is_some_and(|p| Rc::ptr_eq(p, part))
             {
-                return Some(Box::new(ContinueItem::new(
-                    self.dialect.clone(),
-                    None,
-                    first_ins.clone(),
-                    borrowed.id,
-                )));
+                return Some(crate::ir::Stmt::Continue {
+                    label: None,
+                    loop_id: borrowed.id,
+                });
             }
             if borrowed
                 .loop_break
                 .as_ref()
                 .is_some_and(|p| Rc::ptr_eq(p, part))
             {
-                return Some(Box::new(BreakItem::new(
-                    self.dialect.clone(),
-                    None,
-                    first_ins.clone(),
-                    borrowed.id,
-                )));
+                return Some(crate::ir::Stmt::Break {
+                    label: None,
+                    script_end_return: false,
+                    loop_id: borrowed.id,
+                });
             }
         }
         None
@@ -270,13 +312,13 @@ impl Graph {
     /// signal the loop item is dropped from the output.
     pub fn check_loop_item(
         &self,
-        output: &CmdList,
-        loop_item: &dyn LoopItem,
+        output: &crate::ir::print_arena::StmtList,
+        loop_item: &crate::ir::Stmt,
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
         stack: &mut TranslateStack,
-    ) -> Option<Box<dyn GraphTargetItem>> {
+    ) -> Option<crate::ir::Stmt> {
         match &self.hooks {
             Some(hooks) => hooks.check_loop_item(
                 self,
@@ -297,14 +339,14 @@ impl Graph {
     /// return the loop item unchanged).
     pub fn base_check_loop_item(
         &self,
-        _output: &CmdList,
-        loop_item: &dyn LoopItem,
+        _output: &crate::ir::print_arena::StmtList,
+        loop_item: &crate::ir::Stmt,
         _local_data: &dyn BaseLocalData,
         _loops: &[LoopRef],
         _throw_states: &[ThrowState],
         _stack: &mut TranslateStack,
-    ) -> Option<Box<dyn GraphTargetItem>> {
+    ) -> Option<crate::ir::Stmt> {
         let _ = self;
-        Some(loop_item.clone_box())
+        Some(loop_item.clone())
     }
 }

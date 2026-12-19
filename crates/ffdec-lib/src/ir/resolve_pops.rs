@@ -62,7 +62,10 @@ pub(super) fn is_exit_stmt(stmt: &Stmt) -> bool {
 }
 
 fn is_exit_if(stmt: &Stmt) -> bool {
-    let Stmt::If { cond, then_, els } = stmt else {
+    let Stmt::If {
+        cond, then_, els, ..
+    } = stmt
+    else {
         return false;
     };
     if super::query::has_side_effect(cond) {

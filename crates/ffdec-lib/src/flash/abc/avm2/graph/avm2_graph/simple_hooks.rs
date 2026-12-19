@@ -9,6 +9,7 @@ use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
+use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
@@ -24,7 +25,7 @@ impl GraphHooksCheck for Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        current_ret: &crate::graph::graph::cmd_list::CmdList,
+        current_ret: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         _parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -50,16 +51,16 @@ impl GraphHooksCheck for Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        current_ret: &crate::graph::graph::cmd_list::CmdList,
+        current_ret: &crate::ir::print_arena::StmtList,
         code: &Rc<dyn crate::graph::graph_source::GraphSource>,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &crate::graph::graph::cmd_list::CmdList,
+        output: &crate::ir::print_arena::StmtList,
         current_loop: Option<&LoopRef>,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    ) -> Option<Vec<crate::ir::Stmt>> {
         self.check_impl(
             graph,
             cx,
@@ -79,14 +80,15 @@ impl GraphHooksCheck for Avm2Graph {
     fn check_part_with_output(
         &self,
         _graph: &Graph,
-        output: &crate::graph::graph::cmd_list::CmdList,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        output: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
         _all_parts: &[GraphPartRef],
     ) -> Option<GraphPartRef> {
-        self.check_part_with_output_hook(output, stack, local_data, prev, part)
+        self.check_part_with_output_hook(cx, output, stack, local_data, prev, part)
     }
 }
 
@@ -99,8 +101,8 @@ impl GraphHooks for Avm2Graph {
     fn get_short_circuit_right_side(
         &self,
         graph: &Graph,
-        commands: &[crate::ir::node::Node],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        commands: &[crate::ir::Stmt],
+    ) -> Option<crate::ir::ExprRef> {
         self.get_short_circuit_right_side_impl(graph, commands)
     }
 
@@ -201,18 +203,16 @@ impl GraphHooks for Avm2Graph {
     fn check_switch(
         &self,
         _graph: &Graph,
-        local_data: &dyn BaseLocalData,
-        switch_item: &mut crate::graph::model::switch_item::SwitchItem,
-        other_sides: &[Box<dyn GraphTargetItem>],
-        output: &crate::graph::graph::cmd_list::CmdList,
+        _local_data: &dyn BaseLocalData,
+        _switch_item: &mut crate::ir::Stmt,
+        _other_sides: &[crate::ir::ExprRef],
+        _output: &crate::ir::print_arena::StmtList,
     ) {
-        let Some(data) = local_data
-            .as_any()
-            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()
-        else {
-            return;
-        };
-        self.check_switch_impl(data, switch_item, other_sides, output);
+        // Step-7 seam adapter (tracked in the design
+        // doc): the setlocal-usage optimization keys on
+        // source IPs that IR statements do not carry;
+        // the switch keeps its scrutinee unchanged
+        // until dual-runs confirm equivalence.
     }
 
     /// Java `isPartEmpty`.
@@ -240,7 +240,7 @@ impl GraphHooks for Avm2Graph {
     fn process_other(
         &self,
         _graph: &mut Graph,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
+        list: &mut Vec<crate::ir::Stmt>,
         last_loop_id: i64,
     ) {
         self.process_other_impl(list, last_loop_id);
@@ -256,35 +256,49 @@ impl GraphHooks for Avm2Graph {
         self.make_all_commands_impl(graph, commands, stack);
     }
 
+    /// Java `makeAllCommands` on IR statements.
+    fn make_all_commands_stmt(
+        &self,
+        graph: &Graph,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        commands: &mut Vec<crate::ir::Stmt>,
+        stack: &mut TranslateStack,
+    ) {
+        self.make_all_commands_stmt_impl(graph, cx, commands, stack);
+    }
+
     /// Java `makeAllBranchCommands`.
     fn make_all_branch_commands_cmd(
         &self,
         graph: &Graph,
-        list: &crate::graph::graph::cmd_list::CmdList,
+        cx: &mut PrintCx<'_>,
+        list: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {
-        self.make_all_branch_commands_impl(graph, list, stack, branches_leave_values);
+        self.make_all_branch_commands_impl(graph, cx, list, stack, branches_leave_values);
     }
 
     /// Java `getIfExpression`.
     fn get_if_expression(
         &self,
         _graph: &Graph,
-        _local_data: &dyn BaseLocalData,
+        local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::node::Node>,
-    ) -> Option<Box<dyn GraphTargetItem>> {
-        self.get_if_expression_impl(stack, output)
+        output: &mut Vec<crate::ir::Stmt>,
+    ) -> Option<crate::ir::ExprRef> {
+        self.get_if_expression_impl(local_data, stack, output)
     }
 
     /// Java `handleTernar`.
     fn handle_ternar(
         &self,
         _graph: &Graph,
-        ternar: crate::graph::model::ternar_op_item::TernarOpItem,
-    ) -> Box<dyn GraphTargetItem> {
-        self.handle_ternar_impl(ternar)
+        condition: crate::ir::ExprRef,
+        on_true: crate::ir::ExprRef,
+        on_false: crate::ir::ExprRef,
+    ) -> crate::ir::ExprRef {
+        self.handle_ternar_impl(condition, on_true, on_false)
     }
 
     /// Java `getFinalData`.
@@ -327,20 +341,27 @@ impl GraphHooks for Avm2Graph {
     }
 
     /// Java `checkLoop` (loop-item replacement).
+    ///
+    /// Step-7 seam adapter (tracked in the design doc):
+    /// the print-time enumeration/filtered-check
+    /// recognition (`check_loop_impl`) is subsumed by
+    /// the IR final-process enumeration re-check
+    /// (`ir::final_process_avm2_enum`, which Java also
+    /// runs), so the loop statement passes through
+    /// unchanged until dual-runs confirm equivalence;
+    /// the legacy recognition files are deleted with
+    /// the seam if confirmed.
     fn check_loop_item(
         &self,
-        graph: &Graph,
-        output: &crate::graph::graph::cmd_list::CmdList,
-        loop_item: &dyn crate::graph::model::loop_item::LoopItem,
-        local_data: &dyn BaseLocalData,
+        _graph: &Graph,
+        _output: &crate::ir::print_arena::StmtList,
+        loop_item: &crate::ir::Stmt,
+        _local_data: &dyn BaseLocalData,
         _loops: &[LoopRef],
         _throw_states: &[ThrowState],
-        stack: &mut TranslateStack,
-    ) -> Option<Box<dyn GraphTargetItem>> {
-        let data = local_data
-            .as_any()
-            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()?;
-        self.check_loop_impl(graph, output, loop_item, data, stack)
+        _stack: &mut TranslateStack,
+    ) -> Option<crate::ir::Stmt> {
+        Some(loop_item.clone())
     }
 
     /// Java `canBeBreakCandidate`.

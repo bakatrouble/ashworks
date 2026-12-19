@@ -15,15 +15,12 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
-use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::Loop;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::default_item::DefaultItem;
-use crate::graph::model::switch_item::SwitchItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::{Expr, ExprKind, ExprRef, Stmt, SwitchCase};
 
 pub(crate) fn unique_parts(parts: &[GraphPartRef]) -> Vec<GraphPartRef> {
     let mut ret: Vec<GraphPartRef> = Vec::new();
@@ -60,45 +57,34 @@ impl Graph {
     pub fn handle_switch(
         &mut self,
         cx: &mut PrintCx<'_>,
-        switched_object: Box<dyn GraphTargetItem>,
-        switch_start_item: Option<Rc<dyn GraphSourceItem>>,
+        switched_object: ExprRef,
         stack: &mut TranslateStack,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        case_values_map: &[Box<dyn GraphTargetItem>],
+        case_values_map: &[ExprRef],
         default_part: &GraphPartRef,
         case_body_parts_in: &[GraphPartRef],
         recursion_level: i32,
-    ) -> (
-        SwitchItem,
-        Option<GraphPartRef>,
-        Option<Box<dyn GraphTargetItem>>,
-    ) {
+    ) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
         // Java dereferences the code field throughout; a graph
         // without code yields an empty switch (documented).
         let Some(code) = self.code.clone() else {
-            let empty_loop = Loop::new(0, None, None);
             return (
-                SwitchItem::new(
-                    self.dialect.clone(),
-                    None,
-                    switch_start_item,
-                    empty_loop,
-                    switched_object,
-                    Vec::new(),
-                    Vec::new(),
-                    Vec::new(),
-                ),
+                Stmt::Switch {
+                    scrutinee: switched_object,
+                    cases: Vec::new(),
+                    label: None,
+                    loop_id: 0,
+                    additional_default_position: -1,
+                    additional_default_values: Vec::new(),
+                },
                 None,
                 None,
             );
         };
         let local_line_start = cx.local_data.borrow().line_start_instruction();
         let mut case_body_parts = case_body_parts_in.to_vec();
-        let mut case_values_map: Vec<Box<dyn GraphTargetItem>> = case_values_map
-            .iter()
-            .map(|item| item.clone_box())
-            .collect();
+        let mut case_values_map: Vec<ExprRef> = case_values_map.to_vec();
         let mut all_case_bodies = case_body_parts.clone();
         all_case_bodies.push(default_part.clone());
 
@@ -122,12 +108,12 @@ impl Graph {
         let independent_cases = terminal_cases || independent_case_tail.is_some();
         let mut has_default = case_values_map
             .iter()
-            .any(|value| value.as_any().downcast_ref::<DefaultItem>().is_some());
+            .any(|value| matches!(value.kind, ExprKind::Default));
 
         if !has_default {
             for i in (0..case_body_parts.len()).rev() {
                 if Rc::ptr_eq(&case_body_parts[i], default_part) {
-                    case_values_map.insert(i + 1, Box::new(DefaultItem::new(self.dialect.clone())));
+                    case_values_map.insert(i + 1, Expr::new(ExprKind::Default));
                     case_body_parts.insert(i + 1, default_part.clone());
                     has_default = true;
                     break;
@@ -146,7 +132,7 @@ impl Graph {
                     &*cx.throw_states,
                     false,
                 ) {
-                    case_values_map.insert(i + 1, Box::new(DefaultItem::new(self.dialect.clone())));
+                    case_values_map.insert(i + 1, Expr::new(ExprKind::Default));
                     case_body_parts.insert(i + 1, default_part.clone());
                     has_default = true;
                     break;
@@ -165,7 +151,7 @@ impl Graph {
                     &*cx.throw_states,
                     false,
                 ) {
-                    case_values_map.insert(i, Box::new(DefaultItem::new(self.dialect.clone())));
+                    case_values_map.insert(i, Expr::new(ExprKind::Default));
                     case_body_parts.insert(i, default_part.clone());
                     has_default = true;
                     break;
@@ -173,7 +159,7 @@ impl Graph {
             }
         }
         if !has_default {
-            case_values_map.push(Box::new(DefaultItem::new(self.dialect.clone())));
+            case_values_map.push(Expr::new(ExprKind::Default));
             case_body_parts.push(default_part.clone());
         }
 
@@ -311,17 +297,29 @@ impl Graph {
             )
         });
 
-        let mut ret = SwitchItem::new(
-            self.dialect.clone(),
-            None,
-            switch_start_item,
-            current_loop,
-            switched_object,
-            case_values_map,
-            case_commands,
-            values_mapping,
-        );
-        self.fix_switch_end(&mut ret);
+        let loop_id = current_loop.borrow().id;
+        let mut cases: Vec<SwitchCase> = case_commands
+            .into_iter()
+            .enumerate()
+            .map(|(case_index, body)| {
+                let values: Vec<ExprRef> = case_values_map
+                    .iter()
+                    .zip(&values_mapping)
+                    .filter(|(_, mapped)| **mapped == i32::try_from(case_index).unwrap_or(-1))
+                    .map(|(value, _)| value.clone())
+                    .collect();
+                SwitchCase { values, body }
+            })
+            .collect();
+        crate::ir::process_switches::fix_switch_end(&mut cases, loop_id);
+        let ret = Stmt::Switch {
+            scrutinee: switched_object,
+            cases,
+            label: None,
+            loop_id,
+            additional_default_position: -1,
+            additional_default_values: Vec::new(),
+        };
         let _ = recursion_level;
         (ret, next, ti)
     }

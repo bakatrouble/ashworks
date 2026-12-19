@@ -1,43 +1,41 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Try-item assembly split of `checkTry` part B:
-//! `TryAVM2Item` construction, nested-try merge,
+//! `Try` statement construction, nested-try merge,
 //! continue merging, and the after-part print.
+//! Step-7 flip onto IR statements.
 
-use crate::ir::node::Node;
 use std::collections::HashMap;
 
 use abc::structured::Exception;
 
-use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+use crate::flash::abc::avm2::model::clauses::exception_avm2_item::{
+    exception_type_name, exception_var_name,
+};
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::any_item::AnyItem;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::exit_item::is_exit_item;
-use crate::graph::model::goto_item::GotoItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{StmtList, sl_push};
+use crate::ir::{Catch, Stmt};
 
 use super::Avm2Graph;
 
 /// Assembly inputs (Java `checkTry` locals).
 pub(super) struct AssemblyCtx {
     /// Try commands.
-    pub(super) try_commands: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) try_commands: Vec<Stmt>,
     /// Catched exceptions (finally may be appended
     /// by the caller for unnamed finally).
     pub(super) catched_exceptions: Vec<Exception>,
     /// Catch commands.
-    pub(super) catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    pub(super) catch_commands: Vec<Vec<Stmt>>,
     /// Finally commands.
-    pub(super) finally_commands: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) finally_commands: Vec<Stmt>,
     /// Finally target items (inlined finally body).
-    pub(super) finally_target_items: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) finally_target_items: Vec<Stmt>,
     /// Finally exception, if any.
     pub(super) finally_exception: Option<Exception>,
     /// Finally index (-1 when none).
@@ -50,8 +48,26 @@ pub(super) struct AssemblyCtx {
     pub(super) after_part: Option<GraphPartRef>,
 }
 
-fn clone_items(items: &[Box<dyn GraphTargetItem>]) -> Vec<Box<dyn GraphTargetItem>> {
-    items.iter().map(|item| item.clone_box()).collect()
+/// Builds catch clauses from exceptions + bodies
+/// (naming mirrors the IR converter).
+fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: Vec<Vec<Stmt>>) -> Vec<Catch> {
+    let ld = cx.ir_ld();
+    let fin_catch_name = String::new();
+    exceptions
+        .iter()
+        .enumerate()
+        .map(|(index, exception)| {
+            let mut var = exception_var_name(exception, &ld);
+            if var.is_empty() {
+                var = fin_catch_name.clone();
+            }
+            Catch {
+                var,
+                ty: exception_type_name(exception, &ld),
+                body: bodies.get(index).cloned().unwrap_or_default(),
+            }
+        })
+        .collect()
 }
 
 impl Avm2Graph {
@@ -69,7 +85,7 @@ impl Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &StmtList,
         stack: &mut TranslateStack,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
@@ -89,80 +105,70 @@ impl Avm2Graph {
             after_part,
         } = ctx;
         let _ = finally_as_unnamed;
-        let mut try_item = TryAvm2Item::new(
-            Some(try_commands),
-            catched_exceptions.clone(),
-            catch_commands,
-            Some(finally_commands),
-            String::new(),
-        );
+        let mut try_stmt = Stmt::Try {
+            body: try_commands,
+            catches: build_catches(cx, &catched_exceptions, catch_commands),
+            finally: Some(finally_commands),
+        };
         if inlined_finally {
             let parent_catch_commands = vec![std::mem::take(&mut finally_target_items)];
-            let parent_catched = finally_exception.clone().into_iter().collect();
+            let parent_catched: Vec<Exception> = finally_exception.clone().into_iter().collect();
             let parent_try_commands = if catched_exceptions.is_empty()
-                && try_item
-                    .finally_commands
-                    .as_ref()
-                    .is_none_or(std::vec::Vec::is_empty)
+                && matches!(&try_stmt, Stmt::Try { finally, .. } if finally.as_ref().is_none_or(|f| f.is_empty()))
             {
-                try_item.try_commands.take().unwrap_or_default()
+                match &mut try_stmt {
+                    Stmt::Try { body, .. } => std::mem::take(body),
+                    _ => unreachable!("try stmt"),
+                }
             } else {
-                vec![Box::new(try_item) as Box<dyn GraphTargetItem>]
+                vec![try_stmt.clone()]
             };
-            try_item = TryAvm2Item::new(
-                Some(parent_try_commands),
-                parent_catched,
-                parent_catch_commands,
-                Some(Vec::new()),
-                String::new(),
-            );
+            try_stmt = Stmt::Try {
+                body: parent_try_commands,
+                catches: build_catches(cx, &parent_catched, parent_catch_commands),
+                finally: Some(Vec::new()),
+            };
         }
 
         // Merge a lone nested try with this finally.
         let merged = {
-            let inner_is_try = try_item.try_commands.as_ref().is_some_and(|commands| {
-                commands.len() == 1 && commands[0].as_any().downcast_ref::<TryAvm2Item>().is_some()
-            });
-            if try_item.catch_commands.is_empty()
-                && try_item
-                    .finally_commands
-                    .as_ref()
-                    .is_some_and(|commands| !commands.is_empty())
-                && inner_is_try
-            {
-                let sub_finally_empty = try_item
-                    .try_commands
-                    .as_ref()
-                    .and_then(|commands| commands.first())
-                    .and_then(|item| item.as_any().downcast_ref::<TryAvm2Item>())
-                    .is_some_and(|sub_try| {
-                        sub_try
-                            .finally_commands
-                            .as_ref()
-                            .is_none_or(std::vec::Vec::is_empty)
-                    });
+            let inner_is_try = matches!(&try_stmt, Stmt::Try { body, .. } if body.len() == 1 && matches!(body[0], Stmt::Try { .. }));
+            let catches_empty =
+                matches!(&try_stmt, Stmt::Try { catches, .. } if catches.is_empty());
+            let finally_nonempty =
+                matches!(&try_stmt, Stmt::Try { finally: Some(f), .. } if !f.is_empty());
+            if catches_empty && finally_nonempty && inner_is_try {
+                let sub_finally_empty = match &try_stmt {
+                    Stmt::Try { body, .. } => match &body[0] {
+                        Stmt::Try { finally, .. } => finally.as_ref().is_none_or(|f| f.is_empty()),
+                        _ => false,
+                    },
+                    _ => false,
+                };
                 if sub_finally_empty {
-                    let sub_try = try_item
-                        .try_commands
-                        .as_ref()
-                        .and_then(|commands| commands.first())
-                        .and_then(|item| item.as_any().downcast_ref::<TryAvm2Item>())
-                        .cloned()
-                        .expect("inner try checked above");
-                    Some(TryAvm2Item::new(
-                        sub_try
-                            .try_commands
-                            .as_ref()
-                            .map(|commands| clone_items(commands)),
-                        sub_try.catch_exceptions.clone(),
-                        sub_try
-                            .catch_commands
-                            .iter()
-                            .map(|commands| clone_items(commands))
-                            .collect(),
-                        try_item.finally_commands.take(),
-                        String::new(),
-                    ))
+                    let moved_finally = match &mut try_stmt {
+                        Stmt::Try { finally, .. } => finally.take(),
+                        _ => None,
+                    };
+                    match &mut try_stmt {
+                        Stmt::Try { body, .. } => {
+                            let sub_try = body[0].clone();
+                            let Stmt::Try {
+                                body: sub_body,
+                                catches: sub_catches,
+                                ..
+                            } = sub_try
+                            else {
+                                unreachable!("inner try checked above");
+                            };
+                            Some(Stmt::Try {
+                                body: sub_body,
+                                catches: sub_catches,
+                                finally: moved_finally,
+                            })
+                        }
+                        _ => None,
+                    }
                 } else {
                     None
                 }
@@ -170,27 +176,33 @@ impl Avm2Graph {
                 None
             }
         };
-        if let Some(merged_item) = merged {
-            try_item = merged_item;
+        if let Some(merged_stmt) = merged {
+            try_stmt = merged_stmt;
         }
 
         //----- Merge continues from catches/try BEGIN
-        if let Some(commands) = try_item.try_commands.as_mut() {
-            graph.process_ifs(commands);
+        if let Stmt::Try { body, .. } = &mut try_stmt {
+            crate::ir::process_ifs::process_ifs(body, graph.do_not_process_ifs);
         }
-        if let Some(commands) = try_item.finally_commands.as_mut() {
-            graph.process_ifs(commands);
+        if let Stmt::Try {
+            finally: Some(finally_commands),
+            ..
+        } = &mut try_stmt
+        {
+            crate::ir::process_ifs::process_ifs(finally_commands, graph.do_not_process_ifs);
         }
-        for commands in &mut try_item.catch_commands {
-            graph.process_ifs(commands);
+        if let Stmt::Try { catches, .. } = &mut try_stmt {
+            for catch in catches.iter_mut() {
+                crate::ir::process_ifs::process_ifs(&mut catch.body, graph.do_not_process_ifs);
+            }
         }
 
-        let mut blocks: Vec<&mut Vec<Box<dyn GraphTargetItem>>> = Vec::new();
-        if let Some(commands) = try_item.try_commands.as_mut() {
-            blocks.push(commands);
-        }
-        for commands in &mut try_item.catch_commands {
-            blocks.push(commands);
+        let mut blocks: Vec<&mut Vec<Stmt>> = Vec::new();
+        if let Stmt::Try { body, catches, .. } = &mut try_stmt {
+            blocks.push(body);
+            for catch in catches.iter_mut() {
+                blocks.push(&mut catch.body);
+            }
         }
 
         let mut all_cnt_bre_exit = true;
@@ -200,11 +212,11 @@ impl Avm2Graph {
                 break;
             }
             let last = &block[block.len() - 1];
-            let any = last.as_any();
-            if !(is_exit_item(last.as_ref())
-                || any.downcast_ref::<ContinueItem>().is_some()
-                || any.downcast_ref::<BreakItem>().is_some()
-                || any.downcast_ref::<GotoItem>().is_some())
+            if !(is_exit_stmt(last)
+                || matches!(
+                    last,
+                    Stmt::Continue { .. } | Stmt::Break { .. } | Stmt::Goto { .. }
+                ))
             {
                 all_cnt_bre_exit = false;
                 break;
@@ -212,42 +224,38 @@ impl Avm2Graph {
         }
         if all_cnt_bre_exit {
             let mut loop_id_to_cnt_count: HashMap<i64, i32> = HashMap::new();
-            let mut max_count_cnt: Option<Box<dyn GraphTargetItem>> = None;
+            let mut max_count_cnt: Option<Stmt> = None;
             let mut max_count: i32 = 0;
             for block in &blocks {
                 let last = &block[block.len() - 1];
-                if let Some(cnt) = last.as_any().downcast_ref::<ContinueItem>() {
-                    let entry = loop_id_to_cnt_count.entry(cnt.loop_id).or_insert(0);
+                if let Stmt::Continue { loop_id, .. } = last {
+                    let entry = loop_id_to_cnt_count.entry(*loop_id).or_insert(0);
                     *entry += 1;
                     if *entry > max_count {
                         max_count = *entry;
-                        max_count_cnt = Some(last.clone_box());
+                        max_count_cnt = Some(last.clone());
                     }
                 }
             }
             if let Some(max_item) = max_count_cnt {
-                let max_loop_id = max_item
-                    .as_any()
-                    .downcast_ref::<ContinueItem>()
-                    .map_or(0, |cnt| cnt.loop_id);
+                let max_loop_id = match &max_item {
+                    Stmt::Continue { loop_id, .. } => *loop_id,
+                    _ => 0,
+                };
                 for block in &mut blocks {
                     if block.last().is_some_and(|last| {
-                        last.as_any()
-                            .downcast_ref::<ContinueItem>()
-                            .is_some_and(|cnt| cnt.loop_id == max_loop_id)
+                        matches!(last, Stmt::Continue { loop_id, .. } if *loop_id == max_loop_id)
                     }) {
                         block.pop();
                     }
                 }
-                current_ret.borrow_mut().add(Node::from_legacy(max_item));
+                sl_push(current_ret, max_item);
             }
         }
         drop(blocks);
         //----- Merge continues from catches/try END
 
-        current_ret
-            .borrow_mut()
-            .add(Node::from_legacy(Box::new(try_item)));
+        sl_push(current_ret, try_stmt);
 
         if let Some(after) = &after_part {
             let double_push = {

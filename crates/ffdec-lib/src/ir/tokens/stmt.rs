@@ -269,7 +269,9 @@ impl<S: Syntax> Printer<'_, S> {
             | Stmt::Assign { .. }
             | Stmt::TempDecl { .. }
             | Stmt::TempAssign { .. } => self.assign_stmt(stmt),
-            Stmt::If { cond, then_, els } => self.if_stmt(cond, then_, els),
+            Stmt::If {
+                cond, then_, els, ..
+            } => self.if_stmt(cond, then_, els),
             Stmt::While { .. }
             | Stmt::UniversalLoop { .. }
             | Stmt::DoWhile { .. }

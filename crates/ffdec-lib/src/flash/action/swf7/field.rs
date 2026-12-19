@@ -299,7 +299,7 @@ impl Action for ActionDefineFunction2 {
 
     fn action_translate_container(
         &self,
-        content: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        content: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut crate::graph::translate_stack::TranslateStack,
         _output: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -311,11 +311,11 @@ impl Action for ActionDefineFunction2 {
         let body = content.into_iter().next().unwrap_or_default();
         let fti = FunctionActionItem::new(
             Some(self.clone_rc()),
-            line_start_item,
+            line_start_item.clone(),
             self.function_name.clone(),
             self.param_names.clone(),
             self.get_reg_names(),
-            body,
+            Vec::new(),
             self.constant_pool.clone().unwrap_or_default(),
             self.get_first_register(),
             Vec::new(),
@@ -324,10 +324,12 @@ impl Action for ActionDefineFunction2 {
             Vec::new(),
             Some(self.param_registers.clone()),
         );
+        let line = line_start_item.as_ref().map_or(0, |item| item.get_line());
+        let expr = fti.as2_function_expr(body, line);
         functions
             .borrow_mut()
             .insert(self.function_name.clone(), Box::new(fti.clone()));
-        stack.push(Box::new(fti));
+        stack.push_ir(Box::new(fti), expr);
     }
 
     fn java_to_string(&self) -> String {

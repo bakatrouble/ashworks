@@ -37,8 +37,8 @@ fn translate_first_pass_throws_second_pass_exception() {
     assert!(
         first_pass
             .iter()
-            .any(|item| item.as_any().downcast_ref::<ScriptEndItem>().is_some()),
-        "first-pass result ends with ScriptEndItem before processScriptEnd"
+            .any(|item| matches!(item, ffdec_lib::ir::Stmt::ScriptEnd(_))),
+        "first-pass result ends with ScriptEnd before processScriptEnd"
     );
 
     // Second pass with the prepared data completes; the
@@ -51,7 +51,7 @@ fn translate_first_pass_throws_second_pass_exception() {
     let ret = result2.expect("second pass completes");
     assert!(
         !ret.iter()
-            .any(|item| item.as_any().downcast_ref::<ScriptEndItem>().is_some()),
+            .any(|item| matches!(item, ffdec_lib::ir::Stmt::ScriptEnd(_))),
         "processScriptEnd stripped the trailing script end"
     );
 }

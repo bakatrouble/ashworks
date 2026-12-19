@@ -140,6 +140,17 @@ impl ActionDeobfuscator {
             tree.remove(0);
         }
     }
+
+    /// IR-tree form of `action_tree_created` (step-7
+    /// flip): strip a leading `§§push(false)`.
+    pub fn action_tree_created_stmt(&self, tree: &mut Vec<crate::ir::Stmt>) {
+        let is_false_push = tree.first().is_some_and(|first| {
+            matches!(first, crate::ir::Stmt::Push { value: Some(value), .. } if matches!(value.kind, crate::ir::ExprKind::Lit(crate::ir::Lit::Bool(false))))
+        });
+        if is_false_push {
+            tree.remove(0);
+        }
+    }
 }
 
 impl SWFDecompilerListener for ActionDeobfuscator {

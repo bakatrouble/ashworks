@@ -10,21 +10,15 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph::Graph;
-use ffdec_lib::graph::graph::cmd_list::{CmdList, cmd_list_new, cmd_push, cmd_snapshot};
 use ffdec_lib::graph::graph::loop_local_data::LoopLocalData;
 use ffdec_lib::graph::graph::print_state::PrintCx;
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::loop_::{Loop, LoopRef};
-use ffdec_lib::graph::model::continue_item::ContinueItem;
-use ffdec_lib::graph::model::default_item::DefaultItem;
-use ffdec_lib::graph::model::goto_item::GotoItem;
-use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
-use ffdec_lib::graph::model::true_item::TrueItem;
-use ffdec_lib::graph::model::universal_loop_item::UniversalLoopItem;
 use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::helpers::reference::Reference;
+use ffdec_lib::ir::print_arena::{StmtList, sl_push, sl_snapshot, stmt_list_new};
+use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
 
 use crate::graph_test::{StubCode, StubInsn, link};
 
@@ -33,8 +27,8 @@ use crate::graph_test::{StubCode, StubInsn, link};
 /// after construction (see `PrintCx` borrows).
 struct CxStorage {
     has_empty: Reference<bool>,
-    found_gotos: Vec<GotoItem>,
-    part_codes: Vec<(GraphPartRef, CmdList)>,
+    found_gotos: Vec<Option<String>>,
+    part_codes: Vec<(GraphPartRef, StmtList)>,
     part_code_pos: Vec<(GraphPartRef, i32)>,
     visited: Vec<GraphPartRef>,
     loops: Vec<LoopRef>,
@@ -106,12 +100,10 @@ fn print_graph_linear_appends_script_end() {
             0,
         )
     };
-    let items = cmd_snapshot(&ret);
+    let items = sl_snapshot(&ret);
     assert!(
-        items
-            .iter()
-            .any(|item| item.as_any().downcast_ref::<ScriptEndItem>().is_some()),
-        "linear printGraph ends with ScriptEndItem, got {} items",
+        items.iter().any(|item| matches!(item, Stmt::ScriptEnd(_))),
+        "linear printGraph ends with ScriptEnd, got {} items",
         items.len()
     );
     // All three parts were visited exactly once.
@@ -152,41 +144,40 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
             0,
         )
     };
-    let items = cmd_snapshot(&ret);
+    let items = sl_snapshot(&ret);
     let loop_item = items
         .iter()
-        .find(|item| item.as_any().downcast_ref::<UniversalLoopItem>().is_some())
-        .expect("ret contains the (possibly re-typed) loop item placeholder");
+        .find(|item| matches!(item, Stmt::UniversalLoop { .. }))
+        .expect("ret contains the (possibly re-typed) loop placeholder");
     assert!(
-        loop_item
-            .as_any()
-            .downcast_ref::<UniversalLoopItem>()
-            .is_some(),
-        "unrecognized nop body stays a UniversalLoopItem"
+        matches!(loop_item, Stmt::UniversalLoop { .. }),
+        "unrecognized nop body stays a UniversalLoop"
     );
 
     // The loop body (captured through handleLoop's write-back)
     // ends with the continue emitted at the loop boundary.
-    let mut owned = cmd_snapshot(&ret);
-    let universal = owned
-        .iter_mut()
-        .find_map(|item| item.as_any_mut().downcast_mut::<UniversalLoopItem>())
-        .expect("universal loop item");
-    let commands = universal.take_commands();
+    let owned = sl_snapshot(&ret);
+    let Stmt::UniversalLoop { body: commands, .. } = owned
+        .iter()
+        .find(|item| matches!(item, Stmt::UniversalLoop { .. }))
+        .expect("universal loop")
+    else {
+        panic!("universal loop");
+    };
     // The emitted body item survives handleLoop; the trailing
-    // boundary ContinueItem is stripped by
+    // boundary Continue is stripped by
     // checkContinueAtTheEnd (Java behavior).
     assert!(
-        commands
-            .iter()
-            .any(|item| item.as_any().downcast_ref::<TrueItem>().is_some()),
-        "loop body contains the emitted TrueItem"
+        commands.iter().any(|item| {
+            matches!(item, Stmt::Push { value: Some(value), .. } | Stmt::Expr(value) if matches!(value.kind, ExprKind::Lit(Lit::Bool(true))))
+        }),
+        "loop body contains the emitted true literal"
     );
     assert!(
         !commands
             .iter()
-            .any(|item| item.as_any().downcast_ref::<ContinueItem>().is_some()),
-        "trailing ContinueItem stripped by checkContinueAtTheEnd"
+            .any(|item| matches!(item, Stmt::Continue { .. })),
+        "trailing Continue stripped by checkContinueAtTheEnd"
     );
 }
 
@@ -235,19 +226,25 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
     let outer = Loop::new(1, Some(outer_head), Some(b_part.clone()));
     let inner = Loop::new(2, Some(inner_head.clone()), Some(inner_exit));
     inner.borrow_mut().loop_pre_continue = Some(pre_part);
-    let ret = cmd_list_new();
-    let universal = UniversalLoopItem::new(None, None, None, outer.clone(), Some(Vec::new()));
-    cmd_push(&ret, universal.clone_box());
+    let ret = stmt_list_new();
+    let universal = Stmt::UniversalLoop {
+        cond: vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))],
+        body: Vec::new(),
+        label: None,
+        loop_id: 1,
+        line: 0,
+    };
+    sl_push(&ret, universal.clone());
     let data = LoopLocalData::new(
         Some(b_part),
         true,
-        Some(universal.clone_box()),
-        cmd_list_new(),
+        Some(universal.clone()),
+        stmt_list_new(),
         None,
         Some(outer.clone()),
         false,
         false,
-        cmd_list_new(),
+        stmt_list_new(),
         Vec::new(),
         Vec::new(),
         ret,
@@ -274,18 +271,18 @@ fn handle_switch_independent_terminal_cases() {
     let local_data = local_data_cell();
     let mut storage = CxStorage::new();
     let mut stack = TranslateStack::new(None);
-    let case_values_map: Vec<Box<dyn GraphTargetItem>> = vec![
-        Box::new(TrueItem::new(None, None, None)),
-        Box::new(TrueItem::new(None, None, None)),
-        Box::new(DefaultItem::new(None)),
+    let true_expr = Expr::new(ExprKind::Lit(Lit::Bool(true)));
+    let case_values_map: Vec<ffdec_lib::ir::ExprRef> = vec![
+        true_expr.clone(),
+        true_expr.clone(),
+        Expr::new(ExprKind::Default),
     ];
 
-    let (switch_item, _next, _ti) = {
+    let (switch_stmt, _next, _ti) = {
         let mut cx = storage.cx(&local_data, &all_parts);
         graph.handle_switch(
             &mut cx,
-            Box::new(TrueItem::new(None, None, None)),
-            None,
+            true_expr,
             &mut stack,
             &[],
             &[],
@@ -296,7 +293,9 @@ fn handle_switch_independent_terminal_cases() {
         )
     };
     // fixSwitchEnd drops the empty default clause (Java).
-    assert_eq!(switch_item.case_values.len(), 2);
-    assert_eq!(switch_item.values_mapping, vec![0, 1]);
-    assert_eq!(switch_item.case_commands.len(), 2);
+    let Stmt::Switch { cases, .. } = &switch_stmt else {
+        panic!("switch stmt");
+    };
+    assert_eq!(cases.len(), 2);
+    assert_eq!(cases.iter().map(|case| case.values.len()).sum::<usize>(), 2);
 }

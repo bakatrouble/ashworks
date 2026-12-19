@@ -123,7 +123,10 @@ fn universal_to_dowhile(stmt: &mut Stmt, inner_loop_id: i64) {
         let Some(last) = body.last() else {
             return;
         };
-        let Stmt::If { cond, then_, els } = last else {
+        let Stmt::If {
+            cond, then_, els, ..
+        } = last
+        else {
             return;
         };
         let inverted = if els.is_empty()

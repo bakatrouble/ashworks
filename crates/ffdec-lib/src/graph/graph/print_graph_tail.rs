@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Loop-snapshot/label/precontinue helpers of `printGraph`
-//! (split of `Graph.java`).
+//! (split of `Graph.java`; step-7 flip onto `StmtList`).
 
-use crate::ir::node::Node;
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_last, cmd_take_items};
 use crate::graph::graph::loop_local_data::LoopLocalData;
-use crate::graph::graph::print_state::{PrintCx, PrintState, format_address};
+use crate::graph::graph::print_state::{PrintCx, PrintState, format_address, is_block_stmt};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::label_item::LabelItem;
 use crate::graph::stop_part_kind::StopPartKind;
+use crate::ir::Stmt;
+use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_take_items};
 
 impl Graph {
     pub(crate) fn snapshot_loop_data(
@@ -22,15 +18,15 @@ impl Graph {
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        ret: &CmdList,
-        commands: &CmdList,
+        ret: &StmtList,
+        commands: &StmtList,
     ) -> LoopLocalData {
         LoopLocalData::new(
             Some(part.clone()),
             state.is_loop,
-            state.loop_item.as_ref().map(|item| item.clone_box()),
+            state.loop_item.clone(),
             commands.clone(),
-            state.li.as_ref().map(|item| item.clone_box()),
+            state.li.clone(),
             state.current_loop.clone(),
             state.loop_type_found,
             state.do_while_candidate,
@@ -48,7 +44,7 @@ impl Graph {
         &self,
         cx: &mut PrintCx<'_>,
         part: &GraphPartRef,
-        line_start: Option<&Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
+        _line_start: Option<&Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
     ) -> Option<String> {
         let Some(code) = &self.code else {
             return None;
@@ -80,25 +76,18 @@ impl Graph {
         let existing_label = {
             let borrowed = first_code.borrow();
             let idx = usize::try_from(first_pos).unwrap_or(usize::MAX);
-            borrowed
-                .items()
-                .get(idx)
-                .and_then(|item| item.as_any().downcast_ref::<LabelItem>())
-                .map(|label| label.label_name.clone())
+            match borrowed.items().get(idx) {
+                Some(Stmt::Label(name)) => Some(name.to_string()),
+                _ => None,
+            }
         };
         if let Some(existing) = existing_label {
             return Some(existing);
         }
         let idx = usize::try_from(first_pos).unwrap_or(usize::MAX);
-        first_code.borrow_mut().add_at(
-            idx,
-            Node::from_legacy(Box::new(LabelItem::new(
-                self.dialect.clone(),
-                None,
-                line_start.cloned(),
-                label_name.clone(),
-            ))),
-        );
+        first_code
+            .borrow_mut()
+            .add_at(idx, Stmt::Label(Rc::from(label_name.as_str())));
         Some(label_name)
     }
 
@@ -167,50 +156,37 @@ impl Graph {
             )
         };
         current.borrow_mut().loop_pre_continue = Some(backup);
+        let current_id = current.borrow().id;
         {
-            let mut items = cmd_take_items(&precontinue_commands);
-            self.check_continue_at_the_end(&mut items, &current);
-            cmd_extend_plain(&precontinue_commands, items);
+            let mut items = sl_take_items(&precontinue_commands);
+            crate::ir::process_ifs::check_continue_at_the_end(&mut items, current_id);
+            sl_extend_plain(&precontinue_commands, items);
         }
         state.precontinue_commands.clone_from(&precontinue_commands);
 
-        let last_is_if = cmd_last(&precontinue_commands).is_some_and(|last| {
-            last.as_any()
-                .downcast_ref::<crate::graph::model::if_item::IfItem>()
-                .is_some()
-        });
-        if last_is_if {
-            let ifi = cmd_last(&precontinue_commands)
-                .expect("checked")
-                .as_any()
-                .downcast_ref::<crate::graph::model::if_item::IfItem>()
-                .expect("checked")
-                .clone();
-            let current_id = current.borrow().id;
-            let has_break = |items: &[Box<dyn GraphTargetItem>]| {
+        let last_if = match sl_last(&precontinue_commands) {
+            Some(Stmt::If { then_, els, .. }) => Some((then_, els)),
+            _ => None,
+        };
+        if let Some((on_true, on_false)) = last_if {
+            let has_break = |items: &[Stmt]| {
                 items.len() == 1
-                    && items[0]
-                        .as_any()
-                        .downcast_ref::<BreakItem>()
-                        .is_some_and(|br| br.loop_id == current_id)
+                    && matches!(&items[0], Stmt::Break { loop_id, .. } if *loop_id == current_id)
             };
-            let has_continue = |items: &[Box<dyn GraphTargetItem>]| {
+            let has_continue = |items: &[Stmt]| {
                 items.len() == 1
-                    && items[0]
-                        .as_any()
-                        .downcast_ref::<ContinueItem>()
-                        .is_some_and(|cnt| cnt.loop_id == current_id)
+                    && matches!(&items[0], Stmt::Continue { loop_id, .. } if *loop_id == current_id)
             };
             let mut ok = false;
-            if has_break(&ifi.on_true) && has_continue(&ifi.on_false) {
+            if has_break(&on_true) && has_continue(&on_false) {
                 ok = true;
             }
-            if has_continue(&ifi.on_true) && has_break(&ifi.on_false) {
+            if has_continue(&on_true) && has_break(&on_false) {
                 ok = true;
             }
             if ok {
                 let borrowed = precontinue_commands.borrow();
-                if !Self::contains_pop_items_nodes(borrowed.items()) {
+                if !Self::contains_pop_items_stmt(borrowed.items()) {
                     state.do_while_candidate = true;
                 }
             }
@@ -221,7 +197,7 @@ impl Graph {
                 .borrow()
                 .items()
                 .iter()
-                .any(|item| crate::graph::block::is_block_item(item.as_ref()));
+                .any(is_block_stmt);
             if has_block {
                 current.borrow_mut().loop_pre_continue = None;
                 precontinue_commands.borrow_mut().clear();

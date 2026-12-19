@@ -207,6 +207,7 @@ fn while_restructure_plan(item: &Stmt) -> Option<WhileRestructurePlan> {
         cond: if_expression,
         then_: on_true,
         els: on_false,
+        ..
     } = &body[0]
     else {
         return None;

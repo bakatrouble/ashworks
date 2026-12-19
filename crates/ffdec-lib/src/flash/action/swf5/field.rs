@@ -258,7 +258,7 @@ impl Action for ActionDefineFunction {
 
     fn action_translate_container(
         &self,
-        content: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        content: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut crate::graph::translate_stack::TranslateStack,
         _output: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -268,15 +268,18 @@ impl Action for ActionDefineFunction {
     ) {
         // Java translateContainer: function item pushed on
         // the stack and registered in the functions map.
+        // Step-7 flip: the body is already IR; the item
+        // carries empty actions and records the built
+        // function expression (dual-carry).
         let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
         let body = content.into_iter().next().unwrap_or_default();
         let fti = FunctionActionItem::new(
             Some(self.clone_rc()),
-            line_start_item,
+            line_start_item.clone(),
             self.function_name.clone(),
             self.param_names.clone(),
             std::collections::HashMap::new(),
-            body,
+            Vec::new(),
             self.constant_pool.clone().unwrap_or_default(),
             1,
             Vec::new(),
@@ -285,9 +288,11 @@ impl Action for ActionDefineFunction {
             Vec::new(),
             None,
         );
+        let line = line_start_item.as_ref().map_or(0, |item| item.get_line());
+        let expr = fti.as2_function_expr(body, line);
         functions
             .borrow_mut()
             .insert(self.function_name.clone(), Box::new(fti.clone()));
-        stack.push(Box::new(fti));
+        stack.push_ir(Box::new(fti), expr);
     }
 }

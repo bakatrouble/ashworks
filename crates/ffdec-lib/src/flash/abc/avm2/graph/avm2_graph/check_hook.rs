@@ -9,22 +9,20 @@
 //! equivalent for this source).
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm2Item;
-use crate::flash::abc::avm2::model::operations::strict_neq_avm2_item::StrictNeqAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_list_from, cmd_take_items};
+use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{
+    StmtList, sl_extend_plain, sl_snapshot, sl_take_items, stmt_list_from,
+};
+use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
-use super::check_hook_helpers::{clone_items, opt_part_eq, register_sides, strict_sides};
+use super::check_hook_helpers::{opt_part_eq, register_sides, strict_sides};
 
 impl Avm2Graph {
     /// Opcode of the last instruction of a part
@@ -73,47 +71,48 @@ impl Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &StmtList,
         code: &std::rc::Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         _parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &CmdList,
+        output: &StmtList,
         _current_loop: Option<&crate::graph::loop_::LoopRef>,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    ) -> Option<Vec<Stmt>> {
         let next_len = part.borrow().next_parts.len();
         if next_len != 2 || stack.is_empty() {
             return None;
         }
+        let ld = cx.ir_ld();
+        let dialect = cx.dialect();
         let peek_is_strict = {
-            let peeked = stack.peek()?;
-            peeked.as_any().downcast_ref::<StrictEqAvm2Item>().is_some()
-                || peeked
-                    .as_any()
-                    .downcast_ref::<StrictNeqAvm2Item>()
-                    .is_some()
+            let peeked = stack.peek_ir(&ld, dialect)?;
+            matches!(
+                peeked.kind,
+                ExprKind::Binary {
+                    op: crate::ir::BinOp::StrictEq | crate::ir::BinOp::StrictNeq,
+                    ..
+                }
+            )
         };
         if !peek_is_strict {
             return None;
         }
-        let switch_start_item = code.get(part.borrow().start);
-        let mut switched_object: Option<Box<dyn GraphTargetItem>> = {
+        let mut switched_object: Option<ExprRef> = {
             let borrowed = output.borrow();
-            borrowed
-                .items()
-                .last()
-                .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
-                .and_then(|set_local| set_local.get_value())
-                .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+            match borrowed.items().last() {
+                Some(Stmt::AssignLocal { value, .. }) => value.clone(),
+                _ => None,
+            }
         };
 
-        let first_set = stack.pop()?;
-        let (first_left, first_right) = strict_sides(first_set.as_ref())?;
-        let mut case_values_left: Vec<Box<dyn GraphTargetItem>> = vec![first_left];
-        let mut case_values_right: Vec<Box<dyn GraphTargetItem>> = vec![first_right];
-        let mut outs: Vec<Vec<Box<dyn GraphTargetItem>>> = vec![Vec::new()];
+        let first_set = stack.pop_ir(&ld, dialect)?;
+        let (first_left, first_right) = strict_sides(&first_set)?;
+        let mut case_values_left: Vec<ExprRef> = vec![first_left];
+        let mut case_values_right: Vec<ExprRef> = vec![first_right];
+        let mut outs: Vec<Vec<Stmt>> = vec![Vec::new()];
 
         let orig_part = part.clone();
         let mut part = part.clone();
@@ -192,7 +191,7 @@ impl Avm2Graph {
                     .get(branch_num)
                     .is_some_and(|next| self.all_paths_reach_lookup_switch(next, lookup_part))
             {
-                stack.push(first_set);
+                stack.push_ir_only(first_set);
                 return None;
             }
         }
@@ -239,56 +238,47 @@ impl Avm2Graph {
                 }
             }
             if is_if {
-                stack.push(first_set);
+                stack.push_ir_only(first_set);
                 return None;
             }
         }
         if case_body_parts.len() < 2 {
-            stack.push(first_set);
+            stack.push_ir_only(first_set);
             return None;
         }
 
         // Determine whether local register is always on the
         // left or on the right side of === operator.
         let (left_reg, right_reg) = register_sides(&case_values_left, &case_values_right);
-        let mut case_values_map: Vec<Box<dyn GraphTargetItem>> = clone_items(&case_values_left);
-        let mut other_side: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut case_values_map: Vec<ExprRef> = case_values_left.clone();
+        let mut other_side: Vec<ExprRef> = Vec::new();
+        let local_expr = |reg: i32| {
+            Expr::new(ExprKind::Local {
+                reg,
+                computed: None,
+                ty: None,
+                declared_ty: None,
+            })
+        };
         if left_reg >= 0 {
-            switched_object = Some(Box::new(LocalRegAvm2Item::new(
-                None,
-                None,
-                left_reg,
-                None,
-                Some(crate::graph::type_item::TypeItem::unbounded_boxed()),
-            )));
-            case_values_map = clone_items(&case_values_right);
-            other_side = clone_items(&case_values_left);
+            switched_object = Some(local_expr(left_reg));
+            case_values_map = case_values_right.clone();
+            other_side = case_values_left.clone();
         } else if right_reg >= 0 {
-            switched_object = Some(Box::new(LocalRegAvm2Item::new(
-                None,
-                None,
-                right_reg,
-                None,
-                Some(crate::graph::type_item::TypeItem::unbounded_boxed()),
-            )));
-            other_side = clone_items(&case_values_right);
+            switched_object = Some(local_expr(right_reg));
+            other_side = case_values_right.clone();
         }
 
         for i in 0..case_values_map.len() {
             if !outs[i].is_empty() {
-                outs[i].push(case_values_map[i].clone_box());
-                let commands = std::mem::take(&mut outs[i]);
-                case_values_map[i] = Box::new(CommaExpressionItem::new(
-                    graph.dialect.clone(),
-                    None,
-                    None,
-                    commands,
-                ));
+                let mut exprs: Vec<ExprRef> = outs[i].iter().map(stmt_cond_expr).collect();
+                exprs.push(case_values_map[i].clone());
+                case_values_map[i] = Expr::new(ExprKind::Comma(exprs));
             }
         }
 
         if (left_reg < 0 && right_reg < 0) || cnt == 1 {
-            stack.push(first_set);
+            stack.push_ir_only(first_set);
             return None;
         }
 
@@ -311,15 +301,19 @@ impl Avm2Graph {
 
         // makeAllCommands(output, stack)
         {
-            let mut items = cmd_take_items(output);
-            graph.make_all_commands(&mut items, stack);
-            cmd_extend_plain(output, items);
+            let mut items = sl_take_items(output);
+            graph.make_all_commands_stmt(cx, &mut items, stack);
+            sl_extend_plain(output, items);
         }
-        let (mut switch_item, next_ref, ti_ref) = graph.handle_switch(
+        let (mut switch_stmt, next_ref, ti_ref) = graph.handle_switch(
             cx,
-            switched_object
-                .unwrap_or_else(|| Box::new(crate::graph::model::any_item::AnyItem::new())),
-            Some(switch_start_item),
+            switched_object.unwrap_or_else(|| {
+                Expr::new(ExprKind::Opaque {
+                    name: std::rc::Rc::from("AnyItem"),
+                    rendered: std::rc::Rc::from(""),
+                    prec: 0,
+                })
+            }),
             stack,
             stop_part,
             stop_part_kind,
@@ -328,32 +322,25 @@ impl Avm2Graph {
             &case_body_parts,
             0,
         );
-        let mut ret_items: Vec<Box<dyn GraphTargetItem>> = {
-            let borrowed = output.borrow();
-            borrowed
-                .items()
-                .iter()
-                .map(|item| item.clone_box())
-                .collect()
-        };
+        let mut ret_items: Vec<Stmt> = sl_snapshot(output);
         if ret_items.is_empty() {
             graph.check_switch(
                 &*cx.local_data.borrow(),
-                &mut switch_item,
+                &mut switch_stmt,
                 &other_side,
                 current_ret,
             );
         } else {
-            let ret_cell = cmd_list_from(clone_items(&ret_items));
+            let ret_cell = stmt_list_from(ret_items.clone());
             graph.check_switch(
                 &*cx.local_data.borrow(),
-                &mut switch_item,
+                &mut switch_stmt,
                 &other_side,
                 &ret_cell,
             );
-            ret_items = cmd_take_items(&ret_cell);
+            ret_items = sl_take_items(&ret_cell);
         }
-        ret_items.push(Box::new(switch_item));
+        ret_items.push(switch_stmt);
         if let Some(next_part) = next_ref {
             if let Some(ti_item) = ti_ref {
                 ret_items.push(ti_item);
@@ -368,7 +355,7 @@ impl Avm2Graph {
                     None,
                     0,
                 );
-                ret_items.extend(cmd_take_items(&ret_cell));
+                ret_items.extend(sl_take_items(&ret_cell));
             }
         }
         Some(ret_items)

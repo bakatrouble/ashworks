@@ -248,7 +248,10 @@ fn walk_exprs(exprs: &mut Vec<ExprRef>, _level: i32, ctx: &mut Avm2FinalCtx<'_>)
 fn has_next_ifs(list: &mut Vec<Stmt>) {
     let mut i = 0;
     while i < list.len() {
-        let Stmt::If { cond, then_, els } = &list[i] else {
+        let Stmt::If {
+            cond, then_, els, ..
+        } = &list[i]
+        else {
             i += 1;
             continue;
         };

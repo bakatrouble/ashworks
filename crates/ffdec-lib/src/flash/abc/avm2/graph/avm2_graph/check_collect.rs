@@ -4,19 +4,16 @@
 //! `AVM2Graph.check` (Java collect loop).
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm2Item;
-use crate::flash::abc::avm2::model::operations::strict_neq_avm2_item::StrictNeqAvm2Item;
 use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::ops::BinOp;
+use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
-use super::check_hook_helpers::{
-    StrictSides, opt_part_eq, strict_sides_from_eq, strict_sides_from_ne,
-};
+use super::check_hook_helpers::{StrictSides, opt_part_eq, strict_sides};
 
 /// Collected dispatch-chain state (Java `check`
 /// locals threaded through the collect loop).
@@ -32,11 +29,11 @@ pub(super) struct CollectState {
     /// Whether bodies linearly reach the index switch.
     pub(super) index_bodies_linear: bool,
     /// Left case values.
-    pub(super) case_values_left: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) case_values_left: Vec<ExprRef>,
     /// Right case values.
-    pub(super) case_values_right: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) case_values_right: Vec<ExprRef>,
     /// Per-case pre-dispatch outputs.
-    pub(super) outs: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    pub(super) outs: Vec<Vec<Stmt>>,
 }
 
 impl Avm2Graph {
@@ -59,9 +56,9 @@ impl Avm2Graph {
         case_body_parts: Vec<GraphPartRef>,
         index_switch_part: Option<&GraphPartRef>,
         index_bodies_linear: bool,
-        case_values_left: Vec<Box<dyn GraphTargetItem>>,
-        case_values_right: Vec<Box<dyn GraphTargetItem>>,
-        outs: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        case_values_left: Vec<ExprRef>,
+        case_values_right: Vec<ExprRef>,
+        outs: Vec<Vec<Stmt>>,
         cnt: i32,
     ) -> CollectState {
         let mut part = part.clone();
@@ -81,7 +78,7 @@ impl Avm2Graph {
         }
 
         'collect: loop {
-            let mut out: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut out: Vec<Stmt> = Vec::new();
             if contains_part(&ignored_parts, &part) {
                 break;
             }
@@ -166,25 +163,28 @@ impl Avm2Graph {
             let dispatch_part = next_parts[branch_num].clone();
             // Java catches GraphPartChangeException and
             // ignores it (falls out of the collect loop).
-            let Ok(top) = graph.translate_part_get_stack_with_output(
+            let Ok((top, translated_out)) = graph.translate_part_get_stack_with_output_ir(
                 cx.local_data,
                 &dispatch_part,
                 stack,
                 cx.static_operation,
-                &mut out,
             ) else {
                 break 'collect;
             };
-            let (is_strict_eq, sides): (bool, Option<StrictSides>) = if let Some(top_item) = &top
-                && let Some(eq) = top_item.as_any().downcast_ref::<StrictEqAvm2Item>()
-            {
-                (true, Some(strict_sides_from_eq(eq)))
-            } else if let Some(top_item) = &top
-                && let Some(ne) = top_item.as_any().downcast_ref::<StrictNeqAvm2Item>()
-            {
-                (false, Some(strict_sides_from_ne(ne)))
-            } else {
-                (false, None)
+            out = translated_out;
+            let (is_strict_eq, sides): (bool, Option<StrictSides>) = match &top {
+                Some(top_expr) => match &top_expr.kind {
+                    ExprKind::Binary {
+                        op: BinOp::StrictEq,
+                        ..
+                    } => (true, strict_sides(top_expr)),
+                    ExprKind::Binary {
+                        op: BinOp::StrictNeq,
+                        ..
+                    } => (false, strict_sides(top_expr)),
+                    _ => (false, None),
+                },
+                None => (false, None),
             };
             if (is_eq && !is_strict_eq) || (is_ne && is_strict_eq) || sides.is_none() {
                 break 'collect;

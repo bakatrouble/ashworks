@@ -14,39 +14,47 @@
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{
-    CmdList, cmd_is_empty_list, cmd_len, cmd_list_new, cmd_pop, cmd_push, cmd_take_items,
-};
+use crate::graph::graph::handle_loop::{invert_cond, stmt_cond_expr};
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::reachability::leads_to;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::push_item::PushItem;
-use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{
+    StmtList, sl_is_empty_list, sl_len, sl_pop, sl_push, sl_take_items, stmt_list_new,
+};
+use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
-fn continue_loop_id(item: &dyn GraphTargetItem) -> Option<i64> {
-    item.as_any()
-        .downcast_ref::<ContinueItem>()
-        .map(|cont| cont.loop_id)
+fn continue_loop_id(stmt: &Stmt) -> Option<i64> {
+    match stmt {
+        Stmt::Continue { loop_id, .. } => Some(*loop_id),
+        _ => None,
+    }
 }
 
-fn last_is_push(list: &CmdList) -> bool {
-    // Borrowed read (FLEX-247): cloning the last item here
-    // deep-cloned whole branch subtrees per nested if.
+fn last_is_push(list: &StmtList) -> bool {
     list.borrow()
         .items()
         .last()
-        .is_some_and(|last| last.as_any().downcast_ref::<PushItem>().is_some())
+        .is_some_and(|last| matches!(last, Stmt::Push { .. }))
 }
 
-fn last_is_continue(list: &CmdList) -> Option<i64> {
-    list.borrow()
-        .items()
-        .last()
-        .and_then(|last| continue_loop_id(last.as_ref()))
+fn last_is_continue(list: &StmtList) -> Option<i64> {
+    list.borrow().items().last().and_then(continue_loop_id)
+}
+
+/// Whether an expression tree contains an unresolved
+/// pop (Java `containsStackOperations` over the ternar).
+fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
+    let addr = Rc::as_ptr(expr).cast::<()>() as usize;
+    if seen.contains(&addr) {
+        return false;
+    }
+    seen.push(addr);
+    matches!(expr.kind, ExprKind::Pop(None, _))
+        || crate::ir::query::children(expr)
+            .iter()
+            .any(|child| expr_contains_pop(child, seen))
 }
 
 impl Graph {
@@ -67,8 +75,8 @@ impl Graph {
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        current_ret: &mut CmdList,
-        ret_local: &mut CmdList,
+        current_ret: &mut StmtList,
+        ret_local: &mut StmtList,
         expression_stack_join: &mut Option<GraphPartRef>,
         recursion_level: i32,
     ) {
@@ -204,7 +212,7 @@ impl Graph {
         // identity; the AVM2 override copies the local scope
         // stack, so a popscope in one branch cannot drain the
         // scope the sibling branch (or the join) still reads.
-        let mut on_true = cmd_list_new();
+        let mut on_true = stmt_list_new();
         if !branches_empty && has_on_true {
             let branch_data = self.prepare_branch_local_data(cx.local_data);
             let mut branch_cx = PrintCx {
@@ -231,7 +239,7 @@ impl Graph {
                 recursion_level + 1,
             );
         }
-        let mut on_false = cmd_list_new();
+        let mut on_false = stmt_list_new();
         if !branches_empty && has_on_false {
             let branch_data = self.prepare_branch_local_data(cx.local_data);
             let mut branch_cx = PrintCx {
@@ -261,22 +269,22 @@ impl Graph {
 
         let branches_leave_values =
             true_stack.size() > 0 && true_stack.size() == false_stack.size();
-        self.make_all_commands_cmd(&on_true, &mut true_stack);
-        self.make_all_commands_cmd(&on_false, &mut false_stack);
+        self.make_all_commands_cmd(cx, &on_true, &mut true_stack);
+        self.make_all_commands_cmd(cx, &on_false, &mut false_stack);
         let _ = branches_leave_values;
 
-        let mut add_after_if: Option<Box<dyn GraphTargetItem>> = None;
+        let mut add_after_if: Option<Stmt> = None;
         if let (Some(true_id), Some(false_id)) =
             (last_is_continue(&on_true), last_is_continue(&on_false))
             && true_id == false_id
         {
-            add_after_if = cmd_pop(&on_true);
-            let _ = cmd_pop(&on_false);
+            add_after_if = sl_pop(&on_true);
+            let _ = sl_pop(&on_false);
         }
 
         let mut made_ternar = false;
-        if !cmd_is_empty_list(&on_true)
-            && !cmd_is_empty_list(&on_false)
+        if !sl_is_empty_list(&on_true)
+            && !sl_is_empty_list(&on_false)
             && last_is_push(&on_true)
             && last_is_push(&on_false)
             && Self::can_be_commaised(on_true.borrow().items())
@@ -285,17 +293,13 @@ impl Graph {
             let ternar_on_true = self.push_value_as_ternar_branch(&on_true);
             let ternar_on_false = self.push_value_as_ternar_branch(&on_false);
             if let (Some(on_true_value), Some(on_false_value)) = (ternar_on_true, ternar_on_false) {
-                let both_single = cmd_len(&on_true) == 1 && cmd_len(&on_false) == 1;
-                let top = TernarOpItem::new(
-                    self.dialect.clone(),
-                    None,
-                    cx.local_data.borrow().line_start_instruction(),
-                    expr.invert(None),
-                    on_true_value,
-                    on_false_value,
-                );
-                let contains_ops = Self::contains_stack_operations(&top);
-                stack.push(self.handle_ternar(top));
+                let both_single = sl_len(&on_true) == 1 && sl_len(&on_false) == 1;
+                let cond_inv = invert_cond(&expr);
+                let contains_ops = expr_contains_pop(&cond_inv, &mut Vec::new())
+                    || expr_contains_pop(&on_true_value, &mut Vec::new())
+                    || expr_contains_pop(&on_false_value, &mut Vec::new());
+                let result = self.handle_ternar(cond_inv, on_true_value, on_false_value);
+                stack.push_ir_only(result);
                 if next
                     .as_ref()
                     .is_some_and(|next_part| next_part.borrow().refs.len() == 2)
@@ -323,7 +327,7 @@ impl Graph {
         }
 
         if let Some(after) = add_after_if {
-            cmd_push(current_ret, after);
+            sl_push(current_ret, after);
         }
         if let Some(next_part) = next {
             state.next_one_part = Some(next_part);
@@ -334,31 +338,41 @@ impl Graph {
     /// operand (Java inline phase): single push unwraps, longer
     /// lists become comma expressions with the push replaced
     /// by its value.
-    fn push_value_as_ternar_branch(&self, list: &CmdList) -> Option<Box<dyn GraphTargetItem>> {
-        let mut items = cmd_take_items(list);
+    fn push_value_as_ternar_branch(&self, list: &StmtList) -> Option<ExprRef> {
+        let items = sl_take_items(list);
         let last_item = items.last()?;
-        let push = last_item.as_any().downcast_ref::<PushItem>()?;
-        let value = push.value()?.clone_box();
+        let Stmt::Push {
+            value: Some(value), ..
+        } = last_item
+        else {
+            return None;
+        };
         if items.len() > 1 {
-            let at = items.len() - 1;
-            items[at] = value.clone_box();
-            Some(Box::new(
-                crate::graph::model::comma_expression_item::CommaExpressionItem::new(
-                    self.dialect.clone(),
-                    None,
-                    None,
-                    items,
-                ),
-            ))
+            Some(Expr::new(ExprKind::Comma(
+                items.iter().map(stmt_cond_expr).collect(),
+            )))
         } else {
-            Some(value)
+            Some(value.clone())
         }
     }
 
     /// Replaces a ternar with a custom value (Java `handleTernar`
     /// hook; base identity).
     #[must_use]
-    pub fn base_handle_ternar(&self, ternar: TernarOpItem) -> Box<dyn GraphTargetItem> {
-        Box::new(ternar)
+    pub fn base_handle_ternar(
+        &self,
+        condition: ExprRef,
+        on_true: ExprRef,
+        on_false: ExprRef,
+    ) -> ExprRef {
+        let _ = self;
+        Expr::at(
+            ExprKind::Conditional {
+                cond: condition.clone(),
+                then_: on_true,
+                else_: on_false,
+            },
+            condition.line,
+        )
     }
 }

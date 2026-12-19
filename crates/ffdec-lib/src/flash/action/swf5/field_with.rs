@@ -103,26 +103,28 @@ impl Action for ActionWith {
 
     fn action_translate_container(
         &self,
-        content: Vec<Vec<Box<dyn GraphTargetItem>>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        content: Vec<Vec<crate::ir::Stmt>>,
+        _line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut crate::graph::translate_stack::TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
         _reg_names: &SharedRegNames,
         _variables: &SharedActionItems,
         _functions: &SharedActionItems,
     ) {
         // Java translateContainer: with-item over the
         // popped scope object goes to the output.
+        // Step-7 flip: emitted as a recorded-IR carrier
+        // statement (converted verbatim downstream).
+        let ld = crate::graph::model::local_data::LocalData::new();
         let scope = stack
-            .pop()
-            .unwrap_or_else(|| Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>);
+            .pop_ir(&ld, crate::ir::Dialect::As2)
+            .unwrap_or_else(|| crate::ir::Expr::new(crate::ir::ExprKind::Pop(None, 0)));
         let body = content.into_iter().next().unwrap_or_default();
-        stack.add_to_output(Box::new(WithActionItem::new(
-            Some(self.clone_rc()),
-            line_start_item,
-            scope,
-            body,
-        )));
-        let _ = output;
+        stack.add_to_output(Box::new(
+            crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![crate::ir::Stmt::With {
+                target: scope,
+                body,
+            }]),
+        ));
     }
 }

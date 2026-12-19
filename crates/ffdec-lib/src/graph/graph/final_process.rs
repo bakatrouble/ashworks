@@ -15,7 +15,7 @@ impl Graph {
     pub fn base_final_process_stack(
         &mut self,
         _stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<crate::ir::Stmt>,
         _path: Option<&str>,
     ) {
     }

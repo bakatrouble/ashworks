@@ -112,7 +112,7 @@ impl GraphSourceItemContainer for ActionTry {
 
     fn translate_container(
         &self,
-        contents: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
         output: &mut Vec<Box<dyn GraphTargetItem>>,

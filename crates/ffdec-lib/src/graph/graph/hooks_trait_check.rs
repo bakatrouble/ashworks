@@ -7,7 +7,6 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -16,6 +15,7 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
 
 /// `check`-family hooks (Java `check` /
 /// `checkPartOutput` / `checkPartWithOutput` /
@@ -30,7 +30,7 @@ pub trait GraphHooksCheck {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &StmtList,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -61,16 +61,16 @@ pub trait GraphHooksCheck {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &StmtList,
         code: &Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &CmdList,
+        output: &StmtList,
         current_loop: Option<&LoopRef>,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    ) -> Option<Vec<crate::ir::Stmt>> {
         graph.base_check(
             cx,
             current_ret,
@@ -93,26 +93,27 @@ pub trait GraphHooksCheck {
     fn check_part_with_output(
         &self,
         graph: &Graph,
-        output: &CmdList,
+        cx: &mut PrintCx<'_>,
+        output: &StmtList,
         stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
         all_parts: &[GraphPartRef],
     ) -> Option<GraphPartRef> {
-        graph.base_check_part_with_output(output, stack, local_data, prev, part, all_parts)
+        graph.base_check_part_with_output(cx, output, stack, local_data, prev, part, all_parts)
     }
 
     /// Java `checkLoop` (port-adapted signature).
     fn check_loop(
         &self,
         graph: &Graph,
-        output: &[Box<dyn GraphTargetItem>],
+        output: &[crate::ir::Stmt],
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         loops: &[LoopRef],
         throw_states: &[ThrowState],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+    ) -> Option<crate::ir::Stmt> {
         graph.base_check_loop(output, part, stop_part, loops, throw_states)
     }
 }

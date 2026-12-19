@@ -261,16 +261,12 @@ fn actions_to_tree_cleans_wrappers_and_preserves_input() {
                 .map_or_else(Vec::new, |(ret, _captured)| ret)
         }
     };
-    assert!(
-        items
-            .iter()
-            .any(|item| item.as_any().downcast_ref::<TraceActionItem>().is_some())
-    );
-    assert!(
-        !items
-            .iter()
-            .any(|item| item.as_any().downcast_ref::<DeleteActionItem>().is_some())
-    );
+    assert!(items.iter().any(|item| {
+        matches!(item, ffdec_lib::ir::Stmt::Expr(expr) if matches!(&expr.kind, ffdec_lib::ir::ExprKind::Call { callee, .. } if matches!(&callee.kind, ffdec_lib::ir::ExprKind::NameExpr { text, .. } if text.as_ref() == "trace")))
+    }));
+    assert!(!items.iter().any(|item| {
+        matches!(item, ffdec_lib::ir::Stmt::Expr(expr) if matches!(expr.kind, ffdec_lib::ir::ExprKind::Member { .. } | ffdec_lib::ir::ExprKind::Index { .. }))
+    }));
     // The input code cell still holds the original
     // actions (cleaning worked on a copy).
     let code = params.code.borrow();

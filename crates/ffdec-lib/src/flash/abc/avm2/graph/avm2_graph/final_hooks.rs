@@ -23,18 +23,14 @@ use super::Avm2Graph;
 impl Avm2Graph {
     /// Java `processOther`: strip trailing continues to
     /// `last_loop_id` from try/catch/finally branches.
-    pub(super) fn process_other_impl(
-        &self,
-        list: &mut [Box<dyn GraphTargetItem>],
-        last_loop_id: i64,
-    ) {
+    pub(super) fn process_other_impl(&self, list: &mut [crate::ir::Stmt], last_loop_id: i64) {
         let _ = self;
         if list.is_empty() {
             return;
         }
         let mut pos = list.len() - 1;
-        if let Some(cont) = list[pos].as_any().downcast_ref::<ContinueItem>() {
-            if cont.loop_id != last_loop_id {
+        if let crate::ir::Stmt::Continue { loop_id, .. } = &list[pos] {
+            if *loop_id != last_loop_id {
                 return;
             }
             if list.len() < 2 {
@@ -42,19 +38,19 @@ impl Avm2Graph {
             }
             pos -= 1;
         }
-        let Some(try_item) = list[pos]
-            .as_any_mut()
-            .downcast_mut::<crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item>(
-        ) else {
+        let crate::ir::Stmt::Try {
+            body,
+            catches,
+            finally,
+        } = &mut list[pos]
+        else {
             return;
         };
-        for catch_commands in &mut try_item.catch_commands {
-            strip_trailing_continue(catch_commands, last_loop_id);
+        for catch in catches.iter_mut() {
+            strip_trailing_continue(&mut catch.body, last_loop_id);
         }
-        if let Some(try_commands) = &mut try_item.try_commands {
-            strip_trailing_continue(try_commands, last_loop_id);
-        }
-        if let Some(finally_commands) = &mut try_item.finally_commands {
+        strip_trailing_continue(body, last_loop_id);
+        if let Some(finally_commands) = finally {
             strip_trailing_continue(finally_commands, last_loop_id);
         }
     }
@@ -149,13 +145,12 @@ impl Avm2Graph {
 
 /// Removes a trailing continue to `last_loop_id`
 /// (Java `processOther` branch cleanup).
-fn strip_trailing_continue(list: &mut Vec<Box<dyn GraphTargetItem>>, last_loop_id: i64) {
+fn strip_trailing_continue(list: &mut Vec<crate::ir::Stmt>, last_loop_id: i64) {
     if list.is_empty() {
         return;
     }
     let tail = list.len() - 1;
-    if let Some(cont) = list[tail].as_any().downcast_ref::<ContinueItem>()
-        && cont.loop_id == last_loop_id
+    if matches!(&list[tail], crate::ir::Stmt::Continue { loop_id, .. } if *loop_id == last_loop_id)
     {
         list.remove(tail);
     }

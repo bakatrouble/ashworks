@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Stop-part and visited-part handling of `printGraph`
-//! (split of `Graph.java`).
+//! (split of `Graph.java`; step-7 flip onto `StmtList`).
 
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_last, cmd_len, cmd_push};
-use crate::graph::graph::print_state::{PrintCx, PrintState};
+use crate::graph::graph::print_state::{PrintCx, PrintState, is_exit_stmt};
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::model::exit_item::is_exit_item;
-use crate::graph::model::goto_item::GotoItem;
-use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::Stmt;
+use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 
 impl Graph {
     /// Stop/visited section; returns true when the main
@@ -26,12 +24,13 @@ impl Graph {
         state: &mut PrintState,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        ret_local: &CmdList,
+        ret_local: &StmtList,
         part: &GraphPartRef,
         code: &Rc<dyn GraphSource>,
         local_line_start: Option<&Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
     ) -> bool {
+        let _ = stack;
         if contains_part(stop_part, part) {
             let mut is_real_stop_part = false;
             for idx in (0..stop_part_kind.len()).rev() {
@@ -62,14 +61,9 @@ impl Graph {
         }
 
         if code.size() <= part.borrow().start {
-            let last_is_exit = cmd_last(ret_local).is_some_and(|last| {
-                last.as_any().downcast_ref::<ScriptEndItem>().is_some()
-                    || is_exit_item(last.as_ref())
-            });
+            let last_is_exit = sl_last(ret_local).is_some_and(|last| is_exit_stmt(&last));
             if !last_is_exit {
-                self.stack_set_connected(stack, ret_local, cx.local_data, 0);
-                stack.add_to_output(Box::new(ScriptEndItem::new(self.dialect.clone())));
-                self.stack_restore_connected(stack, ret_local);
+                sl_push(ret_local, Stmt::ScriptEnd(Rc::from("return;")));
             }
             return true;
         }
@@ -82,14 +76,12 @@ impl Graph {
             if contains_part(cx.visited, part) {
                 // Goto to an already-visited part: ensure a label.
                 let label_name = self.ensure_part_label(cx, part, local_line_start);
-                cmd_push(
+                sl_push(
                     ret_local,
-                    Box::new(GotoItem::new(
-                        self.dialect.clone(),
-                        None,
-                        local_line_start.cloned(),
-                        label_name,
-                    )),
+                    Stmt::Goto {
+                        label: label_name.map(Rc::from),
+                        body: None,
+                    },
                 );
                 self.goto_target_ips.insert(part.borrow().start);
                 cx.local_data.borrow().gotos_used().set_val(true);
@@ -97,7 +89,7 @@ impl Graph {
             }
             cx.visited.push(part.clone());
             cx.part_codes.push((part.clone(), ret_local.clone()));
-            let pos = i32::try_from(cmd_len(ret_local)).unwrap_or(i32::MAX);
+            let pos = i32::try_from(sl_len(ret_local)).unwrap_or(i32::MAX);
             cx.part_code_pos.push((part.clone(), pos));
         }
         false

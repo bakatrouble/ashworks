@@ -30,6 +30,20 @@ pub trait BaseLocalData {
     fn swf_version(&self) -> i32;
     /// Used deobfuscations (Java `usedDeobfuscations`).
     fn used_deobfuscations(&self) -> &HashSet<String>;
+
+    /// IR conversion local data (step-7 flip): the
+    /// `LocalData` for on-demand item→IR conversion
+    /// during print. Default: fallback from the shared
+    /// fields (mirrors the AS2 boundary construction);
+    /// `Avm2LocalData` overrides with the full ABC-backed
+    /// data (mirrors instruction-time construction).
+    fn ir_local_data(&self) -> crate::graph::model::local_data::LocalData {
+        let mut ld = crate::graph::model::local_data::LocalData::new();
+        ld.used_deobfuscations
+            .clone_from(self.used_deobfuscations());
+        ld.swf_version = self.swf_version();
+        ld
+    }
     /// Maximum temp index cell (Java `maxTempIndex`).
     fn max_temp_index(&self) -> &Reference<i32>;
     /// Whether goto statements were used (Java `gotosUsed`).

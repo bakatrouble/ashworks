@@ -60,7 +60,7 @@ pub(super) fn handle_container(
     let is_with_or_try =
         any.downcast_ref::<ActionWith>().is_some() || any.downcast_ref::<ActionTry>().is_some();
     let cnt_name = container_name(any);
-    let mut outs: Vec<ItemList> = Vec::new();
+    let mut outs: Vec<Vec<crate::ir::Stmt>> = Vec::new();
     for size in sizes {
         if *size == 0 {
             outs.push(Vec::new());
@@ -69,7 +69,7 @@ pub(super) fn handle_container(
         let complete = source.get_complete_actions();
         let range_start = adr2ip(&complete.borrow(), end_addr);
         let range_end = adr2ip(&complete.borrow(), end_addr + size);
-        let out: ItemList = if range_start < 0 || range_end < range_start {
+        let out: Vec<crate::ir::Stmt> = if range_start < 0 || range_end < range_start {
             error_comment_item(&format!(
                 "Invalid action container range {end_addr}-{}",
                 end_addr + size
@@ -223,13 +223,13 @@ fn find_action_box(action_rc: &Rc<dyn GraphSourceItem>) -> Option<Box<dyn Action
     None
 }
 
-fn error_comment_item(detail: &str) -> ItemList {
-    vec![Box::new(CommentItem::from_lines(vec![
-        Some(String::new()),
-        Some(" * Decompilation error".to_string()),
-        Some(" * The script is possibly obfuscated.".to_string()),
-        None,
-        Some(format!(" * {detail}")),
-        Some(String::new()),
-    ]))]
+fn error_comment_item(detail: &str) -> Vec<crate::ir::Stmt> {
+    // Mirrors the legacy CommentItem rendering
+    // (`/* ` + present lines joined by newlines + ` */`).
+    vec![crate::ir::Stmt::Comment(std::rc::Rc::from(
+        format!(
+            "/* \n * Decompilation error\n * The script is possibly obfuscated.\n * {detail}\n */"
+        )
+        .as_str(),
+    ))]
 }

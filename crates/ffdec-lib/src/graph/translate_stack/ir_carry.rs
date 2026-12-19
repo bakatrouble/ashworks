@@ -18,9 +18,38 @@ impl TranslateStack {
         }
     }
 
+    /// Merges taken conversion-report fields into the
+    /// shared harvest (step-7 flip). Callers take the
+    /// fields out of their context first (the context
+    /// borrows `ir_memo` mutably during conversion).
+    pub(crate) fn merge_harvest(
+        &self,
+        dup_reads: Vec<(i32, ExprRef)>,
+        expr_addrs: std::collections::HashMap<usize, i32>,
+        expr_positions: std::collections::HashMap<usize, i32>,
+    ) {
+        let mut harvest = self.conversion_harvest.borrow_mut();
+        harvest.dup_reads.extend(dup_reads);
+        harvest.expr_addrs.extend(expr_addrs);
+        harvest.expr_positions.extend(expr_positions);
+    }
+
+    /// Records a recorded-IR hit's source address into
+    /// the harvest (same key rules as conversion).
+    pub(crate) fn record_addr_for(&self, item: &dyn GraphTargetItem, expr: &ExprRef) {
+        let mut harvest = self.conversion_harvest.borrow_mut();
+        let ConversionHarvest {
+            expr_addrs,
+            expr_positions,
+            ..
+        } = &mut *harvest;
+        crate::ir::convert::expr_exotic::record_src_addr_to(item, expr, expr_addrs, expr_positions);
+    }
+
     /// Pushes an item with its already-built IR expression
     /// (flipped producers; FLEX-275 S3).
     pub fn push_ir(&mut self, mut item: Box<dyn GraphTargetItem>, ir: ExprRef) {
+        self.record_addr_for(item.as_ref(), &ir);
         item.base_mut().recorded_ir = Some(ir.clone());
         self.push_impl(item);
         if let Some(last) = self.ir_items.last_mut() {
@@ -40,7 +69,47 @@ impl TranslateStack {
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
         let ir = convert_expr(&mut cctx, item.as_ref());
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
+        let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
+        let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);
+        let expr_positions = std::mem::take(&mut cctx.report.expr_positions);
+        drop(cctx);
+        self.merge_harvest(dup_reads, expr_addrs, expr_positions);
         self.push_ir(item, ir);
+    }
+
+    /// Pushes an IR-only value (step-7 flip: flipped
+    /// print handlers push computation results whose
+    /// only form is IR; the carrier item's recorded IR
+    /// is honored by production conversion contexts).
+    pub fn push_ir_only(&mut self, ir: ExprRef) {
+        let mut item = crate::graph::model::ir_only_item::IrOnlyItem::new();
+        item.base_mut().recorded_ir = Some(ir.clone());
+        self.push_impl(Box::new(item));
+        if let Some(last) = self.ir_items.last_mut() {
+            *last = Some(ir);
+        }
+    }
+
+    /// Java `moveToStack(List)` over IR statements
+    /// (step-7 counterpart of `move_nodes_to_stack`):
+    /// trailing push segment values move to the stack.
+    pub fn move_push_stmts_to_stack(&mut self, output: &mut Vec<crate::ir::Stmt>) {
+        if !self.items.is_empty() {
+            return;
+        }
+        let mut start = output.len();
+        while start > 0 && matches!(&output[start - 1], crate::ir::Stmt::Push { .. }) {
+            start -= 1;
+        }
+        while start < output.len() {
+            let stmt = output.remove(start);
+            if let crate::ir::Stmt::Push {
+                value: Some(value), ..
+            } = stmt
+            {
+                self.push_ir_only(value);
+            }
+        }
     }
 
     /// Pops the top entry as IR (flipped consumers):
@@ -49,6 +118,7 @@ impl TranslateStack {
     pub fn pop_ir(&mut self, ld: &LocalData, dialect: Dialect) -> Option<ExprRef> {
         let (old, ir) = self.pop_entry_impl()?;
         if let Some(ir) = ir {
+            self.record_addr_for(old.as_ref(), &ir);
             return Some(ir);
         }
         let mut cctx = ConvertCtx::new(ld, dialect);
@@ -58,6 +128,11 @@ impl TranslateStack {
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
         let converted = convert_expr(&mut cctx, old.as_ref());
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
+        let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
+        let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);
+        let expr_positions = std::mem::take(&mut cctx.report.expr_positions);
+        drop(cctx);
+        self.merge_harvest(dup_reads, expr_addrs, expr_positions);
         Some(converted)
     }
 
@@ -68,7 +143,12 @@ impl TranslateStack {
     pub fn peek_ir(&mut self, ld: &LocalData, dialect: Dialect) -> Option<ExprRef> {
         self.heal_ir_alignment();
         if let Some(Some(ir)) = self.ir_items.last() {
-            return Some(ir.clone());
+            let ir = ir.clone();
+            if let Some(top) = self.items.last() {
+                let top: &dyn GraphTargetItem = top.as_ref();
+                self.record_addr_for(top, &ir);
+            }
+            return Some(ir);
         }
         let top = self.items.last()?;
         let mut cctx = ConvertCtx::new(ld, dialect);
@@ -78,6 +158,24 @@ impl TranslateStack {
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
         let converted = convert_expr(&mut cctx, top.as_ref());
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
+        let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
+        let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);
+        let expr_positions = std::mem::take(&mut cctx.report.expr_positions);
+        drop(cctx);
+        self.merge_harvest(dup_reads, expr_addrs, expr_positions);
         Some(converted)
     }
+}
+
+/// Harvested conversion-report entries (see
+/// `TranslateStack::conversion_harvest`).
+#[derive(Debug, Default)]
+pub struct ConversionHarvest {
+    /// Dup reads served during print-time conversions.
+    pub dup_reads: Vec<(i32, ExprRef)>,
+    /// Source addresses by converted-expr `Rc` pointer.
+    pub expr_addrs: std::collections::HashMap<usize, i32>,
+    /// Source positions by converted-expr `Rc` pointer
+    /// (AS2 key items).
+    pub expr_positions: std::collections::HashMap<usize, i32>,
 }

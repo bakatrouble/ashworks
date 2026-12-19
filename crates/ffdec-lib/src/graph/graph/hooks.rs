@@ -148,7 +148,7 @@ impl Graph {
 
     /// Processes other items (Java `processOther`
     /// hook; base no-op).
-    pub fn process_other(&mut self, list: &mut Vec<Box<dyn GraphTargetItem>>, last_loop_id: i64) {
+    pub fn process_other(&mut self, list: &mut Vec<crate::ir::Stmt>, last_loop_id: i64) {
         if let Some(hooks) = self.hooks.clone() {
             hooks.process_other(self, list, last_loop_id);
         } else {
@@ -203,9 +203,9 @@ impl Graph {
     pub fn check_switch(
         &self,
         local_data: &dyn BaseLocalData,
-        switch_item: &mut SwitchItem,
-        other_sides: &[Box<dyn GraphTargetItem>],
-        output: &CmdList,
+        switch_item: &mut crate::ir::Stmt,
+        other_sides: &[crate::ir::ExprRef],
+        output: &crate::ir::print_arena::StmtList,
     ) {
         match &self.hooks {
             Some(hooks) => {
@@ -221,8 +221,8 @@ impl Graph {
         &self,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::node::Node>,
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        output: &mut Vec<crate::ir::Stmt>,
+    ) -> Option<crate::ir::ExprRef> {
         match &self.hooks {
             Some(hooks) => hooks.get_if_expression(self, local_data, stack, output),
             None => self.base_get_if_expression(local_data, stack, output),
@@ -231,10 +231,15 @@ impl Graph {
 
     /// Handles a ternar (Java `handleTernar` hook).
     #[must_use]
-    pub fn handle_ternar(&self, ternar: TernarOpItem) -> Box<dyn GraphTargetItem> {
+    pub fn handle_ternar(
+        &self,
+        condition: crate::ir::ExprRef,
+        on_true: crate::ir::ExprRef,
+        on_false: crate::ir::ExprRef,
+    ) -> crate::ir::ExprRef {
         match &self.hooks {
-            Some(hooks) => hooks.handle_ternar(self, ternar),
-            None => self.base_handle_ternar(ternar),
+            Some(hooks) => hooks.handle_ternar(self, condition, on_true, on_false),
+            None => self.base_handle_ternar(condition, on_true, on_false),
         }
     }
 
@@ -251,21 +256,36 @@ impl Graph {
         }
     }
 
+    /// Moves all commands on IR statements (Java
+    /// `makeAllCommands` hook, step-7 flip).
+    pub fn make_all_commands_stmt(
+        &self,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        commands: &mut Vec<crate::ir::Stmt>,
+        stack: &mut TranslateStack,
+    ) {
+        match &self.hooks {
+            Some(hooks) => hooks.make_all_commands_stmt(self, cx, commands, stack),
+            None => self.base_make_all_commands_stmt(cx, commands, stack),
+        }
+    }
+
     /// Moves branch commands (Java
     /// `makeAllBranchCommands` hook; base =
     /// `makeAllCommands`).
     pub fn make_all_branch_commands_cmd(
         &self,
-        list: &CmdList,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        list: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {
         match &self.hooks {
             Some(hooks) => {
-                hooks.make_all_branch_commands_cmd(self, list, stack, branches_leave_values);
+                hooks.make_all_branch_commands_cmd(self, cx, list, stack, branches_leave_values);
             }
             None => {
-                self.base_make_all_branch_commands_cmd(list, stack, branches_leave_values);
+                self.base_make_all_branch_commands_cmd(cx, list, stack, branches_leave_values);
             }
         }
     }

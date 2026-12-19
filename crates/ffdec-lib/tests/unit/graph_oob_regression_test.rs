@@ -107,6 +107,9 @@ fn goto_root() -> Vec<ffdec_lib::ir::Stmt> {
             cond: Expr::new(ExprKind::Lit(Lit::Bool(true))),
             then_: vec![Stmt::Label("a".into()), Stmt::ScriptEnd("".into())],
             els: Vec::new(),
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
         },
         Stmt::Goto {
             label: Some("a".into()),

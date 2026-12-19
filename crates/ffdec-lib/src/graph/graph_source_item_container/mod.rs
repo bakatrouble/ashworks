@@ -82,7 +82,7 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
     )]
     fn translate_container(
         &self,
-        contents: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
         output: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -201,7 +201,7 @@ impl GraphSourceItemContainer for ActionDefineFunction {
 
     fn translate_container(
         &self,
-        contents: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
         output: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -255,7 +255,7 @@ impl GraphSourceItemContainer for ActionWith {
 
     fn translate_container(
         &self,
-        contents: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
         output: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -311,7 +311,7 @@ impl GraphSourceItemContainer for ActionDefineFunction2 {
 
     fn translate_container(
         &self,
-        contents: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
         output: &mut Vec<Box<dyn GraphTargetItem>>,

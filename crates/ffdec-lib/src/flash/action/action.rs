@@ -184,7 +184,7 @@ pub trait Action: GraphSourceItem {
     )]
     fn action_translate_container(
         &self,
-        _content: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        _content: Vec<Vec<crate::ir::Stmt>>,
         _line_start_item: Option<Rc<dyn GraphSourceItem>>,
         _stack: &mut TranslateStack,
         _output: &mut Vec<Box<dyn GraphTargetItem>>,

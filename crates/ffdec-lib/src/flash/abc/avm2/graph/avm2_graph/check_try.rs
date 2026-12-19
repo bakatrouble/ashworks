@@ -12,12 +12,13 @@ use abc::structured::Exception;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_take_items};
+use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{StmtList, sl_take_items};
 
 use super::Avm2Graph;
 use super::check_try_finally::FinallyCtx;
@@ -37,12 +38,12 @@ pub(super) struct TryDetection {
     /// Switched register for the finally dispatch.
     pub(super) switched_reg: i32,
     /// Try commands (Java `tryCommands`).
-    pub(super) try_commands: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) try_commands: Vec<crate::ir::Stmt>,
     /// Finally commands (Java `finallyCommands`).
-    pub(super) finally_commands: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) finally_commands: Vec<crate::ir::Stmt>,
     /// Finally target items (Java
     /// `finallyTargetItems`, inlined-finally body).
-    pub(super) finally_target_items: Vec<Box<dyn GraphTargetItem>>,
+    pub(super) finally_target_items: Vec<crate::ir::Stmt>,
     /// Inlined-finally flag.
     pub(super) inlined_finally: bool,
     /// Finally-as-unnamed-exception flag.
@@ -75,7 +76,7 @@ impl Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &StmtList,
         stack: &mut TranslateStack,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
@@ -177,9 +178,9 @@ impl Avm2Graph {
             }
         }
 
-        let mut finally_commands: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-        let mut finally_target_items: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-        let mut try_commands: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut finally_commands: Vec<crate::ir::Stmt> = Vec::new();
+        let mut finally_target_items: Vec<crate::ir::Stmt> = Vec::new();
+        let mut try_commands: Vec<crate::ir::Stmt> = Vec::new();
 
         // afterPart search.
         let mut after_part: Option<GraphPartRef> = None;
@@ -317,7 +318,7 @@ impl Avm2Graph {
                 None,
                 0,
             );
-            try_commands = cmd_take_items(&ret_cell);
+            try_commands = sl_take_items(&ret_cell);
         }
 
         let mut finally_ctx = FinallyCtx {

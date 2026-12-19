@@ -17,6 +17,7 @@ pub mod duplicate_source_item;
 pub mod for_item;
 pub mod goto_item;
 pub mod if_item;
+pub mod ir_only_item;
 pub mod loop_item;
 pub mod not_item;
 pub mod or_item;

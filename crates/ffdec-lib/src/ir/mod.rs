@@ -65,6 +65,7 @@ pub mod node;
 pub mod ops;
 pub mod print_arena;
 pub mod process_ifs;
+pub mod process_switches;
 pub mod propagate_breaks;
 pub mod propagate_loops;
 pub mod query;

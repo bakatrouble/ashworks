@@ -190,14 +190,14 @@ fn append_actions(
     // just before it is a no-op in the port
     // (no listeners registered).
     if deobfuscation_mode == 1 {
-        ActionDeobfuscator::new().action_tree_created(&mut tree);
+        ActionDeobfuscator::new().action_tree_created_stmt(&mut tree);
     }
     let mut local_data = LocalData::new();
     local_data
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
     let body = crate::ir::convert::convert_actions_body(
-        &tree,
+        tree,
         &local_data,
         captured_final_data.as_ref(),
         version,

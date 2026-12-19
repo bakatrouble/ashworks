@@ -178,7 +178,7 @@ pub(super) fn text_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, la
 /// Converts a command list, collecting `with` bodies from
 /// the item stream (`WithAvm2Item` opens, `WithEndAvm2Item`
 /// closes), and attaching trailing command comments.
-pub(in crate::ir::convert) fn convert_list(
+pub(crate) fn convert_list(
     ctx: &mut ConvertCtx<'_>,
     items: &[Box<dyn GraphTargetItem>],
 ) -> Vec<Stmt> {
@@ -229,7 +229,7 @@ pub(in crate::ir::convert) fn convert_list(
 
 /// Converts a list the way `Graph.graphToString` does (trailing
 /// `ScriptEndItem` excluded).
-pub(in crate::ir::convert) fn convert_trimmed(
+pub(crate) fn convert_trimmed(
     ctx: &mut ConvertCtx<'_>,
     items: &[Box<dyn GraphTargetItem>],
 ) -> Vec<Stmt> {
@@ -277,4 +277,15 @@ pub(in crate::ir::convert) fn collect_captured_temps(
     };
     collector.visit(item);
     (collector.reads, collector.defs)
+}
+
+/// Recorded statements of an IR-only carrier item
+/// (step-7 flip bridge; see `convert_stmt`).
+pub(crate) fn carrier_stmts(
+    item: &dyn crate::graph::graph_target_item::GraphTargetItem,
+) -> Option<Vec<crate::ir::Stmt>> {
+    let carrier = item
+        .as_any()
+        .downcast_ref::<crate::graph::model::ir_only_item::IrOnlyItem>()?;
+    carrier.recorded_stmts.clone()
 }

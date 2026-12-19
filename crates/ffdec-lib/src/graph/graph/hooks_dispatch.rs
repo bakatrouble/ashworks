@@ -24,10 +24,10 @@ impl Graph {
     /// matching (Java `prepareShortCircuitCondition` hook).
     pub fn prepare_short_circuit_condition(
         &self,
-        condition: Box<dyn GraphTargetItem>,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        condition: crate::ir::ExprRef,
+        output: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
-    ) -> Box<dyn GraphTargetItem> {
+    ) -> crate::ir::ExprRef {
         match &self.hooks {
             Some(hooks) => hooks.prepare_short_circuit_condition(self, condition, output, stack),
             None => self.base_prepare_short_circuit_condition(condition, output, stack),
@@ -71,7 +71,7 @@ impl Graph {
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
-        list: &[Box<dyn GraphTargetItem>],
+        list: &[crate::ir::Stmt],
     ) -> Option<crate::graph::second_pass_data::SecondPassData> {
         if let Some(hooks) = self.hooks.clone() {
             return hooks.prepare_second_pass(self, local_data, loops, throw_states, list);
@@ -84,7 +84,7 @@ impl Graph {
     pub fn final_process_stack(
         &mut self,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<crate::ir::Stmt>,
         path: Option<&str>,
     ) {
         if let Some(hooks) = self.hooks.clone() {
@@ -181,8 +181,8 @@ impl Graph {
     #[must_use]
     pub fn get_short_circuit_right_side(
         &self,
-        commands: &[crate::ir::node::Node],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+        commands: &[crate::ir::Stmt],
+    ) -> Option<crate::ir::ExprRef> {
         match &self.hooks {
             Some(hooks) => hooks.get_short_circuit_right_side(self, commands),
             None => self.base_get_short_circuit_right_side(commands),
@@ -198,16 +198,16 @@ impl Graph {
     pub fn check(
         &mut self,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &crate::ir::print_arena::StmtList,
         code: &Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &CmdList,
+        output: &crate::ir::print_arena::StmtList,
         current_loop: Option<&LoopRef>,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    ) -> Option<Vec<crate::ir::Stmt>> {
         if let Some(hooks) = self.hooks.clone() {
             return hooks.check(
                 self,
@@ -246,7 +246,7 @@ impl Graph {
     pub fn check_part_output(
         &mut self,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -288,7 +288,8 @@ impl Graph {
     /// `checkPart`).
     pub fn check_part_with_output(
         &self,
-        output: &CmdList,
+        cx: &mut PrintCx<'_>,
+        output: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
@@ -296,12 +297,10 @@ impl Graph {
         all_parts: &[GraphPartRef],
     ) -> Option<GraphPartRef> {
         match &self.hooks {
-            Some(hooks) => {
-                hooks.check_part_with_output(self, output, stack, local_data, prev, part, all_parts)
-            }
-            None => {
-                self.base_check_part_with_output(output, stack, local_data, prev, part, all_parts)
-            }
+            Some(hooks) => hooks
+                .check_part_with_output(self, cx, output, stack, local_data, prev, part, all_parts),
+            None => self
+                .base_check_part_with_output(cx, output, stack, local_data, prev, part, all_parts),
         }
     }
 
@@ -309,12 +308,12 @@ impl Graph {
     /// base null).
     pub fn check_loop(
         &self,
-        output: &[Box<dyn GraphTargetItem>],
+        output: &[crate::ir::Stmt],
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         loops: &[LoopRef],
         throw_states: &[ThrowState],
-    ) -> Option<Box<dyn GraphTargetItem>> {
+    ) -> Option<crate::ir::Stmt> {
         match &self.hooks {
             Some(hooks) => hooks.check_loop(self, output, part, stop_part, loops, throw_states),
             None => self.base_check_loop(output, part, stop_part, loops, throw_states),

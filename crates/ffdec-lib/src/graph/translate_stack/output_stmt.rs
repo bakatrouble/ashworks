@@ -5,14 +5,13 @@
 //! `finishBlock` into a statement list.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::local_data::LocalData;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::translate_stack::output::is_branch_stack_resistant;
+use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::node::Node;
-use crate::ir::{ExprKind, ExprRef, Stmt};
-
-/// Conversion seam for queue items (flip infra).
-pub(super) type ConvListFn<'a> = &'a mut (dyn FnMut(&[Box<dyn GraphTargetItem>]) -> Vec<Stmt> + 'a);
+use crate::ir::{Dialect, ExprKind, ExprRef, Stmt};
 
 impl TranslateStack {
     /// Sets the IR connected output (step 7 flip
@@ -56,28 +55,19 @@ impl TranslateStack {
     }
 
     /// Java `finishBlock(List, boolean)` into an IR
-    /// statement list (FLEX-282 step 7 flip infra;
-    /// mirrors `finish_block_impl`): leftover stack
-    /// values splice in as pushes (or bare statements
-    /// at exit tails), then the output queue appends.
-    /// Item expressions come from the aligned
-    /// dual-carry `ir_items` when recorded, else
-    /// `conv_expr`; queue items convert via
-    /// `conv_list`.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java finishBlock inputs plus conversion seams"
-    )]
-    #[expect(
-        dead_code,
-        reason = "step 7 flip in progress; caller lands with the print family flip"
-    )]
+    /// statement list (step-7 flip; mirrors
+    /// `finish_block_impl`): leftover stack values
+    /// splice in as pushes (or bare statements at exit
+    /// tails), then the output queue appends. Item
+    /// expressions come from the aligned dual-carry
+    /// `ir_items` when recorded, else convert on demand
+    /// with the stack's conversion memo (as `pop_ir`).
     pub(crate) fn finish_block_stmts(
         &mut self,
         out: &mut Vec<Stmt>,
         make_branch: bool,
-        conv_expr: &mut dyn FnMut(&dyn GraphTargetItem) -> ExprRef,
-        conv_list: ConvListFn<'_>,
+        ld: &LocalData,
+        dialect: Dialect,
     ) {
         if self.connected_output.is_none() && self.connected_stmt_output.is_none() {
             return;
@@ -87,7 +77,7 @@ impl TranslateStack {
                 .into_iter()
                 .map(Node::into_legacy)
                 .collect();
-            out.extend(conv_list(&queue_boxes));
+            out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
             return;
         }
         let mut clen = out.len();
@@ -124,7 +114,10 @@ impl TranslateStack {
                 continue;
             }
             if item.as_any().downcast_ref::<PopItem>().is_none() {
-                let expr = ir.unwrap_or_else(|| conv_expr(item.as_ref()));
+                let expr = match ir {
+                    Some(expr) => expr,
+                    None => self.convert_item_ir(item.as_ref(), ld, dialect),
+                };
                 wrapped.push(if is_exit {
                     Stmt::Expr(expr)
                 } else {
@@ -144,7 +137,54 @@ impl TranslateStack {
             .into_iter()
             .map(Node::into_legacy)
             .collect();
-        out.extend(conv_list(&queue_boxes));
+        out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
+    }
+
+    /// Converts one stack item to IR on demand (as in
+    /// `pop_ir`: stack memo + generated namespaces ride
+    /// along).
+    fn convert_item_ir(
+        &mut self,
+        item: &dyn GraphTargetItem,
+        ld: &LocalData,
+        dialect: Dialect,
+    ) -> ExprRef {
+        let mut cctx = ConvertCtx::new(ld, dialect);
+        cctx.gen_ns.clone_from(&self.ir_gen_ns);
+        cctx.memo = Some(&mut self.ir_memo);
+        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        let converted = convert_expr(&mut cctx, item);
+        self.ir_gen_ns.clone_from(&cctx.gen_ns);
+        let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
+        let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);
+        let expr_positions = std::mem::take(&mut cctx.report.expr_positions);
+        drop(cctx);
+        self.merge_harvest(dup_reads, expr_addrs, expr_positions);
+        converted
+    }
+
+    /// Converts queued items to IR statements on
+    /// demand (one context for the queue, as above).
+    pub(crate) fn convert_queue_ir(
+        &mut self,
+        items: &[Box<dyn GraphTargetItem>],
+        ld: &LocalData,
+        dialect: Dialect,
+    ) -> Vec<Stmt> {
+        let mut cctx = ConvertCtx::new(ld, dialect);
+        cctx.gen_ns.clone_from(&self.ir_gen_ns);
+        cctx.memo = Some(&mut self.ir_memo);
+        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        let stmts = crate::ir::convert::stmt::convert_list(&mut cctx, items);
+        self.ir_gen_ns.clone_from(&cctx.gen_ns);
+        let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
+        let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);
+        let expr_positions = std::mem::take(&mut cctx.report.expr_positions);
+        drop(cctx);
+        self.merge_harvest(dup_reads, expr_addrs, expr_positions);
+        stmts
     }
 }
 

@@ -107,6 +107,9 @@ fn final_process_has_next_if_conversion() {
             declared_ty: None,
         }))],
         els: vec![Stmt::Expr(local(9))],
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
     };
     let mut list: Vec<Stmt> = vec![if_stmt];
     run(&mut list);

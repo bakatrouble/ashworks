@@ -208,6 +208,23 @@ pub(super) fn record_src_addr(
     item: &dyn GraphTargetItem,
     expr: &ExprRef,
 ) {
+    record_src_addr_to(
+        item,
+        expr,
+        &mut ctx.report.expr_addrs,
+        &mut ctx.report.expr_positions,
+    );
+}
+
+/// Map-target form of `record_src_addr` (step-7 flip:
+/// print-time recorded-IR hits record into the stack
+/// harvest with the same key rules).
+pub(crate) fn record_src_addr_to(
+    item: &dyn GraphTargetItem,
+    expr: &ExprRef,
+    expr_addrs: &mut std::collections::HashMap<usize, i32>,
+    expr_positions: &mut std::collections::HashMap<usize, i32>,
+) {
     use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
@@ -229,8 +246,8 @@ pub(super) fn record_src_addr(
         .as_ref()
         .map_or(-1, |src| i32::try_from(src.get_address()).unwrap_or(-1));
     let ptr = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
-    ctx.report.expr_addrs.insert(ptr, addr);
+    expr_addrs.insert(ptr, addr);
     if is_as2_key_item {
-        ctx.report.expr_positions.insert(ptr, item.get_pos());
+        expr_positions.insert(ptr, item.get_pos());
     }
 }

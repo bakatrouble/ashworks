@@ -7,29 +7,29 @@
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_list_new, cmd_push};
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
 use crate::graph::graph_part::reachability::{get_reachable_parts, leads_to};
 use crate::graph::graph_part_edge::GraphPartEdge;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::Loop;
-use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
+use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
 impl Graph {
     /// Moves branch stack items to commands (Java
     /// `makeAllBranchCommands` hook; base = `makeAllCommands`).
     pub fn base_make_all_branch_commands_cmd(
         &self,
-        list: &CmdList,
+        cx: &mut PrintCx<'_>,
+        list: &StmtList,
         stack: &mut TranslateStack,
         _branches_leave_values: bool,
     ) {
-        self.make_all_commands_cmd(list, stack);
+        self.make_all_commands_cmd(cx, list, stack);
     }
 
     /// Branch dispatch after translating a part (Java inline
@@ -49,8 +49,8 @@ impl Graph {
         _parent: &Option<GraphPartRef>,
         stop_part: &mut [GraphPartRef],
         stop_part_kind: &mut [StopPartKind],
-        current_ret: &mut CmdList,
-        ret_local: &mut CmdList,
+        current_ret: &mut StmtList,
+        ret_local: &mut StmtList,
         expression_stack_join: &mut Option<GraphPartRef>,
         recursion_level: i32,
     ) {
@@ -104,8 +104,8 @@ impl Graph {
         nps: &[GraphPartRef],
         next: &mut Option<GraphPartRef>,
         shared_exit: &Option<GraphPartRef>,
-        current_ret: &mut CmdList,
-        ret_local: &mut CmdList,
+        current_ret: &mut StmtList,
+        ret_local: &mut StmtList,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
         recursion_level: i32,
@@ -262,23 +262,22 @@ impl Graph {
                             cx.loops.push(el.clone());
                             part_reachable = None;
                             ig.push(n2_part.clone());
-                            let commands = cmd_list_new();
-                            let new_loop_item: Box<dyn GraphTargetItem> =
-                                Box::new(UniversalLoopItem::new(
-                                    self.dialect.clone(),
-                                    None,
-                                    None,
-                                    el.clone(),
-                                    Some(Vec::new()),
-                                ));
-                            cmd_push(current_ret, new_loop_item.clone_box());
+                            let commands = stmt_list_new();
+                            let new_loop_stmt = Stmt::UniversalLoop {
+                                cond: vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))],
+                                body: Vec::new(),
+                                label: None,
+                                loop_id: el.borrow().id,
+                                line: 0,
+                            };
+                            sl_push(current_ret, new_loop_stmt.clone());
                             if let Some(current) = &state.current_loop {
                                 let loop_data = LoopLocalData::new(
                                     None,
                                     state.is_loop,
-                                    state.loop_item.as_ref().map(|i| i.clone_box()),
+                                    state.loop_item.clone(),
                                     current_ret.clone(),
-                                    state.li.as_ref().map(|i| i.clone_box()),
+                                    state.li.clone(),
                                     Some(current.clone()),
                                     state.loop_type_found,
                                     state.do_while_candidate,
@@ -291,11 +290,11 @@ impl Graph {
                                 self.handle_loop(cx, loop_data, recursion_level);
                                 current.borrow_mut().phase = 1;
                             }
-                            state.loop_item = Some(new_loop_item.clone_box());
-                            state.li = Some(new_loop_item);
+                            state.loop_item = Some(new_loop_stmt.clone());
+                            state.li = Some(new_loop_stmt);
                             state.loop_type_found = true;
                             state.do_while_candidate = false;
-                            state.precontinue_commands = cmd_list_new();
+                            state.precontinue_commands = stmt_list_new();
                             state.s_pre_loop = Some(self.create_translate_stack(cx.path));
                             state.current_loop = Some(el);
                             ret_local.clone_from(current_ret);

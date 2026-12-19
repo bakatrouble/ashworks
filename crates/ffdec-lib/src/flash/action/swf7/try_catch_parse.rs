@@ -1,47 +1,35 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Typed-catch parsing for `ActionTry.translateContainer`
 //! (split from `try_action` for the layout gate).
+//! Step-7 flip onto IR statements.
 
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
-use crate::graph::model::exit_item::is_exit_item;
-use crate::graph::model::if_item::IfItem;
-use crate::graph::model::pop_item::PopItem;
-use crate::graph::model::push_item::PushItem;
-use crate::graph::model::set_temporary_item::SetTemporaryItem;
-
-use super::super::model::cast_op_action_item::CastOpActionItem;
-use super::super::model::define_local_action_item::DefineLocalActionItem;
-use super::super::model::direct_value_action_item::DirectValueActionItem;
-use super::super::model::temporary_register::TemporaryRegister;
-use super::super::swf4::push::PushValue;
+use crate::graph::graph::print_state::is_exit_stmt;
+use crate::ir::{ExprKind, ExprRef, Lit, Stmt};
 
 /// Takes one container part (Java `contents.get(i)`;
 /// empty when absent, where Java would throw).
-pub(super) fn take_part(
-    content: &mut [Vec<Box<dyn GraphTargetItem>>],
-    index: usize,
-) -> Vec<Box<dyn GraphTargetItem>> {
+pub(super) fn take_part(content: &mut [Vec<Stmt>], index: usize) -> Vec<Stmt> {
     content.get_mut(index).map_or_else(Vec::new, std::mem::take)
-}
-
-fn clone_part(part: &[Box<dyn GraphTargetItem>]) -> Vec<Box<dyn GraphTargetItem>> {
-    part.iter().map(|item| item.clone_box()).collect()
 }
 
 /// Register number of a cast operand (Java inline
 /// DirectValue/RegisterNumber + TemporaryRegister arms).
-fn cast_register_number(object: &dyn GraphTargetItem) -> Option<i32> {
-    if let Some(dv) = object.as_any().downcast_ref::<DirectValueActionItem>() {
-        if let PushValue::Register(reg) = &dv.value {
-            return Some(reg.number);
-        }
-    } else if let Some(tr) = object.as_any().downcast_ref::<TemporaryRegister>() {
-        return Some(tr.get_reg_id());
+fn cast_register_number(object: &ExprRef) -> Option<i32> {
+    match &object.kind {
+        ExprKind::NameExpr { text, .. } => parse_register_name(text),
+        ExprKind::GetVariable { name, .. } => match &name.kind {
+            ExprKind::Lit(Lit::Str(text)) => parse_register_name(text),
+            _ => None,
+        },
+        ExprKind::Temp { index, .. } => Some(*index),
+        ExprKind::Local { reg, .. } => Some(*reg),
+        _ => None,
     }
-    None
+}
+
+/// Parses a `regN` register display name.
+fn parse_register_name(text: &str) -> Option<i32> {
+    text.strip_prefix("reg")?.parse().ok()
 }
 
 #[allow(
@@ -50,11 +38,11 @@ fn cast_register_number(object: &dyn GraphTargetItem) -> Option<i32> {
     reason = "Java catch-typed parsing loop ported as written"
 )]
 pub(super) fn parse_catch_typed(
-    mut body: Vec<Box<dyn GraphTargetItem>>,
+    mut body: Vec<Stmt>,
     catch_register: i32,
-    names: &mut Vec<Box<dyn GraphTargetItem>>,
-    types: &mut Vec<Option<Box<dyn GraphTargetItem>>>,
-    commands: &mut Vec<Vec<Box<dyn GraphTargetItem>>>,
+    names: &mut Vec<ExprRef>,
+    types: &mut Vec<Option<ExprRef>>,
+    commands: &mut Vec<Vec<Stmt>>,
 ) {
     if body.len() < 2 {
         return;
@@ -62,90 +50,101 @@ pub(super) fn parse_catch_typed(
     let mut pos: usize = 0;
     'loopex: while body
         .get(pos)
-        .is_some_and(|item| item.as_any().downcast_ref::<SetTemporaryItem>().is_some())
+        .is_some_and(|item| matches!(item, Stmt::TempAssign { .. }))
     {
-        let sti_temp = body[pos]
-            .as_any()
-            .downcast_ref::<SetTemporaryItem>()
-            .map_or(-1, |sti| sti.temp_index);
+        let sti_temp = match &body[pos] {
+            Stmt::TempAssign { index, .. } => *index,
+            _ => -1,
+        };
         if pos + 1 >= body.len() {
             break;
         }
-        let Some(dup_temp) = body[pos + 1]
-            .as_any()
-            .downcast_ref::<PushItem>()
-            .and_then(|push| push.value())
-            .and_then(|value| value.as_any().downcast_ref::<DuplicateSourceItem>())
-            .map(|dup| dup.temp_index)
-        else {
+        let dup_temp = match &body[pos + 1] {
+            Stmt::Push {
+                value: Some(value), ..
+            } => match &value.kind {
+                ExprKind::Temp {
+                    index,
+                    dup_src: true,
+                    ..
+                } => Some(*index),
+                _ => None,
+            },
+            _ => None,
+        };
+        let Some(dup_temp) = dup_temp else {
             break;
         };
         if dup_temp != sti_temp {
             break;
         }
-        let Some(value_item) = body[pos]
-            .as_any()
-            .downcast_ref::<SetTemporaryItem>()
-            .and_then(|sti| sti.value())
-            .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+        let Stmt::TempAssign {
+            value: Some(value_item),
+            ..
+        } = &body[pos]
         else {
             break;
         };
-        let Some(co) = value_item.as_any().downcast_ref::<CastOpActionItem>() else {
+        let ExprKind::Convert {
+            value: cast_object,
+            ty,
+        } = &value_item.kind
+        else {
             break;
         };
-        let Some(reg_number) = cast_register_number(co.object.as_ref()) else {
+        let Some(reg_number) = cast_register_number(cast_object) else {
             break;
         };
         if reg_number != catch_register {
             break;
         }
-        types.push(Some(co.constructor.clone_box()));
+        types.push(Some(crate::ir::Expr::new(ExprKind::NameExpr {
+            text: ty.name.clone(),
+            name: None,
+            namespace: None,
+        })));
         if pos + 2 >= body.len() {
             break;
         }
-        let Some(ifi) = body[pos + 2].as_any().downcast_ref::<IfItem>() else {
+        let Stmt::If {
+            then_: if_true,
+            els: if_false,
+            ..
+        } = &body[pos + 2]
+        else {
             break;
         };
-        let on_true = clone_part(&ifi.on_true);
-        let mut on_false = clone_part(&ifi.on_false);
+        let on_true = if_true.clone();
+        let mut on_false = if_false.clone();
         let mut on_false_pos: usize = 0;
-        let on_true_terminal = on_true
-            .last()
-            .is_some_and(|last| last_is_terminal_control(last.as_ref()));
-        if ifi.on_false.is_empty() && !on_true.is_empty() && on_true_terminal {
-            on_false = clone_part(&body);
+        let on_true_terminal = on_true.last().is_some_and(last_is_terminal_control);
+        if if_false.is_empty() && !on_true.is_empty() && on_true_terminal {
+            on_false = body.clone();
             on_false_pos = pos + 3;
         }
         if !on_true.is_empty()
-            && let Some(dl) = on_true[0].as_any().downcast_ref::<DefineLocalActionItem>()
+            && let Some(name) = define_local_name(&on_true[0])
         {
-            names.push(dl.name.clone_box());
-            let mut catch_body = clone_part(&on_true);
+            names.push(name);
+            let mut catch_body = on_true.clone();
             catch_body.remove(0);
             commands.push(catch_body);
             if on_false.len() <= on_false_pos {
                 break 'loopex;
             }
-            if on_false[on_false_pos]
-                .as_any()
-                .downcast_ref::<PopItem>()
-                .is_none()
-            {
+            if !matches!(on_false[on_false_pos], Stmt::Pop(..)) {
                 break 'loopex;
             }
             pos = on_false_pos + 1;
             body = on_false;
         } else if on_false.len() > on_false_pos
-            && let Some(dl) = on_false[on_false_pos]
-                .as_any()
-                .downcast_ref::<DefineLocalActionItem>()
+            && let Some(name) = define_local_name(&on_false[on_false_pos])
         {
-            names.push(dl.name.clone_box());
-            let mut catch_body = clone_part(&on_false[on_false_pos..]);
+            names.push(name);
+            let mut catch_body = on_false[on_false_pos..].to_vec();
             catch_body.remove(0);
             commands.push(catch_body);
-            if !on_true.is_empty() && on_true[0].as_any().downcast_ref::<PopItem>().is_some() {
+            if !on_true.is_empty() && matches!(on_true[0], Stmt::Pop(..)) {
                 pos = 1;
                 body = on_true;
             }
@@ -153,13 +152,10 @@ pub(super) fn parse_catch_typed(
             break;
         }
     }
-    if let Some(dl) = body
-        .get(pos)
-        .and_then(|item| item.as_any().downcast_ref::<DefineLocalActionItem>())
-    {
-        names.push(dl.name.clone_box());
+    if let Some(name) = body.get(pos).and_then(define_local_name) {
+        names.push(name);
         types.push(None);
-        let mut catch_body = clone_part(&body);
+        let mut catch_body = body.clone();
         if !catch_body.is_empty() {
             catch_body.remove(0);
         }
@@ -170,11 +166,20 @@ pub(super) fn parse_catch_typed(
     }
 }
 
-/// Whether an item is terminal control (Java
+/// The declared name of a define-local statement
+/// (Java `DefineLocalActionItem.name`).
+fn define_local_name(stmt: &Stmt) -> Option<ExprRef> {
+    match stmt {
+        Stmt::Expr(expr) => match &expr.kind {
+            ExprKind::As2VarDecl { name, .. } => Some(name.clone()),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Whether a statement is terminal control (Java
 /// ExitItem/BreakItem/ContinueItem last-item check).
-fn last_is_terminal_control(last: &dyn GraphTargetItem) -> bool {
-    let any = last.as_any();
-    is_exit_item(last)
-        || any.downcast_ref::<BreakItem>().is_some()
-        || any.downcast_ref::<ContinueItem>().is_some()
+fn last_is_terminal_control(stmt: &Stmt) -> bool {
+    is_exit_stmt(stmt) || matches!(stmt, Stmt::Break { .. } | Stmt::Continue { .. })
 }

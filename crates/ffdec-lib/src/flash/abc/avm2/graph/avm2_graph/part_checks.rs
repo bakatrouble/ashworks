@@ -80,7 +80,7 @@ impl Avm2Graph {
     )]
     pub(super) fn check_part_with_output_impl(
         &self,
-        output: Option<&CmdList>,
+        output: Option<&crate::ir::print_arena::StmtList>,
         stack: &mut TranslateStack,
         local_data: &Avm2LocalData,
         prev: Option<&GraphPartRef>,
@@ -127,9 +127,7 @@ impl Avm2Graph {
                 {
                     let mut borrowed = output_list.borrow_mut();
                     let should_remove = borrowed.items().last().is_some_and(|item| {
-                        item.as_any()
-                            .downcast_ref::<SetLocalAvm2Item>()
-                            .is_some_and(|set_local| set_local.reg_index == switched_reg)
+                        matches!(item, crate::ir::Stmt::AssignLocal { reg, .. } if *reg == switched_reg)
                     });
                     if should_remove {
                         let len = borrowed.len();
@@ -176,9 +174,7 @@ impl Avm2Graph {
                     } else if switched_reg == -1 {
                         let mut borrowed = output_list.borrow_mut();
                         let should_remove = borrowed.items().last().is_some_and(|item| {
-                            item.as_any()
-                                .downcast_ref::<IntegerValueAvm2Item>()
-                                .is_some()
+                            matches!(item, crate::ir::Stmt::Push { value: Some(v), .. } | crate::ir::Stmt::Expr(v) if matches!(v.kind, crate::ir::ExprKind::Lit(crate::ir::Lit::Int(..))))
                         });
                         if should_remove {
                             let len = borrowed.len();
@@ -251,7 +247,8 @@ impl Avm2Graph {
     /// downcast, then the impl with live output).
     pub(super) fn check_part_with_output_hook(
         &self,
-        output: &CmdList,
+        _cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        output: &crate::ir::print_arena::StmtList,
         stack: &mut TranslateStack,
         local_data: &std::rc::Rc<std::cell::RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,

@@ -23,7 +23,7 @@ use super::{ClassInheritanceMap, ClassTraitsMap, TraitAccumulator, natural_compa
 struct ScriptEntry {
     is_do_init: bool,
     export_name: Option<String>,
-    tree: Option<Vec<Box<dyn GraphTargetItem>>>,
+    tree: Option<Vec<crate::ir::Stmt>>,
 }
 
 /// Whether the SWF is AS3 (Java `SWF.isAS3` evaluated over
@@ -91,7 +91,7 @@ fn enumerate_scripts(swf: &Swf) -> Vec<ScriptEntry> {
 /// Translates one script's actions to a tree (Java
 /// `ASMSource.getActionsToTree`; failures yield an empty
 /// tree as upstream's catch-all).
-fn script_tree(swf: &Swf, entry: &ScriptEntry, tag_index: usize) -> Vec<Box<dyn GraphTargetItem>> {
+fn script_tree(swf: &Swf, entry: &ScriptEntry, tag_index: usize) -> Vec<crate::ir::Stmt> {
     let actions = match &swf.tags[tag_index] {
         ResolvedTag::DoInitAction(doi) => doi.actions(swf.version),
         ResolvedTag::DoAction(doa) => doa.actions(swf.version),

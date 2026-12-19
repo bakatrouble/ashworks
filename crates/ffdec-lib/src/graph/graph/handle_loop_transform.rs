@@ -2,32 +2,39 @@
 //! While/for and do-while-at-end transforms of
 //! `handleLoop` (split of `Graph.java` handleLoop into
 //! submodule parts for the layout cap; the driver stays
-//! in `handle_loop.rs`).
+//! in `handle_loop.rs`; step-7 flip onto `Stmt`).
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{cmd_is_empty, cmd_take_items};
-use crate::graph::graph::handle_loop::single_break_id;
+use crate::graph::graph::handle_loop::{
+    invert_cond, is_logical_op_expr, single_break_id, stmt_cond_expr,
+};
 use crate::graph::graph::loop_local_data::LoopLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::dowhile_item::DoWhileItem;
-use crate::graph::model::exit_item::is_exit_item;
-use crate::graph::model::for_item::ForItem;
-use crate::graph::model::if_item::IfItem;
-use crate::graph::model::not_item::NotItem;
-use crate::graph::model::while_item::WhileItem;
-use crate::ir::node::Node;
+use crate::ir::print_arena::{sl_is_empty, sl_take_items};
+use crate::ir::{Expr, ExprKind, Stmt, UnOp};
+
+/// Exit-item predicate over IR statements (mirrors
+/// `ir::resolve_pops::is_exit_stmt`).
+fn is_exit_stmt(stmt: &Stmt) -> bool {
+    matches!(stmt, Stmt::ScriptEnd(_) | Stmt::Return(_) | Stmt::Throw(_))
+        || matches!(stmt, Stmt::Text(text, _) if text.starts_with("§§invalid("))
+        || matches!(
+            stmt,
+            Stmt::Expr(e) if matches!(&e.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "InvalidAvm2Item")
+        )
+}
+
+fn is_break_or_continue_or_exit(stmt: &Stmt) -> bool {
+    matches!(stmt, Stmt::Break { .. } | Stmt::Continue { .. }) || is_exit_stmt(stmt)
+}
 
 impl Graph {
     /// While/for transform of `handleLoop` (split of
-    /// `Graph.java` handleLoop into
-    /// `handle_loop_transform.rs` for the layout cap):
-    /// branch selection reads the leading `IfItem` by
-    /// reference and moves the chosen branch out only
-    /// when transforming (FLEX-257). Returns
-    /// `(loop_type_found, commands_consumed)`.
+    /// `Graph.java` handleLoop): branch selection reads
+    /// the leading `If` by reference and moves the
+    /// chosen branch out only when transforming
+    /// (FLEX-257). Returns `(loop_type_found,
+    /// commands_consumed)`.
     #[allow(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
@@ -36,15 +43,15 @@ impl Graph {
     )]
     pub(crate) fn handle_loop_while_transform(
         &mut self,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<Stmt>,
         data: &mut LoopLocalData,
         current_id: i64,
         current_loop: &LoopRef,
     ) -> (bool, bool) {
         let mut loop_type_found = false;
         let mut commands_consumed = false;
-        if !commands.is_empty() && commands[0].as_any().downcast_ref::<IfItem>().is_some() {
-            // Java aliases the IfItem and only reads its
+        if !commands.is_empty() && matches!(commands[0], Stmt::If { .. }) {
+            // Java aliases the If item and only reads its
             // branches to choose the loop body; deep-cloning
             // it here cloned both branches plus the
             // expression just to discard most of the copy
@@ -52,22 +59,27 @@ impl Graph {
             // chosen branch out only when transforming.
             let mut inverted = false;
             let mut breakpos2 = false;
-            let mut add_break_item: Option<Box<dyn GraphTargetItem>> = None;
+            let mut add_break_item: Option<Stmt> = None;
             let mut branch_is_true: Option<bool> = None;
             {
-                let ifi = commands[0]
-                    .as_any()
-                    .downcast_ref::<IfItem>()
-                    .expect("checked");
-                if single_break_id(&ifi.on_true) == Some(current_id) {
+                let Stmt::If {
+                    cond: _,
+                    then_,
+                    els,
+                    ..
+                } = &commands[0]
+                else {
+                    unreachable!("checked");
+                };
+                if single_break_id(then_) == Some(current_id) {
                     branch_is_true = Some(false);
                     inverted = true;
-                } else if single_break_id(&ifi.on_false) == Some(current_id) {
+                } else if single_break_id(els) == Some(current_id) {
                     branch_is_true = Some(true);
                 } else if commands.len() == 2
-                    && commands[1].as_any().downcast_ref::<BreakItem>().is_some()
-                    && ifi.on_false.is_empty()
-                    && !ifi.on_true.is_empty()
+                    && matches!(commands[1], Stmt::Break { .. })
+                    && els.is_empty()
+                    && !then_.is_empty()
                 {
                     breakpos2 = true;
                     branch_is_true = Some(false);
@@ -77,59 +89,57 @@ impl Graph {
                 && let Some(index) = Self::find_loop_item_index(&data.ret)
             {
                 data.ret.borrow_mut().remove_at(index);
-                let mut expr = commands[0]
-                    .as_any()
-                    .downcast_ref::<IfItem>()
-                    .expect("checked")
-                    .expression
-                    .clone_box();
-                if inverted {
-                    expr =
-                        if crate::graph::graph::handle_loop_tail::is_logical_op_item(expr.as_ref())
-                        {
-                            expr.invert(None)
+                let expr = {
+                    let Stmt::If { cond, .. } = &commands[0] else {
+                        unreachable!("checked");
+                    };
+                    if inverted {
+                        if is_logical_op_expr(cond) {
+                            invert_cond(cond)
                         } else {
-                            Box::new(NotItem::new(
-                                self.dialect.clone(),
-                                None,
-                                expr.base().line_start_item.clone(),
-                                expr,
-                            ))
-                        };
-                }
-                // Move the chosen branch out of the IfItem
+                            Expr::at(
+                                ExprKind::Unary {
+                                    op: UnOp::Not,
+                                    operand: cond.clone(),
+                                    ty: None,
+                                },
+                                cond.line,
+                            )
+                        }
+                    } else {
+                        cond.clone()
+                    }
+                };
+                // Move the chosen branch out of the If
                 // (the husk is removed with commands[0] below).
-                let mut branch_commands: Vec<Box<dyn GraphTargetItem>> = {
-                    let ifi_mut = commands[0]
-                        .as_any_mut()
-                        .downcast_mut::<IfItem>()
-                        .expect("checked");
+                let mut branch_commands: Vec<Stmt> = {
+                    let Stmt::If { then_, els, .. } = &mut commands[0] else {
+                        unreachable!("checked");
+                    };
                     if breakpos2 {
                         if inverted {
-                            std::mem::take(&mut ifi_mut.on_false)
+                            std::mem::take(els)
                         } else {
-                            std::mem::take(&mut ifi_mut.on_true)
+                            std::mem::take(then_)
                         }
                     } else if branch_is_true {
-                        std::mem::take(&mut ifi_mut.on_true)
+                        std::mem::take(then_)
                     } else {
-                        std::mem::take(&mut ifi_mut.on_false)
+                        std::mem::take(els)
                     }
                 };
                 if breakpos2 {
-                    let bi = commands[1].clone_box();
-                    let bi_id = bi
-                        .as_any()
-                        .downcast_ref::<BreakItem>()
-                        .expect("checked")
-                        .loop_id;
+                    let bi = commands[1].clone();
+                    let bi_id = match &bi {
+                        Stmt::Break { loop_id, .. } => *loop_id,
+                        _ => unreachable!("checked"),
+                    };
                     if bi_id != current_id {
                         add_break_item = Some(bi);
-                    } else if !branch_commands.last().is_some_and(|last| {
-                        last.as_any().downcast_ref::<ContinueItem>().is_some()
-                            || last.as_any().downcast_ref::<BreakItem>().is_some()
-                            || is_exit_item(last.as_ref())
-                    }) {
+                    } else if !branch_commands
+                        .last()
+                        .is_some_and(is_break_or_continue_or_exit)
+                    {
                         branch_commands.push(bi);
                     }
                 }
@@ -139,59 +149,53 @@ impl Graph {
                 }
                 branch_commands.append(commands);
                 commands.clear();
-                self.check_continue_at_the_end(&mut branch_commands, current_loop);
-                let mut final_commands: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-                if !cmd_is_empty(&data.precontinue_commands) {
+                crate::ir::process_ifs::check_continue_at_the_end(&mut branch_commands, current_id);
+                let mut final_commands: Vec<Stmt> = Vec::new();
+                if !sl_is_empty(&data.precontinue_commands) {
                     let continue_count =
-                        Self::count_continues_commands(&branch_commands, current_id);
+                        Self::count_continues_commands_stmt(&branch_commands, current_id);
                     if continue_count == 0 {
-                        let pre = cmd_take_items(&data.precontinue_commands);
+                        let pre = sl_take_items(&data.precontinue_commands);
                         branch_commands.extend(pre);
                     } else if continue_count == 1
-                        && branch_commands.last().is_some_and(|last| {
-                            last.as_any().downcast_ref::<BreakItem>().is_some()
-                                || last.as_any().downcast_ref::<ContinueItem>().is_some()
-                                || is_exit_item(last.as_ref())
-                        })
+                        && branch_commands
+                            .last()
+                            .is_some_and(is_break_or_continue_or_exit)
                     {
-                        let pre = cmd_take_items(&data.precontinue_commands);
-                        Self::insert_into_first_continue_list(
+                        let pre = sl_take_items(&data.precontinue_commands);
+                        Self::insert_into_first_continue_list_stmt(
                             &mut branch_commands,
                             current_id,
                             pre,
                         );
                     }
-                    final_commands.extend(cmd_take_items(&data.precontinue_commands));
+                    final_commands.extend(sl_take_items(&data.precontinue_commands));
                 }
-                let li_box: Box<dyn GraphTargetItem> = if final_commands.is_empty() {
-                    Box::new(WhileItem::new(
-                        self.dialect.clone(),
-                        expr.base().src.clone(),
-                        expr.base().line_start_item.clone(),
-                        current_loop.clone(),
-                        Some(vec![expr]),
-                        Some(branch_commands),
-                    ))
+                let _ = current_loop;
+                let expr_line = expr.line;
+                let li_stmt: Stmt = if final_commands.is_empty() {
+                    Stmt::While {
+                        cond: vec![expr],
+                        body: branch_commands,
+                        label: None,
+                        line: expr_line,
+                        loop_id: current_id,
+                    }
                 } else {
-                    Box::new(ForItem::new(
-                        self.dialect.clone(),
-                        expr.base().src.clone(),
-                        expr.base().line_start_item.clone(),
-                        current_loop.clone(),
-                        None,
-                        expr.clone_box(),
-                        Some(final_commands),
-                        Some(branch_commands),
-                    ))
+                    Stmt::For {
+                        init: Vec::new(),
+                        cond: expr.clone(),
+                        step: final_commands.iter().map(stmt_cond_expr).collect(),
+                        body: branch_commands,
+                        label: None,
+                        line: expr_line,
+                        loop_id: current_id,
+                    }
                 };
-                data.li = Some(li_box.clone_box());
-                data.ret
-                    .borrow_mut()
-                    .add_at(index, Node::from_legacy(li_box));
+                data.li = Some(li_stmt.clone());
+                data.ret.borrow_mut().add_at(index, li_stmt);
                 if let Some(break_item) = add_break_item {
-                    data.ret
-                        .borrow_mut()
-                        .add_at(index + 1, Node::from_legacy(break_item));
+                    data.ret.borrow_mut().add_at(index + 1, break_item);
                 }
                 loop_type_found = true;
                 commands_consumed = true;
@@ -202,9 +206,9 @@ impl Graph {
     }
 
     /// Do-while-at-end transform of `handleLoop` (split
-    /// as above): reads the trailing `IfItem` by
-    /// reference and moves the chosen branch out only
-    /// when transforming (FLEX-257). Returns
+    /// as above): reads the trailing `If` by reference
+    /// and moves the chosen branch out only when
+    /// transforming (FLEX-257). Returns
     /// `(loop_type_found, commands_consumed)`.
     #[allow(
         clippy::cognitive_complexity,
@@ -214,32 +218,35 @@ impl Graph {
     )]
     pub(crate) fn handle_loop_dowhile_transform(
         &mut self,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<Stmt>,
         data: &mut LoopLocalData,
         current_id: i64,
-        current_loop: &LoopRef,
+        _current_loop: &LoopRef,
     ) -> (bool, bool) {
         let mut loop_type_found = false;
         let mut commands_consumed = false;
         if commands
             .last()
-            .is_some_and(|last| last.as_any().downcast_ref::<IfItem>().is_some())
+            .is_some_and(|last| matches!(last, Stmt::If { .. }))
         {
             // Read by reference and move the chosen branch
             // out only when transforming (see While above).
             let mut branch_is_true: Option<bool> = None;
             let mut inverted = false;
             {
-                let ifi = commands
-                    .last()
-                    .expect("checked")
-                    .as_any()
-                    .downcast_ref::<IfItem>()
-                    .expect("checked");
-                if single_break_id(&ifi.on_true) == Some(current_id) {
+                let Stmt::If {
+                    cond: _,
+                    then_,
+                    els,
+                    ..
+                } = commands.last().expect("checked")
+                else {
+                    unreachable!("checked");
+                };
+                if single_break_id(then_) == Some(current_id) {
                     branch_is_true = Some(false);
                     inverted = true;
-                } else if single_break_id(&ifi.on_false) == Some(current_id) {
+                } else if single_break_id(els) == Some(current_id) {
                     branch_is_true = Some(true);
                 }
             }
@@ -247,52 +254,48 @@ impl Graph {
                 && let Some(index) = Self::find_loop_item_index(&data.ret)
             {
                 data.ret.borrow_mut().remove_at(index);
-                let mut expr = commands
-                    .last()
-                    .expect("checked")
-                    .as_any()
-                    .downcast_ref::<IfItem>()
-                    .expect("checked")
-                    .expression
-                    .clone_box();
-                if inverted {
-                    expr = expr.invert(None);
-                }
-                let mut branch_commands: Vec<Box<dyn GraphTargetItem>> = {
-                    let ifi_mut = commands
-                        .last_mut()
-                        .expect("checked")
-                        .as_any_mut()
-                        .downcast_mut::<IfItem>()
-                        .expect("checked");
-                    if branch_is_true {
-                        std::mem::take(&mut ifi_mut.on_true)
+                let expr = {
+                    let Stmt::If { cond, .. } = commands.last().expect("checked") else {
+                        unreachable!("checked");
+                    };
+                    if inverted {
+                        invert_cond(cond)
                     } else {
-                        std::mem::take(&mut ifi_mut.on_false)
+                        cond.clone()
                     }
                 };
-                self.check_continue_at_the_end(&mut branch_commands, current_loop);
-                let expr_line_start = expr.base().line_start_item.clone();
+                let mut branch_commands: Vec<Stmt> = {
+                    let Stmt::If { then_, els, .. } = commands.last_mut().expect("checked") else {
+                        unreachable!("checked");
+                    };
+                    if branch_is_true {
+                        std::mem::take(then_)
+                    } else {
+                        std::mem::take(els)
+                    }
+                };
+                crate::ir::process_ifs::check_continue_at_the_end(&mut branch_commands, current_id);
+                let expr_line = expr.line;
                 if branch_commands.is_empty() {
                     commands.pop();
                     let mut new_commands = std::mem::take(commands);
                     new_commands.extend(branch_commands);
-                    self.check_continue_at_the_end(&mut new_commands, current_loop);
-                    let do_while_box: Box<dyn GraphTargetItem> = Box::new(DoWhileItem::new(
-                        self.dialect.clone(),
-                        None,
-                        expr_line_start,
-                        current_loop.clone(),
-                        Some(new_commands),
-                        Some(vec![expr]),
-                    ));
-                    data.li = Some(do_while_box.clone_box());
-                    data.ret
-                        .borrow_mut()
-                        .add_at(index, Node::from_legacy(do_while_box));
+                    crate::ir::process_ifs::check_continue_at_the_end(
+                        &mut new_commands,
+                        current_id,
+                    );
+                    let do_while_stmt = Stmt::DoWhile {
+                        body: new_commands,
+                        cond: vec![expr],
+                        label: None,
+                        line: expr_line,
+                        loop_id: current_id,
+                    };
+                    data.li = Some(do_while_stmt.clone());
+                    data.ret.borrow_mut().add_at(index, do_while_stmt);
                     commands_consumed = true;
                 } else {
-                    Self::put_back_loop_item(&data.ret, index, data.loop_item.as_deref());
+                    Self::put_back_loop_item(&data.ret, index, data.loop_item.as_ref());
                 }
                 loop_type_found = true;
             }

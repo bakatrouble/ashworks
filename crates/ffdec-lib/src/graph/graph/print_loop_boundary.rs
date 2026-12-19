@@ -6,16 +6,15 @@
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_push};
 use crate::graph::graph::print_stack_ref::opt_ptr_eq;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::Stmt;
+use crate::ir::print_arena::{StmtList, sl_push};
 
 impl Graph {
     /// Loop-entry/boundary section; returns true when a
@@ -31,11 +30,12 @@ impl Graph {
         cx: &mut PrintCx<'_>,
         state: &mut PrintState,
         stack: &mut TranslateStack,
-        ret_local: &CmdList,
+        ret_local: &StmtList,
         part: &GraphPartRef,
         code: &Rc<dyn GraphSource>,
         local_line_start: Option<&Rc<dyn GraphSourceItem>>,
     ) -> bool {
+        let _ = local_line_start;
         let v_can_handle_loop = {
             let local_borrow = cx.local_data.borrow();
             self.can_handle_loop(&*local_borrow, part, cx.loops.as_slice(), &*cx.throw_states)
@@ -61,7 +61,7 @@ impl Graph {
             }
         }
         if state.is_loop {
-            self.make_all_commands_cmd(ret_local, stack);
+            self.make_all_commands_cmd(cx, ret_local, stack);
         }
 
         let mut broke_out = false;
@@ -100,13 +100,16 @@ impl Graph {
                 if let Some(current) = &state.current_loop {
                     current.borrow_mut().phase = 0;
                 }
-                self.make_all_commands_cmd(ret_local, stack);
-                let mut br_item =
-                    BreakItem::new(self.dialect.clone(), None, local_line_start.cloned(), id);
-                if part.borrow().start >= code.size() - 1 {
-                    br_item.is_script_end = true;
-                }
-                cmd_push(ret_local, Box::new(br_item));
+                self.make_all_commands_cmd(cx, ret_local, stack);
+                let script_end_return = part.borrow().start >= code.size() - 1;
+                sl_push(
+                    ret_local,
+                    Stmt::Break {
+                        label: None,
+                        script_end_return,
+                        loop_id: id,
+                    },
+                );
                 broke_out = true;
                 break;
             }
@@ -114,15 +117,13 @@ impl Graph {
                 if let Some(current) = &state.current_loop {
                     current.borrow_mut().phase = 0;
                 }
-                self.make_all_commands_cmd(ret_local, stack);
-                cmd_push(
+                self.make_all_commands_cmd(cx, ret_local, stack);
+                sl_push(
                     ret_local,
-                    Box::new(ContinueItem::new(
-                        self.dialect.clone(),
-                        None,
-                        local_line_start.cloned(),
-                        id,
-                    )),
+                    Stmt::Continue {
+                        label: None,
+                        loop_id: id,
+                    },
                 );
                 broke_out = true;
                 break;
@@ -132,15 +133,13 @@ impl Graph {
                 if let Some(current) = &state.current_loop {
                     current.borrow_mut().phase = 0;
                 }
-                self.make_all_commands_cmd(ret_local, stack);
-                cmd_push(
+                self.make_all_commands_cmd(cx, ret_local, stack);
+                sl_push(
                     ret_local,
-                    Box::new(ContinueItem::new(
-                        self.dialect.clone(),
-                        None,
-                        local_line_start.cloned(),
-                        id,
-                    )),
+                    Stmt::Continue {
+                        label: None,
+                        loop_id: id,
+                    },
                 );
                 broke_out = true;
                 break;

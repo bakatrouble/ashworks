@@ -5,15 +5,15 @@
 
 use std::fmt;
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::second_pass_data::SecondPassData;
+use crate::ir::Stmt;
 
 /// Second pass exception (Java `SecondPassException`).
 #[derive(thiserror::Error)]
 #[error("SecondPassException")]
 pub struct SecondPassException {
     data: SecondPassData,
-    first_pass_result: Option<Vec<Box<dyn GraphTargetItem>>>,
+    first_pass_result: Option<Vec<Stmt>>,
 }
 
 impl SecondPassException {
@@ -28,7 +28,7 @@ impl SecondPassException {
     #[must_use]
     pub fn with_first_pass_result(
         data: SecondPassData,
-        first_pass_result: Option<Vec<Box<dyn GraphTargetItem>>>,
+        first_pass_result: Option<Vec<Stmt>>,
     ) -> Self {
         Self {
             data,
@@ -45,13 +45,13 @@ impl SecondPassException {
     /// First pass result, or `None` when not provided (Java
     /// `getFirstPassResult()`).
     #[must_use]
-    pub fn get_first_pass_result(&self) -> Option<&[Box<dyn GraphTargetItem>]> {
+    pub fn get_first_pass_result(&self) -> Option<&[Stmt]> {
         self.first_pass_result.as_deref()
     }
 
     /// Consumes the exception, returning the data and result.
     #[must_use]
-    pub fn into_parts(self) -> (SecondPassData, Option<Vec<Box<dyn GraphTargetItem>>>) {
+    pub fn into_parts(self) -> (SecondPassData, Option<Vec<Stmt>>) {
         (self.data, self.first_pass_result)
     }
 }

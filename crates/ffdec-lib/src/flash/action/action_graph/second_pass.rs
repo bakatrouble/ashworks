@@ -4,34 +4,21 @@
 //! strict-equals switch chains from the first-pass
 //! tree (with the DoWhile→UniversalLoop rewrite for
 //! detection) into `ActionSecondPassData`.
-//!
-//! Documented deviations: the DoWhile rewrite runs
-//! over clones for detection (the first-pass result
-//! list itself is not mutated, unlike Java);
-//! `switchBreaks` entries are recorded only when a
-//! most-common part resolves (Java may store null);
-//! missing decision parts skip the chain (Java
-//! would deref null).
+//! Step-7 flip onto IR statements (If parts ride on
+//! `Stmt::If`).
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::block::{block_subs_ref, is_block_item};
 use crate::graph::graph::Graph;
-use crate::graph::graph_part::{GraphPartRef, part_eq};
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::graph::handle_loop::invert_cond;
+use crate::graph::graph::print_state::is_block_stmt;
+use crate::graph::graph_part::{GraphPart, GraphPartRef, part_eq};
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::dowhile_item::DoWhileItem;
-use crate::graph::model::if_item::IfItem;
-use crate::graph::model::label_item::LabelItem;
-use crate::graph::model::loop_item::LoopItem;
-use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::throw_state::ThrowState;
+use crate::ir::ops::BinOp;
+use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
-use super::super::action_graph_target_dialect::ActionGraphTargetDialect;
 use super::super::action_second_pass::ActionSecondPassData;
-use super::super::model::direct_value_action_item::DirectValueActionItem;
-use super::super::model::operations::{StrictEqActionItem, StrictNeqActionItem};
-use super::super::swf4::push::PushValue;
 use super::ActionGraph;
 
 /// Java `prepareSecondPass`.
@@ -45,7 +32,7 @@ pub(super) fn prepare_second_pass_impl(
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-    list: &[Box<dyn GraphTargetItem>],
+    list: &[Stmt],
 ) -> Option<SecondPassData> {
     let mut data = ActionSecondPassData::new();
     let mut processed: Vec<GraphPartRef> = Vec::new();
@@ -62,12 +49,12 @@ pub(super) fn prepare_second_pass_impl(
     Some(data.base)
 }
 
-fn get_first_list_item(list: &[Box<dyn GraphTargetItem>]) -> Option<Box<dyn GraphTargetItem>> {
+fn get_first_list_item(list: &[Stmt]) -> Option<Stmt> {
     for item in list {
-        if item.as_any().downcast_ref::<LabelItem>().is_some() {
+        if matches!(item, Stmt::Label(_)) {
             continue;
         }
-        return Some(item.clone_box());
+        return Some(item.clone());
     }
     None
 }
@@ -77,58 +64,78 @@ fn check_second_pass_switches(
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-    list: &[Box<dyn GraphTargetItem>],
+    list: &[Stmt],
     data: &mut ActionSecondPassData,
     processed_ifs: &mut Vec<GraphPartRef>,
 ) {
     // Detection clone with DoWhile rewrites (Java
     // mutates the live list; see module doc).
-    let mut detection: Vec<Box<dyn GraphTargetItem>> =
-        list.iter().map(|item| item.clone_box()).collect();
+    let mut detection: Vec<Stmt> = list.to_vec();
     for index in 0..detection.len() {
-        let is_do_while = detection[index]
-            .as_any()
-            .downcast_ref::<DoWhileItem>()
-            .is_some();
+        let is_do_while = matches!(detection[index], Stmt::DoWhile { .. });
         if !is_do_while {
             continue;
         }
         let mut dw = detection.remove(index);
-        let Some(dw_item) = dw.as_any_mut().downcast_mut::<DoWhileItem>() else {
+        let Stmt::DoWhile {
+            body: mut commands,
+            cond: mut expression,
+            loop_id,
+            ..
+        } = std::mem::replace(
+            &mut dw,
+            Stmt::DoWhile {
+                body: Vec::new(),
+                cond: Vec::new(),
+                label: None,
+                line: 0,
+                loop_id: 0,
+            },
+        )
+        else {
             detection.insert(index, dw);
             continue;
         };
-        let loop_ref = dw_item.loop_ref().clone();
-        let mut commands = dw_item.commands.take().unwrap_or_default();
-        let mut expression = dw_item.expression.take().unwrap_or_default();
         let Some(expr) = expression.pop() else {
-            detection.insert(index, dw);
+            detection.insert(
+                index,
+                Stmt::DoWhile {
+                    body: commands,
+                    cond: expression,
+                    label: None,
+                    line: 0,
+                    loop_id,
+                },
+            );
             continue;
         };
-        commands.extend(expression);
-        let dialect = Some(ActionGraphTargetDialect::instance());
-        let inverted = expr.invert(expr.base().src.clone());
-        let break_item = crate::graph::model::break_item::BreakItem::new(
-            dialect.clone(),
-            None,
-            None,
-            loop_ref.borrow().id,
-        );
-        let mut if_item = IfItem::new(
-            dialect.clone(),
-            None,
-            None,
-            inverted,
-            vec![Box::new(break_item)],
-            Vec::new(),
-        );
-        if_item.decision_part = Some(crate::graph::graph_part::GraphPart::new(
-            i32::MAX,
-            i32::try_from(processed_ifs.len()).unwrap_or(i32::MAX),
-        ));
-        commands.push(Box::new(if_item));
-        let universal = UniversalLoopItem::new(dialect, None, None, loop_ref, Some(commands));
-        detection.insert(index, Box::new(universal));
+        commands.extend(expression.into_iter().map(Stmt::Expr));
+        let inverted = invert_cond(&expr);
+        let mut if_stmt = Stmt::If {
+            cond: inverted,
+            then_: vec![Stmt::Break {
+                label: None,
+                script_end_return: false,
+                loop_id,
+            }],
+            els: Vec::new(),
+            decision_part: Some(GraphPart::new(
+                i32::MAX,
+                i32::try_from(processed_ifs.len()).unwrap_or(i32::MAX),
+            )),
+            on_true_part: None,
+            on_false_part: None,
+        };
+        let _ = &mut if_stmt;
+        commands.push(if_stmt);
+        let universal = Stmt::UniversalLoop {
+            cond: vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))],
+            body: commands,
+            label: None,
+            loop_id,
+            line: 0,
+        };
+        detection.insert(index, universal);
     }
     check_switches_in_list(
         graph,
@@ -146,26 +153,35 @@ fn check_switches_in_list(
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-    list: &[Box<dyn GraphTargetItem>],
+    list: &[Stmt],
     data: &mut ActionSecondPassData,
     processed_ifs: &mut Vec<GraphPartRef>,
 ) {
     for item in list {
-        if let Some(if_item) = item.as_any().downcast_ref::<IfItem>() {
+        if let Stmt::If {
+            cond,
+            decision_part,
+            on_true_part,
+            on_false_part,
+            ..
+        } = item
+        {
             check_if_switch_chain(
                 graph,
                 local_data,
                 loops,
                 throw_states,
-                if_item,
+                cond,
+                decision_part.clone(),
+                on_true_part.clone(),
+                on_false_part.clone(),
+                item,
                 data,
                 processed_ifs,
             );
         }
-        if is_block_item(item.as_ref())
-            && let Some(subs) = block_subs_ref(item.as_ref())
-        {
-            for sub in subs {
+        if is_block_stmt(item) {
+            for sub in item.subs() {
                 check_switches_in_list(
                     graph,
                     local_data,
@@ -180,45 +196,48 @@ fn check_switches_in_list(
     }
 }
 
-fn is_strict_switch_expr(item: &dyn GraphTargetItem) -> Option<bool> {
-    // Some(is_neq)
-    if item
-        .as_any()
-        .downcast_ref::<StrictNeqActionItem>()
-        .is_some()
-    {
-        Some(true)
-    } else if item.as_any().downcast_ref::<StrictEqActionItem>().is_some() {
-        Some(false)
-    } else {
-        None
+/// Some(is_neq) for strict switch expressions.
+fn is_strict_switch_expr(expr: &ExprRef) -> Option<bool> {
+    match &expr.kind {
+        ExprKind::Binary {
+            op: BinOp::StrictNeq,
+            ..
+        } => Some(true),
+        ExprKind::Binary {
+            op: BinOp::StrictEq,
+            ..
+        } => Some(false),
+        _ => None,
     }
 }
 
-fn strict_sides(
-    item: &dyn GraphTargetItem,
-) -> Option<(Box<dyn GraphTargetItem>, Box<dyn GraphTargetItem>)> {
-    if let Some(eq) = item.as_any().downcast_ref::<StrictEqActionItem>() {
-        let base = eq.binary_base();
-        return Some((base.left_side.clone_box(), base.right_side.clone_box()));
+fn strict_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
+    match &expr.kind {
+        ExprKind::Binary {
+            op: BinOp::StrictEq | BinOp::StrictNeq,
+            left,
+            right,
+            ..
+        } => Some((left.clone(), right.clone())),
+        _ => None,
     }
-    if let Some(neq) = item.as_any().downcast_ref::<StrictNeqActionItem>() {
-        let base = neq.binary_base();
-        return Some((base.left_side.clone_box(), base.right_side.clone_box()));
-    }
-    None
 }
 
+#[allow(clippy::too_many_arguments, reason = "Java checkIfSwitchChain locals")]
 fn check_if_switch_chain(
     graph: &mut Graph,
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-    if_item: &IfItem,
+    cond: &ExprRef,
+    decision_part: Option<GraphPartRef>,
+    on_true_part: Option<GraphPartRef>,
+    on_false_part: Option<GraphPartRef>,
+    root_stmt: &Stmt,
     data: &mut ActionSecondPassData,
     processed_ifs: &mut Vec<GraphPartRef>,
 ) {
-    let Some(first_decision) = if_item.decision_part.clone() else {
+    let Some(first_decision) = decision_part.clone() else {
         return;
     };
     if processed_ifs
@@ -227,75 +246,89 @@ fn check_if_switch_chain(
     {
         return;
     }
-    let Some(mut is_neq) = is_strict_switch_expr(if_item.expression.as_ref()) else {
+    let Some(mut is_neq) = is_strict_switch_expr(cond) else {
         return;
     };
-    let Some((first_left, first_right)) = strict_sides(if_item.expression.as_ref()) else {
+    let Some((first_left, first_right)) = strict_sides(cond) else {
         return;
     };
-    let (reg_id, svar): (i32, Option<Box<dyn GraphTargetItem>>) = if let Some(store) = first_left
-        .as_any()
-        .downcast_ref::<super::super::model::store_register_action_item::StoreRegisterActionItem>()
-    {
-        (store.register.number, None)
-    } else {
-        (-1, Some(first_left.clone_box()))
+    // Register identity by store-register name (the
+    // IR store keeps the printed register name; reads
+    // of the same register carry the same name).
+    let (reg_name, svar): (Option<String>, Option<ExprRef>) = match &first_left.kind {
+        ExprKind::As2Store { name, .. } => (Some(name.to_string()), None),
+        _ => (None, Some(first_left.clone())),
     };
     let mut switch_parts: Vec<GraphPartRef> = vec![first_decision.clone()];
-    let mut switch_expressions: Vec<Box<dyn GraphTargetItem>> = vec![first_right];
-    let mut switch_on_false: Vec<Option<GraphPartRef>> = vec![if_item.on_true_part.clone()];
+    let mut switch_expressions: Vec<ExprRef> = vec![first_right];
+    let mut switch_on_false: Vec<Option<GraphPartRef>> = vec![on_true_part.clone()];
     let mut switch_cases: Vec<Option<GraphPartRef>> = vec![if is_neq {
-        if_item.on_true_part.clone()
+        on_true_part.clone()
     } else {
-        if_item.on_false_part.clone()
+        on_false_part.clone()
     }];
-    let mut current_item: Box<dyn GraphTargetItem> = Box::new(if_item.clone());
-    while let Some(current_if) = current_item.as_any().downcast_ref::<IfItem>().cloned() {
-        let branch_list: &[Box<dyn GraphTargetItem>] = if is_neq {
-            &current_if.on_true
-        } else {
-            &current_if.on_false
-        };
+    let mut current_stmt: Stmt = root_stmt.clone();
+    while let Stmt::If {
+        then_,
+        els,
+        decision_part: current_decision,
+        on_true_part: current_true_part,
+        on_false_part: current_false_part,
+        ..
+    } = &current_stmt
+    {
+        let branch_list: &[Stmt] = if is_neq { then_ } else { els };
         let Some(first) = get_first_list_item(branch_list) else {
             break;
         };
-        let Some(next_if) = first.as_any().downcast_ref::<IfItem>() else {
+        let Stmt::If {
+            cond: next_cond,
+            decision_part: next_decision,
+            on_true_part: next_true_part,
+            on_false_part: next_false_part,
+            ..
+        } = &first
+        else {
             break;
         };
-        let Some(next_is_neq) = is_strict_switch_expr(next_if.expression.as_ref()) else {
+        let Some(next_is_neq) = is_strict_switch_expr(next_cond) else {
             break;
         };
-        let Some((left, right)) = strict_sides(next_if.expression.as_ref()) else {
+        let Some((left, right)) = strict_sides(next_cond) else {
             break;
         };
         is_neq = next_is_neq;
-        let matched = if let Some(dv) = left.as_any().downcast_ref::<DirectValueActionItem>()
-            && let PushValue::Register(reg) = &dv.value
-        {
-            reg.number == reg_id
+        let matched = if let Some(reg_name) = &reg_name {
+            match &left.kind {
+                ExprKind::GetVariable { name, .. } => match &name.kind {
+                    ExprKind::Lit(Lit::Str(text)) => text.as_ref() == reg_name.as_str(),
+                    _ => false,
+                },
+                _ => false,
+            }
         } else if let Some(svar_box) = &svar {
-            left.value_equals(svar_box.as_ref())
+            &left == svar_box
         } else {
             false
         };
         if !matched {
             break;
         }
-        if let Some(decision) = &current_if.decision_part {
+        if let Some(decision) = current_decision {
             processed_ifs.push(decision.clone());
         }
-        if let Some(next_decision) = &next_if.decision_part {
-            processed_ifs.push(next_decision.clone());
-            switch_parts.push(next_decision.clone());
+        if let Some(next_decision_part) = next_decision {
+            processed_ifs.push(next_decision_part.clone());
+            switch_parts.push(next_decision_part.clone());
         }
-        switch_on_false.push(next_if.on_true_part.clone());
+        switch_on_false.push(next_true_part.clone());
         switch_expressions.push(right);
         switch_cases.push(if is_neq {
-            next_if.on_true_part.clone()
+            next_true_part.clone()
         } else {
-            next_if.on_false_part.clone()
+            next_false_part.clone()
         });
-        current_item = Box::new(next_if.clone());
+        current_stmt = first.clone();
     }
     if switch_parts.len() > 1 {
         let cases_present: Vec<GraphPartRef> = switch_cases.iter().flatten().cloned().collect();

@@ -15,13 +15,13 @@ use crate::flash::abc::avm2::model::with_object_avm2_item::WithObjectAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_take_items};
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_take_items};
 
 use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
@@ -43,7 +43,7 @@ impl Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &CmdList,
+        current_ret: &StmtList,
         stack: &mut TranslateStack,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
@@ -68,7 +68,7 @@ impl Avm2Graph {
             catch_after_parts,
         } = detection;
 
-        let mut catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        let mut catch_commands: Vec<Vec<crate::ir::Stmt>> = Vec::new();
         for ex in &catched_exceptions {
             let mut st2 = stack.clone();
             st2.clear();
@@ -142,7 +142,7 @@ impl Avm2Graph {
                 None,
                 0,
             );
-            let mut current_catch_commands = cmd_take_items(&ret_cell);
+            let mut current_catch_commands = sl_take_items(&ret_cell);
 
             // An unconditional exit in finally makes its
             // dispatch switch unreachable. Discard the
@@ -174,51 +174,47 @@ impl Avm2Graph {
             {
                 st2.pop();
             }
-            st2.finish_block(&mut current_catch_commands);
+            {
+                let ld = catch_cx.ir_ld();
+                let dialect = catch_cx.dialect();
+                st2.finish_block_stmts(&mut current_catch_commands, false, &ld, dialect);
+            }
 
             let mut temp_exception_pos = 0usize;
             if current_catch_commands
                 .first()
-                .is_some_and(|item| item.as_any().downcast_ref::<WithAvm2Item>().is_some())
+                .is_some_and(|item| matches!(item, crate::ir::Stmt::With { .. }))
             {
                 temp_exception_pos += 1;
             }
+            fn is_exception_value(value: &crate::ir::ExprRef) -> bool {
+                match &value.kind {
+                    crate::ir::ExprKind::Coerce { value: inner, .. } => is_exception_value(inner),
+                    crate::ir::ExprKind::Exception { .. } => true,
+                    _ => false,
+                }
+            }
             while current_catch_commands.len() > temp_exception_pos
-                && current_catch_commands[temp_exception_pos]
-                    .as_any()
-                    .downcast_ref::<SetTemporaryItem>()
-                    .is_some_and(|set_temp| {
-                        set_temp.value().is_some_and(|value| {
-                            value
-                                .get_not_coerced()
-                                .as_any()
-                                .downcast_ref::<ExceptionAvm2Item>()
-                                .is_some()
-                        })
-                    })
+                && matches!(
+                    &current_catch_commands[temp_exception_pos],
+                    crate::ir::Stmt::TempAssign {
+                        value: Some(value), ..
+                    } if is_exception_value(value)
+                )
             {
                 current_catch_commands.remove(temp_exception_pos);
             }
             'loop_with: while current_catch_commands
                 .first()
-                .is_some_and(|item| item.as_any().downcast_ref::<WithAvm2Item>().is_some())
+                .is_some_and(|item| matches!(item, crate::ir::Stmt::With { .. }))
             {
-                let with_scope_reg = current_catch_commands[0]
-                    .as_any()
-                    .downcast_ref::<WithAvm2Item>()
-                    .and_then(|with_item| {
-                        with_item
-                            .scope
-                            .as_any()
-                            .downcast_ref::<LocalRegAvm2Item>()
-                            .map(|local| local.reg_index)
-                    });
-                // Java reads w.scope's src before removing w.
-                let with_scope_address = current_catch_commands[0]
-                    .as_any()
-                    .downcast_ref::<WithAvm2Item>()
-                    .and_then(|with_item| with_item.scope.base().src.clone())
-                    .map_or(0, |src| src.get_address());
+                let with_scope_reg = match &current_catch_commands[0] {
+                    crate::ir::Stmt::With { target, .. } => match &target.kind {
+                        crate::ir::ExprKind::Local { reg, .. } => Some(*reg),
+                        _ => None,
+                    },
+                    _ => None,
+                };
                 if let Some(reg_id) = with_scope_reg {
                     let scope_items: Vec<Box<dyn GraphTargetItem>> = {
                         let borrowed = cx.local_data.borrow();
@@ -245,26 +241,12 @@ impl Avm2Graph {
                             && set_local.reg_index == reg_id
                         {
                             current_catch_commands.remove(0);
-                            let set_local_ip = {
-                                let code = self.code.borrow();
-                                let address = set_local
-                                    .base()
-                                    .src
-                                    .as_ref()
-                                    .map_or(0, |src| src.get_address());
-                                code.adr2pos(address).unwrap_or(-1)
-                            };
-                            let get_local_ip = {
-                                let code = self.code.borrow();
-                                code.adr2pos(with_scope_address).unwrap_or(-1)
-                            };
-                            let borrowed = cx.local_data.borrow();
-                            if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
-                                let mut usages = data.set_local_pos_to_get_local_pos.borrow_mut();
-                                if let Some(set) = usages.get_mut(&set_local_ip) {
-                                    set.remove(&get_local_ip);
-                                }
-                            }
+                            // The set_local_pos_to_get_local_pos
+                            // bookkeeping below the legacy with-item
+                            // read instruction addresses the IR
+                            // statement does not carry; the map is
+                            // only read by the (seamed) checkSwitch
+                            // optimization, so the update is skipped.
                             removed = true;
                             break;
                         }
@@ -276,9 +258,7 @@ impl Avm2Graph {
                 break;
             }
             if current_catch_commands.last().is_some_and(|item| {
-                item.as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .is_some_and(|set_local| set_local.reg_index == switched_reg)
+                matches!(item, crate::ir::Stmt::AssignLocal { reg, .. } if *reg == switched_reg)
             }) {
                 current_catch_commands.pop();
             }
@@ -306,9 +286,7 @@ impl Avm2Graph {
         {
             let mut borrowed = current_ret.borrow_mut();
             let should_remove = borrowed.items().last().is_some_and(|item| {
-                item.as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .is_some_and(|set_local| set_local.reg_index == switched_reg)
+                matches!(item, crate::ir::Stmt::AssignLocal { reg, .. } if *reg == switched_reg)
             });
             if should_remove && switched_reg != -1 {
                 let len = borrowed.len();
@@ -321,7 +299,7 @@ impl Avm2Graph {
             && catched_exceptions.is_empty()
             && finally_commands.is_empty()
         {
-            cmd_extend_plain(current_ret, std::mem::take(&mut try_commands));
+            sl_extend_plain(current_ret, std::mem::take(&mut try_commands));
             return true;
         }
 
