@@ -14,7 +14,7 @@ use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 use ffdec_lib::flash::types::rgba::Rgba;
 use ffdec_lib::flash::types::text::format::text_format_record::TextFormatRecord;
 
-#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -23,7 +23,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
+#[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
@@ -67,7 +67,7 @@ fn assert_po2_flags(tag: &PlaceObject2Tag) {
     assert!(!tag.place_flag_has_clip_actions);
 }
 
-#[allow(clippy::unwrap_used, reason = "matrix present by construction")]
+#[expect(clippy::unwrap_used, reason = "matrix present by construction")]
 fn assert_po2_values(tag: &PlaceObject2Tag) {
     assert_eq!(tag.depth, 7);
     assert_eq!(tag.character_id, 9);

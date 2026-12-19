@@ -10,7 +10,7 @@ use ffdec_lib::flash::swf::{decompress, get_header_bytes};
 use ffdec_lib::flash::swf_compression::SwfCompression;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "test helper compresses in-memory bytes; failure is a test failure"
 )]
@@ -20,7 +20,7 @@ fn zlib_compress(data: &[u8]) -> Vec<u8> {
     encoder.finish().expect("zlib finish")
 }
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "test helper sizes are tiny; conversion cannot fail in tests"
 )]
@@ -184,7 +184,7 @@ fn decompress_harman_zws_round_trip() {
 
 /// Builds a CWS file declaring `declared_payload` uncompressed
 /// payload bytes over the given (possibly damaged) zlib stream.
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "test helper sizes are tiny; conversion cannot fail in tests"
 )]

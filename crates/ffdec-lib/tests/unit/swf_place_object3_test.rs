@@ -13,7 +13,7 @@ use ffdec_lib::flash::types::filters::filter::Filter;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 use ffdec_lib::flash::types::rgba::Rgba;
 
-#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -22,7 +22,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
+#[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
@@ -51,13 +51,12 @@ fn place_object3_full_fields() {
     }
 }
 
-#[allow(clippy::unwrap_used, reason = "matrix/filters present by construction")]
 fn assert_po3_fields(tag: &PlaceObject3Tag) {
     assert_po3_core(tag);
     assert_po3_extras(tag);
 }
 
-#[allow(clippy::unwrap_used, reason = "matrix present by construction")]
+#[expect(clippy::unwrap_used, reason = "matrix present by construction")]
 fn assert_po3_core(tag: &PlaceObject3Tag) {
     assert_eq!(tag.get_place_object_num(), 3);
     assert_eq!(tag.depth, 7);
@@ -75,7 +74,6 @@ fn assert_po3_core(tag: &PlaceObject3Tag) {
     }
 }
 
-#[allow(clippy::unwrap_used, reason = "filters present by construction")]
 fn assert_po3_extras(tag: &PlaceObject3Tag) {
     assert_eq!(tag.get_blend_mode(), 5);
     assert!(tag.cache_as_bitmap());

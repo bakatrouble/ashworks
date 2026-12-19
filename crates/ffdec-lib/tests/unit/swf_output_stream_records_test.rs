@@ -215,7 +215,7 @@ fn sound_info_round_trip() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "three independent record round-trips in one port test"
 )]

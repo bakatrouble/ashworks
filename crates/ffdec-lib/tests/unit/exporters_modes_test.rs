@@ -98,7 +98,7 @@ mod morph_shape_export_mode_tests {
     use ffdec_lib::flash::exporters::modes::morph_shape_export_mode::MorphShapeExportMode;
 
     #[test]
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "15-variant Java name table assertions"

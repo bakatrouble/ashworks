@@ -11,7 +11,7 @@ use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::filters::filter::Filter;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 
-#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -20,7 +20,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
+#[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
@@ -49,7 +49,6 @@ fn define_button_record_with_blend_and_filter() {
     }
 }
 
-#[allow(clippy::unwrap_used, reason = "filter list present by construction")]
 fn assert_button_fields(tag: &DefineButtonTag) {
     assert_button_core(tag);
     assert_button_tail(tag);
@@ -72,7 +71,7 @@ fn assert_button_core(tag: &DefineButtonTag) {
     assert_eq!(record.place_matrix.translate_y, -3);
 }
 
-#[allow(clippy::unwrap_used, reason = "filter list present by construction")]
+#[expect(clippy::unwrap_used, reason = "filter list present by construction")]
 fn assert_button_tail(tag: &DefineButtonTag) {
     let record = &tag.characters[0];
     assert_eq!(record.blend_mode, 9);

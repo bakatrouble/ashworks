@@ -10,8 +10,8 @@ use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag_with_version};
 use ffdec_lib::flash::tags::tag_stub::{TagStub, read_tag_stub};
 
-#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
-#[allow(clippy::expect_used, reason = "test helper builds in-memory tag bytes")]
+#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+#[expect(clippy::expect_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {
@@ -46,7 +46,7 @@ fn resolve(id: i32, payload: &[u8], version: i32) -> ResolvedTag {
 
 /// Parse -> serialize -> parse -> serialize must
 /// be stable; returns (first tag, first bytes).
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "round-trip serialization is infallible by construction"
 )]

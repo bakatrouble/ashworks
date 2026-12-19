@@ -39,7 +39,7 @@ fn is_nan_number(value: &EcmaValue) -> bool {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "table of related grammar assertions"
 )]
@@ -286,7 +286,7 @@ fn bundled_call_evaluation() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "table of related conversion assertions"
 )]

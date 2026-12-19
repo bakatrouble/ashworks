@@ -10,7 +10,6 @@ use ffdec_lib::flash::types::filters::filter::{Filter, default_angle};
 use ffdec_lib::flash::types::filters::glow_filter::GlowFilter;
 use ffdec_lib::flash::types::rgba::Rgba;
 
-#[allow(clippy::unwrap_used, reason = "test helper builds in-memory bytes")]
 fn stream_for(bytes: Vec<u8>) -> SwfInputStream<'static> {
     let data: Arc<[u8]> = Arc::from(bytes);
     // Leak the backing store so the stream can be

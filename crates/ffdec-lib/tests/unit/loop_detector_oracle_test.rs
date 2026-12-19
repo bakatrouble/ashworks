@@ -28,7 +28,7 @@ impl JavaRandom {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "deliberate java.util.Random 48-bit seed replication"
     )]
@@ -38,7 +38,7 @@ impl JavaRandom {
         (self.seed >> (48 - bits)) as i32
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "deliberate java.util.Random nextInt replication"
     )]
@@ -61,7 +61,7 @@ impl JavaRandom {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "ported Java randomized test loop, single fixture builder"
 )]
@@ -157,7 +157,7 @@ fn push_edge_unique(edges: &mut Vec<GraphPartEdge>, edge: GraphPartEdge) {
 }
 
 /// Reference ordered-set postdominator (Java test oracle, ported).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "ported Java test oracle kept whole for test-for-test fidelity"

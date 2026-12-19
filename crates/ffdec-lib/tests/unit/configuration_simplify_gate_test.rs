@@ -37,7 +37,7 @@ fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
 /// Runs `pushbyte 1, pushbyte 2, add, nop` through
 /// `toSourceOutput` and reports the stack top after the
 /// final nop iteration (where Java's gated simplify runs).
-#[allow(clippy::expect_used, reason = "test fixture invariants")]
+#[expect(clippy::expect_used, reason = "test fixture invariants")]
 fn stack_top_after_add(simplify: bool) -> String {
     set_simplify_expressions(simplify);
     let mut code = Avm2Code::new();

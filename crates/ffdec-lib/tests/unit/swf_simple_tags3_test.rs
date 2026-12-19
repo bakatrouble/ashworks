@@ -13,7 +13,7 @@ use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 
-#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -22,7 +22,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
+#[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
     let mut bytes: Vec<u8> = tag_header_word(id, i32::try_from(payload.len()).unwrap()).to_vec();
     bytes.extend_from_slice(payload);
@@ -31,7 +31,7 @@ fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStu
     read_tag_stub(&data, &mut stream).unwrap()
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper pair counts are tiny")]
+#[expect(clippy::unwrap_used, reason = "test helper pair counts are tiny")]
 fn pairs_payload(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload: Vec<u8> = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());

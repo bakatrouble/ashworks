@@ -39,7 +39,7 @@ use ffdec_lib::flash::search::MethodId;
 /// 13=Function. Multinames: 1=pack::Widget
 /// 2=hook 3=hook_l 4=other_l 5=Object 6=void
 /// 7=Number 8=String 9=Function (all pack ns).
-#[allow(clippy::too_many_lines, reason = "single ABC fixture table")]
+#[expect(clippy::too_many_lines, reason = "single ABC fixture table")]
 fn fixture_abc() -> Rc<Abc> {
     let pool = ConstantPool {
         ints: vec![0],

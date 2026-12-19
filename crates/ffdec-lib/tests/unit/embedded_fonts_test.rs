@@ -114,7 +114,6 @@ fn minimal_swf() -> Swf {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture export")]
 fn font2_ttf_round_trips_metrics_and_outlines() {
     let swf = minimal_swf();
     let mut tag = DefineFont2Tag::new();
@@ -166,7 +165,6 @@ fn font2_ttf_round_trips_metrics_and_outlines() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture export")]
 fn font3_twips_scale_to_same_units() {
     let swf = minimal_swf();
     let mut tag = DefineFont3Tag::new();
@@ -201,7 +199,6 @@ fn font3_twips_scale_to_same_units() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture export")]
 fn font_without_layout_falls_back_to_bounds_advances() {
     let swf = minimal_swf();
     let mut tag = DefineFont2Tag::new();
@@ -221,7 +218,6 @@ fn font_without_layout_falls_back_to_bounds_advances() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture export")]
 fn duplicate_codes_remap_to_pua() {
     let swf = minimal_swf();
     let mut tag = DefineFont2Tag::new();

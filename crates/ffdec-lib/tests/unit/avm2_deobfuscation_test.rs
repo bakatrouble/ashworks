@@ -52,7 +52,7 @@ fn fixture_abc() -> Rc<Abc> {
     })
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn empty_swf() -> Rc<Swf> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -74,7 +74,7 @@ fn deobfuscator() -> (Avm2Deobfuscation, Avm2ConstantPool) {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "table-driven validity asserts over pool indexes"
 )]

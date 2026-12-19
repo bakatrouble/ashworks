@@ -79,11 +79,6 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
 
 /// SDT end-to-end pipeline render (Plan D form).
 #[test]
-#[allow(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "SDT pipeline harness kept whole (single probe loop over all bodies)"
-)]
 fn ir_dual_render_sdt_bodies() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()

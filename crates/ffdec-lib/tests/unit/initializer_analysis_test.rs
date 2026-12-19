@@ -145,7 +145,7 @@ fn construct_prop(display: &str, eval_name: &str) -> ffdec_lib::ir::ExprRef {
 }
 
 #[test]
-#[allow(clippy::too_many_lines, reason = "hand-built item fixture")]
+#[expect(clippy::too_many_lines, reason = "hand-built item fixture")]
 fn collection_read_and_serialize() {
     // Multinames: 1=DataProvider 2=SimpleCollectionItem
     // 3=length 4=addItem (plain indexes; names unresolved

@@ -186,9 +186,8 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     reason = "SDT token dual-run harness kept whole"
 )]
 fn ir_tokens_match_old_printer_for_all_sdt_bodies() {

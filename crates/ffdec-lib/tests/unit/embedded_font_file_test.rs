@@ -103,12 +103,11 @@ fn glyph_shape_bytes(kind: u8) -> Vec<u8> {
     w.finish()
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_font2_tag_bytes() -> Vec<u8> {
     tag_bytes(48, &define_font2_payload())
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_font2_payload() -> Vec<u8> {
     let glyphs: Vec<Vec<u8>> = (0..3).map(glyph_shape_bytes).collect();
     let header_len = 2usize + 1 + 1 + 9 + 2; // id, flags, lang, "TestFont\0", numGlyphs
@@ -153,7 +152,7 @@ fn define_font2_payload() -> Vec<u8> {
     payload
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
@@ -229,8 +228,6 @@ fn font_abc() -> Abc {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
-#[allow(clippy::unwrap_used, reason = "test fixture encode")]
 fn embedded_font_export_and_embed_line_agree() {
     let abc_bytes = abc::structured::encode_abc(&font_abc()).unwrap();
     let swf = swf_with_tags(&[

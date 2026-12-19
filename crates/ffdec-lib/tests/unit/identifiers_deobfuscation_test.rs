@@ -26,7 +26,7 @@ use ffdec_lib::flash::tags::define_sprite_tag::DefineSpriteTag;
 use ffdec_lib::flash::tags::place_object2_tag::PlaceObject2Tag;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn empty_swf() -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -43,7 +43,7 @@ fn empty_swf() -> Swf {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "table-driven validity asserts over both dialects"
 )]

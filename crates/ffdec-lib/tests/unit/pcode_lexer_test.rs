@@ -8,7 +8,7 @@ use ffdec_lib::flash::action::parser::pcode::asm_parsed_symbol::{ASMParsedSymbol
 use ffdec_lib::flash::action::parser::pcode::flasm_lexer::FlasmLexer;
 use ffdec_lib::flash::action::swf4::push::{ConstantIndex, RegisterNumber};
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "test lexer driver: lex errors fail the test"
 )]

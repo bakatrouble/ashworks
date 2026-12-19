@@ -16,7 +16,7 @@ use ffdec_lib::flash::exporters::script::as3_script_exporter::{
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_lib::flash::swf::Swf;
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -31,7 +31,7 @@ pub(super) fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -60,7 +60,6 @@ pub(super) fn file_attributes_as3() -> Vec<u8> {
 /// 1=package pack. Multinames: 0=any,
 /// 1=pack::Foo 2=pack::Main 3=pack::Snd
 /// 4=void 5=Object.
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn fixture_abc(scripts: Vec<Script>) -> Abc {
     let pool = ConstantPool {
         ints: vec![0],
@@ -154,13 +153,13 @@ pub(super) fn script_with(traits: Vec<Trait>) -> Script {
     }
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn doabc_tag(abc: &Abc) -> Vec<u8> {
     let bytes = abc::structured::encode_abc(abc).unwrap();
     tag_bytes(72, &bytes)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
@@ -173,7 +172,6 @@ fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     tag_bytes(76, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_sound_tag(id: u16) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&id.to_le_bytes());

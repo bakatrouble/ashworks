@@ -21,7 +21,7 @@ use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
 
 #[test]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::result_large_err,

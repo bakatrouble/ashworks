@@ -10,7 +10,7 @@ use abc::constant_pool::{ConstantPool, Multiname};
 use abc::structured::{Abc, Exception, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::swf::Swf;
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -25,7 +25,7 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[allow(clippy::expect_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn swf_bytes(tags: &[Vec<u8>]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -58,7 +58,7 @@ fn trait_record(name: u32, kind: u8, slot_or_disp: u32, type_or_target: u32) -> 
 /// Builds the UIScrollBar initializer ABC: Button
 /// instance with a `comp` slot and a `__setProp_comp_0`
 /// method (guards + three literal sets + guards).
-#[allow(
+#[expect(
     clippy::expect_used,
     clippy::too_many_lines,
     reason = "hand-built bytecode fixture; sizes are tiny"

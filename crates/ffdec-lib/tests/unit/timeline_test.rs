@@ -146,7 +146,7 @@ fn sound_stream_head_ranges_and_mp3_bitrate_probe() {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "four variant branches pinned in one fixture"
 )]

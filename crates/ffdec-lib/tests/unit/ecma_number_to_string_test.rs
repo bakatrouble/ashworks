@@ -9,7 +9,7 @@
 use ffdec_lib::flash::ecma::{number_to_string, number_to_string::string_for};
 
 #[test]
-#[allow(
+#[expect(
     clippy::unreadable_literal,
     reason = "test literals mirror the Java corpus values verbatim"
 )]
@@ -31,10 +31,6 @@ fn ecma_number_to_string_plain_and_fraction() {
 }
 
 #[test]
-#[allow(
-    clippy::unreadable_literal,
-    reason = "test literals mirror the Java corpus values verbatim"
-)]
 fn ecma_number_to_string_exponent_thresholds() {
     // 1e-6 stays plain, below it exponent form.
     assert_eq!(number_to_string(1e-6), "0.000001");
@@ -64,10 +60,6 @@ fn ecma_number_to_string_exponent_thresholds() {
 }
 
 #[test]
-#[allow(
-    clippy::unreadable_literal,
-    reason = "test literals mirror the Java corpus values verbatim"
-)]
 fn ecma_number_to_string_specials_and_raw_string_for() {
     assert_eq!(number_to_string(f64::NAN), "NaN");
     assert_eq!(number_to_string(f64::INFINITY), "Infinity");
@@ -88,7 +80,7 @@ fn ecma_number_to_string_specials_and_raw_string_for() {
 /// the FLEX-229 port; a representative subset is pinned
 /// here (bits, Java `stringFor` output).
 #[test]
-#[allow(
+#[expect(
     clippy::unreadable_literal,
     reason = "test literals mirror the Java corpus values verbatim"
 )]

@@ -27,9 +27,8 @@ fn gfx_stream(bytes: &[u8]) -> GFxInputStream {
 }
 
 #[test]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
-    clippy::expect_used,
     reason = "straight-line primitive round-trip sequence"
 )]
 fn gfx_primitives_round_trip() {
@@ -72,7 +71,7 @@ fn gfx_primitives_round_trip() {
     assert_eq!(gis.read_float().unwrap(), 1.5);
 }
 
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "edge bytes written by the port writer parse by construction"
 )]
@@ -119,7 +118,7 @@ fn edge_write_bands_round_trip() {
     assert_edge(&EdgeType::new_quad(100_000, -100_000, 200_000, -200_000));
 }
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "masked header bytes always fit u8; test helper builds in-memory bytes"
@@ -147,10 +146,6 @@ fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStu
 }
 
 #[test]
-#[allow(
-    clippy::expect_used,
-    reason = "serialization is infallible by construction"
-)]
 fn compacted_font_round_trip() {
     use ffdec_lib::flash::types::gfx::font_type::FontType;
     let font = FontType {
@@ -212,10 +207,6 @@ fn compacted_font_round_trip() {
 }
 
 #[test]
-#[allow(
-    clippy::expect_used,
-    reason = "serialization is infallible by construction"
-)]
 fn font_texture_info_round_trip() {
     fn netstring(value: &str) -> Vec<u8> {
         let mut out = vec![u8::try_from(value.len()).unwrap_or(0)];

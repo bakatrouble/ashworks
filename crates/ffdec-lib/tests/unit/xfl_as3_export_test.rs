@@ -12,7 +12,7 @@ use abc::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -27,7 +27,7 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -52,7 +52,6 @@ fn file_attributes_as3() -> Vec<u8> {
 /// Strings: 0="" 1=pack 2=Foo 3=Main 4=Snd
 /// 5=void 6=Object. Multinames: 0=any,
 /// 1=pack::Foo 2=pack::Main 3=pack::Snd 4=void 5=Object.
-#[allow(clippy::unwrap_used, reason = "test fixture construction")]
 fn fixture_abc(scripts: Vec<Script>) -> Abc {
     let pool = ConstantPool {
         ints: vec![0],

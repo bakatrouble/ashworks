@@ -79,7 +79,7 @@ fn font_bytes() -> Vec<u8> {
     out
 }
 
-#[allow(
+#[expect(
     clippy::unwrap_used,
     reason = "test helper parses a known-good fixture"
 )]
@@ -159,7 +159,7 @@ fn edge_h12_and_variable_readers() {
     assert_eq!(gis.read_ui30().unwrap(), 100_000);
 }
 
-#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [

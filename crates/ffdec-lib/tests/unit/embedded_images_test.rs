@@ -22,7 +22,7 @@ use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_bytes};
 use super::embedded_assets_test::{define_bits_jpeg2, symbol_class_tag};
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
@@ -34,7 +34,7 @@ fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     tag_bytes(56, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_bits_jpeg3(id: u16, jpeg: &[u8], alpha: &[u8]) -> Vec<u8> {
     // CharacterID + UI32 alphaDataOffset (= JPEG
     // length, Java DefineBitsJPEG3Tag.readData)
@@ -48,7 +48,6 @@ fn define_bits_jpeg3(id: u16, jpeg: &[u8], alpha: &[u8]) -> Vec<u8> {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
 fn image_names_flow_from_swf_assignments() {
     let swf = swf_with_tags(&[
         file_attributes_as3(),
@@ -77,7 +76,6 @@ fn image_names_flow_from_swf_assignments() {
 /// Strings: 0="" 1=pack 2=Img 3=ImgA 4=Object.
 /// Multinames: 0=any 1=pack::Img 2=pack::ImgA
 /// 3=pack::Object. Two instances, no scripts.
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn image_abc() -> Abc {
     let pool = ConstantPool {
         ints: vec![0],
@@ -149,8 +147,6 @@ fn image_abc() -> Abc {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
-#[allow(clippy::unwrap_used, reason = "test fixture encode")]
 fn embed_lines_use_export_names_and_routed_extension() {
     let abc_bytes = abc::structured::encode_abc(&image_abc()).unwrap();
     let swf = swf_with_tags(&[
@@ -179,7 +175,7 @@ fn embed_lines_use_export_names_and_routed_extension() {
     );
 }
 
-#[allow(clippy::expect_used, reason = "test fixture jpeg setup")]
+#[expect(clippy::expect_used, reason = "test fixture jpeg setup")]
 fn tiny_jpeg() -> Vec<u8> {
     let mut buf = Vec::new();
     let mut enc = image::codecs::jpeg::JpegEncoder::new(&mut buf);
@@ -189,7 +185,7 @@ fn tiny_jpeg() -> Vec<u8> {
     buf
 }
 
-#[allow(clippy::expect_used, reason = "test fixture zlib setup")]
+#[expect(clippy::expect_used, reason = "test fixture zlib setup")]
 fn zlib_bytes(data: &[u8]) -> Vec<u8> {
     use std::io::Write as _;
     let mut enc = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
@@ -198,7 +194,6 @@ fn zlib_bytes(data: &[u8]) -> Vec<u8> {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture export")]
 fn definebits_passthrough_joins_external_jpeg_tables() {
     let jpeg = tiny_jpeg();
     let sos = jpeg
@@ -225,7 +220,6 @@ fn definebits_passthrough_joins_external_jpeg_tables() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture export")]
 fn every_image_kind_exports_with_routed_extension() {
     let jpeg = tiny_jpeg();
     let alpha = zlib_bytes(&[255, 255]);

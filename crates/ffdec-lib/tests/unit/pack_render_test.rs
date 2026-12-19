@@ -148,7 +148,7 @@ fn class_pack_embed_line_renders_before_class_header() {
     assert!(!text.contains("Foo!"), "{text:?}");
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -163,7 +163,7 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -185,7 +185,7 @@ fn file_attributes_as3() -> Vec<u8> {
     tag_bytes(69, &[0x08, 0, 0, 0])
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
@@ -197,7 +197,7 @@ fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     tag_bytes(76, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
@@ -319,7 +319,6 @@ fn two_class_abc() -> Abc {
 
 #[test]
 fn whole_swf_export_synthesizes_embed_headers() {
-    #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
     let abc_bytes = abc::structured::encode_abc(&two_class_abc()).unwrap();
     let swf = swf_with_tags(&[
         file_attributes_as3(),

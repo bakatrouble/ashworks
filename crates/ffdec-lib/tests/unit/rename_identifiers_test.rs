@@ -12,7 +12,7 @@ use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::{
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -32,7 +32,6 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
 /// 11=9bad.pkg.9Class 12=8Other 13=9get 14=value 15=CLICK
 /// 16=9handler 17=addEventListener 18=getDefinitionByName
 /// 19=flash.utils 20=void.
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 #[expect(clippy::too_many_lines, reason = "one literal ABC fixture builder")]
 fn fixture_abc() -> Abc {
     let strings: Vec<Vec<u8>> = [
@@ -209,7 +208,7 @@ fn fixture_abc() -> Abc {
     }
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn fixture_swf() -> Swf {
     let abc_bytes = abc::structured::encode_abc(&fixture_abc()).unwrap();
     let mut symbol_payload: Vec<u8> = Vec::new();

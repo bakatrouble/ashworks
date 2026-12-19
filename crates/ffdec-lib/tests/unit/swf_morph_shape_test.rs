@@ -20,7 +20,7 @@ use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 use ffdec_lib::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use ffdec_lib::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 
-#[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
+#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -29,7 +29,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[allow(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
+#[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {

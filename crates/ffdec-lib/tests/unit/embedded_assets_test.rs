@@ -18,7 +18,6 @@ use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
 use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_bytes};
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn rect_bytes(x_max: i32, y_max: i32) -> Vec<u8> {
     // Nbits=15, Xmin=0, Ymin=0, MSB-first packing.
     let mut bits: Vec<u8> = Vec::new();
@@ -41,7 +40,6 @@ pub(super) fn rect_bytes(x_max: i32, y_max: i32) -> Vec<u8> {
     out
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_shape_with_bitmap_fill(shape_id: u16, bitmap_id: u16) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&shape_id.to_le_bytes());
@@ -55,7 +53,6 @@ fn define_shape_with_bitmap_fill(shape_id: u16, bitmap_id: u16) -> Vec<u8> {
     tag_bytes(2, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn define_bits_jpeg2(id: u16, data: &[u8]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&id.to_le_bytes());
@@ -63,7 +60,6 @@ pub(super) fn define_bits_jpeg2(id: u16, data: &[u8]) -> Vec<u8> {
     tag_bytes(21, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_bits(id: u16, data: &[u8]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&id.to_le_bytes());
@@ -71,7 +67,6 @@ fn define_bits(id: u16, data: &[u8]) -> Vec<u8> {
     tag_bytes(6, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_sprite(id: u16, placed_character: u16) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&id.to_le_bytes());
@@ -94,7 +89,6 @@ fn define_sprite(id: u16, placed_character: u16) -> Vec<u8> {
     tag_bytes(39, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_sound(id: u16, format: u8) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&id.to_le_bytes());
@@ -104,7 +98,6 @@ fn define_sound(id: u16, format: u8) -> Vec<u8> {
     tag_bytes(14, &payload)
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_scaling_grid(character_id: u16) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&character_id.to_le_bytes());
@@ -112,7 +105,7 @@ fn define_scaling_grid(character_id: u16) -> Vec<u8> {
     tag_bytes(78, &payload)
 }
 
-#[allow(clippy::expect_used, reason = "test fixture parse")]
+#[expect(clippy::expect_used, reason = "test fixture parse")]
 fn symbols(bytes: &[u8]) -> (Swf, HashMap<String, i32>) {
     let swf = Swf::from_bytes(bytes).expect("assets.swf parses");
     let mut map: HashMap<String, i32> = HashMap::new();
@@ -131,7 +124,6 @@ fn assert_character(swf: &Swf, id: i32) {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
 fn assets_swf_includes_sprite_deps_companions_and_symbols() {
     let swf = swf_with_tags(&[
         file_attributes_as3(),
@@ -169,7 +161,6 @@ fn assets_swf_includes_sprite_deps_companions_and_symbols() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
 fn assets_swf_definebits_without_jpeg_tables_is_skipped() {
     let swf = swf_with_tags(&[
         file_attributes_as3(),
@@ -185,7 +176,6 @@ fn assets_swf_definebits_without_jpeg_tables_is_skipped() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
 fn assets_swf_definebits_with_tables_converts_to_jpeg2() {
     let swf = swf_with_tags(&[
         file_attributes_as3(),
@@ -206,7 +196,6 @@ fn assets_swf_definebits_with_tables_converts_to_jpeg2() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
 fn assets_swf_synthesis_is_deterministic() {
     let swf = swf_with_tags(&[
         file_attributes_as3(),
@@ -222,7 +211,7 @@ fn assets_swf_synthesis_is_deterministic() {
     assert_eq!(first, second);
 }
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
@@ -235,7 +224,6 @@ pub(super) fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
 fn export_embedded_assets_writes_assets_swf_for_sprite_and_sound() {
     let swf = swf_with_tags(&[
         file_attributes_as3(),
@@ -269,7 +257,6 @@ fn export_embedded_assets_writes_assets_swf_for_sprite_and_sound() {
 }
 
 #[test]
-#[allow(clippy::expect_used, reason = "test fixture lookup")]
 fn mp3_sound_file_name_has_dot_extension() {
     // Regression: files were written as
     // `5_pack.SndClmp3` while the [Embed] line

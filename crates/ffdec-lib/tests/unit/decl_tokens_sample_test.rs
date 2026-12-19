@@ -67,7 +67,7 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     blocks
 }
 
-#[allow(clippy::needless_continue, reason = "string-aware whitespace scanner")]
+#[expect(clippy::needless_continue, reason = "string-aware whitespace scanner")]
 fn norm(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
@@ -97,11 +97,6 @@ fn norm(text: &str) -> String {
 }
 
 #[test]
-#[allow(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "SDT declaration dual-run harness kept whole"
-)]
 fn decl_tokens_match_old_printer_for_all_sdt_packs() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()

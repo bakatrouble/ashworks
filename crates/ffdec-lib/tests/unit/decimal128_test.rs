@@ -8,7 +8,7 @@
 
 use ffdec_lib::flash::abc::types::decimal128::Decimal128;
 
-#[allow(clippy::expect_used, reason = "test fixture hex is well-formed")]
+#[expect(clippy::expect_used, reason = "test fixture hex is well-formed")]
 fn from_hex(hex: &str) -> Decimal128 {
     let mut rep = [0u8; 16];
     for (i, byte) in rep.iter_mut().enumerate() {

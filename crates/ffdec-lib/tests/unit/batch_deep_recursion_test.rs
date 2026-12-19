@@ -29,7 +29,7 @@ fn deep_if_chain_code(n: usize) -> Vec<u8> {
     for i in 0..n {
         let offset = (n - i - 1) * unit;
         code.extend_from_slice(&[0x24, 1, 0x24, 0, 0x13]);
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_possible_wrap,
             reason = "offset fits in 24 bits"

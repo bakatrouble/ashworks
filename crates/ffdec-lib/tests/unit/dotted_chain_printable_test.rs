@@ -7,7 +7,7 @@ use std::collections::HashSet;
 
 use ffdec_lib::flash::swf::Swf;
 
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn empty_swf() -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");

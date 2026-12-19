@@ -12,7 +12,7 @@ mod image_pixel_data_tests {
 
     use ffdec_lib::flash::exporters::image_pixel_data::{decode_jpeg, decode_lossless};
 
-    #[allow(clippy::expect_used, reason = "test fixture zlib setup")]
+    #[expect(clippy::expect_used, reason = "test fixture zlib setup")]
     fn zlib(data: &[u8]) -> Vec<u8> {
         let mut enc = ZlibEncoder::new(Vec::new(), Compression::fast());
         enc.write_all(data).expect("write");
@@ -79,14 +79,14 @@ mod image_exporter_tests {
     use flate2::Compression;
     use flate2::write::ZlibEncoder;
 
-    #[allow(clippy::expect_used, reason = "test fixture zlib setup")]
+    #[expect(clippy::expect_used, reason = "test fixture zlib setup")]
     fn zlib(data: &[u8]) -> Vec<u8> {
         let mut enc = ZlibEncoder::new(Vec::new(), Compression::fast());
         enc.write_all(data).expect("write");
         enc.finish().expect("finish")
     }
 
-    #[allow(clippy::expect_used, reason = "test fixture jpeg setup")]
+    #[expect(clippy::expect_used, reason = "test fixture jpeg setup")]
     fn tiny_jpeg() -> Vec<u8> {
         let mut buf = Vec::new();
         let mut enc = image::codecs::jpeg::JpegEncoder::new(&mut buf);
