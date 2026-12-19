@@ -39,6 +39,8 @@ pub mod expr;
 pub mod expr_types;
 pub mod final_passes;
 pub mod final_process;
+pub(crate) mod final_process_after;
+pub(crate) mod final_process_breaks;
 pub mod names;
 pub mod node;
 pub mod ops;

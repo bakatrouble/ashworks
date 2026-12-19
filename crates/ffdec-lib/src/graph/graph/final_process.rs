@@ -282,6 +282,11 @@ impl Graph {
         _local_data: &mut FinalProcessLocalData,
         _path: Option<&str>,
     ) {
+        if self.skip_base_final_process {
+            // FLEX-282 D3 seam: IR base after-process at
+            // the AVM2 conversion boundary runs instead.
+            return;
+        }
         if list.len() >= 2 {
             let last_is_exit_pop = {
                 let last_exit = &list[list.len() - 1];

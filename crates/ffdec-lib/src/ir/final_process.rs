@@ -11,13 +11,13 @@ use super::cond_tails_check::is_block_stmt;
 use super::{Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 /// Base `finalProcessAll` walk (Java `finalProcessAll`):
-/// per list, base final process, then recurse into
-/// block subs. The after hook lands in a later slice.
+/// per list, base final process, recurse into block
+/// subs, then base final-process-after.
 pub fn base_final_process_all(stmts: &mut Vec<Stmt>, _dialect: Dialect) {
-    walk(stmts);
+    walk(stmts, 0);
 }
 
-fn walk(list: &mut Vec<Stmt>) {
+fn walk(list: &mut Vec<Stmt>, level: i32) {
     base_final_process(list);
     let mut block_indices: Vec<usize> = Vec::new();
     for (i, item) in list.iter().enumerate() {
@@ -28,9 +28,10 @@ fn walk(list: &mut Vec<Stmt>) {
     for idx in block_indices {
         let mut subs = list[idx].subs_mut();
         for sub in &mut subs {
-            walk(sub);
+            walk(sub, level + 1);
         }
     }
+    super::final_process_after::base_final_process_after(list, level);
 }
 
 /// Source line of a statement (Java `getLine()`):
