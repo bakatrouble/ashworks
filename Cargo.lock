@@ -46,6 +46,7 @@ dependencies = [
  "flex-ids",
  "flex-swc",
  "golden-harness",
+ "serde",
  "swf",
  "thiserror",
 ]
@@ -245,6 +246,16 @@ dependencies = [
  "flex-swc",
  "golden-harness",
  "zip",
+]
+
+[[package]]
+name = "bincode"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "36eaf5d7b090263e8150820482d5d93cd964a81e4019913c972f4edcc6edb740"
+dependencies = [
+ "serde",
+ "unty",
 ]
 
 [[package]]
@@ -962,6 +973,7 @@ version = "0.1.0"
 dependencies = [
  "abc",
  "asc-frontend",
+ "bincode",
  "flex-as3",
  "flex-css",
  "flex-ids",
@@ -976,6 +988,7 @@ dependencies = [
  "golden-harness",
  "notify",
  "rayon",
+ "serde",
  "signal-hook",
  "swf",
  "zip",
@@ -1096,6 +1109,7 @@ dependencies = [
  "genco-xml",
  "quick-xml",
  "roxmltree",
+ "serde",
  "thiserror",
 ]
 
@@ -2858,6 +2872,12 @@ name = "unit-prefix"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "81e544489bf3d8ef66c953931f56617f423cd4b5494be343d9b9d3dda037b9a3"
+
+[[package]]
+name = "unty"
+version = "0.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6d49784317cd0d1ee7ec5c716dd598ec5b4483ea832a2dced265471cc0f690ae"
 
 [[package]]
 name = "usvg"

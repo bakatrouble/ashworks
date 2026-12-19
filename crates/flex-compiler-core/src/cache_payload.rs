@@ -4,13 +4,14 @@
 //! `cache_codec`; hashing in `cache_hash`; the store in
 //! `cache_store`. Format and reuse rules: docs/workflow/incremental.md.
 
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 use crate::resolve_state::UnitResolveState;
-use crate::{CompilationUnit, GeneratedKind, UnitAsset, UnitEmbed, UnitEmbedClass};
+use crate::{CompilationUnit, UnitAsset, UnitEmbed, UnitEmbedClass};
 
 /// The persisted effects of one unit's `generate` (see module docs).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct UnitPayload {
     pub(crate) bytes: Vec<u8>,
     pub(crate) generated_text: Option<String>,
@@ -43,43 +44,8 @@ pub(crate) struct UnitPayload {
     /// (`asc_lower/records.rs` apply), and later units' generate
     /// keys read earlier units' censuses through the external-
     /// class fill — a hit must replay that overwrite or every
-    /// later key moves. Format v3.
+    /// later key moves.
     pub(crate) census: Vec<abc::emitter::ClassCensus>,
-}
-
-pub(crate) fn kind_code(kind: GeneratedKind) -> u8 {
-    match kind {
-        GeneratedKind::None => 0,
-        GeneratedKind::FlexInit => 1,
-        GeneratedKind::Styles => 2,
-        GeneratedKind::BundleInfo => 3,
-        GeneratedKind::SystemManagerLoader => 4,
-        GeneratedKind::ModuleFactoryLoader => 5,
-        GeneratedKind::WatcherSetup => 6,
-        GeneratedKind::EmbedAsset => 7,
-        GeneratedKind::CssEmbedAsset => 8,
-        GeneratedKind::FontEmbedAsset => 9,
-        GeneratedKind::OtherGenerated => 10,
-        GeneratedKind::FrameworkVersion => 11,
-    }
-}
-
-pub(crate) fn kind_from_code(code: u8) -> Option<GeneratedKind> {
-    Some(match code {
-        0 => GeneratedKind::None,
-        1 => GeneratedKind::FlexInit,
-        2 => GeneratedKind::Styles,
-        3 => GeneratedKind::BundleInfo,
-        4 => GeneratedKind::SystemManagerLoader,
-        5 => GeneratedKind::ModuleFactoryLoader,
-        6 => GeneratedKind::WatcherSetup,
-        7 => GeneratedKind::EmbedAsset,
-        8 => GeneratedKind::CssEmbedAsset,
-        9 => GeneratedKind::FontEmbedAsset,
-        10 => GeneratedKind::OtherGenerated,
-        11 => GeneratedKind::FrameworkVersion,
-        _ => return None,
-    })
 }
 
 impl UnitPayload {
@@ -183,7 +149,7 @@ impl UnitPayload {
 /// rebuild live. No AST/program is stored: adapters re-parse
 /// from source text at analyze/generate, so nothing downstream
 /// reads a tree from the unit (see `docs/workflow/incremental.md`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct ParsedPayload {
     pub(crate) bytes: Option<Vec<u8>>,
     pub(crate) diagnostics: Vec<String>,
@@ -228,7 +194,7 @@ pub(crate) struct ParsedPayload {
 /// outcome code (0 miss, 1 duplicate, 2 hit, 3/4 has-definition
 /// true/false, 5/6 has-package true/false — slice 10) + resolved
 /// path + content hash (filled at capture for hits).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct StoredProbe {
     pub(crate) qname: String,
     pub(crate) code: u8,

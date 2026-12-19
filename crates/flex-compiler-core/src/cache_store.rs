@@ -1,13 +1,10 @@
 //! Persistent per-unit cache (slice 1): on-disk `generate` results
 //! keyed by a fingerprint of every input `generate` can observe.
-//! Port analogue of `flex2.compiler.PersistenceStore`
-//! (`PersistenceStore.java:75`): Java persists whole units in one
-//! monolithic `<output>.cache` gated by format versions/SWC checksums;
-//! this slice persists one entry per unit under an opt-in directory
-//! (see `docs/workflow/incremental.md`). Reuse rule: skip only on a
-//! full-key match (content, signature, pre-generate state, symbols,
-//! driver knobs, adapter options). Verdicts mirror
-//! `validateCompilationUnits` (`CompilerAPI.java:1851`).
+//! One entry per unit under an opt-in directory, in the serde
+//! format of `cache_codec` (see `docs/workflow/incremental.md`).
+//! Reuse rule: skip only on a full-key match (content, signature,
+//! dependency signature via the pre-generate unit state and
+//! symbol table, driver knobs, adapter options).
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

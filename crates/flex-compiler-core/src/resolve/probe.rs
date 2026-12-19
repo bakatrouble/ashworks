@@ -2,7 +2,7 @@
 //! session is active on this thread, every
 //! `SourcePath::find_file` outcome is appended to the session
 //! stack. The MXML adapter wraps `parse1` in a session; the
-//! records ride the FLXPARSE delta and warm restores re-probe
+//! records ride the parsed-entry delta and warm restores re-probe
 //! exactly them instead of framing the whole probe tree.
 //!
 //! The `thread_local!` stack is deliberate and must stay

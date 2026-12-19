@@ -26,6 +26,7 @@ mod cache_analyze;
 mod cache_concurrent;
 mod cache_equiv;
 mod cache_external_reuse;
+mod cache_format;
 mod cache_gen_probes;
 mod cache_hash_memo;
 mod cache_inc4_probes;

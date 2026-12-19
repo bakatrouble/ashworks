@@ -6,6 +6,7 @@
 //! owns the SWC context) and handed in through [`GenOptions`]; this crate
 //! only defines the shape and the checks' view of it.
 
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 /// One `@font-face` declaration's loader-relevant face: CSS family
@@ -18,7 +19,7 @@ pub struct FontFaceInfo {
 }
 
 /// One settable (or readable) component property.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "one flag per harvested trait bit (writable/PercentProxy/Bindable/const/static)"
@@ -76,7 +77,7 @@ pub struct PropertyInfo {
 
 /// Class-level `[Deprecated(...)]` metadata (`AbstractBuilder`
 /// deprecation selection): at most one of the message shapes fires.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DeprecatedInfo {
     /// `since="4.0"` item, if any.
     pub since: Option<String>,
@@ -117,7 +118,7 @@ impl DeprecatedInfo {
 
 /// Merged component view for one class: subclass entries win, styles and
 /// excludes accumulate down the chain, effects union.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ComponentInfo {
     /// Settable/readable properties by name (methods excluded).
     pub properties: HashMap<String, PropertyInfo>,

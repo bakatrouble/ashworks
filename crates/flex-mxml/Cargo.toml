@@ -14,6 +14,7 @@ genco-as3 = { workspace = true }
 roxmltree = { workspace = true }
 
 [dependencies]
+serde = { workspace = true, features = ["derive"] }
 flex-css = { workspace = true }
 genco = { workspace = true }
 genco-xml = { workspace = true }

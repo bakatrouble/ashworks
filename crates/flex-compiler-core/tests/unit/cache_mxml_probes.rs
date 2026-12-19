@@ -1,6 +1,6 @@
 //! Slice-9 recorded-probe regressions: unrelated tree changes
-//! keep parse hits; consulted-candidate changes miss; v2
-//! entries heal to v3. Slice-8 proofs live in
+//! keep parse hits; consulted-candidate changes miss; old-format
+//! (pre-serde) entries heal. Slice-8 proofs live in
 //! `cache_mxml_parse.rs` and must keep passing.
 
 use std::collections::HashMap;
@@ -231,7 +231,7 @@ fn consulted_candidate_changes_miss() {
 }
 
 #[test]
-fn v2_entry_heals_to_v3() {
+fn old_format_entry_heals() {
     let dir = scratch("heal");
     let src = dir.join("src");
     let app = src.join("App.mxml");
@@ -250,8 +250,9 @@ fn v2_entry_heals_to_v3() {
         1
     );
 
-    // Downgrade the stored entry to v2: decode must miss (never
-    // error), re-parse live, and re-store as v4.
+    // Rewrite the stored entry with the pre-serde header (old
+    // magic + v4): decode must miss (never error), re-parse
+    // live, and re-store in the current format.
     let parsed: Vec<PathBuf> = std::fs::read_dir(cache.join("parsed"))
         .expect("parsed dir")
         .flatten()
@@ -260,23 +261,26 @@ fn v2_entry_heals_to_v3() {
         .collect();
     assert_eq!(parsed.len(), 1, "one parsed entry");
     let mut bytes = std::fs::read(&parsed[0]).expect("read entry");
+    assert_eq!(&bytes[..8], b"FLXPAR01", "stored with the serde magic");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        4,
-        "stored as v4"
+        1,
+        "stored as format v1"
     );
-    bytes[8..12].copy_from_slice(&2u32.to_le_bytes());
+    bytes[..8].copy_from_slice(b"FLXPARSE");
+    bytes[8..12].copy_from_slice(&4u32.to_le_bytes());
     std::fs::write(&parsed[0], &bytes).expect("downgrade entry");
 
     let healed = run(Some(&cache), std::slice::from_ref(&src), roots()).expect("healed compiles");
-    assert_eq!(healed.parse_hits, 0, "v2 entry misses");
-    assert_eq!(healed.parse_stores, 1, "v2 entry re-stored as v4");
+    assert_eq!(healed.parse_hits, 0, "old-format entry misses");
+    assert_eq!(healed.parse_stores, 1, "old-format entry re-stored");
     assert_eq!(healed.units, cold.units, "healed == cold");
     let bytes = std::fs::read(&parsed[0]).expect("read healed entry");
+    assert_eq!(&bytes[..8], b"FLXPAR01", "healed entry has the serde magic");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        4,
-        "healed entry is v4"
+        1,
+        "healed entry is format v1"
     );
     assert_eq!(
         run(Some(&cache), std::slice::from_ref(&src), roots())

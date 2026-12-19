@@ -2,7 +2,7 @@
 //!
 //! Java counterparts: `flex2.compiler.CompilerAPI` (driver: `batch1`/`batch2`),
 //! `CompilationUnit`, `Source`, `SourceList`, `SourcePath`, `SymbolTable`,
-//! `CompilerContext`, `PersistenceStore` (incremental cache), `PreLink`
+//! `CompilerContext`, the persistent incremental cache, `PreLink`
 //! (interface), `flex2.tools.PreLink` + `PostLink`, `flex2.tools.WebTierAPI`
 //! (sub-compiler wiring), `flex2.compiler.SubCompiler` (phase contract),
 //! `flex2.compiler.util.Benchmark`.
@@ -22,10 +22,8 @@ mod cache_codec;
 mod cache_external;
 mod cache_hash;
 mod cache_lock;
-mod cache_mxml_codec;
 mod cache_ops;
 mod cache_parse;
-mod cache_parse_codec;
 mod cache_payload;
 mod cache_probe;
 mod cache_refs;

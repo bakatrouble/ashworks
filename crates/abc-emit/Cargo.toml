@@ -10,6 +10,7 @@ name = "abc_emit"
 path = "src/lib.rs"
 
 [dependencies]
+serde = { workspace = true, features = ["derive"] }
 abc-core = { workspace = true }
 asc-parser = { workspace = true }
 flex-ids = { workspace = true }

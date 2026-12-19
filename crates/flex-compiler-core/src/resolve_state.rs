@@ -18,13 +18,14 @@
 //! code, exactly as Java removes the MultiName and adds the QName
 //! (`CompilerAPI.java:3163-3172`, `:3213-3222`, `:3597-3606`).
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// An unresolved name: candidate namespace URIs plus the local part.
 /// Mirrors `flex2.compiler.util.MultiName` (`namespaceURI[]` + `localPart`),
 /// the form `CompilerAPI.resolveMultiName` consumes
 /// (`CompilerAPI.java:3891-3892`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MultiName {
     /// Candidate namespace URIs, in the order the producing pass recorded
     /// them (imports / wildcards / own package / global `""`).
@@ -56,7 +57,7 @@ impl MultiName {
 /// strict-mode import statements (`CompilationUnit.java:176-195`,
 /// `:189-190`). Bundled so test literals for [`crate::CompilationUnit`]
 /// grow by one field.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct UnitResolveState {
     /// Unresolved `extends`/`implements` names (`unit.inheritance`).
     pub inheritance: Vec<MultiName>,
