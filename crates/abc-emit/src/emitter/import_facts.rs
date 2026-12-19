@@ -16,9 +16,11 @@ use super::namespaces::qualify_pkg;
 use super::{
     MemberDecl, TRAIT_CLASS, TRAIT_CONST, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT,
 };
+use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
 use asc_parser::ast as A;
 use asc_semantics::typed::{
     ClassFact, ImportContext, ImportFact, ImportFactKind, MemberFact, MemberFactKind,
+    NamespaceFact, NsDefKind,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -38,10 +40,12 @@ pub(super) type ImportTables = (
 /// `emit_program_with`.
 #[derive(Default)]
 pub(super) struct EmitFacts {
-    /// `None` until `set_import_facts` supplies them (the two
-    /// fact kinds activate their scan replacements independently).
+    /// `None` until `set_import_facts` supplies them (the fact
+    /// kinds activate their scan replacements independently,
+    /// except namespaces, which ride the class-facts arm).
     pub(super) imports: Option<Vec<ImportFact>>,
     pub(super) classes: Option<Vec<ClassFact>>,
+    pub(super) namespaces: Option<Vec<NamespaceFact>>,
 }
 
 impl super::Emitter<'_> {
@@ -59,10 +63,23 @@ impl super::Emitter<'_> {
     /// Supply the class-index facts of the next single-program
     /// emission (see [`Emitter::set_import_facts`]): the lowering's
     /// `classes` for exactly that program. When set (even empty),
-    /// the same-file tables build from facts; the namespace side
-    /// tables still index from the AST (no facts carry them yet).
+    /// the same-file class tables build from facts. The namespace
+    /// side tables build from facts too when namespace facts are
+    /// also supplied ([`Emitter::set_namespace_facts`]); otherwise
+    /// they index from the AST scan.
     pub fn set_class_facts(&mut self, facts: Vec<ClassFact>) {
         self.facts.get_or_insert_with(EmitFacts::default).classes = Some(facts);
+    }
+
+    /// Supply the namespace facts of the next single-program
+    /// emission (see [`Emitter::set_import_facts`]): the lowering's
+    /// `namespaces` for exactly that program. Consumed in the
+    /// class-facts arm of `collect_same_file` (the class-body
+    /// `ns_defs` rows ride on [`ClassFact`]), replacing the
+    /// `index_namespace_tables` AST walk; without class facts the
+    /// scan fallback indexes everything.
+    pub fn set_namespace_facts(&mut self, facts: Vec<NamespaceFact>) {
+        self.facts.get_or_insert_with(EmitFacts::default).namespaces = Some(facts);
     }
 
     /// Facts of the given context group (`Package(uri)` /
@@ -331,6 +348,44 @@ impl super::Emitter<'_> {
             self.same_file_members
                 .entry(qname)
                 .or_insert_with(|| fact.members.iter().map(member_decl_of).collect());
+        }
+    }
+
+    /// Build the namespace side tables from namespace facts (the
+    /// facts arm replacing `index_namespace_tables`): per-fact
+    /// inserts mirror `index_namespace_definition` arm for arm
+    /// (name insert, first-wins literal URI), and per-class
+    /// `ns_defs` mirror `index_class_ns_defs` (first-wins per name
+    /// within the class, first non-empty class per dotted name).
+    pub(super) fn index_namespace_facts(
+        &mut self,
+        namespaces: &[NamespaceFact],
+        classes: &[ClassFact],
+    ) {
+        for fact in namespaces {
+            self.user_namespaces.insert(fact.name.clone());
+            if let Some(uri) = &fact.uri_literal {
+                self.namespace_values
+                    .entry(fact.name.clone())
+                    .or_insert_with(|| uri.clone());
+            }
+        }
+        for fact in classes {
+            if fact.ns_defs.is_empty() {
+                continue;
+            }
+            let mut defs: HashMap<String, (u8, String)> = HashMap::new();
+            for def in &fact.ns_defs {
+                let kind = match def.kind {
+                    NsDefKind::Namespace => C_NAMESPACE,
+                    NsDefKind::PackageInternal => C_PACKAGE_INTERNAL_NS,
+                };
+                defs.entry(def.name.clone())
+                    .or_insert_with(|| (kind, def.uri.clone()));
+            }
+            self.class_ns_defs
+                .entry(fact.dotted.clone())
+                .or_insert(defs);
         }
     }
 }

@@ -36,9 +36,9 @@ impl super::Emitter<'_> {
 
     /// Index the namespace side tables of one definition
     /// (`user_namespaces`/`namespace_values` from namespace
-    /// definitions, `class_ns_defs` from class bodies): the part
-    /// of the index no facts carry yet, kept on the AST walk in
-    /// both paths (FLEX-330 classes slice).
+    /// definitions, `class_ns_defs` from class bodies): the AST
+    /// scan fallback, used when no namespace facts drive the
+    /// emission (the facts arm is `index_namespace_facts`).
     fn index_namespace_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
         match &stmt.kind {
             A::StmtKind::NamespaceDef { name, value, .. } => {
@@ -168,23 +168,38 @@ impl super::Emitter<'_> {
         self.dynamic_classes.clear();
         self.namespace_values.clear();
         self.class_ns_defs.clear();
-        // Facts arm (FLEX-330): class tables from the semantics
-        // index; namespace side tables still walk the AST. The
-        // classes vec is taken out and restored so the facts stay
+        // Facts arm (FLEX-330 classes, FLEX-341 namespaces): class
+        // tables from the semantics index; namespace side tables
+        // from namespace facts when supplied (their class-body
+        // rows ride on the class facts), else the AST scan. The
+        // fact vecs are taken out and restored so the facts stay
         // active for the rest of the emission.
         let classes = self
             .active_facts
             .as_mut()
             .and_then(|facts| facts.classes.take());
+        let namespaces = self
+            .active_facts
+            .as_mut()
+            .and_then(|facts| facts.namespaces.take());
         match classes {
             Some(classes) => {
                 self.index_class_facts(&classes);
+                match &namespaces {
+                    Some(ns_facts) => self.index_namespace_facts(ns_facts, &classes),
+                    None => self.index_namespace_tables(prog),
+                }
                 if let Some(active) = &mut self.active_facts {
                     active.classes = Some(classes);
+                    active.namespaces = namespaces;
                 }
-                self.index_namespace_tables(prog);
             }
-            None => self.index_program(prog),
+            None => {
+                if let Some(active) = &mut self.active_facts {
+                    active.namespaces = namespaces;
+                }
+                self.index_program(prog)
+            }
         }
     }
 

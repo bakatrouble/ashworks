@@ -120,10 +120,11 @@ pub struct EmitOptions {
     pub omit_trace_authored: bool,
 }
 
-/// Semantics facts (imports + class index) for the exact program
-/// being emitted, from a fresh collection over it (FLEX-330, R5):
-/// the emitter's import and same-file class tables build from
-/// these instead of re-scanning the AST. Collection only — no
+/// Semantics facts (imports + class index + namespaces) for the
+/// exact program being emitted, from a fresh collection over it
+/// (FLEX-330, R5; FLEX-341 namespaces): the emitter's import,
+/// same-file class and namespace side tables build from these
+/// instead of re-scanning the AST. Collection only — no
 /// catalog, so no cross-unit lookups (the emitter's tables are
 /// syntactic); the file label is unused by the single-program
 /// consumer.
@@ -222,6 +223,7 @@ pub fn emit_program_abc_with_opts(
     let lowering = lowering_facts_for(program);
     emitter.set_import_facts(lowering.imports);
     emitter.set_class_facts(lowering.classes);
+    emitter.set_namespace_facts(lowering.namespaces);
     emitter
         .emit_program_with(program, chains)
         .map_err(|e| e.to_string())?;
@@ -279,6 +281,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     let lowering = lowering_facts_for(program);
     emitter.set_import_facts(lowering.imports);
     emitter.set_class_facts(lowering.classes);
+    emitter.set_namespace_facts(lowering.namespaces);
     emitter
         .emit_program_with(
             program,
