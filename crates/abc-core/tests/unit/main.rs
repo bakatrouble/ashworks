@@ -11,6 +11,7 @@ mod constant_pool;
 mod merge_basic;
 mod merge_real;
 mod merge_support;
+mod model;
 mod optimizer;
 mod optimizer_const_branch;
 mod optimizer_const_fold;
