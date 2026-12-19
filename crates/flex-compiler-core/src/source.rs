@@ -1,5 +1,6 @@
 //! Compiler sources: `Source` identity plus the `SourceList` / `SourcePath` providers.
 
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 use crate::mime;
@@ -9,7 +10,7 @@ use crate::mime;
 /// loader ctor hardcodes debuggable, owner null, so
 /// `BytecodeEmitter.DebugFile` keeps the bare TextFile name).
 /// Set only at creation (PreLink batch / embed generators).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum GeneratedKind {
     /// Hand-written or otherwise unclassified source.
     #[default]

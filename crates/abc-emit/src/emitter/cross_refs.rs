@@ -8,12 +8,13 @@
 
 use super::namespaces::qualify_pkg;
 use asc_parser::ast as A;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 /// One class/interface defined by a unit: dotted name, `dynamic` flag,
 /// printed direct base (raw text, mirroring the same-file base index),
 /// and declared member names.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassCensus {
     pub dotted: String,
     pub dynamic: bool,

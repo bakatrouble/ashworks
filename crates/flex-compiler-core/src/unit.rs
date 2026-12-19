@@ -1,5 +1,6 @@
 //! Compilation units and their attribute/symbol tables.
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 use crate::resolve_state::UnitResolveState;
@@ -101,7 +102,7 @@ pub struct CompilationUnit {
 /// One generated embed asset class source (`EmbedEvaluator` carrier):
 /// qualified class name, inline AS3 source, and the creation-site
 /// role the prelink stamps on the compiled unit's `Source`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UnitEmbedClass {
     pub qname: String,
     pub code: String,
@@ -111,7 +112,7 @@ pub struct UnitEmbedClass {
 /// One `[Embed]` asset a unit declares: the synthetic class its variable is
 /// bound to, and the ordered `[Embed]` args (`source` first, then `symbol`
 /// when present, then the rest).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UnitEmbed {
     pub class_name: String,
     pub args: Vec<(String, String)>,
@@ -119,7 +120,7 @@ pub struct UnitEmbed {
 
 /// One movie asset a unit contributes: the class name the symbol binds to
 /// (`SymbolClass`), the MIME the linker routes on, and the raw source bytes.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UnitAsset {
     pub class_name: String,
     pub mime: String,
@@ -131,7 +132,7 @@ pub struct UnitAsset {
 
 /// One image a movie asset references: the key as written in the source
 /// (`a.png` for `@Embed('a.png')`) and the raw file bytes.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UnitImage {
     pub source: String,
     pub bytes: Vec<u8>,

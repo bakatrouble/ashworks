@@ -1,4 +1,4 @@
-//! Incremental-cache verdicts (`PersistenceStore` spike).
+//! Incremental-cache verdicts.
 
 use std::collections::HashMap;
 
@@ -17,10 +17,10 @@ pub enum Freshness {
     Updated,
 }
 
-/// Minimal fingerprint cache standing in for `PersistenceStore`
-/// (monolithic file, `major_version`/`minor_version`, SWF-encoded assets).
-/// Real strategy (see spike doc): checksum-gated load, dependency-graph
-/// propagation of `affected`, atomic rewrite on persist.
+/// Minimal in-memory fingerprint cache: checksum-gated reuse,
+/// dependency propagation of `affected`, atomic rewrite on
+/// persist (the persistent store in `cache_store` is the
+/// on-disk form).
 #[derive(Debug, Default)]
 pub struct IncrementalCache {
     fingerprints: HashMap<String, u64>,
