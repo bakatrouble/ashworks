@@ -341,7 +341,6 @@ impl<'a> Driver<'a> {
     /// (only the pre-step `NoCompilerForMime` return does), so the
     /// phase-break checks keyed on `self.errors` growth see it.
     /// Step errors are already recorded by `wrap_error` itself.
-
     fn record_unwrapped_error(&mut self, e: CompileError) {
         if matches!(e, CompileError::NoCompilerForMime { .. }) {
             self.errors.push(e);
