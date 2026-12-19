@@ -67,7 +67,7 @@ impl SubCompiler for ThreadRecorder {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), flex_compiler_core::CompileError> {
-        unit.bytes = Some(vec![1]);
+        unit.generated.set_bytes(vec![1]);
         Ok(())
     }
     fn postprocess(

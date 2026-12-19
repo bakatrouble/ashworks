@@ -177,7 +177,7 @@ fn named_renderer_unit_uses_mxml_document_ns_kind() {
         Some("true"),
         "driver must flag the synthetic renderer unit as an MXML document"
     );
-    let kinds = mx_internal_ns_kinds(rend.bytes.as_ref().expect("Rend ABC"));
+    let kinds = mx_internal_ns_kinds(rend.generated.bytes().expect("Rend ABC"));
     assert!(
         kinds.contains(&abc::constant_pool::C_NAMESPACE),
         "mx_internal loads must use the Namespace kind, got ns kinds {kinds:?}"
@@ -206,7 +206,7 @@ fn named_renderer_keeps_allocated_slot_and_host_stays_normal() {
         "file-backed renderer unit must be flagged early-generated"
     );
     assert_eq!(
-        script_class_slot(rend.bytes.as_ref().expect("Rend ABC"), "Rend"),
+        script_class_slot(rend.generated.bytes().expect("Rend ABC"), "Rend"),
         1,
         "named renderer class keeps its allocated script slot"
     );
@@ -224,7 +224,7 @@ fn named_renderer_keeps_allocated_slot_and_host_stays_normal() {
         main.deps.placeholders
     );
     assert_eq!(
-        script_class_slot(main.bytes.as_ref().expect("Main ABC"), "Main"),
+        script_class_slot(main.generated.bytes().expect("Main ABC"), "Main"),
         1
     );
 }
@@ -245,7 +245,7 @@ fn inline_renderer_makes_host_a_placeholder() {
         main.deps.placeholders
     );
     assert_eq!(
-        script_class_slot(main.bytes.as_ref().expect("Main ABC"), "Main"),
+        script_class_slot(main.generated.bytes().expect("Main ABC"), "Main"),
         0,
         "host with an inline component publishes through slot 0"
     );
@@ -260,7 +260,10 @@ fn inline_renderer_makes_host_a_placeholder() {
         "inline companion must not be flagged early-generated"
     );
     assert_eq!(
-        script_class_slot(inner.bytes.as_ref().expect("inline ABC"), "MainInnerClass0"),
+        script_class_slot(
+            inner.generated.bytes().expect("inline ABC"),
+            "MainInnerClass0"
+        ),
         0
     );
 }
@@ -324,7 +327,7 @@ fn keep_generated_document_uses_package_ns_kind() {
         .iter()
         .find(|u| u.source_name.ends_with("Main.mxml"))
         .expect("Main unit");
-    let kinds = mx_internal_ns_kinds(main.bytes.as_ref().expect("Main ABC"));
+    let kinds = mx_internal_ns_kinds(main.generated.bytes().expect("Main ABC"));
     assert!(
         kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
         "kept-generated document must use the Package kind, got {kinds:?}"
@@ -338,7 +341,7 @@ fn keep_generated_document_uses_package_ns_kind() {
         .iter()
         .find(|u| u.source_name == "Rend-generated.as")
         .expect("synthetic Rend unit");
-    let kinds = mx_internal_ns_kinds(rend.bytes.as_ref().expect("Rend ABC"));
+    let kinds = mx_internal_ns_kinds(rend.generated.bytes().expect("Rend ABC"));
     assert!(
         kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
         "kept-generated renderer must use the Package kind, got {kinds:?}"

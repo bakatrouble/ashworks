@@ -28,7 +28,7 @@ fn parse1_copies_file_backed_abc_bytes_verbatim() {
     adapter
         .parse1(&source, &mut unit, &mut symbols)
         .expect("parse1 copies bytes");
-    assert_eq!(unit.bytes.as_deref(), Some(payload.as_slice()));
+    assert_eq!(unit.generated.bytes(), Some(payload.as_slice()));
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -44,11 +44,11 @@ fn inline_abc_copies_and_generate_passes_through() {
     adapter
         .parse1(&source, &mut unit, &mut symbols)
         .expect("parse1");
-    assert_eq!(unit.bytes.as_deref(), Some(b"abc-bytes".as_slice()));
+    assert_eq!(unit.generated.bytes(), Some(b"abc-bytes".as_slice()));
     adapter
         .generate(&source, &mut unit, &mut symbols)
         .expect("generate");
-    assert_eq!(unit.bytes.as_deref(), Some(b"abc-bytes".as_slice()));
+    assert_eq!(unit.generated.bytes(), Some(b"abc-bytes".as_slice()));
     adapter
         .postprocess(&source, &mut unit)
         .expect("postprocess");
@@ -56,11 +56,11 @@ fn inline_abc_copies_and_generate_passes_through() {
     // stays distinct from a unit parse1 never touched (None).
     let empty = Source::inline("empty.abc", mime::ABC, "");
     let mut fresh = CompilationUnit::for_source(&empty);
-    assert!(fresh.bytes.is_none());
+    assert!(fresh.generated.bytes().is_none());
     adapter
         .parse1(&empty, &mut fresh, &mut symbols)
         .expect("parse1 empty");
-    assert_eq!(fresh.bytes.as_deref(), Some(Vec::<u8>::new().as_slice()));
+    assert_eq!(fresh.generated.bytes(), Some(Vec::<u8>::new().as_slice()));
 }
 
 /// The adapter accepts only the ABC MIME type; every other type is

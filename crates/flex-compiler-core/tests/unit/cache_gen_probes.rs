@@ -20,7 +20,7 @@ struct Projection {
 
 fn project(unit: &CompilationUnit) -> Projection {
     Projection {
-        bytes: unit.bytes.clone().expect("bytes"),
+        bytes: unit.generated.bytes().expect("bytes").to_vec(),
         definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         dependency_kinds: unit
@@ -242,7 +242,7 @@ fn build_widgets_swc(path: &Path, class_src: &str) {
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile widgets source");
-    let abc = link.units[0].bytes.clone().expect("abc bytes");
+    let abc = link.units[0].generated.bytes().expect("abc bytes").to_vec();
     let file = std::fs::File::create(path).expect("create swc");
     let mut zip = zip::ZipWriter::new(file);
     // Pin timestamps (DOS epoch): census framing hashes raw `.swc`

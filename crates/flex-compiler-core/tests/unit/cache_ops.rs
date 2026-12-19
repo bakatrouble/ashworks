@@ -23,7 +23,7 @@ struct Projection {
 
 fn project(unit: &CompilationUnit) -> Projection {
     Projection {
-        bytes: unit.bytes.clone().expect("bytes"),
+        bytes: unit.generated.bytes().expect("bytes").to_vec(),
         definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),

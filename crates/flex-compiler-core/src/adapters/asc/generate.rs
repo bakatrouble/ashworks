@@ -123,7 +123,7 @@ impl AscAdapter {
     ) -> Result<(), CompileError> {
         let (program, text, code) = self.parse_for_generate(source)?;
         unit.record_frame_metadata(&text);
-        unit.generated_text = Some(code);
+        unit.generated.set_text(code);
         let opts = self.emit_options(unit);
         finish_generate_with(source, unit, &program, &text, opts)
     }

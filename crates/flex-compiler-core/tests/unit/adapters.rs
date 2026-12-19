@@ -103,10 +103,10 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
         symbols.lookup("com.example.Hello"),
         Some("com/example/Hello.as")
     );
-    let code = unit.generated_text.as_ref().expect("generated text");
+    let code = unit.generated.text().expect("generated text");
     assert!(code.contains("Hello"), "{code}");
     // ABC wire header (minor 16 / major 46) is format, retained.
-    let bytes = unit.bytes.as_ref().expect("ABC bytes");
+    let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     let file = abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     assert_eq!(file.counts().classes, 1);
@@ -155,12 +155,12 @@ fn mxml_adapter_generates_application_end_to_end() {
             .deps
             .contains_name(&flex_ids::QName::parse_any("com.example.Helper"))
     );
-    let code = unit.generated_text.as_ref().expect("generated text");
+    let code = unit.generated.text().expect("generated text");
     asc_frontend::parser::parse(code).expect("generated parses");
     assert_eq!(symbols.lookup("Main"), Some("Main.mxml"));
     assert!(bench.marks.iter().any(|m| m.starts_with("Generate:")));
     // ABC wire header retained (format); content checked decoded.
-    let bytes = unit.bytes.as_ref().expect("ABC bytes");
+    let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     let file = abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     assert!(file.counts().classes >= 1, "{:?}", file.counts());
@@ -189,11 +189,11 @@ fn css_adapter_emits_style_module() {
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
     let unit = &link.units[0];
-    let code = unit.generated_text.as_ref().expect("generated text");
+    let code = unit.generated.text().expect("generated text");
     asc_frontend::parser::parse(code).expect("generated parses");
     // StyleManager calls `setStyleDeclarations`: API name is contract.
     assert!(code.contains("setStyleDeclarations"), "{code}");
-    let bytes = unit.bytes.as_ref().expect("ABC bytes");
+    let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     assert!(pool_contains(bytes, "setStyleDeclarations"));
@@ -215,7 +215,8 @@ fn swc_adapter_passes_bytes_through() {
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
     // Verbatim passthrough is the adapter contract (exact bytes).
-    assert_eq!(link.units[0].bytes.as_deref(), Some(b"fake-abc".as_slice()));
+    let fake_abc = link.units[0].generated.bytes();
+    assert_eq!(fake_abc, Some(b"fake-abc".as_slice()));
 }
 
 #[test]

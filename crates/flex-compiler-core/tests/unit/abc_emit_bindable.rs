@@ -21,7 +21,7 @@ fn compile_bytes(source: &str) -> Vec<u8> {
     let link = driver
         .compile(vec![root], &mut symbols, &mut pre)
         .expect("compile");
-    link.units[0].bytes.clone().expect("ABC bytes")
+    link.units[0].generated.bytes().expect("ABC bytes").to_vec()
 }
 
 fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {

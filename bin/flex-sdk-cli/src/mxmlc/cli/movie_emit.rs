@@ -70,9 +70,9 @@ fn build_link_unit(
         references: unit.deps.names().collect(),
         dep_kinds: unit.deps.list.iter().map(|dep| dep.kind).collect(),
         abc: unit
-            .bytes
-            .clone()
-            .unwrap_or_else(flex_linker::minimal_abc_bytes),
+            .generated
+            .bytes()
+            .map_or_else(flex_linker::minimal_abc_bytes, <[u8]>::to_vec),
         is_root: unit.source_name == root_name,
         embeds: super::unit_embeds::unit_embeds(unit, source_path_dirs)?,
         extra_classes: unit.defs.extra_classes().map(|q| q.to_string()).collect(),

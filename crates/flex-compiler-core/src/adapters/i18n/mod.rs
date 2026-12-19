@@ -314,7 +314,7 @@ impl SubCompiler for I18nAdapter {
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        if unit.bytes.is_none() {
+        if unit.generated.bytes().is_none() {
             return Err(fail(
                 source,
                 Stage::Postprocess,

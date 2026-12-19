@@ -27,8 +27,8 @@ fn project(unit: &CompilationUnit) -> Projection {
         .collect();
     context.sort();
     Projection {
-        bytes: unit.bytes.clone().expect("bytes"),
-        generated_text: unit.generated_text.clone(),
+        bytes: unit.generated.bytes().expect("bytes").to_vec(),
+        generated_text: unit.generated.text().map(str::to_string),
         definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         dependencies: unit.deps.names().map(|q| q.to_string()).collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
@@ -232,7 +232,7 @@ fn i18n_parse_cache_hit_and_embed_probe_miss() {
             Ok(link) => {
                 let unit = &link.units[0];
                 Ok((
-                    unit.bytes.clone().expect("bytes"),
+                    unit.generated.bytes().expect("bytes").to_vec(),
                     unit.defs
                         .definitions()
                         .map(|q| q.to_string())
@@ -288,7 +288,7 @@ fn i18n_memo_reuse_across_parse_stages() {
         adapter
             .generate(&source, &mut unit, &mut symbols)
             .expect("generate");
-        unit.bytes.clone().expect("bytes")
+        unit.generated.bytes().expect("bytes").to_vec()
     };
     let first = run_one(&adapter);
     let second = run_one(&adapter);

@@ -184,7 +184,7 @@ fn sibling_default_property_collects_children() {
     let generated = input
         .units
         .iter()
-        .filter_map(|unit| unit.generated_text.as_deref())
+        .filter_map(|unit| unit.generated.text())
         .find(|text| text.contains("_Main_StyledThing1_i"))
         .expect("document unit generated");
     assert!(
@@ -252,10 +252,7 @@ fn sibling_frame_own_class_wires_factory() {
         Some("mx.managers.SystemManager"),
         "driver frame-factory context records the own-[Frame] factory"
     );
-    let generated = main_unit
-        .generated_text
-        .as_deref()
-        .expect("document unit generated");
+    let generated = main_unit.generated.text().expect("document unit generated");
     assert!(
         generated.contains("[Frame(factoryClass=\"_Main_mx_managers_SystemManager\")]"),
         "generated document carries the factory line: {generated}"
@@ -301,10 +298,7 @@ fn sibling_frame_inherited_from_source_base() {
         Some("mx.managers.SystemManager"),
         "driver frame-factory context inherits the base [Frame]"
     );
-    let generated = main_unit
-        .generated_text
-        .as_deref()
-        .expect("document unit generated");
+    let generated = main_unit.generated.text().expect("document unit generated");
     assert!(
         generated.contains("[Frame(factoryClass=\"_Main_mx_managers_SystemManager\")]"),
         "generated document carries the inherited factory line: {generated}"
@@ -334,7 +328,7 @@ fn sibling_imxmlobject_publishes_via_initialized() {
     let generated = input
         .units
         .iter()
-        .filter_map(|unit| unit.generated_text.as_deref())
+        .filter_map(|unit| unit.generated.text())
         .find(|text| text.contains("_Main_StyledThing1_i"))
         .expect("document unit generated");
     assert!(

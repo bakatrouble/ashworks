@@ -37,9 +37,9 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             referenced,
             unit.diags.clone(),
             attrs,
-            unit.generated_text,
+            unit.generated.text().map(str::to_string),
         ),
-        unit.bytes.clone(),
+        unit.generated.bytes().map(<[u8]>::to_vec),
     )
 }
 
@@ -191,8 +191,8 @@ fn swc_generate_split_carries_payloads() {
     }
     for (i, u) in split_units.iter().enumerate() {
         assert_eq!(
-            u.bytes,
-            Some(format!("PAYLOAD-{i}").into_bytes()),
+            u.generated.bytes(),
+            Some(format!("PAYLOAD-{i}").into_bytes()).as_deref(),
             "unit {i} payload carried through the split"
         );
     }
@@ -218,8 +218,8 @@ fn swc_generate_split_carries_payloads() {
     }
     for (i, u) in split_units.iter().enumerate() {
         assert_eq!(
-            u.bytes,
-            Some(format!("FILE-PAYLOAD-{i}").into_bytes()),
+            u.generated.bytes(),
+            Some(format!("FILE-PAYLOAD-{i}").into_bytes()).as_deref(),
             "unit {i} file payload loaded through the split"
         );
     }

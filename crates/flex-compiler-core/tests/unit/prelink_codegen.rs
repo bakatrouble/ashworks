@@ -222,7 +222,6 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: flex_compiler_core::Workflow::default(),
         context: flex_compiler_core::CompilerContext::default(),
-        bytes: None,
         assets: flex_compiler_core::Assets {
             resource_bundle_history: history
                 .iter()
@@ -246,11 +245,12 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
-        generated_kind: flex_compiler_core::GeneratedKind::None,
+        generated: flex_compiler_core::GeneratedArtifact::new(
+            flex_compiler_core::GeneratedKind::None,
+        ),
         file_private_rank: None,
         file_includes: Vec::new(),
     }

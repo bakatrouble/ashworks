@@ -208,12 +208,12 @@ impl Driver<'_> {
         let Some(unit) = units.get(idx) else {
             return;
         };
-        if unit.generated_kind == GeneratedKind::FrameworkVersion {
+        if unit.generated.kind() == GeneratedKind::FrameworkVersion {
             return;
         }
         let mut names: Vec<String> = units
             .iter()
-            .filter(|u| u.generated_kind != GeneratedKind::FrameworkVersion)
+            .filter(|u| u.generated.kind() != GeneratedKind::FrameworkVersion)
             .map(|u| u.source_name.clone())
             .collect();
         names.sort_unstable();

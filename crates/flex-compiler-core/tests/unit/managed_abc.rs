@@ -44,7 +44,7 @@ fn compile_managed(source: &str) -> Vec<Vec<u8>> {
         .expect("compile");
     link.units
         .iter()
-        .map(|u| u.bytes.clone().expect("ABC bytes"))
+        .map(|u| u.generated.bytes().expect("ABC bytes").to_vec())
         .collect()
 }
 

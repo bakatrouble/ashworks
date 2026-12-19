@@ -307,7 +307,7 @@ pub(crate) fn unit_state_hash(
         }
         None => hash.feed(&[0]),
     }
-    hash.text(&format!("{:?}", unit.generated_kind));
+    hash.text(&format!("{:?}", unit.generated.kind()));
     hash.texts(unit.diags.texts());
     hash_qnames(&mut hash, unit.defs.mixins());
     hash_qnames(&mut hash, unit.defs.extra_classes());

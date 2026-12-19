@@ -78,7 +78,13 @@ fn run(jobs: usize, counts: &Arc<Counters>) -> Outcome {
             true,
             link.units
                 .iter()
-                .map(|u| (u.source_name.clone(), u.bytes.clone(), u.diags.len()))
+                .map(|u| {
+                    (
+                        u.source_name.clone(),
+                        u.generated.bytes().map(<[u8]>::to_vec),
+                        u.diags.len(),
+                    )
+                })
                 .collect(),
         ),
         Err(_) => (false, Vec::new()),

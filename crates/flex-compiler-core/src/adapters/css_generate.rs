@@ -57,7 +57,7 @@ impl CssAdapter {
         // `StyleModule` AS3 and emit real ABC.
         let program = asc_frontend::parser::parse(&output.code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
-        unit.generated_text = Some(output.code.clone());
+        unit.generated.set_text(output.code.clone());
         Ok((program, output.code.clone()))
     }
 

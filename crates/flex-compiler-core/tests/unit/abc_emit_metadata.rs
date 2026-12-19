@@ -81,7 +81,7 @@ fn compile_bytes(source: &str) -> Vec<u8> {
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
-    link.units[0].bytes.clone().expect("ABC bytes")
+    link.units[0].generated.bytes().expect("ABC bytes").to_vec()
 }
 
 fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
@@ -266,7 +266,7 @@ pub(super) fn compile_with_adapter(asc: &AscAdapter, source: &str) -> Vec<u8> {
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
-    link.units[0].bytes.clone().expect("ABC bytes")
+    link.units[0].generated.bytes().expect("ABC bytes").to_vec()
 }
 
 #[test]

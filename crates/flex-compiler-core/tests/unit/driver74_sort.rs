@@ -91,7 +91,7 @@ impl SubCompiler for SortFake {
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         self.record(Stage::Generate, source);
-        unit.bytes = Some(vec![0xAB]);
+        unit.generated.set_bytes(vec![0xAB]);
         Ok(())
     }
     fn postprocess(&self, source: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {

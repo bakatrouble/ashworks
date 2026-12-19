@@ -90,7 +90,7 @@ impl SubCompiler for FailFake {
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         self.record(Stage::Generate, source)?;
-        unit.bytes = Some(vec![0xAB]);
+        unit.generated.set_bytes(vec![0xAB]);
         if self.embed {
             unit.assets.embed_classes.push(UnitEmbedClass {
                 qname: flex_ids::QName::parse_any("app.Gadget"),
@@ -276,7 +276,7 @@ fn batch2_generated_sources_join_same_batch() {
         .iter()
         .find(|unit| unit.source_name == "app/Gadget.as")
         .expect("drained embed unit staged");
-    assert!(gadget.workflow.is_done() && gadget.bytes.is_some());
+    assert!(gadget.workflow.is_done() && gadget.generated.bytes().is_some());
     for stage in ["Preprocess", "Parse1", "Generate", "Postprocess"] {
         assert_eq!(
             count(&log, &format!("{stage}:app/Gadget.as")),

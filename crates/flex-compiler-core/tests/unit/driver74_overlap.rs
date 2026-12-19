@@ -259,7 +259,7 @@ impl SubCompiler for OkFake {
         unit: &mut flex_compiler_core::CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.bytes = Some(vec![0xAB]);
+        unit.generated.set_bytes(vec![0xAB]);
         Ok(())
     }
 }

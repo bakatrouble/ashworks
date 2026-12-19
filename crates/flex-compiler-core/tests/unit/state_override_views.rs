@@ -84,7 +84,7 @@ fn explicit_state_override_children_get_views() {
     let code: String = input
         .units
         .iter()
-        .filter_map(|unit| unit.generated_text.as_deref())
+        .filter_map(|unit| unit.generated.text())
         .collect::<Vec<_>>()
         .join("\n");
     assert!(

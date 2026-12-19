@@ -17,17 +17,15 @@ fn blank_unit(name: &str) -> CompilationUnit {
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        bytes: None,
         assets: flex_compiler_core::Assets::default(),
         defs: flex_compiler_core::Defs::default(),
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
-        generated_kind: GeneratedKind::None,
+        generated: flex_compiler_core::GeneratedArtifact::new(GeneratedKind::None),
         file_private_rank: None,
         file_includes: Vec::new(),
     };
@@ -214,7 +212,7 @@ fn unit_kind_propagates_from_source_through_driver() {
     let link = driver
         .compile(vec![source], &mut symbols, &mut pre)
         .expect("compile");
-    assert_eq!(link.units[0].generated_kind, GeneratedKind::Styles);
+    assert_eq!(link.units[0].generated.kind(), GeneratedKind::Styles);
 }
 
 #[test]

@@ -56,9 +56,9 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             rs.ambiguous,
             rs.import_packages,
             rs.import_definitions,
-            unit.generated_text,
+            unit.generated.text().map(str::to_string),
         ),
-        unit.bytes.clone(),
+        unit.generated.bytes().map(<[u8]>::to_vec),
     )
 }
 

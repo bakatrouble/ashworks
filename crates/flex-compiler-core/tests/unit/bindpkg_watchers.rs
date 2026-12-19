@@ -97,7 +97,7 @@ fn watcher_units(
     input
         .units
         .iter()
-        .filter(|unit| unit.generated_kind == GeneratedKind::WatcherSetup)
+        .filter(|unit| unit.generated.kind() == GeneratedKind::WatcherSetup)
         .collect()
 }
 
@@ -157,7 +157,7 @@ fn packaged_comp_bindings_link_own_watcher() {
                 .any(|q| q == flex_ids::QName::parse_any("comps.Comp"))
         })
         .expect("comps.Comp unit linked");
-    let code = comp.generated_text.as_deref().unwrap_or_default();
+    let code = comp.generated.text().unwrap_or_default();
     assert!(
         code.contains("getDefinitionByName(\"_comps_CompWatcherSetupUtil\")"),
         "generated initializer names the packaged watcher:\n{code}"

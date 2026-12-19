@@ -283,7 +283,7 @@ impl PreLink for DependencyPreLink {
     /// the generated `_version` / mixin units `postRun` appends.
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>) {
         for unit in units.iter_mut() {
-            if unit.generated_kind == GeneratedKind::Styles {
+            if unit.generated.kind() == GeneratedKind::Styles {
                 for class in &self.embed_classes {
                     unit.deps.add(flex_ids::QName::parse_any(class));
                 }
@@ -318,15 +318,17 @@ impl PreLink for DependencyPreLink {
         stamp.workflow.mark_done();
         stamp.context.set("prelink.version_stamp", "4.16.1");
         stamp.context.set("abc.bytes", bytes.len().to_string());
-        stamp.bytes = Some(bytes);
+        stamp.generated = crate::GeneratedArtifact::new(GeneratedKind::FrameworkVersion);
+        stamp.generated.set_bytes(bytes);
         stamp
             .defs
             .add_top_level(flex_ids::QName::from_parts("", "_FrameworkVersion"));
         stamp
             .defs
             .replace_defined_classes(vec![flex_ids::QName::from_parts("", "_FrameworkVersion")]);
-        stamp.generated_text = Some("public class _FrameworkVersion {}".to_string());
-        stamp.generated_kind = GeneratedKind::FrameworkVersion;
+        stamp
+            .generated
+            .set_text("public class _FrameworkVersion {}".to_string());
         units.push(stamp);
     }
 }

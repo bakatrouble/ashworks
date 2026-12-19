@@ -43,7 +43,7 @@ fn model_source_file_substitutes_into_object_proxy() {
         .compile(roots, &mut symbols, &mut pre)
         .expect("model source document must compile");
     let unit = &link.units[0];
-    let code = unit.generated_text.as_ref().expect("generated text");
+    let code = unit.generated.text().expect("generated text");
     for needle in [
         "public var m1: mx.utils.ObjectProxy;",
         "_Main_ObjectProxy1_i",

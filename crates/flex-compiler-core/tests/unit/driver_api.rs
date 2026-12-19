@@ -203,7 +203,7 @@ impl SubCompiler for NoopCompiler {
         unit: &mut CompilationUnit,
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.bytes = Some(Vec::new());
+        unit.generated.set_bytes(Vec::new());
         Ok(())
     }
     fn postprocess(&self, _: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -262,7 +262,7 @@ fn precompile_extensions_run_before_first_batch() {
         "extension-injected source must parse in the same compile: {logged:?}"
     );
     assert_eq!(link.unit_count(), 2);
-    assert!(link.units.iter().all(|u| u.bytes.is_some()));
+    assert!(link.units.iter().all(|u| u.generated.bytes().is_some()));
 }
 
 #[test]
@@ -304,5 +304,5 @@ fn batch2_budget_defers_first_source_parse1() {
         ]
     );
     assert_eq!(link.unit_count(), 3);
-    assert!(link.units.iter().all(|u| u.bytes.is_some()));
+    assert!(link.units.iter().all(|u| u.generated.bytes().is_some()));
 }

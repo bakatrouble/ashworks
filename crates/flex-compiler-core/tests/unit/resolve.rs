@@ -120,7 +120,6 @@ fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
         resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        bytes: None,
         deps: flex_compiler_core::Deps {
             list: dependencies
                 .iter()
@@ -132,13 +131,14 @@ fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
         },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated_kind: flex_compiler_core::GeneratedKind::None,
+        generated: flex_compiler_core::GeneratedArtifact::new(
+            flex_compiler_core::GeneratedKind::None,
+        ),
     }
 }
 

@@ -117,13 +117,14 @@ impl SubCompiler for Fake {
             })
             .collect();
         external.sort();
-        unit.bytes = Some(format!("{text}|ext={}", external.join(";")).into_bytes());
-        unit.generated_text = Some("generated".to_string());
+        unit.generated
+            .set_bytes(format!("{text}|ext={}", external.join(";")).into_bytes());
+        unit.generated.set_text("generated".to_string());
         Ok(())
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        if unit.bytes.is_none() {
+        if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
                 stage: flex_compiler_core::Stage::Postprocess,
                 source: source.name.clone(),
@@ -159,7 +160,7 @@ fn fake_compile(cache: Option<&Path>, sources: &[(&str, &str)]) -> Outcome {
         bytes: link
             .units
             .iter()
-            .map(|unit| unit.bytes.clone().expect("bytes"))
+            .map(|unit| unit.generated.bytes().expect("bytes").to_vec())
             .collect(),
     }
 }
@@ -252,7 +253,7 @@ fn real_compile(dir: &Path, cache: Option<&Path>, jobs: usize) -> RealOutcome {
         bytes: link
             .units
             .iter()
-            .map(|unit| unit.bytes.clone().expect("bytes"))
+            .map(|unit| unit.generated.bytes().expect("bytes").to_vec())
             .collect(),
         definitions: link
             .units

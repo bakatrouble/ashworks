@@ -82,7 +82,7 @@ impl SubCompiler for FrameFake {
         unit: &mut CompilationUnit,
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.bytes = Some(vec![0xAB]);
+        unit.generated.set_bytes(vec![0xAB]);
         Ok(())
     }
     fn postprocess(&self, _: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -164,7 +164,7 @@ fn frame_class_pulled_from_source_path() {
         .find(|unit| unit.source_name.ends_with("Loader.as"))
         .expect("pulled loader unit staged and compiled");
     assert!(pulled.workflow.is_done(), "pulled unit done: {pulled:?}");
-    assert!(pulled.bytes.is_some());
+    assert!(pulled.generated.bytes().is_some());
 }
 
 /// Generated-companion names for the unit's own root

@@ -121,10 +121,10 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
         "{:?}",
         unit.deps.list.clone()
     );
-    assert!(unit.bytes.is_some(), "skeleton ABC emitted");
+    assert!(unit.generated.bytes().is_some(), "skeleton ABC emitted");
     // The reference skeleton assigns the Graphic viewport in the ctor
     // (`GraphicClassGenerator`), Java-double formatted.
-    let generated = unit.generated_text.as_deref().unwrap_or("");
+    let generated = unit.generated.text().unwrap_or("");
     assert!(
         generated.contains("viewWidth = 100.0;"),
         "viewWidth assignment missing: {generated}"

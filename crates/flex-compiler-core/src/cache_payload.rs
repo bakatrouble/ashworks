@@ -63,8 +63,8 @@ impl UnitPayload {
         let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
         referenced.sort_by_key(std::string::ToString::to_string);
         Some(UnitPayload {
-            bytes: unit.bytes.clone()?,
-            generated_text: unit.generated_text.clone(),
+            bytes: unit.generated.bytes()?.to_vec(),
+            generated_text: unit.generated.text().map(str::to_string),
             diagnostics: unit.diags.list.clone(),
             context_attrs: attrs,
             has_asc_context: unit.context.has_asc_context,
@@ -98,8 +98,11 @@ impl UnitPayload {
     /// Replay the captured `generate` effects onto a live unit whose
     /// pre-`generate` stages already ran.
     pub(crate) fn restore(&self, unit: &mut CompilationUnit) {
-        unit.bytes = Some(self.bytes.clone());
-        unit.generated_text.clone_from(&self.generated_text);
+        unit.generated.set_bytes(self.bytes.clone());
+        match &self.generated_text {
+            Some(text) => unit.generated.set_text(text.clone()),
+            None => unit.generated.clear_text(),
+        }
         unit.diags.list.clone_from(&self.diagnostics);
         unit.context.attributes = self
             .context_attrs
@@ -260,7 +263,7 @@ impl ParsedPayload {
         let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
         referenced.sort_by_key(std::string::ToString::to_string);
         Self {
-            bytes: unit.bytes.clone(),
+            bytes: unit.generated.bytes().map(<[u8]>::to_vec),
             diagnostics: unit.diags.list.clone(),
             context_attrs: sorted_attrs(unit),
             has_asc_context: unit.context.has_asc_context,
@@ -299,7 +302,10 @@ impl ParsedPayload {
     /// Replay the captured post-`parse1` state onto a fresh unit
     /// whose `parse1` is being skipped.
     pub(crate) fn restore_parse1(&self, unit: &mut CompilationUnit) {
-        unit.bytes.clone_from(&self.bytes);
+        match &self.bytes {
+            Some(bytes) => unit.generated.set_bytes(bytes.clone()),
+            None => unit.generated.clear_bytes(),
+        }
         unit.diags.list.clone_from(&self.diagnostics);
         unit.context.attributes = self
             .context_attrs

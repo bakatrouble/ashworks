@@ -148,8 +148,8 @@ pub(super) fn compile_payloads(
         unit.abc = input
             .units
             .iter()
-            .filter(|cu| cu.bytes.is_some())
+            .filter(|cu| cu.generated.bytes().is_some())
             .find(|cu| norm(&norm_defs(cu)).iter().any(|d| want.contains(d)))
-            .and_then(|cu| cu.bytes.clone());
+            .and_then(|cu| cu.generated.bytes().map(<[u8]>::to_vec));
     }
 }

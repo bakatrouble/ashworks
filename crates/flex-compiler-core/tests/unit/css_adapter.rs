@@ -44,7 +44,7 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
     let unit = &link.units[0];
-    let code = unit.generated_text.as_ref().expect("generated text");
+    let code = unit.generated.text().expect("generated text");
     assert!(code.contains("public class Main extends"), "{code}");
     assert!(!code.contains("_StyleModule"), "{code}");
     assert!(code.contains("\"spark.components.Button\""), "{code}");
@@ -74,7 +74,7 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
             unit.deps.list[index].kind
         );
     }
-    let bytes = unit.bytes.as_ref().expect("ABC bytes");
+    let bytes = unit.generated.bytes().expect("ABC bytes");
     abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -106,8 +106,9 @@ fn css_adapter_honors_compatibility_version_gate() {
             .compile(roots, &mut symbols, &mut pre)
             .expect("compile");
         link.units[0]
-            .generated_text
-            .clone()
+            .generated
+            .text()
+            .map(str::to_string)
             .expect("generated text")
     };
 
@@ -150,7 +151,7 @@ fn css_style_module_private_ns_names_generated_file() {
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
-    let bytes = link.units[0].bytes.as_ref().expect("ABC bytes");
+    let bytes = link.units[0].generated.bytes().expect("ABC bytes");
     let has = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
     assert!(
         has(b"Main-generated.as$"),
