@@ -133,6 +133,8 @@ fn finish_boundary_inner(
     do_not_process_ifs: bool,
 ) {
     let converted = convert_optional(ctx, snap);
+    let root_snapshot = stmts.clone();
+    super::merge_conditionals::merge_duplicated_conditionals(stmts, &root_snapshot);
     super::process_ifs::process_ifs(stmts, do_not_process_ifs);
     propagate_and_finish(stmts, converted);
 }

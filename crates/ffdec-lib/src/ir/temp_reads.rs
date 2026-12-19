@@ -18,7 +18,19 @@ use super::{ExprKind, ExprRef, Stmt};
 /// (Java `collectTempReads` over the top list).
 #[must_use]
 pub fn collect_temp_reads_list(stmts: &[Stmt]) -> HashSet<i32> {
-    collect_temp_reads_impl(stmts, false, true)
+    collect_temp_reads_impl(stmts, false, true, None)
+}
+
+/// Like [`collect_temp_reads_list`] but skips matching
+/// expression nodes entirely (no count, no descent;
+/// Java `collectTempReads` with the legacy port's
+/// pattern exclusion for conditional merging).
+#[must_use]
+pub fn collect_temp_reads_list_filtered(
+    stmts: &[Stmt],
+    skip: &dyn Fn(&ExprRef) -> bool,
+) -> HashSet<i32> {
+    collect_temp_reads_impl(stmts, false, true, Some(skip))
 }
 
 /// Like [`collect_temp_reads_list`] but without the
@@ -30,13 +42,14 @@ pub fn collect_temp_reads_list(stmts: &[Stmt]) -> HashSet<i32> {
 /// readers into trait-slot-const values.
 #[must_use]
 pub fn collect_temp_reads_list_visible(stmts: &[Stmt]) -> HashSet<i32> {
-    collect_temp_reads_impl(stmts, false, false)
+    collect_temp_reads_impl(stmts, false, false, None)
 }
 
 fn collect_temp_reads_impl(
     stmts: &[Stmt],
     incl_local_computed: bool,
     incl_captured_text: bool,
+    skip: Option<&dyn Fn(&ExprRef) -> bool>,
 ) -> HashSet<i32> {
     let mut read = HashSet::new();
     let mut visited = HashSet::new();
@@ -47,6 +60,7 @@ fn collect_temp_reads_impl(
             &mut visited,
             incl_local_computed,
             incl_captured_text,
+            skip,
         );
     }
     read
@@ -62,7 +76,7 @@ fn collect_temp_reads_impl(
 /// into getlocal `Local` reads).
 #[must_use]
 pub fn collect_temp_reads_list_incl_local_computed(stmts: &[Stmt]) -> HashSet<i32> {
-    collect_temp_reads_impl(stmts, true, true)
+    collect_temp_reads_impl(stmts, true, true, None)
 }
 
 fn collect_temp_reads_stmt(
@@ -71,6 +85,7 @@ fn collect_temp_reads_stmt(
     visited: &mut HashSet<usize>,
     incl_local_computed: bool,
     incl_captured_text: bool,
+    skip: Option<&dyn Fn(&ExprRef) -> bool>,
 ) {
     // AVM2 `getPrintedChildren`: a compound set-local walks
     // object + compound value only (the object is a bare
@@ -86,6 +101,7 @@ fn collect_temp_reads_stmt(
             visited,
             incl_local_computed,
             incl_captured_text,
+            skip,
         );
         return;
     }
@@ -122,11 +138,19 @@ fn collect_temp_reads_stmt(
                 visited,
                 incl_local_computed,
                 incl_captured_text,
+                skip,
             );
         }
         Stmt::TempAssign { value, .. } => {
             if let Some(v) = value {
-                collect_temp_reads_expr(v, read, visited, incl_local_computed, incl_captured_text);
+                collect_temp_reads_expr(
+                    v,
+                    read,
+                    visited,
+                    incl_local_computed,
+                    incl_captured_text,
+                    skip,
+                );
             }
         }
         _ => {
@@ -137,6 +161,7 @@ fn collect_temp_reads_stmt(
                     visited,
                     incl_local_computed,
                     incl_captured_text,
+                    skip,
                 );
             }
         }
@@ -149,6 +174,7 @@ fn collect_temp_reads_stmt(
                 visited,
                 incl_local_computed,
                 incl_captured_text,
+                skip,
             );
         }
     }
@@ -160,7 +186,13 @@ fn collect_temp_reads_expr(
     visited: &mut HashSet<usize>,
     incl_local_computed: bool,
     incl_captured_text: bool,
+    skip: Option<&dyn Fn(&ExprRef) -> bool>,
 ) {
+    // Pattern exclusion (conditional merging): skip
+    // entirely, mirroring the legacy walk order.
+    if skip.is_some_and(|skip| skip(expr)) {
+        return;
+    }
     // Java `collectTempReads` identity-visited set: shared
     // dup-subtree `Rc`s walk once (else exponential).
     if !visited.insert(Rc::as_ptr(expr).cast::<()>() as usize) {
@@ -190,7 +222,14 @@ fn collect_temp_reads_expr(
         // `collect_temp_reads_list_incl_local_computed`).
         ExprKind::Local { computed, .. } => {
             if incl_local_computed && let Some(c) = computed {
-                collect_temp_reads_expr(c, read, visited, incl_local_computed, incl_captured_text);
+                collect_temp_reads_expr(
+                    c,
+                    read,
+                    visited,
+                    incl_local_computed,
+                    incl_captured_text,
+                    skip,
+                );
             }
             return;
         }
@@ -204,6 +243,7 @@ fn collect_temp_reads_expr(
                 visited,
                 incl_local_computed,
                 incl_captured_text,
+                skip,
             );
             return;
         }
@@ -215,6 +255,7 @@ fn collect_temp_reads_expr(
                     visited,
                     incl_local_computed,
                     incl_captured_text,
+                    skip,
                 );
             }
             return;
@@ -228,6 +269,7 @@ fn collect_temp_reads_expr(
             visited,
             incl_local_computed,
             incl_captured_text,
+            skip,
         );
     }
 }

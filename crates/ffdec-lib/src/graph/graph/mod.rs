@@ -31,7 +31,6 @@ pub mod hooks_trait;
 pub mod hooks_trait_check;
 pub mod loop_local_data;
 pub mod make_graph;
-pub mod merge_conditionals;
 pub mod pops_temporaries;
 pub mod populate;
 pub mod print_branches;

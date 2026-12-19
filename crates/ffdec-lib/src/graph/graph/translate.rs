@@ -147,9 +147,8 @@ impl Graph {
         }
 
         self.expand_gotos(&mut ret);
-        let root_snapshot: Vec<Box<dyn GraphTargetItem>> =
-            ret.iter().map(|item| item.clone_box()).collect();
-        self.merge_duplicated_conditionals(&mut ret, &root_snapshot);
+        // FLEX-282 step 5c: `mergeDuplicatedConditionals`
+        // runs on the IR at the conversion boundaries.
         // FLEX-282 step 5b: `processIfs` runs on the
         // IR at the conversion boundaries (the legacy
         // fn remains for building-phase callers).

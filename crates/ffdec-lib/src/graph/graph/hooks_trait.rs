@@ -152,15 +152,6 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_process_other(list, last_loop_id);
     }
 
-    /// Java `getPrintedChildren`.
-    fn get_printed_children(
-        &self,
-        graph: &Graph,
-        item: &dyn GraphTargetItem,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
-        graph.base_get_printed_children(item)
-    }
-
     /// Java `checkLoop` (loop-item replacement;
     /// `None` = Java null, loop item is dropped).
     #[allow(

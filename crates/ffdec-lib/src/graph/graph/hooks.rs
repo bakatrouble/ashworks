@@ -198,19 +198,6 @@ impl Graph {
         }
     }
 
-    /// Printed children of an item (Java
-    /// `getPrintedChildren`; base delegates to the
-    /// item's printed children).
-    pub fn get_printed_children(
-        &self,
-        item: &dyn GraphTargetItem,
-    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
-        match &self.hooks {
-            Some(hooks) => hooks.get_printed_children(self, item),
-            None => self.base_get_printed_children(item),
-        }
-    }
-
     /// Checks a switch (Java `checkSwitch` hook;
     /// base no-op).
     pub fn check_switch(

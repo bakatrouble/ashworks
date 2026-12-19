@@ -11,7 +11,6 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::graph::avm2_graph::Avm2Graph;
 use ffdec_lib::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
@@ -94,27 +93,42 @@ fn process_other_strips_try_continues() {
 
 #[test]
 fn printed_children_compound_assignment() {
-    let (_hooks, graph) = avm2_graph();
-    let mut set_local = SetLocalAvm2Item::new(None, None, 3, Some(local(1)), None);
-    assert!(
-        graph.get_printed_children(&set_local).is_none(),
-        "no compound value -> no printed children"
+    // FLEX-282 step 5c: the `getPrintedChildren` hook
+    // was deleted with `mergeDuplicatedConditionals`;
+    // its compound-assignment traversal rule (object +
+    // compound value only) lives in the IR temp-read
+    // walk (`ir::temp_reads`).
+    use ffdec_lib::ir::{Expr, ExprKind, Stmt};
+    fn temp_read(index: i32) -> ffdec_lib::ir::ExprRef {
+        Expr::new(ExprKind::Temp {
+            index,
+            value: None,
+            dup_src: false,
+            dup: false,
+            set: false,
+            declaration: false,
+        })
+    }
+    let assign = |compound: Option<ffdec_lib::ir::ExprRef>| {
+        vec![Stmt::AssignLocal {
+            reg: 3,
+            value: Some(temp_read(7)),
+            compound_op: compound.as_ref().map(|_| "+=".into()),
+            compound_value: compound,
+            ty: None,
+            hide_value: false,
+            declared: false,
+        }]
+    };
+    let plain = ffdec_lib::ir::temp_reads::collect_temp_reads_list(&assign(None));
+    assert_eq!(plain, std::collections::HashSet::from([7]));
+    let with_compound =
+        ffdec_lib::ir::temp_reads::collect_temp_reads_list(&assign(Some(temp_read(2))));
+    assert_eq!(
+        with_compound,
+        std::collections::HashSet::from([2]),
+        "compound assignment walks compound value only"
     );
-    set_local.set_compound_value(Some(local(2)));
-    let printed = graph
-        .get_printed_children(&set_local)
-        .expect("compound assignment prints children");
-    assert_eq!(printed.len(), 2);
-    let object_reg = printed[0]
-        .as_any()
-        .downcast_ref::<LocalRegAvm2Item>()
-        .map(|item| item.reg_index);
-    assert_eq!(object_reg, Some(3), "object is the assigned register");
-    let compound_reg = printed[1]
-        .as_any()
-        .downcast_ref::<LocalRegAvm2Item>()
-        .map(|item| item.reg_index);
-    assert_eq!(compound_reg, Some(2), "second child is the compound value");
 }
 
 #[test]

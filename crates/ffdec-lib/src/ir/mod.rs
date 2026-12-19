@@ -56,6 +56,7 @@ pub(crate) mod final_process_avm2_equal;
 pub(crate) mod final_process_avm2_find;
 pub(crate) mod final_process_avm2_switch;
 pub(crate) mod final_process_breaks;
+pub mod merge_conditionals;
 pub mod names;
 pub mod node;
 pub mod ops;
