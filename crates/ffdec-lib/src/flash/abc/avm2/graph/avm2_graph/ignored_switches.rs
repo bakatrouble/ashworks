@@ -29,7 +29,7 @@ use super::{
 
 impl Avm2Graph {
     /// Java `getIgnoredSwitches`.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "faithful port of the Java getIgnoredSwitches finally-kind detection"

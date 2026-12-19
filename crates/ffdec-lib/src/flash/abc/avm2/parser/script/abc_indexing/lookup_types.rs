@@ -71,9 +71,8 @@ impl AbcIndexing {
     /// `TypeItem.UNKNOWN` for both refs and the
     /// `foundStatic` reference untouched).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
-        clippy::fn_params_excessive_bools,
         reason = "Java findPropertyTypeOrCallType arity/flag set mirrors the upstream signature"
     )]
     pub fn find_property_type_or_call_type(

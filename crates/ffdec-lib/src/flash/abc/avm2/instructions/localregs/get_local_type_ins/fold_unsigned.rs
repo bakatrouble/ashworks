@@ -45,7 +45,7 @@ pub(crate) fn usages_of(
 }
 
 /// Java `foldUnsignedLocalPostUpdate`.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the Java foldUnsignedLocalPostUpdate guard chain"
 )]

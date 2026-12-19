@@ -51,7 +51,7 @@ pub(super) struct FinallyCtx {
 
 impl Avm2Graph {
     /// Java `checkTry` finally branch.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,

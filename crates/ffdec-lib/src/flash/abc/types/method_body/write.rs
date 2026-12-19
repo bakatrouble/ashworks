@@ -17,7 +17,7 @@ use super::to_source::{convert_method_body_items, write_method_body_items_full};
 /// Prints converted items (Java
 /// `MethodBody.toString(writer)` AS branch) with
 /// the shipped `_loc{reg}_` fallback.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -55,7 +55,7 @@ pub fn write_method_body_items(
 /// FLEX-251 heuristic local naming (port
 /// extension; `false` is byte-identical to
 /// [`write_method_body_items`]).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -97,10 +97,6 @@ pub fn write_method_body_items_with_heuristic(
 /// three-level indent of the Java writer is
 /// preserved).
 #[must_use]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java toSource arity mirrors the upstream signature"
-)]
 pub fn to_source_method_body(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
@@ -126,7 +122,7 @@ pub fn to_source_method_body(
 /// FLEX-251 heuristic local naming (port
 /// extension; `false` is byte-identical).
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toSource arity mirrors the upstream signature"
 )]

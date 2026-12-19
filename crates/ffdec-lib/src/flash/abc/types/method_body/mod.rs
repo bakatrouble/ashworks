@@ -214,7 +214,7 @@ pub fn remove_invalid_exception_handlers(
 
 /// Trap removal on a body (Java
 /// `MethodBody.removeTraps`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java removeTraps arity mirrors the upstream signature"
 )]
@@ -244,7 +244,7 @@ pub fn method_body_remove_traps(
 /// Deobfuscation dispatch (Java
 /// `MethodBody.deobfuscate`; the parent-tag
 /// modified flag has no port counterpart).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java deobfuscate arity mirrors the upstream signature"
 )]
@@ -303,7 +303,7 @@ pub fn method_body_deobfuscate(
 /// redone on a fresh clone, undeobfuscated
 /// body returned.
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java convertMethodBody arity mirrors the upstream signature"
 )]

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `stack`; dispatch delegates to the grouped body modules.
 
@@ -53,10 +52,6 @@ pub enum StackBehavior {
 }
 
 impl InsBehavior for StackBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::DupIns => super::dup_ins::DupIns.definition(),
@@ -79,10 +74,6 @@ impl InsBehavior for StackBehavior {
             Self::SwapIns => super::swap_ins::SwapIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -115,10 +106,6 @@ impl InsBehavior for StackBehavior {
             Self::SwapIns => super::swap_ins::SwapIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn is_not_compile_time_supported(&self) -> bool {
         match self {
             Self::DupIns
@@ -143,10 +130,6 @@ impl InsBehavior for StackBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn scope_stack_delta(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::DupIns
@@ -169,10 +152,6 @@ impl InsBehavior for StackBehavior {
             Self::PushWithIns => super::push_with_ins::PushWithIns.scope_stack_delta(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::DupIns => super::dup_ins::DupIns.stack_pop_count(ins, abc),
@@ -199,10 +178,6 @@ impl InsBehavior for StackBehavior {
             Self::SwapIns => super::swap_ins::SwapIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::DupIns => super::dup_ins::DupIns.stack_push_count(ins, abc),
@@ -229,10 +204,6 @@ impl InsBehavior for StackBehavior {
             Self::SwapIns => super::swap_ins::SwapIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::DupIns => super::dup_ins::DupIns.translate(ctx),

@@ -10,7 +10,7 @@ use super::avm2_instruction_flag::Avm2InstructionFlag;
 use super::generated::definition_table::operand_type_to_string;
 
 /// Instruction definition (Java `InstructionDefinition` data).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java definition flags are booleans"
 )]

@@ -90,10 +90,6 @@ pub fn escape_reg_exp_string(text: &str) -> Option<String> {
         } else if (c as u32) < 32 {
             // Java Helper.byteToHex((byte) c): lowercase
             // two-digit hex of the low byte.
-            #[allow(
-                clippy::cast_possible_truncation,
-                reason = "control chars are below 32, so the low byte is the char value"
-            )]
             let byte = c as u8;
             let _ = write!(ret, "\\x{byte:02x}");
         } else {

@@ -15,7 +15,6 @@ use crate::graph::loop_::LoopRef;
 use super::Avm2Graph;
 use super::throw_states::is_catch_all;
 
-#[allow(dead_code, reason = "consumed by the checkTry port (next slice)")]
 impl Avm2Graph {
     /// Java `searchFirstPartOutSideTryCatch`.
     pub(super) fn search_first_part_outside_try_catch(
@@ -57,7 +56,7 @@ impl Avm2Graph {
     }
 
     /// Java `nearestNonEmptyPart`.
-    #[allow(
+    #[expect(
         clippy::unused_self,
         reason = "Java instance method; state rides on the Graph parameter"
     )]
@@ -81,12 +80,11 @@ impl Avm2Graph {
     /// Java `getCatchedExceptionIds`. Returns the
     /// catched exception ids and the finally index
     /// (-1 when none).
-    #[allow(
-        clippy::too_many_arguments,
+    #[expect(
         clippy::too_many_lines,
         reason = "mirrors the Java getCatchedExceptionIds signature and body"
     )]
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "faithful port of the Java getCatchedExceptionIds body"
     )]
@@ -257,7 +255,6 @@ impl Avm2Graph {
 }
 
 /// Java `findNearestPartOutsideCatch`.
-#[allow(dead_code, reason = "consumed by the checkTry port (next slice)")]
 #[must_use]
 pub(super) fn find_nearest_part_outside_catch(
     _try_target: &GraphPartRef,

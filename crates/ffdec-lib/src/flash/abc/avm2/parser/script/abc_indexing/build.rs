@@ -123,7 +123,7 @@ impl AbcIndexing {
         self.selected_pos = Some(abc_pos);
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java indexTraits arity (maps threaded)"
     )]

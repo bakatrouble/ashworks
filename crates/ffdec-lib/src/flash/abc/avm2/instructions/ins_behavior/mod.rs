@@ -113,7 +113,7 @@ pub struct InsTranslateCtx<'a> {
 impl InsTranslateCtx<'_> {
     /// Pops a required operand (Java `stack.pop()`
     /// assumed non-empty with a path set).
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "Java stack.pop() assumes a non-empty operand stack"
     )]

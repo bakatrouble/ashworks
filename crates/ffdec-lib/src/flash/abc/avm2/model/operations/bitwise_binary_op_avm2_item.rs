@@ -23,7 +23,7 @@ pub struct BitwiseBinaryOpAvm2ItemBase {
 
 impl BitwiseBinaryOpAvm2ItemBase {
     /// Constructs the shared state (Java constructor).
-    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
     #[must_use]
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,

@@ -80,7 +80,7 @@ impl Avm2Code {
 
     /// Decodes with an explicit stream start position.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         clippy::cast_possible_truncation,

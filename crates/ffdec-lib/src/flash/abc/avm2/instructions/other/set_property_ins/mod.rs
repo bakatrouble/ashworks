@@ -67,7 +67,7 @@ impl InsBehavior for SetPropertyIns {
 }
 
 /// Java `SetPropertyIns.handleCompound`.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the Java handleCompound two-block structure"
 )]

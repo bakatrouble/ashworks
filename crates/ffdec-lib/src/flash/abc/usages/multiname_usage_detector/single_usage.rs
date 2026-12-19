@@ -232,7 +232,7 @@ fn check_multiname_in_method(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java findMultinameUsageInTraits ports branch-by-branch"
 )]

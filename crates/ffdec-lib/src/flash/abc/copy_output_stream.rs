@@ -95,7 +95,6 @@ impl<'a> CopyOutputStream<'a> {
         let mut buf = [0_u8; 1];
         let read = self.is.read(&mut buf)?;
         let expected: i32 = if read == 0 { -1 } else { i32::from(buf[0]) };
-        #[allow(clippy::cast_sign_loss, reason = "Java (b & 0xff) byte comparison")]
         let written = b & 0xff;
         if written != expected {
             if self.ignore_first <= 0 {
@@ -104,7 +103,7 @@ impl<'a> CopyOutputStream<'a> {
             }
             self.ignore_first -= 1;
         }
-        #[allow(
+        #[expect(
             clippy::cast_sign_loss,
             reason = "Java OutputStream.write(int) emits the low byte"
         )]

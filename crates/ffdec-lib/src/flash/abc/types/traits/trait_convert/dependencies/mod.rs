@@ -36,7 +36,7 @@ pub fn trait_package(pool: &Avm2ConstantPool, trait_: &Trait) -> Option<DottedCh
 
 /// Base `Trait.getDependencies` (name
 /// namespace dep).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java getDependencies arity mirrors the upstream signature"
 )]
@@ -63,7 +63,7 @@ pub(super) fn base_dependencies(
     );
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java getDependencies arity mirrors the upstream signature"
 )]
@@ -97,9 +97,8 @@ fn method_info_dependencies(
 
 /// Dependencies of one trait (Java polymorphic
 /// `Trait.getDependencies`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::cognitive_complexity,
     reason = "Java getDependencies arity mirrors the upstream signature"
 )]
 pub fn trait_get_dependencies(
@@ -219,7 +218,7 @@ pub fn trait_get_dependencies(
 
 /// Dependencies of a trait list (Java
 /// `Traits.getDependencies`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java getDependencies arity mirrors the upstream signature"
 )]

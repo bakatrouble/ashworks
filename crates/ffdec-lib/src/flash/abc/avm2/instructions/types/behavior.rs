@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `types`; dispatch delegates to the grouped body modules.
 
@@ -52,10 +51,6 @@ pub enum TypesBehavior {
 }
 
 impl InsBehavior for TypesBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::ApplyTypeIns => super::apply_type_ins::ApplyTypeIns.definition(),
@@ -77,10 +72,6 @@ impl InsBehavior for TypesBehavior {
             Self::TypeOfIns => super::type_of_ins::TypeOfIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -107,10 +98,6 @@ impl InsBehavior for TypesBehavior {
             Self::TypeOfIns => super::type_of_ins::TypeOfIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn is_not_compile_time_supported(&self) -> bool {
         match self {
             Self::ApplyTypeIns
@@ -134,10 +121,6 @@ impl InsBehavior for TypesBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::ApplyTypeIns => super::apply_type_ins::ApplyTypeIns.stack_pop_count(ins, abc),
@@ -159,10 +142,6 @@ impl InsBehavior for TypesBehavior {
             Self::TypeOfIns => super::type_of_ins::TypeOfIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::ApplyTypeIns => super::apply_type_ins::ApplyTypeIns.stack_push_count(ins, abc),
@@ -188,10 +167,6 @@ impl InsBehavior for TypesBehavior {
             Self::TypeOfIns => super::type_of_ins::TypeOfIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn target_type(&self, ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
         match self {
             Self::ApplyTypeIns
@@ -213,10 +188,6 @@ impl InsBehavior for TypesBehavior {
             Self::ConvertUIns => super::convert_u_ins::ConvertUIns.target_type(ctx),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::ApplyTypeIns => super::apply_type_ins::ApplyTypeIns.translate(ctx),

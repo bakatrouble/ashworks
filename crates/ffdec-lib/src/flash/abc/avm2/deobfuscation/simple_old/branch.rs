@@ -20,7 +20,7 @@ use super::execute::pop_instruction;
 use super::is_get_local;
 use super::replacements::InstructionReplacements;
 
-#[allow(
+#[expect(
     dead_code,
     reason = "Continue variant reserved for the eager path shape"
 )]
@@ -30,7 +30,7 @@ pub(super) enum BranchOutcome {
     Continue(i32),
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,

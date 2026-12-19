@@ -50,7 +50,7 @@ impl DoubleValueAvm2Item {
 
 /// Java `Double.hashCode` (64-bit bits folded).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java Double.hashCode folds the 64 bits to the low 32 bits"
 )]
@@ -108,7 +108,7 @@ impl GraphTargetItem for DoubleValueAvm2Item {
         Box::new(self.clone())
     }
 
-    #[allow(
+    #[expect(
         clippy::float_cmp,
         reason = "Java Double.equals compares by bit value, mirrored here"
     )]

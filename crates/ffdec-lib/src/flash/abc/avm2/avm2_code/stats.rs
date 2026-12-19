@@ -79,7 +79,7 @@ impl Avm2Code {
     /// Walks code filling stats (Java `walkCode`).
     /// Returns `false` when a jump target is invalid
     /// (Java `ConvertException` → false).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "faithful port of the Java walkCode queue walk"

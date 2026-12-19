@@ -77,7 +77,7 @@ pub struct ImportBlock {
 
 /// Writes import/use blocks for traits (Java `Trait.writeImports`
 /// core variant returning the computed block without rendering).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,

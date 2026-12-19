@@ -31,7 +31,7 @@ use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 
 /// Declaration item (Java `DeclarationAVM2Item`).
 #[derive(Debug)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java DeclarationAVM2Item carries four independent boolean flags"
 )]
@@ -148,7 +148,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
         visitor.visit(self.assignment.as_ref());
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "single Java method port (DeclarationAVM2Item.appendTo branches)"
     )]

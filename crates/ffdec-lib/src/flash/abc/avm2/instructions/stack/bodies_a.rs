@@ -193,7 +193,7 @@ pub mod push_byte_ins {
             })
         }
 
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (byte)/(short) operand casts sign-extend the low bits"
         )]
@@ -215,9 +215,8 @@ pub mod push_byte_ins {
             _constants: &Avm2ConstantPool,
             ins: &Avm2Instruction,
         ) -> Result<bool, Avm2ExecutionException> {
-            #[allow(
+            #[expect(
                 clippy::cast_possible_truncation,
-                clippy::cast_possible_wrap,
                 reason = "Java (byte) operand sign-extends"
             )]
             let value = ins.operands.first().copied().unwrap_or(0) as i8;

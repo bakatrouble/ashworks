@@ -32,10 +32,6 @@ pub enum ExecutingBehavior {
 }
 
 impl InsBehavior for ExecutingBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::CallIns => super::call_ins::CallIns.definition(),
@@ -48,10 +44,6 @@ impl InsBehavior for ExecutingBehavior {
             Self::CallSuperVoidIns => super::call_super_void_ins::CallSuperVoidIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -81,10 +73,6 @@ impl InsBehavior for ExecutingBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn is_not_compile_time_supported(&self) -> bool {
         match self {
             Self::CallIns => super::call_ins::CallIns.is_not_compile_time_supported(),
@@ -111,10 +99,6 @@ impl InsBehavior for ExecutingBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::CallIns => super::call_ins::CallIns.stack_pop_count(ins, abc),
@@ -135,10 +119,6 @@ impl InsBehavior for ExecutingBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::CallPropVoidIns | Self::CallSuperVoidIns => self.definition().stack_push,
@@ -154,10 +134,6 @@ impl InsBehavior for ExecutingBehavior {
             Self::CallSuperIns => super::call_super_ins::CallSuperIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::CallIns => super::call_ins::CallIns.translate(ctx),

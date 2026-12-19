@@ -38,7 +38,7 @@ pub(super) struct CollectState {
 
 impl Avm2Graph {
     /// Java `check` collect loop.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,

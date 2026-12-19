@@ -59,7 +59,7 @@ impl Float4ValueAvm2Item {
     /// hashCode is not ported, stand-in).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_wrap,
             reason = "Java hash codes reinterpret float bits as signed ints"
         )]

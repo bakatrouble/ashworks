@@ -169,7 +169,7 @@ pub(super) fn seg4_no_result_air(
 /// reg checks (+ optional compareSame), rewrites,
 /// removes the three output entries, moves to stack,
 /// pushes Post.
-#[allow(clippy::too_many_arguments, reason = "Java segment locals")]
+#[expect(clippy::too_many_arguments, reason = "Java segment locals")]
 fn finish_dup_chain_segment(
     ctx: &mut InsTranslateCtx,
     regs: &LocalIncDec,

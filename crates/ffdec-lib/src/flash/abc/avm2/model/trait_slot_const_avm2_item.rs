@@ -60,7 +60,7 @@ impl TraitSlotConstAvm2Item {
     /// Constructs the item (Java constructor, parameter
     /// order preserved).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java constructor arity is 10 (instruction, line start, trait, value, static, script/class/init/method/trait indices)"
     )]
@@ -99,7 +99,7 @@ impl TraitSlotConstAvm2Item {
     /// untyped — the typed instruction view stays
     /// empty, documented deviation).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java constructor arity is 10, as in `new`"
     )]

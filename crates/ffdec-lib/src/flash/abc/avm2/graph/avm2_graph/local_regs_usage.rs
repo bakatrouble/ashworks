@@ -23,7 +23,7 @@ use super::finally_switch_helpers::{
 
 /// Walks register usages from a part (Java
 /// `walkLocalRegsUsage`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,

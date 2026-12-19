@@ -26,7 +26,7 @@ struct DebugFileLineWindow {
 /// Calculates debug file/line info on instructions
 /// (Java `calculateDebugFileLine`); the queued windows
 /// share `seen`/`seenMethods` sets exactly as in Java.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "faithful port of the Java window walk in calculateDebugFileLine"

@@ -29,13 +29,9 @@ pub(super) fn loads_li8_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     reason = "Java domain-memory byte is signed; widening to double matches upstream"
-)]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
 )]
 pub(super) fn loads_li8_execute(
     lda: &mut LocalDataArea,
@@ -99,13 +95,9 @@ pub(super) fn loads_li16_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     reason = "Java domain-memory byte is signed; widening to double matches upstream"
-)]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
 )]
 pub(super) fn loads_li16_execute(
     lda: &mut LocalDataArea,
@@ -169,13 +161,9 @@ pub(super) fn loads_li32_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     reason = "Java domain-memory byte is signed; widening to double matches upstream"
-)]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
 )]
 pub(super) fn loads_li32_execute(
     lda: &mut LocalDataArea,
@@ -239,13 +227,9 @@ pub(super) fn loads_lf32_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     reason = "Java domain-memory byte is signed; widening to double matches upstream"
-)]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
 )]
 pub(super) fn loads_lf32_execute(
     lda: &mut LocalDataArea,
@@ -309,13 +293,9 @@ pub(super) fn loads_lf64_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     reason = "Java domain-memory byte is signed; widening to double matches upstream"
-)]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
 )]
 pub(super) fn loads_lf64_execute(
     lda: &mut LocalDataArea,

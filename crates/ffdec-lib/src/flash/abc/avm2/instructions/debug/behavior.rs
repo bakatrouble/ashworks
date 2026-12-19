@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
+#![expect(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `debug`; dispatch delegates to the grouped body modules.
 
@@ -23,10 +23,6 @@ pub enum DebugBehavior {
 }
 
 impl InsBehavior for DebugBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::DebugFileIns => super::debug_file_ins::DebugFileIns.definition(),
@@ -34,10 +30,6 @@ impl InsBehavior for DebugBehavior {
             Self::DebugLineIns => super::debug_line_ins::DebugLineIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,

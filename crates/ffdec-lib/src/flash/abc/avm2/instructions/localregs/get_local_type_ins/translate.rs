@@ -26,7 +26,7 @@ use super::typed_src_of;
 
 /// Java `GetLocalTypeIns.translate` for any register id
 /// (the caller supplies `register_id(ins)`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java translate kept whole; splice segments below"
 )]

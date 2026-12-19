@@ -127,10 +127,6 @@ struct RenderCtx {
 /// Pre-renders method/function trait bodies of one class on the
 /// current Rayon pool when the pre-pass runs inside a parallel
 /// batch. Returns without doing anything for sequential renders.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "class conversion arity mirrors the upstream signature"
-)]
 pub(crate) fn prefetch_method_bodies(
     abc: &Rc<Abc>,
     convert_data: &mut ConvertData,

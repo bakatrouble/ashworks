@@ -30,10 +30,6 @@ pub enum BitwiseBehavior {
 }
 
 impl InsBehavior for BitwiseBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::BitAndIns => super::bit_and_ins::BitAndIns.definition(),
@@ -45,10 +41,6 @@ impl InsBehavior for BitwiseBehavior {
             Self::URShiftIns => super::urshift_ins::URShiftIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -65,10 +57,6 @@ impl InsBehavior for BitwiseBehavior {
             Self::URShiftIns => super::urshift_ins::URShiftIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::BitAndIns => super::bit_and_ins::BitAndIns.stack_pop_count(ins, abc),
@@ -80,10 +68,6 @@ impl InsBehavior for BitwiseBehavior {
             Self::URShiftIns => super::urshift_ins::URShiftIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::BitAndIns => super::bit_and_ins::BitAndIns.stack_push_count(ins, abc),
@@ -95,10 +79,6 @@ impl InsBehavior for BitwiseBehavior {
             Self::URShiftIns => super::urshift_ins::URShiftIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::BitAndIns => super::bit_and_ins::BitAndIns.translate(ctx),

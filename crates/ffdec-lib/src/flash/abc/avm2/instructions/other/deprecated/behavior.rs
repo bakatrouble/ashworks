@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `other/deprecated`; dispatch delegates to the grouped body modules.
 
@@ -26,10 +25,6 @@ pub enum DeprecatedBehavior {
 }
 
 impl InsBehavior for DeprecatedBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::CoerceBIns => super::coerce_b_ins::CoerceBIns.definition(),
@@ -38,10 +33,6 @@ impl InsBehavior for DeprecatedBehavior {
             Self::CoerceUIns => super::coerce_u_ins::CoerceUIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -55,10 +46,6 @@ impl InsBehavior for DeprecatedBehavior {
             Self::CoerceUIns => super::coerce_u_ins::CoerceUIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::CoerceBIns => super::coerce_b_ins::CoerceBIns.stack_pop_count(ins, abc),
@@ -67,10 +54,6 @@ impl InsBehavior for DeprecatedBehavior {
             Self::CoerceUIns => super::coerce_u_ins::CoerceUIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::CoerceBIns => super::coerce_b_ins::CoerceBIns.stack_push_count(ins, abc),
@@ -79,10 +62,6 @@ impl InsBehavior for DeprecatedBehavior {
             Self::CoerceUIns => super::coerce_u_ins::CoerceUIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn target_type(&self, ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
         match self {
             Self::CoerceBIns => super::coerce_b_ins::CoerceBIns.target_type(ctx),

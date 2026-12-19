@@ -103,11 +103,9 @@ impl GraphTargetItem for LShiftAvm2Item {
         self.binary_base().is_variable_computed()
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
-        clippy::cast_precision_loss,
         clippy::cast_sign_loss,
-        clippy::cast_possible_wrap,
         reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"
     )]
     fn get_result(&self) -> Option<EcmaValue> {

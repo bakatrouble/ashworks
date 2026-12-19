@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
+#![expect(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `localregs`; dispatch delegates to the grouped body modules.
 
@@ -47,10 +47,6 @@ pub enum LocalregsBehavior {
 }
 
 impl InsBehavior for LocalregsBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::DecLocalIIns => super::dec_local_i_ins::DecLocalIIns.definition(),
@@ -70,10 +66,6 @@ impl InsBehavior for LocalregsBehavior {
             Self::SetLocalIns => super::set_local_ins::SetLocalIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -98,10 +90,6 @@ impl InsBehavior for LocalregsBehavior {
             Self::IncLocalIns => super::inc_local_ins::IncLocalIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::DecLocalIIns => super::dec_local_i_ins::DecLocalIIns.translate(ctx),

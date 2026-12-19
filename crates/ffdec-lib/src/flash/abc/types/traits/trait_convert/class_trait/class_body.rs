@@ -22,7 +22,7 @@ use super::{TraitKindFilter, find_body_rc, plain_name, traits_to_string, write_c
 
 /// Class trait AS conversion (Java
 /// `TraitClass.toString` core).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "Java toString arity mirrors the upstream signature; the Java method ports section-by-section"

@@ -23,7 +23,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 /// cyclic-typename check via
 /// `abc_indexing::is_cyclic_type_name`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "Java Set<String> usedDeobfuscations is the port HashSet"
 )]

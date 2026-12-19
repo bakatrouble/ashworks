@@ -93,10 +93,6 @@ fn resolve_private_kind(
 }
 
 /// Modifiers text (trailing space, Java `getModifiers` core).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java getModifiers arity mirrors the upstream signature"
-)]
 #[must_use]
 pub fn modifiers_string(
     abc: &Rc<Abc>,
@@ -189,10 +185,6 @@ pub fn owned_parameters(
 
 /// Renders a new-function assigned value as a `FunctionItem` token
 /// tree (Java `NewFunctionAVM2Item.appendTo`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java NewFunction append arity mirrors the upstream signature"
-)]
 #[must_use]
 pub fn new_function_tokens(
     item: &NewFunctionAvm2Item,

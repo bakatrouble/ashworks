@@ -23,7 +23,7 @@ impl AbcIndexing {
     /// `(def, is_static)` pairs sorted by name
     /// for determinism (Java iterates HashMaps).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::fn_params_excessive_bools,
         reason = "Java getClassTraits arity/flag set mirrors the upstream signature"
@@ -65,7 +65,7 @@ impl AbcIndexing {
         result
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::fn_params_excessive_bools,
         reason = "recursive Java helper arity/flags (used-set threaded)"
@@ -146,7 +146,7 @@ impl AbcIndexing {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::fn_params_excessive_bools,
         reason = "parent-index delegation mirrors Java recursion"
@@ -192,7 +192,7 @@ impl AbcIndexing {
         Avm2ConstantPool::new(abc.clone()).namespace_kind(def.prop_ns_index)
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::fn_params_excessive_bools,
         reason = "Java filter set threaded through the walk"

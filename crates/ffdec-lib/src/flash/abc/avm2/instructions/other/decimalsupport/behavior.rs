@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
+#![expect(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `other/decimalsupport`; dispatch delegates to the grouped body modules.
 
@@ -48,10 +48,6 @@ pub enum DecimalsupportBehavior {
 }
 
 impl InsBehavior for DecimalsupportBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::AddPIns => super::add_p_ins::AddPIns.definition(),
@@ -70,10 +66,6 @@ impl InsBehavior for DecimalsupportBehavior {
             Self::SubtractPIns => super::subtract_p_ins::SubtractPIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -99,10 +91,6 @@ impl InsBehavior for DecimalsupportBehavior {
             Self::PushDNanIns => super::push_dnan_ins::PushDNanIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::AddPIns
@@ -123,10 +111,6 @@ impl InsBehavior for DecimalsupportBehavior {
             Self::PushDNanIns => super::push_dnan_ins::PushDNanIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::AddPIns
@@ -147,10 +131,6 @@ impl InsBehavior for DecimalsupportBehavior {
             Self::PushDNanIns => super::push_dnan_ins::PushDNanIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn target_type(&self, ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
         match self {
             Self::AddPIns
@@ -169,10 +149,6 @@ impl InsBehavior for DecimalsupportBehavior {
             Self::ConvertMPIns => super::convert_mp_ins::ConvertMPIns.target_type(ctx),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::AddPIns => super::add_p_ins::AddPIns.translate(ctx),
@@ -191,10 +167,6 @@ impl InsBehavior for DecimalsupportBehavior {
             Self::SubtractPIns => super::subtract_p_ins::SubtractPIns.translate(ctx),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn verify(
         &self,
         lda: &LocalDataArea,

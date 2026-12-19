@@ -5,7 +5,7 @@
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "one dispatch arm per ported hashCode-owning item type"
 )]

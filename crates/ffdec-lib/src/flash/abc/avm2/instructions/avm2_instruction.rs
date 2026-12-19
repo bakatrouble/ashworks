@@ -172,7 +172,7 @@ impl Avm2Instruction {
     /// (multiname/decimal/float/float4) yield
     /// `Undefined` until those types land.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java getParam returns the long offset widened to double"
     )]
@@ -207,7 +207,7 @@ impl Avm2Instruction {
     /// Non-number params (Java would throw
     /// `ClassCastException`) port as 0.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (Long) cast of the double param value truncates the same way"
     )]

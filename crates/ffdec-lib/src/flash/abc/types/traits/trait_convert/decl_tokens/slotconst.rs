@@ -26,7 +26,7 @@ use super::items::assigned_value_tokens;
 
 /// Slot/const/namespace trait declaration tokens
 /// from the IR assigned value (when present).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java TraitSlotConst.toString arity mirrors the upstream signature"
 )]

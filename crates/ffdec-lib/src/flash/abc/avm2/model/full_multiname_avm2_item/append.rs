@@ -29,7 +29,7 @@ impl FullMultinameAvm2Item {
     /// `AbcIndexing.isPropertyAmbiguous` check when it
     /// is a `TypeItem` and the caller set
     /// `LocalData.abc_index`.
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "Java appendTo overload kept whole (single algorithm)"

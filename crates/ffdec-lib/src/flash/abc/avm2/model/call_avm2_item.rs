@@ -263,10 +263,6 @@ fn bundled_call(name: &str, args: &[crate::flash::EcmaValue]) -> Option<crate::f
     use crate::flash::EcmaValue;
     use crate::flash::ecma::ecma_script as es;
     use crate::flash::ecma::ecma_script_uri as uri;
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "i32/u32 values are exact in f64 (< 2^53)"
-    )]
     let result = match name {
         "parseInt" => {
             let zero = EcmaValue::Number(0.0);

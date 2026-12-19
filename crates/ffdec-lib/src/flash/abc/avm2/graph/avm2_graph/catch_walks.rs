@@ -12,8 +12,7 @@ use super::finally_switch_helpers::{
 };
 use super::throw_states::scope_pos_after;
 /// Java `walkCatchPartsReg`.
-#[allow(
-    clippy::too_many_arguments,
+#[expect(
     clippy::needless_pass_by_value,
     reason = "mirrors the Java walkCatchPartsReg signature; the part is consumed by the recursion"
 )]
@@ -66,7 +65,7 @@ pub(super) fn walk_catch_parts_reg(
 }
 
 /// Java `walkCatchParts` (splits parts at scope drops).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::needless_pass_by_value,
     reason = "mirrors the Java walkCatchParts signature; the part is consumed by the recursion"

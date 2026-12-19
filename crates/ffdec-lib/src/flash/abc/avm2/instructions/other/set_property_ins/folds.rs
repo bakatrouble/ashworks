@@ -87,7 +87,7 @@ fn usages_contain_single(
 }
 
 /// Java `foldPrefixPropertyUpdate`.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the Java foldPrefixPropertyUpdate guard chain"
 )]
@@ -214,7 +214,7 @@ pub fn fold_prefix_property_update(
 }
 
 /// Java `foldPostfixPropertyUpdate`.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the Java foldPostfixPropertyUpdate guard chain"
 )]

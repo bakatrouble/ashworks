@@ -38,7 +38,7 @@ pub(super) enum KillAction {
 }
 
 /// Java Kill handling inside `toSourceOutput`.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the two Java Kill rewrite blocks"
 )]

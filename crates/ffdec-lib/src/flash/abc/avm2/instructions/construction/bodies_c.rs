@@ -132,7 +132,7 @@ pub mod new_catch_ins {
             })
         }
 
-        #[allow(
+        #[expect(
             clippy::expect_used,
             reason = "Java indexes methodBody.exceptions directly (NPE on a missing body)"
         )]
@@ -297,7 +297,7 @@ pub mod new_function_ins {
             })
         }
 
-        #[allow(
+        #[expect(
             clippy::expect_used,
             reason = "Java requires localData.abc for the function item"
         )]

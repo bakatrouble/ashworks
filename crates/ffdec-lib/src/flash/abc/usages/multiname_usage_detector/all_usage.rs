@@ -191,7 +191,7 @@ fn check_all_in_method(abc: &Abc, method_info: u32, ret: &mut [Vec<MultinameUsag
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java findAllMultinameUsageInTraits ports branch-by-branch"
 )]

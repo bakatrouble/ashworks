@@ -19,7 +19,7 @@ use super::Avm2Code;
 
 impl Avm2Code {
     /// Removes traps (Java `removeTraps`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java removeTraps arity mirrors the upstream signature"
     )]

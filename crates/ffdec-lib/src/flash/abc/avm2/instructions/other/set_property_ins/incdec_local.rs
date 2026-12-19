@@ -23,7 +23,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::type_item::TypeItem;
 
 /// Shared segment inputs (Java locals).
-#[allow(
+#[expect(
     clippy::struct_field_names,
     reason = "Java local names valueLocalReg/nameLocalReg/objLocalReg share the Reg suffix"
 )]

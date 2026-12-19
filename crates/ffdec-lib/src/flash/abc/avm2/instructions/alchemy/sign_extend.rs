@@ -27,7 +27,7 @@ pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "ports InsBehavior::execute signature"
 )]
@@ -85,12 +85,12 @@ pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "Java (byte)/(short) narrowing sign-extends exactly as upstream"
 )]
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "ports InsBehavior::execute signature"
 )]
@@ -148,12 +148,12 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "Java (short) narrowing sign-extends exactly as upstream"
 )]
-#[allow(
+#[expect(
     clippy::unnecessary_wraps,
     reason = "ports InsBehavior::execute signature"
 )]

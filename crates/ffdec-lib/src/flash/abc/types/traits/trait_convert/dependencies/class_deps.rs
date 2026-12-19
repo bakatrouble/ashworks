@@ -21,7 +21,7 @@ use crate::graph::dotted_chain::DottedChain;
 use super::base_dependencies;
 use super::traits_get_dependencies;
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "Java getDependencies arity mirrors the upstream signature; the Java method ports section-by-section"
@@ -150,7 +150,7 @@ pub(super) fn class_dependencies(
     );
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java getDependencies arity mirrors the upstream signature"
 )]
@@ -189,7 +189,7 @@ fn parse_script_init_static_vars(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java getDependencies arity mirrors the upstream signature"
 )]

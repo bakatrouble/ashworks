@@ -56,7 +56,7 @@ impl ClassPath {
     pub fn java_hash_code(&self) -> i32 {
         use std::hash::{Hash, Hasher};
 
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java int hashCode wraps the 64-bit hash to 32 bits"
         )]

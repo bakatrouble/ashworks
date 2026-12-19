@@ -90,7 +90,7 @@ impl Avm2Code {
     }
 
     /// Java `toASMSource` writer form.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,

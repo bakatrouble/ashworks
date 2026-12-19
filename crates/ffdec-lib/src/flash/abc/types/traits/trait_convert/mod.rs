@@ -166,7 +166,7 @@ fn resolve_private_kind(
 /// Writes modifiers (Java `getModifiers` core;
 /// custom-namespace resolution via the pool,
 /// generated namespaces deferred).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java getModifiers arity mirrors the upstream signature"
 )]
@@ -231,7 +231,7 @@ pub fn write_modifiers(
 /// Prints an assigned initializer value (Java
 /// `getValueStr` assigned branch; highlight
 /// start/end calls dropped).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java LocalData.create arity mirrors the upstream factory"
 )]
@@ -262,7 +262,7 @@ fn write_assigned_value(
 
 /// Slot/const trait AS conversion (Java
 /// `TraitSlotConst.toString` core).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]

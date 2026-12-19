@@ -73,7 +73,7 @@ impl SetPropertyAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
     #[must_use]
-    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,

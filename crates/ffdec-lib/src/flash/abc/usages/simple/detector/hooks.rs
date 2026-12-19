@@ -25,10 +25,6 @@ impl AbcWalker for DetectorWalker<'_> {
     /// description always starts with the script
     /// prefix upstream, even for orphan/Class walks;
     /// preserved as written.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java handleMetadataInfo signature ports 1:1"
-    )]
     fn handle_metadata_info(
         &mut self,
         abc: &Abc,
@@ -186,10 +182,6 @@ impl AbcWalker for DetectorWalker<'_> {
 
     /// Java `handleTraitSlotConst` override
     /// (ABCSimpleUsageDetector.java:435-470).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java handleTraitSlotConst signature ports 1:1"
-    )]
     fn handle_trait_slot_const(
         &mut self,
         abc: &Abc,
@@ -262,10 +254,6 @@ impl AbcWalker for DetectorWalker<'_> {
 
     /// Java `handleMethodInfo` override
     /// (ABCSimpleUsageDetector.java:472-520).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java handleMethodInfo signature ports 1:1"
-    )]
     fn handle_method_info(
         &mut self,
         abc: &Abc,
@@ -345,7 +333,7 @@ impl AbcWalker for DetectorWalker<'_> {
 /// `handleTraitMethodBase`,
 /// ABCSimpleUsageDetector.java:375-395; the
 /// method-info usage is commented out upstream).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java handleTraitMethodBase signature ports 1:1"
 )]

@@ -11,7 +11,7 @@ use crate::graph::dotted_chain::DottedChain;
 
 /// Collects the class's method trait bodies and pre-renders them
 /// on the batch pool during the pre-pass.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "class conversion arity mirrors the upstream signature"
 )]

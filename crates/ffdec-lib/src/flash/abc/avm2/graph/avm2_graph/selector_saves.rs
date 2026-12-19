@@ -18,10 +18,6 @@ use super::finally_switch_helpers::{find_finally_selector_switch, stack_pos};
 /// Removes saves of the hidden finally selector
 /// around nested try blocks (Java
 /// `removeFinallySelectorSaves`).
-#[allow(
-    clippy::expect_used,
-    reason = "block subs were just checked with is_block_item in the same branch"
-)]
 pub(super) fn remove_finally_selector_saves(
     owner: &Avm2Graph,
     graph: &Graph,
@@ -110,7 +106,7 @@ fn is_finally_selector_restore(
 impl Avm2Graph {
     /// Java `checkPartOutput` hook body (detect, then
     /// catch printing).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java checkPartOutput arity forwarded to the checkTry halves"
     )]

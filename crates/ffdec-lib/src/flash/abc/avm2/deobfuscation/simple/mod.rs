@@ -120,7 +120,7 @@ pub(crate) fn make_push_ecma(abc: &Abc, value: &EcmaValue) -> Option<Avm2Instruc
                 && *number >= f64::from(i32::MIN)
                 && *number <= f64::from(i32::MAX)
             {
-                #[allow(
+                #[expect(
                     clippy::cast_possible_truncation,
                     reason = "integral f64 range-checked to i32 above"
                 )]

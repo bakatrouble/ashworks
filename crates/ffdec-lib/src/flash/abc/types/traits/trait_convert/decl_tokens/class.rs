@@ -44,7 +44,7 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 }
 
 /// Per-trait declaration token dispatch.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
@@ -117,7 +117,7 @@ pub fn trait_decl_tokens(
 }
 
 /// Filtered trait list tokens (Java `Traits.toString`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
@@ -172,10 +172,9 @@ pub fn traits_tokens(
 }
 
 /// Class/interface trait declaration tokens.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     reason = "Java toString arity mirrors the upstream signature; the Java method ports section-by-section"
 )]
 #[must_use]

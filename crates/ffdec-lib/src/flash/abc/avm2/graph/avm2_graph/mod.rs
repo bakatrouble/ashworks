@@ -116,7 +116,7 @@ impl Avm2Graph {
     /// `scope_stack`/`local_scope_stack` parameters
     /// are unused upstream (they travel on the local
     /// data instead) and kept for signature parity.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 14-argument Java AVM2Graph constructor"
     )]
@@ -183,9 +183,8 @@ pub type TranslateViaGraphResult =
     Result<(Vec<crate::ir::Stmt>, Option<FinalProcessLocalData>), SecondPassException>;
 
 /// Translates via graph (Java `translateViaGraph`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::implicit_hasher,
     clippy::needless_pass_by_value,
     reason = "mirrors the 21-argument Java translateViaGraph entry; Java Set<String> usedDeobfuscations is the port HashSet; shared Rc registries pass by value as upstream aliases them"

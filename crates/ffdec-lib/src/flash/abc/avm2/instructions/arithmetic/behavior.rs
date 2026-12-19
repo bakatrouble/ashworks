@@ -46,10 +46,6 @@ pub enum ArithmeticBehavior {
 }
 
 impl InsBehavior for ArithmeticBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::AddIIns => super::add_i_ins::AddIIns.definition(),
@@ -69,10 +65,6 @@ impl InsBehavior for ArithmeticBehavior {
             Self::SubtractIns => super::subtract_ins::SubtractIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -101,10 +93,6 @@ impl InsBehavior for ArithmeticBehavior {
             Self::SubtractIns => super::subtract_ins::SubtractIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::AddIIns => super::add_i_ins::AddIIns.stack_pop_count(ins, abc),
@@ -124,10 +112,6 @@ impl InsBehavior for ArithmeticBehavior {
             Self::SubtractIns => super::subtract_ins::SubtractIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::AddIIns => super::add_i_ins::AddIIns.stack_push_count(ins, abc),
@@ -147,10 +131,6 @@ impl InsBehavior for ArithmeticBehavior {
             Self::SubtractIns => super::subtract_ins::SubtractIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::AddIIns => super::add_i_ins::AddIIns.translate(ctx),

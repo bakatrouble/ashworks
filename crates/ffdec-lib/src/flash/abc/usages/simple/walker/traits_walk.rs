@@ -12,7 +12,7 @@ use super::optional::{optional_handle_class, optional_handle_method_info};
 use super::{AbcWalker, WalkType};
 
 /// Trait walk (Java `walkTraits`, ABCWalker.java:214-255).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "Java walkTraits signature and body port branch-by-branch"

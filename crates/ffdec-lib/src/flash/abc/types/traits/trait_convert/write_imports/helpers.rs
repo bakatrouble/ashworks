@@ -112,9 +112,8 @@ pub(super) fn pool_string_id(pool: &Avm2ConstantPool, value: &str) -> i32 {
 /// Script-initializer deps + self-import
 /// filtering (Java `methodIndex != -1`
 /// branch of `Trait.writeImports`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::cognitive_complexity,
     reason = "Java branch arity mirrors the upstream signature"
 )]
 pub(super) fn apply_method_index_filter(

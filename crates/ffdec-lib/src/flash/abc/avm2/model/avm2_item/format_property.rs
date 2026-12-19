@@ -160,7 +160,7 @@ fn get_shadowed_trait_qualifier(
 /// The Java `HighlightData` payload and `allowWrapHere`
 /// calls are dropped by the plain-core writer (see
 /// module doc).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "Java formatProperty kept whole (single algorithm)"

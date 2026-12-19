@@ -108,7 +108,7 @@ fn set_result_value(
 
 /// Java `SetTypeIns.handleResult` (reachable prefix;
 /// see module doc).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::implicit_hasher,

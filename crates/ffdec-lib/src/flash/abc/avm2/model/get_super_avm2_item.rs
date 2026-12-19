@@ -54,7 +54,6 @@ impl Clone for GetSuperAvm2Item {
 
 impl GetSuperAvm2Item {
     /// Constructs the item (Java constructor).
-    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
     #[must_use]
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,

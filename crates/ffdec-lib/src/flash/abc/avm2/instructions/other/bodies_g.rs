@@ -174,11 +174,7 @@ pub mod set_slot_ins {
         );
     }
 
-    #[allow(
-        clippy::too_many_arguments,
-        clippy::too_many_lines,
-        reason = "Java fold locals and guard chain"
-    )]
+    #[expect(clippy::too_many_lines, reason = "Java fold locals and guard chain")]
     fn fold_inc_dec_slot(
         ctx: &mut InsTranslateCtx,
         obj: &dyn GraphTargetItem,

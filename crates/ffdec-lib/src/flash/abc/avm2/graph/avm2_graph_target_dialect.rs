@@ -52,11 +52,7 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         "AVM2".to_string()
     }
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "Java distinguishes integral doubles by value"
-    )]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "range-checked against i32 bounds above"
     )]

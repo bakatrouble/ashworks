@@ -14,7 +14,7 @@ use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 /// whether anything was written).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java writeImports arity mirrors the upstream signature"
 )]

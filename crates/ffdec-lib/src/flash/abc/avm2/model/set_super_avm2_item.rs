@@ -78,7 +78,7 @@ impl Clone for SetSuperAvm2Item {
 impl SetSuperAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
-    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
     #[must_use]
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,

@@ -53,7 +53,7 @@ pub fn escape_pcode_string(value: &str) -> String {
 impl Avm2Instruction {
     /// Java `getParams`.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "faithful port of the Java operand-kind switch"

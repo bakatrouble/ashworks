@@ -17,14 +17,14 @@ pub struct NotSameException {
 impl NotSameException {
     /// Constructs at a position (Java constructor).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java casts the long position to int before hex formatting"
     )]
     pub fn new(pos: i64) -> Self {
         // Java casts to int first: Helper.formatHex((int) pos, 8).
         let value = pos as i32;
-        #[allow(
+        #[expect(
             clippy::cast_sign_loss,
             reason = "Java Integer.toHexString renders two's-complement unsigned hex"
         )]

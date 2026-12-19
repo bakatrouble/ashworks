@@ -102,7 +102,7 @@ impl GraphTargetItem for BitOrAvm2Item {
         self.binary_base().is_variable_computed()
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
         reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"

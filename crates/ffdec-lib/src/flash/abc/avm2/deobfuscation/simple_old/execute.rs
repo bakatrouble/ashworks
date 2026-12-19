@@ -54,7 +54,7 @@ fn contains_inline(inline_ins: &[Avm2Instruction], ins: &Avm2Instruction) -> boo
     })
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,

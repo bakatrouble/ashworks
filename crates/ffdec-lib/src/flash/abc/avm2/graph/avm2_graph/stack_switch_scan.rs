@@ -18,7 +18,7 @@ use super::local_regs_usage::walk_local_regs_usage;
 
 /// Scans found pop/setlocal ips for the finally
 /// dispatch switch (Java `loopFound` block).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java inline block over the shared detection locals"
 )]

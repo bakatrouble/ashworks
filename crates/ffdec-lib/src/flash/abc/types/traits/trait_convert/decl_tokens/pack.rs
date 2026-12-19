@@ -47,10 +47,6 @@ fn top_level_imports_tokens(block: &ImportBlock) -> Tokens {
     out
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java toStringPackaged arity mirrors the upstream signature"
-)]
 fn packaged_trait_tokens(
     pack: &ScriptPack,
     abc_index: &AbcIndexing,
@@ -112,8 +108,7 @@ fn packaged_trait_tokens(
 }
 
 /// Script text tokens (Java `ScriptPack.appendTo` core).
-#[allow(
-    clippy::too_many_arguments,
+#[expect(
     clippy::implicit_hasher,
     clippy::too_many_lines,
     reason = "Java appendTo arity mirrors the upstream signature"

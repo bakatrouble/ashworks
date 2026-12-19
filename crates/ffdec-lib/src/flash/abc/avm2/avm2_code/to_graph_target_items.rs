@@ -40,11 +40,8 @@ use super::to_graph_ir_tail::apply_trailing_trims_ir;
 impl Avm2Code {
     /// Java `toGraphTargetItems`, returning the
     /// structured IR body (Plan D cut inside this fn).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        clippy::implicit_hasher,
         clippy::needless_pass_by_value,
         reason = "Java signature arity (21 params) forwarded to translateViaGraph (owned sets like Java); promotion loop mirrors the Java indexed loop"
     )]
@@ -325,9 +322,8 @@ impl Avm2Code {
 /// `toGraphTargetItems`; legacy port in
 /// `to_graph_items_declarations.rs`, IR ports in
 /// `inject_ir*`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::too_many_lines,
     reason = "Java declarations tail over the shared registries"
 )]
 fn inject_ir_declarations(

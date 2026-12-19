@@ -63,11 +63,10 @@ impl Avm2Graph {
     /// Java `checkPartOutput` → `checkTry` (part A:
     /// detection through finally printing; returns
     /// `None` when no try applies — Java `false`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        clippy::expect_used,
         reason = "faithful port of the Java checkTry detection half; expects guard the finally/local-data branches checked above"
     )]
     pub(super) fn check_try_detect(

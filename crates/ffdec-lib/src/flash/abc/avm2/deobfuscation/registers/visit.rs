@@ -50,8 +50,7 @@ fn is_branch(code: i32) -> bool {
     is_if_type(code) || code == op::LookupSwitch
 }
 
-#[allow(
-    clippy::too_many_lines,
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java visitCode ports section-by-section"
 )]

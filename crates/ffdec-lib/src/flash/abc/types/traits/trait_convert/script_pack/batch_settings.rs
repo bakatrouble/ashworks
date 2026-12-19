@@ -33,7 +33,7 @@ use super::batch::{BatchPackError, BatchPackOutcome};
 /// The defaults-only entry points above leave
 /// these at `ConvertData::new()` defaults.
 #[derive(Debug, Clone, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the Java ScriptExportSettings seed fields 1:1"
 )]
@@ -140,10 +140,6 @@ pub(crate) fn cached_indexing(batch_id: usize, shared: &[Abc]) -> Rc<AbcIndexing
 /// `ConvertData`, shared-index `convert_pack` +
 /// `to_source_pack`, then the include-all-classes
 /// and generated-namespaces tails.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "batch render carries snapshot, shared ABCs, indexing, settings and optional render seed"
-)]
 pub(super) fn render_one_with(
     snap: &SettingsSnapshot,
     shared: &[Abc],

@@ -157,7 +157,7 @@ impl InsTranslateCtx<'_> {
     /// producers (FLEX-275 S3): recorded IR when present,
     /// else converts the popped old item on demand with
     /// this stack's converter state carried across pops.
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "Java stack.pop() assumes a non-empty operand stack"
     )]

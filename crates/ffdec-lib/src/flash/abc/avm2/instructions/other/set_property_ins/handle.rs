@@ -80,7 +80,7 @@ pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporary
 }
 
 /// Java `handleSetProperty` (InstructionDefinition).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the Java handleSetProperty segment dispatch"
 )]

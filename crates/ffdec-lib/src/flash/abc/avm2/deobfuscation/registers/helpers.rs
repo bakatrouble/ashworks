@@ -45,7 +45,7 @@ pub fn get_registers(code: &Avm2Code) -> HashSet<i32> {
 /// `replaceSingleUseRegisters`; the unused Java
 /// parameters classIndex/isStatic/scriptIndex/
 /// trait/methodInfo are dropped).
-#[allow(clippy::implicit_hasher, reason = "Java Map is the port HashMap")]
+#[expect(clippy::implicit_hasher, reason = "Java Map is the port HashMap")]
 pub fn replace_single_use_registers(
     code: &mut Avm2Code,
     body: &mut MethodBody,

@@ -49,7 +49,7 @@ pub mod construct_ins {
             true
         }
 
-        #[allow(
+        #[expect(
             clippy::too_many_lines,
             reason = "faithful port of the Java ConstructIns.translate XML/RegExp/construct dispatch"
         )]

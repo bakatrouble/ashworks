@@ -111,7 +111,7 @@ fn name_at(abc: &Abc, operand: i32) -> Option<String> {
 }
 
 /// Integer constant pushed by `ins`, when any.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "value already filtered to integral doubles; only 0/1 compared"
 )]
@@ -177,7 +177,7 @@ fn following_setlocal(code: &[Avm2Instruction], at: usize) -> Option<i32> {
 /// `param1` replacement), ready to merge into
 /// the caller's `local_reg_names` map.
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "single per-body scan running the five rules in priority order"

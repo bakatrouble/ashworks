@@ -156,7 +156,7 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait, suffix: bool) -> String {
 
 /// Trait list printing (Java `Traits.toString`
 /// filtered overload, sequential path).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]

@@ -18,7 +18,7 @@ use super::{AbcWalker, WalkType};
 /// Optional class handling (Java `optionalHandleClass`,
 /// ABCWalker.java:116-128; the handled set is never
 /// inserted into upstream — see `walker` module doc).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java optionalHandleClass signature ports 1:1"
 )]
@@ -113,7 +113,7 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
 
 /// Optional method-info handling (Java
 /// `optionalHandleMethodInfo`, ABCWalker.java:145-164).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java optionalHandleMethodInfo signature ports 1:1"
 )]
@@ -178,7 +178,7 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
 /// differs only for a body-trait class whose index
 /// enters the infos set during the same body-trait
 /// walk; documented deviation).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java optionalHandleMethodBody signature ports 1:1"
 )]

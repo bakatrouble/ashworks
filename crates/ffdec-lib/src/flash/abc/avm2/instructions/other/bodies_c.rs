@@ -141,7 +141,7 @@ pub mod get_property_ins {
             Ok(false)
         }
 
-        #[allow(
+        #[expect(
             clippy::too_many_lines,
             reason = "faithful port of the Java dup-removal rewrite chain in GetPropertyIns.translate"
         )]

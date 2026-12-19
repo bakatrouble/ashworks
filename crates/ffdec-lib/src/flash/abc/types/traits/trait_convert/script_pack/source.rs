@@ -25,7 +25,7 @@ impl ScriptPack {
     /// otherwise), populating shared `ConvertData` before
     /// `to_source_pack_tokens` prints. Returns whether the script
     /// initializer is empty.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "Java ScriptPack.convert arity/body mirrors the upstream method"
     )]
@@ -150,10 +150,6 @@ impl ScriptPack {
 
     /// Script text tokens (Java `ScriptPack.appendTo` core)
     /// using the genco-as3 declaration builder.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java appendTo arity mirrors the upstream signature"
-    )]
     #[must_use]
     pub fn to_source_pack_tokens(
         &self,
@@ -177,10 +173,6 @@ impl ScriptPack {
 
     /// Compatibility GraphTextWriter wrapper for tests/old callers;
     /// production uses [`Self::to_source_pack_tokens`].
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java appendTo arity mirrors the upstream signature"
-    )]
     pub fn to_source_pack(
         &self,
         writer: &mut GraphTextWriter,

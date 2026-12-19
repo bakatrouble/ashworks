@@ -20,10 +20,6 @@ use super::finally_switch_helpers::{is_get_local_ins, is_opcode, set_local_regis
 /// Whether an exception is a catch-all (Java
 /// `isCatchAll`): finally-shaped exception whose
 /// detected kind stayed unknown.
-#[allow(
-    dead_code,
-    reason = "used by getCatchedExceptionIds (throw_state_helpers)"
-)]
 pub(super) fn is_catch_all(local_data: &Avm2LocalData, exceptions: &[Exception], e: i32) -> bool {
     let index = usize::try_from(e).unwrap_or(usize::MAX);
     exceptions
@@ -81,7 +77,7 @@ pub(super) fn scope_pos_after(stats: &CodeStats, ip: usize) -> i32 {
 
 impl Avm2Graph {
     /// Java `getThrowStates`.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "faithful port of the Java getThrowStates body"

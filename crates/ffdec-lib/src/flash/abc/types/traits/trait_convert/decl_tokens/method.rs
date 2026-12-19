@@ -50,7 +50,7 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 /// Method body tokens with cache reuse and prepass conversion
 /// (Java `TraitMethodGetterSetter` body part). `None` when the
 /// method has no body.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
@@ -136,7 +136,7 @@ pub fn method_trait_body_tokens(
     )
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toStringHeader arity mirrors the upstream signature"
 )]
@@ -214,7 +214,7 @@ fn signature_parts(
 }
 
 /// Method/getter/setter trait declaration tokens.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
@@ -310,7 +310,7 @@ pub fn method_trait_tokens(
 }
 
 /// Function trait declaration tokens.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]

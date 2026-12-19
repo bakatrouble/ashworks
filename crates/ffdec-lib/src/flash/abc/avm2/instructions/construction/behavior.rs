@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `construction`; dispatch delegates to the grouped body modules.
 
@@ -35,10 +34,6 @@ pub enum ConstructionBehavior {
 }
 
 impl InsBehavior for ConstructionBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::ConstructIns => super::construct_ins::ConstructIns.definition(),
@@ -52,10 +47,6 @@ impl InsBehavior for ConstructionBehavior {
             Self::NewObjectIns => super::new_object_ins::NewObjectIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -76,10 +67,6 @@ impl InsBehavior for ConstructionBehavior {
             Self::NewObjectIns => super::new_object_ins::NewObjectIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn is_not_compile_time_supported(&self) -> bool {
         match self {
             Self::ConstructPropIns
@@ -97,10 +84,6 @@ impl InsBehavior for ConstructionBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::NewActivationIns | Self::NewCatchIns | Self::NewFunctionIns => {
@@ -118,10 +101,6 @@ impl InsBehavior for ConstructionBehavior {
             Self::NewObjectIns => super::new_object_ins::NewObjectIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::ConstructSuperIns => self.definition().stack_push,
@@ -141,10 +120,6 @@ impl InsBehavior for ConstructionBehavior {
             Self::NewObjectIns => super::new_object_ins::NewObjectIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::ConstructIns => super::construct_ins::ConstructIns.translate(ctx),

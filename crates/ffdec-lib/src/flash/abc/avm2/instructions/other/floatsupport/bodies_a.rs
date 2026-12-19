@@ -49,7 +49,7 @@ pub mod convert_f4_ins {
             verify_no_flash_player(&self.definition(), lda, constants, ins)
         }
 
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (float) cast of the double value truncates the same way"
         )]
@@ -150,7 +150,7 @@ pub mod convert_f_ins {
             verify_no_flash_player(&self.definition(), lda, constants, ins)
         }
 
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (float) cast of the double value truncates the same way"
         )]

@@ -21,10 +21,6 @@ fn find_body(abc: &Abc, method_index: u32) -> Option<&MethodBody> {
     abc.bodies.iter().find(|body| body.method == method_index)
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java removeTraps arity mirrors the upstream signature"
-)]
 fn body_remove_traps(
     abc: &Rc<Abc>,
     method_index: u32,
@@ -54,10 +50,6 @@ fn body_remove_traps(
 
 /// Trap-removal count for one trait (Java
 /// polymorphic `Trait.removeTraps`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java removeTraps arity mirrors the upstream signature"
-)]
 #[must_use]
 pub fn trait_remove_traps(
     abc: &Rc<Abc>,
@@ -121,10 +113,6 @@ pub fn trait_remove_traps(
 
 /// Trap-removal count for a trait list (Java
 /// `Traits.removeTraps`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java removeTraps arity mirrors the upstream signature"
-)]
 #[must_use]
 pub fn traits_remove_traps(
     abc: &Rc<Abc>,

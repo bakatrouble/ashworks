@@ -73,12 +73,11 @@ fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: &[Vec<Stmt>
 impl Avm2Graph {
     /// Assembles the try item and prints the
     /// after part (Java `checkTry` tail).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         clippy::unused_self,
-        clippy::expect_used,
         reason = "faithful port of the Java checkTry assembly tail; Java instance method over Graph state; expect guards the checked inner-try shape"
     )]
     pub(super) fn assemble_try_item(

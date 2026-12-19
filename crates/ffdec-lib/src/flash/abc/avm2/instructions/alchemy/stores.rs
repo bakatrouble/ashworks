@@ -27,10 +27,6 @@ pub(super) fn stores_si8_translate(ctx: &mut InsTranslateCtx) {
     )));
 }
 
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
-)]
 pub(super) fn stores_si8_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -82,10 +78,6 @@ pub(super) fn stores_si16_translate(ctx: &mut InsTranslateCtx) {
     )));
 }
 
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
-)]
 pub(super) fn stores_si16_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -137,10 +129,6 @@ pub(super) fn stores_si32_translate(ctx: &mut InsTranslateCtx) {
     )));
 }
 
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
-)]
 pub(super) fn stores_si32_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -192,10 +180,6 @@ pub(super) fn stores_sf32_translate(ctx: &mut InsTranslateCtx) {
     )));
 }
 
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
-)]
 pub(super) fn stores_sf32_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -247,10 +231,6 @@ pub(super) fn stores_sf64_translate(ctx: &mut InsTranslateCtx) {
     )));
 }
 
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
-)]
 pub(super) fn stores_sf64_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,

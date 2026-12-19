@@ -250,7 +250,7 @@ pub mod get_lex_ins {
             })
         }
 
-        #[allow(
+        #[expect(
             clippy::expect_used,
             reason = "Java requires localData constants for the lex item"
         )]

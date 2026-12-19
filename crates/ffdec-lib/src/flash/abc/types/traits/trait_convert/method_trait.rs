@@ -63,7 +63,7 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 /// `toStringHeader` for method/function
 /// traits; the `native` placement difference
 /// is handled by callers via `native_first`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toStringHeader arity mirrors the upstream signature"
 )]
@@ -134,7 +134,7 @@ fn write_signature(
 /// `TraitMethodGetterSetter.toString` body
 /// part). Returns false when there is no body
 /// to print (interface/native declaration).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
@@ -225,7 +225,7 @@ fn write_method_body(
 
 /// Method/getter/setter trait AS conversion
 /// (Java `TraitMethodGetterSetter.toString`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
@@ -286,7 +286,7 @@ pub fn method_trait_to_string(
 
 /// Function trait AS conversion (Java
 /// `TraitFunction.toString`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]

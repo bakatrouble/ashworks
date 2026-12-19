@@ -58,11 +58,10 @@ impl Avm2Graph {
     }
 
     /// Java `check`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        clippy::expect_used,
         reason = "faithful port of the Java AVM2Graph.check switch-detection body; expect guards the linear-index shape checked above"
     )]
     pub(super) fn check_impl(

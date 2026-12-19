@@ -59,7 +59,7 @@ pub struct AbcCleaner;
 impl AbcCleaner {
     /// Cleans unused items from an ABC (Java `clean`,
     /// ABCCleaner.java:66-351).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "Java clean() ports step-by-step in upstream order"

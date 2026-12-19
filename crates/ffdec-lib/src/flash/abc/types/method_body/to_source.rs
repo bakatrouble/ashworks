@@ -30,7 +30,7 @@ use crate::graph::scope_stack::ScopeStack;
 
 /// Converts a method body to graph items (Java
 /// `MethodBody.convert` AS branch core).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java convert arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -74,7 +74,7 @@ pub fn convert_method_body_items(
 
 /// [`convert_method_body_items`] returning the local register
 /// names computed during conversion for reuse when printing.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java convert arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -161,7 +161,7 @@ pub fn convert_method_body_items_with_names(
 }
 
 /// [`write_method_body_items_with_heuristic`] plus the `ConvertData.deobfuscationMode` carry (FLEX-256).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -204,7 +204,7 @@ pub fn method_body_tokens_full(
     )
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -243,7 +243,7 @@ pub fn write_method_body_items_full(
 
 /// [`write_method_body_items_full`] with local register names
 /// already computed by conversion (no second code decode).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -281,7 +281,7 @@ pub fn method_body_tokens_full_with_names(
     )
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
@@ -320,7 +320,7 @@ pub fn write_method_body_items_full_with_names(
     crate::ir::tokens::write_tokens(writer, &tokens);
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"

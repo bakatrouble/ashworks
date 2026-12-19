@@ -27,7 +27,7 @@ use super::typed_src_of;
 /// Java segment: output tail
 /// `SetProperty(Increment/SetLocal(Convert(GetProperty)))`
 /// with matching duplicate temps becomes post-inc/dec.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the Java TestIncDec6-with-result rewrite"
 )]
@@ -179,7 +179,7 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
 
 /// Java chained-assignment segment (active part before
 /// the commented-out tail).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "faithful port of the Java chained-assignment rewrite"
 )]

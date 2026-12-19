@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `xml`; dispatch delegates to the grouped body modules.
 
@@ -27,10 +26,6 @@ pub enum XmlBehavior {
 }
 
 impl InsBehavior for XmlBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::CheckFilterIns => super::check_filter_ins::CheckFilterIns.definition(),
@@ -40,10 +35,6 @@ impl InsBehavior for XmlBehavior {
             Self::EscXElemIns => super::esc_x_elem_ins::EscXElemIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -60,10 +51,6 @@ impl InsBehavior for XmlBehavior {
             Self::EscXElemIns => super::esc_x_elem_ins::EscXElemIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::DxnsIns => self.definition().stack_pop,
@@ -75,10 +62,6 @@ impl InsBehavior for XmlBehavior {
             Self::EscXElemIns => super::esc_x_elem_ins::EscXElemIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::DxnsIns | Self::DxnsLateIns => self.definition().stack_push,
@@ -89,10 +72,6 @@ impl InsBehavior for XmlBehavior {
             Self::EscXElemIns => super::esc_x_elem_ins::EscXElemIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::CheckFilterIns => super::check_filter_ins::CheckFilterIns.translate(ctx),

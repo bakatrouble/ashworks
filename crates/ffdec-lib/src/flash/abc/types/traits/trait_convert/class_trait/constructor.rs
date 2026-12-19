@@ -15,7 +15,7 @@ use super::plain_name;
 
 /// Constructor printing (Java instance
 /// initializer block of `TraitClass.toString`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java block arity mirrors the upstream signature"
 )]

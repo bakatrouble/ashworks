@@ -45,7 +45,7 @@ type InitializerCaches = (
 
 /// Pre-converted class/instance initializer caches (Java
 /// `convert()` prepass reuse).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "class conversion arity mirrors the upstream signature"
 )]
@@ -163,7 +163,7 @@ pub(super) fn cached_initializers(
 
 /// Constructor declaration tokens (Java instance
 /// initializer block of `TraitClass.toString`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java constructor arity mirrors the upstream signature"
 )]

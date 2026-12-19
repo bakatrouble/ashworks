@@ -37,9 +37,8 @@ fn jump_targets(code: &Avm2Code) -> Vec<i32> {
 
 /// Constant-branch folding driver (Java
 /// `removeObfuscationIfs`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::cognitive_complexity,
     reason = "Java driver arity mirrors the upstream signature; the Java method ports section-by-section"
 )]
 pub fn remove_obfuscation_ifs(

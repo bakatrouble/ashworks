@@ -17,7 +17,6 @@ fn state_of(states: &[(GraphPartRef, i32)], part: &GraphPartRef) -> i32 {
         .map_or(0, |(_, state)| *state)
 }
 
-#[allow(dead_code, reason = "consumed by the check port (next slice)")]
 impl Avm2Graph {
     /// Java `partIsSwitch`.
     pub(super) fn part_is_switch_impl(&self, part: &GraphPartRef) -> bool {

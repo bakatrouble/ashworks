@@ -15,7 +15,7 @@ use super::finally_switch_helpers::{
 
 /// Applies a detected finally switch (Java tail of
 /// the `getIgnoredSwitches` loop body).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,

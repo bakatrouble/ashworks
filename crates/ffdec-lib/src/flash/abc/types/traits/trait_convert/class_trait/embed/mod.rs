@@ -62,7 +62,7 @@ pub fn swf_metadata_line_by_class(swf: &Swf) -> HashMap<String, String> {
     };
     let width = (f64::from(swf.display_rect.x_max - swf.display_rect.x_min) / 20.0).round();
     let height = (f64::from(swf.display_rect.y_max - swf.display_rect.y_min) / 20.0).round();
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) Math.round(...) narrowing"
     )]
@@ -80,7 +80,7 @@ pub fn swf_metadata_line_by_class(swf: &Swf) -> HashMap<String, String> {
         }
     }
     let frame_rate = swf.frame_rate;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java Math.round float -> int narrowing for integer frame rates"
     )]

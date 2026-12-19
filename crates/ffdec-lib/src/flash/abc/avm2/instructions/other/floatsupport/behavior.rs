@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `other/floatsupport`; dispatch delegates to the grouped body modules.
 
@@ -34,10 +33,6 @@ pub enum FloatsupportBehavior {
 }
 
 impl InsBehavior for FloatsupportBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::ConvertF4Ins => super::convert_f4_ins::ConvertF4Ins.definition(),
@@ -49,10 +44,6 @@ impl InsBehavior for FloatsupportBehavior {
             Self::UnPlusIns => super::un_plus_ins::UnPlusIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -69,10 +60,6 @@ impl InsBehavior for FloatsupportBehavior {
             Self::PushFloatIns => super::push_float_ins::PushFloatIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::Sf32x4Ins => self.definition().stack_pop,
@@ -84,10 +71,6 @@ impl InsBehavior for FloatsupportBehavior {
             Self::UnPlusIns => super::un_plus_ins::UnPlusIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::Sf32x4Ins => self.definition().stack_push,
@@ -99,10 +82,6 @@ impl InsBehavior for FloatsupportBehavior {
             Self::UnPlusIns => super::un_plus_ins::UnPlusIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn target_type(&self, ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
         match self {
             Self::Lf32x4Ins
@@ -114,10 +93,6 @@ impl InsBehavior for FloatsupportBehavior {
             Self::ConvertFIns => super::convert_f_ins::ConvertFIns.target_type(ctx),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::Sf32x4Ins | Self::UnPlusIns => (),
@@ -128,10 +103,6 @@ impl InsBehavior for FloatsupportBehavior {
             Self::PushFloatIns => super::push_float_ins::PushFloatIns.translate(ctx),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn verify(
         &self,
         lda: &LocalDataArea,

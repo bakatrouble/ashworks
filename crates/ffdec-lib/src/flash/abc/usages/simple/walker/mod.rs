@@ -49,7 +49,7 @@ pub enum WalkType {
 /// ABCWalker.java:270-387; all default to no-ops).
 pub trait AbcWalker {
     /// Handle method info (Java `handleMethodInfo`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java ABCWalker hook signature ports 1:1"
     )]
@@ -68,7 +68,7 @@ pub trait AbcWalker {
     }
 
     /// Handle method body (Java `handleMethodBody`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java ABCWalker hook signature ports 1:1"
     )]
@@ -100,7 +100,7 @@ pub trait AbcWalker {
 
     /// Handle trait slot const (Java
     /// `handleTraitSlotConst`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java handleTraitSlotConst signature ports 1:1"
     )]
@@ -121,7 +121,7 @@ pub trait AbcWalker {
 
     /// Handle trait method/getter/setter (Java
     /// `handleTraitMethodGetterSetter`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java ABCWalker hook signature ports 1:1"
     )]
@@ -138,7 +138,7 @@ pub trait AbcWalker {
     }
 
     /// Handle trait function (Java `handleTraitFunction`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java ABCWalker hook signature ports 1:1"
     )]
@@ -165,7 +165,7 @@ pub trait AbcWalker {
     }
 
     /// Handle metadata info (Java `handleMetadataInfo`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java handleMetadataInfo signature ports 1:1"
     )]

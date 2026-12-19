@@ -72,7 +72,7 @@ impl Avm2GraphSource {
     /// Constructs the source (Java constructor; runs
     /// `calculateDebugFileLine` on the code).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 10-argument Java AVM2GraphSource constructor"
     )]
@@ -189,10 +189,6 @@ impl GraphSource for Avm2GraphSource {
         self.code.borrow().pos2adr(pos)
     }
 
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the 10-argument Java translatePart"
-    )]
     fn translate_part(
         &self,
         output: &mut Vec<Box<dyn GraphTargetItem>>,

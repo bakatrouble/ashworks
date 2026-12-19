@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `other`; dispatch delegates to the grouped body modules.
 
@@ -75,10 +74,6 @@ pub enum OtherBehavior {
 }
 
 impl InsBehavior for OtherBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::BkptIns => super::bkpt_ins::BkptIns.definition(),
@@ -114,10 +109,6 @@ impl InsBehavior for OtherBehavior {
             Self::TimestampIns => super::timestamp_ins::TimestampIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -168,10 +159,6 @@ impl InsBehavior for OtherBehavior {
             Self::TimestampIns => super::timestamp_ins::TimestampIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn is_exit_instruction(&self) -> bool {
         match self {
             Self::BkptIns
@@ -205,10 +192,6 @@ impl InsBehavior for OtherBehavior {
             Self::ThrowIns => super::throw_ins::ThrowIns.is_exit_instruction(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn is_not_compile_time_supported(&self) -> bool {
         match self {
             Self::BkptIns
@@ -245,10 +228,6 @@ impl InsBehavior for OtherBehavior {
                 .is_not_compile_time_supported(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn scope_stack_delta(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::BkptIns

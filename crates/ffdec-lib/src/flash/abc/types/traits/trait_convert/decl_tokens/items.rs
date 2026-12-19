@@ -120,7 +120,7 @@ pub fn class_item_text(
 /// (finish-pass form; mirrors [`slot_const_item_tokens`]
 /// over the structured value).
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java TraitSlotConst.toString arity mirrors the upstream signature"
 )]
@@ -186,7 +186,7 @@ pub fn slot_const_stmt_tokens(
 /// the value is already a converted IR expression, so only the
 /// `NewFunction` reconstruction remains (via a rebuilt
 /// legacy item carrying the retained identity fields).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java setter assignment arity mirrors the upstream signature"
 )]

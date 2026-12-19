@@ -29,7 +29,7 @@ impl Avm2Graph {
     /// Prints catch blocks and assembles the try
     /// item (Java `checkTry` second half). Returns
     /// `true` when a try was handled (Java `true`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,

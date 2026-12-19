@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `jumps`; dispatch delegates to the grouped body modules.
 
@@ -49,10 +48,6 @@ pub enum JumpsBehavior {
 }
 
 impl InsBehavior for JumpsBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::IfEqIns => super::if_eq_ins::IfEqIns.definition(),
@@ -73,10 +68,6 @@ impl InsBehavior for JumpsBehavior {
             Self::LookupSwitchIns => super::lookup_switch_ins::LookupSwitchIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -106,10 +97,6 @@ impl InsBehavior for JumpsBehavior {
             Self::JumpIns => super::jump_ins::JumpIns.execute(lda, constants, ins),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::JumpIns => self.definition().stack_pop,
@@ -132,10 +119,6 @@ impl InsBehavior for JumpsBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::IfTrueIns | Self::JumpIns | Self::LookupSwitchIns => (),

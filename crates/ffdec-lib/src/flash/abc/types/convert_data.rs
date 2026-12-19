@@ -59,7 +59,7 @@ impl TraitKey {
 pub type RestoredStatementFilter = Rc<dyn Fn(&abc::structured::MethodBody, &mut Vec<Stmt>)>;
 
 /// Data for conversion (Java `ConvertData`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java ConvertData carries four independent boolean flags"
 )]

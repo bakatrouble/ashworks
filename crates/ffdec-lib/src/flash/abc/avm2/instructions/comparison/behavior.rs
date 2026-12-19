@@ -28,10 +28,6 @@ pub enum ComparisonBehavior {
 }
 
 impl InsBehavior for ComparisonBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::EqualsIns => super::equals_ins::EqualsIns.definition(),
@@ -42,10 +38,6 @@ impl InsBehavior for ComparisonBehavior {
             Self::StrictEqualsIns => super::strict_equals_ins::StrictEqualsIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -69,10 +61,6 @@ impl InsBehavior for ComparisonBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::EqualsIns => super::equals_ins::EqualsIns.stack_pop_count(ins, abc),
@@ -89,10 +77,6 @@ impl InsBehavior for ComparisonBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::EqualsIns => super::equals_ins::EqualsIns.stack_push_count(ins, abc),
@@ -109,10 +93,6 @@ impl InsBehavior for ComparisonBehavior {
             }
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::EqualsIns => super::equals_ins::EqualsIns.translate(ctx),

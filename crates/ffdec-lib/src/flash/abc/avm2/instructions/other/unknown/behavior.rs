@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
+#![expect(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
 //! class in `other/unknown`; dispatch delegates to the grouped body modules.
 
@@ -67,10 +67,6 @@ pub enum UnknownBehavior {
 }
 
 impl InsBehavior for UnknownBehavior {
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn definition(&self) -> InstructionDefinition {
         match self {
             Self::AbsJumpIns => super::abs_jump_ins::AbsJumpIns.definition(),
@@ -107,10 +103,6 @@ impl InsBehavior for UnknownBehavior {
             Self::WbIns => super::wb_ins::WbIns.definition(),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::CallInterfaceIns | Self::CallSuperIdIns | Self::InvalidIns => {
@@ -156,10 +148,6 @@ impl InsBehavior for UnknownBehavior {
             Self::WbIns => super::wb_ins::WbIns.stack_pop_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::CallInterfaceIns | Self::CallSuperIdIns | Self::InvalidIns => {
@@ -205,10 +193,6 @@ impl InsBehavior for UnknownBehavior {
             Self::WbIns => super::wb_ins::WbIns.stack_push_count(ins, abc),
         }
     }
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn verify(
         &self,
         lda: &LocalDataArea,

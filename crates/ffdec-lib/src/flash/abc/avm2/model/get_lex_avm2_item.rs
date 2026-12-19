@@ -66,7 +66,7 @@ impl GetLexAvm2Item {
     /// Constructs the item (Java constructor; resolves
     /// `fullPropertyName` through the adapter).
     #[must_use]
-    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,

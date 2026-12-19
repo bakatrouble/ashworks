@@ -184,7 +184,6 @@ impl Avm2Deobfuscation {
 
     /// Generated replacement name (Java private
     /// `fooString`, :161).
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
     fn foo_string(
         &mut self,
         deobfuscated: &mut NamesMap,
@@ -232,7 +231,6 @@ impl Avm2Deobfuscation {
     /// Deobfuscates a package name (Java
     /// `deobfuscatePackageName`, :217); returns the
     /// effective string index.
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
     pub fn deobfuscate_package_name(
         &mut self,
         string_usage_types: &mut HashMap<i32, String>,
@@ -281,7 +279,7 @@ impl Avm2Deobfuscation {
 
     /// Deobfuscates a name (Java `deobfuscateName`,
     /// :302); returns the effective string index.
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
+    #[expect(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
     pub fn deobfuscate_name(
         &mut self,
         string_usage_types: &mut HashMap<i32, String>,

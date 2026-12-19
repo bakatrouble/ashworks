@@ -62,7 +62,7 @@ pub fn is_cyclic_type_name(pool: &Avm2ConstantPool, name_index: i32) -> bool {
 /// `None` (Java dereferences the null multiname
 /// there; the port guards instead).
 #[must_use]
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "Java Set<String> usedDeobfuscations is the port HashSet"
 )]

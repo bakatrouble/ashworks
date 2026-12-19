@@ -32,10 +32,6 @@ impl Avm2Graph {
     }
 
     /// Java `checkPart` body (null-output dispatch).
-    #[allow(
-        clippy::unused_self,
-        reason = "Java instance method over the graph parts"
-    )]
     pub(super) fn check_part_impl(
         &self,
         _graph: &crate::graph::graph::Graph,
@@ -71,8 +67,7 @@ impl Avm2Graph {
 
     /// Java `checkPartWithOutput` (output may be
     /// `None` from `checkPart`).
-    #[allow(
-        clippy::too_many_lines,
+    #[expect(
         clippy::unused_self,
         reason = "faithful port of the Java checkPartWithOutput body; Java instance method over the graph parts"
     )]

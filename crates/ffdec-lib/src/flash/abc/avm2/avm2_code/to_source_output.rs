@@ -127,7 +127,7 @@ pub struct ToSourceParams<'a> {
 
 impl Avm2Code {
     /// Java `toSourceOutput`.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "faithful port of the Java toSourceOutput straight-line loop with its special cases"

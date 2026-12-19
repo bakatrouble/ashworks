@@ -49,7 +49,7 @@ pub struct Decimal128 {
 /// IEEE representation reader state (Java
 /// `Decimal128.IEEERep(byte[])` + `getUnit`,
 /// Decimal128.java:211-420 reading half).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java IEEERep fields mirrored (negative/qNaN/sNaN/infinite state)"
 )]
@@ -67,7 +67,7 @@ struct IeeeRep {
 }
 
 impl IeeeRep {
-    #[allow(
+    #[expect(
         clippy::cast_possible_wrap,
         reason = "12-bit fields cast to i32 cannot wrap; Java int arithmetic replicated"
     )]
@@ -113,7 +113,7 @@ impl IeeeRep {
 
     /// Java `getUnit()` (:362-387): top digit first, then
     /// 10-bit DPD units most-significant-first.
-    #[allow(
+    #[expect(
         clippy::cast_sign_loss,
         clippy::cast_possible_truncation,
         reason = "datum/bit state is non-negative after the first getUnit (Java int state replicated); result is a masked 10-bit unit"
@@ -304,7 +304,7 @@ impl std::fmt::Display for Decimal128 {
 
 /// Java `BigDecimal.toPlainString()` for
 /// `unscaled * 10^-scale` (unscaled >= 0).
-#[allow(
+#[expect(
     clippy::cast_sign_loss,
     reason = "scale is positive in that branch (Java int scale replicated)"
 )]

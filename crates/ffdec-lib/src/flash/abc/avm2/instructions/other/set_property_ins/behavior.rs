@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![allow(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum (FLEX-264 S5) for `SetPropertyIns` and
 //! `InitPropertyIns`. Bodies stay in their existing modules (this package
 //! has helper submodules that share them); the enum delegates by opcode.
@@ -31,10 +30,6 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         match self {
             Self::SetPropertyIns => super::SetPropertyIns.translate(ctx),
@@ -42,10 +37,6 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn execute(
         &self,
         lda: &mut LocalDataArea,
@@ -60,10 +51,6 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn verify(
         &self,
         lda: &LocalDataArea,
@@ -78,10 +65,6 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::SetPropertyIns => super::SetPropertyIns.stack_pop_count(ins, abc),
@@ -91,10 +74,6 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::SetPropertyIns => super::SetPropertyIns.stack_push_count(ins, abc),
@@ -122,10 +101,6 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn scope_stack_delta(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
         match self {
             Self::SetPropertyIns => super::SetPropertyIns.scope_stack_delta(ins, abc),
@@ -135,10 +110,6 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    #[allow(
-        unused_variables,
-        reason = "enum dispatch uses all parameters across variants"
-    )]
     fn target_type(&self, ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
         match self {
             Self::SetPropertyIns => super::SetPropertyIns.target_type(ctx),

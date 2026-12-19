@@ -3,7 +3,7 @@
 //! `AVM2Instructions`); values cross-checked against the
 //! in-tree `abc::op` constants.
 
-#![allow(non_upper_case_globals, reason = "Java const names preserved")]
+#![expect(non_upper_case_globals, reason = "Java const names preserved")]
 
 pub const Bkpt: i32 = 0x01;
 pub const Nop: i32 = 0x02;
