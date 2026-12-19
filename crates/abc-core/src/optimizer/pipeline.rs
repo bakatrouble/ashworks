@@ -11,7 +11,7 @@
 //! per-body helpers at the bottom, same pattern.
 
 use crate::constant_pool::ConstantPool;
-use crate::structured::{Abc, encode_abc};
+use crate::model::Abc;
 use crate::verify::{
     MethodBody,
     tables::{Form, spec},
@@ -185,7 +185,7 @@ fn finish_pipeline(
     for (i, emitted) in emitteds.into_iter().enumerate() {
         apply_emitted(abc, i, emitted)?;
     }
-    let out = encode_abc(abc).map_err(|e| IrError::File(e.to_string()))?;
+    let out = crate::model::encode(abc).map_err(|e| IrError::File(e.to_string()))?;
     Ok((out, stats))
 }
 

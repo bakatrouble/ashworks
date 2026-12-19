@@ -4,12 +4,12 @@
 use std::collections::HashSet;
 
 use crate::constant_pool::ConstantPool;
+use crate::model::{Abc, Trait};
 use crate::op::{
     OP_BKPTLINE, OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE, OP_FINDPROPSTRICT, OP_GETLEX, OP_GETLOCAL0,
     OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY,
     OP_LABEL, OP_NEWCLASS, OP_NOP, OP_POP, OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVOID,
 };
-use crate::structured::{Abc, Trait};
 use crate::verify::tables::{PoolKind, spec};
 
 use super::ir::{IrMethod, TargetRef};
@@ -31,14 +31,14 @@ pub(crate) fn used_multinames(abc: &Abc, irs: &[IrMethod]) -> Vec<u32> {
         }
     };
     for m in &abc.methods {
-        push(m.return_type, &mut seen, &mut out);
+        push(m.return_type.raw(), &mut seen, &mut out);
         for &p in &m.params {
-            push(p, &mut seen, &mut out);
+            push(p.raw(), &mut seen, &mut out);
         }
     }
     let trait_type = |t: &Trait, seen: &mut HashSet<u32>, out: &mut Vec<u32>| {
-        if matches!(t.tag(), 0 | 6) {
-            push(t.type_or_target, seen, out);
+        if matches!(t.wire_tag(), 0 | 6) {
+            push(t.target, seen, out);
         }
     };
     for s in &abc.scripts {
@@ -61,7 +61,7 @@ pub(crate) fn used_multinames(abc: &Abc, irs: &[IrMethod]) -> Vec<u32> {
             trait_type(t, &mut seen, &mut out);
         }
         for e in &b.exceptions {
-            push(e.type_name, &mut seen, &mut out);
+            push(e.type_name.raw(), &mut seen, &mut out);
         }
     }
     for ir in irs {
@@ -100,30 +100,30 @@ pub(crate) fn hazard_skip(pool: &ConstantPool, used: &[u32]) -> Option<&'static 
     None
 }
 
-/// Every index reference in the structured model must be in bounds
+/// Every index reference in the unified model must be in bounds
 /// (the verifier does not check trait/init references).
 pub(crate) fn refs_in_bounds(abc: &Abc) -> bool {
     let (nm, nc) = (abc.methods.len(), abc.classes.len());
-    let trait_ok = |t: &Trait| match t.tag() {
-        1..=3 | 5 => (t.type_or_target as usize) < nm,
-        4 => (t.type_or_target as usize) < nc,
+    let trait_ok = |t: &Trait| match t.wire_tag() {
+        1..=3 | 5 => (t.target as usize) < nm,
+        4 => (t.target as usize) < nc,
         _ => true,
     };
     abc.scripts
         .iter()
-        .all(|s| (s.init_method as usize) < nm && s.traits.iter().all(trait_ok))
+        .all(|s| s.init_method.get() < nm && s.traits.iter().all(trait_ok))
         && abc
             .instances
             .iter()
-            .all(|i| (i.init_method as usize) < nm && i.traits.iter().all(trait_ok))
+            .all(|i| i.init_method.get() < nm && i.traits.iter().all(trait_ok))
         && abc
             .classes
             .iter()
-            .all(|c| (c.init_method as usize) < nm && c.traits.iter().all(trait_ok))
+            .all(|c| c.init_method.get() < nm && c.traits.iter().all(trait_ok))
         && abc
             .bodies
             .iter()
-            .all(|b| (b.method as usize) < nm && b.traits.iter().all(trait_ok))
+            .all(|b| b.method.get() < nm && b.traits.iter().all(trait_ok))
 }
 
 /// Provably effect-free class initializer: emitter-empty shape
@@ -202,21 +202,25 @@ pub(crate) fn definition_site(
     let mut found: Option<(usize, usize, u32, u32)> = None; // script, trait_pos, trait name mn, init method
     for (si, s) in abc.scripts.iter().enumerate() {
         for (ti, t) in s.traits.iter().enumerate() {
-            if t.tag() == 4 && t.type_or_target == class {
+            if t.wire_tag() == 4 && t.target == class {
                 if found.is_some() {
                     return Err(BLOCK_DEFINITION);
                 }
                 if t.slot_or_disp == 0 {
                     return Err(BLOCK_PLACEHOLDER);
                 }
-                found = Some((si, ti, t.name, s.init_method));
+                found = Some((si, ti, t.name.raw(), s.init_method.raw()));
             }
         }
     }
     let Some((script, trait_pos, trait_name, init_method)) = found else {
         return Err(BLOCK_DEFINITION);
     };
-    let Some(body) = abc.bodies.iter().position(|b| b.method == init_method) else {
+    let Some(body) = abc
+        .bodies
+        .iter()
+        .position(|b| b.method.raw() == init_method)
+    else {
         return Err(BLOCK_DEFINITION);
     };
     let Some(ir) = irs.get(body) else {

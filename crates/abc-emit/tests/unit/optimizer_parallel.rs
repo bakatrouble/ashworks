@@ -98,7 +98,7 @@ fn corrupted_body_fixture() -> Vec<u8> {
     let (mut model, _) = abc_core::optimizer::file::decode_abc_ir(&merged).expect("decode fixture");
     assert!(model.bodies.len() > 2, "fixture needs several bodies");
     model.bodies[1].code = vec![0x33, 1, 0x29, 0x47];
-    abc_core::structured::encode_abc(&model).expect("encode corrupted")
+    abc_core::model::encode(&model).expect("encode corrupted")
 }
 
 /// Slice 18: parallel decode surfaces a body-decode failure as
