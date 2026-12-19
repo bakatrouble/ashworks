@@ -110,10 +110,21 @@ fn debug_help_and_translate() {
     let (code, out, err) = run_modern(&["debug", "--help"], &[]);
     assert_eq!(code, 0, "stderr: {err}");
     assert!(out.contains("Usage: flex debug"), "stdout: {out}");
-    for flag in ["--unit", "--fullname", "--cd", "--port", "--ide", "--lang"] {
+    for flag in [
+        "--unit",
+        "--fullname",
+        "--cd",
+        "--port",
+        "--ide",
+        "--lang",
+        "--ws",
+        "--ws-port",
+        "--ws-token",
+    ] {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }
     assert!(flex_cli::flex::translate(&["debug".to_string()]).is_err());
+    assert!(flex_cli::flex::translate(&["debug".to_string(), "--ws".to_string()]).is_err());
     // Unknown options are clap errors on the modern surface
     // (the legacy adapter warns and continues; see tool_debug
     // docs for the listed divergence).
