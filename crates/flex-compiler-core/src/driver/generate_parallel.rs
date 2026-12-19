@@ -193,7 +193,7 @@ impl Driver<'_> {
                 group_results
             } else {
                 use rayon::prelude::*;
-                let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                let pool = crate::pool::resolve_pool(self.config.jobs, group.len());
                 pool.install(|| {
                     items
                         .par_iter()
@@ -358,7 +358,7 @@ impl Driver<'_> {
                 None => {
                     // FLEX-253: declined-batch emit for this group
                     // on the resolved pool (once per group).
-                    let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                    let pool = crate::pool::resolve_pool(self.config.jobs, group.len());
                     pool.install(|| {
                         for (slot, ((source, unit), prepared)) in
                             items.iter_mut().zip(subset.iter_mut()).enumerate()

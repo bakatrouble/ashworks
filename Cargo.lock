@@ -1028,6 +1028,7 @@ dependencies = [
  "flex-ids",
  "flex-media",
  "flex-mxml",
+ "flex-resolve",
  "flex-swc",
  "flex-xfl",
  "flex-xfl-compile",
@@ -1233,6 +1234,19 @@ dependencies = [
  "roxmltree",
  "serde",
  "thiserror",
+]
+
+[[package]]
+name = "flex-resolve"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "asc-frontend",
+ "flex-ids",
+ "flex-mxml",
+ "flex-swc",
+ "rayon",
+ "serde",
 ]
 
 [[package]]

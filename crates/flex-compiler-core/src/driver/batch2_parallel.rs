@@ -178,7 +178,7 @@ impl Driver<'_> {
                     group_results
                 } else {
                     use rayon::prelude::*;
-                    let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                    let pool = crate::pool::resolve_pool(self.config.jobs, group.len());
                     pool.install(|| {
                         refs.par_iter()
                             .map(|source| compiler.preprocess(source))
@@ -225,8 +225,7 @@ impl Driver<'_> {
                 None => match stage {
                     Stage::Parse2 | Stage::Postprocess => {
                         use rayon::prelude::*;
-                        let pool =
-                            crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+                        let pool = crate::pool::resolve_pool(self.config.jobs, positions.len());
                         let outcomes = pool.install(|| {
                             items
                                 .par_iter_mut()

@@ -42,14 +42,14 @@ mod driver;
 mod implements;
 mod placeholders;
 pub mod prelink;
-pub mod resolve;
-mod resolve_state;
-mod source;
+pub use flex_resolve::resolve;
+pub(crate) use flex_resolve::resolve_state;
 pub mod structdiag;
-mod symbol_table;
-mod unit;
+pub(crate) use flex_resolve::pool;
+pub(crate) use flex_resolve::source;
+pub(crate) use flex_resolve::symbol_table;
+pub(crate) use flex_resolve::unit;
 pub mod watch;
-mod workflow;
 
 pub use adapters::{
     AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, STANDARD_EXTERNS, SwcAdapter,
@@ -70,6 +70,15 @@ pub use codegen::PreLinkConfig;
 pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
 pub use driver::next_source::{MAX_BUDGET, calculate_budget, select_targets};
 pub use driver::{Driver, LinkInput, MAX_EXTRA_SOURCE_ROUNDS, MAX_PRELINK_ROUNDS};
+pub use flex_resolve::source::{
+    GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
+};
+pub use flex_resolve::unit::{
+    Assets, CompilationUnit, CompilerContext, DefKind, Definition, Defs, Dependency, Deps,
+    Diagnostic, Diags, GeneratedArtifact, LicensedClassReq, UnitAsset, UnitEmbed, UnitEmbedClass,
+    UnitImage,
+};
+pub use flex_resolve::workflow::Workflow;
 pub use implements::{
     fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
 };
@@ -84,13 +93,4 @@ pub use resolve::{
     mime_for_path, package_of_namespace_uri, source_class_extent, source_class_info,
 };
 pub use resolve_state::{MultiName, UnitResolveState};
-pub use source::{
-    GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
-};
 pub use symbol_table::{SymbolIndex, SymbolTable};
-pub use unit::{
-    Assets, CompilationUnit, CompilerContext, DefKind, Definition, Defs, Dependency, Deps,
-    Diagnostic, Diags, GeneratedArtifact, LicensedClassReq, UnitAsset, UnitEmbed, UnitEmbedClass,
-    UnitImage,
-};
-pub use workflow::Workflow;

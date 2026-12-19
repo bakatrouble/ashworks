@@ -138,7 +138,7 @@ pub(crate) fn record_has_package(package: &str, found: bool) {
 
 /// Append one literal-path existence outcome (inline-source
 /// absolute-path fallback) to the innermost session.
-pub(crate) fn record_path_exists(path: &std::path::Path, exists: bool) {
+pub fn record_path_exists(path: &std::path::Path, exists: bool) {
     push_record(ProbeRecord {
         target: ProbeTarget::Path(path.to_path_buf()),
         outcome: ProbeOutcome::PathExists(path.to_path_buf(), exists),

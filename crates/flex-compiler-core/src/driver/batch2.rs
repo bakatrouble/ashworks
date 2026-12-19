@@ -122,7 +122,7 @@ impl Driver<'_> {
                 // interleave + generated drain) runs on the
                 // resolved pool; its `?` surfaces after install.
                 let si = targets[tpos];
-                let pool = crate::adapters::pool::resolve_pool(self.config.jobs, 1);
+                let pool = crate::pool::resolve_pool(self.config.jobs, 1);
                 let step = pool.install(|| -> Result<(), CompileError> {
                     let mut stage_ok = false;
                     match self.run_stage(next, &sources[si], units, idx, symbols) {

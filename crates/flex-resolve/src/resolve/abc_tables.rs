@@ -9,7 +9,7 @@ use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
 use super::catalog_map::{StoredClass, catalog_into, package_functions_from_catalog};
 use super::vector_fold::fold_vector_specializations;
-use crate::SymbolTable;
+use crate::symbol_table::SymbolTable;
 
 /// Per-compile ABC cache: SWC reader plus one parsed class map per archive.
 ///
@@ -205,7 +205,8 @@ impl<'a> AbcMemberTables<'a> {
     /// Defining SWC location plus the canonical dotted definition for
     /// `qname`: exact folds first, then the first any-package suffix hit
     /// (deterministic: smallest location).
-    pub(crate) fn owner_def(&self, qname: &str) -> Option<(String, String)> {
+    #[must_use]
+    pub fn owner_def(&self, qname: &str) -> Option<(String, String)> {
         self.index.owner_def(&flex_ids::QName::parse_any(qname))
     }
 }

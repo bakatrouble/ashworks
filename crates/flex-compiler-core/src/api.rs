@@ -1,77 +1,12 @@
 //! Driver contracts: slots, stages, and the sub-compiler / pre-link / benchmark seams.
 
 use crate::{CompilationUnit, CompileConfig, CompileError, Source, SymbolTable};
-/// MIME types dispatched by `WebTierAPI.getCompilers`, in array order.
-/// First `is_supported` match wins in [`Driver::compiler_for`].
-pub mod mime {
-    pub const AS: &str = "text/as";
-    pub const MXML: &str = "text/mxml";
-    pub const ABC: &str = "application/x-actionscript-bytecode";
-    pub const FXG: &str = "text/fxg";
-    pub const PROPERTIES: &str = "text/properties";
-    pub const CSS: &str = "text/css";
-}
+pub use flex_resolve::api::{CompilerSlot, Stage};
+pub use flex_resolve::mime;
 
-/// Canonical sub-compiler slot order from `WebTierAPI.getCompilers`:
-/// `{ asc, mxmlc, abc, fxg, prop(i18n), css }`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum CompilerSlot {
-    Asc,
-    Mxml,
-    Abc,
-    Fxg,
-    I18n,
-    Css,
-}
-
-impl CompilerSlot {
-    /// All slots in canonical dispatch order.
-    pub const ORDER: [CompilerSlot; 6] = [
-        CompilerSlot::Asc,
-        CompilerSlot::Mxml,
-        CompilerSlot::Abc,
-        CompilerSlot::Fxg,
-        CompilerSlot::I18n,
-        CompilerSlot::Css,
-    ];
-
-    /// Default MIME type served by this slot (informational; the real
-    /// decision lives in each sub-compiler's `is_supported`).
-    #[must_use]
-    pub fn mime(&self) -> &'static str {
-        match self {
-            CompilerSlot::Asc => mime::AS,
-            CompilerSlot::Mxml => mime::MXML,
-            CompilerSlot::Abc => mime::ABC,
-            CompilerSlot::Fxg => mime::FXG,
-            CompilerSlot::I18n => mime::PROPERTIES,
-            CompilerSlot::Css => mime::CSS,
-        }
-    }
-}
-
-/// Pipeline stages. Mirrors the `SubCompiler` phase contract
-/// (`preprocess`, `parse1/2`, `analyze1..4`, `generate`, `postprocess`)
-/// plus the driver-side resolve steps interleaved by `batch1`/`batch2`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Stage {
-    Preprocess,
-    Parse1,
-    ResolveInheritance,
-    Parse2,
-    Analyze1,
-    ResolveNamespace,
-    Analyze2,
-    ResolveType,
-    Analyze3,
-    Analyze4,
-    Generate,
-    Postprocess,
-    ResolveExpression,
-}
 /// FLEX-253 contract for the three `rayon_batch*` helpers
 /// below (and every adapter `*_batch` hook built on them or
-/// on `adapters::pool::resolve_pool` directly): work always
+/// on `crate::pool::resolve_pool` directly): work always
 /// executes on the resolved pool (`jobs == 1` = pool of one
 /// worker, tiny/empty inputs included) and always returns
 /// its results — these helpers never decline. A hook's
@@ -86,7 +21,7 @@ where
     U: Send,
 {
     use rayon::prelude::*;
-    let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+    let pool = crate::pool::resolve_pool(jobs, items.len());
     pool.install(|| items.par_iter().map(f).collect())
 }
 
@@ -97,7 +32,7 @@ where
     U: Send,
 {
     use rayon::prelude::*;
-    let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+    let pool = crate::pool::resolve_pool(jobs, items.len());
     pool.install(|| items.par_iter_mut().map(f).collect())
 }
 
@@ -109,7 +44,7 @@ where
     V: Send,
 {
     use rayon::prelude::*;
-    let pool = crate::adapters::pool::resolve_pool(jobs, a.len());
+    let pool = crate::pool::resolve_pool(jobs, a.len());
     pool.install(|| {
         a.par_iter_mut()
             .zip(b.par_iter_mut())

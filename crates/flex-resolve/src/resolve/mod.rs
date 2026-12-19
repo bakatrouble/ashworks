@@ -25,15 +25,16 @@
 //!   [`expand_path_element`] covers `${flexlib}` + `{locale}`, the two
 //!   tokens that appear on source-path entries.
 
-use crate::SymbolTable;
+use crate::symbol_table::SymbolTable;
 
 mod abc_tables;
+mod asc_deps;
 mod catalog_map;
 mod component_info;
 mod hints;
 mod manifests;
 mod mxml_class;
-pub(crate) mod probe;
+pub mod probe;
 mod resource_bundle;
 mod source_class;
 mod source_class_meta;
@@ -45,6 +46,7 @@ mod sources;
 mod vector_fold;
 
 pub use abc_tables::{AbcCache, AbcMemberTables};
+pub use asc_deps::asc_dependency_qnames;
 pub use component_info::{
     component_info, component_info_with_sources, source_class_extent, source_class_info,
 };

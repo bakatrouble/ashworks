@@ -17,7 +17,7 @@ use super::AscAdapter;
 use super::check_class_filename;
 use super::strip_trace::strip_trace_statements;
 use super::symbols::{collect_stmt_def, harvest_multi_names, pkg_name_opt};
-use crate::adapters::asc_dependency_qnames;
+use crate::resolve::asc_dependency_qnames;
 use crate::{CompilationUnit, Source, Stage};
 
 impl AscAdapter {

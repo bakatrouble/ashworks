@@ -67,7 +67,7 @@ impl SubCompiler for AscAdapter {
         // plus the source/includes on disk; the parser is a fresh
         // per-call instance. Rayon `collect` keeps input order
         // (always on the resolved pool, FLEX-253).
-        let pool = crate::adapters::pool::resolve_pool(jobs, sources.len());
+        let pool = crate::pool::resolve_pool(jobs, sources.len());
         Some(pool.install(|| {
             sources
                 .par_iter()
@@ -95,7 +95,7 @@ impl SubCompiler for AscAdapter {
         // Slice 2 (FLEX-1): independent units parse concurrently
         // against the read-only snapshot; rayon `collect` keeps
         // results in input order (always on the resolved pool).
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -183,7 +183,7 @@ impl SubCompiler for AscAdapter {
         // Slice 4 (FLEX-1): `parse2` is pure per unit — fresh
         // parser over `self.defines`, writes only the unit's
         // context marker, takes no symbol table.
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -203,7 +203,7 @@ impl SubCompiler for AscAdapter {
         // Slice 4 (FLEX-1): independent units analyze concurrently
         // against the read-only snapshot (purity audit in
         // `analyze.rs`); rayon `collect` keeps input order.
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -220,7 +220,7 @@ impl SubCompiler for AscAdapter {
         use rayon::prelude::*;
         // Slice 4 (FLEX-1): `postprocess` only checks the unit's
         // own bytes — pure per unit.
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -254,7 +254,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
         use rayon::prelude::*;
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter()
@@ -271,7 +271,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()

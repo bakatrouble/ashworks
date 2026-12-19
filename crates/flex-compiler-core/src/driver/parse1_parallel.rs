@@ -177,7 +177,7 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         _pre_link: &mut dyn PreLink,
     ) -> Vec<Result<(), CompileError>> {
-        let pool = crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+        let pool = crate::pool::resolve_pool(self.config.jobs, positions.len());
         pool.install(|| {
             positions
                 .iter()

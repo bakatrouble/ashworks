@@ -13,7 +13,7 @@
 //! (`CompilerAPI.java:3127`, `:3177`, `:3561`) consume them.
 //!
 //! The merged, already-resolved dependency list stays on
-//! [`crate::CompilationUnit::deps`] (kind codes `i`/`n`/`s`/`e`);
+//! the driver crate's `CompilationUnit::deps` (kind codes `i`/`n`/`s`/`e`);
 //! these sets hold only what the resolve phases still own. A
 //! resolved MultiName leaves its set and joins `deps` with its
 //! category code, exactly as Java removes the MultiName and adds

@@ -13,7 +13,7 @@ pub(super) fn pkg_name_opt(package: &str) -> Option<&str> {
 
 /// Record top-level definitions from one statement. Dependencies are NOT
 /// collected here — they come from per-use resolution
-/// ([`asc_dependency_qnames`]), so unused imports and bare base names never
+/// ([`crate::resolve::asc_dependency_qnames`]), so unused imports and bare base names never
 /// become link roots.
 ///
 /// Namespaces join the class/interface entries: `use namespace nsA`

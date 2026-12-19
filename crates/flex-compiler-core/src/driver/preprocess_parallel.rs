@@ -73,7 +73,7 @@ impl Driver<'_> {
                     // Declined capability: per-item `preprocess`
                     // work via `par_iter` on the sweep pool.
                     use rayon::prelude::*;
-                    let pool = crate::adapters::pool::resolve_pool(self.config.jobs, group.len());
+                    let pool = crate::pool::resolve_pool(self.config.jobs, group.len());
                     pool.install(|| {
                         group_sources
                             .par_iter()
@@ -148,7 +148,7 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         _pre_link: &mut dyn PreLink,
     ) -> Vec<Result<(), CompileError>> {
-        let pool = crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+        let pool = crate::pool::resolve_pool(self.config.jobs, positions.len());
         pool.install(|| {
             positions
                 .iter()

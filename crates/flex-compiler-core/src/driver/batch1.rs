@@ -151,7 +151,7 @@ impl Driver<'_> {
                     .map(|s| unit_setup::unit_index(&positions, &s.name))
                     .collect()
             };
-            crate::adapters::pool::resolve_pool(self.config.jobs, slice.len()).install(|| {
+            crate::pool::resolve_pool(self.config.jobs, slice.len()).install(|| {
                 for (s, &idx) in slice.iter().zip(&idxs) {
                     // Workflow-bit guard (as in Java's stage functions):
                     // completed units (incl. pre-window passes) skip.

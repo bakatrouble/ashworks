@@ -19,6 +19,7 @@ members = [
     "crates/genco-as3",
     "crates/genco-xml",
     "crates/flex-compiler-core",
+    "crates/flex-resolve",
     "crates/flex-config",
     "crates/flex-css",
     "crates/ffdec-lib",
@@ -124,6 +125,7 @@ flex-lint = { path = "crates/flex-lint" }
 flex-ids = { path = "crates/flex-ids" }
 flex-compiler = { path = "crates/flex-compiler" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
+flex-resolve = { path = "crates/flex-resolve" }
 flex-config = { path = "crates/flex-config" }
 flex-cli-kit = { path = "crates/flex-cli-kit" }
 flex-digest = { path = "crates/flex-digest" }

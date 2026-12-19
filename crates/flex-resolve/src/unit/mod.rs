@@ -9,7 +9,7 @@ pub use defs::{DefKind, Definition, Defs};
 pub mod generated;
 pub use generated::GeneratedArtifact;
 pub mod deps;
-pub(crate) use deps::mark_first_interface_dep;
+pub use deps::mark_first_interface_dep;
 pub use deps::{Dependency, Deps};
 pub mod diags;
 pub use diags::{Diagnostic, Diags};
@@ -117,7 +117,8 @@ impl CompilationUnit {
 /// order plus the last `factoryClass` (`SyntaxTreeEvaluator.java:
 /// 571-582`; the port's `loaderClass` rides the `frame.loader_class`
 /// context). Slice-6 record phase collects these without a unit.
-pub(crate) fn frame_metadata_deltas(text: &str) -> (Vec<QName>, Option<String>) {
+#[must_use]
+pub fn frame_metadata_deltas(text: &str) -> (Vec<QName>, Option<String>) {
     let mut extras = Vec::new();
     let mut loader = None;
     let mut rest = text;
@@ -149,7 +150,7 @@ pub mod context;
 pub use context::CompilerContext;
 
 /// Flag synthetic MXML renderer units for generate.
-pub(crate) fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {
+pub fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {
     let Some(stem) = units[idx].source_name.strip_suffix("-generated.as") else {
         return;
     };

@@ -114,7 +114,7 @@ impl<'a> IntoIterator for &'a Deps {
 /// Mark `units[idx]` as the compile's first interface dependency
 /// (only the first such unit): it defines an interface an
 /// already-generated unit (`generated_before`) edges to with `i`/`s`.
-pub(crate) fn mark_first_interface_dep(
+pub fn mark_first_interface_dep(
     units: &mut [CompilationUnit],
     idx: usize,
     generated_before: &[bool],

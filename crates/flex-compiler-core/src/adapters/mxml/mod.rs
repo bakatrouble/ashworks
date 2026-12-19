@@ -227,7 +227,7 @@ impl SubCompiler for MxmlAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -247,7 +247,7 @@ impl SubCompiler for MxmlAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -264,7 +264,7 @@ impl SubCompiler for MxmlAdapter {
         _symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -297,7 +297,7 @@ impl SubCompiler for MxmlAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items

@@ -95,7 +95,7 @@ pub(super) fn refresh_dependencies(
     // `CompilerAPI.java:3230-3268`) stages the file from.
     let catalog = crate::resolve::SymbolCatalog::with_source_path(symbols, source_path);
     let used_deps: Vec<_> =
-        super::super::asc_dependency_qnames(program, source_name, Some(&catalog), true)
+        crate::resolve::asc_dependency_qnames(program, source_name, Some(&catalog), true)
             .into_iter()
             .filter(|dep| {
                 dep.kind != asc_frontend::semantics::DepKind::Expression

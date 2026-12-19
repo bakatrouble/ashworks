@@ -149,8 +149,7 @@ impl Driver<'_> {
                     // sweep pool via `par_iter` (FLEX-253).
                     Stage::Parse2 | Stage::Postprocess => {
                         use rayon::prelude::*;
-                        let pool =
-                            crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+                        let pool = crate::pool::resolve_pool(self.config.jobs, positions.len());
                         let outcomes = pool.install(|| {
                             items
                                 .par_iter_mut()
@@ -242,7 +241,7 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         _pre_link: &mut dyn PreLink,
     ) -> Vec<Result<(), CompileError>> {
-        let pool = crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
+        let pool = crate::pool::resolve_pool(self.config.jobs, positions.len());
         pool.install(|| {
             positions
                 .iter()

@@ -227,7 +227,7 @@ impl SubCompiler for I18nAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        let pool = crate::adapters::pool::resolve_pool(jobs, items.len());
+        let pool = crate::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items

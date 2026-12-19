@@ -127,7 +127,7 @@ impl Driver<'_> {
         // bit set), so it is skipped exactly as serially.
         // FLEX-253: whole replay (incl. declined-unit `run_stage`
         // fallbacks) on the resolved pool, once per block.
-        let pool = crate::adapters::pool::resolve_pool(self.config.jobs, block.len());
+        let pool = crate::pool::resolve_pool(self.config.jobs, block.len());
         pool.install(|| -> Result<(), CompileError> {
             for (pos, &(si, idx)) in block.iter().enumerate() {
                 if self.failed() {

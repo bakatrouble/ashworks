@@ -26,7 +26,8 @@ static POOLS: LazyLock<Mutex<HashMap<usize, Arc<rayon::ThreadPool>>>> =
 /// Resolve the pool for a seam (`jobs == 0` = rayon
 /// default via `num_threads(0)`; otherwise `jobs` capped
 /// at the item count, minimum 1).
-pub(crate) fn resolve_pool(jobs: usize, len: usize) -> Arc<rayon::ThreadPool> {
+#[must_use]
+pub fn resolve_pool(jobs: usize, len: usize) -> Arc<rayon::ThreadPool> {
     let threads = if jobs == 0 { 0 } else { jobs.min(len.max(1)) };
     cached_pool(threads)
 }
@@ -35,7 +36,7 @@ pub(crate) fn resolve_pool(jobs: usize, len: usize) -> Arc<rayon::ThreadPool> {
     clippy::expect_used,
     reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
 )]
-pub(crate) fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
+pub fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
     if let Ok(map) = POOLS.lock()
         && let Some(pool) = map.get(&threads)
     {

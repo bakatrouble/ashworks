@@ -1,0 +1,22 @@
+[package]
+name = "flex-resolve"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_resolve"
+path = "src/lib.rs"
+
+[dependencies]
+abc = { workspace = true }
+asc-frontend = { workspace = true }
+flex-ids = { workspace = true, features = ["serde"] }
+flex-mxml = { workspace = true }
+flex-swc = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+
+[lints]
+workspace = true
