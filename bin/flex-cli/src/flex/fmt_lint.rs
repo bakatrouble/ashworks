@@ -10,52 +10,122 @@
 //!
 //! The runners take `std::io::Write` writers; `flex::run`
 //! takes `fmt::Write` writers (the pipeline facade shape),
-//! so [`FmtWriter`] bridges them (bytes buffer until
-//! `flush`, UTF-8 sequences are never split across writes,
-//! any remainder flushes on drop — the same adapter the
-//! pre-extraction `flex-sdk-cli` dispatch used for these
-//! tools). Stdin mode (`-`) reads the process stdin inside
+//! so [`super::kit_bridge::FmtWriter`] bridges them. Stdin mode (`-`) reads the process stdin inside
 //! the library runners, exactly as the standalone binaries
 //! do; `flex::run` has no injected-stdin surface (matching
 //! its compile delegation).
 
 use std::io::Write as _;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
-use super::args::{FmtArgs, LintArgs};
+use clap::Args as ClapArgs;
 
-/// Adapter letting an `io::Write`-taking library runner
-/// write through the `fmt::Write` streams `flex::run` owns.
-struct FmtWriter<'a> {
-    inner: &'a mut dyn std::fmt::Write,
-    buf: Vec<u8>,
+use super::kit_bridge::FmtWriter;
+
+/// `flex fmt` arguments: the standalone `asformat` flag
+/// surface verbatim (see `flex_fmt_cli::cli`), translated to
+/// `flex_format::format_run::FormatRunParams` by
+/// [`run_fmt`]. Compilation is never involved; the
+/// project layer never applies. (Defined here since FLEX-308
+/// freed `args.rs`'s line budget for the tool subcommands;
+/// `args::FmtArgs` re-exports this type.)
+#[derive(Debug, ClapArgs)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one bool per asformat flag; the struct mirrors the standalone CLI surface"
+)]
+pub struct FmtArgs {
+    /// Write formatted output back to each file.
+    #[arg(short = 'w', long)]
+    pub write_files: bool,
+    /// List files whose formatting differs from the input.
+    #[arg(short = 'l', long)]
+    pub list_files: bool,
+    /// Exit non-zero if any file would change; write nothing.
+    #[arg(long)]
+    pub check: bool,
+    /// Indent with spaces instead of tabs.
+    #[arg(long)]
+    pub use_spaces: bool,
+    /// Spaces per indent level (with `--use-spaces`).
+    #[arg(long)]
+    pub tab_size: Option<usize>,
+    /// Maximum blank lines preserved between lines.
+    #[arg(long)]
+    pub max_blank_lines: Option<usize>,
+    /// Do not end the output with a final newline.
+    #[arg(long)]
+    pub no_final_newline: bool,
+    /// Statement semicolons: insert (Royale default), ignore
+    /// (preserve as authored), or remove.
+    #[arg(long, value_parser = ["insert", "ignore", "remove"])]
+    pub semicolons: Option<String>,
+    /// Load a formatter configuration file (repeatable; later
+    /// files win for the same option).
+    #[arg(long = "load-config", value_name = "PATH")]
+    pub load_config: Vec<PathBuf>,
+    /// Do not load a local `asformat-config.xml` from the
+    /// working directory (explicit `--load-config` files
+    /// still load).
+    #[arg(long = "skip-local-config-file")]
+    pub skip_local_config_file: bool,
+    /// Worker threads for per-file formatting (0 or omitted:
+    /// available parallelism capped at 16; 1: sequential).
+    /// Per-file output is replayed in argument order, so
+    /// results are identical for every value.
+    #[arg(long, value_name = "N")]
+    pub threads: Option<usize>,
+    /// `.as`/`.mxml` files or directories (searched recursively),
+    /// or `-` for standard input (XML sniffed by leading `<`).
+    #[arg(required = true, value_name = "PATH")]
+    pub paths: Vec<PathBuf>,
 }
 
-impl FmtWriter<'_> {
-    fn emit(&mut self) -> std::io::Result<()> {
-        let text = String::from_utf8_lossy(&self.buf).into_owned();
-        self.buf.clear();
-        self.inner
-            .write_str(&text)
-            .map_err(|_| std::io::Error::other("fmt::Write failed"))
-    }
-}
-
-impl std::io::Write for FmtWriter<'_> {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.buf.extend_from_slice(buf);
-        Ok(buf.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.emit()
-    }
-}
-
-impl Drop for FmtWriter<'_> {
-    fn drop(&mut self) {
-        let _ = self.emit();
-    }
+/// `flex lint` arguments: the standalone `aslint` flag
+/// surface verbatim (see `flex_fmt_cli::lint_cli`), translated
+/// to `flex_lint::lint_run::LintRunParams` by [`run_lint`].
+/// Compilation is never involved; the project layer never
+/// applies. (Defined here since FLEX-308; `args::LintArgs`
+/// re-exports this type.)
+#[derive(Debug, ClapArgs)]
+pub struct LintArgs {
+    /// Enable a rule (comma-separated allowed; repeatable).
+    /// All eight default rules are already on.
+    #[arg(long, value_name = "RULE")]
+    pub enable: Vec<String>,
+    /// Disable a rule (comma-separated allowed; repeatable).
+    /// Disables win over enables.
+    #[arg(long, value_name = "RULE")]
+    pub disable: Vec<String>,
+    /// List rules with their effective state, then exit.
+    #[arg(long)]
+    pub list_rules: bool,
+    /// Load a configuration file (repeatable; later files win
+    /// for the same rule; relative to the working directory).
+    #[arg(long = "load-config", value_name = "PATH")]
+    pub load_config: Vec<PathBuf>,
+    /// Skip a local `aslint-config.xml` (explicit files still load).
+    #[arg(long = "skip-local-config-file")]
+    pub skip_local_config_file: bool,
+    /// Ignore parsing problems (bare = true; or `=true`/`=false`).
+    #[arg(
+        long = "ignore-parsing-problems",
+        value_name = "BOOL",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub ignore_parsing_problems: Option<bool>,
+    /// Worker threads for per-file linting (0 or omitted:
+    /// available parallelism capped at 16; 1: sequential).
+    /// Diagnostics are replayed in argument order, so
+    /// results are identical for every value.
+    #[arg(long, value_name = "N")]
+    pub threads: Option<usize>,
+    /// `.as`/`.mxml` files or directories (recursive), or `-` (stdin, AS).
+    #[arg(value_name = "PATH")]
+    pub paths: Vec<PathBuf>,
 }
 
 /// Run `flex fmt`: delegate to the `flex-format` library
@@ -79,14 +149,8 @@ pub(crate) fn run_fmt(
         threads: args.threads,
         paths: args.paths.clone(),
     };
-    let mut out = FmtWriter {
-        inner: &mut *stdout,
-        buf: Vec::new(),
-    };
-    let mut err = FmtWriter {
-        inner: &mut *stderr,
-        buf: Vec::new(),
-    };
+    let mut out = FmtWriter::new(stdout);
+    let mut err = FmtWriter::new(stderr);
     let code = flex_format::format_run::run(&params, &mut out, &mut err);
     let _ = out.flush();
     let _ = err.flush();
@@ -110,14 +174,8 @@ pub(crate) fn run_lint(
         threads: args.threads,
         paths: args.paths.clone(),
     };
-    let mut out = FmtWriter {
-        inner: &mut *stdout,
-        buf: Vec::new(),
-    };
-    let mut err = FmtWriter {
-        inner: &mut *stderr,
-        buf: Vec::new(),
-    };
+    let mut out = FmtWriter::new(stdout);
+    let mut err = FmtWriter::new(stderr);
     let code = flex_lint::lint_run::run(&params, &mut out, &mut err);
     let _ = out.flush();
     let _ = err.flush();

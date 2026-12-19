@@ -49,7 +49,9 @@ pub(crate) fn parts(command: &Command) -> Option<Parts<'_>> {
         | Command::ConvertConfig(_)
         | Command::Library(_)
         | Command::Fmt(_)
-        | Command::Lint(_) => None,
+        | Command::Lint(_)
+        | Command::Digest(_)
+        | Command::Font(_) => None,
     }
 }
 

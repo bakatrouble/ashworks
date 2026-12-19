@@ -26,12 +26,15 @@
 pub mod args;
 pub mod compiler_flags;
 pub mod config_args;
-pub(crate) mod fmt_lint;
+pub mod fmt_lint;
 pub(crate) mod groups;
 pub(crate) mod groups_merge;
+pub(crate) mod kit_bridge;
 pub mod library_args;
 pub(crate) mod library_translate;
 pub mod project;
+pub mod tool_digest;
+pub mod tool_font;
 pub mod translate;
 pub(crate) mod typed_run;
 
@@ -78,6 +81,14 @@ pub fn translate(raw: &[String]) -> Result<Vec<String>, clap::Error> {
             clap::error::ErrorKind::InvalidValue,
             "`flex fmt`/`flex lint` delegate to the flex-format/flex-lint libraries directly and have no mxmlc argv",
         )),
+        Command::Digest(_) => Err(Cli::command().error(
+            clap::error::ErrorKind::InvalidValue,
+            "`flex digest` delegates to the flex-digest library directly and has no mxmlc argv",
+        )),
+        Command::Font(_) => Err(Cli::command().error(
+            clap::error::ErrorKind::InvalidValue,
+            "`flex font` delegates to the flex-fontswf library directly and has no mxmlc argv",
+        )),
         command => Ok(translate::command_argv(command)),
     }
 }
@@ -115,6 +126,15 @@ pub fn run(
     }
     if let Command::Lint(args) = &parsed.command {
         return fmt_lint::run_lint(args, stdout, stderr);
+    }
+    // Legacy-tool subcommands (FLEX-308): delegate to their
+    // libraries directly (never the compile pipeline, never the
+    // project layer).
+    if let Command::Digest(args) = &parsed.command {
+        return tool_digest::run(args, stdout, stderr);
+    }
+    if let Command::Font(args) = &parsed.command {
+        return tool_font::run(args, stdout, stderr);
     }
     // Project layer (`build`/`check`/`dump-config` only): an
     // explicit `--project` or an auto-discovered `flex.toml` is
@@ -177,6 +197,8 @@ fn run_xfl_cwd(
         | Command::ConvertConfig(_)
         | Command::Fmt(_)
         | Command::Lint(_)
+        | Command::Digest(_)
+        | Command::Font(_)
         | Command::Completions(_) => return None,
     };
     if !positionals.is_empty() || !specs.is_empty() {
@@ -208,7 +230,9 @@ fn project_inputs(command: &Command) -> Option<(Option<&str>, bool)> {
         | Command::ConvertConfig(_)
         | Command::Library(_)
         | Command::Fmt(_)
-        | Command::Lint(_) => {
+        | Command::Lint(_)
+        | Command::Digest(_)
+        | Command::Font(_) => {
             return None;
         }
     };

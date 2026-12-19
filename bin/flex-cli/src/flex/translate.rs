@@ -52,7 +52,11 @@ pub fn command_argv(command: &Command) -> Vec<String> {
         // no argv here (`crate::flex::translate` rejects it instead).
         // `fmt`/`lint` delegate to the format/lint library runners
         // in `crate::flex::run` and likewise have no pipeline argv.
-        Command::Completions(_) | Command::Fmt(_) | Command::Lint(_) => Vec::new(),
+        Command::Completions(_)
+        | Command::Fmt(_)
+        | Command::Lint(_)
+        | Command::Digest(_)
+        | Command::Font(_) => Vec::new(),
         Command::Library(args) => super::library_translate::library_argv(args),
         Command::ConvertConfig(cfg) => {
             let mut argv: Vec<String> = Vec::new();
@@ -99,7 +103,9 @@ pub(crate) fn segment_argv(command: &Command) -> Vec<String> {
         | Command::ConvertConfig(_)
         | Command::Library(_)
         | Command::Fmt(_)
-        | Command::Lint(_) => Vec::new(),
+        | Command::Lint(_)
+        | Command::Digest(_)
+        | Command::Font(_) => Vec::new(),
     }
 }
 
