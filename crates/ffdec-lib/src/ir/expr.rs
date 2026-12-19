@@ -44,14 +44,10 @@ pub enum ExprKind {
     },
     /// Slot read; display resolved at naming.
     Slot {
-        /// Rendered slot name.
         display: Rc<str>,
-        /// Scope item (traversal only).
         scope: Option<ExprRef>,
-        /// Slot object item (traversal only; retained for
-        /// temp-read walks, `GetSlotAvm2Item.slotObject`).
+        /// Slot object item (traversal only).
         slot_object: Option<ExprRef>,
-        /// Slot type.
         ty: Option<TypeExpr>,
     },
     /// Member read (`base: None` = empty base).
@@ -63,11 +59,9 @@ pub enum ExprKind {
         eval_name: Option<Rc<str>>,
         ty: Option<TypeExpr>,
         call_type: Option<TypeExpr>,
-        /// Runtime name item (traversal only;
-        /// `FullMultinameAvm2Item.name`).
+        /// Runtime name item (traversal only).
         name: Option<ExprRef>,
-        /// Runtime namespace item (traversal only;
-        /// `FullMultinameAvm2Item.namespace`).
+        /// Runtime namespace item (traversal only).
         namespace: Option<ExprRef>,
     },
     /// Computed member `base[index]`.
@@ -83,10 +77,7 @@ pub enum ExprKind {
         callee: ExprRef,
         /// Arguments.
         args: Vec<ExprRef>,
-        /// Legacy call receiver (`CallAvm2Item.receiver`),
-        /// retained for traversals (temp reads); printing
-        /// and evaluation ignore it (the callee encodes the
-        /// base in modelled forms).
+        /// Legacy call receiver (traversal only).
         receiver: Option<ExprRef>,
     },
     /// Method call `receiver.name(args)`.
@@ -234,6 +225,18 @@ pub enum ExprKind {
     FunctionRef {
         /// Rendered text.
         display: Rc<str>,
+        /// Function name at capture (promote may rename).
+        name: Rc<str>,
+        /// Method index in the ABC.
+        method_index: i32,
+        /// Script index.
+        script_index: i32,
+        /// Class index.
+        class_index: i32,
+        /// Static flag.
+        is_static: bool,
+        /// Source path label.
+        path: Rc<str>,
     },
     /// `delete target`.
     Delete {
@@ -279,13 +282,9 @@ pub enum ExprKind {
     },
     /// Temp reference (`_temp_N`) / duplicate (`§§dup`).
     Temp {
-        /// Temp index.
         index: i32,
-        /// Wrapped value (eval/traversal).
         value: Option<ExprRef>,
-        /// Duplicate-source flavour (`§§dupsrc` at index 0).
         dup_src: bool,
-        /// Plain duplicate flavour.
         dup: bool,
         /// Set-temporary flavour (`SetTemporaryItem` expr).
         set: bool,

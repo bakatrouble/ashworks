@@ -74,7 +74,7 @@ impl<S: Syntax> Printer<'_, S> {
             ExprKind::This { display, .. }
             | ExprKind::GetLex { display, .. }
             | ExprKind::Slot { display, .. }
-            | ExprKind::FunctionRef { display }
+            | ExprKind::FunctionRef { display, .. }
             | ExprKind::NameExpr { text: display, .. } => quote!($(&**display)),
             ExprKind::Global => quote!(global),
             ExprKind::Member {

@@ -248,7 +248,6 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         return Some(("FindDefAvm2Item", converted));
     }
     if let Some(v) = any.downcast_ref::<NewFunctionAvm2Item>() {
-        let _ = v;
         let display = ctx.render_text(item);
         ctx.report.name_captured += 1;
         return Some((
@@ -256,6 +255,12 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             lit(
                 ExprKind::FunctionRef {
                     display: Rc::from(display.as_str()),
+                    name: Rc::from(v.function_name.as_str()),
+                    method_index: v.method_index,
+                    script_index: v.script_index,
+                    class_index: v.class_index,
+                    is_static: v.is_static,
+                    path: Rc::from(v.path.as_str()),
                 },
                 item,
             ),
