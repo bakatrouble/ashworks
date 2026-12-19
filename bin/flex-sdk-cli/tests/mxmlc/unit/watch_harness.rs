@@ -185,11 +185,30 @@ impl WatchChild {
     }
 
     pub(crate) fn drain(&mut self) {
-        while let Ok(chunk) = self.out_rx.try_recv() {
-            self.stdout.push_str(&chunk);
+        let _ = self.drain_out();
+        let _ = self.drain_err();
+    }
+
+    /// Drain stdout; true once the reader thread has disconnected
+    /// (pipe EOF and every buffered chunk delivered).
+    fn drain_out(&mut self) -> bool {
+        loop {
+            match self.out_rx.try_recv() {
+                Ok(chunk) => self.stdout.push_str(&chunk),
+                Err(std::sync::mpsc::TryRecvError::Empty) => return false,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => return true,
+            }
         }
-        while let Ok(chunk) = self.err_rx.try_recv() {
-            self.stderr.push_str(&chunk);
+    }
+
+    /// Drain stderr; true once the reader thread has disconnected.
+    fn drain_err(&mut self) -> bool {
+        loop {
+            match self.err_rx.try_recv() {
+                Ok(chunk) => self.stderr.push_str(&chunk),
+                Err(std::sync::mpsc::TryRecvError::Empty) => return false,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => return true,
+            }
         }
     }
 
@@ -245,7 +264,21 @@ impl WatchChild {
         let status = self
             .wait_exit(timeout)
             .expect("watch child did not exit within bound");
-        self.drain();
+        // Reader threads forward asynchronously: after exit their
+        // pipes EOF once buffered chunks are delivered, but a single
+        // try_recv snapshot races pump-thread scheduling under load
+        // (exit code observed, banner delivered, stderr still in
+        // flight — the watch_compose flake, FLEX-276). Drain until
+        // both channels disconnect instead (EOF + queue empty).
+        let start = Instant::now();
+        loop {
+            let out_done = self.drain_out();
+            let err_done = self.drain_err();
+            if (out_done && err_done) || start.elapsed() >= timeout {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
         (status, self.stdout.clone(), self.stderr.clone())
     }
 }
