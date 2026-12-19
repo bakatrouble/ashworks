@@ -375,7 +375,7 @@ pub(crate) fn format_frame_line(
 }
 
 /// Strip `(args)` and leading `pkg::` from a call signature.
-fn extract_function_name(sig: &str) -> Option<String> {
+pub(crate) fn extract_function_name(sig: &str) -> Option<String> {
     if sig.is_empty() {
         return None;
     }

@@ -10,3 +10,5 @@ mod protocol;
 mod repl;
 mod session;
 mod session_repl;
+mod ws_frame;
+mod ws_types;

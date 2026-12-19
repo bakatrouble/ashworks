@@ -43,3 +43,7 @@ pub mod session;
 pub(crate) mod session_repl;
 pub mod state;
 pub mod variables;
+pub mod ws_frame;
+pub mod ws_params;
+pub mod ws_types;
+pub mod ws_views;

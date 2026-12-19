@@ -13,5 +13,12 @@ path = "src/lib.rs"
 name = "unit-fdb"
 path = "tests/unit/main.rs"
 
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# RFC 6455 Sec-WebSocket-Accept digest (FLEX-312); already in
+# the lock graph transitively via zip, now a direct dep.
+sha1 = "0.11"
+
 [lints]
 workspace = true

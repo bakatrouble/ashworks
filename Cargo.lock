@@ -1164,6 +1164,11 @@ dependencies = [
 [[package]]
 name = "flex-fdb"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha1",
+]
 
 [[package]]
 name = "flex-fmt-cli"
