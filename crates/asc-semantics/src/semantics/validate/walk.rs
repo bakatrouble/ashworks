@@ -1,12 +1,16 @@
 use std::collections::HashMap;
 
-use asc_parser::ast::{Expr, ExprKind, Stmt, StmtKind, TypeExpression};
+use asc_parser::ast::{Expr, ExprKind, StmtKind, TypeExpression};
+use asc_parser::visit::Visit;
 
 use super::CheckDiagnostic;
 use super::checks::FileChecks;
 use super::tables::simple_name;
 
 /// Statement/expression walker carrying locals + class context.
+/// Ported onto `asc_parser::visit::Visit` in FLEX-291 S1 (formerly
+/// hand-written `stmt`/`expr` recursion); the `package` threaded
+/// through the old signatures is now a field set by the entry point.
 pub(crate) struct Walker<'a, 'b> {
     pub(crate) checks: &'a mut FileChecks<'b>,
     pub(crate) out: &'a mut Vec<CheckDiagnostic>,
@@ -18,32 +22,37 @@ pub(crate) struct Walker<'a, 'b> {
     pub(crate) loop_depth: u32,
     pub(crate) switch_depth: u32,
     pub(crate) labels: Vec<String>,
+    /// Package of the items currently walked (top-function lookup).
+    pub(crate) package: String,
 }
 
 impl Walker<'_, '_> {
-    pub(crate) fn stmt_package(&mut self, package: &str, stmt: &Stmt) {
-        match &stmt.kind {
-            StmtKind::Class(c) => {
-                self.class_stack.push(c.name.clone());
-                for m in &c.members {
-                    self.stmt(package, m);
-                }
-                self.class_stack.pop();
+    /// `new C(...)` class name for locals inference (same-file classes only
+    /// when the callee is a bare identifier).
+    pub(crate) fn infer_new(&self, e: &Expr) -> Option<String> {
+        if let ExprKind::New { callee, .. } = &e.kind
+            && let ExprKind::Ident(name) = &callee.kind
+        {
+            let simple = simple_name(name).to_string();
+            if self.checks.tables.classes.iter().any(|c| c.name == simple) {
+                return Some(name.clone());
             }
-            _ => self.stmt(package, stmt),
         }
+        None
     }
+}
 
+impl<'ast> Visit<'ast> for Walker<'_, '_> {
     #[allow(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "exhaustive AST mirror: one arm per statement shape, like the sibling collectors"
     )]
-    pub(crate) fn stmt(&mut self, package: &str, stmt: &Stmt) {
+    fn visit_stmt(&mut self, stmt: &'ast asc_parser::ast::Stmt) {
         match &stmt.kind {
             StmtKind::Block(stmts) => {
                 for s in stmts {
-                    self.stmt(package, s);
+                    self.visit_stmt(s);
                 }
             }
             StmtKind::Empty
@@ -61,16 +70,16 @@ impl Walker<'_, '_> {
                 self.check_jump(label.as_deref(), *span, false);
             }
             StmtKind::Expr(e) => {
-                self.check_bare_function_stmt(package, e);
-                self.expr(package, e);
+                self.check_bare_function_stmt(e);
+                self.visit_expr(e);
             }
             StmtKind::Throw(e) | StmtKind::DefaultXmlNamespace(e) => {
-                self.expr(package, e);
+                self.visit_expr(e);
             }
             StmtKind::Var(v) => {
                 for b in &v.bindings {
                     if let Some(init) = &b.init {
-                        self.expr(package, init);
+                        self.visit_expr(init);
                     }
                     let inferred = b.init.as_ref().and_then(|e| self.infer_new(e));
                     let ty = b.ty.as_ref().map(TypeExpression::qualified).or(inferred);
@@ -91,12 +100,12 @@ impl Walker<'_, '_> {
                             .map_or_else(|| "*".to_string(), TypeExpression::qualified);
                     self.declare(&p.name, ty);
                     if let Some(default) = &p.default {
-                        self.expr(package, default);
+                        self.visit_expr(default);
                     }
                 }
                 if let Some(body) = &f.body {
                     for s in body {
-                        self.stmt(package, s);
+                        self.visit_stmt(s);
                     }
                 }
                 self.loop_depth = saved.0;
@@ -107,7 +116,7 @@ impl Walker<'_, '_> {
             StmtKind::Class(c) => {
                 self.class_stack.push(c.name.clone());
                 for m in &c.members {
-                    self.stmt(package, m);
+                    self.visit_stmt(m);
                 }
                 self.class_stack.pop();
             }
@@ -116,23 +125,23 @@ impl Walker<'_, '_> {
                 then_branch,
                 else_branch,
             } => {
-                self.expr(package, cond);
-                self.stmt(package, then_branch);
+                self.visit_expr(cond);
+                self.visit_stmt(then_branch);
                 if let Some(e) = else_branch {
-                    self.stmt(package, e);
+                    self.visit_stmt(e);
                 }
             }
             StmtKind::While { cond, body } => {
-                self.expr(package, cond);
+                self.visit_expr(cond);
                 self.loop_depth += 1;
-                self.stmt(package, body);
+                self.visit_stmt(body);
                 self.loop_depth -= 1;
             }
             StmtKind::DoWhile { body, cond } => {
                 self.loop_depth += 1;
-                self.stmt(package, body);
+                self.visit_stmt(body);
                 self.loop_depth -= 1;
-                self.expr(package, cond);
+                self.visit_expr(cond);
             }
             StmtKind::For {
                 init,
@@ -145,7 +154,7 @@ impl Walker<'_, '_> {
                         asc_parser::ast::ForInit::Var(v) => {
                             for b in &v.bindings {
                                 if let Some(init) = &b.init {
-                                    self.expr(package, init);
+                                    self.visit_expr(init);
                                 }
                                 let ty =
                                     b.ty.as_ref()
@@ -153,17 +162,17 @@ impl Walker<'_, '_> {
                                 self.declare(&b.name, ty);
                             }
                         }
-                        asc_parser::ast::ForInit::Expr(e) => self.expr(package, e),
+                        asc_parser::ast::ForInit::Expr(e) => self.visit_expr(e),
                     }
                 }
                 if let Some(cond) = cond {
-                    self.expr(package, cond);
+                    self.visit_expr(cond);
                 }
                 if let Some(step) = step {
-                    self.expr(package, step);
+                    self.visit_expr(step);
                 }
                 self.loop_depth += 1;
-                self.stmt(package, body);
+                self.visit_stmt(body);
                 self.loop_depth -= 1;
             }
             StmtKind::ForIn {
@@ -178,22 +187,22 @@ impl Walker<'_, '_> {
                             self.declare(&b.name, "*".to_string());
                         }
                     }
-                    asc_parser::ast::ForInBinding::Expr(e) => self.expr(package, e),
+                    asc_parser::ast::ForInBinding::Expr(e) => self.visit_expr(e),
                 }
-                self.expr(package, target);
+                self.visit_expr(target);
                 self.loop_depth += 1;
-                self.stmt(package, body);
+                self.visit_stmt(body);
                 self.loop_depth -= 1;
             }
             StmtKind::Switch { scrutinee, cases } => {
-                self.expr(package, scrutinee);
+                self.visit_expr(scrutinee);
                 self.switch_depth += 1;
                 for c in cases {
                     if let Some(v) = &c.value {
-                        self.expr(package, v);
+                        self.visit_expr(v);
                     }
                     for s in &c.body {
-                        self.stmt(package, s);
+                        self.visit_stmt(s);
                     }
                 }
                 self.switch_depth -= 1;
@@ -203,7 +212,7 @@ impl Walker<'_, '_> {
                 catches,
                 finally,
             } => {
-                self.stmt(package, body);
+                self.visit_stmt(body);
                 for c in catches {
                     self.locals_stack.push(HashMap::new());
                     let ty = c
@@ -212,54 +221,40 @@ impl Walker<'_, '_> {
                         .as_ref()
                         .map_or_else(|| "*".to_string(), TypeExpression::qualified);
                     self.declare(&c.param.name, ty);
-                    self.stmt(package, &c.body);
+                    self.visit_stmt(&c.body);
                     self.locals_stack.pop();
                 }
                 if let Some(f) = finally {
-                    self.stmt(package, f);
+                    self.visit_stmt(f);
                 }
             }
             StmtKind::Return { expr: e, .. } => {
                 if let Some(e) = e {
-                    self.expr(package, e);
+                    self.visit_expr(e);
                 }
             }
             StmtKind::Labeled { label, body } => {
                 self.labels.push(label.clone());
-                self.stmt(package, body);
+                self.visit_stmt(body);
                 self.labels.pop();
             }
             StmtKind::SuperCall { args, .. } => {
                 for a in args {
-                    self.expr(package, a);
+                    self.visit_expr(a);
                 }
             }
             StmtKind::With { target, body } => {
-                self.expr(package, target);
+                self.visit_expr(target);
                 self.with_depth += 1;
-                self.stmt(package, body);
+                self.visit_stmt(body);
                 self.with_depth -= 1;
             }
             StmtKind::NamespaceDef { value, .. } => {
                 if let Some(v) = value {
-                    self.expr(package, v);
+                    self.visit_expr(v);
                 }
             }
         }
-    }
-
-    /// `new C(...)` class name for locals inference (same-file classes only
-    /// when the callee is a bare identifier).
-    pub(crate) fn infer_new(&self, e: &Expr) -> Option<String> {
-        if let ExprKind::New { callee, .. } = &e.kind
-            && let ExprKind::Ident(name) = &callee.kind
-        {
-            let simple = simple_name(name).to_string();
-            if self.checks.tables.classes.iter().any(|c| c.name == simple) {
-                return Some(name.clone());
-            }
-        }
-        None
     }
 
     #[allow(
@@ -267,7 +262,7 @@ impl Walker<'_, '_> {
         clippy::too_many_lines,
         reason = "exhaustive AST mirror: one arm per expression shape"
     )]
-    pub(crate) fn expr(&mut self, package: &str, e: &Expr) {
+    fn visit_expr(&mut self, e: &'ast Expr) {
         match &e.kind {
             ExprKind::Null
             | ExprKind::Bool(_)
@@ -282,13 +277,13 @@ impl Walker<'_, '_> {
             ExprKind::Xml { parts, .. } => {
                 for p in parts {
                     if let asc_parser::ast::XmlPart::Expr(x) = p {
-                        self.expr(package, x);
+                        self.visit_expr(x);
                     }
                 }
             }
             ExprKind::Vector { items, .. } | ExprKind::Paren(items) => {
                 for i in items {
-                    self.expr(package, i);
+                    self.visit_expr(i);
                 }
             }
             ExprKind::Box(x)
@@ -296,20 +291,20 @@ impl Walker<'_, '_> {
             | ExprKind::Coerce { expr: x, .. }
             | ExprKind::Delete(x)
             | ExprKind::Void(x)
-            | ExprKind::Unary { operand: x, .. } => self.expr(package, x),
+            | ExprKind::Unary { operand: x, .. } => self.visit_expr(x),
             ExprKind::Iterator(it) => {
-                self.expr(package, &it.object);
-                self.expr(package, &it.index);
+                self.visit_expr(&it.object);
+                self.visit_expr(&it.index);
             }
             ExprKind::Array(items) => {
                 self.checks.arrays.push(e.span);
                 for i in items {
-                    self.expr(package, i);
+                    self.visit_expr(i);
                 }
             }
             ExprKind::Object(fields) => {
                 for (_, v) in fields {
-                    self.expr(package, v);
+                    self.visit_expr(v);
                 }
             }
             ExprKind::Function(f) => {
@@ -322,23 +317,23 @@ impl Walker<'_, '_> {
                 }
                 if let Some(body) = &f.body {
                     for s in body {
-                        self.stmt(package, s);
+                        self.visit_stmt(s);
                     }
                 }
                 self.locals_stack.pop();
             }
             ExprKind::Member { base, selector } => {
-                self.expr(package, base);
-                self.walk_selector(package, selector);
+                self.visit_expr(base);
+                self.walk_selector(selector);
                 self.check_access(base, selector);
             }
             ExprKind::Call { callee, args } => {
-                self.expr_callee(package, callee);
+                self.expr_callee(callee);
                 for a in args {
-                    self.expr(package, a);
+                    self.visit_expr(a);
                 }
                 if self.with_depth == 0 {
-                    self.check_call(package, callee, args);
+                    self.check_call(callee, args);
                 }
             }
             ExprKind::New { callee, args } => {
@@ -361,39 +356,39 @@ impl Walker<'_, '_> {
                         );
                     }
                 }
-                self.expr(package, callee);
+                self.visit_expr(callee);
                 for a in args {
-                    self.expr(package, a);
+                    self.visit_expr(a);
                 }
             }
             ExprKind::Assign { target, value, .. } => {
                 // The target member keeps its own access check via `Member`.
                 if !matches!(target.kind, ExprKind::Member { .. }) {
-                    self.expr(package, target);
+                    self.visit_expr(target);
                 } else if let ExprKind::Member { base, selector } = &target.kind {
-                    self.expr(package, base);
-                    self.walk_selector(package, selector);
+                    self.visit_expr(base);
+                    self.walk_selector(selector);
                     self.check_access(base, selector);
                 }
-                self.expr(package, value);
+                self.visit_expr(value);
             }
             ExprKind::Binary { left, right, .. } => {
-                self.expr(package, left);
-                self.expr(package, right);
+                self.visit_expr(left);
+                self.visit_expr(right);
             }
             ExprKind::Conditional {
                 cond,
                 then_branch,
                 else_branch,
             } => {
-                self.expr(package, cond);
-                self.expr(package, then_branch);
-                self.expr(package, else_branch);
+                self.visit_expr(cond);
+                self.visit_expr(then_branch);
+                self.visit_expr(else_branch);
             }
             ExprKind::As { value, .. }
             | ExprKind::Is { value, .. }
             | ExprKind::InstanceOf { value, .. } => {
-                self.expr(package, value);
+                self.visit_expr(value);
             }
         }
     }

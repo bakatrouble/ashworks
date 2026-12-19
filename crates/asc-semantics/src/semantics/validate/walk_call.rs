@@ -1,5 +1,6 @@
 use asc_parser::ast::{Expr, ExprKind, SelectorKind};
 use asc_parser::lexer::Span;
+use asc_parser::visit::Visit;
 
 use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
 use super::walk::Walker;
@@ -7,11 +8,11 @@ use super::{CheckDiagnostic, DiagKind};
 
 impl Walker<'_, '_> {
     /// Arity check for bare, static, `this`, and typed-local calls.
-    pub(crate) fn check_call(&mut self, package: &str, callee: &Expr, args: &[Expr]) {
+    pub(crate) fn check_call(&mut self, callee: &Expr, args: &[Expr]) {
         let nargs = u32::try_from(args.len()).unwrap_or(u32::MAX);
         match &callee.kind {
             ExprKind::Ident(name) => {
-                if let Some(sig) = self.top_func(package, name).map(|t| t.sig.clone()) {
+                if let Some(sig) = self.top_func(&self.package, name).map(|t| t.sig.clone()) {
                     self.check_arity(&sig, nargs, args, name, callee.span);
                     return;
                 }
@@ -256,24 +257,24 @@ fn member_vis(tables: &Tables, defining: &str, prop: &str) -> Vis {
 }
 
 impl Walker<'_, '_> {
-    pub(crate) fn expr_callee(&mut self, package: &str, callee: &Expr) {
+    pub(crate) fn expr_callee(&mut self, callee: &Expr) {
         match &callee.kind {
             ExprKind::Member { base, selector } => {
-                self.expr(package, base);
-                self.walk_selector(package, selector);
+                self.visit_expr(base);
+                self.walk_selector(selector);
             }
-            _ => self.expr(package, callee),
+            _ => self.visit_expr(callee),
         }
     }
 
     /// Walk computed/qualified selector sub-expressions (filters are
     /// dynamically scoped, like `with` bodies, and stay unchecked).
-    pub(crate) fn walk_selector(&mut self, package: &str, selector: &asc_parser::ast::Selector) {
+    pub(crate) fn walk_selector(&mut self, selector: &asc_parser::ast::Selector) {
         match &selector.kind {
-            SelectorKind::Computed(e) => self.expr(package, e),
+            SelectorKind::Computed(e) => self.visit_expr(e),
             SelectorKind::Qualified(q) => {
                 if let Some(computed) = &q.computed {
-                    self.expr(package, computed);
+                    self.visit_expr(computed);
                 }
             }
             SelectorKind::Name(_)
@@ -290,11 +291,11 @@ impl Walker<'_, '_> {
     /// `LintEvaluator` unlikely-function-value (statement position):
     /// a bare reference to a known function where `void` was expected
     /// (`go;`), not a call.
-    pub(crate) fn check_bare_function_stmt(&mut self, package: &str, e: &Expr) {
+    pub(crate) fn check_bare_function_stmt(&mut self, e: &Expr) {
         let ExprKind::Ident(name) = &e.kind else {
             return;
         };
-        let is_fn = self.top_func(package, name).is_some()
+        let is_fn = self.top_func(&self.package, name).is_some()
             || self
                 .enclosing()
                 .is_some_and(|c| self.class_method(&c, name).is_some());

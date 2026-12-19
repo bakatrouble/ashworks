@@ -277,17 +277,19 @@ impl<'a> FileChecks<'a> {
             loop_depth: 0,
             switch_depth: 0,
             labels: Vec::new(),
+            package: String::new(),
         };
         for pkg in &program.packages {
-            let package = pkg.name.clone().unwrap_or_default();
+            walker.package = pkg.name.clone().unwrap_or_default();
             for item in &pkg.items {
                 if let PackageItem::Stmt(stmt) = item {
-                    walker.stmt_package(&package, stmt);
+                    asc_parser::visit::Visit::visit_stmt(&mut walker, stmt);
                 }
             }
         }
+        walker.package.clear();
         for stmt in &program.statements {
-            walker.stmt("", stmt);
+            asc_parser::visit::Visit::visit_stmt(&mut walker, stmt);
         }
     }
 
