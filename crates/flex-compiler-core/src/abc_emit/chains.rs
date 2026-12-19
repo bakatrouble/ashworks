@@ -130,45 +130,25 @@ impl PlayerglobalChains {
         Self::default()
     }
 
-    /// Build from one `.swc` file path.
+    /// Build from one `.swc` file path: one archive open, one
+    /// `library.swf` catalog build, every map projected from it
+    /// (FLEX-296; previously seven independent parses).
     pub fn from_swc(path: &Path) -> Result<Self, String> {
-        let supers = flex_swc::superclass_map_from_swc(path).map_err(|err| err.to_string())?;
-        let namespaces =
-            flex_swc::namespace_value_map_from_swc(path).map_err(|err| err.to_string())?;
-        let interfaces = flex_swc::interface_map_from_swc(path).map_err(|err| err.to_string())?;
-        let (member_returns, implements) =
-            flex_swc::member_data_from_swc(path).map_err(|err| err.to_string())?;
-        let member_info = flex_swc::member_info_from_swc(path).map_err(|err| err.to_string())?;
-        let dynamic = flex_swc::dynamic_classes_from_swc(path).map_err(|err| err.to_string())?;
-        // Package-level functions (script-init traits) for wildcard
-        // import resolution in the emitter.
-        let mut package_functions = std::collections::HashSet::new();
-        let library = flex_swc::SwcArchive::open(path).ok().and_then(|archive| {
-            archive
-                .library_bytes(flex_swc::LIBRARY_SWF)
-                .map(<[u8]>::to_vec)
-        });
-        if let Some(bytes) = library
-            && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
-        {
-            let payloads: Vec<&[u8]> = index
-                .abc_by_script
-                .values()
-                .chain(index.unnamed_abcs.iter())
-                .map(Vec::as_slice)
-                .collect();
-            let catalog = abc::catalog::ClassCatalog::from_payloads(&payloads);
-            package_functions.clone_from(catalog.package_functions());
-        }
+        let archive = flex_swc::SwcArchive::open(path).map_err(|err| err.to_string())?;
+        let bytes = archive
+            .library_bytes(flex_swc::LIBRARY_SWF)
+            .ok_or_else(|| format!("{}: no library.swf", path.display()))?;
+        let catalog = flex_swc::class_catalog_from_library_swf(bytes);
+        let (member_returns, implements) = flex_swc::member_data_from_catalog(&catalog);
         Ok(Self {
-            supers,
-            namespaces,
-            interfaces,
+            supers: flex_swc::superclass_map_from_catalog(&catalog),
+            namespaces: flex_swc::namespace_value_map_from_catalog(&catalog),
+            interfaces: flex_swc::interface_map_from_catalog(&catalog),
             member_returns,
-            member_info,
             implements,
-            package_functions,
-            dynamic,
+            member_info: flex_swc::member_info_from_catalog(&catalog),
+            package_functions: catalog.package_functions().clone(),
+            dynamic: flex_swc::dynamic_classes_from_catalog(&catalog),
         })
     }
 

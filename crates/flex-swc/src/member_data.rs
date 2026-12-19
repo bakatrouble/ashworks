@@ -94,7 +94,8 @@ pub fn member_info_from_library_swf(swf_bytes: &[u8]) -> MemberInfoMap {
     member_info_from_catalog(&catalog)
 }
 
-pub(crate) fn member_info_from_catalog(catalog: &abc_core::catalog::ClassCatalog) -> MemberInfoMap {
+#[must_use]
+pub fn member_info_from_catalog(catalog: &abc_core::catalog::ClassCatalog) -> MemberInfoMap {
     let mut map: MemberInfoMap = HashMap::new();
     for class in catalog.classes() {
         let Some(dotted) = &class.qname_swc else {
@@ -120,7 +121,8 @@ pub fn member_data_from_library_swf(swf_bytes: &[u8]) -> (MemberReturns, Impleme
     member_data_from_catalog(&catalog)
 }
 
-pub(crate) fn member_data_from_catalog(
+#[must_use]
+pub fn member_data_from_catalog(
     catalog: &abc_core::catalog::ClassCatalog,
 ) -> (MemberReturns, ImplementsMap) {
     let mut returns: MemberReturns = HashMap::new();
@@ -166,7 +168,8 @@ pub fn implements_and_bases_from_library_swf(
     implements_and_bases_from_catalog(&catalog)
 }
 
-pub(crate) fn implements_and_bases_from_catalog(
+#[must_use]
+pub fn implements_and_bases_from_catalog(
     catalog: &abc_core::catalog::ClassCatalog,
 ) -> (ImplementsMap, HashMap<String, Vec<String>>) {
     let mut implements: ImplementsMap = HashMap::new();

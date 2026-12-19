@@ -46,6 +46,14 @@ pub fn class_catalog_from_swc(path: &Path) -> Result<abc_core::catalog::ClassCat
 #[must_use]
 pub fn namespace_value_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, String> {
     let catalog = class_catalog_from_library_swf(swf_bytes);
+    namespace_value_map_from_catalog(&catalog)
+}
+
+/// Project namespace-definition values from a built catalog.
+#[must_use]
+pub fn namespace_value_map_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> HashMap<String, String> {
     let mut map = HashMap::new();
     for (name, uri) in catalog.namespace_values() {
         map.entry(name.clone()).or_insert_with(|| uri.clone());
@@ -143,7 +151,8 @@ pub fn interface_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Libra
     interface_map_from_catalog(&catalog)
 }
 
-pub(crate) fn interface_map_from_catalog(
+#[must_use]
+pub fn interface_map_from_catalog(
     catalog: &abc_core::catalog::ClassCatalog,
 ) -> HashMap<String, LibraryInterface> {
     let mut map: HashMap<String, LibraryInterface> = HashMap::new();
