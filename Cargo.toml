@@ -143,7 +143,6 @@ ffdec-lib = { path = "crates/ffdec-lib" }
 swf-inspect = { path = "crates/swf-inspect" }
 abc-transplant = { path = "crates/abc-transplant" }
 flex-lsp = { path = "crates/flex-lsp" }
-flex-sdk-cli = { path = "bin/flex-sdk-cli" }
 golden-harness = { path = "test/golden-harness" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).

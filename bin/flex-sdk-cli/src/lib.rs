@@ -2,8 +2,8 @@
 //! in one crate (FLEX-238).
 //!
 //! Each tool that used to be its own `bin/<tool>-cli` crate now
-//! lives here as one module (`asc`, `asdoc`, `compc`,
-//! `copylocale`, `fdb`, `mxmlc`), preserving its public `run`
+//! lives here as one module (`asc`, `asdoc`, `copylocale`,
+//! `fdb`), preserving its public `run`
 //! entry point, argv semantics and exit codes. The historical
 //! binary names are preserved as thin `[[bin]]` mains
 //! delegating to [`dispatch::run_named`] by tool name, so
@@ -19,7 +19,10 @@
 //! `flex-digest`/`flex-fontswf`/`flex-swc-deps` libraries on
 //! the `flex-cli-kit` contract, and `copylocale` is a thin
 //! adapter here over the `flex-copylocale` library (its
-//! bundle compile still runs this crate's `compc` pipeline).
+//! bundle compile runs the `flex-compiler` crate's `compc`
+//! pipeline). Since FLEX-289 the `mxmlc`/`compc` orchestration
+//! lives in the `flex-compiler` library; this crate keeps only
+//! the thin `[[bin]]` mains and [`dispatch`] forwarding to it.
 //!
 //! Deliberately NOT merged (see the FLEX-238 census comment):
 //! `ffdec-cli` (LGPL-3.0-or-later; linking `ffdec-lib` here would
@@ -33,13 +36,6 @@ pub mod asdoc;
 pub mod copylocale;
 pub mod dispatch;
 pub mod fdb;
-
-// FLEX-289 slice 1 (temporary shim, removed in slice 2): the
-// `mxmlc`/`compc` orchestration moved to `flex-compiler`; these
-// re-exports keep this crate's `crate::mxmlc` / `crate::compc`
-// call sites (dispatch, copylocale) and its tests working for
-// one step.
-pub use flex_compiler::{compc, mxmlc};
 
 /// The crate's rayon pool helper (FLEX-253: every seam
 /// executes on a pool executor — `1` = pool of one worker,

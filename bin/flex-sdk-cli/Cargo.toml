@@ -62,20 +62,12 @@ name = "parity_matrix"
 path = "tests/mxmlc/parity_matrix.rs"
 
 [[test]]
-name = "unit-compc"
-path = "tests/compc/unit/main.rs"
-
-[[test]]
 name = "unit-copylocale"
 path = "tests/copylocale/unit/main.rs"
 
 [[test]]
 name = "unit-fdb"
 path = "tests/fdb/unit/main.rs"
-
-[[test]]
-name = "unit-mxmlc"
-path = "tests/mxmlc/unit/main.rs"
 
 [dependencies]
 abc = { workspace = true }

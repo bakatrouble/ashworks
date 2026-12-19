@@ -14,10 +14,11 @@ fn exe() -> PathBuf {
 }
 
 fn fixture() -> PathBuf {
-    golden_harness::corpus::manifest_dir()
-        .join("tests/mxmlc")
-        .join("fixtures")
-        .join("minimal-flex-config.xml")
+    // FLEX-289: the fixture moved with the mxmlc unit tests to
+    // flex-compiler; this binary-level test resolves it from the
+    // workspace root.
+    golden_harness::corpus::workspace_root()
+        .join("crates/flex-compiler/tests/mxmlc/fixtures/minimal-flex-config.xml")
 }
 
 fn run(args: &[&str]) -> std::process::Output {

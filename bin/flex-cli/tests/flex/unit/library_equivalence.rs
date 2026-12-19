@@ -2,7 +2,7 @@
 //! front end) translates to the `compc` pipeline argv and
 //! delegates through the facade (`TargetKind::Library`), so exit
 //! codes, streams and SWC contents match the equivalent direct
-//! `flex_sdk_cli::compc::run` invocation on the same hermetic fixture.
+//! `flex_compiler::compc::run` invocation on the same hermetic fixture.
 //! SWC equality is judged per zip entry (names equal, non-SWF
 //! entries byte-equal, `library.swf` equal under the masked tag
 //! dump) because raw archive bytes carry zip timestamps.
@@ -10,7 +10,7 @@
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
-use flex_sdk_cli::compc::run as run_compc;
+use flex_compiler::compc::run as run_compc;
 
 use super::{exit_n, masked_tag_dump, run_flex, scratch, write_file};
 

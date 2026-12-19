@@ -5,7 +5,7 @@
 //! consumes ([`translate`]); `flex library` likewise translates
 //! to the `compc` pipeline argv. Compilation, diagnostics and exit
 //! codes are then produced by the pipeline itself, reached
-//! directly (`flex_sdk_cli::mxmlc::cli::run` / `flex_sdk_cli::compc::run` with
+//! directly (`flex_compiler::mxmlc::cli::run` / `flex_compiler::compc::run` with
 //! the same String-writer capture the `flex-compiler` facade
 //! performs) — single-file truth, no second implementation of
 //! the pipeline.
@@ -82,7 +82,7 @@ fn generate_completions(shell: clap_complete::Shell, buf: &mut Vec<u8>) {
     clap_complete::generate(shell, &mut command, "flex", buf);
 }
 
-/// Production entry point (mirror of `flex_sdk_cli::mxmlc::cli::run`): parse
+/// Production entry point (mirror of `flex_compiler::mxmlc::cli::run`): parse
 /// the modern surface, delegate to the shared pipeline — except
 /// `completions`, which is generated here and printed to stdout.
 pub fn run(
@@ -198,10 +198,10 @@ pub(crate) fn run_facade(
     let mut captured_stderr = String::new();
     let code = match kind {
         PipelineKind::Application => {
-            flex_sdk_cli::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr)
+            flex_compiler::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr)
         }
         PipelineKind::Library => {
-            flex_sdk_cli::compc::run(argv, &mut captured_stdout, &mut captured_stderr)
+            flex_compiler::compc::run(argv, &mut captured_stdout, &mut captured_stderr)
         }
     };
     let _ = write!(stdout, "{captured_stdout}");

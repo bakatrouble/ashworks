@@ -22,7 +22,7 @@ use flex_cli_kit::{Env, ExitCode, Invocation};
 
 /// The in-process `Compc.compc` runner the copy phase hands
 /// each compiled bundle SWC to. The legacy binary wires it
-/// to `flex-sdk-cli`'s `compc` pipeline (its result is
+/// to `flex-compiler`'s `compc` pipeline (its result is
 /// dropped by the reference tool); modern callers can
 /// substitute any argv-shaped compiler runner.
 pub type CompcRunner<'a> =

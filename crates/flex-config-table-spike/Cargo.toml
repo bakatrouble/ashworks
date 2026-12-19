@@ -27,5 +27,5 @@ toml = "1.2.3"
 # and the production direction (flex-config <- consumers) is preserved
 # in the eventual design.
 [dev-dependencies]
-flex-sdk-cli = { path = "../../bin/flex-sdk-cli" }
+flex-compiler = { path = "../../crates/flex-compiler" }
 flex-config = { path = "../../crates/flex-config" }

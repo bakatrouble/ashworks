@@ -971,11 +971,11 @@ dependencies = [
  "abc",
  "clap",
  "clap_complete",
+ "flex-compiler",
  "flex-config",
  "flex-config-derive",
  "flex-format",
  "flex-lint",
- "flex-sdk-cli",
  "flex-xfl",
  "serde",
  "swf",
@@ -1008,11 +1008,13 @@ dependencies = [
  "flex-media",
  "flex-swc",
  "flex-xfl-compile",
+ "golden-harness",
  "rayon",
  "roxmltree",
  "serde",
  "swf",
  "toml",
+ "zip",
 ]
 
 [[package]]

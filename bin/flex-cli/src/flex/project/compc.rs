@@ -3,7 +3,7 @@
 //! (the shared subset only), compiles through the pipeline's
 //! own `compc_argv`, with CLI-overridden scalars stripped and
 //! the compc-filtered CLI segment appended (mirrors
-//! `bin/flex-sdk-cli/src/mxmlc/cli/project/compc.rs`).
+//! `crates/flex-compiler/src/mxmlc/cli/project/compc.rs`).
 
 use std::collections::HashSet;
 
@@ -19,23 +19,23 @@ use super::types::TargetKind;
 /// field and drop out here — for library targets that matches
 /// the pipeline's documented compc-subset behaviour (mxmlc-only
 /// options are dropped for library compiles only).
-fn pipeline_target(target: &ResolvedTarget) -> flex_sdk_cli::mxmlc::cli::project::TargetConfig {
+fn pipeline_target(target: &ResolvedTarget) -> flex_compiler::mxmlc::cli::project::TargetConfig {
     let opts = &target.compiler;
-    flex_sdk_cli::mxmlc::cli::project::TargetConfig {
+    flex_compiler::mxmlc::cli::project::TargetConfig {
         name: target.name.clone(),
         kind: match target.kind {
             // XFL targets never reach compc conversion (exec
             // routes them through the application path); the
             // pipeline view maps them to Application.
             TargetKind::Application | TargetKind::Xfl => {
-                flex_sdk_cli::mxmlc::cli::project::TargetKind::Application
+                flex_compiler::mxmlc::cli::project::TargetKind::Application
             }
-            TargetKind::Library => flex_sdk_cli::mxmlc::cli::project::TargetKind::Library,
+            TargetKind::Library => flex_compiler::mxmlc::cli::project::TargetKind::Library,
         },
         main: target.main.clone(),
         output: target.output.clone(),
         flexlib: target.flexlib.clone(),
-        compiler: flex_sdk_cli::mxmlc::cli::project::CompilerOptions {
+        compiler: flex_compiler::mxmlc::cli::project::CompilerOptions {
             source_path: opts.source_path.clone(),
             library_path: opts.library_path.clone(),
             external_library_path: opts.external_library_path.clone(),
@@ -56,7 +56,7 @@ fn pipeline_target(target: &ResolvedTarget) -> flex_sdk_cli::mxmlc::cli::project
             frames: opts
                 .frames
                 .iter()
-                .map(|frame| flex_sdk_cli::mxmlc::cli::project::FrameDef {
+                .map(|frame| flex_compiler::mxmlc::cli::project::FrameDef {
                     label: frame.label.clone(),
                     classes: frame.classes.clone(),
                 })
@@ -88,7 +88,7 @@ fn pipeline_target(target: &ResolvedTarget) -> flex_sdk_cli::mxmlc::cli::project
 }
 
 /// Flag names `compc` accepts (mirrors the pipeline project's
-/// compc filter list, `bin/flex-sdk-cli/src/mxmlc/cli/project/compc.rs`).
+/// compc filter list, `crates/flex-compiler/src/mxmlc/cli/project/compc.rs`).
 const COMPC_FLAGS: &str = "load-config target-player debug compiler.debug strict \
     source-path compiler.source-path library-path compiler.library-path \
     external-library-path compiler.external-library-path locale compiler.locale \
@@ -133,7 +133,7 @@ pub(crate) fn compc_argv_for(
     cli_scalars: &HashSet<&'static str>,
 ) -> Vec<String> {
     let mut argv: Vec<String> =
-        flex_sdk_cli::mxmlc::cli::project::compc_argv(&pipeline_target(target))
+        flex_compiler::mxmlc::cli::project::compc_argv(&pipeline_target(target))
             .into_iter()
             .filter(|token| {
                 !flag_name(token).is_some_and(|name| {

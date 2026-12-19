@@ -53,7 +53,7 @@ pub struct TrackedValue {
 
 /// Structured parse failure. The current compc path renders
 /// clap errors to text and scrapes the text back into
-/// Java-shaped lines (`bin/flex-sdk-cli/src/compc/args.rs:242-353`);
+/// Java-shaped lines (`crates/flex-compiler/src/compc/args.rs:242-353`);
 /// the table parser produces the classification directly and the
 /// caller renders it.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 //! `flex` binary: forwards real stdio to
 //! [`flex_cli::flex::run`] (thin main; the pipeline lives in
-//! `flex_sdk_cli`).
+//! `flex_compiler`).
 
 use std::process::ExitCode;
 

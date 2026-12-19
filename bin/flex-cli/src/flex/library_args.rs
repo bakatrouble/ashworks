@@ -3,7 +3,7 @@
 //! `#[derive(FlexConfig)]` and flattened into
 //! [`super::args::LibraryArgs`] beside the shared
 //! `flex_config::defs` groups. The set mirrors `compc`'s own
-//! covered variables (`bin/flex-sdk-cli/src/compc/config_args`):
+//! covered variables (`crates/flex-compiler/src/compc/config_args`):
 //! include roots, library/source paths, directory/size-report/
 //! compute-digest output controls, and the compc toggles. Flags
 //! `compc` does not define (mxmlc movie defaults, RSL bindings,

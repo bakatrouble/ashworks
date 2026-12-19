@@ -1,8 +1,8 @@
 //! The typed compile request: [`Project`] fields translate to the
 //! exact argv forms the `mxmlc-cli` project layer already proved
 //! (`--source-path=<v>`, `--compiler.define=<v>`, `--flexlib=<v>`, …;
-//! see `bin/flex-sdk-cli/src/mxmlc/cli/project/argv.rs`), then the ordinary
-//! CLI pipeline (`flex_sdk_cli::mxmlc::cli::run` / `flex_sdk_cli::compc::run`) does the
+//! see `crates/flex-compiler/src/mxmlc/cli/project/argv.rs`), then the ordinary
+//! CLI pipeline (`flex_compiler::mxmlc::cli::run` / `flex_compiler::compc::run`) does the
 //! real compile. Semantic validation (define spellings, file
 //! existence, …) stays in the pipeline; only structural misuse of
 //! this struct is rejected by the facade (see [`Project::validate`]).

@@ -1,5 +1,5 @@
 //! Translation from the modern `flex` surface to the exact argv the
-//! `mxmlc` pipeline (`flex_sdk_cli::mxmlc::cli::run`) consumes.
+//! `mxmlc` pipeline (`flex_compiler::mxmlc::cli::run`) consumes.
 //!
 //! General rules only, no per-flag behaviour beyond the mapping in
 //! `docs/workflow/modern-cli.md`:

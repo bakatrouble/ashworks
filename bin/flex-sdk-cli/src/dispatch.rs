@@ -47,16 +47,16 @@ pub fn run_named(
     let code = match name {
         "asc" => code_of(crate::asc::run(args, out, err)),
         "asdoc" => crate::asdoc::run(args, out, err),
-        "acompc-cli" => crate::compc::run_air(args, out, err),
-        "amxmlc-cli" => crate::mxmlc::cli::run_air(args, out, err),
-        "compc-cli" => crate::compc::run(args, out, err),
+        "acompc-cli" => flex_compiler::compc::run_air(args, out, err),
+        "amxmlc-cli" => flex_compiler::mxmlc::cli::run_air(args, out, err),
+        "compc-cli" => flex_compiler::compc::run(args, out, err),
         "fdb" => {
             let stdin = std::io::stdin();
             let locked = stdin.lock();
             let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
             crate::fdb::run(args, &mut lines, out, err)
         }
-        "mxmlc-cli" => crate::mxmlc::cli::run(args, out, err),
+        "mxmlc-cli" => flex_compiler::mxmlc::cli::run(args, out, err),
         _ => {
             let _ = writeln!(err, "unknown flex-sdk tool '{name}'");
             let _ = writeln!(err, "available tools: {}", TOOL_NAMES.join(", "));

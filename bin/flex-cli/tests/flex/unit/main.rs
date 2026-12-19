@@ -1,7 +1,7 @@
 //! `flex-cli` unit tests (public API only).
 //!
 //! Equivalence is proven against the public `mxmlc` entry point
-//! (`flex_sdk_cli::mxmlc::cli::run`) on the same hermetic fixtures the
+//! (`flex_compiler::mxmlc::cli::run`) on the same hermetic fixtures the
 //! `mxmlc-cli` suite uses: same scratch directory, same absolute
 //! paths, sequential runs, outputs cleaned between runs. SWF
 //! equality is judged on the masked tag dump (ProductInfo
@@ -40,11 +40,11 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-/// The hermetic minimal config, shared with the `mxmlc-cli` suite
-/// in the sibling `flex-sdk-cli` crate (single fixture, no second
-/// copy to drift).
+/// The hermetic minimal config, shared with the mxmlc suite in
+/// the `flex-compiler` crate (single fixture, no second copy to
+/// drift; moved with the orchestration in FLEX-289).
 pub(crate) fn fixture_config() -> PathBuf {
-    manifest_dir().join("../flex-sdk-cli/tests/mxmlc/fixtures/minimal-flex-config.xml")
+    manifest_dir().join("../../crates/flex-compiler/tests/mxmlc/fixtures/minimal-flex-config.xml")
 }
 
 /// Base argv (hermetic frameworks dir + minimal config) for one
@@ -79,7 +79,7 @@ pub(crate) fn run_flex(args: &[String]) -> (ExitCode, String, String) {
 pub(crate) fn run_mxmlc(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_sdk_cli::mxmlc::cli::run(args, &mut out, &mut err);
+    let code = flex_compiler::mxmlc::cli::run(args, &mut out, &mut err);
     (code, out, err)
 }
 

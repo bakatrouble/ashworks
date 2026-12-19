@@ -31,7 +31,7 @@ pub fn run(inv: &mut Invocation<'_>) -> ExitCode {
         |args: &[String], out: &mut dyn std::io::Write, err: &mut dyn std::io::Write| {
             // `CopyLocale.compileSWC` drops the compc result
             // (errors are only logged), exactly as before.
-            let _ = crate::compc::run(args, &mut IoFmt(out), &mut IoFmt(err));
+            let _ = flex_compiler::compc::run(args, &mut IoFmt(out), &mut IoFmt(err));
         };
     let code = flex_copylocale::run(inv, &mut compc);
     crate::dispatch::report_ids_stats(&mut IoFmt(inv.stderr()));

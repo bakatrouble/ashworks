@@ -1,7 +1,7 @@
 //! Prototype table rows, transcribed field-for-field from the
 //! current derive definitions:
 //!
-//! * compc `Toggles` — `bin/flex-sdk-cli/src/compc/config_args/toggles.rs`
+//! * compc `Toggles` — `crates/flex-compiler/src/compc/config_args/toggles.rs`
 //! * compc `Invocation::load_config` (list proof; the `+=`
 //!   append-spelling vehicle) — `.../compc/config_args/invocation.rs`
 //! * shared `Diagnostics` / `OutputFile` / `InvocationTokens` —
@@ -116,7 +116,7 @@ const fn optional_string(
 
 /// The prototype rows (compc surface + shared groups).
 pub static PROTOTYPE_TABLE: &[OptionDef] = &[
-    // --- compc Toggles (bin/flex-sdk-cli/src/compc/config_args/toggles.rs) ---
+    // --- compc Toggles (crates/flex-compiler/src/compc/config_args/toggles.rs) ---
     tri_bool(
         "compute_digest",
         "compute-digest",

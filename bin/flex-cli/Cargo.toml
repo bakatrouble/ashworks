@@ -24,7 +24,7 @@ flex-config = { workspace = true }
 flex-config-derive = { workspace = true }
 flex-format = { workspace = true }
 flex-lint = { workspace = true }
-flex-sdk-cli = { workspace = true }
+flex-compiler = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }
 
@@ -32,7 +32,7 @@ toml = { workspace = true }
 abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
-flex-sdk-cli = { workspace = true }
+flex-compiler = { workspace = true }
 flex-xfl = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }
