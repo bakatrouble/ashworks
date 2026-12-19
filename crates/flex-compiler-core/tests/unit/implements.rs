@@ -5,7 +5,7 @@ use flex_compiler_core::{
     implements_entry_ordinals, implements_interfaces,
 };
 
-fn unit(name: &str, defined: &[&str], interfaces: &[String]) -> CompilationUnit {
+fn unit(name: &str, defined: &[&str], interfaces: &[flex_ids::Symbol]) -> CompilationUnit {
     CompilationUnit {
         source_name: name.into(),
         resolve_state: flex_compiler_core::UnitResolveState::default(),
@@ -17,15 +17,12 @@ fn unit(name: &str, defined: &[&str], interfaces: &[String]) -> CompilationUnit 
             .iter()
             .map(|d| (String::new(), (*d).to_string()))
             .collect(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: interfaces.to_vec(),
-        implements_entry_ordinal: 0,
+        deps: flex_compiler_core::Deps {
+            implements: interfaces.to_vec(),
+            ..flex_compiler_core::Deps::default()
+        },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        dependencies: Vec::new(),
-        dependency_kinds: Vec::new(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
@@ -56,8 +53,12 @@ fn two_entry_implements_yields_ordinals_zero_and_one() {
     assert_eq!(names, ["IMid", "IExtra"]);
 
     let ordinals = implements_entry_ordinals(&[unit("Impl.as", &[], &names)]);
-    assert_eq!(ordinals.get("IMid"), None, "first entry defaults to 0");
-    assert_eq!(ordinals.get("IExtra"), Some(&1));
+    assert_eq!(
+        ordinals.get(&flex_ids::Symbol::intern("IMid")),
+        None,
+        "first entry defaults to 0"
+    );
+    assert_eq!(ordinals.get(&flex_ids::Symbol::intern("IExtra")), Some(&1));
 
     let mut units = vec![
         unit("IMid.as", &["IMid"], &[]),
@@ -65,8 +66,8 @@ fn two_entry_implements_yields_ordinals_zero_and_one() {
         unit("Impl.as", &[], &names),
     ];
     fill_implements_entry_ordinals(&mut units);
-    assert_eq!(units[0].implements_entry_ordinal, 0);
-    assert_eq!(units[1].implements_entry_ordinal, 1);
+    assert_eq!(units[0].deps.implements_entry_ordinal, 0);
+    assert_eq!(units[1].deps.implements_entry_ordinal, 1);
 }
 
 #[test]
@@ -77,5 +78,5 @@ fn single_implements_stays_zero() {
     assert_eq!(names, ["P"]);
     let mut units = vec![unit("P.as", &["P"], &[]), unit("Impl.as", &[], &names)];
     fill_implements_entry_ordinals(&mut units);
-    assert_eq!(units[0].implements_entry_ordinal, 0);
+    assert_eq!(units[0].deps.implements_entry_ordinal, 0);
 }

@@ -90,8 +90,8 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
     assert!(unit.workflow.is_done());
     assert!(unit.definitions.contains(&"com.example.Hello".to_string()));
     assert!(
-        unit.dependencies
-            .contains(&"flash.display.Sprite".to_string())
+        unit.deps
+            .contains_name(&flex_ids::QName::parse_any("flash.display.Sprite"))
     );
     assert_eq!(
         symbols.lookup("com.example.Hello"),
@@ -146,8 +146,8 @@ fn mxml_adapter_generates_application_end_to_end() {
     // refresh (nothing references it, so it never pulls a subtree).
     assert!(
         !unit
-            .dependencies
-            .contains(&"com.example.Helper".to_string())
+            .deps
+            .contains_name(&flex_ids::QName::parse_any("com.example.Helper"))
     );
     let code = unit.generated_text.as_ref().expect("generated text");
     asc_frontend::parser::parse(code).expect("generated parses");
@@ -303,7 +303,7 @@ public var trigger:MouseEvent;
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
-    let deps = &link.units[0].dependencies;
+    let deps: Vec<String> = link.units[0].deps.names().map(|q| q.to_string()).collect();
     // Used: base via explicit import, member type via wildcard. Unused
     // wildcard remainder (`Button`, …) and the wildcard spec itself
     // stay out.
@@ -342,7 +342,7 @@ fn mxml_adapter_generate_keeps_precise_component_deps() {
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
-    let deps = &link.units[0].dependencies;
+    let deps: Vec<String> = link.units[0].deps.names().map(|q| q.to_string()).collect();
     // Unreferenced import hint dropped; generated component ref added;
     // no wildcard spec survives (the fixture has none, and refresh
     // never introduces any).

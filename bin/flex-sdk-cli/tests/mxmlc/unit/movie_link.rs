@@ -361,7 +361,8 @@ fn postlink_keep_set_is_user_union_linked_libraries() {
 fn ghost_reference_still_fails_like_linker_exception() {
     let mut unit =
         flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true);
-    unit.references.push("ghost.Def".to_string());
+    unit.references
+        .push(flex_ids::QName::parse_any("ghost.Def"));
     let bootstrap = flex_linker::FlexBootstrap::single_frame("Test");
     let reachable: HashSet<String> = std::slice::from_ref(&unit)
         .iter()

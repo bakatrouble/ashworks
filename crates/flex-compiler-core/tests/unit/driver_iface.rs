@@ -60,7 +60,7 @@ fn interface_first_dep_marks_first_depended_interface_only() {
     let marked: Vec<&str> = input
         .units
         .iter()
-        .filter(|unit| unit.interface_first_dep)
+        .filter(|unit| unit.deps.interface_first_dep)
         .map(|unit| unit.source_name.as_str())
         .collect();
     assert_eq!(
@@ -70,7 +70,7 @@ fn interface_first_dep_marks_first_depended_interface_only() {
         input
             .units
             .iter()
-            .map(|u| (&u.source_name, u.interface_first_dep))
+            .map(|u| (&u.source_name, u.deps.interface_first_dep))
             .collect::<Vec<_>>()
     );
 }

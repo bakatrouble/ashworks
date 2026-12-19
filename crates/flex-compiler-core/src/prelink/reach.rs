@@ -20,15 +20,17 @@ pub(super) fn root_deps(units: &[CompilationUnit]) -> Vec<String> {
     units
         .iter()
         .flat_map(|unit| {
-            unit.dependencies
+            unit.deps
+                .list
                 .iter()
-                .enumerate()
-                .filter_map(move |(index, dep)| {
-                    let kind = unit.dependency_kinds.get(index).map_or("", String::as_str);
-                    kind.chars()
-                        .any(|c| c == 'i' || c == 's' || c == 'e')
-                        .then(|| dep.clone())
+                .filter(|dep| {
+                    dep.kind.contains(
+                        flex_ids::DepKinds::INHERITANCE
+                            | flex_ids::DepKinds::SIGNATURE
+                            | flex_ids::DepKinds::EXPRESSION,
+                    )
                 })
+                .map(|dep| dep.name.dotted().to_string())
         })
         .collect()
 }

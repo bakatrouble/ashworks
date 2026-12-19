@@ -6,7 +6,9 @@
 
 use std::collections::HashSet;
 
-use crate::{CompilationUnit, GeneratedKind, UnitEmbed, UnitEmbedClass};
+use flex_ids::{DepKinds, QName, Symbol};
+
+use crate::{CompilationUnit, Dependency, GeneratedKind, UnitEmbed, UnitEmbedClass};
 
 use super::{class_qnames, qualified};
 
@@ -17,8 +19,7 @@ use super::{class_qnames, qualified};
 /// application (extra-context keys) survive the replay.
 #[derive(Debug, Default, Clone)]
 pub(super) struct PrologueDelta {
-    pub(super) dependencies: Vec<String>,
-    pub(super) dependency_kinds: Vec<String>,
+    pub(super) deps: Vec<Dependency>,
     pub(super) diags: crate::Diags,
     pub(super) generated_text: Option<String>,
     pub(super) extra_classes: Vec<String>,
@@ -44,8 +45,7 @@ pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit)
         .cloned()
         .collect();
     PrologueDelta {
-        dependencies: clone.dependencies.clone(),
-        dependency_kinds: clone.dependency_kinds.clone(),
+        deps: clone.deps.list.clone(),
         diags: clone.diags.clone(),
         generated_text: clone.generated_text.clone(),
         extra_classes: clone.extra_classes.clone(),
@@ -62,14 +62,13 @@ pub struct GenerateRecords {
     /// Adapter prologue mutations (clone-diff), when the prepare
     /// phase ran a prologue on a snapshot clone.
     pub(super) prologue: Option<PrologueDelta>,
-    /// `(qname, kind-code)` dependency adds in serial call order
-    /// (`""` = unclassified, the old `add_dependency`).
-    pub(crate) deps: Vec<(String, String)>,
+    /// Dependency adds in serial call order.
+    pub(crate) deps: Vec<Dependency>,
     pub(super) embeds: Vec<UnitEmbed>,
     pub(crate) embed_classes: Vec<UnitEmbedClass>,
     pub(super) defined_classes: Vec<(String, String)>,
-    pub(super) referenced_names: HashSet<String>,
-    pub(super) implements_interfaces: Vec<String>,
+    pub(super) referenced_names: HashSet<QName>,
+    pub(super) implements_interfaces: Vec<Symbol>,
     pub(super) class_census: Vec<abc::emitter::ClassCensus>,
     pub(super) extra_classes: Vec<String>,
     pub(super) frame_loader_class: Option<String>,
@@ -77,12 +76,16 @@ pub struct GenerateRecords {
 }
 
 impl GenerateRecords {
-    pub(crate) fn dep(&mut self, qname: String) {
-        self.deps.push((qname, String::new()));
+    pub(crate) fn dep(&mut self, qname: &str) {
+        self.deps
+            .push(Dependency::new(QName::parse_any(qname), DepKinds::NONE));
     }
 
-    pub(crate) fn dep_kinded(&mut self, qname: String, kind: &str) {
-        self.deps.push((qname, kind.to_string()));
+    pub(crate) fn dep_kinded(&mut self, qname: &str, kind: &str) {
+        self.deps.push(Dependency::new(
+            QName::parse_any(qname),
+            DepKinds::from_codes(kind),
+        ));
     }
 
     /// Replay every delta onto `unit` in serial recording order
@@ -90,8 +93,7 @@ impl GenerateRecords {
     /// them; the remaining fields are independent).
     pub(super) fn apply(&self, unit: &mut CompilationUnit) {
         if let Some(prologue) = &self.prologue {
-            unit.dependencies.clone_from(&prologue.dependencies);
-            unit.dependency_kinds.clone_from(&prologue.dependency_kinds);
+            unit.deps.list.clone_from(&prologue.deps);
             unit.diags.clone_from(&prologue.diags);
             unit.generated_text.clone_from(&prologue.generated_text);
             unit.extra_classes.clone_from(&prologue.extra_classes);
@@ -104,16 +106,15 @@ impl GenerateRecords {
                 unit.context.set(key.clone(), value.clone());
             }
         }
-        for (qname, kind) in &self.deps {
-            unit.add_dependency_kinded(qname.clone(), kind);
+        for dep in &self.deps {
+            unit.deps.add_kinded(dep.name, dep.kind);
         }
         unit.embeds.extend(self.embeds.iter().cloned());
         unit.embed_classes
             .extend(self.embed_classes.iter().cloned());
         unit.defined_classes.clone_from(&self.defined_classes);
-        unit.referenced_names.clone_from(&self.referenced_names);
-        unit.implements_interfaces
-            .clone_from(&self.implements_interfaces);
+        unit.deps.referenced.clone_from(&self.referenced_names);
+        unit.deps.implements.clone_from(&self.implements_interfaces);
         unit.class_census.clone_from(&self.class_census);
         for class in &self.extra_classes {
             unit.add_extra_class(class.clone());
@@ -137,7 +138,7 @@ pub(super) fn collect_embed_records(
 ) {
     // Sourceless skin embeds stage no asset, so record their link dep here.
     for skin in &embed.skin_classes {
-        records.dep_kinded(skin.clone(), "i");
+        records.dep_kinded(skin, "i");
     }
     for asset in &embed.assets {
         // `systemFont` embeds stage only once the installed face
@@ -146,17 +147,17 @@ pub(super) fn collect_embed_records(
             let Some(path) = super::super::embed_source::resolve_system_font(asset) else {
                 continue;
             };
-            records.dep_kinded(asset.asset_class.clone(), "e");
+            records.dep_kinded(&asset.asset_class, "e");
             records.embeds.push(UnitEmbed {
                 class_name: asset.asset_class.clone(),
                 args: super::super::embed_source::system_font_args(asset, &path),
             });
             continue;
         }
-        records.dep_kinded(asset.asset_class.clone(), "e");
+        records.dep_kinded(&asset.asset_class, "e");
         // PBJ additionalAssets sibling (ByteArray) dep.
         if super::super::embed_source::is_pbj_asset(asset) {
-            records.dep(format!("{}ByteArray", asset.asset_class));
+            records.dep(&format!("{}ByteArray", asset.asset_class));
         }
         records.embeds.push(UnitEmbed {
             class_name: asset.asset_class.clone(),
@@ -170,7 +171,7 @@ pub(super) fn collect_embed_records(
         // Java links each generated subclass from the referencing unit
         // (SkinTranscoder.java:77 → `EmbedExtension` dep), so the host
         // depends on the synthetic class even without a staged asset.
-        records.dep(qname.clone());
+        records.dep(qname);
         let known = unit.embed_classes.iter().any(|c| &c.qname == qname)
             || records.embed_classes.iter().any(|c| &c.qname == qname);
         if !known {

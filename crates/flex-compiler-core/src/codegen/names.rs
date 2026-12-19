@@ -121,7 +121,10 @@ pub fn watcher_setup_source(class: &str) -> String {
 /// the enclosing MXML document.
 pub fn record_watcher_dependency(unit: &mut crate::CompilationUnit, text: &str) {
     for watcher in watcher_dependency_names(&unit.definitions, text) {
-        unit.add_dependency_kinded(watcher, "e");
+        unit.deps.add_kinded(
+            flex_ids::QName::parse_any(&watcher),
+            flex_ids::DepKinds::EXPRESSION,
+        );
     }
 }
 

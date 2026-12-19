@@ -99,7 +99,7 @@ impl FxgAdapter {
         let (deps, classes) = Self::wrapper_outputs(&text, &package, &class);
         self.write_wrapper_files(&package, &class, &code, &classes);
         for dep in deps {
-            prepared.records.dep(dep);
+            prepared.records.dep(&dep);
         }
         prepared.records.embed_classes.extend(classes);
         Ok(prepared)

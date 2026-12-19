@@ -83,7 +83,7 @@ impl AscAdapter {
             debug_line_map: None,
             source_eof_line: None,
             interface_first_dep: false,
-            implements_entry_ordinal: unit.implements_entry_ordinal,
+            implements_entry_ordinal: unit.deps.implements_entry_ordinal,
             debug_ops: None,
             debug_file_verbatim: false,
             debug_relative_path: None,

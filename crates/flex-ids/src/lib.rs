@@ -17,6 +17,7 @@
 //! numbering, side tables) lands in later steps of the same
 //! programme and changes no behavior here.
 
+pub mod dep_kind;
 pub mod ids;
 pub mod ns_name;
 pub mod qname;
@@ -24,6 +25,7 @@ pub mod qname;
 mod serde_impls;
 pub mod symbol;
 
+pub use dep_kind::DepKinds;
 pub use ids::{FileId, NodeId, UnitId};
 pub use ns_name::NsQualifiedName;
 pub use qname::{

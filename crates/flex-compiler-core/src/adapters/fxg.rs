@@ -180,7 +180,8 @@ impl SubCompiler for FxgAdapter {
             images: super::fxg_images::bitmap_images(&text, source),
         });
         unit.add_definition(qname);
-        unit.add_dependency(SPRITE_VISUAL_ELEMENT.to_string());
+        unit.deps
+            .add(flex_ids::QName::parse_any(SPRITE_VISUAL_ELEMENT));
         unit.context.set("fxg.class", class);
         Ok(())
     }
@@ -239,7 +240,7 @@ impl SubCompiler for FxgAdapter {
         let (deps, classes) = Self::wrapper_outputs(&text, &package, &class);
         self.write_wrapper_files(&package, &class, &code, &classes);
         for dep in deps {
-            unit.add_dependency(dep);
+            unit.deps.add(flex_ids::QName::parse_any(&dep));
         }
         unit.embed_classes.extend(classes);
         Ok(())

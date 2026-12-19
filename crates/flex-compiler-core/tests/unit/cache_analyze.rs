@@ -79,7 +79,7 @@ impl SubCompiler for Fake {
                     });
                 }
                 ["def", qname] => unit.add_definition((*qname).to_string()),
-                ["use", qname] => unit.add_dependency((*qname).to_string()),
+                ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
                 ["inh", local] => unit.resolve_state.add_inheritance(multi(local)),
                 _ => {}
             }
@@ -111,7 +111,8 @@ impl SubCompiler for Fake {
                 } else {
                     "miss.Helper"
                 };
-                unit.add_dependency_kinded(dep.to_string(), "e");
+                let parsed = flex_ids::QName::parse_any(dep);
+                unit.deps.add_kinded(parsed, flex_ids::DepKinds::EXPRESSION);
                 for line in text.lines() {
                     if let Some(local) = line.strip_prefix("nsuse ") {
                         unit.resolve_state.add_namespace(multi(local.trim()));
@@ -150,7 +151,8 @@ impl SubCompiler for Fake {
         let mut calls = self.calls.lock().unwrap();
         calls.generate.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
-        unit.bytes = Some(format!("{text}|deps={}", unit.dependencies.join(",")).into_bytes());
+        let dep_names: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
+        unit.bytes = Some(format!("{text}|deps={}", dep_names.join(",")).into_bytes());
         unit.generated_text = Some("generated".to_string());
         Ok(())
     }
@@ -173,7 +175,7 @@ struct Projection {
     bytes: Vec<u8>,
     definitions: Vec<String>,
     dependencies: Vec<String>,
-    kinds: Vec<String>,
+    kinds: Vec<flex_ids::DepKinds>,
     diagnostics: Vec<String>,
     context: Vec<(String, String)>,
     census: usize,
@@ -206,8 +208,8 @@ fn project(unit: &CompilationUnit) -> Projection {
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
         definitions: unit.definitions.clone(),
-        dependencies: unit.dependencies.clone(),
-        kinds: unit.dependency_kinds.clone(),
+        dependencies: unit.deps.names().map(|qname| qname.to_string()).collect(),
+        kinds: unit.deps.iter().map(|d| d.kind).collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
         context,
         census: unit.class_census.len(),

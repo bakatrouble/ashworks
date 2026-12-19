@@ -75,7 +75,10 @@ impl AscAdapter {
         // interfaces / member types, `i`/`s` kinds) — the resolver's
         // expression-level names join the same list below.
         for dep in flex_as3::dependencies::program_dependencies(&lowered) {
-            unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            unit.deps.add_kinded(
+                flex_ids::QName::parse_any(&dep.qname),
+                flex_ids::DepKinds::from_codes(dep.kind.code()),
+            );
         }
         let mut resolver = asc_frontend::semantics::Resolver::new();
         resolver.set_strict(self.strict);
@@ -91,7 +94,10 @@ impl AscAdapter {
             if !crate::resolve::is_wildcard_spec(&dep.qname)
                 && !self.is_package_function_dep(&dep, symbols)
             {
-                unit.add_dependency_kinded(dep.qname, dep.kind.code());
+                unit.deps.add_kinded(
+                    flex_ids::QName::parse_any(&dep.qname),
+                    flex_ids::DepKinds::from_codes(dep.kind.code()),
+                );
             }
         }
         // Unresolved MultiNames for the driver resolve phases, at the

@@ -10,22 +10,22 @@
 use std::collections::HashMap;
 
 use asc_frontend::ast as A;
+use flex_ids::{QName, Symbol};
 
 use crate::CompilationUnit;
 
-fn collect_stmt(stmt: &A::Stmt, out: &mut Vec<String>) {
+fn collect_stmt(stmt: &A::Stmt, out: &mut Vec<Symbol>) {
     if let A::StmtKind::Class(class) = &stmt.kind {
         for iface in &class.interfaces {
             let head = iface.head();
-            let short = head.rsplit(['.', ':']).next().unwrap_or(&head).to_string();
-            out.push(short);
+            out.push(QName::parse_any(&head).local());
         }
     }
 }
 
 /// Ordered interface short names implemented by classes in `program`.
 #[must_use]
-pub fn implements_interfaces(program: &A::Program) -> Vec<String> {
+pub fn implements_interfaces(program: &A::Program) -> Vec<Symbol> {
     let mut out = Vec::new();
     for pkg in &program.packages {
         for item in &pkg.items {
@@ -43,11 +43,11 @@ pub fn implements_interfaces(program: &A::Program) -> Vec<String> {
 /// Interface short name → ordinal for entries after the first. A first or
 /// only entry has no map row and defaults to 0 on every consumer.
 #[must_use]
-pub fn implements_entry_ordinals(units: &[CompilationUnit]) -> HashMap<String, usize> {
-    let mut map: HashMap<String, usize> = HashMap::new();
+pub fn implements_entry_ordinals(units: &[CompilationUnit]) -> HashMap<Symbol, usize> {
+    let mut map: HashMap<Symbol, usize> = HashMap::new();
     for unit in units {
-        for (ordinal, name) in unit.implements_interfaces.iter().enumerate().skip(1) {
-            map.entry(name.clone())
+        for (ordinal, name) in unit.deps.implements.iter().enumerate().skip(1) {
+            map.entry(*name)
                 .and_modify(|current| *current = (*current).min(ordinal))
                 .or_insert(ordinal);
         }
@@ -59,10 +59,10 @@ pub fn implements_entry_ordinals(units: &[CompilationUnit]) -> HashMap<String, u
 pub fn fill_implements_entry_ordinals(units: &mut [CompilationUnit]) {
     let ordinals = implements_entry_ordinals(units);
     for unit in units.iter_mut() {
-        unit.implements_entry_ordinal = unit
+        unit.deps.implements_entry_ordinal = unit
             .defined_classes
             .iter()
-            .find_map(|(_, short)| ordinals.get(short).copied())
+            .find_map(|(_, short)| ordinals.get(&Symbol::intern(short)).copied())
             .unwrap_or(0);
     }
 }

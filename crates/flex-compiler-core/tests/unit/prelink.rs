@@ -40,7 +40,7 @@ impl SubCompiler for DepCompiler {
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         unit.add_definition("Main".to_string());
-        unit.add_dependency("com.example.Foo".to_string());
+        unit.deps.add(flex_ids::QName::parse_any("com.example.Foo"));
         Ok(())
     }
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -149,15 +149,15 @@ fn run_is_quiet_without_source_path_hits() {
         bytes: None,
         definitions: vec!["Main".into()],
         defined_classes: Vec::new(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: Vec::new(),
-        implements_entry_ordinal: 0,
+        deps: flex_compiler_core::Deps {
+            list: vec![flex_compiler_core::Dependency::new(
+                flex_ids::QName::parse_any("flash.display.Sprite"),
+                flex_ids::DepKinds::NONE,
+            )],
+            ..flex_compiler_core::Deps::default()
+        },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        dependencies: vec!["flash.display.Sprite".into()],
-        dependency_kinds: Vec::new(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
@@ -205,15 +205,9 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
         bytes: None,
         definitions: vec![],
         defined_classes: Vec::new(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: Vec::new(),
-        implements_entry_ordinal: 0,
+        deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        dependencies: vec![],
-        dependency_kinds: Vec::new(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),

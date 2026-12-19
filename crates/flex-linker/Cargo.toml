@@ -17,6 +17,7 @@ abc = { workspace = true }
 swf = { workspace = true }
 quick-xml = { workspace = true }
 flex-swf = { workspace = true }
+flex-ids = { workspace = true }
 flex-swc = { workspace = true }
 flex-media = { workspace = true }
 flex-xfl-compile = { workspace = true }

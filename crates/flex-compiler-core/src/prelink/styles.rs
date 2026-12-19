@@ -89,9 +89,10 @@ impl DependencyPreLink {
         let mut roots: Vec<String> = units
             .iter()
             .flat_map(|unit| {
-                unit.dependencies
+                unit.deps
+                    .list
                     .iter()
-                    .cloned()
+                    .map(|dep| dep.name.dotted().to_string())
                     .chain(unit.definitions.iter().cloned())
             })
             .collect();
@@ -166,8 +167,14 @@ impl DependencyPreLink {
         // libraries reached only transitively keep libpath order.
         let mut encounter: Vec<String> = Vec::new();
         for unit in units {
-            for dep in unit.dependencies.iter().chain(unit.definitions.iter()) {
-                if let Some(owner) = swc.lookup_def(dep) {
+            for dep in unit
+                .deps
+                .list
+                .iter()
+                .map(|dep| dep.name.dotted().to_string())
+                .chain(unit.definitions.iter().cloned())
+            {
+                if let Some(owner) = swc.lookup_def(&dep) {
                     let location = owner.swc_location.clone();
                     if !encounter.contains(&location) {
                         encounter.push(location);

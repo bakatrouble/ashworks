@@ -14,10 +14,16 @@ fn unit(name: &str, defs: &[&str]) -> LinkUnit {
 fn with_edges(mut unit: LinkUnit, inherits: &[&str], refs: &[(&str, &str)]) -> LinkUnit {
     unit.inherits = inherits
         .iter()
-        .map(std::string::ToString::to_string)
+        .map(|name| flex_ids::QName::parse_any(name))
         .collect();
-    unit.references = refs.iter().map(|(r, _)| (*r).to_string()).collect();
-    unit.dep_kinds = refs.iter().map(|(_, k)| (*k).to_string()).collect();
+    unit.references = refs
+        .iter()
+        .map(|(r, _)| flex_ids::QName::parse_any(r))
+        .collect();
+    unit.dep_kinds = refs
+        .iter()
+        .map(|(_, k)| flex_ids::DepKinds::from_codes(k))
+        .collect();
     unit
 }
 
@@ -91,6 +97,10 @@ fn prerequisites_and_deps_follow_recorded_order() {
 /// (the order the reference's bucket walk incidentally permuted
 /// is not reproduced — define order is not observable).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "synthetic graph fixture mirrors the Java queue discipline step by step"
+)]
 fn styles_deps_enqueue_embed_units_in_recorded_order() {
     const EMBEDS: [(&str, &str); 5] = [
         (
@@ -114,8 +124,14 @@ fn styles_deps_enqueue_embed_units_in_recorded_order() {
             "_class_embed_css_Assets_swf_298482229_mx_skins_cursor_DragReject_341993597",
         ),
     ];
-    let mut styles_refs: Vec<String> = (0..46).map(|i| format!("dep{i}")).collect();
-    styles_refs.extend(EMBEDS.iter().map(|(_, class)| (*class).to_string()));
+    let mut styles_refs: Vec<flex_ids::QName> = (0..46)
+        .map(|i| flex_ids::QName::parse_any(&format!("dep{i}")))
+        .collect();
+    styles_refs.extend(
+        EMBEDS
+            .iter()
+            .map(|(_, class)| flex_ids::QName::parse_any(class)),
+    );
     let mut styles = unit("_App_Styles.as", &["_App_Styles"]);
     styles.references = styles_refs;
     let mut units = vec![

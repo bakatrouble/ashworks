@@ -44,6 +44,7 @@
 //! document records for the loader round (`DocumentBuilder.java:1132-1143`).
 
 use asc_frontend::ast::Program;
+use flex_ids::{QName, Symbol};
 
 use crate::CompilationUnit;
 
@@ -54,8 +55,8 @@ use crate::CompilationUnit;
 /// need to be folded into `referenced_names`.
 pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
     unit.defined_classes = abc::emitter::refs::defined_classes(program);
-    unit.referenced_names = abc::emitter::refs::referenced_names(program);
-    unit.implements_interfaces = crate::implements::implements_interfaces(program);
+    unit.deps.referenced = abc::emitter::refs::referenced_names(program);
+    unit.deps.implements = crate::implements::implements_interfaces(program);
     unit.class_census = abc::emitter::class_census(program);
 }
 
@@ -115,15 +116,20 @@ fn early_generated_class(unit: &CompilationUnit) -> bool {
 /// preloader, non-text/xml embeds, embed classes).
 #[derive(Default)]
 struct Contributions {
-    refs: std::collections::HashSet<String>,
-    late: std::collections::HashSet<String>,
-    embeds: std::collections::HashSet<String>,
-    embed_classes: std::collections::HashSet<String>,
+    refs: std::collections::HashSet<Symbol>,
+    late: std::collections::HashSet<Symbol>,
+    embeds: std::collections::HashSet<Symbol>,
+    embed_classes: std::collections::HashSet<Symbol>,
 }
 
 fn contributions_of(unit: &CompilationUnit) -> Contributions {
     let mut out = Contributions {
-        refs: unit.referenced_names.clone(),
+        refs: unit
+            .deps
+            .referenced
+            .iter()
+            .map(flex_ids::QName::local)
+            .collect(),
         ..Contributions::default()
     };
     if let Some(short) = unit
@@ -131,40 +137,37 @@ fn contributions_of(unit: &CompilationUnit) -> Contributions {
         .get("mxml.preloader")
         .and_then(|value| value.rsplit(['.', ':']).next())
     {
-        out.late.insert(short.to_string());
+        out.late.insert(Symbol::intern(short));
     }
     let mut text_xml_shorts = std::collections::HashSet::new();
     for embed in &unit.embeds {
-        let Some(short) = embed.class_name.rsplit(['.', ':']).next() else {
-            continue;
-        };
+        let short = QName::parse_any(&embed.class_name).local();
         let is_text_xml = embed
             .args
             .iter()
             .any(|(k, v)| k == "mimeType" && v == "text/xml");
         if is_text_xml {
-            text_xml_shorts.insert(short.to_string());
+            text_xml_shorts.insert(short);
         } else {
-            out.embeds.insert(short.to_string());
+            out.embeds.insert(short);
         }
     }
     for row in &unit.embed_classes {
-        if let Some(short) = row.qname.rsplit(['.', ':']).next()
-            && !text_xml_shorts.contains(short)
-        {
-            out.embed_classes.insert(short.to_string());
+        let short = QName::parse_any(&row.qname).local();
+        if !text_xml_shorts.contains(&short) {
+            out.embed_classes.insert(short);
         }
     }
     out
 }
 
 fn add_counts(
-    counts: &mut std::collections::HashMap<String, usize>,
-    set: &std::collections::HashSet<String>,
+    counts: &mut std::collections::HashMap<Symbol, usize>,
+    set: &std::collections::HashSet<Symbol>,
     delta: isize,
 ) {
     for short in set {
-        let entry = counts.entry(short.clone()).or_default();
+        let entry = counts.entry(*short).or_default();
         if delta > 0 {
             *entry += 1;
         } else if *entry <= 1 {
@@ -183,10 +186,10 @@ fn add_counts(
 /// direct scan exactly (clause conditions and own-unit
 /// exclusion replicated in [`PlaceholderIndex::holders_for`]).
 pub(crate) struct PlaceholderIndex {
-    refs: std::collections::HashMap<String, usize>,
-    late: std::collections::HashMap<String, usize>,
-    embeds: std::collections::HashMap<String, usize>,
-    embed_classes: std::collections::HashMap<String, usize>,
+    refs: std::collections::HashMap<Symbol, usize>,
+    late: std::collections::HashMap<Symbol, usize>,
+    embeds: std::collections::HashMap<Symbol, usize>,
+    embed_classes: std::collections::HashMap<Symbol, usize>,
     synced: Vec<Contributions>,
 }
 
@@ -229,7 +232,7 @@ impl PlaceholderIndex {
     /// [`placeholder_holders`] for `units[idx]` from the
     /// refcounts (own synced contributions subtracted).
     #[must_use]
-    pub(crate) fn holders_for(&self, units: &[CompilationUnit], idx: usize) -> Vec<String> {
+    pub(crate) fn holders_for(&self, units: &[CompilationUnit], idx: usize) -> Vec<QName> {
         let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
             units[idx]
                 .definitions
@@ -245,23 +248,20 @@ impl PlaceholderIndex {
         };
         let own = &self.synced[idx];
         let early = early_generated_class(&units[idx]);
-        let seen_by = |counts: &std::collections::HashMap<String, usize>,
-                       own_set: &std::collections::HashSet<String>,
-                       short: &str| {
+        let seen_by = |counts: &std::collections::HashMap<Symbol, usize>,
+                       own_set: &std::collections::HashSet<Symbol>,
+                       short: &Symbol| {
             counts.get(short).copied().unwrap_or(0) > usize::from(own_set.contains(short))
         };
         let mut holders = Vec::new();
         for (pkg, short) in &defined {
-            let seen = (!early && seen_by(&self.refs, &own.refs, short))
-                || seen_by(&self.late, &own.late, short)
-                || seen_by(&self.embeds, &own.embeds, short)
-                || seen_by(&self.embed_classes, &own.embed_classes, short);
+            let short_symbol = Symbol::intern(short);
+            let seen = (!early && seen_by(&self.refs, &own.refs, &short_symbol))
+                || seen_by(&self.late, &own.late, &short_symbol)
+                || seen_by(&self.embeds, &own.embeds, &short_symbol)
+                || seen_by(&self.embed_classes, &own.embed_classes, &short_symbol);
             if seen {
-                holders.push(if pkg.is_empty() {
-                    short.clone()
-                } else {
-                    format!("{pkg}.{short}")
-                });
+                holders.push(QName::from_parts(pkg, short));
             }
         }
         holders
@@ -282,7 +282,7 @@ impl PlaceholderIndex {
 /// `text/xml` embed assets are excluded too: the reference defines those
 /// generated classes normally, unlike image/byte and CSS-generated assets.
 #[must_use]
-pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<String> {
+pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<QName> {
     let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
         units[idx]
             .definitions
@@ -298,12 +298,18 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<String>
     };
     let mut holders = Vec::new();
     for (pkg, short) in &defined {
+        let short_symbol = Symbol::intern(short);
         let seen = units.iter().enumerate().any(|(j, other)| {
             j != idx
-                && ((other.referenced_names.contains(short) && !early_generated_class(&units[idx]))
+                && ((other
+                    .deps
+                    .referenced
+                    .iter()
+                    .any(|qname| qname.local() == short_symbol)
+                    && !early_generated_class(&units[idx]))
                     || late_staged_reference(other, short)
                     || other.embeds.iter().any(|e| {
-                        e.class_name.rsplit(['.', ':']).next() == Some(short.as_str())
+                        QName::parse_any(&e.class_name).local() == short_symbol
                             // `text/xml` assets are generated as normal
                             // classes in the reference joint compile.
                             && !e.args
@@ -314,12 +320,11 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<String>
                     // ride `embed_classes` with no `UnitEmbed` asset row;
                     // their defining unit still sees them as forward refs.
                     || other.embed_classes.iter().any(|c| {
-                        c.qname.rsplit(['.', ':']).next() == Some(short.as_str())
+                        QName::parse_any(&c.qname).local() == short_symbol
                             // `XMLTranscoder` classes are normal (slot-1)
                             // definitions, not forward references.
                             && !other.embeds.iter().any(|e| {
-                                e.class_name.rsplit(['.', ':']).next()
-                                    == Some(short.as_str())
+                                QName::parse_any(&e.class_name).local() == short_symbol
                                     && e.args.iter().any(|(k, v)| {
                                         k == "mimeType" && v == "text/xml"
                                     })
@@ -327,11 +332,7 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<String>
                     }))
         });
         if seen {
-            holders.push(if pkg.is_empty() {
-                short.clone()
-            } else {
-                format!("{pkg}.{short}")
-            });
+            holders.push(QName::from_parts(pkg, short));
         }
     }
     holders

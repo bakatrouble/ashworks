@@ -118,10 +118,11 @@ pub(super) fn multi(ns: &[&str], local: &str) -> MultiName {
 }
 
 pub(super) fn dep_kinds(unit: &CompilationUnit, qname: &str) -> Option<String> {
-    unit.dependencies
+    unit.deps
+        .list
         .iter()
-        .position(|dep| dep == qname)
-        .map(|index| unit.dependency_kinds[index].clone())
+        .position(|dep| dep.name == flex_ids::QName::parse_any(qname))
+        .map(|index| unit.deps.list[index].kind.to_code_string())
 }
 
 pub(super) fn seeded_symbols() -> SymbolTable {

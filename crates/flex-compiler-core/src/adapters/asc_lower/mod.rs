@@ -229,7 +229,7 @@ pub(super) fn prepare_finish(
     // HostComponent-injected `hostComponent` vars reference the host
     // type only through generated code (mirrors `record_embeds`).
     for (_, _, ty) in &state.host.injected {
-        records.dep(ty.clone());
+        records.dep(ty);
     }
     // Forward-reference census (mirrors the joint-compile name walk).
     records.defined_classes = abc::emitter::refs::defined_classes(program);
@@ -244,10 +244,10 @@ pub(super) fn prepare_finish(
         .values()
         .any(|info| info.accessors.iter().any(|a| !a.user_managed));
     if bindable_active {
-        records.dep("mx.events.PropertyChangeEvent".into());
+        records.dep("mx.events.PropertyChangeEvent");
     }
     for name in crate::codegen::watcher_dependency_names(&unit.definitions, program_text) {
-        records.dep_kinded(name, "e");
+        records.dep_kinded(&name, "e");
     }
     // Java's ASC graph records an `IEventDispatcher` inheritance edge
     // for bindable classes whose shallow implements check fails, even
@@ -260,7 +260,7 @@ pub(super) fn prepare_finish(
         .values()
         .any(|info| info.pres_iedispatcher)
     {
-        records.dep_kinded("flash.events.IEventDispatcher".into(), "i");
+        records.dep_kinded("flash.events.IEventDispatcher", "i");
     }
     if !state.managed.plan.is_empty() {
         for dep in [
@@ -269,7 +269,7 @@ pub(super) fn prepare_finish(
             "mx.events.PropertyChangeEvent",
             "mx.utils.UIDUtil",
         ] {
-            records.dep(dep.into());
+            records.dep(dep);
         }
     }
     let mut patched = program.clone();
@@ -304,16 +304,20 @@ pub(super) fn emit_prepared(
     if opts.source_eof_line.is_none() {
         opts.source_eof_line = Some(prepared.source_eof_line);
     }
-    let placeholders: std::collections::HashSet<String> =
-        unit.placeholders.iter().cloned().collect();
+    let placeholders: std::collections::HashSet<String> = unit
+        .deps
+        .placeholders
+        .iter()
+        .map(|qname| qname.dotted().to_string())
+        .collect();
     let external_classes = unit.external_classes.clone();
-    opts.interface_first_dep = unit.interface_first_dep;
+    opts.interface_first_dep = unit.deps.interface_first_dep;
     opts.file_private_rank = unit.file_private_rank;
     opts.debug_ops = Some(opts.debug && source.is_debuggable);
     opts.debug_file_verbatim = source.debug_file_verbatim;
     opts.embed_css_asset = source.generated_kind == crate::GeneratedKind::CssEmbedAsset;
     opts.debug_relative_path.clone_from(&source.relative_path);
-    opts.implements_entry_ordinal = unit.implements_entry_ordinal;
+    opts.implements_entry_ordinal = unit.deps.implements_entry_ordinal;
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
         &prepared.patched,
         placeholders,

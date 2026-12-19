@@ -97,9 +97,14 @@ pub(super) fn record(
             // instead of an allocated slot. Record it on the host
             // unit before its ABC emission below.
             if let Some(host) = host_dotted(unit)
-                && !unit.placeholders.contains(&host)
+                && !unit
+                    .deps
+                    .placeholders
+                    .contains(&flex_ids::QName::parse_any(&host))
             {
-                unit.placeholders.push(host);
+                unit.deps
+                    .placeholders
+                    .push(flex_ids::QName::parse_any(&host));
             }
         } else {
             // A named renderer is backed by a real `.mxml` file unit
@@ -141,7 +146,10 @@ pub(super) fn record(
         // reference the reference transfers to `unit.expressions`
         // (`As3Compiler.java:609`); record it expression-kind so the
         // linker's category insertion order matches.
-        unit.add_dependency_kinded(extra.name.clone(), "e");
+        unit.deps.add_kinded(
+            flex_ids::QName::parse_any(&extra.name),
+            flex_ids::DepKinds::EXPRESSION,
+        );
         // The extra unit's own watcher edge is recorded on the extra
         // unit itself when it compiles (its generated code references
         // `_XWatcherSetupUtil` by name), mirroring the reference:

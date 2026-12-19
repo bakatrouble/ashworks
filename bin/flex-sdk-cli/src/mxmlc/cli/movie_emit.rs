@@ -61,14 +61,14 @@ fn build_link_unit(
         definitions: unit.definitions.clone(),
         // Java `CompilationUnit.inheritance` → `CULinkable` `pre`.
         inherits: unit
-            .dependencies
+            .deps
+            .list
             .iter()
-            .zip(unit.dependency_kinds.iter())
-            .filter(|(_, kinds)| kinds.contains('i'))
-            .map(|(dep, _)| dep.clone())
+            .filter(|dep| dep.kind.contains(flex_ids::DepKinds::INHERITANCE))
+            .map(|dep| dep.name)
             .collect(),
-        references: unit.dependencies.clone(),
-        dep_kinds: unit.dependency_kinds.clone(),
+        references: unit.deps.names().collect(),
+        dep_kinds: unit.deps.list.iter().map(|dep| dep.kind).collect(),
         abc: unit
             .bytes
             .clone()
@@ -123,23 +123,26 @@ pub(crate) fn collect_externs(
         externs.insert(reference.clone());
     }
     for input_unit in &driven.link_input.units {
-        let imports: Vec<&str> = input_unit
-            .dependencies
+        let import_names: Vec<String> = input_unit
+            .deps
+            .list
             .iter()
-            .map(String::as_str)
-            .filter(|dep| dep.contains('.') || dep.contains(':'))
+            .map(|dep| dep.name.dotted().to_string())
+            .filter(|dep| dep.contains('.'))
             .collect();
-        for reference in &input_unit.dependencies {
-            if framework_linked.contains(reference.as_str()) {
+        let imports: Vec<&str> = import_names.iter().map(String::as_str).collect();
+        for reference in &input_unit.deps.list {
+            let dotted = reference.name.dotted().to_string();
+            if framework_linked.contains(dotted.as_str()) {
                 continue;
             }
             if framework::dep_satisfied(
-                reference,
+                &dotted,
                 &imports,
                 &driven.symbols,
                 &driven.link_input.units,
             ) {
-                externs.insert(reference.clone());
+                externs.insert(dotted);
             }
         }
     }

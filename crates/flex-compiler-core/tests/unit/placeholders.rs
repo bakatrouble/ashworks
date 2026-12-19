@@ -17,15 +17,9 @@ fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
             .iter()
             .map(|(pkg, short)| ((*pkg).to_string(), (*short).to_string()))
             .collect(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: Vec::new(),
-        implements_entry_ordinal: 0,
+        deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        dependencies: Vec::new(),
-        dependency_kinds: Vec::new(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
@@ -66,7 +60,13 @@ fn text_xml_embed_asset_is_not_a_placeholder() {
         .push(embed("Main_D", Some("application/octet-stream")));
     referrer.embeds.push(embed("Main_X", Some("text/xml")));
     let units = vec![referrer, unit(&[("", "Main_D"), ("", "Main_X")])];
-    assert_eq!(placeholder_holders(&units, 1), ["Main_D"]);
+    assert_eq!(
+        placeholder_holders(&units, 1)
+            .iter()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["Main_D"]
+    );
 }
 
 #[test]
@@ -76,7 +76,13 @@ fn image_embed_asset_stays_a_placeholder() {
     let mut referrer = unit(&[]);
     referrer.embeds.push(embed("Main_ImgP", None));
     let units = vec![referrer, unit(&[("", "Main_ImgP")])];
-    assert_eq!(placeholder_holders(&units, 1), ["Main_ImgP"]);
+    assert_eq!(
+        placeholder_holders(&units, 1)
+            .iter()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["Main_ImgP"]
+    );
 }
 
 #[test]
@@ -89,7 +95,13 @@ fn mxml_preloader_context_marks_placeholder() {
     let empty = asc_frontend::parser::parse("package {}").expect("fixture must parse");
     record_generate_census(&mut app, &empty);
     let units = vec![app, unit(&[("com.rsl", "MyFactory")])];
-    assert_eq!(placeholder_holders(&units, 1), ["com.rsl.MyFactory"]);
+    assert_eq!(
+        placeholder_holders(&units, 1)
+            .iter()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["com.rsl.MyFactory"]
+    );
 }
 
 #[test]
@@ -117,8 +129,10 @@ fn program_identifier_reference_is_not_a_placeholder() {
     // `getscopeobject 0`, not `findpropstrict` + a self-Multiname.
     let mut app = unit(&[]);
     app.context.set("mxml.class", "Main");
-    app.referenced_names.insert("x0".to_string());
-    app.referenced_names.insert("fxg.views.x0".to_string());
+    app.deps.referenced.insert(flex_ids::QName::parse_any("x0"));
+    app.deps
+        .referenced
+        .insert(flex_ids::QName::parse_any("fxg.views.x0"));
     let mut view = unit(&[("fxg.views", "x0")]);
     view.context.set("fxg.class", "x0");
     let units = vec![app, view];
@@ -133,9 +147,17 @@ fn plain_as3_program_reference_stays_a_placeholder() {
     // (`CodeGenerator.java:1321-1336`).
     let mut app = unit(&[]);
     app.context.set("mxml.class", "Main");
-    app.referenced_names.insert("Acc".to_string());
+    app.deps
+        .referenced
+        .insert(flex_ids::QName::parse_any("Acc"));
     let units = vec![app, unit(&[("", "Acc")])];
-    assert_eq!(placeholder_holders(&units, 1), ["Acc"]);
+    assert_eq!(
+        placeholder_holders(&units, 1)
+            .iter()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["Acc"]
+    );
 }
 
 #[test]
@@ -146,9 +168,18 @@ fn plain_as_referrer_marks_placeholder() {
     // for root `.as` → `.as`, root `.as` → `.as` → `.as`, and root
     // `.mxml` → `.as` → `.as` chains alike.
     let mut referrer = unit(&[]);
-    referrer.referenced_names.insert("Acc".to_string());
+    referrer
+        .deps
+        .referenced
+        .insert(flex_ids::QName::parse_any("Acc"));
     let units = vec![referrer, unit(&[("", "Acc")])];
-    assert_eq!(placeholder_holders(&units, 1), ["Acc"]);
+    assert_eq!(
+        placeholder_holders(&units, 1)
+            .iter()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["Acc"]
+    );
 }
 
 #[test]
@@ -160,7 +191,9 @@ fn file_backed_renderer_companion_is_not_a_placeholder() {
     // slot instead of the placeholder path a plain `.as` dependency
     // (see `plain_as3_program_reference_stays_a_placeholder`) takes.
     let mut app = unit(&[]);
-    app.referenced_names.insert("Rend".to_string());
+    app.deps
+        .referenced
+        .insert(flex_ids::QName::parse_any("Rend"));
     let mut rend = unit(&[("", "Rend")]);
     rend.context.set("mxml.extra_early", "true");
     let units = vec![app, rend];
@@ -174,9 +207,17 @@ fn unflagged_companion_reference_stays_a_placeholder() {
     // placeholder.
     let mut app = unit(&[]);
     app.context.set("mxml.class", "Main");
-    app.referenced_names.insert("Rend".to_string());
+    app.deps
+        .referenced
+        .insert(flex_ids::QName::parse_any("Rend"));
     let units = vec![app, unit(&[("", "Rend")])];
-    assert_eq!(placeholder_holders(&units, 1), ["Rend"]);
+    assert_eq!(
+        placeholder_holders(&units, 1)
+            .iter()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["Rend"]
+    );
 }
 
 #[test]

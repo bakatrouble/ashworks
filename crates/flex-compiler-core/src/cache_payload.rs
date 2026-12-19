@@ -7,8 +7,10 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
+use flex_ids::{QName, Symbol};
+
 use crate::resolve_state::UnitResolveState;
-use crate::{CompilationUnit, Diagnostic, UnitAsset, UnitEmbed, UnitEmbedClass};
+use crate::{CompilationUnit, Dependency, Diagnostic, UnitAsset, UnitEmbed, UnitEmbedClass};
 
 /// The persisted effects of one unit's `generate` (see module docs).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -20,12 +22,11 @@ pub(crate) struct UnitPayload {
     pub(crate) has_asc_context: bool,
     pub(crate) definitions: Vec<String>,
     pub(crate) defined_classes: Vec<(String, String)>,
-    pub(crate) dependencies: Vec<String>,
-    pub(crate) dependency_kinds: Vec<String>,
-    pub(crate) referenced_names: Vec<String>,
-    pub(crate) placeholders: Vec<String>,
+    pub(crate) deps: Vec<Dependency>,
+    pub(crate) referenced_names: Vec<QName>,
+    pub(crate) placeholders: Vec<QName>,
     pub(crate) interface_first_dep: bool,
-    pub(crate) implements_interfaces: Vec<String>,
+    pub(crate) implements_interfaces: Vec<Symbol>,
     pub(crate) implements_entry_ordinal: u64,
     pub(crate) mixins: Vec<String>,
     pub(crate) extra_classes: Vec<String>,
@@ -59,8 +60,8 @@ impl UnitPayload {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         attrs.sort();
-        let mut referenced: Vec<String> = unit.referenced_names.iter().cloned().collect();
-        referenced.sort();
+        let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
+        referenced.sort_by_key(|qname| qname.dotted().to_string());
         Some(UnitPayload {
             bytes: unit.bytes.clone()?,
             generated_text: unit.generated_text.clone(),
@@ -69,13 +70,13 @@ impl UnitPayload {
             has_asc_context: unit.context.has_asc_context,
             definitions: unit.definitions.clone(),
             defined_classes: unit.defined_classes.clone(),
-            dependencies: unit.dependencies.clone(),
-            dependency_kinds: unit.dependency_kinds.clone(),
+            deps: unit.deps.list.clone(),
             referenced_names: referenced,
-            placeholders: unit.placeholders.clone(),
-            interface_first_dep: unit.interface_first_dep,
-            implements_interfaces: unit.implements_interfaces.clone(),
-            implements_entry_ordinal: u64::try_from(unit.implements_entry_ordinal).unwrap_or(0),
+            placeholders: unit.deps.placeholders.clone(),
+            interface_first_dep: unit.deps.interface_first_dep,
+            implements_interfaces: unit.deps.implements.clone(),
+            implements_entry_ordinal: u64::try_from(unit.deps.implements_entry_ordinal)
+                .unwrap_or(0),
             mixins: unit.mixins.clone(),
             extra_classes: unit.extra_classes.clone(),
             licensed_class_reqs: unit.licensed_class_reqs.clone(),
@@ -111,18 +112,16 @@ impl UnitPayload {
         unit.context.has_asc_context = self.has_asc_context;
         unit.definitions.clone_from(&self.definitions);
         unit.defined_classes.clone_from(&self.defined_classes);
-        unit.dependencies.clone_from(&self.dependencies);
-        unit.dependency_kinds.clone_from(&self.dependency_kinds);
-        unit.referenced_names = self
+        unit.deps.list.clone_from(&self.deps);
+        unit.deps.referenced = self
             .referenced_names
             .iter()
-            .cloned()
+            .copied()
             .collect::<HashSet<_>>();
-        unit.placeholders.clone_from(&self.placeholders);
-        unit.interface_first_dep = self.interface_first_dep;
-        unit.implements_interfaces
-            .clone_from(&self.implements_interfaces);
-        unit.implements_entry_ordinal =
+        unit.deps.placeholders.clone_from(&self.placeholders);
+        unit.deps.interface_first_dep = self.interface_first_dep;
+        unit.deps.implements.clone_from(&self.implements_interfaces);
+        unit.deps.implements_entry_ordinal =
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
         unit.mixins.clone_from(&self.mixins);
         unit.extra_classes.clone_from(&self.extra_classes);
@@ -157,10 +156,9 @@ pub(crate) struct ParsedPayload {
     pub(crate) has_asc_context: bool,
     pub(crate) definitions: Vec<String>,
     pub(crate) defined_classes: Vec<(String, String)>,
-    pub(crate) dependencies: Vec<String>,
-    pub(crate) dependency_kinds: Vec<String>,
-    pub(crate) referenced_names: Vec<String>,
-    pub(crate) implements_interfaces: Vec<String>,
+    pub(crate) deps: Vec<Dependency>,
+    pub(crate) referenced_names: Vec<QName>,
+    pub(crate) implements_interfaces: Vec<Symbol>,
     pub(crate) implements_entry_ordinal: u64,
     pub(crate) mixins: Vec<String>,
     pub(crate) extra_classes: Vec<String>,
@@ -266,8 +264,8 @@ fn sorted_attrs(unit: &CompilationUnit) -> Vec<(String, String)> {
 impl ParsedPayload {
     /// Snapshot `unit` right after a successful `parse1`.
     pub(crate) fn capture(unit: &CompilationUnit) -> Self {
-        let mut referenced: Vec<String> = unit.referenced_names.iter().cloned().collect();
-        referenced.sort();
+        let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
+        referenced.sort_by_key(|qname| qname.dotted().to_string());
         Self {
             bytes: unit.bytes.clone(),
             diagnostics: unit.diags.list.clone(),
@@ -275,11 +273,10 @@ impl ParsedPayload {
             has_asc_context: unit.context.has_asc_context,
             definitions: unit.definitions.clone(),
             defined_classes: unit.defined_classes.clone(),
-            dependencies: unit.dependencies.clone(),
-            dependency_kinds: unit.dependency_kinds.clone(),
+            deps: unit.deps.list.clone(),
             referenced_names: referenced,
-            implements_interfaces: unit.implements_interfaces.clone(),
-            implements_entry_ordinal: u64::try_from(unit.implements_entry_ordinal)
+            implements_interfaces: unit.deps.implements.clone(),
+            implements_entry_ordinal: u64::try_from(unit.deps.implements_entry_ordinal)
                 .unwrap_or(u64::MAX),
             mixins: unit.mixins.clone(),
             extra_classes: unit.extra_classes.clone(),
@@ -323,16 +320,14 @@ impl ParsedPayload {
         unit.context.has_asc_context = self.has_asc_context;
         unit.definitions.clone_from(&self.definitions);
         unit.defined_classes.clone_from(&self.defined_classes);
-        unit.dependencies.clone_from(&self.dependencies);
-        unit.dependency_kinds.clone_from(&self.dependency_kinds);
-        unit.referenced_names = self
+        unit.deps.list.clone_from(&self.deps);
+        unit.deps.referenced = self
             .referenced_names
             .iter()
-            .cloned()
+            .copied()
             .collect::<HashSet<_>>();
-        unit.implements_interfaces
-            .clone_from(&self.implements_interfaces);
-        unit.implements_entry_ordinal =
+        unit.deps.implements.clone_from(&self.implements_interfaces);
+        unit.deps.implements_entry_ordinal =
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
         unit.mixins.clone_from(&self.mixins);
         unit.extra_classes.clone_from(&self.extra_classes);

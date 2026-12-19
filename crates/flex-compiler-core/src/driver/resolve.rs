@@ -14,15 +14,13 @@
 //!   QName (`:3165-3172`). Port: adapters record the MultiNames at
 //!   parse1 (ASC: the `InheritanceEvaluator` analogue,
 //!   `As3Compiler.java:418-424`); the promoted QName joins
-//!   `unit.dependencies` with kind `i`, which is how the port keeps
+//!   `unit.deps` with kind `i`, which is how the port keeps
 //!   igraph/dgraph membership (linker + PreLink wave replay read the
 //!   kind codes).
 //! * `resolveNamespace` (`CompilerAPI.java:3177-3225`): identical shape
 //!   over `unit.namespaces`, dgraph-only edge (`:3212`). Port: ASC
-//!   analyze1 records the MultiNames (`As3Compiler.java:544` transfer);
-//!   kind `n`.
-//! * `resolveType` (`CompilerAPI.java:3561-3660`): `types` loop
-//!   (`:3582-3607`), then namespaces retry (`:3633-3658`); port
+//!   analyze1 records the MultiNames (`As3Compiler.java:544` transfer); kind `n`.
+//! * `resolveType` (`CompilerAPI.java:3561-3660`): `types` loop (`:3582-3607`), then namespaces retry (`:3633-3658`); port
 //!   idempotence comes from MultiName removal + history.
 //!   Port: ASC analyze2 records types+namespaces
 //!   (`As3Compiler.java:606-608`); kind `s`, then `n` again. Strict mode
@@ -40,28 +38,30 @@
 //!   ambiguity → null (`:3936-3951`), `registerMultiName` +
 //!   `registerQName` (`:3955-3956`). The `findDefinition` pull
 //!   (`:3899-3914`, via `:3230-3276`: sourceList → sourcePath →
-//!   resources → SWC, appending the found source) has no driver seam in
-//!   the port — `CompileConfig` carries no source path — and stays
+//!   resources → SWC, appending the found source) has no driver seam in the port — `CompileConfig` carries no source path — and stays
 //!   where the port already pulls: PreLink `discover_missing_sources`
 //!   (`resolve/sources.rs:210`, driven from `prelink/mod.rs:281`) plus
 //!   CLI staging hints. Ambiguity is recorded in
-//!   `UnitResolveState.ambiguous` and the MultiName stays unresolved
-//!   (Java logs `AmbiguousMultiname` and returns null, `:3938-3951`);
+//!   `UnitResolveState.ambiguous` and the MultiName stays unresolved (Java logs `AmbiguousMultiname` and returns null, `:3938-3951`);
 //!   the port does not double-report or abort, because the adapter
-//!   harvest already resolved the name innermost-first against the
-//!   verified catalog (`asc-frontend` `deps.rs:277-288`).
+//!   harvest already resolved the name innermost-first against the verified catalog (`asc-frontend` `deps.rs:277-288`).
 //!
 //! Non-ASC adapters (MXML/CSS/FXG) record already-qualified QName
 //! dependencies during parse1/analyze (the port's model collection
 //! resolves against the manifest/SWC catalog directly, where Java's
 //! MXML parse1 transfers DocumentInfo MultiNames,
-//! `InterfaceCompiler.java:284`), so their resolve sets stay empty and
-//! these phases are correct no-ops for their units.
+//! `InterfaceCompiler.java:284`), so their resolve sets stay empty and these phases are correct no-ops for their units.
 
 use asc_frontend::semantics::DefinitionCatalog as _;
 
 use crate::resolve::SymbolCatalog;
 use crate::{CompilationUnit, Driver, MultiName, Source, SymbolTable};
+use flex_ids::{DepKinds, QName};
+
+/// Record one promoted QName dependency with its category kind.
+fn record_dep(unit: &mut CompilationUnit, qname: &str, kind: DepKinds) {
+    unit.deps.add_kinded(QName::parse_any(qname), kind);
+}
 
 /// Outcome of one `resolveMultiName` promotion
 /// (`CompilerAPI.java:3878-3960`).
@@ -207,7 +207,7 @@ impl Driver<'_> {
             // `u.inheritance.addAll(qNames)` after removing the
             // MultiNames (:3165-3172); kind `i` keeps igraph membership.
             for qname in qnames {
-                unit.add_dependency_kinded(qname, "i");
+                record_dep(unit, &qname, DepKinds::INHERITANCE);
             }
         }
         self.mark("resolveInheritance");
@@ -250,7 +250,7 @@ impl Driver<'_> {
             unit.resolve_state.namespaces = remaining;
             // `u.namespaces.addAll(qNames)` (:3214-3222); kind `n`.
             for qname in qnames {
-                unit.add_dependency_kinded(qname, "n");
+                record_dep(unit, &qname, DepKinds::NAMESPACE);
             }
         }
         self.mark("resolveNamespace");
@@ -293,7 +293,7 @@ impl Driver<'_> {
             unit.resolve_state.types = remaining;
             // `u.types.addAll(qNames)` (:3598-3606); kind `s`.
             for qname in qnames {
-                unit.add_dependency_kinded(qname, "s");
+                record_dep(unit, &qname, DepKinds::SIGNATURE);
             }
         }
         // Second loop: namespace retry (:3610-3659). Java guards it with
@@ -325,7 +325,7 @@ impl Driver<'_> {
             }
             unit.resolve_state.namespaces = remaining;
             for qname in qnames {
-                unit.add_dependency_kinded(qname, "n");
+                record_dep(unit, &qname, DepKinds::NAMESPACE);
             }
         }
         // Strict-only import prune (call gates `CompilerAPI.java:329-332`
@@ -370,7 +370,7 @@ impl Driver<'_> {
             // Unresolved/ambiguous MultiNames drop with the set
             // (Java `iterator.remove()` on every entry, :3775-3778).
             for qname in qnames {
-                unit.add_dependency_kinded(qname, "e");
+                record_dep(unit, &qname, DepKinds::EXPRESSION);
             }
         }
         self.mark("resolveExpression");

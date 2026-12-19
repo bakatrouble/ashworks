@@ -216,9 +216,12 @@ fn named_renderer_keeps_allocated_slot_and_host_stays_normal() {
         .find(|u| u.source_name.ends_with("Main.mxml"))
         .expect("Main unit");
     assert!(
-        !main.placeholders.contains(&"Main".to_string()),
+        !main
+            .deps
+            .placeholders
+            .contains(&flex_ids::QName::parse_any("Main")),
         "named-only host must not become a placeholder: {:?}",
-        main.placeholders
+        main.deps.placeholders
     );
     assert_eq!(
         script_class_slot(main.bytes.as_ref().expect("Main ABC"), "Main"),
@@ -235,9 +238,11 @@ fn inline_renderer_makes_host_a_placeholder() {
         .find(|u| u.source_name.ends_with("Main.mxml"))
         .expect("Main unit");
     assert!(
-        main.placeholders.contains(&"Main".to_string()),
+        main.deps
+            .placeholders
+            .contains(&flex_ids::QName::parse_any("Main")),
         "inline companion must forward-register the host class: {:?}",
-        main.placeholders
+        main.deps.placeholders
     );
     assert_eq!(
         script_class_slot(main.bytes.as_ref().expect("Main ABC"), "Main"),

@@ -20,15 +20,9 @@ fn empty_unit(name: &str) -> CompilationUnit {
         bytes: None,
         definitions: Vec::new(),
         defined_classes: Vec::new(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: Vec::new(),
-        implements_entry_ordinal: 0,
+        deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        dependencies: Vec::new(),
-        dependency_kinds: Vec::new(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
@@ -67,9 +61,12 @@ fn package_form_view_becomes_a_unit_dependency() {
         .generate(&Source::file(&main, mime::MXML), &mut unit, &mut symbols)
         .expect("view document generates");
     assert!(
-        unit.dependencies.iter().any(|dep| dep == "fxg.views.x0"),
+        unit.deps
+            .list
+            .iter()
+            .any(|dep| dep.name == flex_ids::QName::parse_any("fxg.views.x0")),
         "dependencies: {:?}",
-        unit.dependencies
+        unit.deps.list.clone()
     );
     std::fs::remove_dir_all(&dir).ok();
 }

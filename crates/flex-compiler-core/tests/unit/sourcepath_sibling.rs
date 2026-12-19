@@ -86,11 +86,12 @@ fn framework_prefix_same_package_sibling_compiles() {
         .expect("client unit");
     assert!(
         client
-            .dependencies
+            .deps
+            .list
             .iter()
-            .any(|d| d == "spark.views.sample.SiblingEvent"),
+            .any(|d| d.name == flex_ids::QName::parse_any("spark.views.sample.SiblingEvent")),
         "client deps: {:?}",
-        client.dependencies
+        client.deps.list.clone()
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -171,11 +172,12 @@ fn dangling_metadata_type_is_not_a_link_error() {
         .expect("unit");
     assert!(
         !unit
-            .dependencies
+            .deps
+            .list
             .iter()
-            .any(|d| d == "assets.styleTest.MissingEvent"),
+            .any(|d| d.name == flex_ids::QName::parse_any("assets.styleTest.MissingEvent")),
         "unresolved metadata type must not remain a dep: {:?}",
-        unit.dependencies
+        unit.deps.list.clone()
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

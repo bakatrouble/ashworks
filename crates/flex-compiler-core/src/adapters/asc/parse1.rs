@@ -72,8 +72,8 @@ impl AscAdapter {
         }
         // Forward-reference census for the driver's placeholder fill.
         unit.defined_classes = abc::emitter::refs::defined_classes(&program);
-        unit.referenced_names = abc::emitter::refs::referenced_names(&program);
-        unit.implements_interfaces = crate::implements::implements_interfaces(&program);
+        unit.deps.referenced = abc::emitter::refs::referenced_names(&program);
+        unit.deps.implements = crate::implements::implements_interfaces(&program);
         unit.class_census = abc::emitter::class_census(&program);
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
@@ -133,7 +133,10 @@ impl AscAdapter {
             source.is_generated(),
         ) {
             if !self.is_package_function_dep(&dep, symbols) {
-                unit.add_dependency_kinded(dep.qname, dep.kind.code());
+                unit.deps.add_kinded(
+                    flex_ids::QName::parse_any(&dep.qname),
+                    flex_ids::DepKinds::from_codes(dep.kind.code()),
+                );
             }
         }
         // `[Event(type=…)]` / `[Style(type=…)]` /
@@ -153,7 +156,10 @@ impl AscAdapter {
                     || crate::resolve::is_primitive_type_name(&name)
                     || catalog.has_definition(&name)
                 {
-                    unit.add_dependency_kinded(name, "e");
+                    unit.deps.add_kinded(
+                        flex_ids::QName::parse_any(&name),
+                        flex_ids::DepKinds::EXPRESSION,
+                    );
                 }
             }
         }

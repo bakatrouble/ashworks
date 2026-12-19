@@ -92,7 +92,7 @@ impl MxmlAdapter {
         self.write_kept(&package, &class, &text, &opts, &generated.code);
         if let Ok(classes) = resolved.lock() {
             for class in classes.iter() {
-                unit.add_dependency(class.clone());
+                unit.deps.add(flex_ids::QName::parse_any(class));
             }
         }
         // The generated AS3 feeds the same ASC → ABC path: parse it and emit
@@ -147,7 +147,9 @@ impl MxmlAdapter {
             // The util is only string-referenced from the generated
             // code (`getDefinitionByName`); link it like the `[Frame]`
             // extra classes below so reachability keeps the unit.
-            unit.add_dependency(crate::codegen::watcher_setup_class(&package, &class));
+            unit.deps.add(flex_ids::QName::parse_any(
+                &crate::codegen::watcher_setup_class(&package, &class),
+            ));
         }
         super::record_generated_context(unit, &generated);
         unit.generated_text = Some(generated.code.clone());
@@ -179,9 +181,14 @@ impl MxmlAdapter {
             .code
             .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))
         {
-            unit.add_dependency(crate::codegen::styles_class(&root_class));
+            unit.deps
+                .add(flex_ids::QName::parse_any(&crate::codegen::styles_class(
+                    &root_class,
+                )));
             unit.add_extra_class(crate::codegen::styles_class(&root_class));
-            unit.add_dependency(crate::codegen::flex_init_class(&root_class));
+            unit.deps.add(flex_ids::QName::parse_any(
+                &crate::codegen::flex_init_class(&root_class),
+            ));
         }
         // Per-use refresh over the generated AS3 (see deps_refresh).
         deps_refresh::refresh_mxml_dependencies(
@@ -201,7 +208,7 @@ impl MxmlAdapter {
         // `AbstractBuilder.java:265` / `TextParser.java:447-451`: class-ref
         // style values import their class; keep the dep after the refresh.
         for class in &generated.class_refs {
-            unit.add_dependency(class.clone());
+            unit.deps.add(flex_ids::QName::parse_any(class));
         }
         renderer_units::record(unit, &generated, self.source_path.as_ref());
         let debug_line_map = self

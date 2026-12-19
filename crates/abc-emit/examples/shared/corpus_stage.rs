@@ -217,7 +217,7 @@ pub(super) fn reachable_units(
         .iter()
         .map(|(_, prog)| abc_emit::emitter::refs::defined_classes(prog))
         .collect();
-    let refs: Vec<HashSet<String>> = sources
+    let refs: Vec<HashSet<flex_ids::QName>> = sources
         .iter()
         .map(|(_, prog)| abc_emit::emitter::refs::referenced_names(prog))
         .collect();
@@ -255,9 +255,8 @@ pub(super) fn reachable_units(
                     .join("\n");
                 let hit = defs[owner].iter().any(|(uri, name)| {
                     quoted(&user_text, name)
-                        || refs[user].contains(name)
-                        || refs[user].contains(&format!("{uri}.{name}"))
-                        || refs[user].contains(&format!("{uri}:{name}"))
+                        || refs[user].contains(&flex_ids::QName::from_parts("", name))
+                        || refs[user].contains(&flex_ids::QName::from_parts(uri, name))
                 });
                 if hit {
                     keep[owner] = true;
@@ -280,7 +279,7 @@ pub(super) fn emit_ours(
         .iter()
         .map(|(_, prog)| abc_emit::emitter::refs::defined_classes(prog))
         .collect();
-    let mentions: Vec<HashSet<String>> = sources
+    let mentions: Vec<HashSet<flex_ids::QName>> = sources
         .iter()
         .map(|(_, prog)| abc_emit::emitter::refs::referenced_names(prog))
         .collect();
@@ -300,10 +299,9 @@ pub(super) fn emit_ours(
         if name != main_stem {
             let mut holders = HashSet::new();
             for (pkg, short) in &defs[unit_idx] {
-                let seen = mentions
-                    .iter()
-                    .enumerate()
-                    .any(|(j, r)| j != unit_idx && r.contains(short));
+                let seen = mentions.iter().enumerate().any(|(j, r)| {
+                    j != unit_idx && r.contains(&flex_ids::QName::from_parts("", short))
+                });
                 if seen {
                     holders.insert(if pkg.is_empty() {
                         short.clone()

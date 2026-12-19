@@ -99,7 +99,7 @@ pub(crate) fn signature_hash(unit: &CompilationUnit) -> u64 {
         hash.text(short);
     }
     census_hash(&mut hash, unit);
-    hash.texts(unit.implements_interfaces.iter().map(String::as_str));
+    hash.texts(unit.deps.implements.iter().map(|name| name.as_str()));
     hash.finish()
 }
 
@@ -269,14 +269,20 @@ pub(crate) fn unit_state_hash(
 ) -> u64 {
     let mut hash = Hash64::new("flex-unit-state-v1");
     hash.texts(unit.definitions.iter().map(String::as_str));
-    hash.texts(unit.placeholders.iter().map(String::as_str));
-    hash.count(u64::try_from(unit.dependencies.len()).unwrap_or(u64::MAX));
-    for (index, dependency) in unit.dependencies.iter().enumerate() {
-        hash.text(dependency);
-        // Parallel kinds array; missing entries frame as empty.
-        hash.text(unit.dependency_kinds.get(index).map_or("", String::as_str));
+    hash.texts(
+        unit.deps
+            .placeholders
+            .iter()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>()
+            .iter()
+            .map(String::as_str),
+    );
+    hash.count(u64::try_from(unit.deps.list.len()).unwrap_or(u64::MAX));
+    for dependency in &unit.deps.list {
+        hash.text(&dependency.name.dotted().to_string());
+        hash.text(&dependency.kind.to_code_string());
     }
-    hash.texts(unit.dependency_kinds.iter().map(String::as_str));
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort_by(|a, b| a.0.cmp(b.0));
     hash.count(u64::try_from(attrs.len()).unwrap_or(u64::MAX));
@@ -285,9 +291,9 @@ pub(crate) fn unit_state_hash(
         hash.text(value);
     }
     hash.boolean(unit.context.has_asc_context);
-    hash.boolean(unit.interface_first_dep);
-    hash.texts(unit.implements_interfaces.iter().map(String::as_str));
-    hash.count(u64::try_from(unit.implements_entry_ordinal).unwrap_or(u64::MAX));
+    hash.boolean(unit.deps.interface_first_dep);
+    hash.texts(unit.deps.implements.iter().map(|name| name.as_str()));
+    hash.count(u64::try_from(unit.deps.implements_entry_ordinal).unwrap_or(u64::MAX));
     match unit.file_private_rank {
         Some(rank) => {
             hash.feed(&[1]);

@@ -285,7 +285,7 @@ impl PreLink for DependencyPreLink {
         for unit in units.iter_mut() {
             if unit.generated_kind == GeneratedKind::Styles {
                 for class in &self.embed_classes {
-                    unit.add_dependency(class.clone());
+                    unit.deps.add(flex_ids::QName::parse_any(class));
                 }
             }
             // A stylesheet main depends on its own `_<Stem>_Styles` body
@@ -296,7 +296,7 @@ impl PreLink for DependencyPreLink {
             if is_css {
                 let styles = codegen::styles_class(&codegen::css_stem(&unit.source_name));
                 if self.injected.contains(&format!("{styles}.as")) {
-                    unit.add_dependency(styles);
+                    unit.deps.add(flex_ids::QName::parse_any(&styles));
                 }
             }
         }

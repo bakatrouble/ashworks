@@ -23,10 +23,15 @@ fn multi(local: &str) -> MultiName {
 }
 
 fn has_e_dep(unit: &CompilationUnit, qname: &str) -> bool {
-    unit.dependencies
+    unit.deps
+        .list
         .iter()
-        .position(|dep| dep == qname)
-        .is_some_and(|i| unit.dependency_kinds[i].contains('e'))
+        .position(|dep| dep.name == flex_ids::QName::parse_any(qname))
+        .is_some_and(|i| {
+            unit.deps.list[i]
+                .kind
+                .contains(flex_ids::DepKinds::EXPRESSION)
+        })
 }
 
 /// Fake compiler recording expression MultiNames per stage and
@@ -237,7 +242,11 @@ fn batch1_second_resolve_promotes_postprocess_expressions() {
     let unit = &link.units[0];
     assert!(has_e_dep(unit, POST_TARGET), "site-2 resolve must promote");
     assert!(
-        !unit.dependencies.iter().any(|d| d == "foo.Missing"),
+        !unit
+            .deps
+            .list
+            .iter()
+            .any(|d| d.name == flex_ids::QName::parse_any("foo.Missing")),
         "unresolved MultiName drops at site 2"
     );
     assert!(unit.resolve_state.expressions.is_empty());
@@ -296,19 +305,19 @@ fn batch2_parallel_resolves_converge() {
             has_e_dep(unit, TARGET),
             "{}: {:?}",
             unit.source_name,
-            unit.dependencies
+            unit.deps.list.clone()
         );
         assert!(
             has_e_dep(unit, GEN_TARGET),
             "{}: {:?}",
             unit.source_name,
-            unit.dependencies
+            unit.deps.list.clone()
         );
         assert!(
             has_e_dep(unit, POST_TARGET),
             "{}: {:?}",
             unit.source_name,
-            unit.dependencies
+            unit.deps.list.clone()
         );
     }
 }

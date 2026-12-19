@@ -108,7 +108,7 @@ impl Graph {
                 || is_version_stamp(&unit.name, &unit.definitions);
             let mut pre: Vec<String> = Vec::new();
             if !skipped {
-                pre.extend(unit.inherits.iter().cloned());
+                pre.extend(unit.inherits.iter().map(|qname| qname.dotted().to_string()));
                 for id in crate::unit_inheritance(&unit.abc) {
                     if !pre.iter().any(|p| dotted(p) == dotted(&id)) {
                         pre.push(id);
@@ -248,21 +248,26 @@ fn local_dep_insertion(
 ) -> Vec<String> {
     let mut grouped: [Vec<String>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
     for (index, r) in unit.references.iter().enumerate() {
-        if pre_keys.contains(&dotted(r)) || own.contains(&dotted(r)) {
+        let dotted = r.dotted().to_string();
+        if pre_keys.contains(&dotted) || own.contains(&dotted) {
             continue;
         }
-        let kinds = unit.dep_kinds.get(index).map_or("", String::as_str);
-        if kinds.contains('e') {
-            grouped[0].push(r.clone());
+        let kinds = unit
+            .dep_kinds
+            .get(index)
+            .copied()
+            .unwrap_or(flex_ids::DepKinds::NONE);
+        if kinds.contains(flex_ids::DepKinds::EXPRESSION) {
+            grouped[0].push(dotted.clone());
         }
-        if kinds.contains('n') {
-            grouped[1].push(r.clone());
+        if kinds.contains(flex_ids::DepKinds::NAMESPACE) {
+            grouped[1].push(dotted.clone());
         }
-        if kinds.contains('s') {
-            grouped[2].push(r.clone());
+        if kinds.contains(flex_ids::DepKinds::SIGNATURE) {
+            grouped[2].push(dotted.clone());
         }
         if kinds.is_empty() {
-            grouped[3].push(r.clone());
+            grouped[3].push(dotted);
         }
     }
     let mut dep: Vec<String> = Vec::new();

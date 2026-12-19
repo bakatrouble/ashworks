@@ -102,7 +102,7 @@ pub(super) struct Qualify<'a> {
 pub(crate) fn resolve_local_script(
     script: &mut flex_linker::ReportScript,
     abc: Option<&[u8]>,
-    dep_kinds: &[String],
+    dep_kinds: &[flex_ids::DepKinds],
     linked: &HashSet<String>,
     is_extern: &dyn Fn(&str) -> bool,
     ctx: Option<&flex_swc::SwcContext>,
@@ -154,7 +154,7 @@ fn pair_pres(
     driver_raw: &[String],
     abc: Option<&[u8]>,
     qualify: &Qualify<'_>,
-    dep_kinds: &[String],
+    dep_kinds: &[flex_ids::DepKinds],
 ) -> (Vec<String>, Vec<String>) {
     let abc_pres: Vec<String> = abc.map_or_default(|abc| {
         flex_linker::unit_inheritance(abc)

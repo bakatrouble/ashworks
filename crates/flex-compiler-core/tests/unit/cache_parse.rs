@@ -72,7 +72,7 @@ impl SubCompiler for Fake {
                     });
                 }
                 ["def", qname] => unit.add_definition((*qname).to_string()),
-                ["use", qname] => unit.add_dependency((*qname).to_string()),
+                ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
                 ["inh", local] => unit
                     .resolve_state
                     .add_inheritance(MultiName::new(vec![String::new()], (*local).to_string())),
@@ -108,7 +108,8 @@ impl SubCompiler for Fake {
         let mut calls = self.calls.lock().unwrap();
         calls.generate.push(source.name.clone());
         let text = source.load_text().unwrap_or_default();
-        unit.bytes = Some(format!("{text}|deps={}", unit.dependencies.join(",")).into_bytes());
+        let dep_names: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
+        unit.bytes = Some(format!("{text}|deps={}", dep_names.join(",")).into_bytes());
         unit.generated_text = Some("generated".to_string());
         Ok(())
     }
@@ -170,7 +171,7 @@ fn project(unit: &CompilationUnit) -> Projection {
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
         definitions: unit.definitions.clone(),
-        dependencies: unit.dependencies.clone(),
+        dependencies: unit.deps.names().map(|qname| qname.to_string()).collect(),
         context,
         census,
         resolve_summary: format!(
