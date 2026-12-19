@@ -71,13 +71,10 @@ pub(crate) fn check_post_diagnostics(
                 continue;
             }
             let display = unit_display_path(&unit.source_name, target);
-            for dep in &unit.dependencies {
-                let dotted = dep.replace(':', ".");
-                let colon = dep.replace('.', ":");
-                let loc = symbols
-                    .lookup(dep)
-                    .or_else(|| symbols.lookup(&dotted))
-                    .or_else(|| symbols.lookup(&colon));
+            for dep in &unit.deps.list {
+                let dotted = dep.name.dotted().to_string();
+                let colon = dep.name.colon().to_string();
+                let loc = symbols.lookup(&dotted).or_else(|| symbols.lookup(&colon));
                 let Some(loc) = loc else {
                     continue;
                 };
@@ -98,16 +95,19 @@ pub(crate) fn check_post_diagnostics(
         // Import-like deps of this unit, for bare base-class resolution
         // (`import flash.display.*` + `extends MovieClip`, the basicLoader
         // shape: the reference qualifies through the wildcard import).
-        let imports: Vec<&str> = unit
-            .dependencies
+        let import_names: Vec<String> = unit
+            .deps
+            .list
             .iter()
-            .map(String::as_str)
-            .filter(|dep| dep.contains('.') || dep.contains(':'))
+            .map(|dep| dep.name.dotted().to_string())
+            .filter(|dep| dep.contains('.'))
             .collect();
-        for dep in &unit.dependencies {
-            if !framework::dep_satisfied(dep, &imports, symbols, &link_input.units) {
+        let imports: Vec<&str> = import_names.iter().map(String::as_str).collect();
+        for dep in &unit.deps.list {
+            let dotted = dep.name.dotted().to_string();
+            if !framework::dep_satisfied(&dotted, &imports, symbols, &link_input.units) {
                 errors.push(format!(
-                    "{target}: Error: Definition {dep} could not be found."
+                    "{target}: Error: Definition {dotted} could not be found."
                 ));
             }
         }

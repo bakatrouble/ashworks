@@ -20,8 +20,8 @@ fn real_compilers(strict: bool) -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdap
 }
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
-    let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
-    referenced.sort();
+    let mut referenced: Vec<flex_ids::QName> = unit.deps.referenced.iter().copied().collect();
+    referenced.sort_by_key(|qname| qname.dotted().to_string());
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
     let rs = &unit.resolve_state;
@@ -34,15 +34,19 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.source_name,
             unit.workflow,
             unit.definitions,
-            unit.dependencies,
-            unit.dependency_kinds,
+            unit.deps.list.clone(),
+            unit.deps
+                .list
+                .iter()
+                .map(|dep| dep.kind)
+                .collect::<Vec<flex_ids::DepKinds>>(),
             unit.defined_classes,
             referenced,
-            unit.implements_interfaces,
-            unit.implements_entry_ordinal,
-            unit.interface_first_dep,
+            unit.deps.implements,
+            unit.deps.implements_entry_ordinal,
+            unit.deps.interface_first_dep,
             unit.file_private_rank,
-            unit.placeholders,
+            unit.deps.placeholders,
             unit.diags.clone(),
             attrs,
             rs.inheritance_history,

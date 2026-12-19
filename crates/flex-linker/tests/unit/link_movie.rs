@@ -39,8 +39,8 @@ fn flex_movie_abc_names_follow_frame_index() {
 
     let mut loader = LinkUnit::new("Loader", &["Loader"], minimal_abc_bytes(), false);
     let mut app = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
-    app.inherits.push("Loader".to_string());
-    loader.references.push("Main".to_string());
+    app.inherits.push(flex_ids::QName::parse_any("Loader"));
+    loader.references.push(flex_ids::QName::parse_any("Main"));
     let preloaded = link_flex_movie(
         &[loader, app],
         &flex_config(),
@@ -172,8 +172,9 @@ fn flex_movie_preloaded_frame_split_is_structurally_sound() {
         false,
     );
     let mut app = LinkUnit::new("Test", &["Test"], minimal_abc_bytes(), true);
-    app.inherits
-        .push("_Test_mx_managers_SystemManager".to_string());
+    app.inherits.push(flex_ids::QName::parse_any(
+        "_Test_mx_managers_SystemManager",
+    ));
     let units = vec![loader, app];
     let assets = vec![EmbedAsset::new(
         "mx.graphics.shaderClasses.LuminosityShader_ShaderClass",
@@ -231,7 +232,7 @@ fn flex_movie_missing_frame_class_is_not_silent() {
     // A unit referencing a ghost still fails (frame classes are not
     // auto-created).
     let mut u = LinkUnit::new("Test", &["Test"], minimal_abc_bytes(), true);
-    u.references.push("ghost.Def".to_string());
+    u.references.push(flex_ids::QName::parse_any("ghost.Def"));
     let err = link_flex_movie(
         &[u],
         &flex_config(),

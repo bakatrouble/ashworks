@@ -121,9 +121,15 @@ fn unit_definition_and_dependency_adds_are_idempotent() {
     unit.add_definition("p.A".to_string());
     unit.add_definition("p.B".to_string());
     assert_eq!(unit.definitions, vec!["p.A".to_string(), "p.B".to_string()]);
-    unit.add_dependency("p.B".to_string());
-    unit.add_dependency("p.B".to_string());
-    assert_eq!(unit.dependencies, vec!["p.B".to_string()]);
+    unit.deps.add(flex_ids::QName::parse_any("p.B"));
+    unit.deps.add(flex_ids::QName::parse_any("p.B"));
+    assert_eq!(
+        unit.deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        vec!["p.B".to_string()]
+    );
 }
 
 #[test]

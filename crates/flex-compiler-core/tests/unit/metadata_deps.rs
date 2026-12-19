@@ -47,13 +47,16 @@ fn compile_roots(dir_name: &str, files: &[(&str, &str, &str)]) -> LinkInput {
     link
 }
 
-fn deps_of<'a>(link: &'a LinkInput, source_name: &str) -> &'a [String] {
+fn deps_of(link: &LinkInput, source_name: &str) -> Vec<String> {
     let unit = link
         .units
         .iter()
         .find(|u| u.source_name.ends_with(source_name))
         .expect("unit present");
-    &unit.dependencies
+    unit.deps
+        .names()
+        .map(|qname| qname.dotted().to_string())
+        .collect()
 }
 
 const EV: &str = "package {\n\

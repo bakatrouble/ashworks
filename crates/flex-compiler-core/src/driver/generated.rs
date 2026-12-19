@@ -55,7 +55,9 @@ impl Driver<'_> {
                         &embed.qname,
                     );
                 }
-                units[idx].add_dependency(embed.qname.clone());
+                units[idx]
+                    .deps
+                    .add(flex_ids::QName::parse_any(&embed.qname));
             }
         }
         if appended {

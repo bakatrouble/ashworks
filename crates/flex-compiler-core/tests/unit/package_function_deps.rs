@@ -106,27 +106,30 @@ fn resolved_package_function_calls_record_no_dep() {
     let unit = &link.units[0];
     assert!(
         !unit
-            .dependencies
-            .contains(&"flash.utils.getTimer".to_string()),
+            .deps
+            .contains_name(&flex_ids::QName::parse_any("flash.utils.getTimer")),
         "getTimer must record no dep, got {:?}",
-        unit.dependencies
+        unit.deps.list.clone()
     );
     assert!(
         !unit
-            .dependencies
-            .contains(&"flash.utils:getTimer".to_string()),
+            .deps
+            .contains_name(&flex_ids::QName::parse_any("flash.utils:getTimer")),
         "getTimer must record no dep in colon form, got {:?}",
-        unit.dependencies
+        unit.deps.list.clone()
     );
     // Positive control: class-valued expression deps still harvest.
     let index = unit
-        .dependencies
+        .deps
+        .list
         .iter()
-        .position(|dep| dep == "flash.utils.Dictionary")
+        .position(|dep| dep.name == flex_ids::QName::parse_any("flash.utils.Dictionary"))
         .expect("Dictionary dep recorded");
     assert!(
-        unit.dependency_kinds[index].contains('e'),
+        unit.deps.list[index]
+            .kind
+            .contains(flex_ids::DepKinds::EXPRESSION),
         "Dictionary kind should carry the expression code, got {:?}",
-        unit.dependency_kinds[index]
+        unit.deps.list[index].kind
     );
 }

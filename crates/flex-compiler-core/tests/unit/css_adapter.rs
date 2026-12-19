@@ -57,14 +57,17 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
     // unit (`Source.transferInheritance`, CssCompiler.java:349).
     for base in ["mx.modules.ModuleBase", "mx.styles.IStyleModule"] {
         let index = unit
-            .dependencies
+            .deps
+            .list
             .iter()
-            .position(|dep| dep == base)
-            .unwrap_or_else(|| panic!("missing dep {base}: {:?}", unit.dependencies));
+            .position(|dep| dep.name == flex_ids::QName::parse_any(base))
+            .unwrap_or_else(|| panic!("missing dep {base}: {:?}", unit.deps.list.clone()));
         assert!(
-            unit.dependency_kinds[index].contains('i'),
+            unit.deps.list[index]
+                .kind
+                .contains(flex_ids::DepKinds::INHERITANCE),
             "{base} kinds: {:?}",
-            unit.dependency_kinds[index]
+            unit.deps.list[index].kind
         );
     }
     let bytes = unit.bytes.as_ref().expect("ABC bytes");

@@ -251,7 +251,7 @@ impl Driver<'_> {
             let census_before = units[idx].class_census.clone();
             crate::unit::fill_extra_unit_context(units, idx);
             if idx > 0 {
-                units[idx].placeholders = placeholder_index.holders_for(units, idx);
+                units[idx].deps.placeholders = placeholder_index.holders_for(units, idx);
             }
             units[idx].external_classes = std::sync::Arc::clone(&external_cache);
             crate::implements::fill_implements_entry_ordinals(units);

@@ -50,7 +50,10 @@ impl I18nAdapter {
                 resolver.add_source(&source.name, &program);
                 for dep in resolver.referenced_definitions(Some(&catalog)) {
                     if !crate::resolve::is_wildcard_spec(&dep.qname) {
-                        unit.add_dependency_kinded(dep.qname, dep.kind.code());
+                        unit.deps.add_kinded(
+                            flex_ids::QName::parse_any(&dep.qname),
+                            flex_ids::DepKinds::from_codes(dep.kind.code()),
+                        );
                     }
                 }
             }

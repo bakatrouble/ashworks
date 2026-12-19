@@ -29,18 +29,69 @@ fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
     // their kind code to the stored set string.
     let source = Source::root("Main.as", "text/as");
     let mut unit = CompilationUnit::for_source(&source);
-    unit.add_dependency("some.Dep".to_string());
-    unit.add_dependency("some.Dep".to_string());
-    assert_eq!(unit.dependencies, ["some.Dep"]);
-    assert_eq!(unit.dependency_kinds, [""]);
-    unit.add_dependency_kinded("some.Dep".to_string(), "e");
-    unit.add_dependency_kinded("some.Dep".to_string(), "i");
-    unit.add_dependency_kinded("some.Dep".to_string(), "e");
-    assert_eq!(unit.dependencies, ["some.Dep"]);
-    assert_eq!(unit.dependency_kinds, ["ei"]);
-    unit.add_dependency_kinded("other.Dep".to_string(), "n");
-    assert_eq!(unit.dependencies, ["some.Dep", "other.Dep"]);
-    assert_eq!(unit.dependency_kinds, ["ei", "n"]);
+    unit.deps.add(flex_ids::QName::parse_any("some.Dep"));
+    unit.deps.add(flex_ids::QName::parse_any("some.Dep"));
+    assert_eq!(
+        unit.deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["some.Dep"]
+    );
+    assert_eq!(
+        unit.deps
+            .list
+            .iter()
+            .map(|dep| dep.kind.to_code_string())
+            .collect::<Vec<_>>(),
+        [""]
+    );
+    unit.deps.add_kinded(
+        flex_ids::QName::parse_any("some.Dep"),
+        flex_ids::DepKinds::from_codes("e"),
+    );
+    unit.deps.add_kinded(
+        flex_ids::QName::parse_any("some.Dep"),
+        flex_ids::DepKinds::from_codes("i"),
+    );
+    unit.deps.add_kinded(
+        flex_ids::QName::parse_any("some.Dep"),
+        flex_ids::DepKinds::from_codes("e"),
+    );
+    assert_eq!(
+        unit.deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["some.Dep"]
+    );
+    assert_eq!(
+        unit.deps
+            .list
+            .iter()
+            .map(|dep| dep.kind.to_code_string())
+            .collect::<Vec<_>>(),
+        ["ie"]
+    );
+    unit.deps.add_kinded(
+        flex_ids::QName::parse_any("other.Dep"),
+        flex_ids::DepKinds::from_codes("n"),
+    );
+    assert_eq!(
+        unit.deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["some.Dep", "other.Dep"]
+    );
+    assert_eq!(
+        unit.deps
+            .list
+            .iter()
+            .map(|dep| dep.kind.to_code_string())
+            .collect::<Vec<_>>(),
+        ["ie", "n"]
+    );
 }
 
 #[test]

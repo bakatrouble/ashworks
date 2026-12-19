@@ -260,7 +260,9 @@ fn cursor_order_is_recorded_regardless_of_styles_size() {
     let framework = vec![framework_with(&dir, "cursor.swc", &drag_defs)];
 
     let mut styles = styles_unit_with_embeds(5);
-    styles.references = (0..40).map(|i| format!("dep{i}")).collect();
+    styles.references = (0..40)
+        .map(|i| flex_ids::QName::parse_any(&format!("dep{i}")))
+        .collect();
     let units = vec![
         flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
         styles,

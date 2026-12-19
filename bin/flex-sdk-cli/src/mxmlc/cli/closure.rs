@@ -57,7 +57,11 @@ pub(crate) fn collect_closure_roots(
             {
                 roots.push("flashx.textLayout.compose.ISWFContext".to_string());
             }
-            roots.extend(unit.references.iter().cloned());
+            roots.extend(
+                unit.references
+                    .iter()
+                    .map(|qname| qname.dotted().to_string()),
+            );
         }
     }
     roots.extend(extra_roots.iter().cloned());
@@ -201,8 +205,12 @@ pub(crate) fn resolve_framework_closure(
                 {
                     continue;
                 }
-                loader_roots.extend(unit.inherits.iter().cloned());
-                loader_roots.extend(unit.references.iter().cloned());
+                loader_roots.extend(unit.inherits.iter().map(|qname| qname.dotted().to_string()));
+                loader_roots.extend(
+                    unit.references
+                        .iter()
+                        .map(|qname| qname.dotted().to_string()),
+                );
             }
             if !loader_roots.is_empty() {
                 loader_roots.push("flashx.textLayout.compose.ISWFContext".to_string());

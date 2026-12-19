@@ -214,15 +214,12 @@ impl Driver<'_> {
         let mut in_degree = vec![0_usize; n];
         for (derived, source) in sources.iter().enumerate() {
             let unit = &units[unit_setup::unit_index(&positions, &source.name)];
-            for (dep_index, dep) in unit.dependencies.iter().enumerate() {
-                let kinds = unit
-                    .dependency_kinds
-                    .get(dep_index)
-                    .map_or("", String::as_str);
-                if !kinds.contains('i') {
+            for dep in &unit.deps.list {
+                if !dep.kind.contains(flex_ids::DepKinds::INHERITANCE) {
                     continue;
                 }
-                let Some(&base) = def_source.get(normalized(dep).as_ref()) else {
+                let dep_dotted = dep.name.dotted().to_string();
+                let Some(&base) = def_source.get(normalized(&dep_dotted).as_ref()) else {
                     continue;
                 };
                 if base == derived || successors[base].contains(&derived) {

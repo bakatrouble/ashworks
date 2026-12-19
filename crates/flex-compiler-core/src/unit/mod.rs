@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::resolve_state::UnitResolveState;
 
+pub mod deps;
+pub(crate) use deps::mark_first_interface_dep;
+pub use deps::{Dependency, Deps};
 pub mod diags;
 pub use diags::{Diagnostic, Diags};
 
@@ -26,31 +29,19 @@ pub struct CompilationUnit {
     pub definitions: Vec<String>,
     /// `(package, short)` pairs this unit defines (forward-reference census).
     pub defined_classes: Vec<(String, String)>,
-    /// Identifier-like names referenced (forward-reference census).
-    pub referenced_names: std::collections::HashSet<String>,
-    /// Placeholder package slots (filled by the driver before `generate`).
-    pub placeholders: Vec<String>,
-    /// First interface-defining unit with an `i`/`s` edge from an earlier unit.
-    pub interface_first_dep: bool,
-    pub implements_interfaces: Vec<String>,
-    pub implements_entry_ordinal: usize,
+    /// Dependency metadata (list, census sets, placeholders,
+    /// implements ordinal; see [`Deps`]).
+    pub deps: Deps,
     /// Parse-time class census for the cross-unit class table.
     pub class_census: Vec<abc::emitter::ClassCensus>,
     /// Same-compilation classes from other units, filled pre-`generate`.
     pub external_classes: std::sync::Arc<abc::emitter::ExternalClasses>,
-    /// QName dependencies discovered by resolve steps.
-    pub dependencies: Vec<String>,
     /// Unresolved MultiName sets + histories the driver's resolve phases
     /// own (see `resolve_state.rs`; Java's `inheritance`/`namespaces`/
     /// `types` sets and `*History` maps, `CompilationUnit.java:176-195`).
     /// Adapters populate them at the `As3Compiler` transfer points; empty
     /// for adapters that record already-qualified QName dependencies.
     pub resolve_state: UnitResolveState,
-    /// Catalog category codes per entry of [`Self::dependencies`]
-    /// (parallel `i`/`n`/`s`/`e` set string, `""` unclassified): the
-    /// `CompilationUnit` sets `CULinkable` unions into its deps set
-    /// (Java's per-category sets are independent).
-    pub dependency_kinds: Vec<String>,
     /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
     /// Diagnostic copy only — link input is [`CompilationUnit::bytes`].
     pub generated_text: Option<String>,
@@ -152,15 +143,9 @@ impl CompilationUnit {
             bytes: None,
             definitions: Vec::new(),
             defined_classes: Vec::new(),
-            referenced_names: std::collections::HashSet::new(),
-            placeholders: Vec::new(),
-            interface_first_dep: false,
-            implements_interfaces: Vec::new(),
-            implements_entry_ordinal: 0,
+            deps: Deps::new(),
             class_census: Vec::new(),
             external_classes: std::sync::Arc::default(),
-            dependencies: Vec::new(),
-            dependency_kinds: Vec::new(),
             generated_text: None,
             diags: Diags::new(),
             mixins: Vec::new(),
@@ -185,50 +170,6 @@ impl CompilationUnit {
         if !self.definitions.contains(&qname) {
             self.definitions.push(qname);
         }
-    }
-
-    /// Record a dependency once (mirrors `DependencyGraph` edge dedup).
-    pub fn add_dependency(&mut self, qname: String) {
-        self.add_dependency_kinded(qname, "");
-    }
-
-    /// Record a dependency with its catalog category code (`i`/`n`/`s`/`e`)
-    /// once. Java keeps independent per-category sets, so a name used
-    /// in several categories accumulates every code (stored as a
-    /// multi-char set string, e.g. `"es"`); an unclassified (`""`) entry
-    /// gains codes from later classified adds.
-    pub fn add_dependency_kinded(&mut self, qname: String, kind: &str) {
-        if let Some(index) = self.dependencies.iter().position(|dep| dep == &qname) {
-            let stored = &mut self.dependency_kinds[index];
-            for ch in kind.chars() {
-                if !stored.contains(ch) {
-                    stored.push(ch);
-                }
-            }
-            return;
-        }
-        self.dependencies.push(qname);
-        self.dependency_kinds.push(kind.to_string());
-    }
-
-    /// Retain dependencies matching `keep`, dropping their kinds in
-    /// sync (parallel to [`Self::dependencies`]).
-    pub fn retain_dependencies(&mut self, mut keep: impl FnMut(&str) -> bool) {
-        let mut deps: Vec<String> = Vec::with_capacity(self.dependencies.len());
-        let mut kinds: Vec<String> = Vec::with_capacity(self.dependency_kinds.len());
-        for (index, dep) in self.dependencies.iter().enumerate() {
-            if keep(dep) {
-                deps.push(dep.clone());
-                kinds.push(
-                    self.dependency_kinds
-                        .get(index)
-                        .cloned()
-                        .unwrap_or_default(),
-                );
-            }
-        }
-        self.dependencies = deps;
-        self.dependency_kinds = kinds;
     }
 
     /// Record a mixin class once (mirrors `CompilationUnit.mixins`).
@@ -307,43 +248,6 @@ fn frame_metadata_value(body: &str, key: &str) -> Option<String> {
 
 pub mod context;
 pub use context::CompilerContext;
-
-/// Mark `units[idx]` as the compile's first interface dependency
-/// (only the first such unit): it defines an interface an
-/// already-generated unit (`generated_before`) edges to with `i`/`s`.
-pub(crate) fn mark_first_interface_dep(
-    units: &mut [CompilationUnit],
-    idx: usize,
-    generated_before: &[bool],
-) {
-    if units.iter().any(|unit| unit.interface_first_dep) {
-        return;
-    }
-    let ifaces: Vec<String> = units[idx]
-        .class_census
-        .iter()
-        .filter(|row| row.interface)
-        .map(|row| row.dotted.replace(':', "."))
-        .collect();
-    if ifaces.is_empty() {
-        return;
-    }
-    let hit = units.iter().enumerate().any(|(other_idx, other)| {
-        other_idx != idx
-            && generated_before[other_idx]
-            && other
-                .dependencies
-                .iter()
-                .zip(other.dependency_kinds.iter())
-                .any(|(dep, kinds)| {
-                    (kinds.contains('i') || kinds.contains('s'))
-                        && ifaces.iter().any(|iface| iface == dep)
-                })
-    });
-    if hit {
-        units[idx].interface_first_dep = true;
-    }
-}
 
 /// Flag synthetic MXML renderer units for generate.
 pub(crate) fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {

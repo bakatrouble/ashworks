@@ -9,6 +9,7 @@
 //! cannot distinguish a leading-dot local), and an id newtype is
 //! its raw `u32`.
 
+use crate::dep_kind::DepKinds;
 use crate::ids::{FileId, NodeId, UnitId};
 use crate::ns_name::NsQualifiedName;
 use crate::qname::{PackageName, QName};
@@ -85,6 +86,19 @@ macro_rules! id_serde {
             }
         }
     };
+}
+
+impl Serialize for DepKinds {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_u8(self.bits())
+    }
+}
+
+impl<'de> Deserialize<'de> for DepKinds {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let bits = u8::deserialize(deserializer)?;
+        Ok(Self::from_bits(bits))
+    }
 }
 
 id_serde!(FileId);

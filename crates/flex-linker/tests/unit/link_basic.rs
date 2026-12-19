@@ -58,7 +58,8 @@ fn default_config_uses_sdk_defaults() {
 #[test]
 fn undefined_reference_fails_like_linker_exception() {
     let mut u = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
-    u.references.push("mx.controls:Button".to_string());
+    u.references
+        .push(flex_ids::QName::parse_any("mx.controls:Button"));
     let err = link(&[u], &LinkConfig::default(), None, &HashSet::new(), None)
         .expect_err("must fail on unresolved symbol");
     assert!(matches!(err, LinkError::UndefinedSymbol(_)));
@@ -88,7 +89,8 @@ fn swc_group_satisfies_reference() {
     assert!(group.lookup_def("mx.controls:Button").is_some());
 
     let mut u = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
-    u.references.push("mx.controls:Button".to_string());
+    u.references
+        .push(flex_ids::QName::parse_any("mx.controls:Button"));
     let bytes = link(
         &[u],
         &LinkConfig::default(),
@@ -105,8 +107,8 @@ fn swc_group_satisfies_reference() {
 fn cycle_is_an_error() {
     let mut a = LinkUnit::new("A", &["A"], minimal_abc_bytes(), false);
     let mut b = LinkUnit::new("B", &["B"], minimal_abc_bytes(), true);
-    a.inherits.push("B".to_string());
-    b.inherits.push("A".to_string());
+    a.inherits.push(flex_ids::QName::parse_any("B"));
+    b.inherits.push(flex_ids::QName::parse_any("A"));
     let err = link(&[a, b], &LinkConfig::default(), None, &HashSet::new(), None)
         .expect_err("cycle must fail");
     assert!(matches!(err, LinkError::Cycle(_)));
@@ -115,7 +117,7 @@ fn cycle_is_an_error() {
 #[test]
 fn console_link_orders_main_last() {
     let mut a = LinkUnit::new("A", &["A"], vec![1], false);
-    a.inherits.push("Main".to_string());
+    a.inherits.push(flex_ids::QName::parse_any("Main"));
     let m = LinkUnit::new("Main", &["Main"], vec![2], true);
     let abcs = link_console(&[a, m]).unwrap();
     assert_eq!(abcs, vec![vec![1], vec![2]]);
@@ -151,7 +153,9 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
     // The version stamp rides along as a unit but must never become a
     // DoABC2 (reference folds it into ProductInfo/Metadata).
     let mut units = vec![LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true)];
-    units[0].references.push("lib.App".to_string());
+    units[0]
+        .references
+        .push(flex_ids::QName::parse_any("lib.App"));
     units.push(LinkUnit {
         name: VERSION_STAMP_SOURCE.to_string(),
         definitions: vec![VERSION_STAMP_DEF.to_string()],

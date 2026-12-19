@@ -186,6 +186,11 @@ pub fn loader_frame_claims(
             queue.push(dotted(edge));
         }
     };
+    let enqueue_qname_edges = |edges: &[flex_ids::QName], queue: &mut Vec<String>| {
+        for edge in edges {
+            queue.push(edge.dotted().to_string());
+        }
+    };
     while let Some(def) = queue.pop() {
         if let Some(&index) = script_by_def.get(&def) {
             if claimed_scripts.insert(index) {
@@ -197,8 +202,8 @@ pub fn loader_frame_claims(
             && claimed_units.insert(index)
         {
             let unit = &units[index];
-            enqueue_edges(&unit.references, &mut queue);
-            enqueue_edges(&unit.inherits, &mut queue);
+            enqueue_qname_edges(&unit.references, &mut queue);
+            enqueue_qname_edges(&unit.inherits, &mut queue);
             if !unit.abc.is_empty() {
                 // ABC refs complement the analyzed references (the
                 // unit's own imports may only partially survive

@@ -11,11 +11,14 @@ const ISWF_CONTEXT: &str = "flashx.textLayout.compose:ISWFContext";
 pub(crate) fn promote_graph_pres(
     pres: &mut Vec<String>,
     driver_raw: &[String],
-    dep_kinds: &[String],
+    dep_kinds: &[flex_ids::DepKinds],
 ) {
     for (index, id) in driver_raw.iter().enumerate() {
-        let kinds = dep_kinds.get(index).map_or("", String::as_str);
-        if !kinds.contains('i') {
+        let kinds = dep_kinds
+            .get(index)
+            .copied()
+            .unwrap_or(flex_ids::DepKinds::NONE);
+        if !kinds.contains(flex_ids::DepKinds::INHERITANCE) {
             continue;
         }
         let folded = flex_linker::fold_qname(id);

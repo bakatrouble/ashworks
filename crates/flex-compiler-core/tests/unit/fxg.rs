@@ -111,11 +111,13 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
         unit.definitions
     );
     assert!(
-        unit.dependencies
-            .iter()
-            .any(|dep| dep.contains("SpriteVisualElement")),
+        unit.deps.list.iter().any(|dep| dep
+            .name
+            .dotted()
+            .to_string()
+            .contains("SpriteVisualElement")),
         "{:?}",
-        unit.dependencies
+        unit.deps.list.clone()
     );
     assert!(unit.bytes.is_some(), "skeleton ABC emitted");
     // The reference skeleton assigns the Graphic viewport in the ctor
@@ -144,9 +146,9 @@ fn fxg_adapter_emits_text_wrapper_units() {
     );
     assert!(source.contains("createText()"), "wrapper source: {source}");
     assert!(
-        unit.dependencies.contains(qname),
+        unit.deps.contains_name(&flex_ids::QName::parse_any(qname)),
         "skeleton must depend on the wrapper: {:?}",
-        unit.dependencies
+        unit.deps.list.clone()
     );
     // The wrapper's imports seed the SWC `[ResourceBundle]` metadata
     // harvest (PreLink.java:848-857): `spark.components.RichText` reaches
@@ -211,7 +213,12 @@ fn css_adapter_generate_records_style_module_deps() {
         )
         .expect("css compiles");
     assert_eq!(input.units.len(), 1);
-    let deps = &input.units[0].dependencies;
+    let deps: Vec<String> = input.units[0]
+        .deps
+        .names()
+        .map(|qname| qname.dotted().to_string())
+        .collect();
+    let deps = &deps;
     for want in [
         "mx.modules.ModuleBase",
         "mx.styles.IStyleModule",

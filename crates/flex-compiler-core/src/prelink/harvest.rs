@@ -244,9 +244,9 @@ pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
 /// top-level definition (Java `topLevelDefinitions.last()`).
 pub(super) fn as_window(unit: Option<&CompilationUnit>) -> Option<String> {
     let unit = unit?;
-    let has_base = unit.dependencies.iter().enumerate().any(|(index, dep)| {
-        let kind = unit.dependency_kinds.get(index).map_or("", String::as_str);
-        kind.contains('i') && dep.replace(':', ".") == "mx.modules.ModuleBase"
+    let has_base = unit.deps.list.iter().any(|dep| {
+        dep.kind.contains(flex_ids::DepKinds::INHERITANCE)
+            && dep.name == flex_ids::QName::from_parts("mx.modules", "ModuleBase")
     });
     if has_base {
         unit.definitions.last().cloned()

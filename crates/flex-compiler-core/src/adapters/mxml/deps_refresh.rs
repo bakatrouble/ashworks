@@ -55,7 +55,10 @@ pub(super) fn refresh_mxml_dependencies(
                 || crate::resolve::is_primitive_type_name(&dep)
                 || catalog.has_definition(&dep)
             {
-                unit.add_dependency_kinded(dep.clone(), "e");
+                unit.deps.add_kinded(
+                    flex_ids::QName::parse_any(&dep),
+                    flex_ids::DepKinds::EXPRESSION,
+                );
                 keep_extra.push(dep);
             }
         }
@@ -99,16 +102,22 @@ pub(super) fn refresh_dependencies(
                     || !is_package_function(&dep.qname)
             })
             .collect();
-    let mut keep: std::collections::HashSet<String> =
-        used_deps.iter().map(|dep| dep.qname.clone()).collect();
-    keep.extend(keep_extra.iter().cloned());
-    unit.retain_dependencies(|dep| {
-        !crate::resolve::is_wildcard_spec(dep)
-            && (keep.contains(dep)
-                || keep.contains(&dep.replace(':', "."))
-                || keep.contains(&dep.replace('.', ":")))
+    let mut keep: std::collections::HashSet<flex_ids::QName> = used_deps
+        .iter()
+        .map(|dep| flex_ids::QName::parse_any(&dep.qname))
+        .collect();
+    keep.extend(
+        keep_extra
+            .iter()
+            .map(|extra| flex_ids::QName::parse_any(extra)),
+    );
+    unit.deps.retain(|dep| {
+        !crate::resolve::is_wildcard_spec(&dep.dotted().to_string()) && keep.contains(dep)
     });
     for dep in used_deps {
-        unit.add_dependency_kinded(dep.qname, dep.kind.code());
+        unit.deps.add_kinded(
+            flex_ids::QName::parse_any(&dep.qname),
+            flex_ids::DepKinds::from_codes(dep.kind.code()),
+        );
     }
 }

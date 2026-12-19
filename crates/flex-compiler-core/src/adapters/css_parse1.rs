@@ -65,7 +65,7 @@ impl CssAdapter {
         let sheet = flex_css::parse_stylesheet(&text);
         let defs = flex_css::r#gen::build_style_defs(&sheet, self.advanced);
         for import in flex_css::r#gen::collect_imports(&defs) {
-            unit.add_dependency(import.path);
+            unit.deps.add(flex_ids::QName::parse_any(&import.path));
         }
         let stem = file_stem(&source.name);
         unit.add_definition(format!("{stem}_StyleModule"));
@@ -76,7 +76,10 @@ impl CssAdapter {
         // The generated `StyleModule` extends `ModuleBase` and drives
         // the style manager: record its framework references at
         for dep in ["mx.modules.ModuleBase", "mx.styles.IStyleModule"] {
-            unit.add_dependency_kinded(dep.to_string(), "i");
+            unit.deps.add_kinded(
+                flex_ids::QName::parse_any(dep),
+                flex_ids::DepKinds::INHERITANCE,
+            );
         }
         for dep in [
             "mx.styles.CSSStyleDeclaration",
@@ -86,7 +89,7 @@ impl CssAdapter {
             "mx.styles.CSSCondition",
             "mx.styles.CSSSelector",
         ] {
-            unit.add_dependency(dep.to_string());
+            unit.deps.add(flex_ids::QName::parse_any(dep));
         }
         Ok(sheet)
     }

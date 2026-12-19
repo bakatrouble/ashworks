@@ -22,8 +22,17 @@ fn project(unit: &CompilationUnit) -> Projection {
     Projection {
         bytes: unit.bytes.clone().expect("bytes"),
         definitions: unit.definitions.clone(),
-        dependencies: unit.dependencies.clone(),
-        dependency_kinds: unit.dependency_kinds.clone(),
+        dependencies: unit
+            .deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect(),
+        dependency_kinds: unit
+            .deps
+            .list
+            .iter()
+            .map(|dep| dep.kind.to_code_string())
+            .collect(),
         diagnostics: unit.diags.texts().map(ToString::to_string).collect(),
     }
 }
@@ -175,7 +184,7 @@ fn asc_sibling_removal_must_not_hit_analyze() {
     let roots = || vec![Source::file(main.clone(), mime::AS)];
     let dirs = std::slice::from_ref(&src);
     let cold = run(Some(&cache), dirs, &[], 1, roots()).expect("cold compiles");
-    assert_eq!(cold.units[0].dependencies, ["Helper"]);
+    assert_eq!(cold.units[0].dependencies.clone(), ["Helper"]);
     let warm = run(Some(&cache), dirs, &[], 1, roots()).expect("warm compiles");
     assert_eq!(warm.parse_hits, 1);
     assert_eq!(warm.analyze_hits, 1, "warm analyze hit established");
@@ -288,7 +297,7 @@ fn asc_package_function_swc_swap_misses_parse() {
             .iter()
             .any(|d| d == "widgets.greet"),
         "class form records the dep edge: {:?}",
-        cold.units[0].dependencies
+        cold.units[0].dependencies.clone()
     );
     let warm = run(Some(&cache), dirs, &seed, 1, roots()).expect("warm (class) compiles");
     assert_eq!(warm.parse_hits, 1);
@@ -304,7 +313,7 @@ fn asc_package_function_swc_swap_misses_parse() {
             .iter()
             .any(|d| d == "widgets.greet"),
         "promotion dominates clean too: {:?}",
-        clean.units[0].dependencies
+        clean.units[0].dependencies.clone()
     );
     let cached = run(Some(&cache), dirs, &seed, 1, roots()).expect("cached (function) compiles");
     assert_eq!(

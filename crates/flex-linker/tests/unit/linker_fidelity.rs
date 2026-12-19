@@ -20,7 +20,7 @@ fn console_dedups_source_paths_last_unit_wins() {
     let second = unit("A.as", &["A"], &[2], false);
     let main = unit("Main.as", &["Main"], &[3], true);
     let mut main = main;
-    main.inherits.push("A".to_string());
+    main.inherits.push(flex_ids::QName::parse_any("A"));
     let abcs = link_console(&[first, second, main]).unwrap();
     assert_eq!(abcs, vec![vec![2], vec![3]]);
 }
@@ -30,9 +30,9 @@ fn console_cycle_truncates_like_topological_sort() {
     // Java `Algorithms.topologicalSort` (`Algorithms.java:74-93`) never
     // visits indegree-stuck vertices; `generate` exports the rest.
     let mut a = unit("A.as", &["A"], &[1], false);
-    a.inherits.push("B".to_string());
+    a.inherits.push(flex_ids::QName::parse_any("B"));
     let mut b = unit("B.as", &["B"], &[2], false);
-    b.inherits.push("A".to_string());
+    b.inherits.push(flex_ids::QName::parse_any("A"));
     let c = unit("C.as", &["C"], &[3], false);
     let main = unit("Main.as", &["Main"], &[4], true);
     let abcs = link_console(&[a, b, c, main]).unwrap();
@@ -45,7 +45,8 @@ fn unresolved_covers_inheritance_prerequisites() {
     // feeding `:264-270` unresolved), and `FlexMovie.generate` fatals on
     // unresolved names outside externs (`FlexMovie.java:261-277`).
     let mut main = unit("Main.as", &["Main"], &[1], true);
-    main.inherits.push("pkg.Missing".to_string());
+    main.inherits
+        .push(flex_ids::QName::parse_any("pkg.Missing"));
     let missing = unresolved_symbols_with_framework(&[main], &[], None, &HashSet::new());
     assert_eq!(missing, vec!["pkg.Missing".to_string()]);
 }

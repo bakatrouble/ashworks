@@ -1,5 +1,7 @@
 //! `link::types`: split from `link.rs`.
 
+use flex_ids::{DepKinds, QName};
+
 /// Linker configuration subset (mirrors the `SimpleMovie` ctor reads of
 /// `LinkerConfiguration`: size, framerate, version, bgcolor, debug, network,
 /// lazy-init, root/main definition).
@@ -95,15 +97,15 @@ pub struct LinkUnit {
     /// Top-level definitions (mirrors `CompilationUnit.topLevelDefinitions`).
     pub definitions: Vec<String>,
     /// Inheritance deps (the only edges topo-sorted here).
-    pub inherits: Vec<String>,
+    pub inherits: Vec<QName>,
     /// Full reference set checked against units + SWC group (mirrors the
     /// `DependencyWalker` unresolved set at spike fidelity).
-    pub references: Vec<String>,
-    /// Catalog category codes per entry of [`Self::references`] (a set
-    /// string over `i`/`n`/`s`/`e`, `""` unclassified) — the
+    pub references: Vec<QName>,
+    /// Catalog categories per entry of [`Self::references`] — the
     /// `CULinkable` category sets behind the frame-emission deps
-    /// tiebreak. Parallel; shorter is padded with `""`.
-    pub dep_kinds: Vec<String>,
+    /// tiebreak. Parallel; shorter is padded with
+    /// [`DepKinds::NONE`].
+    pub dep_kinds: Vec<DepKinds>,
     /// ABC payload (`CompilationUnit.getByteCodes()`); empty → replaced by
     /// [`minimal_abc_bytes`] so the SWF stays parseable.
     pub abc: Vec<u8>,

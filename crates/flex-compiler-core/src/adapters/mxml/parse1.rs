@@ -72,7 +72,7 @@ impl MxmlAdapter {
             // the generated AS3. Explicit imports stay as the pre-generate
             // hint for source-path discovery.
             if !crate::resolve::is_wildcard_spec(&import) {
-                unit.add_dependency(import);
+                unit.deps.add(flex_ids::QName::parse_any(&import));
             }
         }
         unit.context.set("mxml.class", format!("{package}.{class}"));

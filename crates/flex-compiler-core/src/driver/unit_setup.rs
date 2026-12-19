@@ -116,7 +116,7 @@ pub(super) fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
         return;
     }
     let holders = crate::placeholders::placeholder_holders(units, idx);
-    units[idx].placeholders = holders;
+    units[idx].deps.placeholders = holders;
 }
 
 /// Cross-unit class table for the serial `generate` path (slice

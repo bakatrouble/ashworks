@@ -4,6 +4,7 @@
 //! discovery, `{locale}` expansion, namespace manifests, and component
 //! QName mapping — all through the public entry points.
 
+use flex_ids::{DepKinds, QName};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -110,7 +111,7 @@ fn swc_libpath_seeds_symbols_and_lookup() {
 }
 
 /// Blank `Main.as` unit with the given dependencies (shared literal).
-fn blank_main_unit(dependencies: Vec<String>) -> CompilationUnit {
+fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
     CompilationUnit {
         source_name: "Main.as".into(),
         resolve_state: flex_compiler_core::UnitResolveState::default(),
@@ -119,15 +120,17 @@ fn blank_main_unit(dependencies: Vec<String>) -> CompilationUnit {
         bytes: None,
         definitions: vec![],
         defined_classes: Vec::new(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: Vec::new(),
-        implements_entry_ordinal: 0,
+        deps: flex_compiler_core::Deps {
+            list: dependencies
+                .iter()
+                .map(|name| {
+                    flex_compiler_core::Dependency::new(QName::parse_any(name), DepKinds::NONE)
+                })
+                .collect(),
+            ..flex_compiler_core::Deps::default()
+        },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        dependencies,
-        dependency_kinds: Vec::new(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
@@ -157,10 +160,10 @@ fn discover_missing_sources_skips_satisfied() {
     let mut symbols = SymbolTable::default();
     symbols.define("flash.display:Sprite", "playerglobal");
 
-    let units = vec![blank_main_unit(vec![
-        "com.example.Foo".into(),
-        "flash.display.Sprite".into(),
-        "mx.controls:Button".into(),
+    let units = vec![blank_main_unit(&[
+        "com.example.Foo",
+        "flash.display.Sprite",
+        "mx.controls:Button",
     ])];
     // `flash.*` / `mx.*` are external (player / framework): skipped
     // quietly. Only the source-path file is discovered.
@@ -202,10 +205,7 @@ fn discover_skips_wildcard_specs() {
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
     let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
-    let units = vec![blank_main_unit(vec![
-        "com.example.*".into(),
-        "com.example.Foo".into(),
-    ])];
+    let units = vec![blank_main_unit(&["com.example.*", "com.example.Foo"])];
     let found = discover_missing_sources(&units, &[], &SymbolTable::default(), Some(&path), None);
     assert_eq!(found.len(), 1);
     assert!(found[0].name.ends_with("Foo.as"), "{}", found[0].name);

@@ -84,7 +84,11 @@ fn visit_def(
     if let Some(index) = hit {
         let unit = &units[index];
         if reachable.insert(unit.name.clone()) {
-            work.extend(unit.references.iter().cloned());
+            work.extend(
+                unit.references
+                    .iter()
+                    .map(|qname| qname.dotted().to_string()),
+            );
         }
     }
 }

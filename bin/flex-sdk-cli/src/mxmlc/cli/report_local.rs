@@ -20,12 +20,12 @@ pub(crate) fn build_local_scripts(
 ) -> (
     Vec<flex_linker::ReportScript>,
     Vec<Option<Vec<u8>>>,
-    Vec<Vec<String>>,
+    Vec<Vec<flex_ids::DepKinds>>,
     Vec<Vec<String>>,
 ) {
     let mut scripts = Vec::new();
     let mut local_abcs: Vec<Option<Vec<u8>>> = Vec::new();
-    let mut local_kinds: Vec<Vec<String>> = Vec::new();
+    let mut local_kinds: Vec<Vec<flex_ids::DepKinds>> = Vec::new();
     let mut local_chain_bases: Vec<Vec<String>> = Vec::new();
     for unit in &input.units {
         if flex_linker::is_version_stamp(&unit.source_name, &unit.definitions) {
@@ -78,13 +78,13 @@ pub(crate) fn build_local_scripts(
             .iter()
             .map(|def| flex_linker::report_def_name(&unit.source_name, def))
             .collect();
-        let mut script = flex_linker::unit_script_report(
-            &display_name,
-            modtime,
-            size,
-            &defs,
-            &unit.dependencies,
-        );
+        let dep_names: Vec<String> = unit
+            .deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect();
+        let mut script =
+            flex_linker::unit_script_report(&display_name, modtime, size, &defs, &dep_names);
         // `CULinkable` unions the resolved bundle definitions into
         // the deps (`CULinkable.java:47`, filled by
         // `CompilerAPI.checkResourceBundles`).
@@ -99,7 +99,7 @@ pub(crate) fn build_local_scripts(
         // Inheritance split needs the full linked-def set; recovered
         // below once framework scripts are built.
         local_abcs.push(unit.bytes.clone());
-        local_kinds.push(unit.dependency_kinds.clone());
+        local_kinds.push(unit.deps.list.iter().map(|dep| dep.kind).collect());
         // Cross-unit base chains (same-compilation classes staged as
         // separate units) whose names the emitter interns for scope
         // pushes; they are not per-use dependency edges in Java.
@@ -109,8 +109,8 @@ pub(crate) fn build_local_scripts(
         // Only forward-referenced (placeholder) classes get their scope
         // chain spliced by the emitter; walk their bases, not every
         // externally-censed class (which would mask real per-use edges).
-        for placeholder in &unit.placeholders {
-            let dotted = placeholder.replace(':', ".");
+        for placeholder in &unit.deps.placeholders {
+            let dotted = placeholder.dotted().to_string();
             let mut cur = bases.get(&dotted).cloned().flatten();
             for _ in 0..64 {
                 let Some(name) = cur else { break };

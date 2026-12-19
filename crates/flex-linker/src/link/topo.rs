@@ -22,7 +22,11 @@ pub(super) fn topo_order<'u>(units: &[&'u LinkUnit]) -> Result<Vec<&'u LinkUnit>
     for (i, u) in units.iter().enumerate() {
         let mut seen = HashSet::new();
         for dep in &u.inherits {
-            if let Some(&p) = def_provider.get(dep.as_str())
+            let dotted = dep.dotted().to_string();
+            let colon = dep.colon().to_string();
+            if let Some(&p) = def_provider
+                .get(dotted.as_str())
+                .or_else(|| def_provider.get(colon.as_str()))
                 && p != i
                 && seen.insert(p)
             {
@@ -103,18 +107,20 @@ pub fn unresolved_symbols_with_framework<S: std::hash::BuildHasher>(
         // reports the non-external ones (`FlexMovie.java:261-277`). The
         // `inherits` set is `CULinkable`'s `prereqs` (`CULinkable.java:42`).
         for r in u.references.iter().chain(u.inherits.iter()) {
-            if defined.contains(r.as_str())
-                || defined_folded.contains(r.as_str())
-                || externs.contains(r.as_str())
+            let dotted = r.dotted().to_string();
+            let colon = r.colon().to_string();
+            if defined.contains(dotted.as_str())
+                || defined.contains(colon.as_str())
+                || defined_folded.contains(dotted.as_str())
+                || externs.contains(dotted.as_str())
+                || externs.contains(colon.as_str())
             {
                 continue;
             }
-            let dotted = r.replace(':', ".");
-            let hit = swc.is_some_and(|g| {
-                g.lookup_def(r.as_str()).is_some() || g.lookup_def(&dotted).is_some()
-            });
-            if !hit && !out.iter().any(|s| s == r) {
-                out.push(r.clone());
+            let hit = swc
+                .is_some_and(|g| g.lookup_def(&dotted).is_some() || g.lookup_def(&colon).is_some());
+            if !hit && !out.iter().any(|s| s == &dotted) {
+                out.push(dotted);
             }
         }
     }

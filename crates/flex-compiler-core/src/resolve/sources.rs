@@ -300,7 +300,9 @@ pub fn discover_missing_sources(
 ) -> Vec<Source> {
     let mut missing = Vec::new();
     for unit in units {
-        for dep in &unit.dependencies {
+        for dep in &unit.deps.list {
+            let dep_owned = dep.name.dotted().to_string();
+            let dep: &str = &dep_owned;
             // Wildcard specs are stale (pre-per-use) input, never file
             // discoveries: no file is literally named `*`.
             if is_wildcard_spec(dep) {

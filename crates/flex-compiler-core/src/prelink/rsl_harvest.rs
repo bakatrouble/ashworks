@@ -25,8 +25,8 @@ pub(super) fn mark_required_rsls(
     };
     let mut contributing: std::collections::HashSet<String> = std::collections::HashSet::default();
     for unit in units {
-        for dep in &unit.dependencies {
-            if let Some(owner) = swc.lookup_def(dep) {
+        for dep in &unit.deps.list {
+            if let Some(owner) = swc.lookup_def(&dep.name.dotted().to_string()) {
                 contributing.insert(swc_basename(&owner.swc_location));
             }
         }

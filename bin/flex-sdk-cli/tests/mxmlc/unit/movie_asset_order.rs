@@ -79,7 +79,7 @@ fn staged_assets_export_in_recorded_walker_order() {
         true,
     );
     root.extra_classes = vec!["_Test_Styles".to_string()];
-    root.references = vec!["_Test_Styles".to_string()];
+    root.references = vec![flex_ids::QName::parse_any("_Test_Styles")];
     let mut styles = flex_linker::LinkUnit::new(
         "_Test_Styles.as",
         &["_Test_Styles"],
@@ -88,15 +88,21 @@ fn staged_assets_export_in_recorded_walker_order() {
     );
     // 46 fillers + 5 embed classes + 2 shader classes + the carrier:
     // 54 dependency names, mirroring the `_HelloWorld_Styles` shape.
-    styles.references = (0..46).map(|i| format!("dep{i}")).collect();
-    styles.references.extend(embed_classes.iter().cloned());
-    styles
-        .references
-        .push("mx.graphics.shaderClasses:LuminosityShader_ShaderClass".to_string());
-    styles
-        .references
-        .push("mx.graphics.shaderClasses:LuminosityMaskShader_ShaderClass".to_string());
-    styles.references.push(CARRIER.to_string());
+    styles.references = (0..46)
+        .map(|i| flex_ids::QName::parse_any(&format!("dep{i}")))
+        .collect();
+    styles.references.extend(
+        embed_classes
+            .iter()
+            .map(|class| flex_ids::QName::parse_any(class)),
+    );
+    styles.references.push(flex_ids::QName::parse_any(
+        "mx.graphics.shaderClasses:LuminosityShader_ShaderClass",
+    ));
+    styles.references.push(flex_ids::QName::parse_any(
+        "mx.graphics.shaderClasses:LuminosityMaskShader_ShaderClass",
+    ));
+    styles.references.push(flex_ids::QName::parse_any(CARRIER));
     let mut units = vec![root, styles];
     for class in &embed_classes {
         let mut unit = flex_linker::LinkUnit::new(
@@ -105,7 +111,7 @@ fn staged_assets_export_in_recorded_walker_order() {
             flex_linker::minimal_abc_bytes(),
             false,
         );
-        unit.inherits = vec!["mx.core.SpriteAsset".to_string()];
+        unit.inherits = vec![flex_ids::QName::parse_any("mx.core.SpriteAsset")];
         units.push(unit);
     }
     let mut sprite_owned: Vec<String> = vec!["mx.core:SpriteAsset".to_string()];

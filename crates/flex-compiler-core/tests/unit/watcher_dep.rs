@@ -14,15 +14,9 @@ fn unit(name: &str, definitions: &[&str]) -> CompilationUnit {
         bytes: None,
         definitions: definitions.iter().map(|d| (*d).to_string()).collect(),
         defined_classes: Vec::new(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: Vec::new(),
-        implements_entry_ordinal: 0,
+        deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        dependencies: Vec::new(),
-        dependency_kinds: Vec::new(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
         mixins: Vec::new(),
@@ -51,8 +45,21 @@ fn own_watcher_reference_records_expression_dep() {
     let text = "var watcherSetupUtilClass:Object = \
                 getDefinitionByName(\"_MainInnerClass0WatcherSetupUtil\");";
     codegen::record_watcher_dependency(&mut unit, text);
-    assert_eq!(unit.dependencies, ["_MainInnerClass0WatcherSetupUtil"]);
-    assert_eq!(unit.dependency_kinds, ["e"]);
+    assert_eq!(
+        unit.deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["_MainInnerClass0WatcherSetupUtil"]
+    );
+    assert_eq!(
+        unit.deps
+            .list
+            .iter()
+            .map(|dep| dep.kind.to_code_string())
+            .collect::<Vec<_>>(),
+        ["e"]
+    );
 }
 
 #[test]
@@ -63,7 +70,7 @@ fn other_watcher_reference_records_nothing() {
     let mut unit = unit("Main-generated.as", &["Main"]);
     let text = "var c:Object = getDefinitionByName(\"_MyRendererWatcherSetupUtil\");";
     codegen::record_watcher_dependency(&mut unit, text);
-    assert!(unit.dependencies.is_empty(), "{:?}", unit.dependencies);
+    assert!(unit.deps.list.is_empty(), "{:?}", unit.deps.list.clone());
 }
 
 #[test]
@@ -71,5 +78,11 @@ fn packaged_class_watcher_name_is_sanitized() {
     let mut unit = unit("Foo.as", &["com.example.Foo"]);
     let text = "var c:Object = getDefinitionByName(\"_com_example_FooWatcherSetupUtil\");";
     codegen::record_watcher_dependency(&mut unit, text);
-    assert_eq!(unit.dependencies, ["_com_example_FooWatcherSetupUtil"]);
+    assert_eq!(
+        unit.deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["_com_example_FooWatcherSetupUtil"]
+    );
 }

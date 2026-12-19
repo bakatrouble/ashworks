@@ -65,7 +65,12 @@ pub fn link_console(units: &[LinkUnit]) -> Result<Vec<Vec<u8>>, LinkError> {
         for name in &unit.inherits {
             // Java only adds edges for `QName` names (`instanceof QName`);
             // the port's `inherits` entries are already qualified names.
-            let Some(&tail_path) = qnames.get(name.as_str()) else {
+            let dotted = name.dotted().to_string();
+            let colon = name.colon().to_string();
+            let Some(&tail_path) = qnames
+                .get(dotted.as_str())
+                .or_else(|| qnames.get(colon.as_str()))
+            else {
                 continue;
             };
             let Some(&tail_index) = index.get(tail_path) else {

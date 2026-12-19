@@ -82,8 +82,11 @@ fn skin_class_embed_records_skin_dependency() {
         .find(|u| u.source_name == "Main.as")
         .expect("unit");
     assert!(
-        unit.dependencies.iter().any(|dep| dep == "skins.PlainSkin"),
+        unit.deps
+            .list
+            .iter()
+            .any(|dep| dep.name == flex_ids::QName::parse_any("skins.PlainSkin")),
         "{:?}",
-        unit.dependencies
+        unit.deps.list.clone()
     );
 }

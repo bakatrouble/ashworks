@@ -67,7 +67,10 @@ fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable
         }
         unit.resolve_state.inheritance = remaining;
         for qname in qnames {
-            unit.add_dependency_kinded(qname, "i");
+            unit.deps.add_kinded(
+                flex_ids::QName::parse_any(&(qname)),
+                flex_ids::DepKinds::from_codes("i"),
+            );
         }
     }
 }
@@ -211,11 +214,26 @@ fn parse1_reads_sibling_definitions() {
     // Serial interleave: Beta's parse1 census sees pkg.Alpha
     // (registered from Alpha's parse1), so the dependency is
     // recorded. Grouped against the empty snapshot it is not.
-    assert_eq!(serial_beta.dependencies, ["pkg.Alpha"]);
-    assert_eq!(serial_beta.dependency_kinds, ["se"]);
+    assert_eq!(
+        serial_beta
+            .deps
+            .names()
+            .map(|qname| qname.dotted().to_string())
+            .collect::<Vec<_>>(),
+        ["pkg.Alpha"]
+    );
+    assert_eq!(
+        serial_beta
+            .deps
+            .list
+            .iter()
+            .map(|dep| dep.kind.to_code_string())
+            .collect::<Vec<_>>(),
+        ["se"]
+    );
     assert!(
-        grouped_beta.dependencies.is_empty(),
+        grouped_beta.deps.list.is_empty(),
         "grouped parse1 must miss the sibling dependency: {:?}",
-        grouped_beta.dependencies
+        grouped_beta.deps.list.clone()
     );
 }

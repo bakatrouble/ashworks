@@ -55,7 +55,10 @@ impl SubCompiler for SortFake {
         }
         if let Some(parents) = self.parents.get(&source.name) {
             for parent in parents {
-                unit.add_dependency_kinded(parent.clone(), "i");
+                unit.deps.add_kinded(
+                    flex_ids::QName::parse_any(&(parent.clone())),
+                    flex_ids::DepKinds::from_codes("i"),
+                );
             }
         }
         Ok(())

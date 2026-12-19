@@ -87,7 +87,7 @@ pub use source::{
     GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
 };
 pub use unit::{
-    CompilationUnit, CompilerContext, Diagnostic, Diags, SymbolTable, UnitAsset, UnitEmbed,
-    UnitEmbedClass, UnitImage,
+    CompilationUnit, CompilerContext, Dependency, Deps, Diagnostic, Diags, SymbolTable, UnitAsset,
+    UnitEmbed, UnitEmbedClass, UnitImage,
 };
 pub use workflow::Workflow;

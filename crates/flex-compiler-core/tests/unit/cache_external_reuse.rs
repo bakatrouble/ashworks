@@ -61,7 +61,7 @@ impl SubCompiler for Fake {
                     });
                 }
                 ["def", qname] => unit.add_definition((*qname).to_string()),
-                ["use", qname] => unit.add_dependency((*qname).to_string()),
+                ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
                 _ => {}
             }
         }

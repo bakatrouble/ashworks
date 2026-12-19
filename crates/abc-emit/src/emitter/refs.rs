@@ -5,6 +5,7 @@
 //! self-lookup dance).
 
 use asc_parser::ast as A;
+use flex_ids::QName;
 use std::collections::HashSet;
 
 /// Package-level classes/interfaces a program defines as
@@ -33,7 +34,7 @@ pub fn defined_classes(prog: &A::Program) -> Vec<(String, String)> {
 /// strings never appear here (the parser drops metadata), so a
 /// `HostComponent("X")`-only link does not count as a reference.
 #[must_use]
-pub fn referenced_names(prog: &A::Program) -> HashSet<String> {
+pub fn referenced_names(prog: &A::Program) -> HashSet<QName> {
     let mut out = HashSet::new();
     for pkg in &prog.packages {
         for item in &pkg.items {
@@ -49,19 +50,19 @@ pub fn referenced_names(prog: &A::Program) -> HashSet<String> {
     out
 }
 
-fn ty(t: &A::TypeRef, out: &mut HashSet<String>) {
-    out.insert(t.head());
+fn ty(t: &A::TypeRef, out: &mut HashSet<QName>) {
+    out.insert(QName::parse_any(&t.head()));
     if t.segment_count() > 1
         && let Some(short) = t.last_segment()
     {
-        out.insert(short.as_str().to_string());
+        out.insert(QName::from_parts("", short.as_str()));
     }
     for a in t.args() {
         ty(a, out);
     }
 }
 
-fn sig(sig: &A::FunctionSig, out: &mut HashSet<String>) {
+fn sig(sig: &A::FunctionSig, out: &mut HashSet<QName>) {
     for p in &sig.params {
         if let Some(t) = &p.ty {
             ty(t, out);
@@ -83,7 +84,7 @@ fn sig(sig: &A::FunctionSig, out: &mut HashSet<String>) {
     clippy::too_many_lines,
     reason = "exhaustive single-function walk keeps reference collection order obvious"
 )]
-fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
+fn stmt(s: &A::Stmt, out: &mut HashSet<QName>) {
     match &s.kind {
         A::StmtKind::Block(ss) => {
             for x in ss {
@@ -240,10 +241,10 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
     }
 }
 
-fn expr(e: &A::Expr, out: &mut HashSet<String>) {
+fn expr(e: &A::Expr, out: &mut HashSet<QName>) {
     match &e.kind {
         A::ExprKind::Ident(name) => {
-            out.insert(name.to_string());
+            out.insert(QName::from_parts("", name.as_str()));
         }
         A::ExprKind::Array(items)
         | A::ExprKind::Paren(items)
@@ -308,7 +309,7 @@ fn expr(e: &A::Expr, out: &mut HashSet<String>) {
     }
 }
 
-fn sel_exprs(sel: &A::Selector, out: &mut HashSet<String>) {
+fn sel_exprs(sel: &A::Selector, out: &mut HashSet<QName>) {
     match &sel.kind {
         A::SelectorKind::Computed(e) => expr(e, out),
         A::SelectorKind::Qualified(q) => qualified(q, out),
@@ -327,7 +328,7 @@ fn sel_exprs(sel: &A::Selector, out: &mut HashSet<String>) {
     }
 }
 
-fn sel_inner(sel: &A::SelectorKind, out: &mut HashSet<String>) {
+fn sel_inner(sel: &A::SelectorKind, out: &mut HashSet<QName>) {
     match sel {
         A::SelectorKind::Computed(e) => expr(e, out),
         A::SelectorKind::Qualified(q) => qualified(q, out),
@@ -346,9 +347,9 @@ fn sel_inner(sel: &A::SelectorKind, out: &mut HashSet<String>) {
     }
 }
 
-fn qualified(q: &A::Qualified, out: &mut HashSet<String>) {
+fn qualified(q: &A::Qualified, out: &mut HashSet<QName>) {
     if let Some(name) = &q.name {
-        out.insert(name.to_string());
+        out.insert(QName::from_parts("", name.as_str()));
     }
     if let Some(x) = &q.qualifier {
         expr(x, out);
