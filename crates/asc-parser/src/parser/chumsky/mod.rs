@@ -24,11 +24,11 @@
     reason = "spike builders take owned Rc-backed parser handles and clone them into combinators"
 )]
 pub(crate) mod attrs;
-pub(crate) mod composite_spike;
+pub(crate) mod composite;
 pub(crate) mod config_stmt;
 pub(crate) mod control;
 pub(crate) mod decl;
-pub(crate) mod decl_spike;
+pub(crate) mod decl_stmt;
 pub(crate) mod depth;
 pub(crate) mod directives;
 pub(crate) mod error;
@@ -40,7 +40,7 @@ pub(crate) mod postfix;
 pub(crate) mod primary;
 pub(crate) mod program;
 pub(crate) mod qualified;
-pub(crate) mod recover_spike;
+pub(crate) mod recover;
 pub(crate) mod simple;
 pub(crate) mod snippet;
 pub(crate) mod stmt;

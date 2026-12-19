@@ -73,9 +73,9 @@ fn is_stmt_starter(kind: &TokenKind) -> bool {
 pub(crate) fn decl_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     choice_bp![
         var_stmt(ctx, expr.clone()),
-        super::decl_spike::function_decl_stmt(ctx, expr.clone(), stmt_b.clone()),
-        super::decl_spike::class_stmt(ctx, expr.clone(), stmt_b.clone()),
-        super::decl_spike::interface_stmt(ctx, expr.clone(), stmt_b.clone()),
+        super::decl_stmt::function_decl_stmt(ctx, expr.clone(), stmt_b.clone()),
+        super::decl_stmt::class_stmt(ctx, expr.clone(), stmt_b.clone()),
+        super::decl_stmt::interface_stmt(ctx, expr.clone(), stmt_b.clone()),
         import_stmt(ctx),
         include_stmt(ctx),
         namespace_stmt(ctx, expr.clone()),
@@ -232,9 +232,9 @@ pub(crate) fn stmt_body<'a>(
         .to(Stmt::new(StmtKind::Empty))
         .boxed();
     let var = var_stmt(ctx, expr.clone());
-    let function = super::decl_spike::function_decl_stmt(ctx, expr.clone(), stmt_b.clone());
-    let class = super::decl_spike::class_stmt(ctx, expr.clone(), stmt_b.clone());
-    let interface = super::decl_spike::interface_stmt(ctx, expr.clone(), stmt_b.clone());
+    let function = super::decl_stmt::function_decl_stmt(ctx, expr.clone(), stmt_b.clone());
+    let class = super::decl_stmt::class_stmt(ctx, expr.clone(), stmt_b.clone());
+    let interface = super::decl_stmt::interface_stmt(ctx, expr.clone(), stmt_b.clone());
     let if_s = if_stmt(ctx, expr.clone(), stmt_b.clone());
     let while_s = while_stmt(ctx, expr.clone(), stmt_b.clone());
     let do_s = do_stmt(ctx, expr.clone(), stmt_b.clone());

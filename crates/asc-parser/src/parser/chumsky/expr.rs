@@ -102,7 +102,7 @@ fn assign_tail<'a>(_ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, (AssignOp, Exp
     })
     .boxed();
     op.then(self_expr.recover_with(chumsky::recovery::via_parser(
-        super::recover_spike::any_missing_operand(),
+        super::recover::any_missing_operand(),
     )))
     .boxed()
 }
@@ -113,7 +113,7 @@ fn conditional_parser<'a>(ctx: &Ctx, cond: BP<'a, Expr>, self_expr: BP<'a, Expr>
         let then_expr = self_expr
             .clone()
             .recover_with(chumsky::recovery::via_parser(
-                super::recover_spike::missing_operand_expr(ctx),
+                super::recover::missing_operand_expr(ctx),
             ));
         let tail = kind_is(&TokenKind::Question)
             .ignore_then(then_expr)
@@ -332,7 +332,7 @@ fn binary_parser<'a>(ctx: &Ctx, atom: BP<'a, Expr>, allow_in: bool) -> BP<'a, Ex
     let rhs_operand = atom
         .clone()
         .recover_with(chumsky::recovery::via_parser(
-            super::recover_spike::missing_operand_expr(ctx),
+            super::recover::missing_operand_expr(ctx),
         ))
         .boxed();
     let cast_type = type_parser(ctx, false);

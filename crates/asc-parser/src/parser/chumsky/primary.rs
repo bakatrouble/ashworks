@@ -200,9 +200,9 @@ fn primary<'a>(
                 super::tokens::thru_extra(extra, tok.span),
             )
         });
-    let object = super::composite_spike::object_parser(ctx, self_expr.clone());
+    let object = super::composite::object_parser(ctx, self_expr.clone());
     let function_expr =
-        super::composite_spike::function_expr_parser(ctx, self_expr.clone(), stmt_b.clone());
+        super::composite::function_expr_parser(ctx, self_expr.clone(), stmt_b.clone());
     let at_primary = kind_is(&TokenKind::At)
         .ignore_then(at_qualified_tail(ctx, self_expr.clone()))
         .map_with(|qualified: Qualified, extra| {

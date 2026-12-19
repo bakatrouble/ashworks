@@ -20,7 +20,7 @@ pub(crate) fn args_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Vec<
     // while not at `)` (EOF included), so a missing argument at
     // EOF reports the operand error before the `)` error; at a
     // real `)` the element must fail cleanly (empty arg list).
-    let eof_operand = super::recover_spike::eof_missing_operand(ctx);
+    let eof_operand = super::recover::eof_missing_operand(ctx);
     let elem = custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
         if peek_map(inp, |_| ()).is_none() {
             inp.parse(eof_operand.clone())
