@@ -9,11 +9,9 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::graph::avm2_graph::Avm2Graph;
-use ffdec_lib::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
@@ -121,27 +119,58 @@ fn printed_children_compound_assignment() {
 
 #[test]
 fn final_process_after_removes_exception_set_slot() {
-    let (_hooks, mut graph) = avm2_graph();
-    let set_slot = SetSlotAvm2Item::new(
-        None,
-        None,
-        local(0),
-        local(0),
-        1,
-        None,
-        Some(Box::new(ExceptionAvm2Item::new(exception_record(1)))),
-        None,
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(set_slot), local(7)];
+    // FLEX-282 D3: the segment runs on IR
+    // (`ir::final_process_avm2_cleanup::final_process_exception_sets`).
+    use ffdec_lib::ir::{Expr, ExprKind as Ik, Stmt as IrStmt};
+    let exception = Expr::new(Ik::Exception {
+        variable_name: 0,
+        type_name: 0,
+        catch_all: false,
+        display: "".into(),
+    });
+    let set_slot = IrStmt::Assign {
+        target: Expr::new(Ik::Slot {
+            display: "".into(),
+            slot_index: 1,
+            slot_name_index: 0,
+            scope: None,
+            slot_object: Some(Expr::new(Ik::Local {
+                reg: 0,
+                computed: None,
+                ty: None,
+                declared_ty: None,
+            })),
+            ty: None,
+            declared_ty: None,
+        }),
+        value: Some(exception),
+        compound: None,
+        ty: None,
+        declared: false,
+    };
+    let mut list: Vec<IrStmt> = vec![
+        set_slot,
+        IrStmt::Expr(Expr::new(Ik::Local {
+            reg: 7,
+            computed: None,
+            ty: None,
+            declared_ty: None,
+        })),
+    ];
     let mut data = FinalProcessLocalData::new(Vec::new());
-    graph.final_process_after(&mut list, 1, &mut data, None);
-    assert_eq!(list.len(), 1, "exception-valued setslot removed");
-    assert!(
-        list[0]
-            .as_any()
-            .downcast_ref::<LocalRegAvm2Item>()
-            .is_some()
-    );
+    let addrs = std::collections::HashMap::new();
+    let mut ctx = ffdec_lib::ir::final_process_avm2::Avm2FinalCtx {
+        data: &mut data,
+        code: Rc::new(RefCell::new(Avm2Code::new())),
+        abc: Rc::new(make_abc()),
+        expr_addrs: &addrs,
+    };
+    ffdec_lib::ir::final_process_avm2_cleanup::final_process_exception_sets(&mut list, &mut ctx);
+    assert_eq!(list.len(), 1, "exception-valued setslot removed: {list:?}");
+    assert!(matches!(
+        &list[0],
+        IrStmt::Expr(e) if matches!(&e.kind, Ik::Local { reg: 7, .. })
+    ));
 }
 
 #[test]

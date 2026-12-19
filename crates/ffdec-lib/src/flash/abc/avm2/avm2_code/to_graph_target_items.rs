@@ -148,7 +148,7 @@ impl Avm2Code {
                 this_has_default_to_primitive,
             )
         };
-        let (legacy_items, final_data) = match translate(None) {
+        let (legacy_items, mut final_data) = match translate(None) {
             Ok(pair) => pair,
             Err(second_pass) => translate(Some(second_pass.get_data().clone())).unwrap_or_default(),
         };
@@ -191,19 +191,32 @@ impl Avm2Code {
         let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
         drop(legacy_items);
         let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
-        let _conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
+        let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
         drop(ctx);
-        // Base `finalProcess` (Java Graph.finalProcess base
-        // segment; legacy call guarded by
-        // `skip_base_final_process` in translate): runs on
-        // the IR tree here, before tail structuring, in
-        // legacy order. First-pass bodies
-        // (`do_not_process_ifs`) skip it, as legacy did.
+        // `finalProcess` (Java Graph.finalProcessAll with
+        // the AVM2 override; legacy call skipped in
+        // translate via `skip_final_process`): runs on the
+        // IR tree here, before tail structuring, in legacy
+        // order. First-pass bodies (`do_not_process_ifs`)
+        // skip it, as legacy did.
         if !final_data
             .as_ref()
             .is_some_and(|data| data.do_not_process_ifs)
         {
-            crate::ir::final_process::base_final_process_all(&mut stmts, Dialect::As3);
+            match &mut final_data {
+                Some(data) => {
+                    let mut ctx = crate::ir::final_process_avm2::Avm2FinalCtx {
+                        data,
+                        code: code_cell.clone(),
+                        abc: abc.clone(),
+                        expr_addrs: &conversion_expr_addrs,
+                    };
+                    crate::ir::final_process_avm2::final_process_all_avm2(&mut stmts, &mut ctx);
+                }
+                None => {
+                    crate::ir::final_process::base_final_process_all(&mut stmts, Dialect::As3);
+                }
+            }
         }
         drop(final_data);
         // `structureSharedConditionalTails` (Java Graph tail,
@@ -224,7 +237,6 @@ impl Avm2Code {
         let temp_declarations =
             final_passes::handle_set_temporary_declarations(&mut stmts, Dialect::As3);
         final_passes::drop_trailing_void_returns(&mut stmts);
-
         let mut script_local_initializers: Vec<crate::ir::Stmt> = Vec::new();
         if let Some(init_traits_vec) = &init_traits {
             promote_trait_initializers_ir(

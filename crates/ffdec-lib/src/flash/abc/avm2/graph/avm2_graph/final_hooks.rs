@@ -10,7 +10,6 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
@@ -19,14 +18,12 @@ use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::scope_stack::ScopeStack;
 
 use super::Avm2Graph;
-use super::check_enumeration_helpers::set_type_value;
 
 /// Object of a set-type item (Java
 /// `SetTypeAVM2Item.getObject` over the five concrete
@@ -129,62 +126,6 @@ impl Avm2Graph {
         }
         let compound = set_type_compound_value(item)?;
         Some(vec![set_type_object_full(item), compound])
-    }
-
-    /// Java `finalProcessAfter`: base pass, then drop
-    /// exception-valued set-slot items and unused
-    /// exception-valued set-locals.
-    pub(super) fn final_process_after_impl(
-        &self,
-        graph: &mut Graph,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        level: i32,
-        local_data: &mut FinalProcessLocalData,
-        path: Option<&str>,
-    ) {
-        graph.base_final_process_after(list, level, local_data, path);
-        let mut i = 0;
-        while i < list.len() {
-            let is_exception_set = {
-                let item = list[i].as_ref();
-                crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(item)
-                    && set_type_value(item).is_some_and(|value| {
-                        value
-                            .get_through_duplicate()
-                            .as_any()
-                            .downcast_ref::<ExceptionAvm2Item>()
-                            .is_some()
-                    })
-            };
-            if is_exception_set {
-                let mut do_remove = false;
-                if list[i].as_any().downcast_ref::<SetSlotAvm2Item>().is_some() {
-                    do_remove = true;
-                }
-                if list[i]
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .is_some()
-                {
-                    let address = list[i]
-                        .base()
-                        .src
-                        .as_ref()
-                        .map_or(0, |src| src.get_address());
-                    let set_local_ip = self.code.borrow().adr2pos(address).unwrap_or(-1);
-                    // Note: PushScopeIns bypasses usage of the
-                    // register for pushscope (Java comment).
-                    if local_data.get_register_usage(set_local_ip).is_empty() {
-                        do_remove = true;
-                    }
-                }
-                if do_remove {
-                    list.remove(i);
-                    continue;
-                }
-            }
-            i += 1;
-        }
     }
 
     /// Java `getFinalData`: AVM2 final-process data over

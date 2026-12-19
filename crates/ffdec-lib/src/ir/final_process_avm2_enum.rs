@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Enumeration re-check and HasNext-if conversion of
+//! `AVM2Graph.finalProcess` on the IR (FLEX-282 D3;
+//! split of `final_process_avm2.rs` for the layout
+//! gate).
+
+use super::final_process_avm2::{
+    Avm2FinalCtx, stmt_assign_object_enum, stmt_assign_value, strip_not_coerced,
+};
+use super::final_process_avm2_equal::expr_value_equals;
+use super::final_process_avm2_find::find_and_mark_next_stmt;
+use super::{Expr, ExprKind, ExprRef, Stmt};
+
+/// Enumeration re-check segment (Java `finalProcess`
+/// head): while-hasnext loops whose object chain became
+/// a filtered check are skipped; the rest go through
+/// `check_enumeration_loop` again.
+pub(super) fn enumeration_recheck(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
+    let mut i = 0usize;
+    while i < list.len() {
+        let (hn_obj, hn_index, hn_addr) = {
+            let Stmt::While { cond, .. } = &list[i] else {
+                i += 1;
+                continue;
+            };
+            if cond.len() != 1 {
+                i += 1;
+                continue;
+            }
+            let ExprKind::HasNext { obj, index } = &cond[0].kind else {
+                i += 1;
+                continue;
+            };
+            let (Some(obj), Some(index)) = (obj.clone(), index.clone()) else {
+                i += 1;
+                continue;
+            };
+            (obj, index, ctx.expr_addr(&cond[0]))
+        };
+        if is_filtered_chain(&hn_obj) {
+            i += 1;
+            continue;
+        }
+        let replacement = check_enumeration_loop_ir(list, i, &hn_obj, &hn_index, hn_addr, ctx);
+        i += 1;
+        let _ = replacement;
+    }
+}
+
+/// Whether the not-coerced/through-register chain of
+/// `obj` ends in a filtered check (Java
+/// `getNotCoerced().getThroughRegister().getNotCoerced()`
+/// instanceof FilteredCheck).
+fn is_filtered_chain(obj: &ExprRef) -> bool {
+    let stripped = strip_not_coerced(obj);
+    let through = match &stripped.kind {
+        ExprKind::Local {
+            computed: Some(c), ..
+        } => strip_not_coerced(c),
+        _ => stripped,
+    };
+    matches!(through.kind, ExprKind::CheckFilter { .. })
+}
+
+/// Java `checkEnumerationLoop` over the IR list:
+/// removes the direct next assignment (or marks a nested
+/// next), scans backwards removing dead setlocals for
+/// the obj/index registers, and rewrites the while as
+/// for-in/for-each-in in place at its (shifted) index.
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "faithful port of the Java checkEnumerationLoop body"
+)]
+fn check_enumeration_loop_ir(
+    list: &mut Vec<Stmt>,
+    loop_index: usize,
+    hn_obj: &ExprRef,
+    hn_index: &ExprRef,
+    hn_addr: i32,
+    ctx: &mut Avm2FinalCtx<'_>,
+) -> usize {
+    let mut loop_index = loop_index;
+    let (label, loop_id) = {
+        let Stmt::While { label, loop_id, .. } = &list[loop_index] else {
+            return loop_index;
+        };
+        (*label, *loop_id)
+    };
+    let mut body = {
+        let Stmt::While { body, .. } = &mut list[loop_index] else {
+            return loop_index;
+        };
+        std::mem::take(body)
+    };
+    let restore_body = |list: &mut Vec<Stmt>, idx: usize, body: Vec<Stmt>| {
+        if let Stmt::While { body: slot, .. } = &mut list[idx] {
+            *slot = body;
+        }
+    };
+    if body.is_empty() {
+        restore_body(list, loop_index, body);
+        return loop_index;
+    }
+    // Direct-assignment branch.
+    let direct = {
+        let first_value = stmt_assign_value(&body[0]).map(|v| strip_not_coerced(&v));
+        first_value.as_ref().and_then(|value| {
+            if let ExprKind::Next {
+                value: is_value,
+                obj,
+                index,
+                ..
+            } = &value.kind
+            {
+                Some((*is_value, obj.clone(), index.clone()))
+            } else {
+                None
+            }
+        })
+    };
+    if let Some((is_value, next_obj, next_index)) = direct {
+        if !(expr_value_equals(&next_obj, hn_obj) && expr_value_equals(&next_index, hn_index)) {
+            restore_body(list, loop_index, body);
+            return loop_index;
+        }
+        let sti = body.remove(0);
+        let gti = stmt_assign_value(&sti)
+            .map_or_else(|| stmt_to_expr_clone(&sti), |v| strip_not_coerced(&v));
+        let var_name = stmt_assign_object_enum(&sti);
+        let mut collection: Option<ExprRef> = Some(hn_obj.clone());
+        if let ExprKind::Local { reg, .. } = &hn_obj.kind {
+            scan_dead_setlocals(
+                list,
+                &mut loop_index,
+                *reg,
+                true,
+                &gti,
+                hn_addr,
+                &mut collection,
+                ctx,
+            );
+        }
+        if let ExprKind::Local { reg, .. } = &hn_index.kind {
+            scan_dead_setlocals(
+                list,
+                &mut loop_index,
+                *reg,
+                false,
+                &gti,
+                hn_addr,
+                &mut collection,
+                ctx,
+            );
+        }
+        let in_expr = Expr::new(ExprKind::Binary {
+            op: super::BinOp::In,
+            left: var_name,
+            right: collection.unwrap_or_else(|| Expr::new(ExprKind::Empty)),
+            coerce_left: None,
+            coerce_right: None,
+        });
+        list[loop_index] = Stmt::ForIn {
+            each: is_value,
+            expr: in_expr,
+            body,
+            label,
+            loop_id,
+        };
+        return loop_index;
+    }
+    // Visitor branch: find next item nested in the first
+    // command and mark its local_reg.
+    let found = find_and_mark_next_stmt(&mut body[0], hn_obj, hn_index);
+    match found {
+        Some(is_value) => {
+            let in_expr = Expr::new(ExprKind::Binary {
+                op: super::BinOp::In,
+                left: hn_index.clone(),
+                right: hn_obj.clone(),
+                coerce_left: None,
+                coerce_right: None,
+            });
+            list[loop_index] = Stmt::ForIn {
+                each: is_value,
+                expr: in_expr,
+                body,
+                label,
+                loop_id,
+            };
+        }
+        None => restore_body(list, loop_index, body),
+    }
+    loop_index
+}
+
+/// The assignment statement itself as an expression
+/// (Java `sti` fallback when no value is present).
+fn stmt_to_expr_clone(stmt: &Stmt) -> ExprRef {
+    match stmt {
+        Stmt::Expr(e) => e.clone(),
+        Stmt::AssignLocal { reg, value, .. } => Expr::new(ExprKind::AssignLocal {
+            reg: *reg,
+            value: value.clone(),
+            compound_op: None,
+            compound_value: None,
+            ty: None,
+            hide_value: false,
+            declared_ty: None,
+        }),
+        _ => Expr::new(ExprKind::Empty),
+    }
+}
+
+/// Backwards dead-setlocal scan (Java `scanReg`): removes
+/// preceding setlocals for `reg_index` whose usages (minus
+/// the has-next ip and the next item's own use) are empty.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java scanReg closure over the shared registries"
+)]
+fn scan_dead_setlocals(
+    list: &mut Vec<Stmt>,
+    loop_index: &mut usize,
+    reg_index: i32,
+    is_obj_side: bool,
+    gti: &ExprRef,
+    hn_addr: i32,
+    collection: &mut Option<ExprRef>,
+    ctx: &mut Avm2FinalCtx<'_>,
+) {
+    let hn_ip = ctx.adr2pos(hn_addr);
+    let mut i = *loop_index;
+    while i > 0 {
+        i -= 1;
+        let (set_reg, set_value, set_ip) = match &list[i] {
+            Stmt::Expr(e) => match &e.kind {
+                ExprKind::AssignLocal { reg, value, .. } => {
+                    (*reg, value.clone(), ctx.adr2pos(ctx.expr_addr(e)))
+                }
+                _ => break,
+            },
+            Stmt::AssignLocal { reg, value, .. } => (*reg, value.clone(), -1),
+            _ => break,
+        };
+        if set_reg == reg_index {
+            let mut usages = ctx.usages_of(set_ip);
+            usages.remove(&hn_ip);
+            remove_next_usage(gti, reg_index, &mut usages, is_obj_side, ctx);
+            if usages.is_empty() {
+                list.remove(i);
+                *loop_index -= 1;
+                if is_obj_side {
+                    *collection = set_value;
+                }
+            }
+        }
+    }
+}
+
+/// Removes the next item's usage of `reg_index` from
+/// `usages`, for the scanned side only.
+fn remove_next_usage(
+    gti: &ExprRef,
+    reg_index: i32,
+    usages: &mut crate::graph::fast_hasher::FastHashSet<i32>,
+    is_obj_side: bool,
+    ctx: &Avm2FinalCtx<'_>,
+) {
+    let ExprKind::Next { obj, index, .. } = &gti.kind else {
+        return;
+    };
+    let side_expr = if is_obj_side { obj } else { index };
+    if let ExprKind::Local { reg, .. } = &side_expr.kind
+        && *reg == reg_index
+    {
+        let ip = ctx.adr2pos(ctx.expr_addr(side_expr));
+        usages.remove(&ip);
+    }
+}

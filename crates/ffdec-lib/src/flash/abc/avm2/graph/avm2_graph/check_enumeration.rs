@@ -63,19 +63,6 @@ impl EnumOutput for MarkedOutput<'_> {
     }
 }
 
-/// Plain list output cell (Java finalProcess list).
-pub(super) struct PlainOutput<'a>(pub(super) &'a std::cell::RefCell<Vec<Box<dyn GraphTargetItem>>>);
-
-impl EnumOutput for PlainOutput<'_> {
-    fn enum_clone_at(&self, index: usize) -> Option<Box<dyn GraphTargetItem>> {
-        self.0.borrow().get(index).map(|item| item.clone_box())
-    }
-
-    fn enum_remove_at(&self, index: usize) {
-        self.0.borrow_mut().remove(index);
-    }
-}
-
 impl Avm2Graph {
     /// Java `checkEnumerationLoop`. `loop_index` is
     /// the output position of the loop item.

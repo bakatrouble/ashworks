@@ -24,10 +24,6 @@ pub mod check_try_assembly;
 pub mod check_try_catch;
 pub mod check_try_finally;
 pub mod final_hooks;
-pub mod final_process;
-pub mod final_process_bottom;
-pub mod final_process_cleanup;
-pub mod final_process_switch;
 pub mod finally_apply;
 pub mod finally_switch_helpers;
 pub mod ignored_switches;
@@ -178,10 +174,10 @@ impl Avm2Graph {
             0,
             hooks,
         );
-        // FLEX-282 D3 slice: base final_process runs on IR
-        // at the conversion boundary; AVM2 segments still
-        // run legacy here until the whole-skip slice.
-        graph.skip_base_final_process = true;
+        // FLEX-282 D3: finalProcessAll runs on the IR at
+        // the conversion boundary; the captured final data
+        // is threaded out through `captured_final_data`.
+        graph.skip_final_process = true;
         graph
     }
 }

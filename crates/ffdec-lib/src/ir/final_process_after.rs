@@ -17,7 +17,7 @@ use super::{ExprKind, Lit, Stmt};
 /// Whether the statement is an exit item for the
 /// after-process checks (legacy port `is_exit_item`:
 /// AVM2 return/throw/script-end).
-fn is_exit_stmt(stmt: &Stmt) -> bool {
+pub(super) fn is_exit_stmt(stmt: &Stmt) -> bool {
     matches!(stmt, Stmt::Return(_) | Stmt::Throw(_) | Stmt::ScriptEnd(_))
 }
 
