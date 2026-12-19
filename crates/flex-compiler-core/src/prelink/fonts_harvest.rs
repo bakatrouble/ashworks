@@ -11,12 +11,12 @@ pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen
     for unit in units {
         // `[Embed(... fontName=...)]` vars (Java collects every unit's
         // DefineFonts, url/system/[Embed] alike).
-        for embed in &unit.embeds {
+        for embed in &unit.assets.embeds {
             let arg = |key: &str| {
                 embed
                     .args
                     .iter()
-                    .find(|(k, _)| k == key)
+                    .find(|(k, _)| k.as_str() == key)
                     .map(|(_, v)| v.as_str())
             };
             if let Some(family) = arg("fontName").or_else(|| arg("fontFamily")) {

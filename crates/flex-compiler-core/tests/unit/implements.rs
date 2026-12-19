@@ -13,6 +13,7 @@ fn unit(name: &str, defined: &[&str], interfaces: &[flex_ids::Symbol]) -> Compil
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
+        assets: flex_compiler_core::Assets::default(),
         defs: flex_compiler_core::Defs {
             list: defined
                 .iter()
@@ -34,12 +35,6 @@ fn unit(name: &str, defined: &[&str], interfaces: &[flex_ids::Symbol]) -> Compil
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        resource_bundle_history: Vec::new(),
-        licensed_class_reqs: Vec::new(),
-        resource_bundles: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,

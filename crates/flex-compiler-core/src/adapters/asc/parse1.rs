@@ -100,13 +100,15 @@ impl AscAdapter {
         // metadata, so the source text is scraped directly.
         if let Ok(text) = source.load_text() {
             for name in crate::codegen::scrape_resource_bundles(&text) {
-                unit.add_resource_bundle(name);
+                unit.assets
+                    .add_resource_bundle(flex_ids::QName::from_parts("", &name));
             }
             for name in crate::codegen::scrape_mixins(&text) {
                 unit.defs.add_mixin(flex_ids::QName::parse_any(&name));
             }
             for (id, handler) in crate::codegen::scrape_license_reqs(&text) {
-                unit.add_license_req(id, handler);
+                unit.assets
+                    .add_license_req(id, flex_ids::QName::parse_any(&handler));
             }
         }
         unit.context

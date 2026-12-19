@@ -279,10 +279,11 @@ pub(super) fn prepare_finish(
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
     let generated: std::collections::HashSet<String> = unit
+        .assets
         .embed_classes
         .iter()
         .chain(records.embed_classes.iter())
-        .map(|c| c.qname.clone())
+        .map(|c| c.qname.dotted().to_string())
         .collect();
     records::strip_embed_classes(&mut patched, program, &generated);
     super::gen_imports::strip_system_manager_function_imports(source, &mut patched);

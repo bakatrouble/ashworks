@@ -89,7 +89,12 @@ fn build_link_unit(
         // `CULinkable.java:47` unions the resolved bundle defs into
         // each script's deps; `FlexMovie.java:137` seeds them on the
         // frame. Carried here so both consumers can use them.
-        resource_bundles: unit.resource_bundles.clone(),
+        resource_bundles: unit
+            .assets
+            .resource_bundles
+            .iter()
+            .map(std::string::ToString::to_string)
+            .collect(),
     })
 }
 

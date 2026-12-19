@@ -72,12 +72,12 @@ fn system_manager_loader_analyzes_clean() {
         AscAdapter, CompileConfig, Driver, NoPreLink, NullBenchmark, Source, SubCompiler,
     };
     let loader = emit_loader(&LoaderData {
+        resource_bundles: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
         kind: LoaderKind::SystemManager,
         main_class: "Main".into(),
         mixins: vec!["_Main_FlexInit".into(), "_Main_Styles".into()],
         locales: vec!["en_US".into()],
-        resource_bundles: Vec::new(),
         fonts: Vec::new(),
         frames: Vec::new(),
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),

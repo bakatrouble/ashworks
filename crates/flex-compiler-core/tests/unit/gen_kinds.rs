@@ -18,18 +18,13 @@ fn blank_unit(name: &str) -> CompilationUnit {
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
+        assets: flex_compiler_core::Assets::default(),
         defs: flex_compiler_core::Defs::default(),
         deps: flex_compiler_core::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        resource_bundle_history: Vec::new(),
-        licensed_class_reqs: Vec::new(),
-        resource_bundles: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         generated_kind: GeneratedKind::None,
@@ -170,14 +165,14 @@ fn embed_class_loop_carries_recorded_kind() {
     // under an innocuous name is non-debuggable, a plain asset under
     // a CSS-looking name keeps the default (fail-before inverted).
     let mut unit = blank_unit("Main.as");
-    unit.embed_classes = vec![
+    unit.assets.embed_classes = vec![
         UnitEmbedClass {
-            qname: "com.example.Plain".to_string(),
+            qname: flex_ids::QName::parse_any("com.example.Plain"),
             code: "package com.example { public class Plain {} }".to_string(),
             kind: GeneratedKind::CssEmbedAsset,
         },
         UnitEmbedClass {
-            qname: "_class_embed_css_Fake".to_string(),
+            qname: flex_ids::QName::parse_any("_class_embed_css_Fake"),
             code: "package { public class _class_embed_css_Fake {} }".to_string(),
             kind: GeneratedKind::EmbedAsset,
         },

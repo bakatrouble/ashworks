@@ -1,9 +1,9 @@
 //! Compilation units and their attribute/symbol tables.
 
-use serde::{Deserialize, Serialize};
-
 use crate::resolve_state::UnitResolveState;
 
+pub mod assets;
+pub use assets::{Assets, LicensedClassReq, UnitAsset, UnitEmbed, UnitEmbedClass, UnitImage};
 pub mod defs;
 pub use defs::{DefKind, Definition, Defs};
 pub mod deps;
@@ -54,24 +54,9 @@ pub struct CompilationUnit {
     /// Non-fatal diagnostics collected by sub-compiler passes.
     pub diags: Diags,
 
-    /// Resource bundle names from `[ResourceBundle("…")]` metadata
-    /// (mirrors `CompilationUnit.resourceBundleHistory`).
-    pub resource_bundle_history: Vec<String>,
-    /// `[RequiresLicense]` `(id, handler)` reqs (`licensedClassReqs`).
-    pub licensed_class_reqs: Vec<(String, String)>,
-    /// Resolved resource-bundle definitions (`resourceBundles`), filled
-    /// by `checkResourceBundles` (`CompilerAPI.java:4370-4393`).
-    pub resource_bundles: Vec<String>,
-    /// Movie assets this unit registers (mirrors `CompilationUnit.getAssets()`
-    /// as the FXG transcoder uses it): the component class bound to the
-    /// payload the linker transcodes into a SWF symbol.
-    pub assets: Vec<UnitAsset>,
-    /// `[Embed]` assets the unit declares (flex-as3 `EmbedAsset`), in source
-    /// order; the linker transcodes them into the movie.
-    pub embeds: Vec<UnitEmbed>,
-    /// Generated embed asset classes the driver compiles as extra
-    /// units, each with its creation-site [`GeneratedKind`].
-    pub embed_classes: Vec<UnitEmbedClass>,
+    /// Asset metadata (movie assets, embeds, embed classes,
+    /// resource bundles, license reqs; see [`Assets`]).
+    pub assets: Assets,
     /// MXML component table for attribute validation: `(class qname,
     /// merged component view)` per tag, built in `parse1`.
     pub mxml_components: Vec<(QName, flex_mxml::r#gen::ComponentInfo)>,
@@ -91,45 +76,6 @@ pub struct CompilationUnit {
     pub file_private_rank: Option<u32>,
 }
 
-/// One generated embed asset class source (`EmbedEvaluator` carrier):
-/// qualified class name, inline AS3 source, and the creation-site
-/// role the prelink stamps on the compiled unit's `Source`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct UnitEmbedClass {
-    pub qname: String,
-    pub code: String,
-    pub kind: GeneratedKind,
-}
-
-/// One `[Embed]` asset a unit declares: the synthetic class its variable is
-/// bound to, and the ordered `[Embed]` args (`source` first, then `symbol`
-/// when present, then the rest).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct UnitEmbed {
-    pub class_name: String,
-    pub args: Vec<(String, String)>,
-}
-
-/// One movie asset a unit contributes: the class name the symbol binds to
-/// (`SymbolClass`), the MIME the linker routes on, and the raw source bytes.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UnitAsset {
-    pub class_name: String,
-    pub mime: String,
-    pub bytes: Vec<u8>,
-    /// Images the payload names (`BitmapFill` `@Embed` sources), read beside
-    /// the asset's source file.
-    pub images: Vec<UnitImage>,
-}
-
-/// One image a movie asset references: the key as written in the source
-/// (`a.png` for `@Embed('a.png')`) and the raw file bytes.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UnitImage {
-    pub source: String,
-    pub bytes: Vec<u8>,
-}
-
 impl CompilationUnit {
     /// Fresh unit for `source` (Java `new CompilationUnit(s)`); public for tests.
     #[must_use]
@@ -147,12 +93,7 @@ impl CompilationUnit {
             external_classes: std::sync::Arc::default(),
             generated_text: None,
             diags: Diags::new(),
-            resource_bundle_history: Vec::new(),
-            licensed_class_reqs: Vec::new(),
-            resource_bundles: Vec::new(),
-            assets: Vec::new(),
-            embeds: Vec::new(),
-            embed_classes: Vec::new(),
+            assets: Assets::new(),
             mxml_components: Vec::new(),
             parse_probes: Vec::new(),
             file_includes: Vec::new(),
@@ -177,21 +118,6 @@ impl CompilationUnit {
         }
         if let Some(class) = loader {
             self.context.set("frame.loader_class", class);
-        }
-    }
-
-    /// Record a `[RequiresLicense]` requirement once (mirrors
-    /// `CompilationUnit.licensedClassReqs.put`).
-    pub fn add_license_req(&mut self, id: String, handler: String) {
-        if !self.licensed_class_reqs.iter().any(|(i, _)| i == &id) {
-            self.licensed_class_reqs.push((id, handler));
-        }
-    }
-
-    /// Record a resource bundle name once.
-    pub fn add_resource_bundle(&mut self, name: String) {
-        if !self.resource_bundle_history.contains(&name) {
-            self.resource_bundle_history.push(name);
         }
     }
 }

@@ -54,7 +54,12 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
     let mut names: Vec<String> = units
         .iter()
         .filter(|unit| !is_bundle_unit(unit))
-        .flat_map(|unit| unit.resource_bundle_history.iter().cloned())
+        .flat_map(|unit| {
+            unit.assets
+                .resource_bundle_history
+                .iter()
+                .map(std::string::ToString::to_string)
+        })
         .chain(config.extra_resource_bundles.iter().cloned())
         .collect();
     names.sort();

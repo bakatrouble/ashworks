@@ -15,12 +15,12 @@ fn parses(code: &str) -> bool {
 
 fn loader_data(kind: LoaderKind, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>) -> LoaderData {
     LoaderData {
+        resource_bundles: Vec::new(),
         mixins: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
         kind,
         main_class: "Main".into(),
         locales: vec!["en_US".into()],
-        resource_bundles: Vec::new(),
         fonts,
         frames: Vec::new(),
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
@@ -223,6 +223,13 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         workflow: flex_compiler_core::Workflow::default(),
         context: flex_compiler_core::CompilerContext::default(),
         bytes: None,
+        assets: flex_compiler_core::Assets {
+            resource_bundle_history: history
+                .iter()
+                .map(|h| flex_ids::QName::from_parts("", h))
+                .collect(),
+            ..flex_compiler_core::Assets::default()
+        },
         defs: flex_compiler_core::Defs {
             list: definitions
                 .iter()
@@ -241,12 +248,6 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         external_classes: std::sync::Arc::default(),
         generated_text: None,
         diags: flex_compiler_core::Diags::default(),
-        resource_bundle_history: history.iter().map(|h| (*h).to_string()).collect(),
-        licensed_class_reqs: Vec::new(),
-        resource_bundles: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         generated_kind: flex_compiler_core::GeneratedKind::None,

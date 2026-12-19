@@ -54,7 +54,7 @@ impl FxgAdapter {
         let classes = wrappers
             .iter()
             .map(|w| crate::UnitEmbedClass {
-                qname: w.qualified_name.clone(),
+                qname: flex_ids::QName::parse_any(&w.qualified_name),
                 code: w.source.clone(),
                 kind: crate::GeneratedKind::EmbedAsset,
             })
@@ -74,7 +74,7 @@ impl FxgAdapter {
             let main = crate::codegen::generated_name(package, class, "-generated.as");
             let _ = crate::codegen::maybe_keep_generated(config, &main, false, code);
             for wrapper in classes {
-                let path = format!("{}.as", wrapper.qname.replace('.', "/"));
+                let path = format!("{}.as", wrapper.qname.to_string().replace('.', "/"));
                 let _ = crate::codegen::maybe_keep_generated(config, &path, false, &wrapper.code);
             }
             if !classes.is_empty() {

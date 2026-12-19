@@ -46,7 +46,8 @@ impl SubCompiler for FrameFake {
                     .add_extra_class(flex_ids::QName::parse_any(&(extra.clone())));
             }
             if let Some(handler) = &self.license_handler {
-                unit.add_license_req("premium".to_string(), handler.clone());
+                unit.assets
+                    .add_license_req("premium".to_string(), flex_ids::QName::parse_any(handler));
             }
             if let Some(main) = &self.mxml_class {
                 unit.context.set("mxml.class", main.clone());
@@ -220,7 +221,7 @@ fn unresolved_license_handler_surfaces_between_loader_and_extras() {
     };
     assert_eq!(*errors, 3, "loader + handler + extra: {body:?}");
     let handler_at = body
-        .find("Unable to resolve a class for RequiresLicense handler: missing.LicenseHandler.")
+        .find("Unable to resolve a class for RequiresLicense handler: missing:LicenseHandler.")
         .expect("handler line");
     let loader_at = body.find("factoryClass").expect("loader line");
     let extra_at = body.find("needed class").expect("extra line");

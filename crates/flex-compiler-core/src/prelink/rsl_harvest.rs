@@ -190,14 +190,19 @@ pub fn external_resource_bundles(units: &[CompilationUnit], externs: &[String]) 
     let extern_set: BTreeSet<String> = externs.iter().map(|name| normalize(name)).collect();
     let mut names: BTreeSet<String> = BTreeSet::new();
     for unit in units {
-        if unit.resource_bundle_history.is_empty() {
+        if unit.assets.resource_bundle_history.is_empty() {
             continue;
         }
         let Some(first) = unit.defs.definitions().next() else {
             continue;
         };
         if extern_set.contains(&normalize(&first.to_string())) {
-            names.extend(unit.resource_bundle_history.iter().cloned());
+            names.extend(
+                unit.assets
+                    .resource_bundle_history
+                    .iter()
+                    .map(std::string::ToString::to_string),
+            );
         }
     }
     names.into_iter().collect()

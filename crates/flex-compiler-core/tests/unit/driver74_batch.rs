@@ -92,8 +92,8 @@ impl SubCompiler for FailFake {
         self.record(Stage::Generate, source)?;
         unit.bytes = Some(vec![0xAB]);
         if self.embed {
-            unit.embed_classes.push(UnitEmbedClass {
-                qname: "app.Gadget".to_string(),
+            unit.assets.embed_classes.push(UnitEmbedClass {
+                qname: flex_ids::QName::parse_any("app.Gadget"),
                 code: "package app { public class Gadget {} }".to_string(),
                 kind: GeneratedKind::EmbedAsset,
             });

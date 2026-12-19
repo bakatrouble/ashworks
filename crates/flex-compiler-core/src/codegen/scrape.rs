@@ -181,7 +181,7 @@ pub fn scrape_as3_imports(text: &str) -> Vec<String> {
 pub fn embed_class_import_roots(units: &[crate::CompilationUnit]) -> Vec<String> {
     let mut out = Vec::new();
     for unit in units {
-        for embed_class in &unit.embed_classes {
+        for embed_class in &unit.assets.embed_classes {
             for name in scrape_as3_imports(&embed_class.code) {
                 if !out.contains(&name) {
                     out.push(name);
