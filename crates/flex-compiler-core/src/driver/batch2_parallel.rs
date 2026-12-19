@@ -43,7 +43,7 @@
 //!   by interleaved `Parse1`s — hence runs, not whole batches.
 //! * `Generate` — contiguous runs reuse the slice-6 sweep:
 //!   inside a run no other stage executes, so replay state
-//!   (records applied in run order, tickets, cache gates)
+//!   (records applied in run order, file-private ranks, cache gates)
 //!   matches serial exactly; units outside the run are frozen
 //!   during the run in both schedules. Mixed/non-supporting
 //!   runs stay serial (benchmark-mark order).
@@ -75,7 +75,7 @@
 //! interleaves crosses driver resolves that drain every
 //! unit's pending MultiNames between serial turns — not
 //! proven equivalent, excluded; `Generate` replay reads
-//! other units (fills/tickets/first-interface), so grouped
+//! other units (fills/first-interface), so grouped
 //! generates must stay contiguous. Pure per-unit stages
 //! (`Preprocess`/`Parse2`/`Postprocess`) would be safe to
 //! group anywhere, but the pattern does not occur.)
@@ -119,9 +119,7 @@ impl Driver<'_> {
             return Ok(false);
         }
         match stage {
-            Stage::Generate => {
-                self.generate_split_sweep(run, sources, units, symbols, pre_link, false)
-            }
+            Stage::Generate => self.generate_split_sweep(run, sources, units, symbols, false),
             Stage::Preprocess
             | Stage::Parse2
             | Stage::Analyze1

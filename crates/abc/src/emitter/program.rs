@@ -69,7 +69,7 @@ impl<'a> super::Emitter<'a> {
             source_eof_line: None,
             anon_counter: 0,
             file_private_ns: None,
-            file_private_ticket: None,
+            file_private_rank: None,
             ext_classes: std::sync::Arc::default(),
             programmatic_generation: false,
             sticky_arguments: HashMap::new(),

@@ -21,12 +21,16 @@
 //!    ordering only; style registration order among distinct
 //!    names is not behavioral (names bind by string).
 //!
-//! Unit order is the `sources` append order of the batch2 waves
-//! (`flex2/compiler/CompilerAPI.java:413-425,3261-3265`), computed by
-//! [`super::wave_graph::unit_groups`]; the closure itself is the
-//! reachable-with-skins set [`super::harvest::harvested_metadata`]
-//! uses. Without an SWC libpath the harvest is empty (the hermetic
-//! defaults in `codegen::flex_init` apply).
+//! Unit order is deterministic compilation-unit order followed by
+//! SWC catalog order ([`closure_groups`]), restricted to the
+//! reachable-with-skins closure [`super::harvest::harvested_metadata`]
+//! uses. This replaced the Java batch2 wave append-order simulation
+//! (FLEX-283): the order-sensitive consumers below bind by name
+//! (styles by string, accessibility impls deduped by first
+//! occurrence, effect triggers in a name-sorted map), so Java's
+//! append order has no behavioral content. Without an SWC libpath
+//! the harvest is empty (the hermetic defaults in
+//! `codegen::flex_init` apply).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -88,15 +92,86 @@ pub fn accessibility_order(units: &[Vec<String>]) -> Vec<String> {
     out
 }
 
+fn dotted(name: &str) -> String {
+    name.replace(':', ".")
+}
+
+fn is_player(location: &str) -> bool {
+    std::path::Path::new(location)
+        .file_name()
+        .is_some_and(|name| name == "playerglobal.swc")
+}
+
+/// Non-player catalog scripts' definition lists (dotted) in
+/// location/library/script order — the catalog tail of
+/// [`closure_groups`].
+fn catalog_script_defs(swc: &crate::resolve::SwcLibpath) -> Vec<Vec<String>> {
+    let mut scripts: Vec<Vec<String>> = Vec::new();
+    for location in swc.locations() {
+        if is_player(location) {
+            continue;
+        }
+        let Some(cached) = swc.cache_location(location) else {
+            continue;
+        };
+        let mut lib_paths: Vec<&String> = cached.catalog.libraries.keys().collect();
+        lib_paths.sort();
+        for path in lib_paths {
+            let Some(lib) = cached.catalog.libraries.get(path) else {
+                continue;
+            };
+            for script in &lib.scripts {
+                scripts.push(script.defs.iter().map(|d| dotted(d)).collect());
+            }
+        }
+    }
+    scripts
+}
+
+/// Unit groups (dotted defs per unit) over the reachable `closure`:
+/// compilation units in their given order first (each unit's defs
+/// in definition order), then remaining closure scripts in catalog
+/// order. Each def appears in exactly one group (first occurrence
+/// wins), mirroring the former inventory walk without simulating
+/// Java's batch2 wave append order (FLEX-283).
+pub(super) fn closure_groups(
+    swc: &crate::resolve::SwcLibpath,
+    units: &[CompilationUnit],
+    closure: &std::collections::HashSet<String>,
+) -> Vec<Vec<String>> {
+    let mut groups: Vec<Vec<String>> = Vec::new();
+    let mut emitted: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for unit in units {
+        let defs: Vec<String> = unit
+            .definitions
+            .iter()
+            .map(|d| dotted(d))
+            .filter(|d| closure.contains(d) && !emitted.contains(d))
+            .collect();
+        if !defs.is_empty() {
+            emitted.extend(defs.iter().cloned());
+            groups.push(defs);
+        }
+    }
+    for defs in catalog_script_defs(swc) {
+        let defs: Vec<String> = defs
+            .into_iter()
+            .filter(|d| closure.contains(d) && !emitted.contains(d))
+            .collect();
+        if !defs.is_empty() {
+            emitted.extend(defs.iter().cloned());
+            groups.push(defs);
+        }
+    }
+    groups
+}
+
 /// Harvest effects and inheriting styles over the reachable SWC
-/// closure in Java `sources` append order (see module docs).
-/// `initial_sources` are the driver input source names (the batch2
-/// seed units, `CompilerAPI.java:1483-1508`).
+/// closure in deterministic unit/catalog order (see module docs).
 pub(super) fn harvested_flex_init(
     swc: &crate::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
-    initial_sources: &[String],
 ) -> FlexInitHarvest {
     // class -> [(trigger, event)] / [(style, inheriting)], ABC order.
     let mut effects: HashMap<String, Vec<(String, String)>> = HashMap::new();
@@ -128,7 +203,7 @@ pub(super) fn harvested_flex_init(
         .filter(|name| !name.contains('$'))
         .collect();
     let closure = super::reach::reachable_with_skins(swc, roots);
-    let groups = super::wave_graph::unit_groups(swc, units, initial_sources, &closure);
+    let groups = closure_groups(swc, units, &closure);
     // TreeMap putAll over the closure in unit order
     // (PreLink.java:983,1013): later units overwrite earlier ones.
     let mut triggers: BTreeMap<String, String> = BTreeMap::new();

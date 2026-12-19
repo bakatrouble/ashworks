@@ -118,7 +118,7 @@ impl Driver<'_> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
+        _pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         // Phase B (serial replay in target order). Item failures
         // record and stall only their unit (batch2 continuation,
@@ -163,14 +163,7 @@ impl Driver<'_> {
                         true
                     }
                     None => {
-                        match self.run_stage(
-                            Stage::Parse1,
-                            &sources[si],
-                            units,
-                            idx,
-                            symbols,
-                            pre_link,
-                        ) {
+                        match self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols) {
                             Ok(()) => false,
                             Err(e) => {
                                 self.record_unwrapped_error(e);

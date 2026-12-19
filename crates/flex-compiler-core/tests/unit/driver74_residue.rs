@@ -5,13 +5,9 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use std::collections::HashSet;
-
-use flex_compiler_core::prelink::tickets::graph::{Catalog, build_graph};
 use flex_compiler_core::{
-    CompilationUnit, CompileConfig, CompileError, CompilerContext, CompilerSlot, Driver,
-    GeneratedKind, MAX_PRELINK_ROUNDS, NoPreLink, NullBenchmark, PreLink, Source, Stage,
-    SubCompiler, SymbolTable, UnitResolveState, Workflow, mime,
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MAX_PRELINK_ROUNDS,
+    NoPreLink, NullBenchmark, PreLink, Source, Stage, SubCompiler, SymbolTable, mime,
 };
 
 /// Sub-compiler whose `generate` optionally leaves bytecode
@@ -287,112 +283,4 @@ fn extra_sources_registers_bundles_and_marks_units() {
         link.units.iter().all(|u| u.workflow.has_extra_sources()),
         "getExtraSources visited every unit"
     );
-}
-
-fn sim_unit(name: &str, defined: &[&str], deps: &[(&str, &str)]) -> CompilationUnit {
-    let mut unit = CompilationUnit {
-        source_name: name.into(),
-        workflow: Workflow::default(),
-        context: CompilerContext::default(),
-        bytes: None,
-        definitions: defined.iter().map(|d| (*d).to_string()).collect(),
-        defined_classes: Vec::new(),
-        referenced_names: HashSet::new(),
-        placeholders: Vec::new(),
-        interface_first_dep: false,
-        implements_interfaces: Vec::new(),
-        implements_entry_ordinal: 0,
-        class_census: Vec::new(),
-        external_classes: std::sync::Arc::default(),
-        dependencies: Vec::new(),
-        dependency_kinds: Vec::new(),
-        generated_text: None,
-        diagnostics: Vec::new(),
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
-        resource_bundle_history: Vec::new(),
-        licensed_class_reqs: Vec::new(),
-        resource_bundles: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
-        mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
-        parse_probes: Vec::new(),
-        generated_kind: GeneratedKind::None,
-        file_private_ticket: None,
-        file_includes: Vec::new(),
-        resolve_state: UnitResolveState::default(),
-    };
-    for (dep, kinds) in deps {
-        unit.add_dependency_kinded((*dep).to_string(), kinds);
-    }
-    unit
-}
-
-fn empty_catalog() -> Catalog {
-    Catalog::from_scripts(Vec::new(), Vec::new(), HashSet::new(), HashSet::new())
-}
-
-/// Ticket budget divisor is the threaded `factor`
-/// (`CompilerAPI.java:1050-1062`): 150 units at stand-in size
-/// 1000 mint first-source ticket 100 at factor 1000, 149 at 10.
-#[test]
-fn ticket_budget_uses_threaded_factor() {
-    let run = |factor: u32| -> Option<u32> {
-        let units: Vec<CompilationUnit> = (0..150)
-            .map(|i| {
-                let name = format!("U{i}.as");
-                let def = format!("U{i}");
-                sim_unit(&name, &[&def], &[])
-            })
-            .collect();
-        let names: Vec<String> = units.iter().map(|u| u.source_name.clone()).collect();
-        let mut graph = build_graph(
-            &units,
-            &empty_catalog(),
-            &names,
-            factor,
-            &[],
-            &HashSet::new(),
-        );
-        for &root in &graph.roots {
-            graph.sim.append(root);
-        }
-        graph.sim.batch2();
-        let first = graph.app_node_of_unit[0].expect("first node");
-        graph.sim.nodes[first].ticket
-    };
-    assert_eq!(run(1000), Some(100), "factor 1000 admits 100 per wave");
-    assert_eq!(run(10), Some(149), "factor 10 admits one per wave");
-}
-
-/// Deferred divergence pin (`CompilerAPI.java:1130,1183,1233`):
-/// Java fails readiness on unresolved deps, but simulation
-/// unresolved edges include catalog-resolution gaps and failing
-/// them stalls validated scenarios (probe recorded in
-/// `docs/workflow/driver-f74-residue.md` §6). Until the resolver
-/// gap closes, a host with an unresolved inheritance dep still
-/// mints its ticket.
-#[test]
-fn ticket_sim_unresolved_dep_still_mints() {
-    let units = vec![sim_unit(
-        "Main.as",
-        &["Main"],
-        &[("Missing", "i"), ("AlsoMissing", "s")],
-    )];
-    let mut graph = build_graph(
-        &units,
-        &empty_catalog(),
-        &["Main.as".into()],
-        1000,
-        &[],
-        &HashSet::new(),
-    );
-    for &root in &graph.roots {
-        graph.sim.append(root);
-    }
-    graph.sim.batch2();
-    let host = graph.app_node_of_unit[0].expect("host node");
-    assert_eq!(graph.sim.nodes[host].ticket, Some(0));
 }

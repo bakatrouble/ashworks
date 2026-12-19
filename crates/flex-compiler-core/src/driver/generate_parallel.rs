@@ -10,7 +10,7 @@
 //! | placeholders fill | others' referenced names / contexts / `[Embed]` rows | replay: record deltas (census, embeds) applied in source order make the snapshot exact — no text gates |
 //! | external classes / ordinals | censuses | replay (records applied) |
 //! | first-interface mark | earlier `Generate` bits + `i`/`s` deps | replay simulates the bit set; record deps (incl. skin `i`, pres `i`) already applied for earlier units |
-//! | prelink tickets | defs/deps kinds + `generated_text` (deferred set) | replay on the calling thread at the serial point — deltas for earlier units applied, own deltas not yet; `thread_local!` catalog never moves |
+//! | file-private rank | unit source names snapshot | replay: pure sorted-name rank lookup (driver-owned; no catalog, no cross-unit state) |
 //! | cache gate | filled unit + symbols (fingerprint excludes workflow) | replay: hit restores and skips prepare/emit; miss pends for store-after in the apply loop |
 //! | record application | prepared deltas | replay, at the serial generate point |
 //! | emission | filled unit + applied records + prepared tree | **parallel** (`generate_emit_batch`) |
@@ -60,7 +60,7 @@ impl Driver<'_> {
             self.stage_pool_loop(Stage::Generate, &pending, sources, units, symbols, pre_link);
             return Ok(());
         }
-        if self.generate_split_sweep(&pending, sources, units, symbols, pre_link, true)? {
+        if self.generate_split_sweep(&pending, sources, units, symbols, true)? {
             return Ok(());
         }
         self.stage_pool_loop(Stage::Generate, &pending, sources, units, symbols, pre_link);
@@ -76,7 +76,6 @@ impl Driver<'_> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
         // `batch1` applies every item (cap checked between phases,
         // Java `:252-386`); `batch2` keeps the per-unit cap break (`:568`).
         phase_granular: bool,
@@ -94,8 +93,7 @@ impl Driver<'_> {
         // Record phase (on the resolved pool, read-only snapshots).
         let mut prepareds = self.generate_prepare_all(pending, sources, units, symbols);
         // Serial replay in source order (module audit).
-        let mut state =
-            self.generate_replay(pending, sources, units, symbols, pre_link, &mut prepareds);
+        let mut state = self.generate_replay(pending, sources, units, symbols, &mut prepareds);
         // Emit phase (parallel) over prepared, non-hit units.
         let mut emit_results =
             self.generate_emit_all(pending, sources, units, symbols, &mut state.ready);
@@ -211,14 +209,15 @@ impl Driver<'_> {
         prepareds
     }
 
-    /// Serial replay in source order: fills, ticket, cache gate
-    /// and record application at exactly the serial `run_stage`
-    /// points (module audit). Prepare errors record and replay
-    /// continues (phase completion); a missing prepared slot
-    /// (contract breach) stops replay to the apply-loop fallback.
+    /// Serial replay in source order: fills, file-private rank,
+    /// cache gate and record application at exactly the serial
+    /// `run_stage` points (module audit). Prepare errors record
+    /// and replay continues (phase completion); a missing prepared
+    /// slot (contract breach) stops replay to the apply-loop
+    /// fallback.
     #[allow(
         clippy::too_many_arguments,
-        reason = "driver sweep over the shared pending/symbols/pre-link state"
+        reason = "driver sweep over the shared pending/symbols state"
     )]
     fn generate_replay(
         &mut self,
@@ -226,7 +225,6 @@ impl Driver<'_> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
         prepareds: &mut [Option<Result<PreparedGenerate, CompileError>>],
     ) -> ReplayState {
         let mut generated_before: Vec<bool> = units
@@ -258,8 +256,7 @@ impl Driver<'_> {
             units[idx].external_classes = std::sync::Arc::clone(&external_cache);
             crate::implements::fill_implements_entry_ordinals(units);
             crate::unit::mark_first_interface_dep(units, idx, &generated_before);
-            self.report_ticket_known_defs(symbols, pre_link);
-            pre_link.assign_file_private_tickets(units, idx, self.config.factor);
+            self.assign_file_private_rank(units, idx);
             match self.cache_gate(Stage::Generate, &sources[si], &mut units[idx], symbols) {
                 Some(cache_hook::Gate::Hit) => {
                     state.hits[pos] = true;

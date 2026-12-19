@@ -8,7 +8,7 @@ use std::sync::Mutex;
 
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink,
-    PreCompileExtension, PreCompileInputs, PreLink, RecordingBenchmark, Source, Stage, SubCompiler,
+    PreCompileExtension, PreCompileInputs, RecordingBenchmark, Source, Stage, SubCompiler,
     SymbolTable, mime,
 };
 use flex_compiler_core::{MAX_BUDGET, calculate_budget, select_targets};
@@ -211,7 +211,8 @@ impl SubCompiler for NoopCompiler {
 }
 
 /// CompilerAPI.java:1431-1437: extensions run at the top of `compile`,
-/// before `set_initial_sources` and the first batch.
+/// before the first batch, so an extension-injected source compiles
+/// as a regular unit of the same compile.
 struct AddingExtension {
     added: Arc<Mutex<usize>>,
 }
@@ -225,24 +226,11 @@ impl PreCompileExtension for AddingExtension {
     }
 }
 
-struct RecordingPreLink {
-    initial: Arc<Mutex<Vec<String>>>,
-}
-
-impl PreLink for RecordingPreLink {
-    fn run(&mut self, _: &mut Vec<Source>, _: &mut Vec<CompilationUnit>) -> bool {
-        false
-    }
-    fn post_run(&mut self, _: &mut Vec<CompilationUnit>) {}
-    fn set_initial_sources(&mut self, sources: &[String]) {
-        *self.initial.lock().unwrap() = sources.to_vec();
-    }
-}
-
 #[test]
 fn precompile_extensions_run_before_first_batch() {
+    let parse1_log = Arc::new(Mutex::new(Vec::new()));
     let compiler = NoopCompiler {
-        parse1_log: Arc::new(Mutex::new(Vec::new())),
+        parse1_log: parse1_log.clone(),
     };
     let mut bench = RecordingBenchmark::default();
     let added = Arc::new(Mutex::new(0));
@@ -255,10 +243,7 @@ fn precompile_extensions_run_before_first_batch() {
         &mut bench,
         vec![&extension as &dyn PreCompileExtension],
     );
-    let initial = Arc::new(Mutex::new(Vec::new()));
-    let mut pre = RecordingPreLink {
-        initial: initial.clone(),
-    };
+    let mut pre = NoPreLink;
     let mut symbols = SymbolTable::default();
     let link = driver
         .compile(
@@ -269,10 +254,11 @@ fn precompile_extensions_run_before_first_batch() {
         .expect("compile");
 
     assert_eq!(*added.lock().unwrap(), 1, "extension must run exactly once");
-    assert_eq!(
-        *initial.lock().unwrap(),
-        vec!["Main.as".to_string(), "Injected.as".to_string()],
-        "extension-injected source must be visible before the first batch"
+    let logged = parse1_log.lock().unwrap().clone();
+    assert!(
+        logged.iter().any(|name| name == "Main.as")
+            && logged.iter().any(|name| name == "Injected.as"),
+        "extension-injected source must parse in the same compile: {logged:?}"
     );
     assert_eq!(link.unit_count(), 2);
     assert!(link.units.iter().all(|u| u.bytes.is_some()));

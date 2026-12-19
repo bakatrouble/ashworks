@@ -179,7 +179,7 @@ impl UnitPayload {
 /// MultiNames, so a warm restore replays the resolve phases
 /// live exactly as a cold compile does. Fields only later
 /// stages fill (external classes, placeholders, file-private
-/// ticket, generated text, embed classes) are excluded and
+/// rank, generated text, embed classes) are excluded and
 /// rebuild live. No AST/program is stored: adapters re-parse
 /// from source text at analyze/generate, so nothing downstream
 /// reads a tree from the unit (see `docs/workflow/incremental.md`).

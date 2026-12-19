@@ -46,7 +46,7 @@ pub enum GeneratedKind {
     /// port's `DependencyPreLink::post_run` (linker input; Java
     /// `PreLink.postRun` appends no such unit — the port mints it so
     /// the linker can stamp the framework version). No-source
-    /// pseudo-unit: ticket assignment skips it by kind.
+    /// pseudo-unit: file-private rank assignment skips it by kind.
     FrameworkVersion,
 }
 

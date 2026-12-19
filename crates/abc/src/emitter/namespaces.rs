@@ -180,13 +180,13 @@ impl<'a> super::Emitter<'a> {
         self.source_name = name;
     }
 
-    /// Exact file-private namespace ticket for this unit, minted by
-    /// the driver's batch simulation (`Context.statics.ticket_count`
-    /// at the unit's `analyze1` execution in the reference). Used
-    /// verbatim in the `<basename>$<ticket>` namespace name; `None`
-    /// (standalone emission) keeps the counter-initial `0`.
-    pub fn set_file_private_ticket(&mut self, ticket: Option<u32>) {
-        self.file_private_ticket = ticket;
+    /// File-private namespace rank for this unit: its index in the
+    /// driver's sorted source-name order (see
+    /// `docs/workflow/file-private-namespaces.md`). Used verbatim in
+    /// the `<basename>$<rank>` namespace name; `None` (standalone
+    /// emission) keeps `0`.
+    pub fn set_file_private_rank(&mut self, rank: Option<u32>) {
+        self.file_private_rank = rank;
     }
 
     /// Keep `MethodInfo` debug names and parameter names (mirrors the

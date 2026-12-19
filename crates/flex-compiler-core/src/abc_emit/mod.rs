@@ -93,10 +93,10 @@ pub struct EmitOptions {
     /// but it no longer reshapes the `DebugFile` operand (plain
     /// absolutized path; see `abc`'s `build_debug_file_name`).
     pub debug_relative_path: Option<String>,
-    /// Exact file-private namespace ticket for the unit being
-    /// emitted (`CompilationUnit::file_private_ticket`), used
-    /// verbatim in its `<basename>$<ticket>` private namespace name.
-    pub file_private_ticket: Option<u32>,
+    /// File-private namespace rank for the unit being emitted
+    /// (`CompilationUnit::file_private_rank`), used verbatim in its
+    /// `<basename>$<rank>` private namespace name.
+    pub file_private_rank: Option<u32>,
     /// Emitter source name overriding the unit source (CSS
     /// StyleModule: the delegate ASC unit compiles the generated
     /// `<stem>-generated.as` TextFile, `CssCompiler.java:471-527`,
@@ -135,7 +135,7 @@ impl Default for EmitOptions {
             go_to_file: false,
             debug_file_verbatim: false,
             debug_relative_path: None,
-            file_private_ticket: None,
+            file_private_rank: None,
             emit_source_name: None,
             embed_css_asset: false,
             omit_trace_statements: true,
@@ -191,7 +191,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_omit_trace(opts.omit_trace_statements && !opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);
-    emitter.set_file_private_ticket(opts.file_private_ticket);
+    emitter.set_file_private_rank(opts.file_private_rank);
     emitter.set_embed_css_asset(opts.embed_css_asset);
     emitter
         .emit_program_with(program, chains)
@@ -244,7 +244,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_source_eof_line(opts.source_eof_line);
     emitter.set_placeholders(placeholders);
     emitter.set_source_name(source_name.map(str::to_string));
-    emitter.set_file_private_ticket(opts.file_private_ticket);
+    emitter.set_file_private_rank(opts.file_private_rank);
     emitter.set_embed_css_asset(opts.embed_css_asset);
     emitter.set_external_classes(external_classes.clone());
     emitter

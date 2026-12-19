@@ -25,7 +25,7 @@
 //!
 //! `Generate` (slices 5-6) routes here too, but only into the
 //! admitted subset of `driver/generate_parallel.rs`: record
-//! deltas are prepared on the pool, fills/tickets/cache gate /
+//! deltas are prepared on the pool, fills/cache gate /
 //! record application replay serially in source order (its own
 //! serial phase, not a fallback), then emission runs on the
 //! pool. Everything else executes its per-item `run_stage`
@@ -240,7 +240,7 @@ impl Driver<'_> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
+        _pre_link: &mut dyn PreLink,
     ) -> Vec<Result<(), CompileError>> {
         let pool = crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
         pool.install(|| {
@@ -248,7 +248,7 @@ impl Driver<'_> {
                 .iter()
                 .map(|&pos| {
                     let (si, idx) = pending[pos];
-                    self.run_stage(stage, &sources[si], units, idx, symbols, pre_link)
+                    self.run_stage(stage, &sources[si], units, idx, symbols)
                 })
                 .collect()
         })

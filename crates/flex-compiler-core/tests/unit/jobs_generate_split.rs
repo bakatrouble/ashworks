@@ -24,7 +24,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     (
         format!(
             "src={} wf={:?} defs={:?} deps={:?} kinds={:?} defined={:?} refs={:?} \
-             impls={:?} ord={} ifdep={} ticket={:?} ph={:?} diags={:?} ctx={:?} \
+             impls={:?} ord={} ifdep={} rank={:?} ph={:?} diags={:?} ctx={:?} \
              ihist={:?} nhist={:?} thist={:?} ehist={:?} amb={:?} \
              ipkg={:?} idef={:?} gen_text={:?} embeds={:?} eclasses={:?}",
             unit.source_name,
@@ -37,7 +37,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.implements_interfaces,
             unit.implements_entry_ordinal,
             unit.interface_first_dep,
-            unit.file_private_ticket,
+            unit.file_private_rank,
             unit.placeholders,
             unit.diagnostics,
             attrs,
@@ -101,11 +101,11 @@ fn inline_roots(specs: &[(&str, String)]) -> Vec<Source> {
         .collect()
 }
 
-/// Ticket-assigning shape: a real `DependencyPreLink` with an
-/// (empty) SWC libpath — `assigns_file_private_tickets()` is
-/// true, so slice 5 stayed serial; slice 6 replays assignment.
+/// Real-`DependencyPreLink` shape (empty SWC libpath): the
+/// driver assigns file-private ranks in the slice-6 replay
+/// regardless of the pre-link (FLEX-283).
 #[test]
-fn real_swc_ticket_prelink_assigns_tickets() {
+fn real_swc_prelink_ranks_assigned_in_replay() {
     let run = |jobs: usize| -> Outcome {
         let asc = AscAdapter::new().with_strict(false);
         let (mxml, css, swc) = (MxmlAdapter::new(), CssAdapter::new(), SwcAdapter::new());
@@ -137,8 +137,8 @@ fn real_swc_ticket_prelink_assigns_tickets() {
         outcome
             .units
             .iter()
-            .any(|(text, _)| text.contains("ticket=Some(")),
-        "ticket fixture not exercised: {:?}",
+            .any(|(text, _)| text.contains("rank=Some(")),
+        "rank fixture not exercised: {:?}",
         outcome.units.iter().map(|u| &u.0).collect::<Vec<_>>()
     );
 }

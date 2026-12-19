@@ -13,10 +13,10 @@
 //! program, source text, and the unit snapshot (definitions for
 //! watcher names, embed-class dedup base, source name). The
 //! *emit* sub-steps read filled fields (`placeholders`,
-//! `external_classes`, `interface_first_dep`, ticket, ordinal,
-//! `mxml.extra_*` context) plus record outputs.
+//! `external_classes`, `interface_first_dep`, file-private rank,
+//! ordinal, `mxml.extra_*` context) plus record outputs.
 //! `prepare_generate` collects records as deltas without
-//! mutating the unit; the driver replays fills + ticket + cache
+//! mutating the unit; the driver replays fills + rank + cache
 //! gate + record application serially in source order, then
 //! emits in parallel (`driver/generate_parallel.rs`).
 
@@ -87,7 +87,7 @@ impl AscAdapter {
             debug_ops: None,
             debug_file_verbatim: false,
             debug_relative_path: None,
-            file_private_ticket: None,
+            file_private_rank: None,
             // Renderer companions: Java document origin (see
             // `renderer_units::record`).
             emit_source_name: unit

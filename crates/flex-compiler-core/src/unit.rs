@@ -92,9 +92,10 @@ pub struct CompilationUnit {
     /// ([`GeneratedKind`]): post-compile consumers (version check,
     /// styles dep wiring) branch on this, never on `source_name`.
     pub generated_kind: GeneratedKind,
-    /// Exact file-private namespace ticket, assigned by the PreLink
-    /// ticket simulation before `generate`.
-    pub file_private_ticket: Option<u32>,
+    /// File-private namespace rank (driver-assigned before
+    /// `generate`): index in sorted source-name order, stamp
+    /// excluded; see `docs/workflow/file-private-namespaces.md`.
+    pub file_private_rank: Option<u32>,
 }
 
 /// One generated embed asset class source (`EmbedEvaluator` carrier):
@@ -172,7 +173,7 @@ impl CompilationUnit {
             parse_probes: Vec::new(),
             file_includes: Vec::new(),
             generated_kind: source.generated_kind,
-            file_private_ticket: None,
+            file_private_rank: None,
         }
     }
 

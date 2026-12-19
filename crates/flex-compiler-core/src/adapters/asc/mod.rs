@@ -242,7 +242,7 @@ impl SubCompiler for AscAdapter {
         // Slice 6 (FLEX-1): Asc generate reads only the unit
         // snapshot in its record half (`generate.rs` audit) and
         // filled fields in its emit half; the driver replays
-        // fills/tickets/cache gate/record application serially
+        // fills/cache gate/record application serially
         // between the halves.
         true
     }

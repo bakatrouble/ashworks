@@ -308,7 +308,7 @@ pub(super) fn emit_prepared(
         unit.placeholders.iter().cloned().collect();
     let external_classes = unit.external_classes.clone();
     opts.interface_first_dep = unit.interface_first_dep;
-    opts.file_private_ticket = unit.file_private_ticket;
+    opts.file_private_rank = unit.file_private_rank;
     opts.debug_ops = Some(opts.debug && source.is_debuggable);
     opts.debug_file_verbatim = source.debug_file_verbatim;
     opts.embed_css_asset = source.generated_kind == crate::GeneratedKind::CssEmbedAsset;

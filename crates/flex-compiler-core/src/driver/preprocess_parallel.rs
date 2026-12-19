@@ -146,7 +146,7 @@ impl Driver<'_> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
+        _pre_link: &mut dyn PreLink,
     ) -> Vec<Result<(), CompileError>> {
         let pool = crate::adapters::pool::resolve_pool(self.config.jobs, positions.len());
         pool.install(|| {
@@ -154,14 +154,7 @@ impl Driver<'_> {
                 .iter()
                 .map(|&pos| {
                     let (si, idx) = pending[pos];
-                    self.run_stage(
-                        Stage::Preprocess,
-                        &sources[si],
-                        units,
-                        idx,
-                        symbols,
-                        pre_link,
-                    )
+                    self.run_stage(Stage::Preprocess, &sources[si], units, idx, symbols)
                 })
                 .collect()
         })
