@@ -109,6 +109,9 @@ pub enum Stmt {
         body: Vec<Stmt>,
         /// Pre-assigned loop label (`loop<id>`).
         label: Option<i64>,
+        /// Retained loop id (Java `Loop.id`; identity for
+        /// break-target checks in tail structuring).
+        loop_id: i64,
     },
     /// Do-while loop.
     DoWhile {
@@ -178,11 +181,15 @@ pub enum Stmt {
         label: Option<i64>,
         /// Script-end return form.
         script_end_return: bool,
+        /// Retained target loop id (Java `BreakItem.loopId`).
+        loop_id: i64,
     },
     /// `continue [loopN]`.
     Continue {
         /// Pre-assigned label.
         label: Option<i64>,
+        /// Retained target loop id (Java `ContinueItem.loopId`).
+        loop_id: i64,
     },
     /// `name:` label line.
     Label(Rc<str>),

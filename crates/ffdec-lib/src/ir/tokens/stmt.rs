@@ -192,12 +192,13 @@ impl<S: Syntax> Printer<'_, S> {
     /// Loop statements (with their optional pre-assigned label).
     fn loop_stmt(&self, stmt: &Stmt) -> Toks<S> {
         match stmt {
-            Stmt::While { cond, body, label } | Stmt::UniversalLoop { cond, body, label } => {
-                Self::labeled(
-                    *label,
-                    S::while_(&self.cond_list(cond), &self.commands(body)),
-                )
-            }
+            Stmt::While { cond, body, label }
+            | Stmt::UniversalLoop {
+                cond, body, label, ..
+            } => Self::labeled(
+                *label,
+                S::while_(&self.cond_list(cond), &self.commands(body)),
+            ),
             Stmt::DoWhile { body, cond, label } => Self::labeled(
                 *label,
                 S::do_while(&self.commands(body), &self.cond_list(cond)),
@@ -282,7 +283,7 @@ impl<S: Syntax> Printer<'_, S> {
                 ..
             } => S::return_(None),
             Stmt::Break { label, .. } => S::break_(label.map(loop_name).as_deref()),
-            Stmt::Continue { label } => S::continue_(label.map(loop_name).as_deref()),
+            Stmt::Continue { label, .. } => S::continue_(label.map(loop_name).as_deref()),
             Stmt::Label(text) => quote!($(&**text):),
             Stmt::Block(stmts) => quote!($(self.block(stmts));),
             Stmt::Decl(tokens) => S::decl(self, tokens),

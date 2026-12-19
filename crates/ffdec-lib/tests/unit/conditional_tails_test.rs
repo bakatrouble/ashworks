@@ -43,6 +43,7 @@ fn remove_unreachable_keeps_label_entries() {
         Stmt::Break {
             label: None,
             script_end_return: false,
+            loop_id: 0,
         },
         Stmt::Expr(lit_bool(false)),
         Stmt::Label("after".into()),
@@ -162,6 +163,7 @@ fn remove_unreachable_if_both_branches_transfer() {
     let brk = || Stmt::Break {
         label: None,
         script_end_return: false,
+        loop_id: 0,
     };
     let mut list: Vec<Stmt> = vec![
         Stmt::If {

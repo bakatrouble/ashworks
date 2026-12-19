@@ -103,6 +103,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             label: while_item
                 .label_used()
                 .then_some(while_item.loop_base().loop_id()),
+            loop_id: while_item.loop_base().loop_id(),
         }];
     }
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
@@ -247,11 +248,13 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         return vec![Stmt::Break {
             label: required.then_some(v.loop_id),
             script_end_return: required && v.is_script_end && ctx.dialect == Dialect::As2,
+            loop_id: v.loop_id,
         }];
     }
     if let Some(v) = any.downcast_ref::<ContinueItem>() {
         return vec![Stmt::Continue {
             label: v.label_required().then_some(v.loop_id),
+            loop_id: v.loop_id,
         }];
     }
     if let Some(v) = any.downcast_ref::<LabelItem>() {
