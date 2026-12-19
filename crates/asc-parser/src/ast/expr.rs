@@ -3,6 +3,7 @@
 use super::member::{FunctionDef, Iterator, Qualified, Selector};
 use super::program::TypeExpression;
 use crate::lexer::Span;
+use flex_ids::Symbol;
 
 /// An expression with its source span. Mirrors `Node.pos`: every Java node
 /// carries a position, and the semantic passes need them on expressions
@@ -59,7 +60,7 @@ impl Expr {
 #[derive(Clone, Debug, PartialEq)]
 pub enum ObjectKey {
     /// `ident:` — bare identifier.
-    Ident(String),
+    Ident(Symbol),
     /// `"str":` — string literal (unquoted text).
     Str(String),
     /// `42:` — numeric literal (raw text).
@@ -71,7 +72,8 @@ impl ObjectKey {
     #[must_use]
     pub fn name(&self) -> &str {
         match self {
-            ObjectKey::Ident(s) | ObjectKey::Str(s) | ObjectKey::Num(s) => s,
+            ObjectKey::Ident(s) => s.as_str(),
+            ObjectKey::Str(s) | ObjectKey::Num(s) => s,
         }
     }
 }
@@ -132,7 +134,7 @@ pub enum ExprKind {
     Function(Box<FunctionDef>),
     /// `x`, `C::m`. Mirrors `IdentifierNode` (+`QualifiedIdentifierNode`,
     /// which now has its own [`Qualified`] shape below).
-    Ident(String),
+    Ident(Symbol),
     /// `this` / `super`. Mirrors `ThisExpressionNode` / `SuperExpressionNode`.
     This,
     Super,

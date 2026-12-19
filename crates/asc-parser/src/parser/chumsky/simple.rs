@@ -112,7 +112,7 @@ pub(crate) fn use_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
         .then_ignore(terminator(ctx))
         .map(|(path, _last_dot, start)| {
             Stmt::new(StmtKind::UseNamespace {
-                name: path,
+                name: flex_ids::Symbol::intern(&path),
                 span: start,
             })
         });
@@ -168,7 +168,7 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
             if is_config {
                 // In-source `config namespace` joins the config
                 // set for later reads (mirrors the hand parser).
-                extra.state().extra_config_ns.push(name.clone());
+                extra.state().extra_config_ns.push(name);
             }
             Stmt::new(StmtKind::NamespaceDef {
                 attrs: Vec::new(),
@@ -303,7 +303,7 @@ pub(crate) fn expr_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>)
                 let body = inp.parse(stmt_b.clone())?;
                 return Ok((
                     Stmt::new(StmtKind::Labeled {
-                        label: String::new(),
+                        label: flex_ids::Symbol::empty(),
                         body: Box::new(body),
                     }),
                     None,

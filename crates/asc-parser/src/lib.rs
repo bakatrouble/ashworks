@@ -14,6 +14,6 @@ pub mod lexer;
 pub mod parser;
 pub mod visit;
 
-pub use ast::NodeId;
+pub use ast::{NodeId, Symbol};
 pub use diag::AscCode;
 pub use visit::number_nodes;

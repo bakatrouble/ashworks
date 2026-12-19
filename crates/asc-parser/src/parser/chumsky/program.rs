@@ -48,7 +48,7 @@ pub(crate) fn package_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Pack
             .ignore_then(empty::<_, super::tokens::SpikeExtra>().to(None))
             .boxed(),
         dotted_name(ctx)
-            .map(|(path, _dot, _span)| Some(path))
+            .map(|(path, _dot, _span)| Some(flex_ids::Symbol::intern(&path)))
             .boxed(),
     ];
     kind_is(&TokenKind::KwPackage)
@@ -191,7 +191,7 @@ fn accepts_attrs(stmt: &Stmt) -> bool {
 fn config_alt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     token_if(
         "config",
-        |t| matches!(&t.kind, TokenKind::Ident(s) if s == "config"),
+        |t| matches!(&t.kind, TokenKind::Ident(s) if *s == "config"),
     )
     .then_ignore(peek_kind(&TokenKind::KwNamespace))
     .then_ignore(kind_is(&TokenKind::KwNamespace))

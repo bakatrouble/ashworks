@@ -89,7 +89,7 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, 
         }
         tok
     })
-    .map(|t| ident_text(&t))
+    .map(|t| ident_text(&t).to_string())
     .boxed();
     let star_attr = kind_is(&TokenKind::Star).to("*".to_string()).boxed();
     let metadata = metadata_array(ctx, expr).boxed();
@@ -166,6 +166,6 @@ pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Attrs> {
     });
     let qualifier = peek_def
         .ignore_then(super::tokens::any_tok())
-        .map(|tok| super::primary::member_text(&tok));
+        .map(|tok| super::primary::member_text(&tok).to_string());
     qualifier.repeated().collect::<Vec<_>>().boxed()
 }

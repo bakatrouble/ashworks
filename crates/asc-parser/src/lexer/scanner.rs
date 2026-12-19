@@ -19,7 +19,8 @@ fn cap_violation(toks: &[Token]) -> Option<(usize, LexError)> {
             return Some((i, at(tok, "too many tokens")));
         }
         let over = match &tok.kind {
-            TokenKind::Ident(s) | TokenKind::Number(s) => s.len() > MAX_IDENT_LEN,
+            TokenKind::Ident(s) => s.len() > MAX_IDENT_LEN,
+            TokenKind::Number(s) => s.len() > MAX_IDENT_LEN,
             TokenKind::Str(s) => s.len() > MAX_LITERAL_LEN,
             TokenKind::Regex { pattern, flags } => pattern.len() + flags.len() > MAX_LITERAL_LEN,
             _ => false,

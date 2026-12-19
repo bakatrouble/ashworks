@@ -115,12 +115,13 @@ pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt
                 inp,
                 SpikeError::expecting(SimpleSpan::from(idx..idx), "identifier"),
             );
-            skip_to_match(inp, &TokenKind::Ident(String::new())).map_or_else(String::new, |tok| {
-                match tok.kind {
+            skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty())).map_or_else(
+                flex_ids::Symbol::empty,
+                |tok| match tok.kind {
                     TokenKind::Ident(s) => s,
-                    _ => String::new(),
-                }
-            })
+                    _ => flex_ids::Symbol::empty(),
+                },
+            )
         };
         if word != "xml"
             && peek_map(inp, |t| matches!(t.kind, TokenKind::KwNamespace)).unwrap_or(false)
@@ -145,9 +146,9 @@ pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt
         } else {
             // The failed operand's diagnostic is already in the
             // error stream (`via_parser`); skip and complete.
-            let _ = skip_to_match(inp, &TokenKind::Ident(String::new()));
+            let _ = skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty()));
             let span = super::tokens::peek_span(inp);
-            Expr::new(ExprKind::Ident(String::new()), span)
+            Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), span)
         };
         inp.parse(term.clone())?;
         Ok(Stmt::new(StmtKind::DefaultXmlNamespace(value)))

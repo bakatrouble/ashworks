@@ -105,7 +105,7 @@ fn hand_built_nodes_stay_unnumbered() {
 
 struct ClassFnTracker<'ast> {
     ctx: asc_parser::visit::Ctx<'ast>,
-    seen: Vec<(Option<String>, Option<String>)>,
+    seen: Vec<(Option<asc_parser::Symbol>, Option<asc_parser::Symbol>)>,
 }
 
 impl Default for ClassFnTracker<'_> {
@@ -127,8 +127,8 @@ impl<'ast> Visit<'ast> for ClassFnTracker<'ast> {
     fn visit_function_def(&mut self, node: &'ast FunctionDef) {
         self.ctx.enter_function(node);
         self.seen.push((
-            self.ctx.current_class().map(|c| c.name.clone()),
-            self.ctx.current_function().and_then(|f| f.name.clone()),
+            self.ctx.current_class().map(|c| c.name),
+            self.ctx.current_function().and_then(|f| f.name),
         ));
         asc_parser::visit::walk_function_def(self, node);
         self.ctx.leave_function();

@@ -23,5 +23,5 @@ pub mod xml;
 pub mod xml_scan;
 
 pub use scanner::{tokenize, tokenize_all};
-pub use token::{LexError, Span, Token, TokenKind};
+pub use token::{LexError, Span, Symbol, Token, TokenKind};
 pub use xml::{XmlMark, XmlProbe, XmlSeg, decode_xml_text, scan_xml};

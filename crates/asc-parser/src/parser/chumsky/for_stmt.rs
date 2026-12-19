@@ -27,9 +27,9 @@ fn parse_expr_recovered<'a>(
         Err(e) => {
             inp.rewind(save);
             emit_now(inp, e);
-            let _ = skip_to_match(inp, &TokenKind::Ident(String::new()));
+            let _ = skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty()));
             let span = super::tokens::peek_span(inp);
-            Expr::new(crate::ast::ExprKind::Ident(String::new()), span)
+            Expr::new(crate::ast::ExprKind::Ident(flex_ids::Symbol::empty()), span)
         }
     }
 }

@@ -2,6 +2,7 @@
 
 use super::xml::{XmlMark, XmlSeg};
 use crate::diag::AscCode;
+pub use flex_ids::Symbol;
 use std::fmt;
 
 /// Byte-offset + line/column span for one token or node.
@@ -24,7 +25,7 @@ impl Span {
 #[derive(Clone, Debug, PartialEq)]
 pub enum TokenKind {
     Eof,
-    Ident(String),
+    Ident(Symbol),
     Number(String),
     Str(String),
     /// `/pattern/flags` — emitted only where a value is expected (mirrors

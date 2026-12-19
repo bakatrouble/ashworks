@@ -31,8 +31,8 @@ fn script_body_parses_as_class_fragment() {
         .statements
         .iter()
         .filter_map(|stmt| match &stmt.kind {
-            asc_parser::ast::StmtKind::Var(var) => var.bindings.first().map(|b| b.name.clone()),
-            asc_parser::ast::StmtKind::Function(func) => func.name.clone(),
+            asc_parser::ast::StmtKind::Var(var) => var.bindings.first().map(|b| b.name.to_string()),
+            asc_parser::ast::StmtKind::Function(func) => func.name.map(|name| name.to_string()),
             _ => None,
         })
         .collect();

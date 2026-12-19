@@ -83,7 +83,10 @@ fn paren_single_and_list_shapes() {
 #[test]
 fn member_selector_forms() {
     // GetExpressionNode `.name`.
-    assert_eq!(member_selector("a.b;"), SelectorKind::Name("b".to_string()));
+    assert_eq!(
+        member_selector("a.b;"),
+        SelectorKind::Name(asc_parser::Symbol::intern("b"))
+    );
     // Brackets `[e]`.
     match member_selector("a[c];") {
         SelectorKind::Computed(e) => {
@@ -119,7 +122,7 @@ fn member_qualified_and_attribute_forms() {
     // Descendants `..name` (DOUBLEDOT_TOKEN).
     match member_selector("a..b;") {
         SelectorKind::Descendants(inner) => {
-            assert_eq!(*inner, SelectorKind::Name("b".to_string()));
+            assert_eq!(*inner, SelectorKind::Name(asc_parser::Symbol::intern("b")));
         }
         other => panic!("expected Descendants, got {other:?}"),
     }

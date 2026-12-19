@@ -301,10 +301,10 @@ fn synthesized_nodes_construct() {
     );
     assert_eq!(
         StmtKind::BinaryDef(BinaryDef::ClassDef {
-            name: "C".to_string()
+            name: asc_parser::Symbol::intern("C")
         }),
         StmtKind::BinaryDef(BinaryDef::ClassDef {
-            name: "C".to_string()
+            name: asc_parser::Symbol::intern("C")
         })
     );
     assert!(matches!(

@@ -69,7 +69,7 @@ pub(crate) fn fold_segments(
     tok: &Token,
     segments: Vec<Segment>,
 ) -> (String, Vec<TypeExpression>, Option<QualifiedTail>) {
-    let mut base = ident_text(tok);
+    let mut base = ident_text(tok).to_string();
     let mut last_seg = base.clone();
     let mut args = Vec::new();
     let mut qualified: Option<QualifiedTail> = None;

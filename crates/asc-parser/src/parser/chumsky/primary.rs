@@ -37,7 +37,7 @@ fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeErro
         }),
         // `Xml` tokens are intercepted in `leaf_primary` (recovered
         // diagnostics); reaching here is unreachable in practice.
-        TokenKind::Ident(s) => Ok(ExprKind::Ident(s.clone())),
+        TokenKind::Ident(s) => Ok(ExprKind::Ident(*s)),
         TokenKind::KwPublic | TokenKind::KwPrivate | TokenKind::KwProtected => {
             Ok(ExprKind::Ident(member_text(tok)))
         }

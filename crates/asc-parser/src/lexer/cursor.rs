@@ -124,9 +124,8 @@ impl<'a> Cursor<'a> {
             other => {
                 let text = &self.src[start..start + len];
                 let kind = match other {
-                    RawToken::Identifier => {
-                        keyword(text).unwrap_or_else(|| TokenKind::Ident(text.to_string()))
-                    }
+                    RawToken::Identifier => keyword(text)
+                        .unwrap_or_else(|| TokenKind::Ident(flex_ids::Symbol::intern(text))),
                     RawToken::Number => TokenKind::Number(text.to_string()),
                     punct => punct
                         .punctuation()

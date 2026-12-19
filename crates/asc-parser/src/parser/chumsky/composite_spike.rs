@@ -52,11 +52,13 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
                             inp,
                             SpikeError::expecting(SimpleSpan::from(idx..idx), "identifier"),
                         );
-                        let adopted =
-                            super::tokens::skip_to_match(inp, &TokenKind::Ident(String::new()));
-                        ObjectKey::Ident(
-                            adopted.map_or_else(String::new, |tok| super::tokens::ident_text(&tok)),
-                        )
+                        let adopted = super::tokens::skip_to_match(
+                            inp,
+                            &TokenKind::Ident(flex_ids::Symbol::empty()),
+                        );
+                        ObjectKey::Ident(adopted.map_or_else(flex_ids::Symbol::empty, |tok| {
+                            super::tokens::ident_text(&tok)
+                        }))
                     }
                 };
                 super::tokens::expect_skip(inp, &TokenKind::Colon);
@@ -69,9 +71,12 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
                         // `missing_primary_operand` from the value start.
                         inp.rewind(save);
                         super::tokens::emit_now(inp, e);
-                        let _ = super::tokens::skip_to_match(inp, &TokenKind::Ident(String::new()));
+                        let _ = super::tokens::skip_to_match(
+                            inp,
+                            &TokenKind::Ident(flex_ids::Symbol::empty()),
+                        );
                         let span = super::tokens::peek_span(inp);
-                        Expr::new(ExprKind::Ident(String::new()), span)
+                        Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), span)
                     }
                 };
                 index += 1;

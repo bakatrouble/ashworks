@@ -12,12 +12,13 @@
 use super::expr::{Expr, ExprKind};
 use super::member::SelectorKind;
 use crate::lexer::Span;
+use flex_ids::Symbol;
 
 /// One metadata argument: `key=value` (`Some(key)`) or a bare
 /// keyless value (`None`, pool key index 0 in ABC).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MetaItem {
-    pub key: Option<String>,
+    pub key: Option<Symbol>,
     pub value: String,
 }
 
@@ -27,7 +28,7 @@ pub struct MetaItem {
 /// equality ignores it (synthetic entries derive no source position).
 #[derive(Clone, Debug)]
 pub struct MetaData {
-    pub id: String,
+    pub id: Symbol,
     pub items: Vec<MetaItem>,
     pub span: Span,
 }
@@ -57,7 +58,7 @@ impl MetaData {
         };
         match &only.kind {
             ExprKind::Ident(name) => Some(Self {
-                id: name.clone(),
+                id: *name,
                 items: Vec::new(),
                 span: expr.span,
             }),
@@ -82,19 +83,19 @@ impl MetaData {
 /// to (mirrors `MetaDataEvaluator`: `IdentifierNode` → its name,
 /// `QualifiedIdentifierNode` → the simple name only, member access
 /// `a.b` → the selector name `b`).
-fn name_of(expr: &Expr) -> Option<String> {
+fn name_of(expr: &Expr) -> Option<Symbol> {
     match &expr.kind {
-        ExprKind::Ident(name) => Some(name.clone()),
-        ExprKind::Qualified(q) => q.name.clone(),
+        ExprKind::Ident(name) => Some(*name),
+        ExprKind::Qualified(q) => q.name,
         ExprKind::Member { selector, .. } => selector_name(&selector.kind),
         _ => None,
     }
 }
 
-fn selector_name(kind: &SelectorKind) -> Option<String> {
+fn selector_name(kind: &SelectorKind) -> Option<Symbol> {
     match kind {
-        SelectorKind::Name(name) => Some(name.clone()),
-        SelectorKind::Qualified(q) => q.name.clone(),
+        SelectorKind::Name(name) => Some(*name),
+        SelectorKind::Qualified(q) => q.name,
         _ => None,
     }
 }
@@ -111,7 +112,9 @@ fn value_of(expr: &Expr) -> Option<String> {
         ExprKind::Null => Some("null".to_string()),
         ExprKind::Regex { pattern, flags } => Some(format!("/{pattern}/{flags}")),
         ExprKind::Unary { op, operand } => signed_number(*op, operand),
-        ExprKind::Ident(_) | ExprKind::Qualified(_) | ExprKind::Member { .. } => name_of(expr),
+        ExprKind::Ident(_) | ExprKind::Qualified(_) | ExprKind::Member { .. } => {
+            name_of(expr).map(|name| name.to_string())
+        }
         _ => None,
     }
 }

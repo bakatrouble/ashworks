@@ -13,7 +13,7 @@ fn kinds(src: &str) -> Vec<TokenKind> {
 }
 
 fn ident(s: &str) -> TokenKind {
-    TokenKind::Ident(s.to_string())
+    TokenKind::Ident(asc_parser::Symbol::intern(s))
 }
 
 #[test]
@@ -344,7 +344,11 @@ fn int_and_uint_suffixes_tokenize_as_numbers() {
             TokenKind::Number(num.to_string()),
             "{src}: {toks:?}"
         );
-        assert_eq!(toks[1].kind, TokenKind::Ident(ident.to_string()), "{src}");
+        assert_eq!(
+            toks[1].kind,
+            TokenKind::Ident(asc_parser::Symbol::intern(ident)),
+            "{src}"
+        );
     }
 }
 

@@ -17,12 +17,12 @@ use chumsky::prelude::*;
 /// Is `ns` a config namespace in this parse (define-listed,
 /// `CONFIG`, or declared in-source)?
 pub(crate) fn is_config_ns(state: &SpikeState, ns: &str) -> bool {
-    state.defines.is_config_ns(ns) || state.extra_config_ns.iter().any(|n| n == ns)
+    state.defines.is_config_ns(ns) || state.extra_config_ns.iter().any(|n| n.as_str() == ns)
 }
 
-fn ident_of(tok: &Token) -> Option<String> {
+fn ident_of(tok: &Token) -> Option<flex_ids::Symbol> {
     match &tok.kind {
-        TokenKind::Ident(s) => Some(s.clone()),
+        TokenKind::Ident(s) => Some(*s),
         _ => None,
     }
 }
@@ -31,14 +31,28 @@ fn ident_of(tok: &Token) -> Option<String> {
 /// config namespace and the name is an identifier.
 pub(crate) fn config_ref_at(ctx: &Ctx, idx: usize, state: &SpikeState) -> Option<(String, String)> {
     let ns = ident_of(tok_at(ctx, idx))?;
-    if !is_config_ns(state, &ns) {
+    if !is_config_ns(state, ns.as_str()) {
         return None;
     }
     if !matches!(tok_at(ctx, idx + 1).kind, TokenKind::ColonColon) {
         return None;
     }
     let name = ident_of(tok_at(ctx, idx + 2))?;
-    Some((ns, name))
+    Some((ns.to_string(), name.to_string()))
+}
+
+/// The folded define splice for `CONFIG`-style `ns::name`, if any
+/// (the define table keys are `(namespace, name)` text pairs).
+pub(crate) fn config_splice(
+    state: &SpikeState,
+    ns: flex_ids::Symbol,
+    name: flex_ids::Symbol,
+) -> Option<crate::parser::define_parse::define_eval::DefineSplice> {
+    state
+        .defines
+        .splices
+        .get(&(ns.to_string(), name.to_string()))
+        .cloned()
 }
 
 /// Tokens that can start an array element expression after a
@@ -92,8 +106,8 @@ pub(crate) fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, S
             let name = super::tokens::ident_text(&name_tok);
             let include = crate::parser::define_parse::config_attr_include(
                 &extra.state().defines,
-                &ns,
-                &name,
+                ns.as_str(),
+                name.as_str(),
             );
             match include {
                 Some(true) => Stmt::new(StmtKind::Block(body)),

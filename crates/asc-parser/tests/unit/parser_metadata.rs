@@ -21,7 +21,7 @@ fn class_of(src: &str) -> asc_parser::ast::ClassDef {
 
 fn item(key: Option<&str>, value: &str) -> MetaItem {
     MetaItem {
-        key: key.map(str::to_string),
+        key: key.map(asc_parser::Symbol::intern),
         value: value.to_string(),
     }
 }
@@ -43,12 +43,12 @@ public var x:int;
         class.metadata,
         vec![
             MetaData {
-                id: "A1".to_string(),
+                id: asc_parser::Symbol::intern("A1"),
                 items: vec![],
                 span: asc_parser::lexer::Span::default(),
             },
             MetaData {
-                id: "A2".to_string(),
+                id: asc_parser::Symbol::intern("A2"),
                 items: vec![item(Some("k"), "v")],
                 span: asc_parser::lexer::Span::default(),
             },
@@ -207,7 +207,7 @@ fn function_metadata_on_method_and_ctor() {
         .members
         .iter()
         .map(|m| match &m.kind {
-            StmtKind::Function(f) => f.metadata.iter().map(|m| m.id.clone()).collect(),
+            StmtKind::Function(f) => f.metadata.iter().map(|m| m.id.to_string()).collect(),
             other => panic!("expected function, got {other:?}"),
         })
         .collect();

@@ -136,7 +136,8 @@ impl TokenKind {
     #[must_use]
     pub(crate) fn reference_found(&self) -> String {
         match self {
-            TokenKind::Ident(text) | TokenKind::Number(text) | TokenKind::Str(text) => text.clone(),
+            TokenKind::Ident(text) => text.to_string(),
+            TokenKind::Number(text) | TokenKind::Str(text) => text.clone(),
             _ => self.reference_name().to_string(),
         }
     }

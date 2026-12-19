@@ -69,7 +69,7 @@ pub(crate) fn recover_to_ident(expr: BP<'_, Expr>) -> BP<'_, Expr> {
             inp.parse(expr.clone())
         } else {
             let span = peek_span(inp);
-            Ok(Expr::new(ExprKind::Ident(String::new()), span))
+            Ok(Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), span))
         }
     })
     .boxed()
@@ -118,8 +118,10 @@ pub(crate) fn apply_steps<'a>(
             // committed-position `.or_not()` recovery) and keeps
             // the qualified form.
             let config_ns_name = match &lhs.kind {
-                ExprKind::Ident(ns) if super::config_stmt::is_config_ns(inp.state(), ns) => {
-                    Some(ns.clone())
+                ExprKind::Ident(ns)
+                    if super::config_stmt::is_config_ns(inp.state(), ns.as_str()) =>
+                {
+                    Some(*ns)
                 }
                 _ => None,
             };
@@ -129,13 +131,8 @@ pub(crate) fn apply_steps<'a>(
             {
                 let idx = cursor_index(inp);
                 if let TokenKind::Ident(name) = &tok_at(&ctx, idx + 1).kind {
-                    let name = name.clone();
-                    let splice = inp
-                        .state()
-                        .defines
-                        .splices
-                        .get(&(ns, name.clone()))
-                        .cloned();
+                    let name = *name;
+                    let splice = super::config_stmt::config_splice(inp.state(), ns, name);
                     match splice {
                         Some(splice) => {
                             super::tokens::take_next(inp);

@@ -13,13 +13,13 @@ pub(crate) fn ident_tok<'a>() -> impl Parser<'a, &'a [Token], Tok<'a>, SpikeExtr
     token_if("identifier", |t| matches!(t.kind, TokenKind::Ident(_)))
 }
 
-/// Text of an identifier token (`String::new()` for any other kind;
-/// callers only pass tokens a matcher already accepted).
+/// Symbol of an identifier token (empty for any other kind without
+/// keyword text; callers only pass tokens a matcher already accepted).
 #[must_use]
-pub(crate) fn ident_text(tok: &Token) -> String {
+pub(crate) fn ident_text(tok: &Token) -> flex_ids::Symbol {
     match &tok.kind {
-        TokenKind::Ident(s) => s.clone(),
-        other => other.keyword_text().unwrap_or_default().to_string(),
+        TokenKind::Ident(s) => *s,
+        other => flex_ids::Symbol::intern(other.keyword_text().unwrap_or_default()),
     }
 }
 
@@ -43,15 +43,15 @@ pub(crate) fn is_member_name(tok: &Token) -> bool {
 /// terminator-class token, emit `expecting identifier …` there and
 /// yield an empty name without consuming (the caller committed by
 /// consuming the `.`/`::` already).
-pub(crate) fn member_name<'a>(ctx: &Ctx) -> BP<'a, String> {
+pub(crate) fn member_name<'a>(ctx: &Ctx) -> BP<'a, flex_ids::Symbol> {
     let missing = terminator_peek(ctx)
         .ignore_then(empty::<_, SpikeExtra>())
-        .validate(|(), _, _emit| String::new());
+        .validate(|(), _, _emit| flex_ids::Symbol::empty());
     token_if("identifier", is_member_name)
         .map(|t| match &t.kind {
-            TokenKind::Ident(s) => s.clone(),
-            TokenKind::Star => "*".to_string(),
-            other => other.keyword_text().unwrap_or_default().to_string(),
+            TokenKind::Ident(s) => *s,
+            TokenKind::Star => flex_ids::Symbol::intern("*"),
+            other => flex_ids::Symbol::intern(other.keyword_text().unwrap_or_default()),
         })
         .recover_with(chumsky::recovery::via_parser(missing))
         .boxed()

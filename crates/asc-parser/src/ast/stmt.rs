@@ -6,6 +6,7 @@ use super::expr::Expr;
 use super::member::{ClassDef, FunctionDef, InterfaceDef, Param, VarDef};
 use super::program::{Attrs, Import};
 use crate::lexer::Span;
+use flex_ids::Symbol;
 
 /// A statement with its per-file [`NodeId`] (assigned by the post-parse
 /// numbering pass, `crate::number_nodes`; hand-built statements carry
@@ -118,18 +119,18 @@ pub enum StmtKind {
     /// the keyword-end position the reference caret points at
     /// (`Target of break statement was not found.`).
     Break {
-        label: Option<String>,
+        label: Option<Symbol>,
         span: Span,
     },
     Continue {
-        label: Option<String>,
+        label: Option<Symbol>,
         span: Span,
     },
     /// `throw v;`. Mirrors `ThrowStatementNode`.
     Throw(Expr),
     /// `label: stmt`. Mirrors `LabeledStatementNode`.
     Labeled {
-        label: String,
+        label: Symbol,
         body: Box<Stmt>,
     },
     /// `import …` at script level (outside `package`).
@@ -141,7 +142,7 @@ pub enum StmtKind {
     /// Mirrors `UseDirectiveNode`. The span marks the path start
     /// (single-segment uses point at the name, like the reference).
     UseNamespace {
-        name: String,
+        name: Symbol,
         span: Span,
     },
     /// `super(args);` as a statement. Mirrors `SuperStatementNode`
@@ -168,7 +169,7 @@ pub enum StmtKind {
         /// the reference evaluator attaches none of them to the
         /// namespace trait/slot.
         metadata: Vec<crate::ast::MetaData>,
-        name: String,
+        name: Symbol,
         /// Source span of the name token (mirrors `ClassDef::name_span`).
         name_span: Option<Span>,
         value: Option<Expr>,
@@ -218,7 +219,7 @@ pub struct Case {
 /// Mirrors `PragmaExpressionNode` + `UsePragmaNode` (identifier + argument).
 #[derive(Clone, Debug, PartialEq)]
 pub struct PragmaItem {
-    pub name: String,
+    pub name: Symbol,
     pub arg: Option<PragmaArg>,
 }
 
@@ -229,7 +230,7 @@ pub enum PragmaArg {
     Bool(bool),
     Number(String),
     Str(String),
-    Ident(String),
+    Ident(Symbol),
 }
 
 /// ABC-imported symbol definitions (no surface syntax in the text frontend).
@@ -239,11 +240,11 @@ pub enum BinaryDef {
     /// Mirrors `BinaryProgramNode`.
     Program,
     /// Mirrors `BinaryClassDefNode`.
-    ClassDef { name: String },
+    ClassDef { name: Symbol },
     /// Mirrors `BinaryFunctionDefinitionNode`.
-    FunctionDef { name: Option<String> },
+    FunctionDef { name: Option<Symbol> },
     /// Mirrors `BinaryInterfaceDefinitionNode`.
-    InterfaceDef { name: String },
+    InterfaceDef { name: Symbol },
 }
 
 /// One `catch (name[: Type]) { … }` clause. Mirrors `CatchClauseNode`.

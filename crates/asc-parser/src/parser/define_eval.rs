@@ -298,7 +298,8 @@ fn config_ref(q: &Qualified, set: &DefineSet) -> Option<(String, String)> {
     ) else {
         return None;
     };
-    set.is_config_ns(ns).then(|| (ns.clone(), name.clone()))
+    set.is_config_ns(ns.as_str())
+        .then(|| (ns.to_string(), name.to_string()))
 }
 
 #[allow(

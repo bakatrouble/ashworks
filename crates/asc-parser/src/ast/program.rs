@@ -2,6 +2,7 @@
 
 use super::stmt::Stmt;
 use crate::lexer::Span;
+use flex_ids::Symbol;
 
 /// A whole compilation unit. Mirrors `ProgramNode`.
 #[derive(Clone, Debug, PartialEq)]
@@ -15,7 +16,7 @@ pub struct Program {
 /// `package [name] { … }`. Mirrors `PackageDefinitionNode` (+`PackageNameNode`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Package {
-    pub name: Option<String>,
+    pub name: Option<Symbol>,
     pub items: Vec<PackageItem>,
     pub span: Span,
 }

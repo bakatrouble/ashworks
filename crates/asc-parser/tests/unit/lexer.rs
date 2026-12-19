@@ -1,17 +1,18 @@
 //! Lexer tests (was `lexer.rs` unit tests).
 
+use asc_parser::Symbol;
 use asc_parser::lexer::{TokenKind, tokenize};
 
 #[test]
 fn logos_longest_matches_and_number_boundaries() {
     let tokens = tokenize("café >>>= 0x12; x = .5e+2; y = 1e+z;").unwrap();
     let kinds: Vec<_> = tokens.iter().map(|token| &token.kind).collect();
-    assert_eq!(*kinds[0], TokenKind::Ident("café".to_string()));
+    assert_eq!(*kinds[0], TokenKind::Ident(Symbol::intern("café")));
     assert_eq!(*kinds[1], TokenKind::ShrUAssign);
     assert_eq!(*kinds[2], TokenKind::Number("0x12".to_string()));
     assert_eq!(*kinds[6], TokenKind::Number(".5e+2".to_string()));
     assert_eq!(*kinds[10], TokenKind::Number("1".to_string()));
-    assert_eq!(*kinds[11], TokenKind::Ident("e".to_string()));
+    assert_eq!(*kinds[11], TokenKind::Ident(Symbol::intern("e")));
     assert_eq!((tokens[1].span.offset, tokens[1].span.column), (6, 6));
 }
 
@@ -37,7 +38,7 @@ fn decimal_and_double_suffixes_tokenize_as_numbers() {
     let toks = tokenize("1.5M").unwrap();
     let kinds: Vec<&TokenKind> = toks.iter().map(|t| &t.kind).collect();
     assert_eq!(*kinds[0], TokenKind::Number("1.5".to_string()));
-    assert_eq!(*kinds[1], TokenKind::Ident("M".to_string()));
+    assert_eq!(*kinds[1], TokenKind::Ident(Symbol::intern("M")));
 }
 
 #[test]
@@ -242,7 +243,7 @@ fn num(s: &str) -> TokenKind {
 }
 
 fn ident(s: &str) -> TokenKind {
-    TokenKind::Ident(s.to_string())
+    TokenKind::Ident(Symbol::intern(s))
 }
 
 #[test]

@@ -28,8 +28,8 @@ fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeExpression>) -> BP<'a, Vec<TypeE
                 Ok(a) => a,
                 Err(e) => {
                     emit_now(inp, e);
-                    let adopted = skip_to_match(inp, &TokenKind::Ident(String::new()));
-                    let base = adopted.map_or_else(String::new, |tok| ident_text(&tok));
+                    let adopted = skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty()));
+                    let base = adopted.map_or_else(String::new, |tok| ident_text(&tok).to_string());
                     let span = tok_at(state_ctx(inp.state()), start_idx).span;
                     TypeExpression {
                         base,
@@ -108,7 +108,7 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
     .boxed();
     let dot_ident = kind_is(&TokenKind::Dot)
         .ignore_then(ident_tok())
-        .map(|tok| Segment::Name(ident_text(&tok)));
+        .map(|tok| Segment::Name(ident_text(&tok).to_string()));
     let qualified_bracket = kind_is(&TokenKind::ColonColon)
         .then_ignore(kind_is(&TokenKind::LBracket))
         .ignore_then(args_ty.clone())
@@ -116,7 +116,9 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
         .map(|_| Segment::QualifiedBracket);
     let qualified_name = kind_is(&TokenKind::ColonColon)
         .ignore_then(ident_tok())
-        .map_with(|tok, extra| Segment::QualifiedName(ident_text(&tok), extra.span().start + 1));
+        .map_with(|tok, extra| {
+            Segment::QualifiedName(ident_text(&tok).to_string(), extra.span().start + 1)
+        });
     let qualified_star = kind_is(&TokenKind::ColonColon)
         .then_ignore(kind_is(&TokenKind::Star))
         .map_with(|_tok, extra| Segment::QualifiedStar(extra.span().start + 1));
@@ -177,7 +179,8 @@ fn type_body<'a>(
             } else if let Some(q) = &qualified
                 && !q.applied
                 && extra.state().type_arg_depth == 0
-                && let Some((idx, message)) = cast_access(q, &first_name, first_idx, extra.state())
+                && let Some((idx, message)) =
+                    cast_access(q, first_name.as_str(), first_idx, extra.state())
             {
                 extra
                     .state()
@@ -270,11 +273,11 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
 pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (String, Option<Span>, Span)> {
     let first = kind_is(&TokenKind::Star)
         .to("*".to_string())
-        .or(ident_tok().map(|tok| ident_text(&tok)));
+        .or(ident_tok().map(|tok| ident_text(&tok).to_string()));
     let segment = kind_is(&TokenKind::Dot).then(
         kind_is(&TokenKind::Star)
             .to("*".to_string())
-            .or(ident_tok().map(|tok| ident_text(&tok))),
+            .or(ident_tok().map(|tok| ident_text(&tok).to_string())),
     );
     first
         .then(segment.repeated().collect::<Vec<_>>())

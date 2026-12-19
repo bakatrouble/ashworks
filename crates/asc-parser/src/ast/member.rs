@@ -6,6 +6,7 @@ use super::meta::MetaData;
 use super::program::{Attrs, TypeExpression};
 use super::stmt::Stmt;
 use crate::lexer::Span;
+use flex_ids::Symbol;
 
 /// A qualified name. Mirrors `QualifiedIdentifierNode` (`ns::name`) and
 /// `QualifiedExpressionNode` (`@[expr]`, `ns::[expr]`, both `isAttribute`).
@@ -14,7 +15,7 @@ pub struct Qualified {
     /// `ns` in `ns::name`, `(e)` in `(e)::name`; `None` for bare `@name`.
     pub qualifier: Option<Box<Expr>>,
     /// `name` in `ns::name` (or `*`); `None` when computed.
-    pub name: Option<String>,
+    pub name: Option<Symbol>,
     /// `[e]` in `@[e]` / `ns::[e]`; `None` for plain names.
     pub computed: Option<Box<Expr>>,
     /// Leading `@` (attribute identifier).
@@ -35,7 +36,7 @@ pub struct Selector {
 #[derive(Clone, Debug, PartialEq)]
 pub enum SelectorKind {
     /// `.name` / `.*`. Mirrors `GetExpressionNode(IdentifierNode)`.
-    Name(String),
+    Name(Symbol),
     /// `[e]`. Mirrors the `Brackets` branch (`indexedMemberExpression`).
     Computed(Box<Expr>),
     /// `ns::name`, `(e)::name`, `@name`, `@ns::name`, `@[e]`, `ns::[e]`.
@@ -72,7 +73,7 @@ pub struct ClassDef {
     pub attrs: Attrs,
     /// `[...]` annotations in source order (mirrors `metaData`).
     pub metadata: Vec<MetaData>,
-    pub name: String,
+    pub name: Symbol,
     /// Source span of the name token. Diagnostics point at the name,
     /// like the reference (`Duplicate class definition` is at the name).
     pub name_span: Option<Span>,
@@ -123,7 +124,7 @@ pub struct InterfaceDef {
     pub attrs: Attrs,
     /// `[...]` annotations in source order (mirrors `metaData`).
     pub metadata: Vec<MetaData>,
-    pub name: String,
+    pub name: Symbol,
     /// Source span of the name token (mirrors `ClassDef::name_span`).
     pub name_span: Option<Span>,
     pub bases: Vec<TypeExpression>,
@@ -169,7 +170,7 @@ pub enum InterfaceMember {
         attrs: Attrs,
         /// `[...]` annotations in source order (mirrors `metaData`).
         metadata: Vec<MetaData>,
-        name: Option<String>,
+        name: Option<Symbol>,
         /// Source span of the name token, when named.
         name_span: Option<Span>,
         /// Boxed: the signature carries the parameter list and the
@@ -189,7 +190,7 @@ pub struct FunctionDef {
     pub attrs: Attrs,
     /// `[...]` annotations in source order (mirrors `metaData`).
     pub metadata: Vec<MetaData>,
-    pub name: Option<String>,
+    pub name: Option<Symbol>,
     /// Source span of the name token (`None` for anonymous functions).
     /// Diagnostics point at the name, like the reference.
     pub name_span: Option<Span>,
@@ -256,7 +257,7 @@ pub struct FunctionSig {
 #[derive(Clone)]
 pub struct Param {
     pub id: NodeId,
-    pub name: String,
+    pub name: Symbol,
     /// Source span of the parameter name (duplicate-parameter diagnostics
     /// point at the repeated name, like the reference).
     pub span: Span,
@@ -334,7 +335,7 @@ impl std::fmt::Debug for VarDef {
 #[derive(Clone)]
 pub struct VarBinding {
     pub id: NodeId,
-    pub name: String,
+    pub name: Symbol,
     /// Source span of the binding name (duplicate-variable diagnostics
     /// point at the repeated name, like the reference).
     pub span: Span,

@@ -8,12 +8,12 @@ use crate::ast::{Expr, ExprKind, Qualified};
 use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
-/// Text of a member-name token (mirrors `parse_member_name`).
-pub(crate) fn member_text(tok: &Token) -> String {
+/// Symbol of a member-name token (mirrors `parse_member_name`).
+pub(crate) fn member_text(tok: &Token) -> flex_ids::Symbol {
     match &tok.kind {
-        TokenKind::Ident(s) => s.clone(),
-        TokenKind::Star => "*".to_string(),
-        other => other.keyword_text().unwrap_or_default().to_string(),
+        TokenKind::Ident(s) => *s,
+        TokenKind::Star => flex_ids::Symbol::intern("*"),
+        other => flex_ids::Symbol::intern(other.keyword_text().unwrap_or_default()),
     }
 }
 
