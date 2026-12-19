@@ -79,6 +79,7 @@ pub mod multi_names;
 pub mod namespaces;
 pub mod receiver;
 pub mod scope;
+pub mod source_provider;
 pub mod super_context;
 pub mod symbols;
 pub mod util;
@@ -87,6 +88,7 @@ pub mod vector_coerce;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};
+pub use flex_source::SourceProvider;
 pub use lookup::{ScopeContext, ScopeSymbols, SymbolHit};
 pub use multi_names::MultiNameUse;
 pub use symbols::{

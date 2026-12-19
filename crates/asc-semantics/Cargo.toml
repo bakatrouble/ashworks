@@ -12,6 +12,7 @@ path = "src/lib.rs"
 [dependencies]
 asc-parser = { workspace = true, features = ["serde"] }
 flex-ids = { workspace = true, features = ["serde"] }
+flex-source = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 
 [[test]]

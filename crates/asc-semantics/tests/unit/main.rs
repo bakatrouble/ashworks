@@ -36,5 +36,6 @@ mod semantics_undef;
 mod semantics_undefined_store;
 mod semantics_validate;
 mod semantics_vector_coerce;
+mod source_provider;
 mod type_lattice;
 mod typed;

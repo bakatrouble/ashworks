@@ -1,12 +1,6 @@
 //! Unit tests for `flex-source` (public API only; out of `src/`
 //! per the layout rules).
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use flex_source::{FileSystemSourceProvider, InMemorySourceProvider, SourceProvider};
 use std::io::ErrorKind;
 
