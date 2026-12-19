@@ -65,6 +65,8 @@ pub(crate) struct ClassVarBinding {
     pub(crate) name: String,
     /// Declaring `VarBinding` node (per-file identity).
     pub(crate) node: NodeId,
+    /// Enclosing `VarDef` statement node (per-file identity).
+    pub(crate) stmt: NodeId,
     pub(crate) span: Span,
     pub(crate) attrs: Vec<String>,
     pub(crate) is_static: bool,

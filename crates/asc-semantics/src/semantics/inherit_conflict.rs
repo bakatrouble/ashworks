@@ -191,20 +191,20 @@ impl Resolver {
             let mut conflicted: HashSet<u32> = HashSet::new();
             // Last binding span per var statement (statement-level
             // attribute-error position, `FlowAnalyzer.java:3043`).
-            let mut stmt_last: HashMap<u32, Span> = HashMap::new();
+            let mut stmt_last: HashMap<NodeId, Span> = HashMap::new();
             for var in &rec.vars {
-                stmt_last.insert(var.index, var.span);
+                stmt_last.insert(var.stmt, var.span);
             }
-            let mut prev_stmt: Option<u32> = None;
+            let mut prev_stmt: Option<NodeId> = None;
             for var in &rec.vars {
                 // Var attribute-shape errors for class vars
                 // (`FlowAnalyzer.java:3036-3049`, `:3192-3203`): deferred
                 // here so statement errors precede the binding's 1152
                 // check in Java order. They are Flow errors (analyze2
                 // error return blocks the later passes).
-                if prev_stmt != Some(var.index) {
-                    prev_stmt = Some(var.index);
-                    let span = stmt_last.get(&var.index).copied().unwrap_or(var.span);
+                if prev_stmt != Some(var.stmt) {
+                    prev_stmt = Some(var.stmt);
+                    let span = stmt_last.get(&var.stmt).copied().unwrap_or(var.span);
                     let ds = var_stmt_attr_diags(&var.attrs, span, &self.files[rec.file]);
                     if !ds.is_empty() {
                         flow_emitted = true;

@@ -82,6 +82,7 @@ impl CollectVisitor<'_> {
                     class_var_bindings.push(ClassVarBinding {
                         name: b.name.clone(),
                         node: b.id,
+                        stmt: v.id,
                         span: b.span,
                         attrs: v.attrs.clone(),
                         is_static: v.attrs.iter().any(|a| a == "static"),
