@@ -1,4 +1,5 @@
 use std::io::Read as _;
+use std::io::Write as _;
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
@@ -9,8 +10,13 @@ use flex_sdk_cli::fdb::protocol::{
 use flex_sdk_cli::fdb::session::{BindError, Session, SessionEvent, StepKind, Timeouts};
 
 fn short_timeouts() -> Timeouts {
+    // `response` is 2s, not milliseconds: only the bad-version test
+    // ever waits it out in full. Under full-gate CPU load a mock
+    // player thread can be starved well past a few hundred ms
+    // between reading a handshake message and answering it, and a
+    // spurious squelch timeout then fails the bind (FLEX-300).
     Timeouts {
-        response: Duration::from_millis(400),
+        response: Duration::from_secs(2),
         get_var: Duration::from_millis(400),
         set_var: Duration::from_millis(400),
         swf_swd: Duration::from_millis(400),
@@ -26,6 +32,10 @@ fn spawn_player(answer_squelch: bool) -> (u16, std::thread::JoinHandle<Vec<u32>>
     let port = listener.local_addr().expect("addr").port();
     let handle = std::thread::spawn(move || {
         let (mut stream, _) = listener.accept().expect("accept");
+        // Mirror the client side's NODELAY (`Session::bind`): without
+        // it, Nagle + delayed ACK inflate every handshake round-trip
+        // by ~40ms on loopback (measured 41ms × 10 in bind; FLEX-300).
+        stream.set_nodelay(true).expect("nodelay");
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))
             .expect("timeout");
@@ -157,6 +167,7 @@ fn mock_player_sees_documented_option_values() {
     let port = listener.local_addr().expect("addr").port();
     let handle = std::thread::spawn(move || {
         let (mut stream, _) = listener.accept().expect("accept");
+        stream.set_nodelay(true).expect("nodelay");
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))
             .expect("timeout");
@@ -222,6 +233,80 @@ fn mock_player_sees_documented_option_values() {
         options[8],
         ("setter_timeout".to_string(), "5000".to_string())
     );
+}
+
+#[test]
+fn bind_tolerates_option_reply_dripped_across_the_timeout() {
+    // Regression (FLEX-300): the last InOption frame arrives in two
+    // pieces straddling the 600ms response timeout below. That option
+    // wait times out mid-frame; the bytes already read must survive
+    // into the squelch wait, or the squelch probe reads the leftover
+    // tail as a fresh header (garbage size, starved payload) and
+    // fails BadVersion long after the player recovered. The mock
+    // drips deterministically: size word, a pause past the timeout,
+    // then the rest of the frame. Dripping the last reply leaves no
+    // later option wait for the stream to self-heal in.
+    let listener = TcpListener::bind("127.0.0.1:0").expect("listen");
+    let port = listener.local_addr().expect("addr").port();
+    let handle = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("accept");
+        stream.set_nodelay(true).expect("nodelay");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .expect("timeout");
+        let mut options_seen = 0u32;
+        while let Ok(message) = read_message(&mut stream) {
+            match message.command {
+                ids::OUT_SET_OPTION => {
+                    options_seen += 1;
+                    let mut payload = PayloadWriter::new(4);
+                    payload.string("ok");
+                    payload.string("on");
+                    let mut frame = Vec::new();
+                    write_message(
+                        &mut frame,
+                        &Message {
+                            command: ids::IN_OPTION,
+                            payload: payload.into_bytes(),
+                        },
+                    )
+                    .expect("frame");
+                    if options_seen == 9 {
+                        stream.write_all(&frame[..4]).expect("drip head");
+                        std::thread::sleep(Duration::from_millis(800));
+                        stream.write_all(&frame[4..]).expect("drip tail");
+                    } else {
+                        stream.write_all(&frame).expect("reply option");
+                    }
+                }
+                ids::OUT_SET_SQUELCH => {
+                    let mut payload = PayloadWriter::new(4);
+                    payload.dword(1);
+                    write_message(
+                        &mut stream,
+                        &Message {
+                            command: ids::IN_SQUELCH,
+                            payload: payload.into_bytes(),
+                        },
+                    )
+                    .expect("squelch");
+                    break;
+                }
+                _ => {}
+            }
+        }
+        options_seen
+    });
+    let timeouts = Timeouts {
+        response: Duration::from_millis(600),
+        get_var: Duration::from_millis(600),
+        set_var: Duration::from_millis(600),
+        swf_swd: Duration::from_millis(600),
+    };
+    let session = Session::connect_to(port, timeouts, 4)
+        .expect("bind survives a reply dripped across the response timeout");
+    drop(session);
+    assert_eq!(handle.join().expect("mock player thread"), 9);
 }
 
 #[test]

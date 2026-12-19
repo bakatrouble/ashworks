@@ -22,7 +22,7 @@ use std::time::Duration;
 
 use crate::fdb::protocol::ids;
 use crate::fdb::protocol::{Message, PayloadWriter};
-use crate::fdb::reader::spawn_reader;
+use crate::fdb::reader::{PartialFrame, spawn_reader};
 
 /// Handshake/response timeouts (`PlayerSessionManager` defaults).
 #[derive(Debug, Clone, Copy)]
@@ -150,6 +150,9 @@ impl Session {
             ("setter_timeout", "5000"),
         ];
         let mut pending: Vec<Message> = Vec::new();
+        // Incomplete-frame carry-over: a wait expiring mid-frame
+        // must not discard the bytes read (see `PartialFrame`).
+        let mut partial = PartialFrame::default();
         let mut writer = stream;
         for (option, value) in options_block {
             let mut message = Message::new(ids::OUT_SET_OPTION);
@@ -158,7 +161,13 @@ impl Session {
             payload.string(value);
             message.payload = payload.into_bytes();
             write_and_count(&mut writer, &message)?;
-            let got = wait_for(&mut reader, ids::IN_OPTION, timeouts.response, &mut pending);
+            let got = wait_for(
+                &mut reader,
+                ids::IN_OPTION,
+                timeouts.response,
+                &mut pending,
+                &mut partial,
+            );
             if got.is_none() {
                 // Reference tolerates missing InOption (options are
                 // best-effort); only squelch gates the version.
@@ -175,6 +184,7 @@ impl Session {
             ids::IN_SQUELCH,
             timeouts.response,
             &mut pending,
+            &mut partial,
         )
         .is_none()
         {
@@ -319,26 +329,28 @@ fn write_and_count(writer: &mut TcpStream, message: &Message) -> Result<(), Bind
 
 /// Read until a message of `want` arrives (or the deadline passes);
 /// interleaved messages are stashed in `pending` in arrival order.
+/// Frame assembly goes through `partial`, so a deadline expiring
+/// mid-frame keeps the partial bytes for the next wait instead of
+/// desyncing the stream (FLEX-300). A fatal socket error (EOF
+/// included) ends the wait immediately, as before.
 fn wait_for(
     reader: &mut TcpStream,
     want: u32,
     timeout: Duration,
     pending: &mut Vec<Message>,
+    partial: &mut PartialFrame,
 ) -> Option<Message> {
     let deadline = std::time::Instant::now() + timeout;
     loop {
         if let Some(pos) = pending.iter().position(|message| message.command == want) {
             return Some(pending.remove(pos));
         }
-        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
-        if remaining.is_zero() {
-            return None;
-        }
-        let _ = reader.set_read_timeout(Some(remaining));
-        match crate::fdb::protocol::read_message(reader) {
-            Ok(message) if message.command == want => return Some(message),
-            Ok(message) => pending.push(message),
-            Err(_) => return None,
+        match partial.read_message(reader, deadline) {
+            Ok(Some(message)) if message.command == want => return Some(message),
+            Ok(Some(message)) => pending.push(message),
+            // Deadline reached (any partial frame stays buffered in
+            // `partial` for the next wait), or fatal socket error.
+            Ok(None) | Err(_) => return None,
         }
     }
 }

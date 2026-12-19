@@ -2,12 +2,16 @@
 //! framed player messages into [`SessionEvent`]s, acks
 //! `InProcessTag` inline, and tracks halted/option/param state
 //! (port of the `DProtocol` RX loop + `PlayerSession`/
-//! `DManager` message dispatch subset).
+//! `DManager` message dispatch subset). Also home of
+//! [`PartialFrame`], the resumable frame reader the bind handshake
+//! reads through before the reader thread exists.
 
 use std::collections::BTreeMap;
+use std::io::Read as _;
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use crate::fdb::protocol::ids;
 use crate::fdb::protocol::{Message, PayloadReader, decode_file, decode_line};
@@ -158,5 +162,102 @@ fn read_frame(input: &mut PayloadReader<'_>) -> FrameInfo {
         line: decode_line(bp),
         this_id: input.ptr().unwrap_or(0),
         stack: input.string().unwrap_or_default(),
+    }
+}
+
+/// Resumable framed-message reader for the bind handshake.
+///
+/// The handshake waits on socket deadlines; a plain
+/// `read_exact`-per-frame reader (as used by the reader thread,
+/// which has no read timeout) loses any frame it has partially
+/// read when a wait expires mid-frame, and every following read
+/// then desyncs — payload bytes reparse as a header and the
+/// squelch probe reports a spurious bad version (FLEX-300).
+/// `PartialFrame` instead keeps the incomplete frame's bytes
+/// buffered across waits: a deadline expiry returns `Ok(None)`
+/// with the partial frame retained, the next wait resumes assembly
+/// exactly where it stopped, and reads never cross a frame
+/// boundary (so nothing read here is owed to the reader thread).
+#[derive(Default)]
+pub(crate) struct PartialFrame {
+    bytes: Vec<u8>,
+}
+
+impl PartialFrame {
+    /// Read one complete frame by `deadline`, or `Ok(None)` when
+    /// the deadline passes first (partial bytes retained).
+    /// `Err` is a fatal socket error, EOF included. Each recv is
+    /// bounded by the time remaining to `deadline`, so the wait
+    /// never overruns it however slowly the peer drips bytes.
+    pub(crate) fn read_message(
+        &mut self,
+        mut stream: &TcpStream,
+        deadline: Instant,
+    ) -> std::io::Result<Option<Message>> {
+        loop {
+            if let Some(message) = self.take_complete() {
+                return Ok(Some(message));
+            }
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return Ok(None);
+            }
+            stream.set_read_timeout(Some(remaining))?;
+            let take = (self.target_len() - self.bytes.len()).min(8192);
+            let old_len = self.bytes.len();
+            self.bytes.resize(old_len + take, 0);
+            match stream.read(&mut self.bytes[old_len..]) {
+                Ok(0) => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "socket closed mid-frame",
+                    ));
+                }
+                Ok(read) => self.bytes.truncate(old_len + read),
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        std::io::ErrorKind::Interrupted
+                            | std::io::ErrorKind::WouldBlock
+                            | std::io::ErrorKind::TimedOut
+                    ) =>
+                {
+                    // Deadline may have passed during this recv; the
+                    // loop recomputes `remaining` and returns `None`
+                    // with the partial frame still buffered.
+                    self.bytes.truncate(old_len);
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+
+    /// Total length (`8 + size`) of the buffered frame once its
+    /// header is complete, else the header length still wanted.
+    fn target_len(&self) -> usize {
+        if self.bytes.len() < 8 {
+            8
+        } else {
+            8 + self.payload_size()
+        }
+    }
+
+    fn payload_size(&self) -> usize {
+        u32::from_le_bytes([self.bytes[0], self.bytes[1], self.bytes[2], self.bytes[3]]) as usize
+    }
+
+    fn take_complete(&mut self) -> Option<Message> {
+        if self.bytes.len() < 8 {
+            return None;
+        }
+        let total = 8 + self.payload_size();
+        if self.bytes.len() < total {
+            return None;
+        }
+        let command =
+            u32::from_le_bytes([self.bytes[4], self.bytes[5], self.bytes[6], self.bytes[7]]);
+        let payload = self.bytes[8..total].to_vec();
+        self.bytes.drain(..total);
+        Some(Message { command, payload })
     }
 }
