@@ -91,7 +91,7 @@ impl CollectVisitor<'_> {
                 self.resolver
                     .bind(target, &c.param.name, BindingKind::Param, c.param.span);
                 self.resolver
-                    .record_decl(file, target, &c.param.name, c.param.ty.as_ref());
+                    .record_decl(file, target, c.param.name, c.param.ty.as_ref());
             }
             self.collect_stmt(&c.body);
         }

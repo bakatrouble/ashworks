@@ -27,7 +27,7 @@ impl CollectVisitor<'_> {
             // Assigning to a `const` binding is a strict error (the store
             // still narrows). The reference points at the assigned value.
             self.resolver
-                .check_const_assign(file, scope, name, value.span);
+                .check_const_assign(file, scope, *name, value.span);
             let global = self.resolver.file_scope_of(scope);
             let resolved = self.resolver.resolve_name_real(scope, name);
             // A store naming a class-scope function binding (a
@@ -65,7 +65,7 @@ impl CollectVisitor<'_> {
                 self.resolver.implicit_globals.insert((global, *name));
             }
             let inferred = self.resolver.infer_value_type(scope, value);
-            self.resolver.narrow_flow(scope, name, inferred);
+            self.resolver.narrow_flow(scope, *name, inferred);
         } else if matches!(target.kind, ExprKind::Ident(_) | ExprKind::Qualified(_)) {
             self.resolver.note_assign_member(file, scope, target);
             self.collect_expr(target);

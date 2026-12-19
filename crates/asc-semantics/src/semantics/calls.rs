@@ -28,7 +28,7 @@ impl Resolver {
                 }
             }
             BindingKind::Var | BindingKind::Const | BindingKind::Param => {
-                let ty = self.static_type_of(scope, name);
+                let ty = self.static_type_of(scope, flex_ids::Symbol::intern(name));
                 if is_any(&ty) || ty == "void" {
                     Some(ReceiverLink::Dynamic)
                 } else {

@@ -11,7 +11,7 @@ impl Resolver {
         match &m.kind {
             StmtKind::Var(v) => {
                 for b in &v.bindings {
-                    self.check_conflict_var(file, class_scope, &b.name, b.span);
+                    self.check_conflict_var(file, class_scope, b.name, b.span);
                     let kind = if v.is_const {
                         BindingKind::Const
                     } else {

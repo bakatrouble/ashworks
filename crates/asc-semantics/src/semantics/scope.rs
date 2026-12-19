@@ -90,11 +90,11 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        name: &str,
+        name: flex_ids::Symbol,
         ty: Option<&TypeExpression>,
     ) {
         let printed = ty.map_or_else(|| "*".to_string(), |t| t.base.clone());
-        let key = (scope, flex_ids::Symbol::intern(name));
+        let key = (scope, name);
         if !self.decl_types.contains_key(&key) {
             self.var_order.push((file, scope, key.1));
         }
@@ -105,11 +105,16 @@ impl Resolver {
     /// Narrow the flow type of `name` (visible from `scope`) to `inferred`
     /// when the declaration is absent or `*`; a declared annotation wins.
     /// An unknown (`None`) value resets narrowing back to the declaration.
-    pub(crate) fn narrow_flow(&mut self, scope: ScopeId, name: &str, inferred: Option<String>) {
-        let Some((bscope, _)) = self.binding_scope_of(scope, name) else {
+    pub(crate) fn narrow_flow(
+        &mut self,
+        scope: ScopeId,
+        name: flex_ids::Symbol,
+        inferred: Option<String>,
+    ) {
+        let Some((bscope, _)) = self.binding_scope_of(scope, name.as_str()) else {
             return;
         };
-        let key = (bscope, flex_ids::Symbol::intern(name));
+        let key = (bscope, name);
         let declared = self
             .decl_types
             .get(&key)
@@ -251,11 +256,11 @@ impl Resolver {
 
     /// Declared-or-narrowed static type of `name` visible from `scope`
     /// (`*` when absent/dynamic).
-    pub(crate) fn static_type_of(&self, scope: ScopeId, name: &str) -> String {
-        let Some((bscope, _)) = self.binding_scope_of(scope, name) else {
+    pub(crate) fn static_type_of(&self, scope: ScopeId, name: flex_ids::Symbol) -> String {
+        let Some((bscope, _)) = self.binding_scope_of(scope, name.as_str()) else {
             return "*".to_string();
         };
-        let key = (bscope, flex_ids::Symbol::intern(name));
+        let key = (bscope, name);
         self.flow_types
             .get(&key)
             .or_else(|| self.decl_types.get(&key))

@@ -22,16 +22,16 @@ impl Resolver {
     /// are recorded in the class scope by `collect_var`/`record_decl`, so
     /// their declared type is available once every source has been added
     /// (the check phase runs after all `add_source` calls).
-    pub(crate) fn member_decl_type(&self, class_name: &str, member: &str) -> Option<String> {
+    pub(crate) fn member_decl_type(
+        &self,
+        class_name: &str,
+        member: flex_ids::Symbol,
+    ) -> Option<String> {
         self.scopes
             .iter()
             .enumerate()
             .find(|(_, s)| s.class_name.as_deref() == Some(class_name))
-            .and_then(|(i, _)| {
-                self.decl_types
-                    .get(&(ScopeId(i), flex_ids::Symbol::intern(member)))
-                    .cloned()
-            })
+            .and_then(|(i, _)| self.decl_types.get(&(ScopeId(i), member)).cloned())
             .filter(|t| !is_any(t))
     }
 
@@ -53,19 +53,24 @@ impl Resolver {
     /// type. An untypeable base (conditional, call result, dynamic value)
     /// yields `None` — the reference's force-coerce-to-Object path leaves
     /// the reference dynamic.
-    fn member_base_type(&self, scope: ScopeId, base: &Expr, member: &str) -> Option<String> {
+    fn member_base_type(
+        &self,
+        scope: ScopeId,
+        base: &Expr,
+        member: flex_ids::Symbol,
+    ) -> Option<String> {
         match &base.kind {
             ExprKind::This => {
                 let cs = self.enclosing_class_scope(scope)?;
                 let class = self.scopes[cs.0].class_name.clone()?;
                 self.decl_types
-                    .get(&(cs, flex_ids::Symbol::intern(member)))
+                    .get(&(cs, member))
                     .cloned()
                     .or_else(|| self.member_decl_type(&class, member))
                     .filter(|t| !is_any(t))
             }
             ExprKind::Ident(name) => {
-                let ty = self.static_type_of(scope, name);
+                let ty = self.static_type_of(scope, *name);
                 if is_any(&ty) {
                     return None;
                 }
@@ -95,7 +100,7 @@ impl Resolver {
                 _ => None,
             },
             ExprKind::Ident(name) => {
-                let t = self.static_type_of(scope, name);
+                let t = self.static_type_of(scope, *name);
                 (!is_any(&t)).then_some(t)
             }
             ExprKind::Paren(items) if items.len() == 1 => self.infer_value_type(scope, &items[0]),
@@ -103,7 +108,7 @@ impl Resolver {
                 self.infer_value_type(scope, e)
             }
             ExprKind::Member { base, selector } => match &selector.kind {
-                SelectorKind::Name(name) => self.member_base_type(scope, base, name),
+                SelectorKind::Name(name) => self.member_base_type(scope, base, *name),
                 _ => None,
             },
             ExprKind::Conditional {

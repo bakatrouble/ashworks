@@ -59,7 +59,7 @@ impl Resolver {
                     state
                         .class_stack
                         .last()
-                        .and_then(|class| self.member_decl_type(class, name))
+                        .and_then(|class| self.member_decl_type(class, *name))
                 }),
             ExprKind::Paren(items) if items.len() == 1 => self.infer_type(&items[0], state),
             ExprKind::Box(inner) | ExprKind::ToObject(inner) => self.infer_type(inner, state),
@@ -81,7 +81,7 @@ impl Resolver {
                     ExprKind::This => state.class_stack.last()?.clone(),
                     _ => self.infer_type(base, state)?,
                 };
-                self.member_decl_type(&base_ty, member)
+                self.member_decl_type(&base_ty, *member)
             }
             ExprKind::Call { callee, .. } => match &callee.kind {
                 // Same-class bare calls carry their declared return

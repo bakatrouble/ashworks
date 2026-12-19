@@ -107,7 +107,7 @@ impl CollectVisitor<'_> {
             self.resolver
                 .bind(fn_scope, &p.name, BindingKind::Param, p.span);
             self.resolver
-                .record_decl(file, fn_scope, &p.name, p.ty.as_ref());
+                .record_decl(file, fn_scope, p.name, p.ty.as_ref());
             if let Some(ty) = &p.ty {
                 self.resolver
                     .collect_type(file, fn_scope, ty, UseKind::Type);
@@ -117,7 +117,7 @@ impl CollectVisitor<'_> {
                 self.resolver
                     .check_param_default(file, fn_scope, p.ty.as_ref(), default);
                 let inferred = self.resolver.infer_value_type(fn_scope, default);
-                self.resolver.narrow_flow(fn_scope, &p.name, inferred);
+                self.resolver.narrow_flow(fn_scope, p.name, inferred);
             }
         }
         // Missing return-type annotation (`LintEvaluator.java:2026`).

@@ -102,16 +102,13 @@ impl Resolver {
     /// binding never counts as a resolution (the sloppy-mode store
     /// the collector created for this very target).
     pub(crate) fn resolve_name_real(&self, mut scope: ScopeId, name: &str) -> bool {
+        let name_sym = flex_ids::Symbol::intern(name);
         loop {
             let s = &self.scopes[scope.0];
             if s.kind == ScopeKind::With {
                 return true;
             }
-            if s.names.contains_key(name)
-                && !self
-                    .implicit_globals
-                    .contains(&(scope, flex_ids::Symbol::intern(name)))
-            {
+            if s.names.contains_key(name) && !self.implicit_globals.contains(&(scope, name_sym)) {
                 return true;
             }
             for w in &s.wildcards {
@@ -143,15 +140,14 @@ impl Resolver {
         name: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
+        let name_sym = flex_ids::Symbol::intern(name);
         loop {
             let s = &self.scopes[scope.0];
             if s.kind == ScopeKind::With {
                 return true;
             }
             if let Some(binding) = s.names.get(name) {
-                let implicit = self
-                    .implicit_globals
-                    .contains(&(scope, flex_ids::Symbol::intern(name)));
+                let implicit = self.implicit_globals.contains(&(scope, name_sym));
                 match &binding.kind {
                     super::symbols::BindingKind::Import { path, .. } if !implicit => {
                         if self.import_ok(path, path.ends_with(".*"), catalog) {

@@ -45,10 +45,10 @@ impl CollectVisitor<'_> {
                 let at_package = self.resolver.scopes[target.0].kind == ScopeKind::Package;
                 if at_package {
                     self.resolver
-                        .check_conflict_var(file, target, &b.name, b.span);
+                        .check_conflict_var(file, target, b.name, b.span);
                 } else if seen_here.insert(b.name.to_string()) {
                     self.resolver
-                        .check_dup_var(file, target, &b.name, b.span, b.id);
+                        .check_dup_var(file, target, b.name, b.span, b.id);
                 } else {
                     self.resolver.warn_duplicate_variable(file, b.span);
                 }
@@ -60,7 +60,7 @@ impl CollectVisitor<'_> {
             };
             self.resolver.bind_node(target, &b.name, kind, b.span, b.id);
             self.resolver
-                .record_decl(file, target, &b.name, b.ty.as_ref());
+                .record_decl(file, target, b.name, b.ty.as_ref());
             if self.resolver.scopes[scope.0].kind == ScopeKind::Package
                 && let Some(pkg) = self.resolver.scopes[scope.0].package.clone()
                 && let Some(symbols) = self.resolver.packages.get_mut(&pkg)
@@ -101,7 +101,7 @@ impl CollectVisitor<'_> {
                 }
                 // `var w = new Widget();` narrows `w` when absent/`*`.
                 let inferred = self.resolver.infer_value_type(scope, init);
-                self.resolver.narrow_flow(scope, &b.name, inferred);
+                self.resolver.narrow_flow(scope, b.name, inferred);
             }
         }
     }

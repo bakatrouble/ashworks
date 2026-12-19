@@ -307,7 +307,7 @@ impl Resolver {
                     state
                         .class_stack
                         .last()
-                        .and_then(|class| self.member_decl_type(class, name))
+                        .and_then(|class| self.member_decl_type(class, *name))
                 }),
             ExprKind::Member { base, selector } => {
                 let SelectorKind::Name(member) = &selector.kind else {
@@ -317,7 +317,7 @@ impl Resolver {
                     ExprKind::This => state.class_stack.last()?.clone(),
                     _ => self.infer_type(base, state)?,
                 };
-                self.member_decl_type(&base_ty, member)
+                self.member_decl_type(&base_ty, *member)
             }
             ExprKind::Paren(items) if items.len() == 1 => self.target_type(&items[0], state),
             _ => None,

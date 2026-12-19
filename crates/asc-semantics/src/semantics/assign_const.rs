@@ -250,10 +250,10 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        name: &str,
+        name: flex_ids::Symbol,
         span: Span,
     ) {
-        let Some((bscope, kind)) = self.binding_scope_of(scope, name) else {
+        let Some((bscope, kind)) = self.binding_scope_of(scope, name.as_str()) else {
             return;
         };
         if kind != BindingKind::Const {
@@ -261,11 +261,9 @@ impl Resolver {
         }
         let declared = self
             .decl_types
-            .get(&(bscope, flex_ids::Symbol::intern(name)))
+            .get(&(bscope, name))
             .map_or("", |ty| type_head(ty));
-        let null_init = self
-            .const_null_inits
-            .contains(&(bscope, flex_ids::Symbol::intern(name)));
+        let null_init = self.const_null_inits.contains(&(bscope, name));
         let use_ = Use {
             path: name.to_string(),
             span,

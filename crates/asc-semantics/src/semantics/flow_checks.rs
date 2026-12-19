@@ -109,17 +109,14 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        name: &str,
+        name: flex_ids::Symbol,
         span: Span,
     ) {
-        if self
-            .implicit_globals
-            .contains(&(scope, flex_ids::Symbol::intern(name)))
-        {
+        if self.implicit_globals.contains(&(scope, name)) {
             return;
         }
         let dup = self
-            .existing_def(scope, name)
+            .existing_def(scope, name.as_str())
             .is_some_and(|b| b.span.offset < span.offset);
         if dup {
             self.diagnostics.push(Diagnostic {

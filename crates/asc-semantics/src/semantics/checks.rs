@@ -36,17 +36,18 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        name: &str,
+        name: flex_ids::Symbol,
         span: Span,
         decl_node: NodeId,
     ) {
-        let dup = self.scopes[scope.0].names.get(name).is_some_and(|b| {
-            matches!(b.kind, BindingKind::Var | BindingKind::Const)
-                && b.node != decl_node
-                && !self
-                    .implicit_globals
-                    .contains(&(scope, flex_ids::Symbol::intern(name)))
-        });
+        let dup = self.scopes[scope.0]
+            .names
+            .get(name.as_str())
+            .is_some_and(|b| {
+                matches!(b.kind, BindingKind::Var | BindingKind::Const)
+                    && b.node != decl_node
+                    && !self.implicit_globals.contains(&(scope, name))
+            });
         if dup {
             self.warn_duplicate_variable(file, span);
         }
