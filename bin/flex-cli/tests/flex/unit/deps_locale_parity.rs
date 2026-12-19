@@ -8,20 +8,24 @@
 //! unrepresented names are pinned so the unrepresented set
 //! stays explicit (see `tool_deps` module docs).
 
+use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use super::{exit_n, run_flex, scratch};
 
-fn catalog(scripts: &[(&str, &[&str], &[(&str, &str)])]) -> String {
+/// One catalog script fixture: `(name, defs, deps)`.
+type ScriptSpec<'a> = (&'a str, &'a [&'a str], &'a [(&'a str, &'a str)]);
+
+fn catalog(scripts: &[ScriptSpec<'_>]) -> String {
     let mut body = String::new();
     for (name, defs, deps) in scripts {
-        body.push_str(&format!("    <script name=\"{name}\" mod=\"1000\">\n"));
+        let _ = writeln!(body, "    <script name=\"{name}\" mod=\"1000\">");
         for def in *defs {
-            body.push_str(&format!("      <def id=\"{def}\" />\n"));
+            let _ = writeln!(body, "      <def id=\"{def}\" />");
         }
         for (id, ty) in *deps {
-            body.push_str(&format!("      <dep id=\"{id}\" type=\"{ty}\" />\n"));
+            let _ = writeln!(body, "      <dep id=\"{id}\" type=\"{ty}\" />");
         }
         body.push_str("    </script>\n");
     }

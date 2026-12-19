@@ -65,12 +65,12 @@ pub struct DigestArgs {
 /// The legacy argv equivalent of the modern args (canonical
 /// `=` forms, default argument last).
 fn legacy_argv(args: &DigestArgs) -> Vec<String> {
-    let mut argv = vec![format!("-swc-path={}", args.swc_path)];
+    let mut translated = vec![format!("-swc-path={}", args.swc_path)];
     if let Some(signed) = args.signed {
-        argv.push(format!("-signed={signed}"));
+        translated.push(format!("-signed={signed}"));
     }
-    argv.push(args.rsl_file.clone());
-    argv
+    translated.push(args.rsl_file.clone());
+    translated
 }
 
 /// Run `flex digest`: delegate to the `flex-digest` library
@@ -80,11 +80,11 @@ pub(crate) fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let argv = legacy_argv(args);
+    let translated = legacy_argv(args);
     if !args.json {
-        return kit_bridge::run_kit(flex_digest::run, &argv, stdout, stderr);
+        return kit_bridge::run_kit(flex_digest::run, &translated, stdout, stderr);
     }
-    let (code, captured_out, captured_err) = kit_bridge::capture_kit(flex_digest::run, &argv);
+    let (code, captured_out, captured_err) = kit_bridge::capture_kit(flex_digest::run, &translated);
     let _ = write!(stderr, "{captured_err}");
     let updated_line = captured_out
         .lines()

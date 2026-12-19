@@ -232,8 +232,8 @@ fn doc_config_error_matches_legacy() {
 
 #[test]
 fn doc_json_mode() {
-    let (_dir, src) = fixture("doc-json");
-    let out_dir = _dir.join("out");
+    let (dir, src) = fixture("doc-json");
+    let out_dir = dir.join("out");
     let (code, out, err) = run_flex(&[
         "doc".into(),
         "--doc-sources".into(),

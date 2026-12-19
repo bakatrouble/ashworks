@@ -62,7 +62,7 @@ pub(crate) fn run(
 ) -> ExitCode {
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
-    let argv: Vec<std::ffi::OsString> = vec![
+    let os_args: Vec<std::ffi::OsString> = vec![
         std::ffi::OsString::from(&args.src_locale),
         std::ffi::OsString::from(&args.dst_locale),
     ];
@@ -70,7 +70,7 @@ pub(crate) fn run(
         Some(flexlib) => flex_cli_kit::Env::default().with_var("FLEX_HOME", flexlib.clone()),
         None => flex_cli_kit::Env::default(),
     };
-    let mut inv = flex_cli_kit::Invocation::with_env(argv, &mut out, &mut err, env);
+    let mut inv = flex_cli_kit::Invocation::with_env(os_args, &mut out, &mut err, env);
     let mut compc =
         |cargs: &[String], cout: &mut dyn std::io::Write, cerr: &mut dyn std::io::Write| {
             // `CopyLocale.compileSWC` drops the compc result

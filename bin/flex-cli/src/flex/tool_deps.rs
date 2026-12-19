@@ -154,74 +154,74 @@ pub struct DepsArgs {
     pub json: bool,
 }
 
-fn each(argv: &mut Vec<String>, name: &str, values: &[String]) {
+fn each(sink: &mut Vec<String>, name: &str, values: &[String]) {
     for value in values {
-        argv.push(format!("-{name}={value}"));
+        sink.push(format!("-{name}={value}"));
     }
 }
 
-fn maybe(argv: &mut Vec<String>, name: &str, value: &Option<bool>) {
+fn maybe(sink: &mut Vec<String>, name: &str, value: Option<bool>) {
     if let Some(value) = value {
-        argv.push(format!("-{name}={value}"));
+        sink.push(format!("-{name}={value}"));
     }
 }
 
 /// The legacy argv equivalent of the modern args (canonical
 /// `=` forms; tokens in launcher `+name=value` form).
 fn legacy_argv(args: &DepsArgs) -> Vec<String> {
-    let mut argv: Vec<String> = Vec::new();
+    let mut translated: Vec<String> = Vec::new();
     if let Some(flexlib) = &args.tokens.flexlib {
-        argv.push(format!("+flexlib={flexlib}"));
+        translated.push(format!("+flexlib={flexlib}"));
     }
     if let Some(configname) = &args.tokens.configname {
-        argv.push(format!("+configname={configname}"));
+        translated.push(format!("+configname={configname}"));
     }
     if let Some(target_player) = &args.target_player.target_player {
-        argv.push(format!("-target-player={target_player}"));
+        translated.push(format!("-target-player={target_player}"));
     }
-    each(&mut argv, "load-config", &args.load_config);
-    each(&mut argv, "compiler.library-path", &args.library_path);
+    each(&mut translated, "load-config", &args.load_config);
+    each(&mut translated, "compiler.library-path", &args.library_path);
     each(
-        &mut argv,
+        &mut translated,
         "compiler.external-library-path",
         &args.external_library_path,
     );
-    each(&mut argv, "compiler.source-path", &args.source_path);
-    each(&mut argv, "compiler.locale", &args.locale);
-    each(&mut argv, "compiler.theme", &args.theme);
+    each(&mut translated, "compiler.source-path", &args.source_path);
+    each(&mut translated, "compiler.locale", &args.locale);
+    each(&mut translated, "compiler.theme", &args.theme);
     each(
-        &mut argv,
+        &mut translated,
         "compiler.include-libraries",
         &args.include_libraries,
     );
     each(
-        &mut argv,
+        &mut translated,
         "runtime-shared-library-path",
         &args.runtime_shared_library_path,
     );
     maybe(
-        &mut argv,
+        &mut translated,
         "static-link-runtime-shared-libraries",
-        &args.static_link_runtime_shared_libraries,
+        args.static_link_runtime_shared_libraries,
     );
     maybe(
-        &mut argv,
+        &mut translated,
         "dependency.show-external-classes",
-        &args.show_external_classes,
+        args.show_external_classes,
     );
-    maybe(&mut argv, "dependency.show-types", &args.show_types);
-    each(&mut argv, "dependency.types", &args.types);
-    each(&mut argv, "dependency.show-swcs", &args.show_swcs);
+    maybe(&mut translated, "dependency.show-types", args.show_types);
+    each(&mut translated, "dependency.types", &args.types);
+    each(&mut translated, "dependency.show-swcs", &args.show_swcs);
     maybe(
-        &mut argv,
+        &mut translated,
         "dependency.minimize-dependency-set",
-        &args.minimize_dependency_set,
+        args.minimize_dependency_set,
     );
-    maybe(&mut argv, "warnings", &args.warnings);
+    maybe(&mut translated, "warnings", args.warnings);
     if let Some(dump_config) = &args.dump_config {
-        argv.push(format!("-dump-config={dump_config}"));
+        translated.push(format!("-dump-config={dump_config}"));
     }
-    argv
+    translated
 }
 
 /// Parse the dump text (the `flex-swc-deps` run tail's line
@@ -243,15 +243,9 @@ fn parse_dump(stdout: &str) -> Option<Vec<serde_json::Value>> {
             continue;
         }
         if let Some(rest) = line.strip_prefix("\t\t") {
-            let Some(current) = swcs.last_mut() else {
-                return None;
-            };
-            let Some(deps) = current["dependencies"].as_array_mut() else {
-                return None;
-            };
-            let Some(last) = deps.last_mut() else {
-                return None;
-            };
+            let current = swcs.last_mut()?;
+            let deps = current["dependencies"].as_array_mut()?;
+            let last = deps.last_mut()?;
             let (script, types) = match rest.split_once('\t') {
                 Some((script, tail)) => (
                     script,
@@ -265,9 +259,7 @@ fn parse_dump(stdout: &str) -> Option<Vec<serde_json::Value>> {
                 .as_array_mut()?
                 .push(serde_json::json!({"script": script, "types": types}));
         } else if let Some(dep) = line.strip_prefix('\t') {
-            let Some(current) = swcs.last_mut() else {
-                return None;
-            };
+            let current = swcs.last_mut()?;
             current["dependencies"]
                 .as_array_mut()?
                 .push(serde_json::json!({"path": dep, "externs": []}));
@@ -287,11 +279,12 @@ pub(crate) fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let argv = legacy_argv(args);
+    let translated = legacy_argv(args);
     if !args.json {
-        return kit_bridge::run_kit(flex_swc_deps::run, &argv, stdout, stderr);
+        return kit_bridge::run_kit(flex_swc_deps::run, &translated, stdout, stderr);
     }
-    let (code, captured_out, captured_err) = kit_bridge::capture_kit(flex_swc_deps::run, &argv);
+    let (code, captured_out, captured_err) =
+        kit_bridge::capture_kit(flex_swc_deps::run, &translated);
     match (code, parse_dump(&captured_out)) {
         (0, Some(swcs)) => {
             let _ = write!(stderr, "{captured_err}");

@@ -52,6 +52,10 @@ fn validate_config_var(value: &str) -> Result<String, String> {
 
 /// `flex asc` arguments.
 #[derive(Debug, ClapArgs)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one bool per Main switch; the struct mirrors the legacy asc surface"
+)]
 pub struct AscArgs {
     /// ActionScript source files to compile (`.as`/`.es`/`.js`).
     #[arg(value_name = "FILESPEC", required = true)]

@@ -6,13 +6,7 @@ use clap::Args as ClapArgs;
 use flex_asdoc::args::AsdocArgs;
 
 /// `flex doc` arguments (the `AsdocArgs` variable set).
-// The bool tri-states mirror the legacy toggle set, so the
-// struct is legitimately wide.
 #[derive(Debug, ClapArgs)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "one Option<bool> per asdoc boolean variable; mirrors the legacy surface"
-)]
 pub struct DocArgs {
     /// Source directories/files of `.as`/`.mxml` to document
     /// (repeatable; legacy `-doc-sources`).

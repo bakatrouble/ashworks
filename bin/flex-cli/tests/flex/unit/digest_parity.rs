@@ -142,7 +142,7 @@ fn digest_missing_swc_is_silent_success_like_legacy() {
     let (_dir, _swc, rsl) = digest_fixture("digest-missing");
     let missing = rsl.with_file_name("nope.swc");
     let (code_l, out_l, err_l) = run_legacy_digest(
-        &Path::new("."),
+        Path::new("."),
         &[
             format!("-swc-path={}", missing.display()),
             rsl.to_string_lossy().into_owned(),

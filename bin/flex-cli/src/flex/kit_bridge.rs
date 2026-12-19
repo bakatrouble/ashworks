@@ -89,8 +89,8 @@ pub(crate) fn run_kit(
 ) -> ExitCode {
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
-    let args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let os_args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
+    let mut inv = flex_cli_kit::Invocation::new(os_args, &mut out, &mut err);
     let code = tool(&mut inv);
     let _ = out.flush();
     let _ = err.flush();
@@ -102,8 +102,8 @@ pub(crate) fn run_kit(
 pub(crate) fn capture_kit(tool: KitTool, argv: &[String]) -> (u8, String, String) {
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let os_args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
+    let mut inv = flex_cli_kit::Invocation::new(os_args, &mut out, &mut err);
     let code = tool(&mut inv).as_u8();
     (
         code,

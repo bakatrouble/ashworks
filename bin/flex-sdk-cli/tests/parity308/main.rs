@@ -115,33 +115,37 @@ fn asc_fixture(tag: &str, text: &str) -> (PathBuf, PathBuf) {
 }
 
 fn asc_compare(tag: &str, text: &str, legacy_prefix: &[&str], modern_suffix: &[&str]) {
-    let (dir_l, file_l) = asc_fixture(&format!("{tag}-legacy"), text);
-    let (dir_m, file_m) = asc_fixture(&format!("{tag}-modern"), text);
+    let (dir_legacy, file_legacy) = asc_fixture(&format!("{tag}-legacy"), text);
+    let (dir_modern, file_modern) = asc_fixture(&format!("{tag}-modern"), text);
 
     let mut legacy_args: Vec<String> = legacy_prefix.iter().map(|s| (*s).to_string()).collect();
-    legacy_args.push(file_l.display().to_string());
-    let mut out_l = String::new();
-    let mut err_l = String::new();
-    let code_l = flex_sdk_cli::asc::run(&legacy_args, &mut out_l, &mut err_l);
+    legacy_args.push(file_legacy.display().to_string());
+    let mut out_legacy = String::new();
+    let mut err_legacy = String::new();
+    let code_legacy = flex_sdk_cli::asc::run(&legacy_args, &mut out_legacy, &mut err_legacy);
 
-    let mut modern_args = vec!["asc".to_string(), file_m.display().to_string()];
+    let mut modern_args = vec!["asc".to_string(), file_modern.display().to_string()];
     modern_args.extend(modern_suffix.iter().map(|s| (*s).to_string()));
-    let (code_m, out_m, err_m) = run_modern(&modern_args);
+    let (code_modern, out_modern, err_modern) = run_modern(&modern_args);
 
-    assert_eq!(exit_n(code_m), exit_n(code_l), "{tag}: modern err: {err_m}");
     assert_eq!(
-        normalize(&out_m, &dir_m),
-        normalize(&out_l, &dir_l),
+        exit_n(code_modern),
+        exit_n(code_legacy),
+        "{tag}: modern err: {err_modern}"
+    );
+    assert_eq!(
+        normalize(&out_modern, &dir_modern),
+        normalize(&out_legacy, &dir_legacy),
         "{tag} stdout"
     );
     assert_eq!(
-        normalize(&err_m, &dir_m),
-        normalize(&err_l, &dir_l),
+        normalize(&err_modern, &dir_modern),
+        normalize(&err_legacy, &dir_legacy),
         "{tag} stderr"
     );
     assert_eq!(
-        tree(&dir_m.join("src")),
-        tree(&dir_l.join("src")),
+        tree(&dir_modern.join("src")),
+        tree(&dir_legacy.join("src")),
         "{tag} artifacts"
     );
 }
@@ -177,43 +181,47 @@ fn parity_asdoc_basic() {
         .expect("source");
         (dir.clone(), src, dir.join("out"))
     };
-    let (dir_l, src_l, out_l_dir) = make("asdoc-legacy");
-    let (dir_m, src_m, out_m_dir) = make("asdoc-modern");
+    let (dir_legacy, src_legacy, out_legacy_dir) = make("asdoc-legacy");
+    let (dir_modern, src_modern, out_modern_dir) = make("asdoc-modern");
 
     let legacy_args = vec![
         "-doc-sources".to_string(),
-        src_l.display().to_string(),
+        src_legacy.display().to_string(),
         "-o".to_string(),
-        out_l_dir.display().to_string(),
+        out_legacy_dir.display().to_string(),
         "-skip-xsl=true".to_string(),
     ];
-    let mut out_l = String::new();
-    let mut err_l = String::new();
-    let code_l = flex_sdk_cli::asdoc::run(&legacy_args, &mut out_l, &mut err_l);
+    let mut out_legacy = String::new();
+    let mut err_legacy = String::new();
+    let code_legacy = flex_sdk_cli::asdoc::run(&legacy_args, &mut out_legacy, &mut err_legacy);
 
-    let (code_m, out_m, err_m) = run_modern(&[
+    let (code_modern, out_modern, err_modern) = run_modern(&[
         "doc".to_string(),
         "--doc-sources".to_string(),
-        src_m.display().to_string(),
+        src_modern.display().to_string(),
         "-o".to_string(),
-        out_m_dir.display().to_string(),
+        out_modern_dir.display().to_string(),
         "--skip-xsl".to_string(),
     ]);
 
-    assert_eq!(exit_n(code_m), exit_n(code_l), "modern err: {err_m}");
     assert_eq!(
-        normalize(&out_m, &dir_m),
-        normalize(&out_l, &dir_l),
+        exit_n(code_modern),
+        exit_n(code_legacy),
+        "modern err: {err_modern}"
+    );
+    assert_eq!(
+        normalize(&out_modern, &dir_modern),
+        normalize(&out_legacy, &dir_legacy),
         "stdout"
     );
     assert_eq!(
-        normalize(&err_m, &dir_m),
-        normalize(&err_l, &dir_l),
+        normalize(&err_modern, &dir_modern),
+        normalize(&err_legacy, &dir_legacy),
         "stderr"
     );
     assert_eq!(
-        masked_tree(&out_m_dir, &dir_m),
-        masked_tree(&out_l_dir, &dir_l)
+        masked_tree(&out_modern_dir, &dir_modern),
+        masked_tree(&out_legacy_dir, &dir_legacy)
     );
 }
 
@@ -227,23 +235,24 @@ fn fdb_compare(tag: &str, modern_args: &[&str], script: &[&str]) {
         .map(|s| (*s).to_string())
         .collect::<Vec<_>>()
         .into_iter();
-    let mut out_l = String::new();
-    let mut err_l = String::new();
-    let code_l = flex_sdk_cli::fdb::run(&[], &mut input_l, &mut out_l, &mut err_l);
+    let mut out_legacy = String::new();
+    let mut err_legacy = String::new();
+    let code_legacy = flex_sdk_cli::fdb::run(&[], &mut input_l, &mut out_legacy, &mut err_legacy);
 
     let mut input_m = script
         .iter()
         .map(|s| (*s).to_string())
         .collect::<Vec<_>>()
         .into_iter();
-    let mut out_m = String::new();
-    let mut err_m = String::new();
+    let mut out_modern = String::new();
+    let mut err_modern = String::new();
     let owned: Vec<String> = modern_args.iter().map(|s| (*s).to_string()).collect();
-    let code_m = flex_cli::flex::run_with_stdin(&owned, &mut input_m, &mut out_m, &mut err_m);
+    let code_modern =
+        flex_cli::flex::run_with_stdin(&owned, &mut input_m, &mut out_modern, &mut err_modern);
 
-    assert_eq!(exit_n(code_m), exit_n(code_l), "{tag}");
-    assert_eq!(out_m, out_l, "{tag} stdout");
-    assert_eq!(err_m, err_l, "{tag} stderr");
+    assert_eq!(exit_n(code_modern), exit_n(code_legacy), "{tag}");
+    assert_eq!(out_modern, out_legacy, "{tag} stdout");
+    assert_eq!(err_modern, err_legacy, "{tag} stderr");
 }
 
 #[test]
@@ -284,34 +293,39 @@ fn locale_compare(tag: &str, make_src: bool) {
         }
         sdk
     };
-    let sdk_l = make("legacy");
-    let sdk_m = make("modern");
-    let (code_l, out_l, err_l) = run_legacy_copylocale(&sdk_l, "en_US", "de_DE");
-    let (code_m, out_m, err_m) = run_modern(&[
+    let sdk_legacy = make("legacy");
+    let sdk_modern = make("modern");
+    let (code_legacy, out_legacy, err_legacy) =
+        run_legacy_copylocale(&sdk_legacy, "en_US", "de_DE");
+    let (code_modern, out_modern, err_modern) = run_modern(&[
         "locale".to_string(),
         "en_US".to_string(),
         "de_DE".to_string(),
         "--flexlib".to_string(),
-        sdk_m.display().to_string(),
+        sdk_modern.display().to_string(),
     ]);
-    assert_eq!(exit_n(code_m), u32::try_from(code_l).unwrap_or(99), "{tag}");
     assert_eq!(
-        normalize(&out_m, &sdk_m),
-        normalize(&out_l, &sdk_l),
+        exit_n(code_modern),
+        u32::try_from(code_legacy).unwrap_or(99),
+        "{tag}"
+    );
+    assert_eq!(
+        normalize(&out_modern, &sdk_modern),
+        normalize(&out_legacy, &sdk_legacy),
         "{tag} stdout"
     );
     assert_eq!(
-        normalize(&err_m, &sdk_m),
-        normalize(&err_l, &sdk_l),
+        normalize(&err_modern, &sdk_modern),
+        normalize(&err_legacy, &sdk_legacy),
         "{tag} stderr"
     );
     if make_src {
         let copied_m = std::fs::read_to_string(
-            sdk_m.join("frameworks/projects/framework/bundles/de_DE/test.properties"),
+            sdk_modern.join("frameworks/projects/framework/bundles/de_DE/test.properties"),
         )
         .expect("modern copied bundle");
         let copied_l = std::fs::read_to_string(
-            sdk_l.join("frameworks/projects/framework/bundles/de_DE/test.properties"),
+            sdk_legacy.join("frameworks/projects/framework/bundles/de_DE/test.properties"),
         )
         .expect("legacy copied bundle");
         assert_eq!(copied_m, copied_l);

@@ -129,28 +129,38 @@ fn asc_plain_compile_matches_legacy() {
 
 #[test]
 fn asc_parse_tree_and_instructions_match_legacy() {
-    let mut parsetree = Options::default();
-    parsetree.show_parsetrees = true;
+    let parsetree = Options {
+        show_parsetrees: true,
+        ..Options::default()
+    };
     compare("asc-p", "var x = 1;\n", &parsetree, &["-p"]);
 
-    let mut instructions = Options::default();
-    instructions.show_instructions = true;
+    let instructions = Options {
+        show_instructions: true,
+        ..Options::default()
+    };
     compare("asc-i", "var x = 1;\n", &instructions, &["-i"]);
 
-    let mut machinecode = Options::default();
-    machinecode.show_instructions = true;
-    machinecode.show_machinecode = true;
+    let machinecode = Options {
+        show_instructions: true,
+        show_machinecode: true,
+        ..Options::default()
+    };
     compare("asc-m", "var x = 1;\n", &machinecode, &["-m"]);
 }
 
 #[test]
 fn asc_debug_and_as3_dialect_match_legacy() {
-    let mut debug = Options::default();
-    debug.emit_debug_info = true;
+    let debug = Options {
+        emit_debug_info: true,
+        ..Options::default()
+    };
     compare("asc-d", "var x = 1;\n", &debug, &["-d"]);
 
-    let mut as3 = Options::default();
-    as3.dialect = 10;
+    let as3 = Options {
+        dialect: 10,
+        ..Options::default()
+    };
     compare(
         "asc-as3",
         "package { public class A {} }\n",
@@ -161,9 +171,11 @@ fn asc_debug_and_as3_dialect_match_legacy() {
 
 #[test]
 fn asc_swf_g_quirk_and_config_match_legacy() {
-    let mut swf = Options::default();
-    swf.swf_options = "Good,550,400,24-g".to_string();
-    swf.emit_debug_info = true;
+    let swf = Options {
+        swf_options: "Good,550,400,24-g".to_string(),
+        emit_debug_info: true,
+        ..Options::default()
+    };
     compare(
         "asc-swf",
         "var x = 1;\n",
@@ -171,8 +183,10 @@ fn asc_swf_g_quirk_and_config_match_legacy() {
         &["--swf", "Good,550,400,24-g"],
     );
 
-    let mut configured = Options::default();
-    configured.config_vars = vec![("NS".into(), "flag".into(), "true".into())];
+    let configured = Options {
+        config_vars: vec![("NS".into(), "flag".into(), "true".into())],
+        ..Options::default()
+    };
     compare(
         "asc-config",
         "var x = 1;\n",
