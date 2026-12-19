@@ -45,7 +45,7 @@ pub use digest::{
 };
 pub use group::{DefOwner, SwcGroup};
 pub use harvest::{
-    LibraryInterface, class_catalog_from_library_swf, class_catalog_from_swc,
+    LibraryInterface, catalog_from_swc, class_catalog_from_library_swf, class_catalog_from_swc,
     interface_map_from_catalog, interface_map_from_library_swf, interface_map_from_swc,
     interface_set_from_library_swf, interface_set_from_swc, merge_interface_maps,
     merge_namespace_value_maps, merge_skin_part_maps, namespace_value_map_from_catalog,

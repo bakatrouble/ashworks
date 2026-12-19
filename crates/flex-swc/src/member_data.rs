@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use super::chains::ChainsError;
-use super::harvest::{class_catalog_from_library_swf, with_library_bytes};
+use super::harvest::{catalog_from_swc, class_catalog_from_library_swf};
 
 /// Dotted type → member name → declared return base name (`"*"` untyped).
 pub type MemberReturns = HashMap<String, HashMap<String, String>>;
@@ -110,7 +110,7 @@ pub fn member_info_from_catalog(catalog: &abc_core::catalog::ClassCatalog) -> Me
 
 /// [`member_info_from_library_swf`] over a `.swc` path.
 pub fn member_info_from_swc(path: &Path) -> Result<MemberInfoMap, ChainsError> {
-    with_library_bytes(path, member_info_from_library_swf)
+    Ok(member_info_from_catalog(&*catalog_from_swc(path)?))
 }
 
 /// Interface member/bases map from one `library.swf`: dotted interface
@@ -155,7 +155,7 @@ pub fn member_data_from_catalog(
 
 /// [`member_data_from_library_swf`] over a `.swc` path.
 pub fn member_data_from_swc(path: &Path) -> Result<(MemberReturns, ImplementsMap), ChainsError> {
-    with_library_bytes(path, member_data_from_library_swf)
+    Ok(member_data_from_catalog(&*catalog_from_swc(path)?))
 }
 
 /// Single-pass implements+bases harvest from one `library.swf`
@@ -200,5 +200,5 @@ pub fn implements_and_bases_from_catalog(
 pub fn implements_and_bases_from_swc(
     path: &Path,
 ) -> Result<(ImplementsMap, HashMap<String, Vec<String>>), ChainsError> {
-    with_library_bytes(path, implements_and_bases_from_library_swf)
+    Ok(implements_and_bases_from_catalog(&*catalog_from_swc(path)?))
 }

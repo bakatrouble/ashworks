@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use super::chains::ChainsError;
-use super::harvest::{class_catalog_from_library_swf, with_library_bytes};
+use super::harvest::{catalog_from_swc, class_catalog_from_library_swf};
 use super::member_data::{LibraryMember, LibraryMemberKind, MemberInfoMap, insert_library_member};
 use super::member_merge::merge_member_info_maps;
 
@@ -111,7 +111,7 @@ pub(crate) fn member_tables_from_catalog(
 
 /// [`member_tables_from_library_swf`] over a `.swc` path.
 pub fn member_tables_from_swc(path: &Path) -> Result<LibraryMemberTables, ChainsError> {
-    with_library_bytes(path, member_tables_from_library_swf)
+    Ok(member_tables_from_catalog(&*catalog_from_swc(path)?))
 }
 
 /// Merge `other` split tables into `tables` (first entry per

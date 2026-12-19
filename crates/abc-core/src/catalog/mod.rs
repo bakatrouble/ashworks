@@ -16,12 +16,16 @@
 //! answers are identical.
 
 mod build;
+mod codec;
+mod codec_read;
 mod member;
 mod meta;
 mod qname;
 mod swc_member;
 
 pub use build::ClassCatalog;
+pub use codec::encode_catalog;
+pub use codec_read::decode_catalog;
 
 /// Namespace flavor of a member trait (wire-kind derived), mirroring
 /// the ASC `ObjectValue` namespace kinds the compiler-core tables

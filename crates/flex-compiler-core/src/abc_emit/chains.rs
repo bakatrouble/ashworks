@@ -130,15 +130,12 @@ impl PlayerglobalChains {
         Self::default()
     }
 
-    /// Build from one `.swc` file path: one archive open, one
-    /// `library.swf` catalog build, every map projected from it
-    /// (FLEX-296; previously seven independent parses).
+    /// Build from one `.swc` file path: the process-shared catalog
+    /// build (FLEX-314; previously one archive open + catalog build
+    /// per caller), every map projected from it (FLEX-296;
+    /// previously seven independent parses).
     pub fn from_swc(path: &Path) -> Result<Self, String> {
-        let archive = flex_swc::SwcArchive::open(path).map_err(|e| e.to_string())?;
-        let bytes = archive
-            .library_bytes(flex_swc::LIBRARY_SWF)
-            .ok_or_else(|| format!("{}: no library.swf", path.display()))?;
-        let catalog = flex_swc::class_catalog_from_library_swf(bytes);
+        let catalog = flex_swc::catalog_from_swc(path).map_err(|e| e.to_string())?;
         let (member_returns, implements) = flex_swc::member_data_from_catalog(&catalog);
         Ok(Self {
             supers: flex_swc::superclass_map_from_catalog(&catalog),

@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use super::chains::ChainsError;
-use super::harvest::{class_catalog_from_library_swf, with_library_bytes};
+use super::harvest::{catalog_from_swc, class_catalog_from_library_swf};
 
 /// Resolved `(key, value)` pairs of one metadata entry (`None` where a
 /// pool index is 0 or unresolvable).
@@ -68,6 +68,13 @@ pub fn class_metadata_presence_from_library_swf(
     metadata_name: &str,
 ) -> HashSet<String> {
     let catalog = class_catalog_from_library_swf(swf_bytes);
+    class_metadata_presence_from_catalog(&catalog, metadata_name)
+}
+
+pub(crate) fn class_metadata_presence_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+    metadata_name: &str,
+) -> HashSet<String> {
     let mut classes = HashSet::new();
     for (class, name, _) in catalog.script_metadata() {
         if name == metadata_name {
@@ -143,7 +150,7 @@ pub(crate) fn class_metadata_all_from_catalog(
 /// [`class_metadata_all_from_library_swf`] over a `.swc` path (one
 /// archive open + one `library.swf` parse).
 pub fn class_metadata_all_from_swc(path: &Path) -> Result<SwcClassMetadata, ChainsError> {
-    with_library_bytes(path, class_metadata_all_from_library_swf)
+    Ok(class_metadata_all_from_catalog(&*catalog_from_swc(path)?))
 }
 
 /// [`class_metadata_map_from_library_swf`] over a `.swc` file path.
@@ -152,9 +159,11 @@ pub fn class_metadata_map_from_swc(
     metadata_name: &str,
     key: Option<&str>,
 ) -> Result<HashMap<String, String>, ChainsError> {
-    with_library_bytes(path, |bytes| {
-        class_metadata_map_from_library_swf(bytes, metadata_name, key)
-    })
+    Ok(class_metadata_map_from_catalog(
+        &*catalog_from_swc(path)?,
+        metadata_name,
+        key,
+    ))
 }
 
 /// [`class_metadata_presence_from_library_swf`] over a `.swc` path.
@@ -162,9 +171,10 @@ pub fn class_metadata_presence_from_swc(
     path: &Path,
     metadata_name: &str,
 ) -> Result<HashSet<String>, ChainsError> {
-    with_library_bytes(path, |bytes| {
-        class_metadata_presence_from_library_swf(bytes, metadata_name)
-    })
+    Ok(class_metadata_presence_from_catalog(
+        &*catalog_from_swc(path)?,
+        metadata_name,
+    ))
 }
 
 /// Dotted classes carrying `[Mixin]` metadata in one `.swc` (see

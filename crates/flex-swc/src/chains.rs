@@ -20,7 +20,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::path::Path;
 
-use super::harvest::{class_catalog_from_library_swf, with_library_bytes};
+use super::harvest::{catalog_from_swc, class_catalog_from_library_swf};
 
 /// Compile error surface for chain extraction (I/O, ZIP, SWF decode).
 #[derive(Debug, thiserror::Error)]
@@ -90,7 +90,7 @@ pub fn dynamic_classes_from_catalog(catalog: &abc_core::catalog::ClassCatalog) -
 
 /// [`dynamic_classes_from_library_swf`] over a `.swc` file path.
 pub fn dynamic_classes_from_swc(path: &Path) -> Result<HashSet<String>, ChainsError> {
-    with_library_bytes(path, dynamic_classes_from_library_swf)
+    Ok(dynamic_classes_from_catalog(&*catalog_from_swc(path)?))
 }
 
 /// [`superclass_map_from_library_swf`] over a `.swc` file path.
@@ -98,7 +98,7 @@ pub fn dynamic_classes_from_swc(path: &Path) -> Result<HashSet<String>, ChainsEr
 /// Missing files, missing `library.swf` entries and undecodable payloads
 /// are errors (the caller decides whether an absent map is fatal).
 pub fn superclass_map_from_swc(path: &Path) -> Result<HashMap<String, String>, ChainsError> {
-    with_library_bytes(path, superclass_map_from_library_swf)
+    Ok(superclass_map_from_catalog(&*catalog_from_swc(path)?))
 }
 
 /// Merge `other` into `map` (first entry wins, mirroring catalog

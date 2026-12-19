@@ -124,3 +124,154 @@ fn catalog_from_payloads_skips_garbage() {
     let catalog = ClassCatalog::from_payloads(&[&[1, 2, 3][..], b""]);
     assert!(catalog.classes().is_empty());
 }
+use std::collections::HashSet;
+
+use abc_core::catalog::{
+    CatalogClassMeta, CatalogLibraryMember, CatalogMember, CatalogMemberDetail, ClassInfo,
+    LibraryMemberKindFact, NamespaceFact, decode_catalog, encode_catalog,
+};
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one fixture covering every codec field"
+)]
+fn sample_catalog() -> ClassCatalog {
+    ClassCatalog::from_parts(
+        vec![ClassInfo {
+            qname: Some("flash.display.Sprite".to_string()),
+            qname_swc: Some("flash.display.Sprite".to_string()),
+            base: Some("flash.display.DisplayObject".to_string()),
+            base_swc: None,
+            interfaces: vec!["flash.events.IEventDispatcher".to_string()],
+            interface_candidates: vec![
+                "flash.events.IEventDispatcher".to_string(),
+                "flash.accessibility.AccessibilityImplementation".to_string(),
+            ],
+            is_interface: false,
+            is_final: false,
+            is_dynamic: true,
+            members: vec![CatalogMember {
+                name: "addChild".to_string(),
+                type_name: Some("void".to_string()),
+                writable: true,
+                is_method: true,
+                percent_proxy: false,
+                percent_proxy_name: Some("addChild".to_string()),
+                format: None,
+                instance_type: Some("flash.display.DisplayObject".to_string()),
+                array_element_type: None,
+                bindable: true,
+                bindable_events: vec![("childAdded".to_string(), true)],
+                is_const: false,
+                is_static: false,
+                bindable_style: true,
+                is_getter: false,
+                is_setter: true,
+            }],
+            member_details: vec![CatalogMemberDetail {
+                name: "getChildAt".to_string(),
+                namespaces: vec![
+                    NamespaceFact {
+                        kind: NsKindFact::Public,
+                        uri: String::new(),
+                    },
+                    NamespaceFact {
+                        kind: NsKindFact::Custom,
+                        uri: "http://example/ns".to_string(),
+                    },
+                ],
+                has_get: true,
+                has_set: false,
+                has_method: true,
+                is_static: true,
+                is_const: false,
+                is_final: true,
+                is_data: false,
+                param_types: vec!["int".to_string(), "?".to_string()],
+                value_type: Some("*".to_string()),
+                init_null: true,
+            }],
+            meta: CatalogClassMeta {
+                default_property: Some("children".to_string()),
+                styles: vec![(
+                    "color".to_string(),
+                    Some("uint".to_string()),
+                    Some("Color".to_string()),
+                )],
+                excludes: vec![("width".to_string(), "layout".to_string())],
+                effects: vec!["resize".to_string()],
+                events: vec!["click".to_string()],
+                event_types: vec![("click".to_string(), "flash.events.MouseEvent".to_string())],
+                imxmlobject: true,
+                deprecated: Some((Some("1.0".to_string()), None, Some("use other".to_string()))),
+                bindable: false,
+                bindable_events: vec![("ready".to_string(), false)],
+                frame_factory_class: Some("spark:Foo".to_string()),
+            },
+            skin_parts: vec![("labelDisplay".to_string(), true)],
+            library_members: vec![(
+                "stage".to_string(),
+                CatalogLibraryMember {
+                    kind: LibraryMemberKindFact::Getter,
+                    return_type: "flash.display.Stage".to_string(),
+                    namespace_uri: String::new(),
+                    namespace_kind: 0x16,
+                    is_final: false,
+                    also_getter: false,
+                    also_setter: true,
+                },
+            )],
+            member_returns: vec![(
+                "getChildAt".to_string(),
+                "flash.display.DisplayObject".to_string(),
+            )],
+            interface_members: vec!["addEventListener".to_string()],
+            instance_members: Vec::new(),
+            static_members: vec![(
+                "VERSION".to_string(),
+                CatalogLibraryMember {
+                    kind: LibraryMemberKindFact::Field,
+                    return_type: "String".to_string(),
+                    namespace_uri: "public".to_string(),
+                    namespace_kind: 0x18,
+                    is_final: true,
+                    also_getter: true,
+                    also_setter: false,
+                },
+            )],
+        }],
+        HashSet::from(["flash.utils.getTimer".to_string()]),
+        vec![(
+            "mx.core.mx_internal".to_string(),
+            "http://mx/core".to_string(),
+        )],
+        vec![(
+            "flash.display.Sprite".to_string(),
+            "Event".to_string(),
+            vec![
+                (Some("name".to_string()), Some("click".to_string())),
+                (None, None),
+            ],
+        )],
+    )
+}
+
+#[test]
+fn round_trip_preserves_catalog() {
+    let catalog = sample_catalog();
+    let bytes = encode_catalog(&catalog);
+    assert_eq!(decode_catalog(&bytes), Some(catalog));
+}
+
+#[test]
+fn corrupt_inputs_miss() {
+    let bytes = encode_catalog(&sample_catalog());
+    assert_eq!(decode_catalog(&bytes[..bytes.len() - 1]), None);
+    let mut trailing = bytes.clone();
+    trailing.push(0);
+    assert_eq!(decode_catalog(&trailing), None);
+    let mut bad_magic = bytes.clone();
+    bad_magic[0] = b'X';
+    assert_eq!(decode_catalog(&bad_magic), None);
+    assert_eq!(decode_catalog(&[]), None);
+}

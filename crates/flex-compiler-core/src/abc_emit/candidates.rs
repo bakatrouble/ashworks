@@ -74,8 +74,18 @@ pub(super) fn playerglobal_candidates() -> Vec<PathBuf> {
         // After the env roots: precedence preserved when both resolve.
         roots.push(flexlib.join("libs/player"));
     }
-    let mut out = Vec::new();
+    // The env roots and the noted flexlib root usually name the same
+    // directory (`PLAYERGLOBAL_HOME`, `FLEX_HOME/frameworks/libs/player`
+    // and `{flexlib}/libs/player`): scan each distinct root once
+    // (first occurrence wins, precedence unchanged).
+    let mut unique_roots: Vec<PathBuf> = Vec::new();
     for root in roots {
+        if !unique_roots.contains(&root) {
+            unique_roots.push(root);
+        }
+    }
+    let mut out = Vec::new();
+    for root in unique_roots {
         if root.is_file() {
             out.push(root);
             continue;

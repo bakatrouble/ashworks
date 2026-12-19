@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::{Arc, Mutex, OnceLock, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
@@ -20,9 +20,11 @@ use crate::SymbolTable;
 /// ABC parse) per pass — ~30% of compile CPU on the hello-world
 /// profile. Sharing is output-identical: entries are pure functions
 /// of the SWC bytes, keyed by `(location, mtime, len)` (the
-/// `SwcCache` freshness contract plus length). The archive cache
-/// and sibling-source map stay per-instance (watch-mode source
-/// edits must re-parse; parsed hits short-circuit both).
+/// `SwcCache` freshness contract plus length). The catalog build
+/// itself is the flex-swc process-wide memo (FLEX-314), so the
+/// chains/member harvests share it; the sibling-source map stays
+/// per-instance (watch-mode source edits must re-parse; parsed
+/// hits short-circuit both).
 /// Freshness key for the shared memos: `(mtime secs, len)` from
 /// metadata — the `SwcCache` contract plus length, so a same-second
 /// rewrite with different content (different size) still misses.
@@ -35,7 +37,6 @@ type PackageFunctions = HashMap<String, (SwcKey, HashSet<String>)>;
 
 #[derive(Debug)]
 pub struct AbcCache {
-    swc: Mutex<flex_swc::SwcCache>,
     parsed: Arc<RwLock<ParsedClasses>>,
     /// Package-level function QNames per SWC (see [`AbcCache::is_package_function`]).
     package_functions: Arc<RwLock<PackageFunctions>>,
@@ -62,7 +63,6 @@ fn shared_package_functions() -> Arc<RwLock<PackageFunctions>> {
 impl Default for AbcCache {
     fn default() -> Self {
         Self {
-            swc: Mutex::new(flex_swc::SwcCache::new()),
             parsed: shared_parsed(),
             package_functions: shared_package_functions(),
             sources: RwLock::new(HashMap::new()),
@@ -117,7 +117,7 @@ impl AbcCache {
         {
             return Arc::clone(v);
         }
-        let value = Arc::new(self.parse_library(location));
+        let value = Arc::new(Self::parse_library(location));
         if let Ok(mut w) = self.parsed.write() {
             match w.get(location) {
                 Some((k, v)) if *k == key => return Arc::clone(v),
@@ -129,62 +129,17 @@ impl AbcCache {
         value
     }
 
-    /// `library.swf` bytes for the SWC at `location` (`None` for non-SWC
-    /// locations and any unreadable step).
-    fn library_bytes(&self, location: &str) -> Option<Vec<u8>> {
-        let path = Path::new(location);
-        if path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_none_or(|ext| !ext.eq_ignore_ascii_case("swc"))
-        {
-            return None;
-        }
-        // Fresh-hit fast path under the lock; the miss read
-        // runs unlocked — pooled installs must never execute
-        // while holding this mutex (install helping would run
-        // a sibling task on this thread that re-locks).
-        let modified = flex_swc::cache::file_mtime(path);
-        let hit = {
-            let swc = self.swc.lock().ok()?;
-            swc.get(location)
-                .filter(|c| c.modified == modified)
-                .and_then(|c| c.archive.library_bytes(flex_swc::LIBRARY_SWF))
-                .map(Vec::from)
-        };
-        if hit.is_some() {
-            return hit;
-        }
-        let (archive, catalog) = flex_swc::cache::read_catalog_at(path).ok()?;
-        let entry = flex_swc::CachedSwc {
-            location: location.to_string(),
-            modified,
-            archive,
-            catalog,
-        };
-        self.swc.lock().ok()?.insert(location.to_string(), entry);
-        let swc = self.swc.lock().ok()?;
-        swc.get(location)
-            .and_then(|c| c.archive.library_bytes(flex_swc::LIBRARY_SWF))
-            .map(Vec::from)
-    }
-
     /// Parsed class map for one archive (empty on any unreadable step).
-    fn parse_library(&self, location: &str) -> HashMap<String, StoredClass> {
+    /// The catalog comes from the flex-swc process-wide memo
+    /// (FLEX-314): one build per SWC shared with the harvests,
+    /// instead of a private re-decode of every payload. Payload
+    /// order is SWF tag order (the index-map order was hash order);
+    /// per-QName projection is last-wins either way.
+    fn parse_library(location: &str) -> HashMap<String, StoredClass> {
         let mut out = HashMap::new();
-        let Some(bytes) = self.library_bytes(location) else {
+        let Ok(catalog) = flex_swc::catalog_from_swc(Path::new(location)) else {
             return out;
         };
-        let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes) else {
-            return out;
-        };
-        let payloads: Vec<&[u8]> = index
-            .abc_by_script
-            .values()
-            .chain(index.unnamed_abcs.iter())
-            .map(Vec::as_slice)
-            .collect();
-        let catalog = abc::catalog::ClassCatalog::from_payloads(&payloads);
         catalog_into(&catalog, &mut out);
         fold_vector_specializations(&mut out);
         out
@@ -201,16 +156,7 @@ impl AbcCache {
             return v.clone();
         }
         let mut out = HashSet::new();
-        if let Some(bytes) = self.library_bytes(location)
-            && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
-        {
-            let payloads: Vec<&[u8]> = index
-                .abc_by_script
-                .values()
-                .chain(index.unnamed_abcs.iter())
-                .map(Vec::as_slice)
-                .collect();
-            let catalog = abc::catalog::ClassCatalog::from_payloads(&payloads);
+        if let Ok(catalog) = flex_swc::catalog_from_swc(Path::new(location)) {
             out = package_functions_from_catalog(&catalog);
         }
         if let Ok(mut w) = self.package_functions.write() {

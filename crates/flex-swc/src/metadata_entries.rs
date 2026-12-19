@@ -15,7 +15,7 @@
 use std::path::Path;
 
 use crate::chains::ChainsError;
-use crate::harvest::class_catalog_from_library_swf;
+use crate::harvest::{catalog_from_swc, class_catalog_from_library_swf};
 
 /// One `[Effect]` entry's `(trigger, event)` pair (Java
 /// `processEffectTriggerMetaData`: trigger from the `name` item else the
@@ -56,6 +56,12 @@ pub fn inheriting_style_from_items(items: &[(Option<String>, Option<String>)]) -
 #[must_use]
 pub fn class_effect_triggers_from_library_swf(swf_bytes: &[u8]) -> Vec<EffectTriggerEntry> {
     let catalog = class_catalog_from_library_swf(swf_bytes);
+    class_effect_triggers_from_catalog(&catalog)
+}
+
+pub(crate) fn class_effect_triggers_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> Vec<EffectTriggerEntry> {
     let mut out = Vec::new();
     for (class, name, items) in catalog.script_metadata() {
         if name == "Effect"
@@ -72,6 +78,12 @@ pub fn class_effect_triggers_from_library_swf(swf_bytes: &[u8]) -> Vec<EffectTri
 #[must_use]
 pub fn class_inheriting_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String, String)> {
     let catalog = class_catalog_from_library_swf(swf_bytes);
+    class_inheriting_styles_from_catalog(&catalog)
+}
+
+pub(crate) fn class_inheriting_styles_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for (class, name, items) in catalog.script_metadata() {
         if name == "Style"
@@ -110,6 +122,12 @@ pub fn style_from_items(items: &[(Option<String>, Option<String>)]) -> Option<(S
 #[must_use]
 pub fn class_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String, String, bool)> {
     let catalog = class_catalog_from_library_swf(swf_bytes);
+    class_styles_from_catalog(&catalog)
+}
+
+pub(crate) fn class_styles_from_catalog(
+    catalog: &abc_core::catalog::ClassCatalog,
+) -> Vec<(String, String, bool)> {
     let mut out = Vec::new();
     for (class, name, items) in catalog.script_metadata() {
         if name == "Style"
@@ -121,36 +139,21 @@ pub fn class_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String, String, b
     out
 }
 
-fn entries_from_swc(
-    path: &Path,
-    read: fn(&[u8]) -> Vec<EffectTriggerEntry>,
-) -> Result<Vec<EffectTriggerEntry>, ChainsError> {
-    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
-    let bytes = archive
-        .library_bytes(crate::LIBRARY_SWF)
-        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
-    Ok(read(bytes))
-}
-
 /// [`class_effect_triggers_from_library_swf`] over a `.swc` file path.
 pub fn class_effect_triggers_from_swc(path: &Path) -> Result<Vec<EffectTriggerEntry>, ChainsError> {
-    entries_from_swc(path, class_effect_triggers_from_library_swf)
+    Ok(class_effect_triggers_from_catalog(&*catalog_from_swc(
+        path,
+    )?))
 }
 
 /// [`class_styles_from_library_swf`] over a `.swc` path.
 pub fn class_styles_from_swc(path: &Path) -> Result<Vec<(String, String, bool)>, ChainsError> {
-    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
-    let bytes = archive
-        .library_bytes(crate::LIBRARY_SWF)
-        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
-    Ok(class_styles_from_library_swf(bytes))
+    Ok(class_styles_from_catalog(&*catalog_from_swc(path)?))
 }
 
 /// [`class_inheriting_styles_from_library_swf`] over a `.swc` path.
 pub fn class_inheriting_styles_from_swc(path: &Path) -> Result<Vec<(String, String)>, ChainsError> {
-    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
-    let bytes = archive
-        .library_bytes(crate::LIBRARY_SWF)
-        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
-    Ok(class_inheriting_styles_from_library_swf(bytes))
+    Ok(class_inheriting_styles_from_catalog(&*catalog_from_swc(
+        path,
+    )?))
 }

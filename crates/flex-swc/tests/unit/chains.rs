@@ -266,3 +266,20 @@ fn playerglobal_sprite_chain_matches_reference() {
         "reference script-init dance order (most-ancestral-first)",
     );
 }
+
+#[test]
+fn catalog_from_swc_memoizes_per_location() {
+    let Some(swc) = sdk_swc(
+        "frameworks/libs/player/10.2/playerglobal.swc",
+        "catalog_memo",
+    ) else {
+        return;
+    };
+    let first = flex_swc::catalog_from_swc(&swc).expect("playerglobal catalog builds");
+    let second = flex_swc::catalog_from_swc(&swc).expect("playerglobal catalog builds");
+    assert!(
+        std::sync::Arc::ptr_eq(&first, &second),
+        "second call must serve the process-wide memo, not rebuild"
+    );
+    assert!(!first.classes().is_empty(), "catalog carries classes");
+}

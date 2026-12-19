@@ -45,6 +45,24 @@ impl ClassCatalog {
         catalog
     }
 
+    /// Assemble from already-built parts (the cache codec decode
+    /// side in `super::codec_read`; public so codec round-trip
+    /// tests in `tests/unit` can build fixtures).
+    #[must_use]
+    pub fn from_parts(
+        classes: Vec<ClassInfo>,
+        package_functions: HashSet<String>,
+        namespace_values: Vec<(String, String)>,
+        script_metadata: Vec<super::ScriptMetadataEntry>,
+    ) -> Self {
+        ClassCatalog {
+            classes,
+            package_functions,
+            namespace_values,
+            script_metadata,
+        }
+    }
+
     /// Build from raw ABC payloads (undecodable payloads skipped,
     /// matching the historical readers).
     #[must_use]
