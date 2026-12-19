@@ -81,7 +81,7 @@ impl Codegen<'_> {
             }
         }
         for line in named {
-            self.root_props_push(super::super::genco_render::render_line(&line));
+            self.root_props_push(line);
         }
         let class = self.root_class.clone();
         // Version < 4 roots route default-property children to
@@ -225,9 +225,7 @@ impl Codegen<'_> {
                         body_lines: Vec::new(),
                     }),
                 );
-                self.root_props_push(format!(
-                    "this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction({fname});"
-                ));
+                self.root_props_push(quote!(this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction($fname);));
             }
             // An empty content array materializes nothing (the reserved
             // number stays unused); state-filtered children built during
@@ -237,10 +235,11 @@ impl Codegen<'_> {
             // each default-content child directly in the constructor
             // properties section, in document order.
             for call in &content {
-                self.root_props_push(format!("{call};"));
+                self.root_props_push(quote!($call;));
             }
         } else if !content.is_empty() {
-            self.root_props_push(format!("this.mxmlContent = [{}];", content.join(", ")));
+            let joined = content.join(", ");
+            self.root_props_push(quote!(this.mxmlContent = [$joined];));
         }
         Ok(())
     }

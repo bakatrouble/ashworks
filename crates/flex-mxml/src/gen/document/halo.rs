@@ -1,5 +1,7 @@
 //! Halo-root helpers + root-service rejection (split from `document`).
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node};
 
 use super::super::names::{color_value, event_type, is_color_prop};
@@ -10,7 +12,7 @@ impl Codegen<'_> {
     /// Root property lines collected here so declarations (sorted by id)
     /// and content land in the constructor's `// properties` section in
     /// reference order: named props, content line, declaration calls.
-    pub(super) fn root_props_push(&mut self, line: String) {
+    pub(super) fn root_props_push(&mut self, line: genco_as3::Tokens) {
         self.body.push(line);
     }
 
@@ -207,10 +209,7 @@ impl Codegen<'_> {
                 body: attr.value.trim().to_string(),
                 line,
             });
-            self.root_events.push(format!(
-                "{target}.addEventListener(\"{}\", {method});",
-                attr.name
-            ));
+            self.root_events.push(quote!($target.addEventListener($(super::super::genco_render::quoted(&attr.name)), $method);));
             return;
         }
         if is_binding_value(&attr.value) {
@@ -245,10 +244,12 @@ impl Codegen<'_> {
                 if super::super::names::is_style_attr(&attr.name, info)
                     || attr.name == "backgroundColor"
                 {
+                    let attr_name = &attr.name;
                     self.root_style_inits
-                        .push(format!("{target}.{} = {prop};", attr.name));
+                        .push(quote!($target.$attr_name = $prop;));
                 } else {
-                    self.root_props_push(format!("{target}.{} = {prop};", attr.name));
+                    let attr_name = &attr.name;
+                    self.root_props_push(quote!($target.$attr_name = $prop;));
                 }
                 return;
             }
@@ -256,18 +257,18 @@ impl Codegen<'_> {
         if super::super::names::is_style_attr(&attr.name, info) || attr.name == "backgroundColor" {
             let (prop, expr) =
                 super::super::values::prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
-            self.root_style_inits
-                .push(format!("{target}.{prop} = {expr};"));
+            self.root_style_inits.push(quote!($target.$prop = $expr;));
             return;
         }
         if is_color_prop(&attr.name, info)
             && let Some(n) = color_value(&attr.value)
         {
-            self.root_props_push(format!("{target}.{} = {n};", attr.name));
+            let attr_name = &attr.name;
+            self.root_props_push(quote!($target.$attr_name = $n;));
             return;
         }
         let (prop, expr) =
             super::super::values::prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
-        self.root_props_push(format!("{target}.{prop} = {expr};"));
+        self.root_props_push(quote!($target.$prop = $expr;));
     }
 }

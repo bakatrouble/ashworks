@@ -57,21 +57,21 @@ pub(crate) struct Codegen<'a> {
     /// State lines (`currentState`, factories, `states` array) go to
     /// `states_lines` instead (emitted after the `// events` section,
     /// like `getStatesDeclaration`).
-    pub(crate) body: Vec<String>,
+    pub(crate) body: Vec<genco_as3::Tokens>,
     /// Constructor `// events` lines for root event listeners.
-    pub(crate) root_events: Vec<String>,
+    pub(crate) root_events: Vec<genco_as3::Tokens>,
     /// `getStatesDeclaration` lines (after `// events`, before the
     /// binding-execution loop).
-    pub(crate) states_lines: Vec<String>,
+    pub(crate) states_lines: Vec<genco_as3::Tokens>,
     /// Root style initializers for the `moduleFactory` styleDeclaration
     /// guard (`emitComponentStyleSettings`).
-    pub(crate) root_style_inits: Vec<String>,
+    pub(crate) root_style_inits: Vec<genco_as3::Tokens>,
     /// `TagN` counters by short type name (arrays, components, root).
     pub(crate) counters: BTreeMap<String, usize>,
     /// Supporting definitions + event methods in emission order.
     pub(crate) support: Vec<SupportEntry>,
     /// Declaration constructor calls, sorted by id at assembly.
-    pub(crate) decl_calls: BTreeMap<String, String>,
+    pub(crate) decl_calls: BTreeMap<String, genco_as3::Tokens>,
     /// Declaration support entries, keyed by id (sorted at assembly).
     pub(crate) decl_defs: BTreeMap<String, Vec<SupportEntry>>,
     /// Halo `_documentDescriptor_` lines (built during the walk).
@@ -317,12 +317,15 @@ impl<'a> Codegen<'a> {
             })
             .collect()
     }
-    pub(crate) fn stmt(&mut self, line: String) {
+    pub(crate) fn stmt(&mut self, line: genco_as3::Tokens) {
         self.body.push(line);
     }
 
     pub(crate) fn comment(&mut self, text: &str) {
-        self.stmt(format!("// {text}"));
+        let mut line = genco_as3::Tokens::new();
+        line.append("// ");
+        line.append(text);
+        self.stmt(line);
     }
 }
 

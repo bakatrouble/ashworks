@@ -96,8 +96,7 @@ impl Codegen<'_> {
             body_lines,
         }));
         self.support.extend(defs.into_iter().map(SupportEntry::Def));
-        self.decl_calls
-            .insert(member.clone(), format!("{fname}();"));
+        self.decl_calls.insert(member.clone(), quote!($fname();));
         let built: Vec<SupportEntry> = self.support.drain(mark..).collect();
         self.decl_defs.entry(member).or_default().extend(built);
         Ok(())
@@ -304,8 +303,7 @@ impl Codegen<'_> {
             line,
             body_lines: Vec::new(),
         }));
-        self.decl_calls
-            .insert(id.to_string(), format!("{fname}();"));
+        self.decl_calls.insert(id.to_string(), quote!($fname();));
         if let Some(def) = self.support.pop() {
             self.decl_defs.entry(id.to_string()).or_default().push(def);
         }

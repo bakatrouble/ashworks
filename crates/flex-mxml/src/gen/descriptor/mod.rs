@@ -1,6 +1,8 @@
 //! Halo descriptor path: `UIComponentDescriptor` trees
 //! (`DescriptorGenerator.addDescriptorInitializerFragments`).
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node};
 
 use super::manifest::EVENT_ATTRS;
@@ -165,11 +167,11 @@ impl Codegen<'_> {
             // root properties rather than descriptor `propertiesFactory`
             // entries for the MXML 2006 explicit-override syntax.
             let states = self.explicit_states.clone().unwrap_or_default();
-            self.body
-                .push(format!("this.states = [{}];", states.join(", ")));
+            let joined = states.join(", ");
+            self.body.push(quote!(this.states = [$joined];));
             props.retain(|prop| {
                 if let Some(value) = prop.strip_prefix("transitions: ") {
-                    self.body.push(format!("this.transitions = {value};"));
+                    self.body.push(quote!(this.transitions = $value;));
                     false
                 } else {
                     true

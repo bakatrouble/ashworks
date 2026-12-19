@@ -329,7 +329,7 @@ impl Codegen<'_> {
         e.push_line("       ");
         e.push_line("        // properties");
         for line in &self.body {
-            e.push_tokens(indented(INDENT, raw(line)));
+            e.push_tokens(indented(INDENT, line.clone()));
         }
         // Declaration calls (`MxmlDocument.declarations` TreeMap
         // order): each maps to its declaring element's line
@@ -339,16 +339,16 @@ impl Codegen<'_> {
                 .members
                 .get(id)
                 .map_or(0, |member| usize::try_from(member.line).unwrap_or(0));
-            e.embed_tokens(indented(INDENT, raw(call)), mxml_line);
+            e.embed_tokens(indented(INDENT, call.clone()), mxml_line);
         }
         e.push_blank();
         e.push_blank();
         e.push_line("        // events");
         for line in &self.root_events {
-            e.push_tokens(indented(INDENT, raw(line)));
+            e.push_tokens(indented(INDENT, line.clone()));
         }
         for line in &self.states_lines {
-            e.push_tokens(indented(INDENT, raw(line)));
+            e.push_tokens(indented(INDENT, line.clone()));
         }
         if !self.bindings.is_empty() {
             for _ in 0..10 {

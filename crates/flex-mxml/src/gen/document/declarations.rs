@@ -33,7 +33,7 @@ impl Codegen<'_> {
                     self.support_component(tag, attributes, children, id.clone(), false, chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
-                self.decl_calls.insert(key.clone(), format!("{call};"));
+                self.decl_calls.insert(key.clone(), quote!($call;));
                 // Move the just-built definition into the per-id buffer.
                 // Declaration factories map exactly like visual-content
                 // factories in the reference AST mode (default;
@@ -69,7 +69,7 @@ impl Codegen<'_> {
                     self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
-                self.decl_calls.insert(key.clone(), format!("{call};"));
+                self.decl_calls.insert(key.clone(), quote!($call;));
                 let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
                 self.decl_defs.entry(key).or_default().extend(built);
                 Ok(())
@@ -93,7 +93,7 @@ impl Codegen<'_> {
                     self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
-                self.decl_calls.insert(key.clone(), format!("{call};"));
+                self.decl_calls.insert(key.clone(), quote!($call;));
                 let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
                 self.decl_defs.entry(key).or_default().extend(built);
                 Ok(())
@@ -132,7 +132,7 @@ impl Codegen<'_> {
                             super::super::genco_render::raw("return temp;"),
                         ],
                     }));
-                self.decl_calls.insert(id.clone(), format!("{fname}();"));
+                self.decl_calls.insert(id.clone(), quote!($fname();));
                 if let Some(def) = self.support.pop() {
                     self.decl_defs.entry(id).or_default().push(def);
                 }
@@ -265,7 +265,7 @@ impl Codegen<'_> {
         };
         let mark = self.support.len();
         let call = self.support_component(&tag, attributes, children, id, false, chain)?;
-        self.decl_calls.insert(key.clone(), format!("{call};"));
+        self.decl_calls.insert(key.clone(), quote!($call;));
         let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
         self.decl_defs.entry(key).or_default().extend(built);
         Ok(())
@@ -357,8 +357,7 @@ impl Codegen<'_> {
                 line,
                 body_lines: Vec::new(),
             }));
-        self.decl_calls
-            .insert(id.to_string(), format!("{fname}();"));
+        self.decl_calls.insert(id.to_string(), quote!($fname();));
         if let Some(def) = self.support.pop() {
             self.decl_defs.entry(id.to_string()).or_default().push(def);
         }
