@@ -94,7 +94,7 @@ impl ComponentCollectionResult {
 
     /// Recognizes the collection-copy loop starting
     /// at `start` (Java static `read`).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "faithful port of the Java read recognizer"

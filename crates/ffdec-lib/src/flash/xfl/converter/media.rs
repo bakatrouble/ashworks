@@ -299,7 +299,7 @@ pub fn sound_usage_attrs(
     (attrs, envelope)
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "Java long mark44 widened to double for the XFL model"
 )]

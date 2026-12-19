@@ -25,7 +25,7 @@ pub struct AlphaCurve {
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::needless_range_loop,
@@ -66,7 +66,7 @@ pub fn fit_alpha(
             return Ok(None);
         }
         previous = value;
-        #[allow(clippy::cast_possible_truncation, reason = "percent in 0..=100")]
+        #[expect(clippy::cast_possible_truncation, reason = "percent in 0..=100")]
         let percent = (value * 100.0).round() as i32;
         if (f64::from(percent) * 256.0 / 100.0).round() != (value * 256.0).round() {
             return Ok(None);

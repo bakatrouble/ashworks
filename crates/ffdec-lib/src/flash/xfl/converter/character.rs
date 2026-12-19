@@ -127,7 +127,7 @@ pub const fn is_font(tag: &ResolvedTag) -> bool {
 /// Glyph count of a font tag (Java
 /// `FontTag.getCharacterCount()`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::match_same_arms,
     reason = "per-variant FontTag glyph tables share the count expression"
 )]

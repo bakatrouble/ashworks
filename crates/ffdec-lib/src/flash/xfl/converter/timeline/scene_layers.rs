@@ -12,7 +12,7 @@ use super::KEY_MODE_NORMAL;
 use super::scene::{convert_scene, empty_frame};
 use crate::flash::xfl::converter::context::Converter;
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -175,7 +175,7 @@ fn stream_range_name(
 /// Convert a timeline into scene timelines
 /// (Java `convertTimelines` scene split;
 /// sprites produce a single scene timeline).
-#[allow(
+#[expect(
     clippy::similar_names,
     reason = "scene start/end pairs mirror the Java scene records"
 )]

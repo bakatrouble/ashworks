@@ -139,7 +139,7 @@ pub fn append_edges(v1: &mut Vec<SwitchedEdge>, v2: &[SwitchedEdge]) {
 
 /// Builds the per-fill edge map for shapes
 /// `from..to` (Java `createEdgeMap` + `cleanEdgeMap`).
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "callers pass the default SipHash map built in fixSidesInLayer"
 )]
@@ -200,7 +200,7 @@ fn process_sub_path(
 /// Sorted-style concatenation (Java
 /// `createPathFromEdgeMap`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "callers pass the default SipHash map built in fixSidesInLayer"
 )]

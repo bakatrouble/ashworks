@@ -245,7 +245,7 @@ impl GridIndex {
         (i64::from(gx) << 32) ^ i64::from(gy.cast_unsigned())
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the floored cell coordinate"
     )]
@@ -253,7 +253,7 @@ impl GridIndex {
         ((x - self.min_x) / self.cell_size).floor() as i32
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the floored cell coordinate"
     )]
@@ -350,7 +350,7 @@ pub(super) fn build_containment(polygons: &mut [Polygon]) {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "group size fits f64 exactly here"
 )]

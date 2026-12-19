@@ -17,7 +17,7 @@ struct Match {
     acceleration: i32,
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) Math.round cast on blended deltas"
 )]
@@ -36,7 +36,7 @@ fn matches(predicted: i32, actual: i32) -> bool {
 /// `fit`, lines 474-536). Returns XFL
 /// acceleration (opposite sign to SWF ease).
 #[must_use]
-#[allow(
+#[expect(
     clippy::many_single_char_names,
     reason = "mirrors the Java fit local names (a/b/c curves, x/y points)"
 )]
@@ -62,13 +62,13 @@ pub fn fit(
         {
             return None;
         }
-        #[allow(clippy::cast_precision_loss, reason = "frame positions as f64")]
+        #[expect(clippy::cast_precision_loss, reason = "frame positions as f64")]
         let t = (frame - first_index) as f64 / (last_index - first_index) as f64;
         let q = t * (1.0 - t);
         numerator += q * (f64::from(sample.ratio - first.ratio) / delta - t);
         denominator += q * q;
     }
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "ease checked against [-100, 100] next"
     )]
@@ -77,7 +77,7 @@ pub fn fit(
         return None;
     }
     for frame in first_index + 1..last_index {
-        #[allow(clippy::cast_precision_loss, reason = "frame positions as f64")]
+        #[expect(clippy::cast_precision_loss, reason = "frame positions as f64")]
         let t = (frame - first_index) as f64 / (last_index - first_index) as f64;
         let mut progress = t + f64::from(ease) / 100.0 * t * (1.0 - t);
         let sample = &samples[&frame];

@@ -51,7 +51,7 @@ pub(crate) fn morph_pose(
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) Math.round cast on the morph ratio"
 )]
@@ -73,7 +73,7 @@ fn lerp_color(
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java float matrix lerp stored in the SWF float model"
 )]
@@ -276,11 +276,6 @@ pub(super) fn straight_to_curve(
     }
 }
 
-#[allow(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "mirrors the Java SHAPERECORD morph record walk"
-)]
 pub(super) fn morph_elements(
     converter: &mut Converter<'_>,
     character_id: i32,

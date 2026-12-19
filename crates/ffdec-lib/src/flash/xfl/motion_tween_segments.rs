@@ -113,15 +113,11 @@ impl SegmentSearch {
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
-    clippy::too_many_lines,
-    reason = "mirrors the Java cubic segment solve"
-)]
-#[allow(
+#[expect(
     clippy::similar_names,
     reason = "mirrors the Java sumAA/sumBB least-squares names"
 )]
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     reason = "frame-position arithmetic mirrors the Java loops"
 )]
@@ -257,7 +253,7 @@ pub fn fit_segments(
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     reason = "frame-position arithmetic mirrors the Java loops"
 )]

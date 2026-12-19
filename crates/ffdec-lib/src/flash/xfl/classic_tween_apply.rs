@@ -23,7 +23,7 @@ use super::classic_tween_detector::{DetectedKind, DetectedTween, detect_tweens};
 /// there are fewer than 4 samples, or the
 /// budget is exhausted.
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "mirrors the Java tween XML rewrite over collapsed frames"
 )]
@@ -114,7 +114,7 @@ pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher
             DetectedKind::Motion { object } => {
                 // Duration from AnimationCore duration (ms -> frames,
                 // Java lines 201-206: (lastTime+1000)/1000).
-                #[allow(
+                #[expect(
                     clippy::cast_possible_truncation,
                     clippy::cast_sign_loss,
                     reason = "whole-frame duration from millisecond span"

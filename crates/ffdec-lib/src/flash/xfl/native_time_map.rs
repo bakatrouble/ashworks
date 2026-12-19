@@ -160,7 +160,7 @@ impl NativeTimeMap {
                 let frame = t * intervals;
                 let mut start = 0_i32;
                 for j in 1..=self.strength {
-                    #[allow(clippy::cast_possible_truncation, reason = "bounded frame widths")]
+                    #[expect(clippy::cast_possible_truncation, reason = "bounded frame widths")]
                     let width = ((intervals / (f64::from(j) * harmonic)).round() as i32)
                         .min(self.intervals - start);
                     if width <= 0 {

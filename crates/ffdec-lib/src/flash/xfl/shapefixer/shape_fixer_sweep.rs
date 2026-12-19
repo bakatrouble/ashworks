@@ -5,7 +5,7 @@
 //! `handleBewList`/`detectOverlappingEdges`/
 //! `normalizeEdges`).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]

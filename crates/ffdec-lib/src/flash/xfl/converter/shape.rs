@@ -137,7 +137,7 @@ pub struct ShapePlane {
 /// (Java `convertShapeLayer` segmentation,
 /// `XFLConverter.java:970-1225`, direct-record
 /// deviation documented at module level).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::float_cmp,

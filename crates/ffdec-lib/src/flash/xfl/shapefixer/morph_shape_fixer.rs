@@ -21,7 +21,7 @@ impl MorphShapeFixer {
     /// Hook body (Java `beforeHandle` override,
     /// called from `ShapeFixer::fix` with the
     /// morph hook installed).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java beforeHandle signature"
     )]

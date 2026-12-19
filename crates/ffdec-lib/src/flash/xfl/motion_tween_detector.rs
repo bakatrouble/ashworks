@@ -50,7 +50,7 @@ pub fn fit(
     )
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::too_many_arguments,

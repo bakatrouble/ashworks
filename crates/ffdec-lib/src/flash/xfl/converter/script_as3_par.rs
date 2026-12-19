@@ -45,7 +45,7 @@ pub(super) struct FrameBodyJob {
 /// drop `__setTab_`/`__setAcc_` calls, render
 /// triple-indented. Shared by the sequential
 /// loop and the parallel workers.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "batch render inputs mirror the sequential loop's context"
 )]
@@ -146,7 +146,7 @@ fn worker_cache(batch_id: usize, shared: &[Abc], pack_pos: usize) -> Rc<WorkerCa
 /// ABC list the sequential indexing was built
 /// from; `pack_abc` positions into it by `Rc`
 /// identity (the pack came from that list).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "batch render inputs mirror the sequential loop's context"
 )]
@@ -194,7 +194,7 @@ pub(super) fn render_frame_bodies_parallel(
     })
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "batch render inputs mirror the sequential loop's context"
 )]

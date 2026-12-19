@@ -37,11 +37,6 @@ impl As2RegistrationAnalysis {
         self.analyze_owner(swf, &swf.tags, -1)
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "faithful port of the Java analyze walk"
-    )]
     fn analyze_owner(&mut self, swf: &Swf, tags: &[ResolvedTag], owner_id: i32) -> bool {
         let mut placed_characters: crate::graph::fast_hasher::FastHashMap<i32, i32> =
             crate::graph::fast_hasher::fast_hash_map();
@@ -82,10 +77,6 @@ impl As2RegistrationAnalysis {
 
     /// One clip-action record (Java record loop).
     /// `false` aborts the whole analysis.
-    #[allow(
-        clippy::cognitive_complexity,
-        reason = "faithful port of the Java record loop"
-    )]
     fn analyze_record(
         &mut self,
         swf: &Swf,

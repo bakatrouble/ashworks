@@ -14,7 +14,7 @@
 //! along the curve, not the orientation
 //! outcome).
 
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java local variable names preserved in the port"
 )]

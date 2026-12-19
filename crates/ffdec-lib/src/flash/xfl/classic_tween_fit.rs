@@ -27,7 +27,7 @@ fn charge(budget: &mut TweenDetectionBudget) -> Result<(), BudgetExhausted> {
 /// [`BudgetExhausted`] when the work budget
 /// runs out (Java tracked-list charging,
 /// approximated per sample read).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::needless_range_loop,
@@ -93,7 +93,7 @@ pub fn fit(
     let mut maximum_ease = 100.0_f64;
     for f in start + 1..end {
         charge(budget)?;
-        #[allow(clippy::cast_precision_loss, reason = "sample positions as f64")]
+        #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
         let t = (f - start) as f64 / (end - start) as f64;
         let q = t * (1.0 - t) / 100.0;
         let sample = &samples[f];
@@ -130,14 +130,14 @@ pub fn fit(
     if ease < minimum_ease - 1e-7 || ease > maximum_ease + 1e-7 {
         return Ok(None);
     }
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "ease bounded by [-100, 100]"
     )]
     let ease_i = ease as i32;
     for f in start + 1..end {
         charge(budget)?;
-        #[allow(clippy::cast_precision_loss, reason = "sample positions as f64")]
+        #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
         let t = (f - start) as f64 / (end - start) as f64;
         let progress = t + ease / 100.0 * t * (1.0 - t);
         let sample = &samples[f];
@@ -187,8 +187,7 @@ fn expected_scale(first: &[f64], last: &[f64], index: usize, progress: f64) -> f
 /// # Errors
 /// [`BudgetExhausted`] when the work budget
 /// runs out.
-#[allow(
-    clippy::too_many_lines,
+#[expect(
     clippy::needless_range_loop,
     reason = "mirrors the Java fitRotated ease search"
 )]
@@ -292,7 +291,7 @@ fn native_sin_table() -> &'static [f64; 1441] {
     TABLE.get_or_init(|| {
         let mut table = [0.0_f64; 1441];
         for (index, value) in table.iter_mut().enumerate() {
-            #[allow(
+            #[expect(
                 clippy::cast_precision_loss,
                 reason = "quarter-degree index is exact in f64 below 1441"
             )]
@@ -310,8 +309,7 @@ pub fn native_sin(degrees: f64) -> f64 {
     let degrees = (degrees % 360.0 + 360.0) % 360.0;
     let lower = (degrees * 4.0).floor() / 4.0;
     let table = native_sin_table();
-    #[allow(
-        clippy::cast_precision_loss,
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "normalized degrees give a quarter index in 0..1440"

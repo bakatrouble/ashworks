@@ -39,14 +39,14 @@ pub const fn constant_curve(value: f64) -> [f64; 4] {
     [value, value, value, value]
 }
 
-#[allow(clippy::float_cmp, reason = "Java constant() exact curve equality")]
+#[expect(clippy::float_cmp, reason = "Java constant() exact curve equality")]
 fn is_constant(curve: &[f64; 4]) -> bool {
     curve[0] == curve[1] && curve[0] == curve[2] && curve[0] == curve[3]
 }
 
 /// Single-curve property (Java `writeProperty`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "mirrors the Java writeProperty constant-curve check"
 )]
@@ -165,7 +165,7 @@ fn sampled_value(sample: &Sample, first: &Sample, component: usize) -> f64 {
 /// SWF frame so Adobe cannot interpolate
 /// through constant intervals.
 #[must_use]
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     clippy::float_cmp,
     reason = "mirrors the Java sampled-property change detection"
@@ -247,7 +247,7 @@ pub fn sampled_transform(sample: &Sample) -> Option<[f64; 4]> {
 /// Alpha-only motion object (Java
 /// `writeAlphaMotion`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java writeAlphaMotion parameters"
 )]

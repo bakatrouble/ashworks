@@ -182,10 +182,6 @@ fn remove_tag(depth: i32) -> ResolvedTag {
 /// MorphShapeEndings.java:137-213). Returns
 /// `(endings, replaced frame positions,
 /// restores for the following frame)`.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors the Java restore frame state"
-)]
 fn process_frame(
     swf: &Swf,
     frame: &[(usize, ResolvedTag)],

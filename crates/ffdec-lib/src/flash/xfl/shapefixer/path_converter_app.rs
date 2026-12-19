@@ -120,10 +120,6 @@ fn rewrite_hex_fractions(text: &str) -> String {
                     if p1_raw & 0x80_0000 != 0 {
                         p1 |= 0xFF00_0000_u32.cast_signed();
                     }
-                    #[allow(
-                        clippy::cast_precision_loss,
-                        reason = "Java (double)p1 + p2/256.0 conversion"
-                    )]
                     let value = f64::from(p1) + f64::from(p2) / 256.0;
                     result.push_str(&text[copied_from..i]);
                     result.push_str(&format_decimal_2(value));

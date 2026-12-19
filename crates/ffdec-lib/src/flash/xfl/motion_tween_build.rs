@@ -28,12 +28,11 @@ const COLOR_PROPERTIES: [&str; 8] = [
     "AdvClr_A_Offset",
 ];
 
-#[allow(clippy::float_cmp, reason = "Java constant() exact curve equality")]
+#[expect(clippy::float_cmp, reason = "Java constant() exact curve equality")]
 pub(crate) fn is_constant(curve: &[f64; 4]) -> bool {
     curve[0] == curve[1] && curve[0] == curve[2] && curve[0] == curve[3]
 }
 
-#[allow(clippy::float_cmp, reason = "Java linear() tolerance comparison")]
 pub(crate) fn is_linear(curve: &[f64; 4]) -> bool {
     let delta = curve[3] - curve[0];
     (curve[1] - curve[0] - delta / 3.0).abs() <= 0.051
@@ -41,8 +40,7 @@ pub(crate) fn is_linear(curve: &[f64; 4]) -> bool {
 }
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 
-#[allow(
-    clippy::too_many_lines,
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java verification loop over all channels"
 )]
@@ -127,7 +125,7 @@ pub(crate) fn verify_channels(
     Ok(true)
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
@@ -313,7 +311,7 @@ pub(crate) fn build_motion_object(
 /// Whether every strength channel has a native
 /// integer percent (Java `nativeStrengths`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     reason = "frame-position arithmetic mirrors the Java loops"
 )]

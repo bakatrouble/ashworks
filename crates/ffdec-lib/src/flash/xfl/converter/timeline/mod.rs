@@ -133,7 +133,7 @@ fn instance_color_from_cxform(cx: &CxformWithAlpha) -> InstanceColor {
 /// `XFLConverter.java:1738-1934`, script and
 /// matte-color children at integration/model
 /// gaps documented in `super::script`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java convertSymbolInstance parameters"
 )]
@@ -233,7 +233,7 @@ pub fn symbol_instance_element(
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java float matrix components widened/narrowed like the SWF model"
 )]

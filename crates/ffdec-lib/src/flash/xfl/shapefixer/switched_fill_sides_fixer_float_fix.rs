@@ -54,10 +54,6 @@ fn group_lists_by_fill(edges: &[SwitchedEdge]) -> (Vec<Vec<SwitchedEdge>>, Vec<i
     (all_lists, list_fills)
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors the Java fixSidesInLayer signature"
-)]
 fn fix_sides_in_layer(
     factory: &mut EdgeFactory,
     shapes: &mut [Vec<BezierEdge>],
@@ -79,7 +75,7 @@ fn fix_sides_in_layer(
     }
     let mut point_to_id: HashMap<Point2d, i64> = HashMap::new();
     for (i, pt) in id_to_point.iter().enumerate() {
-        #[allow(
+        #[expect(
             clippy::cast_possible_wrap,
             reason = "point count fits i64/i32 by construction"
         )]

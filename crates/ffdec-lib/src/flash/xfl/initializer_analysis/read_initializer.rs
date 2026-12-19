@@ -31,8 +31,7 @@ use super::{
 /// Recognizes one `__setProp_*` initializer method
 /// (Java `readInitializer`); `fields` maps instance
 /// field names to component definitions.
-#[allow(
-    clippy::too_many_arguments,
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "faithful port of the Java readInitializer body"
@@ -211,7 +210,7 @@ fn scalar_value(parameter: &ComponentParameter, item: &ExprRef) -> Option<String
             if is_number_value_item(item)
                 && let Some(EcmaValue::Number(number)) = query::const_ecma_value(item)
             {
-                #[allow(
+                #[expect(
                     clippy::cast_possible_truncation,
                     reason = "Java (long) cast of the double color value"
                 )]

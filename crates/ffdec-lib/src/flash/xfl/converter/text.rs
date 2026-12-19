@@ -72,7 +72,7 @@ pub(crate) fn base_element(
 
 /// Convert static text (Java `convertText`
 /// DefineText/DefineText2 branch).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java convertText static branch"

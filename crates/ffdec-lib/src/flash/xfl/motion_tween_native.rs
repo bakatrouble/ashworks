@@ -13,7 +13,7 @@ use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionB
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     reason = "frame-position arithmetic mirrors the Java loops"
 )]
@@ -56,7 +56,6 @@ pub fn fit_native_polynomial(
                 sample.index + sample.duration - 1
             };
             for frame in sample.index..=last_frame {
-                #[allow(clippy::cast_precision_loss, reason = "frame positions as f64")]
                 let t = f64::from(frame - first_frame) / f64::from(intervals);
                 let predicted = begin + delta * map.progress(t);
                 let actual = channel_value(sample, component);
@@ -92,12 +91,8 @@ pub struct NativeCurve {
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
-    clippy::too_many_lines,
-    reason = "mirrors the Java native wave interval search"
-)]
-#[allow(clippy::similar_names, reason = "mirrors the Java sumPV/sumPP names")]
-#[allow(
+#[expect(clippy::similar_names, reason = "mirrors the Java sumPV/sumPP names")]
+#[expect(
     clippy::needless_range_loop,
     reason = "frame-position arithmetic mirrors the Java loops"
 )]
@@ -144,7 +139,6 @@ pub fn fit_native_wave(
                     tolerance(component, sample)
                 };
                 for frame in sample.index..=last_frame {
-                    #[allow(clippy::cast_precision_loss, reason = "frame positions as f64")]
                     let t = f64::from(frame - first_frame) / f64::from(intervals);
                     let p = map.progress(t);
                     if p.abs() < 1e-12 {

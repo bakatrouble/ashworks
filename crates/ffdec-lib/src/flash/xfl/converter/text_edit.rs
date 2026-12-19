@@ -14,7 +14,7 @@ use super::shape::compose_matrices;
 use super::text::{base_element, csm_settings, twip_to_pixel};
 use super::text_layout::{FontInfo, font_info};
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java convertText edit branch"

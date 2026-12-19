@@ -24,7 +24,7 @@ fn is_empty_path(path: &[BezierEdge]) -> bool {
 
 /// Merges similar closed paths (Java
 /// `mergeSimilar`; `Distances` threshold 10).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,

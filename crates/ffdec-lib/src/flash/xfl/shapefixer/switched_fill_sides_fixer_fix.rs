@@ -48,11 +48,11 @@ fn single_contains(map: &[(BezierEdge, i32)], key: &BezierEdge) -> bool {
     map.iter().any(|(k, _)| k == key)
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java fixSidesInLayer signature"
 )]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "mirrors the Java fixSidesInLayer body structure"
@@ -238,7 +238,7 @@ fn global_to_local_map(
 
 /// Fixes switched fill sides (Java
 /// `fixSwitchedFills`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java fixSwitchedFills signature"
 )]

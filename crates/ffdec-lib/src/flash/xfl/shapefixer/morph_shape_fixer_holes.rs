@@ -81,7 +81,7 @@ pub(super) fn collect_closed_batches(
 
 /// Hole detection + anti-clockwise reversal
 /// (Java `fixHolesAndAntiClockwise`).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "mirrors the Java fixHolesAndAntiClockwise body structure"

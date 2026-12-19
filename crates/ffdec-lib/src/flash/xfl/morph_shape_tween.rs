@@ -142,10 +142,6 @@ pub fn sample(
     if !fill && !stroke {
         return None;
     }
-    #[allow(
-        clippy::format_push_string,
-        reason = "styles equality key built by formatting (mirrors Java XML string compare)"
-    )]
     let styles_key = format!("{fills:?}|{strokes:?}");
     // Start at a distinct corner in both source
     // endpoints; keep that cyclic order for

@@ -14,11 +14,9 @@ use super::KEY_MODE_NORMAL;
 use super::scene_layers::convert_sound_layers;
 use crate::flash::xfl::converter::context::Converter;
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
     reason = "mirrors the Java convertTimelines per-scene body with Java int frame indices"
 )]
 pub fn convert_scene(

@@ -204,10 +204,6 @@ pub(super) fn is_set_tab_call(item: &crate::ir::Stmt) -> bool {
 /// frame method body (dropping
 /// `__setTab_`/`__setAcc_` calls) and render it.
 #[must_use]
-#[allow(
-    clippy::too_many_lines,
-    reason = "Java getFrameScriptsFromPack kept sequential (XFLConverter.java:4077-4202)"
-)]
 pub fn frame_scripts_from_pack(
     indexing: &AbcIndexing,
     version: i32,

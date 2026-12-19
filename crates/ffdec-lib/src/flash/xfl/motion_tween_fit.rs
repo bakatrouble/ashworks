@@ -109,7 +109,7 @@ pub fn evaluate_channel(
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     reason = "frame-position arithmetic mirrors the Java loops"
 )]
@@ -133,7 +133,6 @@ pub fn matches_channel(
             sample.index + sample.duration - 1
         };
         for frame in sample.index..=last_frame {
-            #[allow(clippy::cast_precision_loss, reason = "frame positions as f64")]
             let t = f64::from(frame - first_frame) / f64::from(duration);
             let predicted = evaluate(curve, dual_progress(t, strength));
             if (channel_value(sample, component) - predicted).abs() > tolerance(component, sample) {
@@ -161,7 +160,7 @@ pub fn matches_position(actual: f64, predicted: f64, map: Option<&NativeTimeMap>
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     clippy::cast_possible_truncation,
     clippy::similar_names,
@@ -194,7 +193,6 @@ pub fn fit_quadratic(
             sample.index + sample.duration - 1
         };
         for frame in sample.index..=last {
-            #[allow(clippy::cast_precision_loss, reason = "frame positions as f64")]
             let t = f64::from(frame - first_frame) / f64::from(duration);
             let h = delta * t * (1.0 - t) / 100.0;
             let residual = channel_value(sample, component) - begin - delta * t;
@@ -221,7 +219,7 @@ pub fn fit_quadratic(
     if minimum > maximum || sum_hh == 0.0 {
         return Ok(None);
     }
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "strength bounded by [-100, 100]"
     )]
@@ -234,8 +232,7 @@ pub fn fit_quadratic(
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[allow(
-    clippy::too_many_lines,
+#[expect(
     clippy::cast_possible_truncation,
     clippy::needless_range_loop,
     clippy::similar_names,
@@ -268,7 +265,6 @@ pub fn fit_dual_quadratic(
             sample.index + sample.duration - 1
         };
         for frame in sample.index..=last_frame {
-            #[allow(clippy::cast_precision_loss, reason = "frame positions as f64")]
             let t = f64::from(frame - first_frame) / f64::from(duration);
             let h =
                 (finish - begin) * (if t < 0.5 { t } else { 1.0 - t }) * (1.0 - 2.0 * t) / 100.0;
@@ -296,7 +292,7 @@ pub fn fit_dual_quadratic(
     if lower > upper || sum_hh == 0.0 {
         return Ok(None);
     }
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "strength bounded by [-100, 100]"
     )]

@@ -9,7 +9,7 @@ use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 
 /// Advanced style change (Java
 /// `StyleChangeRecordAdvanced`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual state flag booleans"
 )]

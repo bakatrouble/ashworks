@@ -6,7 +6,7 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 use super::morph::{lerp_i32, straight_to_curve};
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java SHAPERECORD morph record walk"

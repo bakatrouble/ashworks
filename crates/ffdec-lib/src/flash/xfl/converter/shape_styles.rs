@@ -186,7 +186,7 @@ pub(crate) fn convert_line_style1(
     }
 }
 
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "Java exact float comparisons for miter/alpha"
 )]

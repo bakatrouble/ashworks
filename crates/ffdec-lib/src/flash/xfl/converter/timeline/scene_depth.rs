@@ -17,7 +17,7 @@ use super::scene::empty_frame;
 
 /// Depth/mask/ordinary layer assembly (Java
 /// `maxDepth..0` loop body of `convertTimelines`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java per-depth mask/ordinary emission order"

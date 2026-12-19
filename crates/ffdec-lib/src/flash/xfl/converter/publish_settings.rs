@@ -93,7 +93,7 @@ pub fn flash_player_for_swf(version: i32) -> String {
 /// Build the publish settings model (Java
 /// PublishSettings generation core).
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "mirrors the monolithic Java PublishSettings generation"
 )]

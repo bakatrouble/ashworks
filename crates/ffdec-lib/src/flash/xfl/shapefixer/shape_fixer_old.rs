@@ -12,17 +12,15 @@
 //! hash-code equality only, ported via the
 //! wrapped `i32` pair hashes.
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares intersection parameters exactly (== 0.0/1.0)"
 )]
-#![allow(
+#![expect(
     clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_truncation,
     reason = "Java int index arithmetic (j1--/j2--) mirrored with i64 indices"
 )]
-#![allow(
+#![expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "single Java detectOverlappingEdgesOld body preserved"

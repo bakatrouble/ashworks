@@ -25,10 +25,6 @@ pub fn frame_percent_to_ratio(frame_percent: f64, ease: i32) -> f64 {
 /// intersected with the horizontal line
 /// `y = ratio` (smallest root in [0,1]).
 #[must_use]
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "root selection mirrors BezierEdge first-intersection order"
-)]
 pub fn ratio_to_frame_percent(ratio: f64, ease: i32) -> f64 {
     let control_y = 50.0 + f64::from(ease) / 2.0;
     // y(t) = 2*control_y*t + (65535 - 2*control_y)*t^2.
@@ -78,7 +74,7 @@ pub fn get_ease_from_shape_ratios(ratios: &mut Vec<i32>) -> Option<i32> {
         let mut min_dist = f64::MAX;
         let mut max_dist = f64::MIN;
         for (f, tween_pct) in ratios.iter().enumerate() {
-            #[allow(clippy::cast_precision_loss, reason = "sample positions as f64")]
+            #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
             let frame_pct = f as f64 * 100.0 / (ratios.len() - 1) as f64;
             let should = frame_percent_to_ratio(frame_pct, ease).round();
             let dist = should - f64::from(*tween_pct);

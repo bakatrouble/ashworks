@@ -158,18 +158,13 @@ const CONTRAST_MAP: [f64; 101] = [
     10.0,
 ];
 
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "Java Math.round casts and exact sentinel comparisons"
-)]
 fn norm_hue(h: f64) -> i32 {
     let h = if h.is_nan() {
         -core::f64::consts::PI
     } else {
         h
     };
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) Math.round cast"
     )]
@@ -183,16 +178,15 @@ fn norm_hue(h: f64) -> i32 {
     ret
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     reason = "Java Math.round casts and exact sentinel comparisons"
 )]
 fn norm_brightness(b: f64) -> i32 {
     if b.is_nan() { -100 } else { b.round() as i32 }
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::float_cmp,
     reason = "Java Math.round casts and exact sentinel comparisons"
@@ -209,7 +203,7 @@ fn norm_saturation(s: f64) -> i32 {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::float_cmp,
     reason = "Java Math.round casts and exact sentinel comparisons"
@@ -231,7 +225,7 @@ fn norm_contrast(c: f64) -> i32 {
     }
 }
 
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "Java sameDouble uses == before epsilon (ColorMatrixConvertor)"
 )]

@@ -53,7 +53,7 @@ pub struct FilterChannel {
 /// Returns `None` when any entry is not a
 /// recognized native channel (Java `null`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java read filter-kind switch"
@@ -305,7 +305,7 @@ fn flag(value: bool) -> String {
 /// from index 14) changes across the sample range
 /// (Java `FilterTweenDetector.changing`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     clippy::float_cmp,
     reason = "Java exact channel equality for change detection"
@@ -339,7 +339,7 @@ pub fn tolerance(channel: &FilterChannel, component: usize) -> f64 {
 /// strength value, or -1 (Java
 /// `strengthPercent`, lines 327-331).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     reason = "Java fixed8 strength quantization (round/truncate)"

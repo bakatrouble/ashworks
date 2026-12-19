@@ -92,7 +92,7 @@ fn frame_key(
 }
 
 /// Collapse per-frame elements into keyframes (Java `convertFrames` duration logic).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "mirrors the Java per-depth frame collapse plus tween wiring"
 )]

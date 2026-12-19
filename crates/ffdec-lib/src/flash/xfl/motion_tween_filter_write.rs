@@ -30,7 +30,7 @@ fn keyframe(time: f64, anchor: f64, previous: (f64, f64), next: (f64, f64)) -> M
 fn packed_color(values: &[f64], component: usize) -> u32 {
     let mut packed: u32 = 0;
     for c in 0..4 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             reason = "Java (long) channel packing of validated bytes"
@@ -41,7 +41,7 @@ fn packed_color(values: &[f64], component: usize) -> u32 {
     packed
 }
 
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     clippy::float_cmp,
     reason = "mirrors the Java writeKeys change detection"
@@ -169,7 +169,7 @@ fn filter_key_property(
                 gradient_indexes: None,
             });
         } else {
-            #[allow(
+            #[expect(
                 clippy::cast_precision_loss,
                 reason = "integer percent -100..=100 exactly representable"
             )]
@@ -207,9 +207,8 @@ fn gradient_property(
         let mut indexes: Vec<u8> = Vec::with_capacity(filter.gradient_stops);
         for stop in 0..filter.gradient_stops {
             colors.push(packed_color(&sample.values, base + 5 * stop));
-            #[allow(
+            #[expect(
                 clippy::cast_possible_truncation,
-                clippy::cast_precision_loss,
                 clippy::cast_sign_loss,
                 reason = "ratio byte 0..=255 integral channel value"
             )]

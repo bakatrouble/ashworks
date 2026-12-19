@@ -31,7 +31,7 @@ use super::switched_fill_sides_fixer_fix::fix_switched_fills;
 /// override point; no-op by default).
 pub trait ShapeFixerHook {
     /// Hook body (Java `beforeHandle`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java beforeHandle signature"
     )]
@@ -292,7 +292,7 @@ impl ShapeFixer {
     /// Full fix pipeline (Java
     /// `fix(records, shapeNum, base, base,
     /// wasSmall, tinyFillLoopSpan)`).
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java fix signature")]
+    #[expect(clippy::too_many_arguments, reason = "mirrors the Java fix signature")]
     #[must_use]
     pub fn fix_with_options(
         &self,

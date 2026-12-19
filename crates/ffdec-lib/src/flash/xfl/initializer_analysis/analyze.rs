@@ -60,8 +60,7 @@ fn stmt_call_parts(stmt: &Stmt) -> Option<(&ExprRef, Option<String>, &[ExprRef])
 }
 
 /// Per-class analysis (Java `analyze`).
-#[allow(
-    clippy::too_many_arguments,
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "faithful port of the Java analyze body"

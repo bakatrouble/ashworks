@@ -71,7 +71,7 @@ pub(crate) fn channel_values(
         {
             return None;
         }
-        #[allow(clippy::cast_possible_truncation, reason = "ratio in 0..=1 validated")]
+        #[expect(clippy::cast_possible_truncation, reason = "ratio in 0..=1 validated")]
         let index = (ratio * 255.0).round() as i32;
         if index < previous_ratio {
             return None;
@@ -87,7 +87,7 @@ pub(crate) fn channel_values(
     Some((values, tolerances))
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "integer percent validated by fract check"
 )]

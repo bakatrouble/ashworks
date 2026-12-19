@@ -123,7 +123,7 @@ pub fn convert_swf(
 /// # Errors
 /// [`ConvertError`] for invalid settings or
 /// the FLA-version AS1/2 guard.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "Java convertSWF loose path kept as one orchestration body"
 )]

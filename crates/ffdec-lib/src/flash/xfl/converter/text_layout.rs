@@ -16,7 +16,7 @@ pub const DEFAULT_FONT_NAME: &str = "Times New Roman";
 
 /// Font info resolved from a font character.
 #[derive(Debug, Clone, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java FontTag flag accessors (bold/italic/small/hasLayout)"
 )]
@@ -134,7 +134,7 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
     info
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::fn_params_excessive_bools,
     reason = "mirrors the Java FontTag layout accessors"
@@ -225,7 +225,7 @@ fn kerning_adjustment(info: &FontInfo, g1: i32, g2: i32) -> i32 {
 /// (leftMargins, letterSpacings, lineSpacing)
 /// in twips.
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) Math.round casts in layout metrics"
 )]
@@ -264,7 +264,7 @@ pub fn records_attributes(
                 top = ascent;
             } else {
                 top += ascent + descent;
-                #[allow(
+                #[expect(
                     clippy::cast_possible_truncation,
                     reason = "Java (int) Math.round cast"
                 )]

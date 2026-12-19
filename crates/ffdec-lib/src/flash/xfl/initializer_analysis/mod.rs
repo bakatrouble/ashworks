@@ -212,7 +212,6 @@ pub fn instance_name(item: &ExprRef) -> Option<String> {
 /// port conversion has no exception channel, so
 /// items are always returned (`None` only when the
 /// method has no body).
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
 #[must_use]
 pub fn convert_method(
     swf: &Swf,

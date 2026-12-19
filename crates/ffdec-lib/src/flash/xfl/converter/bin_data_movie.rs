@@ -55,7 +55,7 @@ fn amf_string(data: &[u8], pos: &mut usize) -> Option<String> {
     Some(value)
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) double casts of metadata dimensions"
 )]
@@ -125,7 +125,6 @@ fn metadata_dimensions(data: &[u8]) -> Option<(i32, i32)> {
     Some((width, height))
 }
 
-#[allow(dead_code, reason = "sampling fields kept for the audio decode branch")]
 struct FlvScan {
     video_codec: i32,
     video_frame_count: i64,
@@ -178,7 +177,7 @@ fn scan_flv_tags(tags: &[FlvTag]) -> FlvScan {
     scan
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "Java long-to-double duration division"
 )]
@@ -241,10 +240,6 @@ fn write_movie_header(
 /// Movie bin data from FLV bytes (Java
 /// `MovieBinDataGenerator.generateBinData`).
 #[must_use]
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "Java long-to-double duration division"
-)]
 pub fn generate_movie_bin_data(flv: &[u8], fps: f32) -> Vec<u8> {
     let tags = parse_flv_tags(flv);
     let mut out = BinDataOutputStream::new();

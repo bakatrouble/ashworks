@@ -156,10 +156,6 @@ fn walk_shape_usages(tags: &[ResolvedTag], usages: &mut BTreeMap<i32, i64>) {
     }
 }
 
-#[allow(
-    clippy::type_complexity,
-    reason = "place-flag tuple mirrors the Java PlaceObjectTypeTag accessors"
-)]
 fn place_usage_args(tag: &ResolvedTag) -> Option<(i32, bool, bool, bool, bool, bool, i32)> {
     match tag {
         ResolvedTag::PlaceObject(po) => Some((
@@ -214,10 +210,6 @@ fn place_usage_args(tag: &ResolvedTag) -> Option<(i32, bool, bool, bool, bool, b
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors the Java walkShapeUsages depth maps"
-)]
 fn clear_depth(
     depth: i32,
     depth_map: &mut BTreeMap<i32, i32>,
@@ -233,7 +225,7 @@ fn clear_depth(
     depth_matrix.remove(&depth);
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::fn_params_excessive_bools,
     reason = "mirrors the Java walkShapeUsages place handling"

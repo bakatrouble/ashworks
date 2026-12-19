@@ -113,7 +113,7 @@ pub(super) fn insert_placed(ret: &mut HashSet<i32>, has_character: bool, charact
     }
 }
 
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "Java MATRIX.isEmpty scale/skew zero checks"
 )]

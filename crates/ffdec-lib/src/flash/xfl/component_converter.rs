@@ -139,7 +139,7 @@ pub fn scalar_value(
         "Color" => match value {
             LiteralValue::Number(n) if *n >= 0.0 && *n <= f64::from(0xFF_FFFF_u32) =>
             {
-                #[allow(
+                #[expect(
                     clippy::cast_possible_truncation,
                     clippy::cast_sign_loss,
                     reason = "range-checked color"
@@ -154,7 +154,7 @@ pub fn scalar_value(
 
 fn fmt_number(value: f64) -> String {
     if (value - value.trunc()).abs() < f64::EPSILON && value.abs() < 1e15 {
-        #[allow(clippy::cast_possible_truncation, reason = "integral within 1e15")]
+        #[expect(clippy::cast_possible_truncation, reason = "integral within 1e15")]
         {
             format!("{}", value as i64)
         }

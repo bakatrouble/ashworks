@@ -15,7 +15,7 @@ fn near(a: i32, b: i32) -> bool {
 /// Single-contour extraction (Java `contour`,
 /// lines 180-324).
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java contour extraction"
