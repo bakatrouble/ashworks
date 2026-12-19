@@ -29,7 +29,7 @@ pub(crate) fn class_level_blocks(program: &A::Program) -> bool {
                 A::PackageItem::Import(import) => import_blocks(&import.path),
                 A::PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
                     A::StmtKind::Class(class) => class.members.iter().any(member_blocks),
-                    other => stmt_blocks(stmt),
+                    _other => stmt_blocks(stmt),
                 },
             };
             if blocked {
@@ -44,7 +44,7 @@ fn member_blocks(stmt: &A::Stmt) -> bool {
     match &stmt.kind {
         A::StmtKind::Function(f) => f.name.as_deref() == Some("trace"),
         A::StmtKind::Var(v) => v.bindings.iter().any(|b| b.name == "trace"),
-        other => stmt_blocks(stmt),
+        _other => stmt_blocks(stmt),
     }
 }
 

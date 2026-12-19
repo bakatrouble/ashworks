@@ -4,7 +4,7 @@
 use super::chumsky_grammar::{
     prod_expr_shape, prod_stmts_shape, shape, spike_expr_shape, spike_stmts_shape,
 };
-use asc_parser::ast::{ExprKind, Stmt, StmtKind};
+use asc_parser::ast::{ExprKind, StmtKind};
 use asc_parser::parser::{parse, parse_all};
 
 #[test]

@@ -19,7 +19,7 @@ use crate::mxmlc::staging;
 /// duplicates, distinct names, first occurrence kept)`. `None` when
 /// the text does not parse (syntax diagnostics own that file).
 fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
-    use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
+    use asc_frontend::ast::{PackageItem, StmtKind};
     fn push_visible(visible: &mut Vec<String>, name: &str) {
         if !visible.iter().any(|v| v == name) {
             visible.push(name.to_string());

@@ -181,7 +181,7 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
         | A::StmtKind::Interface(_)
         | A::StmtKind::Error(_) => {}
         A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
-            zero_expr(e)
+            zero_expr(e);
         }
         A::StmtKind::Var(v) => zero_var(v),
         A::StmtKind::Function(f) => zero_function(f),

@@ -5,7 +5,7 @@
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, Import, InterfaceDef, InterfaceMember, MetaData, PackageItem, Param,
-    Program, Stmt, StmtKind, TypeExpression, VarDef,
+    Program, StmtKind, TypeExpression, VarDef,
 };
 
 use crate::asdoc::comment::{RawComment, doc_for_offset};

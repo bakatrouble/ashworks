@@ -30,7 +30,7 @@
 //! `docs/workflow/probe-adaptation.md`. Number-literal classification
 //! lives in the `abc` emitter and is tested there.
 
-use asc_parser::ast::{Stmt, StmtKind};
+use asc_parser::ast::StmtKind;
 use asc_parser::parser::parse;
 use asc_semantics::semantics::{Resolution, Resolver};
 use asc_semantics::typed::{CallKind, Lowering};

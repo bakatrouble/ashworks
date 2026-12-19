@@ -16,15 +16,18 @@ pub(in crate::emitter) struct HoistedVar {
     pub(in crate::emitter) force_default: bool,
 }
 
-/// Expression probe: does `e` contain a branch construct (ternary or
-/// `&&`/`||`) outside nested function bodies? (Formerly the hand
-/// `contains_branch` recursion.)
+/// Expression probe: does `e` contain a branch construct (ternary
+/// or `&&`/`||`) outside nested function bodies?
 #[derive(Default)]
 struct BranchProbe {
     found: bool,
 }
 
 impl<'ast> Visit<'ast> for BranchProbe {
+    #[expect(
+        clippy::match_same_arms,
+        reason = "per-kind child iteration; arms differ in destructure only"
+    )]
     fn visit_expr(&mut self, e: &'ast A::Expr) {
         if self.found {
             return;
@@ -125,7 +128,7 @@ fn contains_branch(e: &A::Expr) -> bool {
 
 /// Expression probe: does `e` contain a filter selector on a member
 /// chain rooted in `e`? (Selector sub-expressions other than the base
-/// chain are not descended, mirroring the hand recursion.)
+/// chain are not descended.)
 #[derive(Default)]
 struct FilterProbe {
     found: bool,
@@ -230,9 +233,7 @@ fn contains_filter_expr(e: &A::Expr) -> bool {
 /// `leaked` mirrors a quirk of the reference block pointer: after a
 /// `for-in`/`for-each` statement, following top-level definitions in
 /// the same list also see a non-null block (hence entry defaults)
-/// until a branch construct (`if`, loop, `switch`, `try`, or a
-/// ternary/`&&`/`||` in an expression statement) resets it.
-/// Verified against `-optimize=false` probes.
+/// until a branch construct resets it (probe-verified).
 ///
 /// Formerly the hand `walk` recursion with `in_flow`/`leaked` threaded
 /// as parameters; now a `Visit` whose branch arms save/restore the

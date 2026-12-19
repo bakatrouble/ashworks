@@ -1,17 +1,20 @@
 //! Semantics: collection: class declarations (split from
 //! `collect_decl.rs` for the line cap; FLEX-291 S1 visitor port).
 use super::collect_visit::CollectVisitor;
-use super::core::{ClassCtx, ImportUse, Resolver, Use, UseKind, is_external};
+use super::core::{ClassCtx, Use, UseKind};
 use super::inherit_provider::{ClassFuncBinding, ClassVarBinding, ClassVarRec, member_details_of};
-use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
-use super::util::{accessor_name, is_keyword_attr, qualify};
+use super::symbols::{BindingKind, ItemInfo, ScopeKind};
+use super::util::{accessor_name, qualify};
 use crate::typed::MemberDetail;
-use asc_parser::ast::{ClassDef, Import, Package, PackageItem, Stmt, StmtKind, TypeExpression};
-use asc_parser::lexer::Span;
-use flex_ids::QName;
+use asc_parser::ast::{ClassDef, StmtKind};
 use std::collections::HashMap;
 
 impl CollectVisitor<'_> {
+    #[expect(
+        clippy::too_many_lines,
+        clippy::cognitive_complexity,
+        reason = "single-pass class collection mirroring the reference scope walk; member-loop branches share the collected bindings"
+    )]
     pub(crate) fn collect_class(&mut self, c: &ClassDef) {
         let file = self.file;
         let scope = self.scope;

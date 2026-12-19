@@ -95,6 +95,10 @@ impl PartialEq for ClassDef {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
 impl std::fmt::Debug for ClassDef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ClassDef")
@@ -139,6 +143,10 @@ impl PartialEq for InterfaceDef {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
 impl std::fmt::Debug for InterfaceDef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("InterfaceDef")
@@ -210,6 +218,10 @@ impl PartialEq for FunctionDef {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
 impl std::fmt::Debug for FunctionDef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("FunctionDef")
@@ -263,6 +275,10 @@ impl PartialEq for Param {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
 impl std::fmt::Debug for Param {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Param")
@@ -298,6 +314,10 @@ impl PartialEq for VarDef {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
 impl std::fmt::Debug for VarDef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("VarDef")
@@ -331,6 +351,10 @@ impl PartialEq for VarBinding {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
 impl std::fmt::Debug for VarBinding {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("VarBinding")

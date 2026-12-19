@@ -1,12 +1,10 @@
 //! Semantics: Collection: statements.
 
 use super::collect_visit::CollectVisitor;
-use super::core::{Resolver, Use, UseKind};
-use super::symbols::{BindingKind, ItemInfo, ScopeId, ScopeKind};
-use super::util::{qualify, stmt_span};
-use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, VarDef};
+use super::core::{Use, UseKind};
+use super::symbols::{BindingKind, ScopeKind};
+use asc_parser::ast::{FunctionDef, Stmt, StmtKind};
 use asc_parser::lexer::Span;
-use std::collections::{HashMap, HashSet};
 
 impl CollectVisitor<'_> {
     pub(crate) fn collect_block(&mut self, stmts: &[Stmt]) {
@@ -15,6 +13,10 @@ impl CollectVisitor<'_> {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one walk over binding/params/body mirroring the reference function evaluation"
+    )]
     pub(crate) fn collect_function(&mut self, f: &FunctionDef) {
         let file = self.file;
         let scope = self.scope;

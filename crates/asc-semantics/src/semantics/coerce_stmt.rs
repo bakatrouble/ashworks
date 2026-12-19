@@ -10,10 +10,7 @@ use super::coerce_walk::WalkState;
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
 use crate::type_lattice::is_any;
-use asc_parser::ast::{
-    Catch, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, SelectorKind, StmtKind,
-    TypeExpression, VarDef,
-};
+use asc_parser::ast::{Catch, Expr, ExprKind, FunctionDef, StmtKind, TypeExpression, VarDef};
 use asc_parser::diag::AscCode;
 use asc_parser::visit::Visit;
 use std::collections::HashMap;
@@ -102,8 +99,9 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
+        clippy::cognitive_complexity,
         reason = "one arm per statement kind mirroring the reference statement walk"
     )]
     fn visit_stmt(&mut self, node: &'ast asc_parser::ast::Stmt) {

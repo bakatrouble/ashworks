@@ -23,6 +23,10 @@ pub(super) use use_before_decl::use_before_decl_names;
 /// try regions, and the per-region accumulators are a stack (each
 /// region's set merges declared-filtered into its parent on exit,
 /// exactly as the hand walk extended the caller's `out`).
+#[expect(
+    clippy::too_many_lines,
+    reason = "exhaustive statement walk mirroring the reference AST"
+)]
 pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) -> HashSet<String> {
     struct TryRefsScan<'a> {
         declared: &'a HashSet<String>,

@@ -65,7 +65,7 @@ pub(crate) fn collect_embeds(
     source: &str,
     scraped: &[flex_as3::metadata::ScrapedMeta],
 ) -> Vec<EmbedMeta> {
-    use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
+    use asc_frontend::ast::{PackageItem, StmtKind};
     let mut out = Vec::new();
     let push =
         |offset: usize, scraped: &[flex_as3::metadata::ScrapedMeta], out: &mut Vec<EmbedMeta>| {

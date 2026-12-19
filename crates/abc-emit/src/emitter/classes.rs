@@ -193,7 +193,7 @@ impl super::Emitter<'_> {
                         inst_nss.push((nd_attrs.clone(), nd_name.clone(), nd_value.clone()));
                     }
                 }
-                other => cinit_stmts.push(m.clone()),
+                _other => cinit_stmts.push(m.clone()),
             }
         }
         SplitMembers {

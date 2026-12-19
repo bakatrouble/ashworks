@@ -121,8 +121,9 @@ impl FlagScan {
 }
 
 impl<'ast> Visit<'ast> for FlagScan {
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
+        clippy::cognitive_complexity,
         reason = "statement walker mirrors the AST container shapes"
     )]
     fn visit_stmt(&mut self, s: &'ast A::Stmt) {

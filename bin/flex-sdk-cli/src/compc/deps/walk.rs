@@ -311,7 +311,7 @@ pub(super) fn class_deps(class: &A::ClassDef, ctx: &Ctx, out: &mut Vec<Dependenc
         match &member.kind {
             A::StmtKind::Var(var) => var_deps(var, ctx, out),
             A::StmtKind::Function(function) => function_deps(function, ctx, out),
-            other => walk_stmt(member, ctx, out),
+            _other => walk_stmt(member, ctx, out),
         }
     }
 }

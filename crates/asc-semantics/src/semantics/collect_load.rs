@@ -73,9 +73,6 @@ impl Resolver {
 
     /// Record a plain dotted chain as one qualified load (see
     /// `qualified_chain` in `collect_expr.rs` for the fold rule).
-
-    /// Record a plain dotted chain as one qualified load (see
-    /// `qualified_chain` in `collect_expr.rs` for the fold rule).
     pub(crate) fn note_qualified_chain(
         &mut self,
         file: usize,
@@ -95,14 +92,6 @@ impl Resolver {
         }
         false
     }
-
-    /// Whether any proper dotted prefix of `parts` (at least head +
-    /// one segment) names a known package: a compilation package,
-    /// a wildcard-import package, or an explicit import's package
-    /// chain — the port-side image of Java's parse-time
-    /// `compound_names` seeding from package/import identifiers
-    /// (`NodeFactory.java:1599,1620` accumulate each package
-    /// identifier string as it is parsed).
 
     /// Whether any proper dotted prefix of `parts` (at least head +
     /// one segment) names a known package: a compilation package,
@@ -137,11 +126,6 @@ impl Resolver {
         }
         false
     }
-
-    /// Receiver chain for a load/call base. `super` (the enclosing
-    /// class's base instance) is recorded here and on the store
-    /// path alike. Plain member segments and casts type the final
-    /// segment from the declared member type.
 
     /// Receiver chain for a load/call base. `super` (the enclosing
     /// class's base instance) is recorded here and on the store
@@ -207,10 +191,6 @@ impl Resolver {
             _ => self.receiver_static(scope, base),
         }
     }
-
-    /// Class-call cast receiver (`T(x)` / `pkg.T(x)`): the callee must
-    /// name a class in scope (a class/interface binding or an import),
-    /// or a dotted package chain whose head is unbound or class-like.
 
     /// Class-call cast receiver (`T(x)` / `pkg.T(x)`): the callee must
     /// name a class in scope (a class/interface binding or an import),

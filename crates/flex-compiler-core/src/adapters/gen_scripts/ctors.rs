@@ -7,7 +7,7 @@ pub(super) fn multiple_constructor_blocks(
     input: &GeneratedScriptInput<'_>,
     segments: &[ScriptSegment],
 ) -> Option<Vec<String>> {
-    use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
+    use asc_frontend::ast::{PackageItem, StmtKind};
     let mut blocks = Vec::new();
     let path = embed::display_path(input.source);
     let lines: Vec<&str> = input.text.lines().collect();

@@ -7,10 +7,9 @@
 //!   the multiname). A user namespace that resolves nowhere is the
 //!   reference `kError_UndefinedNamespace` (`ErrorConstants.java:260`).
 
-use super::core::{Resolver, Use, UseKind};
+use super::core::{Resolver, Use};
 use super::deps::DefinitionCatalog;
-use super::symbols::{Diagnostic, ScopeId, Severity};
-use asc_parser::ast::{ExprKind, Qualified};
+use super::symbols::{Diagnostic, Severity};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 

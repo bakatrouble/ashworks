@@ -3,7 +3,7 @@
 //! against the production parser.
 
 use super::chumsky_grammar_more::{prod_unit_shape, spike_unit_shape};
-use asc_parser::ast::{Stmt, StmtKind};
+use asc_parser::ast::StmtKind;
 use asc_parser::parser::parse_all;
 
 #[test]

@@ -3,13 +3,17 @@
 use super::collect_visit::CollectVisitor;
 use super::core::{Receiver, Resolver, Use, UseKind};
 use super::super_context::SuperPos;
-use super::symbols::{ItemInfo, ScopeId, ScopeKind};
-use super::util::{after_dot, classes_and_interfaces};
+use super::symbols::{ItemInfo, ScopeId};
+use super::util::classes_and_interfaces;
 use asc_parser::ast::{
     Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeExpression, XmlPart,
 };
 
 impl CollectVisitor<'_> {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per expression kind mirroring the collection walk"
+    )]
     pub(crate) fn collect_expr(&mut self, expr: &Expr) {
         let file = self.file;
         let scope = self.scope;
@@ -76,7 +80,7 @@ impl CollectVisitor<'_> {
                 }
             }
             ExprKind::Function(f) => {
-                self.collect_stmt(&Stmt::new(StmtKind::Function((**f).clone())))
+                self.collect_stmt(&Stmt::new(StmtKind::Function((**f).clone())));
             }
             ExprKind::Ident(name) => {
                 self.resolver.uses.push(Use {
@@ -139,7 +143,6 @@ impl CollectVisitor<'_> {
     /// Call-callee collection: the usage analysis behind strict-method errors.
     /// Bare `f(args)` records a [`UseKind::BareCall`]; `recv.m(args)` records a
     /// [`UseKind::MethodCall`] with a known receiver; other shapes collect plainly.
-
     /// Dotted name of a plain identifier chain whose head is not a
     /// local binding (`com.rsl.MyFactory`, `spark.skins.spark.Skin`),
     /// or whose proper prefix is a known package even when the head
@@ -147,8 +150,6 @@ impl CollectVisitor<'_> {
     /// a chain into a qualified identifier when the
     /// compound name is known (`NodeFactory.java:1328-1384`); the
     pub(crate) fn collect_selector(&mut self, selector: &Selector) {
-        let file = self.file;
-        let scope = self.scope;
         self.collect_selector_kind(&selector.kind, false);
     }
 
@@ -203,10 +204,6 @@ impl Resolver {
     /// Find class/interface member info for a simple name defined in the
     /// use's own file (cross-file same-name classes overwrite each other).
     /// Same package first, then any package.
-
-    /// Find class/interface member info for a simple name defined in the
-    /// use's own file (cross-file same-name classes overwrite each other).
-    /// Same package first, then any package.
     pub(crate) fn find_class_in_file(
         &self,
         name: &str,
@@ -230,7 +227,6 @@ impl Resolver {
     /// Filter predicates (`.(cond)`) evaluate per iterated node, so bare
     /// names inside are dynamically scoped — collect them in a `with`-like
     /// scope where every load resolves (same rule as `with` bodies).
-
     /// Dotted name of a plain identifier chain whose head is not a
     /// local binding (`com.rsl.MyFactory`, `spark.skins.spark.Skin`),
     /// or whose proper prefix is a known package even when the head

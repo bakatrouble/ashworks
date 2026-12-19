@@ -1,15 +1,12 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
 use super::collect_visit::CollectVisitor;
-use super::core::{ClassCtx, ImportUse, Resolver, Use, UseKind, is_external};
-use super::inherit_provider::{ClassFuncBinding, ClassVarBinding, ClassVarRec, member_details_of};
-use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
-use super::util::{accessor_name, is_keyword_attr, qualify};
-use crate::typed::MemberDetail;
-use asc_parser::ast::{ClassDef, Import, Package, PackageItem, Stmt, StmtKind, TypeExpression};
+use super::core::{ImportUse, Resolver, Use, UseKind, is_external};
+use super::symbols::{BindingKind, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
+use super::util::{is_keyword_attr, qualify};
+use asc_parser::ast::{Import, Package, PackageItem, StmtKind, TypeExpression};
 use asc_parser::lexer::Span;
 use flex_ids::QName;
-use std::collections::HashMap;
 
 impl CollectVisitor<'_> {
     // ---------- collection ----------
@@ -164,7 +161,6 @@ impl Resolver {
 
     /// Class-level `[Event(type="...")]` deps (extracted from
     /// `collect_class` for complexity).
-
     /// Dotted QName for a written type name in `scope`: qualified forms
     /// pass through (colon-folded), short names resolve through the
     /// import binding in scope, then the same-package rule.

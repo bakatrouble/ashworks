@@ -363,7 +363,7 @@ fn parse_member_decls(decls: &[String]) -> Result<Vec<A::Stmt>, RewriteError> {
     for item in pkg.items {
         match item {
             A::PackageItem::Stmt(stmt) => {
-                if let A::StmtKind::Class(class) = (*stmt).kind {
+                if let A::StmtKind::Class(class) = stmt.kind {
                     out.extend(class.members);
                 } else {
                     out.push(*stmt);

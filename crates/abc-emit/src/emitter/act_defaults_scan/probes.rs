@@ -3,7 +3,6 @@
 
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
-use std::collections::HashSet;
 
 /// Whether `e` contains an E4X filter selector (member-chain bases and
 /// computed selector expressions descended; nested function bodies

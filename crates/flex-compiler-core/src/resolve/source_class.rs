@@ -13,8 +13,7 @@
 use std::collections::HashMap;
 
 use asc_frontend::ast::{
-    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Stmt, StmtKind,
-    VarDef,
+    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, StmtKind, VarDef,
 };
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 

@@ -1,10 +1,10 @@
 //! Semantics: collection: call/callee and qualified-name walks
 //! (split from `collect_expr.rs` for the line cap; FLEX-291 S1).
 use super::collect_visit::CollectVisitor;
-use super::core::{Receiver, Resolver, Use, UseKind};
+use super::core::{Use, UseKind};
 use super::super_context::SuperPos;
-use super::symbols::{ItemInfo, ScopeId, ScopeKind};
-use super::util::{after_dot, classes_and_interfaces};
+use super::symbols::ScopeKind;
+use super::util::after_dot;
 use asc_parser::ast::{Expr, ExprKind, SelectorKind};
 
 impl CollectVisitor<'_> {
@@ -90,7 +90,6 @@ impl CollectVisitor<'_> {
     /// when every `add_source` has run. Mirrors the Java guard: only a
     /// non-dynamic base with a known type can produce
     /// `kError_Strict_UndefinedMethod`.
-
     /// `new` expressions: the callee collects like a bare call.
     pub(crate) fn collect_new(&mut self, callee: &Expr, args: &[Expr]) {
         let file = self.file;
@@ -130,7 +129,6 @@ impl CollectVisitor<'_> {
     }
 
     /// `new` expressions: the callee collects like a bare call.
-
     pub(crate) fn collect_qualified(&mut self, q: &asc_parser::ast::Qualified) {
         let file = self.file;
         let scope = self.scope;

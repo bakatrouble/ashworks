@@ -96,8 +96,9 @@ impl Flip {
 }
 
 impl<'ast> Visit<'ast> for Flip {
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
+        clippy::too_many_lines,
         reason = "exhaustive statement walk mirroring the reference AST"
     )]
     fn visit_stmt(&mut self, s: &'ast A::Stmt) {

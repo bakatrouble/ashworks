@@ -124,12 +124,6 @@ impl Resolver {
     /// carry their receiver chain like assignment targets; bare
     /// names finish-check against the enclosing class (locals
     /// stay silent). Other operand shapes record nothing.
-
-    /// Record a `++`/`--` operand for the invalid-increment slot
-    /// check (`ConstantEvaluator.java:1453-1500`): member targets
-    /// carry their receiver chain like assignment targets; bare
-    /// names finish-check against the enclosing class (locals
-    /// stay silent). Other operand shapes record nothing.
     pub(crate) fn note_increment_operand(
         &mut self,
         file: usize,
@@ -170,12 +164,6 @@ impl Resolver {
             _ => {}
         }
     }
-
-    /// Record a [`UseKind::AssignMember`] for a plain-name member
-    /// assignment target (`recv.prop = …`): the finish-time
-    /// read-only check (`ConstantEvaluator.java:973-1004`) decides
-    /// from the receiver chain. Qualified selectors and complex
-    /// bases record nothing (their slot lookup stays dynamic).
 
     /// Record a [`UseKind::AssignMember`] for a plain-name member
     /// assignment target (`recv.prop = …`): the finish-time

@@ -172,7 +172,7 @@ pub(crate) fn hoisted_vars(stmts: &[Stmt], scope: &mut BTreeSet<String>) {
             | StmtKind::DoWhile { body, .. }
             | StmtKind::Labeled { body, .. }
             | StmtKind::With { body, .. } => {
-                hoisted_vars(std::slice::from_ref(body.as_ref()), scope)
+                hoisted_vars(std::slice::from_ref(body.as_ref()), scope);
             }
             StmtKind::For { init, body, .. } => {
                 if let Some(ForInit::Var(def)) = init {

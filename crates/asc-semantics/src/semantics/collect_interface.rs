@@ -3,8 +3,8 @@
 //! `FlowAnalyzer.java:6337-6356`).
 
 use super::collect_visit::CollectVisitor;
-use super::core::{Resolver, UseKind};
-use super::symbols::{BindingKind, ItemInfo, ScopeId};
+use super::core::UseKind;
+use super::symbols::{BindingKind, ItemInfo};
 use super::util::qualify;
 use asc_parser::ast::{InterfaceDef, InterfaceMember};
 use std::collections::HashMap;

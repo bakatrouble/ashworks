@@ -30,7 +30,7 @@ pub(super) fn collect_stmt_def(
     stmt: &asc_frontend::ast::Stmt,
     unit: &mut CompilationUnit,
 ) {
-    use asc_frontend::ast::{Stmt, StmtKind};
+    use asc_frontend::ast::StmtKind;
     let mut names: Vec<String> = Vec::new();
     match &stmt.kind {
         StmtKind::Class(class) => names.push(class.name.clone()),

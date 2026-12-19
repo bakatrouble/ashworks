@@ -27,14 +27,16 @@ pub fn walk_expr_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Expr) {
                 v.visit_expr(item);
             }
         }
-        ExprKind::Box(inner) => v.visit_expr(inner),
+        ExprKind::Box(inner)
+        | ExprKind::ToObject(inner)
+        | ExprKind::Delete(inner)
+        | ExprKind::Void(inner) => v.visit_expr(inner),
         ExprKind::Coerce { expr, .. } => v.visit_expr(expr),
-        ExprKind::ToObject(inner) => v.visit_expr(inner),
         ExprKind::Iterator(iterator) => {
             v.visit_expr(&mut iterator.object);
             v.visit_expr(&mut iterator.index);
         }
-        ExprKind::Array(items) => {
+        ExprKind::Array(items) | ExprKind::Paren(items) => {
             for item in items {
                 v.visit_expr(item);
             }
@@ -74,12 +76,6 @@ pub fn walk_expr_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Expr) {
             v.visit_expr(then_branch);
             v.visit_expr(else_branch);
         }
-        ExprKind::Paren(items) => {
-            for item in items {
-                v.visit_expr(item);
-            }
-        }
-        ExprKind::Delete(inner) | ExprKind::Void(inner) => v.visit_expr(inner),
         ExprKind::As { value, ty }
         | ExprKind::Is { value, ty }
         | ExprKind::InstanceOf { value, ty } => {

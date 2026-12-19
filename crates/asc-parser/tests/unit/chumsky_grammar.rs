@@ -2,7 +2,7 @@
 //! production entry points and by the grammar-direct drivers;
 //! AST shapes (spans stripped) and first diagnostics are compared.
 
-use asc_parser::ast::{Expr, Stmt, StmtKind};
+use asc_parser::ast::{Expr, StmtKind};
 use asc_parser::parser::{parse, parse_all};
 
 #[test]

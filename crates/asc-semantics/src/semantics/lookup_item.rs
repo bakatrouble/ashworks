@@ -8,7 +8,7 @@ use super::lookup::SymbolHit;
 use super::lookup_search::find_stmt;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::accessor_name;
-use asc_parser::ast::{InterfaceMember, PackageItem, Stmt, StmtKind};
+use asc_parser::ast::{InterfaceMember, PackageItem, StmtKind};
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashSet;

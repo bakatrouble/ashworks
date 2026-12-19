@@ -23,6 +23,10 @@ impl PartialEq for Stmt {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
 impl std::fmt::Debug for Stmt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Stmt").field("kind", &self.kind).finish()

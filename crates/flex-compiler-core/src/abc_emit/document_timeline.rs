@@ -116,7 +116,7 @@ fn collect_document_members(
                         }
                     }
                 }
-                other => body.push(stmt.clone()),
+                _other => body.push(stmt.clone()),
             }
         }
         bodies.push((frame.frame_index, body));

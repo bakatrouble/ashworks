@@ -66,7 +66,7 @@ fn lower_stmt(
     imports: &[String],
     out: &mut flex_as3::ast::Program,
 ) {
-    use asc_frontend::ast::{Stmt, StmtKind};
+    use asc_frontend::ast::StmtKind;
     match &stmt.kind {
         StmtKind::Class(class) => {
             let mut def = flex_as3::ast::ClassDef::new(&class.name);

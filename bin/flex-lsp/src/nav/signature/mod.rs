@@ -29,7 +29,7 @@
 //! constructors, unparseable documents, MXML, and malformed
 //! params. No signature is ever synthesized from a name alone.
 
-use asc_frontend::ast::{Expr, ExprKind, FunctionSig, SelectorKind, Stmt, StmtKind};
+use asc_frontend::ast::{Expr, ExprKind, FunctionSig, SelectorKind, StmtKind};
 use asc_frontend::lexer::Span;
 use asc_frontend::semantics::{BindingKind, Resolver, SymbolHit};
 use serde_json::{Value, json};

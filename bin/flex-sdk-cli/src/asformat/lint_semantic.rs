@@ -40,7 +40,7 @@ use crate::asformat::lint_naming;
 use crate::asformat::lint_scope::{self, NsKind};
 use crate::asformat::lint_suppress::Suppressions;
 use asc_frontend::ast::{
-    ClassDef, Expr, ExprKind, FunctionDef, SelectorKind, Stmt, StmtKind, VarBinding, VarDef,
+    ClassDef, Expr, ExprKind, FunctionDef, SelectorKind, StmtKind, VarBinding, VarDef,
 };
 use asc_frontend::lexer::TokenKind;
 

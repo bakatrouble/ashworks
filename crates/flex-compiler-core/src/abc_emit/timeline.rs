@@ -104,7 +104,7 @@ fn collect_functions_and_bodies(
                     }
                     functions.push(func);
                 }
-                other => body.push(stmt.clone()),
+                _other => body.push(stmt.clone()),
             }
         }
         bodies.push((frame.frame_index, body));

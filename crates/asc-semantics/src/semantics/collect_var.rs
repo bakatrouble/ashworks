@@ -1,10 +1,10 @@
 //! Semantics: collection: var/namespace declarations (split from
 //! `collect_stmt.rs` for the line cap; FLEX-291 S1 visitor port).
 use super::collect_visit::CollectVisitor;
-use super::core::{Resolver, Use, UseKind};
-use super::symbols::{BindingKind, ItemInfo, ScopeId, ScopeKind};
+use super::core::UseKind;
+use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::{qualify, stmt_span};
-use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, VarDef};
+use asc_parser::ast::{Expr, ExprKind, Stmt, VarDef};
 use asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
@@ -104,7 +104,6 @@ impl CollectVisitor<'_> {
         clippy::too_many_lines,
         reason = "one walk over binding/params/body mirroring the reference function evaluation"
     )]
-
     /// `namespace` definitions: bind plus table entry.
     pub(crate) fn collect_namespace(
         &mut self,

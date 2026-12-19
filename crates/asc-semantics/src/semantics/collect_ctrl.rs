@@ -4,8 +4,8 @@
 //! behavior is unchanged.
 
 use super::collect_visit::CollectVisitor;
-use super::core::{Resolver, UseKind};
-use super::symbols::{BindingKind, ScopeId};
+use super::core::UseKind;
+use super::symbols::BindingKind;
 use asc_parser::ast::{Catch, Expr, ForInBinding, ForInit, Stmt};
 
 impl CollectVisitor<'_> {
@@ -26,8 +26,6 @@ impl CollectVisitor<'_> {
             self.collect_stmt(e);
         }
     }
-
-    /// `for` loops: initializer, condition, step, body.
 
     /// `for` loops: initializer, condition, step, body.
     pub(crate) fn collect_for(
@@ -56,11 +54,7 @@ impl CollectVisitor<'_> {
     }
 
     /// `for-in` loops: binding target plus body.
-
-    /// `for-in` loops: binding target plus body.
     pub(crate) fn collect_for_in(&mut self, binding: &ForInBinding, target: &Expr, body: &Stmt) {
-        let file = self.file;
-        let scope = self.scope;
         match binding {
             ForInBinding::Var(v) => {
                 self.collect_var(v, true);
@@ -70,8 +64,6 @@ impl CollectVisitor<'_> {
         self.collect_expr(target);
         self.collect_stmt(body);
     }
-
-    /// `try`/`catch`/`finally`: catch params hoist like vars.
 
     /// `try`/`catch`/`finally`: catch params hoist like vars.
     pub(crate) fn collect_try(&mut self, body: &Stmt, catches: &[Catch], finally: Option<&Stmt>) {

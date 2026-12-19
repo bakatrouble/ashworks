@@ -2,7 +2,7 @@
 //! attachment in `NodeFactory.statementList`): source order in the
 //! AST, `MetaDataEvaluator` value shapes, invalid shapes dropped.
 
-use asc_parser::ast::{MetaData, MetaItem, PackageItem, Stmt, StmtKind};
+use asc_parser::ast::{MetaData, MetaItem, PackageItem, StmtKind};
 use asc_parser::parser::parse;
 
 fn class_of(src: &str) -> asc_parser::ast::ClassDef {

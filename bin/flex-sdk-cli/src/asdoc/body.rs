@@ -156,7 +156,7 @@ pub(crate) fn walk_stmt(
     let scope = state.scope(suppress_values);
     match &stmt.kind {
         StmtKind::Block(inner) => {
-            walk_stmts(src, pkg, imports, inner, state, suppress_values, surface)
+            walk_stmts(src, pkg, imports, inner, state, suppress_values, surface);
         }
         StmtKind::Var(var) => {
             walk_var(
@@ -175,7 +175,7 @@ pub(crate) fn walk_stmt(
             nested::walk_nested_function(src, pkg, imports, fun, state, suppress_values, surface);
         }
         StmtKind::Expr(expr) => {
-            collect_news(src, pkg, imports, expr, NewCtx::Body, &scope, surface)
+            collect_news(src, pkg, imports, expr, NewCtx::Body, &scope, surface);
         }
         StmtKind::If { .. }
         | StmtKind::While { .. }

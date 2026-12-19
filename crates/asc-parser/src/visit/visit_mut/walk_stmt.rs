@@ -15,6 +15,10 @@ pub fn walk_program_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Program) {
 }
 
 /// Walk one statement mutably by kind.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per statement kind; exhaustive walk"
+)]
 pub fn walk_stmt_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Stmt) {
     match &mut node.kind {
         StmtKind::Block(stmts) => {

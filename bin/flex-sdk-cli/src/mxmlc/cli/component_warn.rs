@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 
-use asc_frontend::ast::{PackageItem, Program, Stmt, StmtKind};
+use asc_frontend::ast::{PackageItem, Program, StmtKind};
 
 /// Canonical QNames of the three triggers, from the Java `StandardDefs`:
 /// `CLASS_APPLICATION` (StandardDefs.java:287), `CLASS_SPARK_APPLICATION`

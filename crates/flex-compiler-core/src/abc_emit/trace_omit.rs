@@ -66,7 +66,7 @@ fn strip_proven(program: &mut A::Program) {
                             strip_stmt(member, false);
                         }
                     }
-                    other => strip_stmt(stmt, false),
+                    _other => strip_stmt(stmt, false),
                 }
             }
         }

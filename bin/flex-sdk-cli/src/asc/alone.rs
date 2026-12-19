@@ -55,7 +55,7 @@ pub struct Group<'a> {
 /// script-level import statements).
 #[must_use]
 pub fn import_names(program: &Program) -> HashSet<String> {
-    use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
+    use asc_frontend::ast::{PackageItem, StmtKind};
     let mut out = HashSet::new();
     for stmt in &program.statements {
         if let StmtKind::Import(imp) = &stmt.kind {
