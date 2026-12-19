@@ -28,12 +28,12 @@ pub fn number_to_string(value: f64) -> String {
     let dn = value;
     // Java `(int) dn` saturates (NaN -> 0); Rust `as i32`
     // saturates identically.
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) narrowing cast replicated"
     )]
     let as_int = dn as i32;
-    #[allow(
+    #[expect(
         clippy::float_cmp,
         reason = "Java `(int) dn == dn` exact comparison replicated (EcmaScript.java:595)"
     )]
@@ -135,7 +135,7 @@ pub fn to_float_point(value: &EcmaValue) -> f64 {
 /// variants; Java object/array cases land with the ecma
 /// ObjectType port).
 #[must_use]
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "ECMAScript abstract equality compares numbers by exact value"
 )]
@@ -165,7 +165,7 @@ pub fn ecma_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
 /// value (NaN unequal, +0/-0 equal, matching Java
 /// double comparison in the port's `EcmaValue`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "ECMAScript strict equality compares numbers by exact value"
 )]

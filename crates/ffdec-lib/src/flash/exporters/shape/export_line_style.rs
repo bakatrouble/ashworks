@@ -14,7 +14,7 @@ use crate::flash::types::rgba::Rgba;
 /// Normalized line style (Java
 /// `commonshape/LineStyle.java:24-74`): v1 fields zeroed,
 /// v2 fields carried when present.
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java commonshape LineStyle carries individual flag fields"
 )]

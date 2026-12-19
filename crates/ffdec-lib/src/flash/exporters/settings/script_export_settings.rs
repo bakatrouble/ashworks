@@ -6,7 +6,7 @@
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use crate::flash::exporters::modes::script_export_mode::ScriptExportMode;
 
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual booleans"
 )]
@@ -54,7 +54,7 @@ impl ScriptExportSettings {
     /// Export folder name (Java `EXPORT_FOLDER_NAME`).
     pub const EXPORT_FOLDER_NAME: &str = "scripts";
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::fn_params_excessive_bools,
         reason = "Java constructor mirrors the field list"

@@ -31,10 +31,6 @@ pub(super) fn abc_pos_of(abc_index: &AbcIndexing, abc: &Rc<Abc>) -> Option<usize
 /// Whether the URI names an interface member
 /// namespace (Java `isInterfaceNamespace`;
 /// `IdentifiersDeobfuscation` tail deferred).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java helper arity mirrors the upstream signature"
-)]
 fn is_interface_namespace(
     abc_index: &AbcIndexing,
     abc: &Rc<Abc>,
@@ -170,7 +166,7 @@ fn pool_namespace_id(abc: &Abc, kind: i32, name: &str) -> i32 {
 
 /// Dependencies from one namespace (Java
 /// `parseDependenciesFromNS`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java helper arity mirrors the upstream signature"
 )]

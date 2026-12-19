@@ -40,7 +40,7 @@ impl DateType {
 
     /// Epoch milliseconds (Java `toDate()` epoch millis).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (long) cast truncates toward zero by design"
     )]

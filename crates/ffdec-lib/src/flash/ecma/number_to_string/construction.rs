@@ -17,7 +17,7 @@ impl EcmaNumberToString {
     /// setup/easy case, :436-505 hard-case setup/long
     /// loop, :566-589 shared tail).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         clippy::approx_constant,
@@ -143,7 +143,7 @@ impl EcmaNumberToString {
 
         // Hard case (EcmaNumberToString.java:436-505 setup).
         let d2 = f64::from_bits(EXP_ONE | (bits & !FRACT_HOB));
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) Math.floor(...) narrowing"
         )]
@@ -218,7 +218,7 @@ impl EcmaNumberToString {
 /// Java hard case, long branch (EcmaNumberToString.java:474-505).
 /// Java `long` arithmetic is signed with wraparound; values
 /// ride in i64 to reproduce the signed comparisons.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java hard-case locals mirrored as parameters"
 )]
@@ -233,17 +233,17 @@ fn hard_long_loop(
     m2: i32,
     mut dec_exponent: i32,
 ) -> HardOutcome {
-    #[allow(
+    #[expect(
         clippy::cast_possible_wrap,
         reason = "Java long bit patterns reinterpreted as signed"
     )]
     let mut b = ((bits.wrapping_mul(POWERS_OF_5[b5 as usize])) << b2) as i64;
-    #[allow(
+    #[expect(
         clippy::cast_possible_wrap,
         reason = "Java long bit patterns reinterpreted as signed"
     )]
     let s = (POWERS_OF_5[s5 as usize] << s2) as i64;
-    #[allow(
+    #[expect(
         clippy::cast_possible_wrap,
         reason = "Java long bit patterns reinterpreted as signed"
     )]

@@ -31,7 +31,7 @@ impl SwfOutputStream {
         if n_bits == 0 {
             return Ok(());
         }
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (long)(value * (1 << 16)); cast truncates like Java"
         )]
@@ -160,7 +160,7 @@ impl SwfOutputStream {
     /// Bits needed for a fixed-point value (Java
     /// static `getNeededBitsF`, line 806).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) value cast truncates like Java"
     )]
@@ -221,13 +221,12 @@ impl SwfOutputStream {
         // the low 32 bits little-endian (preserved as
         // written upstream).
         let mut bytes = [0u8; 8];
-        #[allow(
-            clippy::cast_possible_truncation,
+        #[expect(
             clippy::cast_sign_loss,
             reason = "Java writeLong casts each 32-bit half to a byte; halves are exact"
         )]
         let hi = (value >> 32) as u32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             reason = "Java writeLong casts each 32-bit half to a byte; halves are exact"
@@ -257,7 +256,7 @@ impl SwfOutputStream {
     /// Float to raw half bits (Java static
     /// `floatToRawInt16Bits`, line 457).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_wrap,
         reason = "Java int bit assembly; wrapped halves are the format"
     )]

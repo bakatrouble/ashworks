@@ -218,7 +218,7 @@ fn java_f32(v: f32) -> String {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     reason = "Java toString divides twips by 20f in float arithmetic"
 )]

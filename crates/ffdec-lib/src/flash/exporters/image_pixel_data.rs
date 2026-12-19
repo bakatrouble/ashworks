@@ -138,7 +138,7 @@ pub fn decode_lossless(
     if width <= 0 || height <= 0 {
         return Err(ImagePixelError::BadDimensions(width, height));
     }
-    #[allow(clippy::cast_sign_loss, reason = "guarded positive above")]
+    #[expect(clippy::cast_sign_loss, reason = "guarded positive above")]
     let (w, h) = (width as u32, height as u32);
     let raw = inflate(zlib_data)?;
     let mut cur = Cursor { data: &raw, pos: 0 };

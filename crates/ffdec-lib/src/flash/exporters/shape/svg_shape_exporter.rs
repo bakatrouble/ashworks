@@ -281,7 +281,6 @@ impl SvgShapeExporter {
     }
 
     // Java SVGShapeExporter.lineStyle (min-stroke config deferred).
-    #[allow(clippy::too_many_arguments, reason = "Java callback signature")]
     pub(crate) fn line_style(
         &mut self,
         thickness: f64,

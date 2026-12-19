@@ -48,10 +48,6 @@ fn declared_set_local(stmt: &Stmt) -> Option<(i32, ExprRef)> {
 
 /// MXML for one method's constructed object (Java
 /// `handleMxmlMethod`, AS3ScriptExporter.java:138-211).
-#[allow(
-    clippy::too_many_lines,
-    reason = "single Java method port (handleMxmlMethod)"
-)]
 pub(super) fn handle_mxml_method(
     swf_version: i32,
     abc_index: &AbcIndexing,

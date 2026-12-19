@@ -125,7 +125,7 @@ pub fn export_action_script(
 /// `as3scripts` mirrors the Java parameter: `None`
 /// exports every pack of the SWF (`getAS3Packs`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "single Java method port (exportActionScript3)"
 )]

@@ -262,7 +262,7 @@ fn md5_digest(input: &[u8]) -> [u8; 16] {
 }
 
 /// One MD5 compression round over a 64-byte chunk.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "the RFC 1321 shift/K tables dominate the line count"
 )]

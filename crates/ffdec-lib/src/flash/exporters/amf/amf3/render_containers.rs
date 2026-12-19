@@ -11,7 +11,7 @@ use crate::flash::amf::amf3::Amf3Value;
 use super::amf3_exporter::{byte_array_to_hex, indent};
 use super::render::render_value;
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "mirrors the Java render signature and the Java Object branch"
@@ -226,7 +226,7 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
     ret
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java render signature (level, counts, aliases)"
 )]
@@ -316,7 +316,7 @@ pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
     ret
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java render signature (level, counts, aliases)"
 )]

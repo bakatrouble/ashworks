@@ -182,7 +182,7 @@ fn write_object(
 }
 
 /// Writes one AMF3 value (Java `writeValue` body).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "single marker dispatch mirroring the Java writeValue switch"
 )]

@@ -73,7 +73,7 @@ pub(super) fn parse_outer_scope(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java signature arity mirrors the upstream signature"
 )]

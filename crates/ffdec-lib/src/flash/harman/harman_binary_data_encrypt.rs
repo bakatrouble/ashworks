@@ -22,10 +22,6 @@ fn custom_key(key: &str) -> Option<[u8; 16]> {
     let mut result = [0_u8; 16];
     for (index, byte) in result.iter_mut().enumerate() {
         let ch = chars[index % chars.len()];
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "Java (byte) cast keeps the low byte of the char"
-        )]
         let value = ch as u32 & 0xff;
         *byte = u8::try_from(value).unwrap_or(0);
     }

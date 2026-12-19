@@ -28,10 +28,6 @@ pub fn escape_o_identifier(text: &str) -> String {
             '\\' => ret.push_str("\\\\"),
             '\u{00A7}' => ret.push_str("\\\u{00A7}"),
             c if (c as u32) < 32 => {
-                #[allow(
-                    clippy::cast_possible_truncation,
-                    reason = "Java (byte) cast of a <32 char (always fits)"
-                )]
                 let byte = c as u8;
                 ret.push_str("\\x");
                 ret.push_str(&byte_to_hex(byte));

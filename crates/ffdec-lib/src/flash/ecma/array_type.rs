@@ -66,7 +66,7 @@ impl ArrayType {
     #[must_use]
     pub fn get_attribute(&self, name: &str) -> EcmaValue {
         if name == "length" {
-            #[allow(
+            #[expect(
                 clippy::cast_precision_loss,
                 reason = "Java returns the size as Long, converted to double with the same rounding"
             )]

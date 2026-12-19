@@ -84,7 +84,7 @@ pub(crate) fn materialize(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cast_precision_loss,
     reason = "branch-per-type conversions mirroring the Java resolve switch; (double) cast on date millis"

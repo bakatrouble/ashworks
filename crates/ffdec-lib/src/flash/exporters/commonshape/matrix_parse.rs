@@ -31,8 +31,7 @@ impl Matrix {
     /// `parseSvgMatrix` :331-441; divisors scale
     /// the result back like upstream).
     #[must_use]
-    #[allow(
-        clippy::too_many_lines,
+    #[expect(
         clippy::cognitive_complexity,
         reason = "statement-for-statement port of the Java function switch"
     )]

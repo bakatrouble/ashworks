@@ -97,7 +97,7 @@ impl HighlightData {
     /// Merges another datum's set fields over this
     /// one (Java `merge`: each field copied only
     /// when the source holds a non-default value).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "Java merge is a flat field-by-field copy kept whole"
     )]

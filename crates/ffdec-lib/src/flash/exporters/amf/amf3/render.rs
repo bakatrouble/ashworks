@@ -20,7 +20,7 @@ use super::amf3_exporter::{
 
 /// Renders one level of object (Java private
 /// `amfToString(indentStr, newLine, processedObjects, level, ...)`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "branch-per-type renderer mirroring the Java amfToString body"
 )]
@@ -277,7 +277,7 @@ fn render_byte_array(new_line: &str, level: i32, add_id: &str, data: &[u8]) -> S
     ret
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java render signature (level, counts, aliases)"
 )]
@@ -307,7 +307,7 @@ fn render_vector<S1: BuildHasher, S2: BuildHasher>(
     )
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java render signature (level, counts, aliases)"
 )]

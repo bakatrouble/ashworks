@@ -203,7 +203,7 @@ impl<'a> SwfInputStream<'a> {
 
     /// Reads one FIXED (16.16) value (Java
     /// `readFIXED`).
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java divides the SI32 by 2^16 in double precision the same way"
     )]
@@ -214,7 +214,7 @@ impl<'a> SwfInputStream<'a> {
 
     /// Reads one FIXED8 (8.8 signed) value (Java
     /// `readFIXED8`).
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java divides the SI16 by 2^8 in float precision; SI16 is exact in f32 mantissa only up to 2^24 — same rounding as Java"
     )]
@@ -225,7 +225,7 @@ impl<'a> SwfInputStream<'a> {
 
     /// Reads one UFIXED8 (8.8 unsigned) value
     /// (Java `readUFIXED8`).
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java divides the UI16 by 2^8 in float precision — same rounding as Java"
     )]
@@ -256,7 +256,7 @@ impl<'a> SwfInputStream<'a> {
     /// Reads one FLOAT (Java `readFLOAT`).
     pub fn read_float(&mut self) -> Result<f32, EndOfStreamException> {
         let val = self.read_ui32_internal()?;
-        #[allow(
+        #[expect(
             clippy::cast_sign_loss,
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UI32 long before intBitsToFloat (low 32 bits)"

@@ -36,17 +36,17 @@ impl SwfInputStream<'_> {
     fn read_morph_gradient_header(
         &mut self,
     ) -> Result<(i32, i32, Vec<MorphGradRecord>), EndOfStreamException> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB long (always fits)"
         )]
         let spread_mode = self.read_ub(2)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB long (always fits)"
         )]
         let interpolation_mode = self.read_ub(2)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[4] count (always fits)"
         )]
@@ -230,7 +230,7 @@ impl SwfInputStream<'_> {
 
     /// UB field as int (Java `(int) readUB`).
     fn read_ub_field_morph(&mut self, n_bits: i32) -> Result<i32, EndOfStreamException> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the small UB long (always fits)"
         )]

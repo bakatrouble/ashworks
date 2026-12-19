@@ -24,7 +24,7 @@ impl IdentifiersDeobfuscation {
     /// Deobfuscates one name (Java
     /// `deobfuscateName`, :588): `None` when the
     /// name is already valid (Java `null`).
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
+    #[expect(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
     pub fn deobfuscate_name(
         &mut self,
         as3: bool,
@@ -87,7 +87,6 @@ impl IdentifiersDeobfuscation {
     /// Deobfuscates a package chain part by part
     /// (Java `deobfuscatePackage`, :383): `None`
     /// when nothing changed (Java `null`).
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
     pub fn deobfuscate_package(
         &mut self,
         as3: bool,
@@ -130,7 +129,6 @@ impl IdentifiersDeobfuscation {
     /// Deobfuscates a qualified name (Java
     /// `deobfuscateNameWithPackage`, :417):
     /// `None` when nothing changed.
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
     pub fn deobfuscate_name_with_package(
         &mut self,
         as3: bool,
@@ -175,7 +173,6 @@ impl IdentifiersDeobfuscation {
     /// Deobfuscates instance and class names in a
     /// tag tree (Java `deobfuscateInstanceNames`,
     /// :346), recursing into sprites.
-    #[allow(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
     pub fn deobfuscate_instance_names(
         &mut self,
         as3: bool,
@@ -200,7 +197,7 @@ impl IdentifiersDeobfuscation {
     }
 
     /// One place-object tag (Java place branch).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "faithful port of the Java place branch"
     )]

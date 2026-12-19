@@ -126,7 +126,7 @@ pub struct HardOutcome {
 /// already-right-shifted fraction bits; `b2`/`s2`/`m2`
 /// have had `common2factor` removed and the `M2 < 0`
 /// rescale applied by the caller (construction).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java hard-case locals mirrored as parameters"
 )]
@@ -146,8 +146,7 @@ pub fn hard_big_loop(
     let mut mval = construct_power_of_5_and_2(m5, m2);
 
     // Normalize so BigInteger division works better.
-    #[allow(
-        clippy::cast_possible_truncation,
+    #[expect(
         clippy::cast_possible_wrap,
         reason = "Java int arithmetic (leading zeros - 4)"
     )]

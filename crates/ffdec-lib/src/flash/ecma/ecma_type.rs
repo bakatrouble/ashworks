@@ -49,7 +49,7 @@ impl EcmaType {
         if *self == Self::Str && prop_name == "length" {
             let text = value.map_or_else(|| "null".to_string(), EcmaValue::to_string_value);
             let length = text.encode_utf16().count();
-            #[allow(
+            #[expect(
                 clippy::cast_precision_loss,
                 reason = "string length is exactly representable for realistic lengths"
             )]

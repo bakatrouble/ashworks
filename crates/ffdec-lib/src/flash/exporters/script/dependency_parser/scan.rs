@@ -35,7 +35,7 @@ fn is_multiname_l(pool: &Avm2ConstantPool, index: i32) -> bool {
 
 /// Instruction scan (Java loop body of
 /// `parseDependenciesFromMethodInfo`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,

@@ -41,7 +41,7 @@ fn decode(abc: &Rc<Abc>, method_index: u32) -> Option<Avm2Code> {
 
 /// Dependencies from nested newfunction bodies
 /// (Java `parseDependenciesFromNewFunctionsInMethodInfo`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java signature arity mirrors the upstream signature"
 )]
@@ -90,9 +90,8 @@ pub fn parse_dependencies_from_new_functions(
 
 /// Dependencies from a method signature and
 /// body (Java `parseDependenciesFromMethodInfo`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::cognitive_complexity,
     reason = "Java signature arity mirrors the upstream signature; the Java method ports branch-by-branch"
 )]
 pub fn parse_dependencies_from_method_info(

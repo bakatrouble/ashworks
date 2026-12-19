@@ -27,11 +27,6 @@ pub fn marker_has_length(marker: u8) -> bool {
 /// JpegFixer.java:36-171). Non-JPEG input is
 /// copied through unchanged.
 #[must_use]
-#[allow(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "statement-for-statement port of the Java stream state machine"
-)]
 pub fn fix_jpeg(data: &[u8]) -> Vec<u8> {
     let mut cursor = Cursor { data, pos: 0 };
     let mut out: Vec<u8> = Vec::with_capacity(data.len());

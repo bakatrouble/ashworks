@@ -65,7 +65,7 @@ impl FormattedFont {
 
 /// Advance at a font size (Java `getAdvance` :917-935).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) Math.round cast truncates like upstream"
 )]
@@ -123,7 +123,7 @@ pub fn detect_letter_spacing(record: &TextRecord, font: &FormattedFont, text_hei
 
 /// Formatted text for one tag (Java `getFormattedText` :275-465).
 #[must_use]
-#[allow(
+#[expect(
     clippy::format_push_string,
     reason = "Java StringBuilder append chains ported statement-for-statement"
 )]
@@ -186,8 +186,7 @@ pub fn get_formatted_text(
     out
 }
 
-#[allow(
-    clippy::too_many_arguments,
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::format_push_string,
@@ -310,9 +309,8 @@ fn render_record(
 }
 
 /// Per-record spacing tables (Java :346-420).
-#[allow(
+#[expect(
     clippy::type_complexity,
-    clippy::cognitive_complexity,
     reason = "Java spacing tables (simple + pair maps) returned together"
 )]
 fn compute_spacings(

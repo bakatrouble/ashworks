@@ -123,7 +123,7 @@ fn export_fill_path(
     }
 }
 
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "single Java exportLinePath port (style assembly + dispatch)"

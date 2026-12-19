@@ -260,10 +260,6 @@ impl ImageTagRef<'_> {
 /// plus the `.alpha.png` sidecar in `PNG_GIF_JPEG_ALPHA`
 /// mode. `use_class_names_only` mirrors the Java
 /// configuration flag with raw class names (see module docs).
-#[allow(
-    clippy::too_many_lines,
-    reason = "single Java method port (exportImages per-tag core)"
-)]
 pub fn export_image(
     tag: &ImageTagRef<'_>,
     mode: ImageExportMode,

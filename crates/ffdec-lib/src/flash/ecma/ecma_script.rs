@@ -111,7 +111,7 @@ pub fn object_get(value: &EcmaValue, property: &str) -> EcmaValue {
 /// map to 0; otherwise truncate toward zero and mask to
 /// 32 bits (Java `(long)` cast saturates first).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "Java (long) saturation then 32-bit mask, as written"
@@ -127,7 +127,7 @@ pub fn to_uint32(value: &EcmaValue) -> u32 {
 
 /// Java `EcmaScript.toInt32` (:552-554).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_wrap,
     reason = "Java (int) narrowing of the uint32 result, as written"
 )]
@@ -203,8 +203,7 @@ const ALL_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /// - `Character.isWhitespace` skipping uses Rust's
 ///   `char::is_whitespace` set.
 #[must_use]
-#[allow(
-    clippy::cognitive_complexity,
+#[expect(
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,
     reason = "faithful port of the Java parseInt (radix is range-checked 2..=36 before the casts; the returned long converts to f64 as in Java toNumber(long))"
@@ -252,10 +251,6 @@ pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
     if z.is_empty() {
         return EcmaValue::Number(f64::NAN);
     }
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Java returns sign * long; the port domain is f64"
-    )]
     // FLEX-240: junk/overflow reaching parseLong is NaN
     // here (JS semantics), where Java throws.
     let Ok(number) = java_parse_long(z, u32::try_from(r).unwrap_or(0)) else {

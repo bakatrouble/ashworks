@@ -85,7 +85,7 @@ pub(crate) fn read_array(
     Ok(ret_value)
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "traits/externalized handling mirrors the Java OBJECT branch"
 )]

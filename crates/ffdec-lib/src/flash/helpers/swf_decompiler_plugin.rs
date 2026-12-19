@@ -42,7 +42,7 @@ pub trait SWFDecompilerListener {
 
     /// AVM2 trap-removal hook (Java
     /// `avm2CodeRemoveTraps`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java listener arity mirrors the upstream signature"
     )]
@@ -168,7 +168,7 @@ pub fn fire_method_body_parsed(abc: &Rc<Abc>, body: &mut MethodBody, swf: &Swf) 
 /// Fires `avm2CodeRemoveTraps` on all listeners
 /// (Java `fireAvm2CodeRemoveTraps`); returns
 /// whether any listener exists.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java fire arity mirrors the upstream signature"
 )]

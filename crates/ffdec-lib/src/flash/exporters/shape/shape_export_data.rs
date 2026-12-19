@@ -48,7 +48,7 @@ pub enum ShapeInput<'a> {
 /// styles). Malformed record streams stop at the last good
 /// record like the Java catch-all around `createEdgeMaps`.
 #[must_use]
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "single Java createEdgeMaps port (record walk + group management)"

@@ -19,7 +19,7 @@ const KEY_LEN: usize = 16;
 
 /// XOR scramble (Java private `handleXor`,
 /// MochiCryptPacker16Bit.java:59-103); symmetric.
-#[allow(
+#[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,

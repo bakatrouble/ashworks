@@ -47,7 +47,7 @@ const KIND_NAMESPACE: i32 = 8;
 /// `parseDependenciesFromMultiname` core;
 /// `ignored_custom` is unused upstream in
 /// this overload and dropped here).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java signature arity mirrors the upstream signature"
 )]
@@ -79,7 +79,7 @@ pub fn parse_dependencies_from_multiname(
 /// Multiname dependencies with member-access
 /// namespace handling (Java private overload
 /// with `memberAccess = true`).
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java signature arity mirrors the upstream signature"
 )]
@@ -109,9 +109,8 @@ pub fn parse_dependencies_from_multiname_member(
     );
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::cognitive_complexity,
     reason = "Java signature arity mirrors the upstream signature"
 )]
 fn parse_from_multiname_inner(

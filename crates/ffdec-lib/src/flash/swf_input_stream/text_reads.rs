@@ -60,7 +60,7 @@ impl SwfInputStream<'_> {
     pub fn read_text_format_record(&mut self) -> Result<TextFormatRecord, EndOfStreamException> {
         let control_flag = self.read_ub(1)?;
         if control_flag == 0 {
-            #[allow(
+            #[expect(
                 clippy::cast_possible_truncation,
                 reason = "Java (int) cast of the 7-bit UB length (always fits)"
             )]
@@ -74,7 +74,7 @@ impl SwfInputStream<'_> {
             }
             return Ok(TextFormatRecord::End(EndTextFormatRecord));
         }
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the 7-bit UB control type (always fits)"
         )]

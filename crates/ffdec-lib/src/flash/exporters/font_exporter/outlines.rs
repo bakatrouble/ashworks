@@ -70,7 +70,7 @@ pub(super) fn clamp_i16(value: i32) -> i16 {
 /// Clamp rounded font units to `u16` advances.
 pub(super) fn clamp_u16(value: f64) -> u16 {
     let rounded = value.round().clamp(0.0, f64::from(u16::MAX));
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "value clamped to [0, 65535] above"
@@ -83,7 +83,7 @@ pub(super) fn clamp_u16(value: f64) -> u16 {
 /// the `i16` font-unit range.
 pub(super) fn java_round_div(value: i32, divider: f64) -> i16 {
     let rounded = (f64::from(value) / divider).round();
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "rounded value clamped to i16 range below via clamp_i16 path"
     )]
@@ -97,7 +97,7 @@ pub(super) fn java_round_div(value: i32, divider: f64) -> i16 {
 pub(super) fn transform_point(point: RawPoint, divider: f64) -> CurvePoint {
     let x = (f64::from(point.0) / divider).ceil();
     let y = -(f64::from(point.1) / divider).ceil();
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "coordinates clamped to i16 range"
     )]

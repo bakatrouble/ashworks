@@ -47,7 +47,7 @@ pub struct HighlightedSpan {
 
 /// Plain-text graph text writer (Java `GraphTextWriter` core).
 #[derive(Debug, Default)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "writer mode flags mirror the Java writer state"
 )]
@@ -152,7 +152,7 @@ impl GraphTextWriter {
 
     /// Starts a loop on the loop stack (Java
     /// `NulWriter.startLoop`).
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "entry was just pushed above; Java stack cannot be empty here"
     )]
@@ -171,7 +171,7 @@ impl GraphTextWriter {
     /// Ends a loop, returning its entry (Java
     /// `NulWriter.endLoop`; Java throws `Error` on id mismatch —
     /// Rust asserts the same condition).
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "Java throws NoSuchElementException on empty loop stack; panic mirrors the throw"
     )]

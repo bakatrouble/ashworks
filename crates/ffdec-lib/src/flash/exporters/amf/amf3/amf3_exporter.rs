@@ -151,7 +151,7 @@ pub fn byte_array_to_hex(data: &[u8]) -> String {
 /// `EcmaScript.toString(Object)`, `EcmaScript.java:585-611`:
 /// int-representable doubles print as ints).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::float_cmp,
@@ -191,7 +191,7 @@ pub fn ecma_number_to_string(value: &Amf3Value) -> String {
 /// port formats in UTC (no time-zone database available in
 /// `ffdec-lib`).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (long) cast truncates toward zero by design"
 )]

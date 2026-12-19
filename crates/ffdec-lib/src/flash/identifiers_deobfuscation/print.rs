@@ -131,7 +131,7 @@ pub fn foo_string(first_uppercase: bool, rnd_size: i32) -> String {
 /// Ensures the identifier is valid and if not,
 /// uses paragraph syntax (Java static
 /// `printIdentifier`, :688).
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
 )]
@@ -264,7 +264,7 @@ pub fn print_type_text(
 
 /// Appends an obfuscated identifier (Java static
 /// `appendObfuscatedIdentifier`, :642).
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
 )]
@@ -320,7 +320,7 @@ pub fn append_obfuscated_identifier(
 /// :947). At the shipped default
 /// (`autoDeobfuscateIdentifiers` false) this is a
 /// no-op, as upstream.
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
 )]
@@ -335,10 +335,6 @@ pub fn write_current_script_replacements(
     if !auto_deobfuscate_identifiers() {
         return;
     }
-    #[allow(
-        unreachable_code,
-        reason = "shipped-default Configuration stand-in is false; body kept faithful for the configuration flip"
-    )]
     {
         writer.new_line();
         let mut comment_lines: Vec<String> = Vec::new();

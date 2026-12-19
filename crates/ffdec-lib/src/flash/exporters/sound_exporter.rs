@@ -19,9 +19,8 @@
 //! `writeTag`, `flash/flv/FLVOutputStream.java:157-186`, and
 //! `AUDIODATA.getBytes`, `flash/flv/AUDIODATA.java:153-166`).
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "SWF sound fields are UB[2]/UB[4] codes and RIFF sizes bounded by in-memory buffers"
 )]

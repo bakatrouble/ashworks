@@ -83,10 +83,6 @@ impl MorphShapeExportMode {
     }
 }
 
-#[allow(
-    clippy::cognitive_complexity,
-    reason = "15-variant Java enum name table"
-)]
 impl fmt::Display for MorphShapeExportMode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {

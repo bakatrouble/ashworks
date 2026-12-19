@@ -353,7 +353,7 @@ impl Matrix {
     /// truncating translate casts, scale/rotate
     /// always flagged present).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int)/(float) casts in toMATRIX truncate like upstream"
     )]

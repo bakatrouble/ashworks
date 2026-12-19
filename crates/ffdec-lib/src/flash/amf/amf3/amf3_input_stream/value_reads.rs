@@ -47,7 +47,7 @@ pub(crate) fn object_ref(object_table: &[Amf3Value], u29: i64) -> Amf3Value {
 }
 
 /// Reads one AMF3 value (Java `readValue` body).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "single marker dispatch mirroring the Java readValue switch"
 )]

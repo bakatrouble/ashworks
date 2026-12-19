@@ -10,14 +10,14 @@
 //! `big_path` holds the `BigInteger` cache/helpers and
 //! the hard-case big loop (:450-589, :590-693).
 
-#[allow(
+#[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     reason = "Java int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
 )]
 pub mod big_path;
-#[allow(
+#[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
@@ -108,7 +108,7 @@ pub struct EcmaNumberToString {
 impl EcmaNumberToString {
     /// Java `countSignificantBits`
     /// (EcmaNumberToString.java:590-597).
-    #[allow(
+    #[expect(
         clippy::cast_possible_wrap,
         reason = "leading/trailing zero counts are <= 64 by construction"
     )]
@@ -146,7 +146,7 @@ impl EcmaNumberToString {
     }
 
     /// Java `toString` (EcmaNumberToString.java:725-790).
-    #[allow(
+    #[expect(
         clippy::cast_sign_loss,
         clippy::cast_possible_truncation,
         clippy::cast_possible_wrap,

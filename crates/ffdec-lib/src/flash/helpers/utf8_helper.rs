@@ -130,7 +130,7 @@ pub fn utf8_get_bytes(text: &str) -> Vec<u8> {
     let mut search_from = 0_usize;
     while let Some((marker_start, marker_end, value)) = find_invalid_marker(bytes, search_from) {
         out.extend_from_slice(&bytes[start..marker_start]);
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java ByteArrayOutputStream.write(int) keeps the low byte"
         )]

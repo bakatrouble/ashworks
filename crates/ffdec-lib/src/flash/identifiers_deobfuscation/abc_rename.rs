@@ -149,7 +149,6 @@ pub(super) fn rename_abc(renamer: &mut Renamer, abc: &mut Abc) {
 }
 
 /// Renames one class-side multiname + its package.
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java lists")]
 fn rename_class_multiname(
     renamer: &mut Renamer,
     abc: &mut Abc,
@@ -204,7 +203,6 @@ fn rename_class_multiname(
 /// the `pushstring` argument gets its parts
 /// renamed through the same map; only affected
 /// bodies are re-encoded.
-#[allow(clippy::too_many_arguments, reason = "mirrors the Java lists")]
 fn fix_definition_by_name(
     renamer: &mut Renamer,
     abc: &mut Abc,

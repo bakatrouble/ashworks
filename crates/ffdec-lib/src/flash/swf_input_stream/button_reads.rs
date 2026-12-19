@@ -33,7 +33,7 @@ impl SwfInputStream<'_> {
         &mut self,
         is_button2: bool,
     ) -> Result<Option<ButtonRecord>, EndOfStreamException> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[2] reserved long"
         )]
@@ -124,7 +124,7 @@ impl SwfInputStream<'_> {
         let cond_over_up_to_over_down = self.read_ub(1)? == 1;
         let cond_over_up_to_iddle = self.read_ub(1)? == 1;
         let cond_idle_to_over_up = self.read_ub(1)? == 1;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[7] key-press long (always fits)"
         )]

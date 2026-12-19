@@ -168,7 +168,7 @@ impl SwfOutputStream {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "Java OutputStream.write(int) emits the low byte; range-checked by callers"
@@ -286,7 +286,7 @@ impl SwfOutputStream {
     /// Writes FIXED 16.16 (Java `writeFIXED`,
     /// line 375).
     pub fn write_fixed(&mut self, value: f64) -> SwfOutputResult<()> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (long)(value * 65536) then SI32 range check; cast truncates like Java"
         )]
@@ -297,7 +297,7 @@ impl SwfOutputStream {
     /// Writes FIXED8 8.8 (Java `writeFIXED8`,
     /// line 386).
     pub fn write_fixed8(&mut self, value: f32) -> SwfOutputResult<()> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int)(value * 256); cast truncates like Java"
         )]
@@ -308,7 +308,7 @@ impl SwfOutputStream {
     /// Writes UFIXED8 8.8 (Java `writeUFIXED8`,
     /// line 397).
     pub fn write_ufixed8(&mut self, value: f32) -> SwfOutputResult<()> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int)(value * 256); cast truncates like Java"
         )]

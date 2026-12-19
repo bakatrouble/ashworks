@@ -29,7 +29,7 @@ pub fn byte_to_hex(byte: u8) -> String {
 /// first call for a prefix puts 1 and returns the
 /// prefix (suffixed `_1` when `add_first`),
 /// later calls increment.
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "Java Map<String,Integer> counters use the default hasher in the port"
 )]

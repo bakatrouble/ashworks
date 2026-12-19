@@ -296,7 +296,7 @@ impl JsObject {
     }
 
     /// Typed number array (Java `getJsArrayOfNumber`).
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java (double)(long) widening cast"
     )]

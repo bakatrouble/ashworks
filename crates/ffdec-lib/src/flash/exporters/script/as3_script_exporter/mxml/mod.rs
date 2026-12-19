@@ -69,7 +69,7 @@ pub(super) fn ns_key_for_value<'a>(namespaces: &'a Namespaces, value: &str) -> O
 /// Java `(int) dn == dn` representability check
 /// (EcmaScript.java:594); exact comparison is the
 /// semantics here.
-#[allow(
+#[expect(
     clippy::float_cmp,
     clippy::cast_possible_truncation,
     reason = "Java (int)dn == dn check; truncation is the semantics"

@@ -3,7 +3,7 @@
 //! source-formatting options (plain field bag, Java defaults).
 
 /// Code formatting options (Java `CodeFormatting`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java field bag mirrored one-to-one (spaceBefore*/spaceAround* options)"
 )]
