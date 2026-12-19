@@ -22,21 +22,25 @@ impl Codegen<'_> {
     ) {
         let mxml_line = usize::try_from(line).unwrap_or(0);
         e.push_tokens(indented("            ", quote!(function():$dest_ty)));
-        e.raw_line("            {");
+        e.push_tokens(super::super::genco_render::open_brace("            "));
         if dest_ty == "String" {
             e.embed_tokens_compile_only(
                 indented("                ", quote!(var result:* = ($source);)),
                 mxml_line,
             );
-            e.raw_line("                return (result == undefined ? null : String(result));");
+            e.push_tokens(super::super::genco_render::indented(
+                "                ",
+                genco::quote!(return (result == undefined ? null : String(result));),
+            ));
         } else if dest_ty == "Array" {
             e.embed_tokens_compile_only(
                 indented("                ", quote!(var result:* = ($source);)),
                 mxml_line,
             );
-            e.raw_line(
-                "                return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);",
-            );
+            e.push_tokens(indented(
+                "                ",
+                quote!(return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);),
+            ));
         } else {
             e.push_blank();
             e.embed_tokens_compile_only(
@@ -64,7 +68,7 @@ impl Codegen<'_> {
             close.append(");");
             e.push_tokens(indented("            ", close));
         } else {
-            e.raw_line("            );");
+            e.push_tokens(super::super::genco_render::punct_line("            ", ");"));
         }
     }
 }

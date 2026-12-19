@@ -5,7 +5,6 @@ use genco::quote;
 use super::super::genco_render::{indented, quoted, raw, var_tokens};
 use super::super::values::{StyleRule, parse_style_rules, style_namespaces};
 use super::super::{Codegen, Emitter};
-use super::INDENT;
 
 impl Codegen<'_> {
     /// `@font-face` embed carrier declarations beside `_StylesInit`:
@@ -110,23 +109,32 @@ impl Codegen<'_> {
             "    ",
             quote!(mx_internal function $init_name():void),
         ));
-        e.raw_line("    {");
-        e.raw_line("        //  only add our style defs to the style manager once");
+        e.push_tokens(super::super::genco_render::open_brace("    "));
+        e.push_tokens(super::super::genco_render::indented(
+            "        ",
+            genco_as3::CommentItem::tokens(" only add our style defs to the style manager once"),
+        ));
         e.push_tokens(indented("        ", quote!(if (mx_internal::$done_ref))));
-        e.raw_line("            return;");
-        e.raw_line("        else");
+        e.push_tokens(super::super::genco_render::indented(
+            "            ",
+            genco::quote!(return;),
+        ));
+        e.push_tokens(super::super::genco_render::indented(
+            "        ",
+            genco::quote!(else),
+        ));
         e.push_tokens(indented(
             "            ",
             quote!(mx_internal::$done_ref = true;),
         ));
-        e.raw_line("            ");
+        e.push_tokens(super::super::genco_render::raw("            "));
         for (local_name, local_ty) in [("style", "CSSStyleDeclaration"), ("effects", "Array")] {
             e.push_tokens(indented(
                 "        ",
                 var_tokens("", local_name, Some(local_ty), None),
             ));
         }
-        e.raw_line("                    ");
+        e.push_tokens(super::super::genco_render::raw("                    "));
         e.push_blank();
         for (local_name, local_ty) in [
             ("conditions", "Array"),
@@ -151,8 +159,11 @@ impl Codegen<'_> {
                 ));
             }
         }
-        e.raw_line("        styleManager.initProtoChainRoots();");
-        e.raw_line("    }");
+        e.push_tokens(super::super::genco_render::indented(
+            "        ",
+            genco::quote!(styleManager.initProtoChainRoots();),
+        ));
+        e.push_tokens(super::super::genco_render::close_brace("    "));
         let trailing = if after_bindings { 3 } else { 4 };
         for _ in 0..trailing {
             e.push_blank();
@@ -211,19 +222,29 @@ pub(super) fn emit_members(
             continue;
         }
         if info.inspectable || info.bindable {
-            e.raw_line("    [Inspectable]");
+            e.push_tokens(super::super::genco_render::indented(
+                "    ",
+                genco::quote!([Inspectable]),
+            ));
         }
         if !info.auto || info.bindable {
-            e.raw_line("    [Bindable]");
+            e.push_tokens(super::super::genco_render::indented(
+                "    ",
+                genco::quote!([Bindable]),
+            ));
         }
         if info.auto {
-            e.raw_line("/**");
-            e.raw_line(" * @private");
-            e.raw_line(" **/");
+            e.push_tokens(super::super::genco_render::doc_block(&[
+                "/**",
+                " * @private",
+                " **/",
+            ]));
         } else {
-            e.raw_line("\t/**");
-            e.raw_line(" * @private");
-            e.raw_line(" **/");
+            e.push_tokens(super::super::genco_render::doc_block(&[
+                "\t/**",
+                " * @private",
+                " **/",
+            ]));
         }
         // Inside a repeater the Java declaration type is `Array`
         // (`InitializedPropertyDeclaration.java:57`); `ty` stays the
@@ -288,99 +309,4 @@ impl Codegen<'_> {
     }
 }
 
-impl Codegen<'_> {
-    /// Constructor: `super()`, `_document` wiring, binding setup call,
-    /// the `// properties` section (root props, content, declaration
-    /// calls, states), the `// events` section, and the initial
-    /// `Binding.execute()` loop.
-    pub(super) fn emit_constructor(&mut self, e: &mut Emitter, class_name: &str, visual: bool) {
-        e.raw_line("    /**");
-        e.raw_line("     * @private");
-        e.raw_line("     **/");
-        e.push_signature_tokens(indented(
-            "    ",
-            super::super::genco_render::signature_tokens("public", class_name, &[], None),
-        ));
-        e.raw_line("    {");
-        e.raw_line("        super();");
-        e.push_blank();
-        if visual && !self.opts.renderer {
-            // `ClassDef.vm`: the document must be set before `initialize()`
-            // because children can access their parent's document in
-            // `executeBindings()`.
-            e.raw_line("        mx_internal::_document = this;");
-            e.push_blank();
-            e.push_blank();
-        }
-        if !self.bindings.is_empty() {
-            self.emit_binding_initializers(e);
-        } else if visual {
-            e.push_blank();
-            e.push_blank();
-        }
-        e.raw_line("        // layer initializers");
-        for (line, mxml_line) in &self.layers.init_lines {
-            // Layer initializer calls flush the DesignLayer
-            // element's line (bin-SDK ABC probe, ctor first flush).
-            let mxml_line = usize::try_from(*mxml_line).unwrap_or(0);
-            e.embed_tokens(indented("        ", line.clone()), mxml_line);
-        }
-        e.push_blank();
-        e.raw_line("       ");
-        e.raw_line("        // properties");
-        for line in &self.body {
-            e.push_tokens(indented(INDENT, line.clone()));
-        }
-        // Declaration calls (`MxmlDocument.declarations` TreeMap
-        // order): each maps to its declaring element's line
-        // (ctor DebugLine for `fx:Array items` is the Array line).
-        for (id, call) in &self.decl_calls {
-            let mxml_line = self
-                .members
-                .get(id)
-                .map_or(0, |member| usize::try_from(member.line).unwrap_or(0));
-            e.embed_tokens(indented(INDENT, call.clone()), mxml_line);
-        }
-        e.push_blank();
-        e.push_blank();
-        e.raw_line("        // events");
-        for line in &self.root_events {
-            e.push_tokens(indented(INDENT, line.clone()));
-        }
-        for line in &self.states_lines {
-            e.push_tokens(indented(INDENT, line.clone()));
-        }
-        if !self.bindings.is_empty() {
-            for _ in 0..10 {
-                e.push_blank();
-            }
-            e.raw_line("        for (var i:uint = 0; i < bindings.length; i++)");
-            e.raw_line("        {");
-            e.raw_line("            Binding(bindings[i]).execute();");
-            e.raw_line("        }");
-            e.push_blank();
-            e.push_blank();
-        } else if self.is_2006 {
-            // Version-gated states declaration: `MxmlDocument.
-            // getStatesDeclaration` (`MxmlDocument.java:1023-1027`)
-            // returns an empty fragment list below version 4, so a
-            // 2006 document's constructor closes with only the
-            // `emitInitialBindingExecutions` macro blanks (4). At
-            // version >= 4, `StatesGenerator.
-            // getStatesInitializerFragments` (`StatesGenerator.java:
-            // 75-90`) additionally emits four `"\n"` separator
-            // fragments (8 blank lines through the `ClassDef.vm`
-            // foreach), for 12 total. Verified against `mxmlc -keep`
-            // output for `mx:Application`/`mx:VBox` (2006, 4 blanks)
-            // vs `s:Application`/`s:Group` (2009, 12 blanks).
-            for _ in 0..4 {
-                e.push_blank();
-            }
-        } else {
-            for _ in 0..12 {
-                e.push_blank();
-            }
-        }
-        e.raw_line("    }");
-    }
-}
+mod ctor;

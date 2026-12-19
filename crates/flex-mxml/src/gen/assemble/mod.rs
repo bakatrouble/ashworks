@@ -92,9 +92,9 @@ impl Codegen<'_> {
         if !self.bindings.is_empty() {
             emit_binding_vars(&mut e);
         }
-        e.raw_line("}");
+        e.push_tokens(super::genco_render::close_brace(""));
         e.push_blank();
-        e.raw_line("}");
+        e.push_tokens(super::genco_render::close_brace(""));
         let (code, line_map) = e.finish();
         let watcher_chains = self.simple_watcher_chains();
         Generated {
@@ -157,12 +157,16 @@ impl Codegen<'_> {
     /// Package block, imports, metadata, class and members (`ClassDef.vm`).
     fn emit_package_head(&self, e: &mut Emitter, class_name: &str) {
         if self.opts.package.is_empty() {
-            e.raw_line("package ");
+            {
+                let mut tokens = genco::quote!(package);
+                tokens.append(" ");
+                e.push_tokens(tokens);
+            }
         } else {
             let package = &self.opts.package;
             e.push_tokens(genco::quote!(package $package));
         }
-        e.raw_line("{");
+        e.push_tokens(super::genco_render::open_brace(""));
         e.push_blank();
         for import in &self.imports {
             // Compile-error-only mapping, like ClassDef.vm's import loop.
@@ -208,7 +212,7 @@ impl Codegen<'_> {
                 0,
             );
         }
-        e.raw_line("{");
+        e.push_tokens(super::genco_render::open_brace(""));
         e.push_blank();
         self::trailing::emit_members(
             e,
@@ -240,27 +244,36 @@ impl Codegen<'_> {
     fn emit_binding_support(&mut self, e: &mut Emitter, class_name: &str) {
         e.push_blank();
         e.push_blank();
-        e.raw_line("    //  binding mgmt");
+        e.push_tokens(super::genco_render::indented(
+            "    ",
+            genco_as3::CommentItem::tokens(" binding mgmt"),
+        ));
         self.emit_bindings_setup(e);
         e.push_blank();
         e.push_blank();
         if self.has_binding_tags || self.has_attr_two_way() {
             self.emit_binding_exprs(e);
         }
-        e.raw_line("    /**");
-        e.raw_line("     * @private");
-        e.raw_line("     **/");
-        e.raw_line(
-            "    public static function set watcherSetupUtil(watcherSetupUtil:IWatcherSetupUtil2):void",
-        );
-        e.raw_line("    {");
+        e.push_tokens(super::genco_render::doc_block(&[
+            "    /**",
+            "     * @private",
+            "     **/",
+        ]));
+        e.push_signature_tokens(super::genco_render::indented(
+            "    ",
+            genco::quote!(public static function set watcherSetupUtil(watcherSetupUtil:IWatcherSetupUtil2):void),
+        ));
+        e.push_tokens(super::genco_render::open_brace("    "));
         e.push_tokens(super::genco_render::indented(
             "        ",
             genco::quote!(($class_name)._watcherSetupUtil = watcherSetupUtil;),
         ));
-        e.raw_line("    }");
+        e.push_tokens(super::genco_render::close_brace("    "));
         e.push_blank();
-        e.raw_line("    private static var _watcherSetupUtil:IWatcherSetupUtil2;");
+        e.push_tokens(super::genco_render::indented(
+            "    ",
+            genco::quote!(private static var _watcherSetupUtil:IWatcherSetupUtil2;),
+        ));
         e.push_blank();
         e.push_blank();
     }
@@ -283,9 +296,12 @@ impl Codegen<'_> {
         e.push_blank();
         e.push_blank();
         e.push_blank();
-        e.raw_line(
-            "    //  supporting function definitions for properties, events, styles, effects",
-        );
+        e.push_tokens(super::genco_render::indented(
+            "    ",
+            genco_as3::CommentItem::tokens(
+                " supporting function definitions for properties, events, styles, effects",
+            ),
+        ));
         let mut entries: Vec<super::SupportEntry> = Vec::new();
         // DesignLayer creators lead the support stream (their
         // declarations register ahead of ordinary sub-definitions;
@@ -327,12 +343,12 @@ impl Codegen<'_> {
                         } else {
                             0
                         };
-                        let raw_line = if override_line > 0 {
+                        let mapped_line = if override_line > 0 {
                             override_line
                         } else {
                             def.line
                         };
-                        let mxml_line = usize::try_from(raw_line).unwrap_or(0);
+                        let mxml_line = usize::try_from(mapped_line).unwrap_or(0);
                         e.embed_text(line, mxml_line);
                     }
                 }

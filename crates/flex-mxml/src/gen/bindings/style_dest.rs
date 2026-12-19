@@ -48,13 +48,16 @@ pub(super) fn emit_binding_dest(
                 "            ",
                 quote!(function(_sourceFunctionReturnValue:$dest_ty):void),
             ));
-            e.raw_line("            {");
+            e.push_tokens(super::super::genco_render::open_brace("            "));
             e.push_tokens(indented(
                 "                ",
                 quote!($root.setStyle($(quoted(name)), _sourceFunctionReturnValue);),
             ));
-            e.raw_line("            },");
+            e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
         }
-        None => e.raw_line("            null,"),
+        None => e.push_tokens(super::super::genco_render::indented(
+            "            ",
+            genco::quote!(null,),
+        )),
     }
 }
