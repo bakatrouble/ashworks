@@ -261,26 +261,9 @@
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
       "id": 18,
       "name": "e",
-      "binding": 11,
-      "declared": {
-        "kind": {
-          "Named": {
-            "parts": [
-              {
-                "Segment": "Custom1"
-              }
-            ]
-          }
-        },
-        "nullable": false,
-        "span": {
-          "offset": 159,
-          "len": 7,
-          "line": 7,
-          "column": 12
-        }
-      },
-      "site": "Catch",
+      "binding": null,
+      "declared": null,
+      "site": "None",
       "span": {
         "offset": 176,
         "len": 1,
@@ -306,26 +289,9 @@
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
       "id": 27,
       "name": "e",
-      "binding": 19,
-      "declared": {
-        "kind": {
-          "Named": {
-            "parts": [
-              {
-                "Segment": "Error"
-              }
-            ]
-          }
-        },
-        "nullable": false,
-        "span": {
-          "offset": 198,
-          "len": 5,
-          "line": 9,
-          "column": 12
-        }
-      },
-      "site": "Catch",
+      "binding": null,
+      "declared": null,
+      "site": "None",
       "span": {
         "offset": 222,
         "len": 1,

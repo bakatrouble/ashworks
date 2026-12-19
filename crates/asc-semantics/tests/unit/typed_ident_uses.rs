@@ -43,23 +43,27 @@ fn declared_only_per_point_rule() {
     assert_eq!(w[0].site, IdentSite::Local);
     assert!(w[0].binding.is_some());
 
-    // No flow narrowing: `new Widget()` assignment never types `u`.
+    // No flow narrowing and no entry for untyped declarations:
+    // `new Widget()` assignment never types `u`, and the untyped
+    // binding itself seeds/inserts nothing.
     let u = uses_named(&lowering, "u");
     assert_eq!(u.len(), 1, "{u:?}");
     assert_eq!(declared_head(u[0]), None);
-    assert_eq!(u[0].site, IdentSite::Local);
-    assert!(u[0].binding.is_some());
+    assert_eq!(u[0].site, IdentSite::None);
+    assert_eq!(u[0].binding, None);
 
     let a = uses_named(&lowering, "a");
     assert_eq!(a.len(), 1, "{a:?}");
     assert_eq!(declared_head(a[0]).as_deref(), Some("String"));
     assert_eq!(a[0].site, IdentSite::Param);
 
-    // Most recent preceding declaration wins, even untyped.
+    // An untyped redeclaration never clears the typed entry
+    // (emitter seeding: only non-`*` annotations insert).
     let w2 = uses_named(&lowering, "w2");
     assert_eq!(w2.len(), 1, "{w2:?}");
-    assert_eq!(declared_head(w2[0]), None);
+    assert_eq!(declared_head(w2[0]).as_deref(), Some("String"));
     assert_eq!(w2[0].site, IdentSite::Local);
+    assert!(w2[0].binding.is_some());
 }
 
 #[test]
@@ -71,17 +75,20 @@ fn use_before_decl_and_catch_sites() {
              try { boom(); } catch (e:Err) { e.go(); }\n\
          }",
     );
+    // The try makes this an activation frame: slot seeds make the
+    // first-declared type visible from frame entry.
     let x = uses_named(&lowering, "x");
     assert_eq!(x.len(), 1, "{x:?}");
-    assert_eq!(declared_head(x[0]), None);
-    assert_eq!(x[0].site, IdentSite::None);
-    assert_eq!(x[0].binding, None);
+    assert_eq!(declared_head(x[0]).as_deref(), Some("Widget"));
+    assert_eq!(x[0].site, IdentSite::Activation);
+    assert!(x[0].binding.is_some());
 
+    // Catch parameters are not seeded (mirroring the emitter).
     let e = uses_named(&lowering, "e");
     assert_eq!(e.len(), 1, "{e:?}");
-    assert_eq!(declared_head(e[0]).as_deref(), Some("Err"));
-    assert_eq!(e[0].site, IdentSite::Catch);
-    assert!(e[0].binding.is_some());
+    assert_eq!(declared_head(e[0]), None);
+    assert_eq!(e[0].site, IdentSite::None);
+    assert_eq!(e[0].binding, None);
 }
 
 #[test]
@@ -105,6 +112,26 @@ fn captured_and_member_sites() {
     assert_eq!(declared_head(field[0]).as_deref(), Some("Widget"));
     assert_eq!(field[0].site, IdentSite::Member);
     assert!(field[0].binding.is_some());
+}
+
+#[test]
+fn hoisted_seed_visible_before_decl() {
+    let lowering = lowering_of("function f():void { w.paint(); var w:Widget; }");
+    let w = uses_named(&lowering, "w");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert_eq!(declared_head(w[0]).as_deref(), Some("Widget"));
+    assert_eq!(w[0].site, IdentSite::Local);
+    assert!(w[0].binding.is_some());
+}
+
+#[test]
+fn script_vars_are_not_recorded() {
+    let lowering = lowering_of("var top:Widget;\ntop.go();");
+    let top = uses_named(&lowering, "top");
+    assert_eq!(top.len(), 1, "{top:?}");
+    assert_eq!(declared_head(top[0]), None);
+    assert_eq!(top[0].site, IdentSite::None);
+    assert_eq!(top[0].binding, None);
 }
 
 #[test]

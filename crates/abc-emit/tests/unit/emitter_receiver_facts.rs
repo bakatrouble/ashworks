@@ -166,7 +166,6 @@ fn param_then_redeclare() {
 }
 
 #[test]
-#[ignore = "S1 divergence: emitter hoisted pre-seed vs per-point fact (FLEX-341 report needed)"]
 fn use_before_decl() {
     dual_run(
         "package p { public class T { public function m():void {\n\
@@ -177,7 +176,6 @@ fn use_before_decl() {
 }
 
 #[test]
-#[ignore = "S1 divergence: emitter never clears typed entry on untyped redeclare"]
 fn untyped_redeclare() {
     dual_run(
         "package p { public class T { public function m():void {\n\
@@ -222,7 +220,6 @@ fn activation_frame_receiver() {
 }
 
 #[test]
-#[ignore = "S1 divergence: emitter never seeds catch param types into local_types"]
 fn catch_receiver() {
     dual_run(
         "package p { public class T { public function m():void {\n\
@@ -243,7 +240,6 @@ fn ternary_branch_heads() {
 }
 
 #[test]
-#[ignore = "S1 divergence: emitter script frame never seeds var types into local_types"]
 fn script_level_receiver() {
     dual_run("var top:Widget;\ntop.go();");
 }
@@ -267,7 +263,6 @@ fn collect_as_files(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
 /// Fabricated-corpus dual-run sweep: every traced receiver lookup
 /// over `tests/fabricated/**/*.as` must equal its `IdentUse` fact.
 #[test]
-#[ignore = "S1 divergence: 3 catch-shape lookups in mu-lint-gym (see report)"]
 fn dual_run_fabricated_corpus() {
     let root = manifest_dir()
         .parent()

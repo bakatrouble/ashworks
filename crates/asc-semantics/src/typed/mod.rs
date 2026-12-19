@@ -352,6 +352,7 @@ pub mod classes;
 pub mod ident_uses;
 mod ident_walk;
 mod ident_walk_expr;
+mod ident_walk_seed;
 mod ident_walk_stmt;
 pub mod imports;
 pub mod namespaces;

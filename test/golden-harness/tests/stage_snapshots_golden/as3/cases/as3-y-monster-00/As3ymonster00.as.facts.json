@@ -8443,9 +8443,9 @@
       "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
       "id": 329,
       "name": "t",
-      "binding": 58,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1414,
         "len": 2,
@@ -9244,26 +9244,9 @@
       "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
       "id": 459,
       "name": "ei",
-      "binding": 454,
-      "declared": {
-        "kind": {
-          "Named": {
-            "parts": [
-              {
-                "Segment": "int"
-              }
-            ]
-          }
-        },
-        "nullable": false,
-        "span": {
-          "offset": 1944,
-          "len": 3,
-          "line": 39,
-          "column": 34
-        }
-      },
-      "site": "Catch",
+      "binding": null,
+      "declared": null,
+      "site": "None",
       "span": {
         "offset": 1956,
         "len": 2,
@@ -11441,9 +11424,9 @@
       "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
       "id": 751,
       "name": "t",
-      "binding": 58,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 3029,
         "len": 2,
@@ -11486,9 +11469,9 @@
       "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
       "id": 759,
       "name": "t",
-      "binding": 58,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 3045,
         "len": 2,
@@ -16332,9 +16315,9 @@
       "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
       "id": 1403,
       "name": "u2",
-      "binding": 1394,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 5308,
         "len": 3,

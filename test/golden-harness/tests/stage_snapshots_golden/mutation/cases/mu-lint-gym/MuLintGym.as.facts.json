@@ -1876,9 +1876,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 110,
       "name": "r",
-      "binding": 104,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 827,
         "len": 1,
@@ -1935,26 +1935,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 123,
       "name": "e",
-      "binding": 117,
-      "declared": {
-        "kind": {
-          "Named": {
-            "parts": [
-              {
-                "Segment": "Error"
-              }
-            ]
-          }
-        },
-        "nullable": false,
-        "span": {
-          "offset": 879,
-          "len": 5,
-          "line": 26,
-          "column": 48
-        }
-      },
-      "site": "Catch",
+      "binding": null,
+      "declared": null,
+      "site": "None",
       "span": {
         "offset": 893,
         "len": 1,
@@ -2811,9 +2794,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 336,
       "name": "p",
-      "binding": 56,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1873,
         "len": 2,
@@ -2825,9 +2808,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 337,
       "name": "pl",
-      "binding": 61,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1877,
         "len": 3,
@@ -2839,9 +2822,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 338,
       "name": "q",
-      "binding": 67,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1882,
         "len": 2,
@@ -2946,9 +2929,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 342,
       "name": "g",
-      "binding": 140,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1899,
         "len": 2,
@@ -2991,9 +2974,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 344,
       "name": "qi",
-      "binding": 155,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1907,
         "len": 3,
@@ -3005,9 +2988,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 345,
       "name": "u",
-      "binding": 188,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1912,
         "len": 2,
@@ -3019,9 +3002,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 346,
       "name": "v",
-      "binding": 193,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1916,
         "len": 2,
@@ -3033,9 +3016,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 347,
       "name": "t",
-      "binding": 198,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1920,
         "len": 2,
@@ -3047,9 +3030,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 348,
       "name": "bin",
-      "binding": 208,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1924,
         "len": 4,
@@ -3061,9 +3044,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 349,
       "name": "cmp",
-      "binding": 224,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1930,
         "len": 4,
@@ -3075,9 +3058,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 350,
       "name": "bits",
-      "binding": 242,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1936,
         "len": 5,
@@ -3089,9 +3072,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 351,
       "name": "inst",
-      "binding": 261,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1943,
         "len": 5,
@@ -3103,9 +3086,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 352,
       "name": "coer",
-      "binding": 267,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1950,
         "len": 5,
@@ -3117,9 +3100,9 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 353,
       "name": "sup",
-      "binding": 272,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 1957,
         "len": 4,

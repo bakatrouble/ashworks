@@ -4,15 +4,14 @@
 //! The emitter re-derives the declared type of every identifier
 //! receiver from its flat per-function `local_types` table while
 //! semantics walks the same scopes for diagnostics. This walker
-//! publishes, for every `Ident` expression, the declared type in
-//! effect at that point under the *declared-only* rule: parameters
-//! first, then `var`/catch declarations in walk order, most recent
-//! preceding declaration wins, `*`/unannotated declarations record
-//! no type, and flow narrowing from assignments is never applied
-//! (the reference emits receivers from the declared type in effect
-//! and never narrows untyped locals from assignments). Unresolved
-//! names fall back to the enclosing class's member declaration
-//! (bare-member shape), then to no binding.
+//! publishes, for every `Ident` expression, the declared type the
+//! emitter's table holds at that point, replicating its seeding
+//! rules exactly (frame-entry first-declaration seeds, typed
+//! declarations overwrite, untyped redeclarations never clear,
+//! catch/script bindings unseeded — see the design doc §1/§7 for
+//! the ASC comparison). Flow narrowing from assignments is never
+//! applied. Unresolved names fall back to the enclosing class's
+//! member declaration (bare-member shape), then to no binding.
 //!
 //! S1 is additive evidence: the emitter does not consume these
 //! facts yet. The dual-run tests compare them against the

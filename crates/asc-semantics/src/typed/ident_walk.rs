@@ -247,14 +247,30 @@ impl Walker {
         );
     }
 
+    /// Whether the innermost frame is a script frame (script-level
+    /// bindings are never seeded — the emitter's script frame
+    /// carries no `local_types` entries).
+    pub(crate) fn in_script_frame(&self) -> bool {
+        self.frames
+            .last()
+            .is_some_and(|f| f.kind == FrameKind::Script)
+    }
+
+    pub(crate) fn frame_contains(&self, name: &str) -> bool {
+        self.frames.last().is_some_and(|f| f.map.contains_key(name))
+    }
+
+    /// Declaration-point insert mirroring `gen_var_decl`: only a
+    /// non-`*` annotation overwrites the entry; untyped/`*`
+    /// redeclarations never clear it. Script frames never insert.
     pub(crate) fn insert_var(&mut self, b: &A::VarBinding) {
-        let site = self.var_site();
-        self.insert(
-            b.name.as_str(),
-            Some(b.id),
-            declared_ty(b.ty.as_ref()),
-            site,
-        );
+        if self.in_script_frame() {
+            return;
+        }
+        if let Some(ty) = declared_ty(b.ty.as_ref()) {
+            let site = self.var_site();
+            self.insert(b.name.as_str(), Some(b.id), Some(ty), site);
+        }
     }
 
     fn resolve_head(&self, from_pkg: &str, head: &str) -> Option<ClassInfo> {

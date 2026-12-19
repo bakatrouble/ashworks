@@ -451,9 +451,9 @@
       "file": "mutation/cases/mu-as-warn-nostrict/MuAsWarnNostrict.as",
       "id": 34,
       "name": "out",
-      "binding": 24,
+      "binding": null,
       "declared": null,
-      "site": "Activation",
+      "site": "None",
       "span": {
         "offset": 476,
         "len": 3,

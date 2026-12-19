@@ -4,11 +4,14 @@
 use asc_parser::ast as A;
 use std::collections::HashMap;
 
+use crate::typed::ident_walk_seed::{collect_act_slot_tys, collect_first_var_tys};
+
 use crate::typed::ident_uses::IdentSite;
 use crate::typed::ident_walk::{
     ClassInfo, Frame, FrameKind, MemberInfo, Walker, class_info, declared_ty, normalize_head,
     scan_activation,
 };
+use std::collections::HashSet;
 
 impl Walker {
     pub(crate) fn walk_function(&mut self, f: &A::FunctionDef, named_expr: bool) {
@@ -21,9 +24,10 @@ impl Walker {
             activation,
             pkg: String::new(),
         });
-        if named_expr && let Some(name) = f.name {
-            self.insert(name.as_str(), Some(f.id), None, IdentSite::Local);
-        }
+        // Parameter seeds (overwrite order in both modes; the
+        // activation slot pass below then overwrites with
+        // first-declared slot types, mirroring the emitter's
+        // param loop followed by `setup_act_slots`).
         for p in &f.sig.params {
             self.insert(
                 p.name.as_str(),
@@ -31,6 +35,12 @@ impl Walker {
                 declared_ty(p.ty.as_ref()),
                 IdentSite::Param,
             );
+        }
+        if named_expr
+            && let Some(name) = f.name
+            && !self.frame_contains(name.as_str())
+        {
+            self.insert(name.as_str(), Some(f.id), None, IdentSite::Local);
         }
         if activation && uses_arguments && !has_rest {
             let span = f.sig.params.first().map_or(f.span, |p| p.span);
@@ -40,6 +50,29 @@ impl Walker {
                 Some(A::TypeRef::simple("Array", span)),
                 IdentSite::Activation,
             );
+        }
+        // Frame-entry var seeds: first-declared typed bindings are
+        // visible from entry (hoisted register mode / activation
+        // slots), exactly like the emitter's seeding passes.
+        if activation {
+            for (name, node, ty, is_param) in collect_act_slot_tys(&f.sig.params, &body) {
+                if let Some(ty) = declared_ty(ty.as_ref()) {
+                    let site = if is_param {
+                        IdentSite::Param
+                    } else {
+                        IdentSite::Activation
+                    };
+                    self.insert(&name, Some(node), Some(ty), site);
+                }
+            }
+        } else {
+            for (name, node, ty, _) in collect_first_var_tys(&body) {
+                if !self.frame_contains(&name)
+                    && let Some(ty) = declared_ty(ty.as_ref())
+                {
+                    self.insert(&name, Some(node), Some(ty), IdentSite::Local);
+                }
+            }
         }
         for p in &f.sig.params {
             if let Some(default) = &p.default {
@@ -152,7 +185,9 @@ impl Walker {
             }
             A::StmtKind::Var(v) => self.walk_var_def(v),
             A::StmtKind::Function(f) => {
-                if let Some(name) = f.name {
+                if let Some(name) = f.name
+                    && !self.in_script_frame()
+                {
                     let site = self.var_site();
                     self.insert(name.as_str(), Some(f.id), None, site);
                 }
@@ -175,8 +210,10 @@ impl Walker {
                 if let Some(e) = value {
                     self.walk_expr(e);
                 }
-                let site = self.var_site();
-                self.insert(name.as_str(), Some(s.id), None, site);
+                if !self.in_script_frame() {
+                    let site = self.var_site();
+                    self.insert(name.as_str(), Some(s.id), None, site);
+                }
             }
             A::StmtKind::If {
                 cond,
@@ -247,13 +284,9 @@ impl Walker {
             } => {
                 self.walk_stmt(body);
                 for catch in catches {
-                    let p = &catch.param;
-                    self.insert(
-                        p.name.as_str(),
-                        Some(p.id),
-                        declared_ty(p.ty.as_ref()),
-                        IdentSite::Catch,
-                    );
+                    // Catch parameters are not seeded by the
+                    // emitter (no local_types insert exists):
+                    // mirror that — no fact entry is recorded.
                     self.walk_stmt(&catch.body);
                 }
                 if let Some(f) = finally {
