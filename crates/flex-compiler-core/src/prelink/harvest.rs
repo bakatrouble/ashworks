@@ -206,13 +206,6 @@ pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>
     Some(out)
 }
 
-pub(super) fn split_dotted(dotted: &str) -> (String, String) {
-    match dotted.rsplit_once('.') {
-        Some((package, class)) => (package.to_string(), class.to_string()),
-        None => (String::new(), dotted.to_string()),
-    }
-}
-
 /// Reference QNames of a generated `_Styles` body, as extra harvest roots. Java's inventory at `processResourceBundleNames` time already includes the compiled `_Styles` unit (`StylesContainer` generates it during analyze, before `PreLink` runs), so its references pull the SWC units whose `[ResourceBundle]` histories land in the loader list (HaloFocusRect → … → UIComponent → skins/core + EffectManager). The port generates the styles body in the same batch as the loader, so its references seed the harvest directly. Unparseable bodies (the hermetic stub always parses) yield no roots.
 pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
     let mut roots: Vec<String> = Vec::new();

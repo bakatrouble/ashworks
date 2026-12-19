@@ -6,7 +6,7 @@ use super::flexinit_harvest::{FlexInitHarvest, harvested_flex_init};
 use super::fonts_harvest::collected_fonts;
 use super::harvest::{
     as_factory, collected_bundles, css_batch, extend_mixins, harvest_roots, harvested_metadata,
-    loader_mixins, parse_watcher_chains, push_watcher_unit, split_dotted,
+    loader_mixins, parse_watcher_chains, push_watcher_unit,
 };
 use super::main_role::MainRole;
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
@@ -210,7 +210,13 @@ fn push_secondary_watchers(role: &MainRole, units: &[CompilationUnit], batch: &m
         let Some(raw) = unit.context.get("mxml.class") else {
             continue;
         };
-        let (package, class) = split_dotted(raw);
+        let (package, class) = {
+            let qname = flex_ids::QName::parse_dotted(raw);
+            (
+                qname.package().as_str().to_string(),
+                qname.local().as_str().to_string(),
+            )
+        };
         if main.as_ref() == Some(&(package.clone(), class.clone())) {
             continue;
         }

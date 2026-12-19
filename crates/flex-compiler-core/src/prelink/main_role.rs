@@ -1,7 +1,7 @@
 //! Main-unit role detection for generated batches (`flex2.tools.PreLink`
 //! batch selection): which synthetic units a root earns.
 
-use super::harvest::{as_window, parse_watcher_chains, split_dotted};
+use super::harvest::{as_window, parse_watcher_chains};
 use crate::codegen;
 use crate::{CompilationUnit, Source};
 
@@ -76,9 +76,19 @@ pub(super) fn find_main(
                     } else {
                         format!("{package}.{class}")
                     };
-                    split_dotted(&dotted)
+                    let qname = flex_ids::QName::parse_dotted(&dotted);
+                    (
+                        qname.package().as_str().to_string(),
+                        qname.local().as_str().to_string(),
+                    )
                 },
-                split_dotted,
+                |raw: &str| {
+                    let qname = flex_ids::QName::parse_dotted(raw);
+                    (
+                        qname.package().as_str().to_string(),
+                        qname.local().as_str().to_string(),
+                    )
+                },
             );
         let bindings = unit
             .and_then(|unit| unit.context.get("mxml.has_bindings"))
