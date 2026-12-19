@@ -174,6 +174,10 @@ pub(crate) struct ClassCtx {
     pub(crate) name: String,
 }
 
+/// Duplicate-function lookup key: `(scope, name, namespace,
+/// getter, setter)` — a name lookup within a scope.
+pub(crate) type FuncDeclKey = (ScopeId, String, String, bool, bool);
+
 /// Builds scopes and symbol tables over any number of sources, then
 /// resolves. Mirrors `FlowAnalyzer` fa_part1 + `resolveInheritance`.
 #[derive(Debug)]
@@ -216,10 +220,9 @@ pub struct Resolver {
     /// First function declaration per (scope, name, namespace, getter,
     /// setter) — a name lookup within a scope — keyed to its declaring
     /// node `(file, NodeId)`; same-node revisits never report.
-    pub(crate) func_decls: HashMap<(ScopeId, String, String, bool, bool), (usize, NodeId)>,
-    /// Function nodes already carrying a collect-time
-    /// `Duplicate function definition.` error (the node-identity form
-    /// of that diagnostic's span), for the inherit-override pass.
+    pub(crate) func_decls: HashMap<FuncDeclKey, (usize, NodeId)>,
+    /// Nodes already carrying a collect-time duplicate-function
+    /// error, for the inherit-override pass.
     pub(crate) dup_func_nodes: HashSet<(usize, NodeId)>,
     /// Sloppy-mode globals created by bare assignments (`x = 1` with
     /// no declaration): hoisted references, not duplicates, so
@@ -246,10 +249,9 @@ pub struct Resolver {
     /// Generated-source mode: catalog-known dotted chains are in scope
     /// without imports (builder-resolved names in companion units).
     pub(crate) dotted_catalog: bool,
-    /// Bare identifiers used as a member-expression base: dense
-    /// per-file tables indexed by [`NodeId`] (index 0 never set).
-    /// Java folds those heads into qualified identifiers
-    /// (`NodeFactory.java:1328-1387`), never standalone values.
+    /// Member-expression-base identifiers: dense per-file tables
+    /// indexed by [`NodeId`] (index 0 never set); Java folds those
+    /// heads into qualified identifiers (`NodeFactory.java:1328-1387`).
     pub(crate) member_bases: Vec<Vec<bool>>,
     /// Retained programs for finish-time expression walks (binary
     /// operand coercions mirror `ConstantEvaluator` analyze passes,

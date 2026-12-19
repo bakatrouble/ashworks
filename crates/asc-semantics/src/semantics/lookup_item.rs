@@ -363,9 +363,9 @@ impl Resolver {
 /// from: by node id, with the stored span only for synthetic items
 /// recorded without one (never by matching the shared id 0).
 fn item_matches(info: &ItemInfo, node: NodeId, span: Span) -> bool {
-    if info.node != UNNUMBERED_NODE {
-        node == info.node
-    } else {
+    if info.node == UNNUMBERED_NODE {
         span == info.span
+    } else {
+        node == info.node
     }
 }

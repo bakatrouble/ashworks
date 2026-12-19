@@ -23,9 +23,10 @@ impl Resolver {
         let mut owned = program.clone();
         asc_parser::number_nodes(&mut owned);
         let file_scope = self.push_scope(ScopeKind::File, ScopeId(0), None, file);
-        let mut visitor = CollectVisitor::new(self, file, file_scope);
-        asc_parser::visit::Visit::visit_program(&mut visitor, &owned);
-        drop(visitor);
+        {
+            let mut visitor = CollectVisitor::new(self, file, file_scope);
+            asc_parser::visit::Visit::visit_program(&mut visitor, &owned);
+        }
         self.programs.push(owned);
     }
 
