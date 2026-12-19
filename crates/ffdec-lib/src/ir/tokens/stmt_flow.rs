@@ -1,51 +1,90 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Flow-control statement token emission (FLEX-275 S3).
 
+use genco::quote;
 use genco_as3::Tokens;
+use genco_as3::{Catch, IfItem, LabeledItem, OwnedCase, StandaloneBlockItem, SwitchItem, TryItem};
 
 use super::super::names::PrintCtx;
 use super::super::{ExprKind, ExprRef, Stmt, SwitchCase};
 use super::expr::{emit_bool, emit_expr};
-use super::sl;
-use super::stmt::{emit_block, emit_semicoloned, stmt_is_empty};
+use super::stmt::emit_commands;
+
+fn expr_child(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
+    let mut tokens = Tokens::new();
+    emit_expr(ctx, expr, &mut tokens);
+    tokens
+}
+
+fn bool_child(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
+    let mut tokens = Tokens::new();
+    emit_bool(ctx, expr, &mut tokens);
+    tokens
+}
+
+fn body_tokens(ctx: &PrintCtx, stmts: &[Stmt]) -> Tokens {
+    let mut out = Tokens::new();
+    emit_commands(ctx, stmts, &mut out);
+    out
+}
+
+fn loop_label(label: Option<i64>) -> Option<String> {
+    label.map(|id| ["loop".to_string(), id.to_string()].concat())
+}
 
 pub(super) fn emit_while_label(label: Option<i64>, out: &mut Tokens) {
-    if let Some(id) = label {
-        out.append(format!("loop{id}:"));
-        out.push();
+    if let Some(text) = loop_label(label) {
+        out.append(quote!($(&text):));
     }
 }
 
 pub(super) fn emit_cond_list(ctx: &PrintCtx, cond: &[ExprRef], out: &mut Tokens) {
-    let mut first = true;
     let last = cond.len().saturating_sub(1);
-    for (i, item) in cond.iter().enumerate() {
-        if matches!(item.kind, ExprKind::Empty) {
-            continue;
-        }
-        if !first {
-            sl(out, ", ");
-        }
-        first = false;
-        if i == last {
-            emit_bool(ctx, item, out);
-        } else {
-            emit_expr(ctx, item, out);
-        }
-    }
+    let items: Vec<Tokens> = cond
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| !matches!(item.kind, ExprKind::Empty))
+        .map(|(index, item)| {
+            if index == last {
+                bool_child(ctx, item)
+            } else {
+                expr_child(ctx, item)
+            }
+        })
+        .collect();
+    let result: Tokens = quote!($(for item in &items join (, ) => $item));
+    out.append(result);
 }
 
 pub(super) fn emit_expr_list(ctx: &PrintCtx, items: &[ExprRef], sep: &str, out: &mut Tokens) {
-    let mut printed = 0;
-    for item in items {
-        if matches!(item.kind, ExprKind::Empty) {
-            continue;
-        }
-        if printed > 0 {
-            out.append(sep.to_owned());
-        }
-        emit_expr(ctx, item, out);
-        printed += 1;
+    let children: Vec<Tokens> = items
+        .iter()
+        .filter(|item| !matches!(item.kind, ExprKind::Empty))
+        .map(|item| expr_child(ctx, item))
+        .collect();
+    let result: Tokens = quote!($(for item in &children join ($sep) => $item));
+    out.append(result);
+}
+
+fn if_tokens(ctx: &PrintCtx, cond: &ExprRef, then_: &[Stmt], els: &[Stmt]) -> Tokens {
+    let cond_t = bool_child(ctx, cond);
+    let then_body = body_tokens(ctx, then_);
+    if els.is_empty() {
+        return IfItem::tokens(&cond_t, &then_body, None);
+    }
+    if els.len() == 1
+        && let Stmt::If {
+            cond: inner_cond,
+            then_: inner_then,
+            els: inner_els,
+        } = &els[0]
+    {
+        let block = StandaloneBlockItem::tokens(&then_body);
+        let else_t = if_tokens(ctx, inner_cond, inner_then, inner_els);
+        quote!(if ($(&cond_t)) $(&block) else $(&else_t))
+    } else {
+        let else_body = body_tokens(ctx, els);
+        IfItem::tokens(&cond_t, &then_body, Some(&else_body))
     }
 }
 
@@ -56,19 +95,7 @@ pub(super) fn emit_if(
     els: &[Stmt],
     out: &mut Tokens,
 ) {
-    sl(out, "if(");
-    emit_bool(ctx, cond, out);
-    sl(out, ")");
-    emit_block(ctx, then_, out);
-    if !els.is_empty() {
-        sl(out, " else");
-        if els.len() == 1 && matches!(els[0], Stmt::If { .. }) {
-            sl(out, " ");
-            emit_semicoloned(ctx, &els[0], out);
-        } else {
-            emit_block(ctx, els, out);
-        }
-    }
+    out.append(if_tokens(ctx, cond, then_, els));
 }
 
 pub(super) fn emit_switch(
@@ -78,46 +105,37 @@ pub(super) fn emit_switch(
     label: Option<i64>,
     out: &mut Tokens,
 ) {
-    emit_while_label(label, out);
-    sl(out, "switch(");
-    emit_expr(ctx, scrutinee, out);
-    sl(out, ")");
-    sl(out, "{");
-    out.indent();
-    let mut first_label = true;
+    let scrutinee_t = expr_child(ctx, scrutinee);
+    let empty = Tokens::new();
+    let mut owned_cases: Vec<OwnedCase> = Vec::new();
     for case in cases {
-        for value in &case.values {
-            if !first_label {
-                out.push();
-            }
-            first_label = false;
-            if !matches!(value.kind, ExprKind::Default) {
-                sl(out, "case ");
-            }
-            emit_expr(ctx, value, out);
-            sl(out, ":");
-        }
-        let mut any = false;
-        for stmt in &case.body {
-            if stmt_is_empty(stmt) {
-                continue;
-            }
-            if any {
-                out.push();
+        let body = body_tokens(ctx, &case.body);
+        let last = case.values.len().saturating_sub(1);
+        for (index, value) in case.values.iter().enumerate() {
+            let value_t = if matches!(value.kind, ExprKind::Default) {
+                None
             } else {
-                out.indent();
-                any = true;
-            }
-            emit_semicoloned(ctx, stmt, out);
-        }
-        if any {
-            out.unindent();
-        } else {
-            out.push();
+                Some(expr_child(ctx, value))
+            };
+            owned_cases.push(OwnedCase {
+                value: value_t,
+                body: if index == last {
+                    body.clone()
+                } else {
+                    empty.clone()
+                },
+            });
         }
     }
-    out.unindent();
-    sl(out, "}");
+    let switch_tokens = quote!($(SwitchItem {
+        value: scrutinee_t,
+        cases: owned_cases,
+    }));
+    if let Some(text) = loop_label(label) {
+        out.append(LabeledItem::tokens(&text, &switch_tokens));
+    } else {
+        out.append(switch_tokens);
+    }
 }
 
 pub(super) fn emit_try_stmt(ctx: &PrintCtx, stmt: &Stmt, out: &mut Tokens) {
@@ -129,28 +147,34 @@ pub(super) fn emit_try_stmt(ctx: &PrintCtx, stmt: &Stmt, out: &mut Tokens) {
     else {
         return;
     };
-    sl(out, "try");
-    emit_block(ctx, body, out);
-    for catch in catches {
-        out.push();
-        sl(out, "catch(");
-        out.append(catch.var.clone());
-        sl(out, ":");
-        out.append(catch.ty.clone());
-        sl(out, ")");
-        emit_block(ctx, &catch.body, out);
-    }
+    let body_t = body_tokens(ctx, body);
+    let catch_bodies: Vec<Tokens> = catches
+        .iter()
+        .map(|catch| body_tokens(ctx, &catch.body))
+        .collect();
+    let catch_refs: Vec<Catch<'_>> = catches
+        .iter()
+        .zip(catch_bodies.iter())
+        .map(|(catch, body)| Catch {
+            name: &catch.var,
+            ty: &catch.ty,
+            body,
+        })
+        .collect();
     let finally_stmts = finally.as_deref().unwrap_or(&[]);
-    if catches.is_empty() || !finally_stmts.is_empty() {
-        out.push();
-        sl(out, "finally");
-        emit_block(ctx, finally_stmts, out);
-    }
+    let finally_t =
+        (catches.is_empty() || !finally_stmts.is_empty()).then(|| body_tokens(ctx, finally_stmts));
+    let result = TryItem::tokens(&body_t, &catch_refs, finally_t.as_ref());
+    out.append(result);
 }
 
 pub(super) fn emit_break(keyword: &'static str, label: Option<i64>, out: &mut Tokens) {
-    sl(out, keyword);
-    if let Some(id) = label {
-        out.append(format!(" loop{id}"));
-    }
+    let label_text = loop_label(label);
+    let result: Tokens = if let Some(text) = &label_text {
+        let text: &str = text;
+        quote!($keyword $text)
+    } else {
+        quote!($keyword)
+    };
+    out.append(result);
 }
