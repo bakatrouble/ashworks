@@ -8,7 +8,7 @@
 use super::merge_support as sup;
 use abc_core::constant_pool::{ConstantPool, MINOR_WITH_DECIMAL};
 use abc_core::reader::{Error, Reader};
-use abc_core::{AbcFile, MergeOptions, merge_abcs};
+use abc_core::{MergeOptions, UnifiedAbc, merge_abcs};
 
 /// Outcome of merging one SWC: `None` when it carries no ABC payloads.
 struct SwcStats {
@@ -41,7 +41,7 @@ fn merge_one_swc(
     let refs: Vec<&[u8]> = payloads.iter().map(Vec::as_slice).collect();
     let merged = merge_abcs(&refs, options).map_err(|e| format!("merge failed: {e}"))?;
     ruffle_counts(&merged).map_err(|e| format!("merged {e}"))?;
-    let file = AbcFile::round_trip(&merged).map_err(|e| format!("round-trip failed: {e}"))?;
+    let file = UnifiedAbc::round_trip(&merged).map_err(|e| format!("round-trip failed: {e}"))?;
     let (mut methods, mut scripts, mut bodies) = (0usize, 0usize, 0usize);
     let mut expected_inits = Vec::new();
     let mut base = 0u32;
@@ -53,13 +53,13 @@ fn merge_one_swc(
         expected_inits.extend(inits.iter().map(|i| i + base));
         base += u32::try_from(m).map_err(|e| format!("too many methods: {e}"))?;
     }
-    if file.counts.methods != methods
-        || file.counts.scripts != scripts
-        || file.counts.bodies != bodies
+    if file.counts().methods != methods
+        || file.counts().scripts != scripts
+        || file.counts().bodies != bodies
     {
         return Err(format!(
             "count mismatch {:?} vs {methods}/{scripts}/{bodies}",
-            file.counts
+            file.counts()
         ));
     }
     // Script ordering: init sequence is the concatenation of per-file
@@ -138,7 +138,7 @@ fn real_framework_abcs_merge() {
     );
 }
 
-/// Skip one traits block with the public reader (mirrors the `AbcFile`
+/// Skip one traits block with the public reader (mirrors the `UnifiedAbc`
 /// section walk; test-only).
 fn skip_traits(r: &mut Reader<'_>) -> Result<(), Error> {
     let count = r.read_u30()?;
@@ -270,7 +270,7 @@ fn decimal_pool_merges_when_present() {
         &[(0, code_b)],
     );
     let merged = merge_abcs(&[&abc_a, &abc_b], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     assert_eq!(file.minor, 17);
     assert_eq!(
         file.pool.decimals,
@@ -310,7 +310,7 @@ fn singleton_nsset_and_multiname_survive_merge_identity() {
         )
     };
     let merged = merge_abcs(&[&build(), &build()], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     assert_eq!(
         file.pool.ns_sets.len(),
         2,
@@ -349,7 +349,7 @@ fn nsset_duplicate_elements_survive_merge() {
         &[],
     );
     let merged = merge_abcs(&[&abc], &MergeOptions::default()).unwrap();
-    let file = AbcFile::round_trip(&merged).unwrap();
+    let file = UnifiedAbc::round_trip(&merged).unwrap();
     assert_eq!(
         file.pool.ns_sets[1].len(),
         3,

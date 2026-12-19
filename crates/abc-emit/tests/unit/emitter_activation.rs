@@ -4,7 +4,7 @@
 //! traits, not full byte equality).
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
 fn emit_debug(src: &str) -> swf::avm2::types::AbcFile {
@@ -13,7 +13,7 @@ fn emit_debug(src: &str) -> swf::avm2::types::AbcFile {
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    UnifiedAbc::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
     ruffle_abc(&bytes)
 }
 

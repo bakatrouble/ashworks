@@ -4,7 +4,7 @@
 //! driving `ActionBlockEmitter`, which lowers to `ByteCodeFactory`
 //! (`MethodInfo`/`TraitInfo`/`InstanceInfo`/`ClassInfo`/`ScriptInfo`) and finally `macromedia.abc.Encoder`.
 //! Entry: [`emit_program`] (or [`Emitter`] for reuse). Output is a complete
-//! ABC image (`minor 16`, or 17 with a decimal pool / major 46) satisfying [`abc_core::AbcFile::decode`] and Ruffle's reader.
+//! ABC image (`minor 16`, or 17 with a decimal pool / major 46) satisfying [`abc_core::UnifiedAbc::decode`] and Ruffle's reader.
 //! ## Coverage
 //! Classes (incl. `extends`/`implements`, ctors, static/instance split,
 //! accessors, nested classes), interfaces (native methods, no bodies), functions (defaults, `...rest`, closures via `newfunction`), script-level

@@ -8,7 +8,7 @@ use flex_compiler_core::{
 };
 
 pub(super) fn pool_strings(bytes: &[u8]) -> Vec<String> {
-    let file = abc::AbcFile::decode(bytes).expect("decode");
+    let file = abc::UnifiedAbc::decode(bytes).expect("decode");
     file.pool
         .strings
         .iter()

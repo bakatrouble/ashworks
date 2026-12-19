@@ -6,7 +6,7 @@ use flex_linker::inheritance::{abc_reference_names, unit_inheritance};
 fn emit_class_abc(src: &str) -> Vec<u8> {
     let program = asc_frontend::parser::parse(src).expect("fixture parses");
     let (bytes, _stats) = abc::emitter::emit_program(&program).expect("fixture emits");
-    abc::AbcFile::decode(&bytes).expect("fixture ABC decodes");
+    abc::UnifiedAbc::decode(&bytes).expect("fixture ABC decodes");
     bytes
 }
 

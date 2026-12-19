@@ -161,7 +161,7 @@ fn analyze_payloads(payloads: &[Payload]) -> CorpusStats {
     let mut stats = CorpusStats::default();
     for p in payloads {
         stats.total_abc_bytes += p.data.len();
-        match abc_core::AbcFile::round_trip(&p.data) {
+        match abc_core::UnifiedAbc::round_trip(&p.data) {
             Ok(file) => {
                 stats.ok += 1;
                 *stats.minor_hist.entry(file.minor).or_insert(0usize) += 1;
@@ -175,11 +175,11 @@ fn analyze_payloads(payloads: &[Payload]) -> CorpusStats {
                 for (kind, _) in file.pool.namespaces.iter().skip(1) {
                     *stats.ns_kind_hist.entry(*kind).or_insert(0) += 1;
                 }
-                stats.totals.methods += file.counts.methods;
-                stats.totals.metadata += file.counts.metadata;
-                stats.totals.classes += file.counts.classes;
-                stats.totals.scripts += file.counts.scripts;
-                stats.totals.bodies += file.counts.bodies;
+                stats.totals.methods += file.counts().methods;
+                stats.totals.metadata += file.counts().metadata;
+                stats.totals.classes += file.counts().classes;
+                stats.totals.scripts += file.counts().scripts;
+                stats.totals.bodies += file.counts().bodies;
             }
             Err(e) => {
                 stats.fail += 1;

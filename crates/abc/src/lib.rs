@@ -6,16 +6,16 @@
 //! working unchanged.
 
 pub use abc_core::{
-    abc, constant_pool, merge, model, op, operands, optimizer, reader, structured, verify,
+    constant_pool, merge, model, op, operands, optimizer, reader, structured, verify,
 };
 pub use abc_emit::emitter;
 
 pub use abc_core::{
-    AbcFile, ConstantPool, DEFAULT_KEEP_METADATA, EffectiveMode, Error, IrError, MAJOR_DEFAULT,
+    ConstantPool, DEFAULT_KEEP_METADATA, EffectiveMode, Error, IrError, MAJOR_DEFAULT,
     MINOR_DEFAULT, MINOR_WITH_DECIMAL, MergeError, MergeOptions, Multiname, OptimizeConfig,
     OptimizeOutcome, OptimizePass, OptimizeReport, OptimizeSkip, PassSelection, Reader,
-    SectionCounts, TreeShakeRoots, UnknownOptimizePass, VerifyError, VerifyReport, Writer,
-    default_keep_metadata, merge_abcs, verify_abc, verify_body,
+    SectionCounts, TreeShakeRoots, UnifiedAbc, UnknownOptimizePass, VerifyError, VerifyReport,
+    Writer, default_keep_metadata, merge_abcs, verify_abc, verify_body,
 };
 pub use abc_emit::{
     EmitError, EmitStats, Emitter, emit_program, emit_program_with, emit_program_with_placeholders,

@@ -11,7 +11,7 @@
 //! emitted.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 use swf::avm2::types::Op as Instruction;
 
@@ -33,7 +33,7 @@ fn emit() -> RuffleAbc {
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    UnifiedAbc::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
     ruffle_abc(&bytes)
 }
 

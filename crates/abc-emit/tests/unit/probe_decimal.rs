@@ -216,7 +216,7 @@ fn merge_dedups_decimals_by_exact_bytes() {
     );
     let merged =
         abc_core::merge_abcs(&[&abc_a, &abc_b], &abc_core::MergeOptions::default()).expect("merge");
-    let file = abc_core::AbcFile::round_trip(&merged).expect("round trip");
+    let file = abc_core::UnifiedAbc::round_trip(&merged).expect("round trip");
     assert_eq!(
         file.pool.decimals,
         Some(vec![[0u8; 16], negzero, zero]),
@@ -354,7 +354,7 @@ fn long_integer_literal_falls_back_to_pushdouble() {
 fn emit_decimal_src(src: &str) -> Vec<u8> {
     let prog = asc_parser::parser::parse(src).expect("fixture must parse");
     let (bytes, _) = abc_emit::emit_program(&prog).expect("fixture must emit");
-    abc_core::AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    abc_core::UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip emitted ABC");
     bytes
 }
 

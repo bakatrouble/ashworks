@@ -58,12 +58,12 @@ fn compare_unit(ours: &[u8], ref_bytes: &[u8]) -> (bool, String) {
         ref_bytes.len()
     );
     if let (Ok(o), Ok(r)) = (
-        abc_core::AbcFile::decode(ours),
-        abc_core::AbcFile::decode(ref_bytes),
+        abc_core::UnifiedAbc::decode(ours),
+        abc_core::UnifiedAbc::decode(ref_bytes),
     ) {
         use std::fmt::Write as _;
-        let os = &o.counts;
-        let rs = &r.counts;
+        let os = o.counts();
+        let rs = r.counts();
         let _ = write!(
             detail,
             "; methods {}/{} bodies {}/{} classes {}/{} scripts {}/{}",

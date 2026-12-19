@@ -3,7 +3,7 @@
 //! conversion calls, and class-body namespace definitions.
 
 use super::emitter_helpers::{emit_src, prop_ops, qname_parts, ruffle_abc};
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 
 /// Single-program emission (no sibling `namespace nsA;` unit indexed):
 /// an unknown member attribute still resolves as that user namespace
@@ -15,7 +15,7 @@ fn user_ns_attr_falls_back_when_unindexed() {
     use abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
     let src = "package {\npublic class NSHelp {\nnsA function getV():int { return 42; }\n}\n}\n";
     let (bytes, _) = emit_src(src);
-    let file = AbcFile::decode(&bytes).expect("decode");
+    let file = UnifiedAbc::decode(&bytes).expect("decode");
     let pool = &file.pool;
     let text =
         |idx: u32| -> String { String::from_utf8_lossy(&pool.strings[idx as usize]).into_owned() };
@@ -137,7 +137,7 @@ fn dotted_class_name_folds_despite_bound_root() {
     let (bytes, _) = emit_src(
         "package {\nimport spark.layouts.VerticalLayout;\npublic class Main {\npublic var spark:Object;\npublic function make():Object { return new spark.layouts.VerticalLayout(); }\n}\n}\n",
     );
-    let own = AbcFile::decode(&bytes).expect("decode");
+    let own = UnifiedAbc::decode(&bytes).expect("decode");
     let pool = &own.pool;
     let text =
         |idx: u32| -> String { String::from_utf8_lossy(&pool.strings[idx as usize]).into_owned() };

@@ -216,12 +216,12 @@ fn compare_pair(
         .unwrap_or(obytes.len().min(rbytes.len()));
     println!("    first-diff byte offset={first}");
     match (
-        abc_core::AbcFile::decode(obytes),
-        abc_core::AbcFile::decode(rbytes),
+        abc_core::UnifiedAbc::decode(obytes),
+        abc_core::UnifiedAbc::decode(rbytes),
     ) {
         (Ok(o), Ok(r)) => {
-            let oc = &o.counts;
-            let rc = &r.counts;
+            let oc = o.counts();
+            let rc = r.counts();
             println!(
                 "    sections ours methods={} metadata={} classes={} scripts={} bodies={}",
                 oc.methods, oc.metadata, oc.classes, oc.scripts, oc.bodies
@@ -250,7 +250,6 @@ fn compare_pair(
                 println!("    ruffle ours {}", ruffle_summary(obytes));
                 println!("    ruffle ref  {}", ruffle_summary(rbytes));
             }
-            println!("    tail bytes ours={} ref={}", o.tail.len(), r.tail.len());
         }
         (a, b) => {
             println!(

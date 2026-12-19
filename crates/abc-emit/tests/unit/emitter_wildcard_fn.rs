@@ -6,7 +6,7 @@
 //! table.
 
 use super::emitter_helpers::{ruffle_abc, ruffle_dotted};
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
 /// Synthetic library census: `com.example.computeThing` and
@@ -38,7 +38,7 @@ fn emit_with(src: &str) -> Vec<u8> {
     )
     .expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("emitted ABC must round-trip");
+    UnifiedAbc::round_trip(&bytes).expect("emitted ABC must round-trip");
     bytes
 }
 
@@ -103,7 +103,7 @@ fn emit_alert_with(src: &str) -> Vec<u8> {
     )
     .expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("emitted ABC must round-trip");
+    UnifiedAbc::round_trip(&bytes).expect("emitted ABC must round-trip");
     bytes
 }
 

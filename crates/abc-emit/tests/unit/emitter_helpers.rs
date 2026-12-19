@@ -2,14 +2,14 @@
 //! `crates/abc/src/emitter.rs`): emit through the public `abc-emit` API and
 //! assert with both the `AbcFile` and Ruffle readers.
 
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::{EmitStats, Emitter, emit_program};
 
 pub(crate) fn emit_src(src: &str) -> (Vec<u8>, EmitStats) {
     let prog = asc_parser::parser::parse(src).expect("fixture must parse");
     let (bytes, stats) = emit_program(&prog).expect("fixture must emit");
     // Both readers must accept every output.
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    UnifiedAbc::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
     swf::avm2::read::Reader::new(&bytes)
         .read()
         .expect("Ruffle AVM2 reader must accept emitted ABC");

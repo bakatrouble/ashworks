@@ -4,7 +4,7 @@
 //! on op shapes over synthetic source, not on a frozen reference byte dump.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::AbcFile;
+use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
 /// Synthetic string and int switches with fallthrough labels and both
@@ -49,7 +49,7 @@ fn switch_body_uses_dispatch_tables_and_kills_temp() {
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
-    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    UnifiedAbc::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
     let file = ruffle_abc(&bytes);
     let code = body_code_named(&file, "SwitchShape/SwitchShape").expect("constructor body present");
 

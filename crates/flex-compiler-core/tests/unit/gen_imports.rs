@@ -34,7 +34,7 @@ fn compile_root(source: Source) -> Vec<u8> {
 }
 
 fn get_definition_by_name_ns_uris(bytes: &[u8]) -> Vec<String> {
-    let file = abc::AbcFile::decode(bytes).expect("decode");
+    let file = abc::UnifiedAbc::decode(bytes).expect("decode");
     let pool = &file.pool;
     let string_at = |i: u32| match pool.strings.get(i as usize) {
         Some(b) => String::from_utf8_lossy(b).into_owned(),

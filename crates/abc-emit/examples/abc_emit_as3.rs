@@ -94,7 +94,7 @@ fn main() {
         };
         match abc_emit::emit_program(&prog) {
             Ok((bytes, stats)) => {
-                let ours = abc_core::AbcFile::round_trip(&bytes).is_ok();
+                let ours = abc_core::UnifiedAbc::round_trip(&bytes).is_ok();
                 let ruffle = swf::avm2::read::Reader::new(&bytes).read().is_ok();
                 let outcome = if let (true, true) = (ours, ruffle) {
                     ok += 1;
