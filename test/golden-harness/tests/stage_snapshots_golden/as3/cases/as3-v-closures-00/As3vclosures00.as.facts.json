@@ -484,5 +484,438 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 14,
+      "name": "i",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 12
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 159,
+        "len": 2,
+        "line": 6,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 17,
+      "name": "i",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 12
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 166,
+        "len": 1,
+        "line": 6,
+        "column": 28
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 28,
+      "name": "fns",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 6,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Captured",
+      "span": {
+        "offset": 197,
+        "len": 3,
+        "line": 7,
+        "column": 25
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 33,
+      "name": "n",
+      "binding": 24,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 185,
+          "len": 3,
+          "line": 7,
+          "column": 13
+        }
+      },
+      "site": "Captured",
+      "span": {
+        "offset": 230,
+        "len": 2,
+        "line": 7,
+        "column": 58
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 35,
+      "name": "i",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 12
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 244,
+        "len": 1,
+        "line": 7,
+        "column": 72
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 46,
+      "name": "a",
+      "binding": 41,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 3,
+          "line": 9,
+          "column": 29
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 316,
+        "len": 1,
+        "line": 9,
+        "column": 67
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 50,
+      "name": "rest",
+      "binding": 42,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 291,
+          "len": 5,
+          "line": 9,
+          "column": 42
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 342,
+        "len": 4,
+        "line": 9,
+        "column": 93
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 53,
+      "name": "t",
+      "binding": 45,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 310,
+          "len": 4,
+          "line": 9,
+          "column": 61
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 348,
+        "len": 2,
+        "line": 9,
+        "column": 99
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 54,
+      "name": "x",
+      "binding": 49,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 335,
+          "len": 4,
+          "line": 9,
+          "column": 86
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 353,
+        "len": 1,
+        "line": 9,
+        "column": 104
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 56,
+      "name": "t",
+      "binding": 45,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 310,
+          "len": 4,
+          "line": 9,
+          "column": 61
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 363,
+        "len": 1,
+        "line": 9,
+        "column": 114
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 59,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 369,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 66,
+      "name": "fns",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 6,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 375,
+        "len": 3,
+        "line": 10,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 70,
+      "name": "g",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 256,
+          "len": 9,
+          "line": 9,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 392,
+        "len": 1,
+        "line": 10,
+        "column": 24
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 78,
+      "name": "helpers",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 411,
+        "len": 7,
+        "line": 10,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/As3vclosures00.as",
+      "id": 79,
+      "name": "g",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 256,
+          "len": 9,
+          "line": 9,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 428,
+        "len": 1,
+        "line": 10,
+        "column": 60
+      }
+    }
   ]
 }

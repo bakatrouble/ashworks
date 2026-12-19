@@ -83,5 +83,69 @@
       "",
       "s"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-docextra-00/DE0.as",
+      "id": 8,
+      "name": "s",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 182,
+          "len": 6,
+          "line": 9,
+          "column": 23
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 206,
+        "len": 2,
+        "line": 9,
+        "column": 47
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-docextra-00/DE0.as",
+      "id": 9,
+      "name": "s",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 182,
+          "len": 6,
+          "line": 9,
+          "column": 23
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 210,
+        "len": 1,
+        "line": 9,
+        "column": 51
+      }
+    }
   ]
 }

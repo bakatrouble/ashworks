@@ -344,5 +344,255 @@
       "",
       "y"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 16,
+      "name": "base",
+      "binding": 9,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 120,
+        "len": 5,
+        "line": 5,
+        "column": 34
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 17,
+      "name": "x",
+      "binding": 12,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 109,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 127,
+        "len": 1,
+        "line": 5,
+        "column": 41
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 25,
+      "name": "base",
+      "binding": 9,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 176,
+        "len": 5,
+        "line": 7,
+        "column": 13
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 26,
+      "name": "y",
+      "binding": 20,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 153,
+          "len": 3,
+          "line": 6,
+          "column": 22
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 183,
+        "len": 1,
+        "line": 7,
+        "column": 20
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 31,
+      "name": "t",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 170,
+          "len": 4,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 192,
+        "len": 2,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 37,
+      "name": "t",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 170,
+          "len": 4,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 220,
+        "len": 2,
+        "line": 11,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 42,
+      "name": "t",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 170,
+          "len": 4,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 240,
+        "len": 2,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-dbg-00/DH5.as",
+      "id": 45,
+      "name": "t",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 170,
+          "len": 4,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 258,
+        "len": 1,
+        "line": 15,
+        "column": 8
+      }
+    }
   ]
 }

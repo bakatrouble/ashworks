@@ -138,5 +138,97 @@
       "",
       "o"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
+      "id": 10,
+      "name": "o",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 48,
+          "len": 6,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 86,
+        "len": 2,
+        "line": 4,
+        "column": 31
+      }
+    },
+    {
+      "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
+      "id": 12,
+      "name": "Object",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 94,
+        "len": 6,
+        "line": 4,
+        "column": 39
+      }
+    },
+    {
+      "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
+      "id": 17,
+      "name": "String",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 148,
+        "len": 6,
+        "line": 5,
+        "column": 43
+      }
+    },
+    {
+      "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
+      "id": 18,
+      "name": "o",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 48,
+          "len": 6,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 155,
+        "len": 1,
+        "line": 5,
+        "column": 50
+      }
+    }
   ]
 }

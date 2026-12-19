@@ -103,5 +103,69 @@
       "",
       "w"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/assets/libRslNodigest/com/rsl/Widget.as",
+      "id": 13,
+      "name": "w",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 4,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 140,
+        "len": 2,
+        "line": 5,
+        "column": 41
+      }
+    },
+    {
+      "file": "link-swc/assets/libRslNodigest/com/rsl/Widget.as",
+      "id": 14,
+      "name": "w",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 4,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 144,
+        "len": 1,
+        "line": 5,
+        "column": 45
+      }
+    }
   ]
 }

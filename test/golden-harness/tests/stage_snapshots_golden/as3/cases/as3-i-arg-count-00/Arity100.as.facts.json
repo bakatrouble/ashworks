@@ -130,5 +130,69 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-i-arg-count-00/Arity100.as",
+      "id": 9,
+      "name": "a",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 63,
+          "len": 3,
+          "line": 3,
+          "column": 30
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 88,
+        "len": 2,
+        "line": 3,
+        "column": 55
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-arg-count-00/Arity100.as",
+      "id": 10,
+      "name": "b",
+      "binding": 6,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 70,
+          "len": 3,
+          "line": 3,
+          "column": 37
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 92,
+        "len": 1,
+        "line": 3,
+        "column": 59
+      }
+    }
   ]
 }

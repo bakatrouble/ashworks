@@ -99,5 +99,21 @@
       "",
       "encodeURI"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/encodeURI.as",
+      "id": 9,
+      "name": "encodeURI",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 104,
+        "len": 9,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

@@ -1563,5 +1563,1726 @@
       "",
       "w"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 42,
+      "name": "dup",
+      "binding": 40,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 490,
+          "len": 4,
+          "line": 14,
+          "column": 17
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 496,
+        "len": 4,
+        "line": 14,
+        "column": 23
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 45,
+      "name": "go",
+      "binding": 27,
+      "declared": null,
+      "site": "Member",
+      "span": {
+        "offset": 513,
+        "len": 2,
+        "line": 15,
+        "column": 9
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 53,
+      "name": "dyn",
+      "binding": 48,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 533,
+          "len": 7,
+          "line": 16,
+          "column": 17
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 561,
+        "len": 3,
+        "line": 17,
+        "column": 16
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 58,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 587,
+        "len": 1,
+        "line": 18,
+        "column": 20
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 82,
+      "name": "w",
+      "binding": 78,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 22,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 710,
+        "len": 2,
+        "line": 23,
+        "column": 16
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 87,
+      "name": "w",
+      "binding": 78,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 22,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 719,
+        "len": 1,
+        "line": 23,
+        "column": 25
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 90,
+      "name": "w",
+      "binding": 78,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 22,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 728,
+        "len": 2,
+        "line": 23,
+        "column": 34
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 98,
+      "name": "w",
+      "binding": 78,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 22,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 765,
+        "len": 1,
+        "line": 24,
+        "column": 14
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 100,
+      "name": "w",
+      "binding": 78,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 22,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 779,
+        "len": 2,
+        "line": 24,
+        "column": 28
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 105,
+      "name": "rest",
+      "binding": 29,
+      "declared": null,
+      "site": "Param",
+      "span": {
+        "offset": 814,
+        "len": 4,
+        "line": 25,
+        "column": 28
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 109,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 822,
+        "len": 2,
+        "line": 25,
+        "column": 36
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 110,
+      "name": "r",
+      "binding": 104,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 827,
+        "len": 1,
+        "line": 25,
+        "column": 41
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 115,
+      "name": "Error",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 856,
+        "len": 5,
+        "line": 26,
+        "column": 25
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 121,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 888,
+        "len": 2,
+        "line": 26,
+        "column": 57
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 123,
+      "name": "e",
+      "binding": 117,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 879,
+          "len": 5,
+          "line": 26,
+          "column": 48
+        }
+      },
+      "site": "Catch",
+      "span": {
+        "offset": 893,
+        "len": 1,
+        "line": 26,
+        "column": 62
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 127,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 916,
+        "len": 2,
+        "line": 26,
+        "column": 85
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 134,
+      "name": "doc",
+      "binding": 17,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 195,
+          "len": 4,
+          "line": 7,
+          "column": 21
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 952,
+        "len": 3,
+        "line": 27,
+        "column": 25
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 142,
+      "name": "doc",
+      "binding": 17,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 195,
+          "len": 4,
+          "line": 7,
+          "column": 21
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 991,
+        "len": 3,
+        "line": 28,
+        "column": 19
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 145,
+      "name": "Namespace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1034,
+        "len": 9,
+        "line": 29,
+        "column": 37
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 151,
+      "name": "QName",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1085,
+        "len": 5,
+        "line": 30,
+        "column": 27
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 157,
+      "name": "NS1",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1116,
+        "len": 3,
+        "line": 31,
+        "column": 20
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 163,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1148,
+        "len": 2,
+        "line": 32,
+        "column": 23
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 171,
+      "name": "i",
+      "binding": 168,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1187,
+          "len": 4,
+          "line": 33,
+          "column": 28
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1196,
+        "len": 2,
+        "line": 33,
+        "column": 37
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 174,
+      "name": "i",
+      "binding": 168,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1187,
+          "len": 4,
+          "line": 33,
+          "column": 28
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1203,
+        "len": 1,
+        "line": 33,
+        "column": 44
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 177,
+      "name": "i",
+      "binding": 168,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1187,
+          "len": 4,
+          "line": 33,
+          "column": 28
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1214,
+        "len": 1,
+        "line": 33,
+        "column": 55
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 190,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1304,
+        "len": 1,
+        "line": 36,
+        "column": 20
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 195,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1325,
+        "len": 1,
+        "line": 37,
+        "column": 19
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 202,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1349,
+        "len": 2,
+        "line": 38,
+        "column": 20
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 214,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1390,
+        "len": 2,
+        "line": 39,
+        "column": 22
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 218,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1400,
+        "len": 2,
+        "line": 39,
+        "column": 32
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 229,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1437,
+        "len": 2,
+        "line": 40,
+        "column": 22
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 233,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1450,
+        "len": 2,
+        "line": 40,
+        "column": 35
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 238,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1464,
+        "len": 2,
+        "line": 40,
+        "column": 49
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 247,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1494,
+        "len": 2,
+        "line": 41,
+        "column": 23
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 251,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1505,
+        "len": 2,
+        "line": 41,
+        "column": 34
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 256,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1516,
+        "len": 2,
+        "line": 41,
+        "column": 45
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 258,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1527,
+        "len": 1,
+        "line": 41,
+        "column": 56
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 269,
+      "name": "n",
+      "binding": 28,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 398,
+          "len": 3,
+          "line": 11,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1593,
+        "len": 2,
+        "line": 43,
+        "column": 22
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 284,
+      "name": "getTimer",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1699,
+        "len": 8,
+        "line": 46,
+        "column": 25
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 287,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1719,
+        "len": 2,
+        "line": 47,
+        "column": 9
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 303,
+      "name": "old",
+      "binding": 20,
+      "declared": null,
+      "site": "Member",
+      "span": {
+        "offset": 1769,
+        "len": 3,
+        "line": 48,
+        "column": 9
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 308,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1838,
+        "len": 2,
+        "line": 51,
+        "column": 9
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 309,
+      "name": "nsv",
+      "binding": 6,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 106,
+          "len": 7,
+          "line": 5,
+          "column": 17
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 1843,
+        "len": 3,
+        "line": 51,
+        "column": 14
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 334,
+      "name": "s",
+      "binding": 32,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 435,
+          "len": 7,
+          "line": 12,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1863,
+        "len": 2,
+        "line": 52,
+        "column": 16
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 335,
+      "name": "dup",
+      "binding": 40,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 490,
+          "len": 4,
+          "line": 14,
+          "column": 17
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1867,
+        "len": 4,
+        "line": 52,
+        "column": 20
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 336,
+      "name": "p",
+      "binding": 56,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1873,
+        "len": 2,
+        "line": 52,
+        "column": 26
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 337,
+      "name": "pl",
+      "binding": 61,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1877,
+        "len": 3,
+        "line": 52,
+        "column": 30
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 338,
+      "name": "q",
+      "binding": 67,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1882,
+        "len": 2,
+        "line": 52,
+        "column": 35
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 339,
+      "name": "ee",
+      "binding": 74,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 660,
+          "len": 4,
+          "line": 21,
+          "column": 16
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1886,
+        "len": 3,
+        "line": 52,
+        "column": 39
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 340,
+      "name": "w",
+      "binding": 78,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 686,
+          "len": 4,
+          "line": 22,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1891,
+        "len": 2,
+        "line": 52,
+        "column": 44
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 341,
+      "name": "f",
+      "binding": 131,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 942,
+          "len": 8,
+          "line": 27,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1895,
+        "len": 2,
+        "line": 52,
+        "column": 48
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 342,
+      "name": "g",
+      "binding": 140,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1899,
+        "len": 2,
+        "line": 52,
+        "column": 52
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 343,
+      "name": "h",
+      "binding": 149,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "QName"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1073,
+          "len": 6,
+          "line": 30,
+          "column": 15
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1903,
+        "len": 2,
+        "line": 52,
+        "column": 56
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 344,
+      "name": "qi",
+      "binding": 155,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1907,
+        "len": 3,
+        "line": 52,
+        "column": 60
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 345,
+      "name": "u",
+      "binding": 188,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1912,
+        "len": 2,
+        "line": 52,
+        "column": 65
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 346,
+      "name": "v",
+      "binding": 193,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1916,
+        "len": 2,
+        "line": 52,
+        "column": 69
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 347,
+      "name": "t",
+      "binding": 198,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1920,
+        "len": 2,
+        "line": 52,
+        "column": 73
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 348,
+      "name": "bin",
+      "binding": 208,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1924,
+        "len": 4,
+        "line": 52,
+        "column": 77
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 349,
+      "name": "cmp",
+      "binding": 224,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1930,
+        "len": 4,
+        "line": 52,
+        "column": 83
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 350,
+      "name": "bits",
+      "binding": 242,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1936,
+        "len": 5,
+        "line": 52,
+        "column": 89
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 351,
+      "name": "inst",
+      "binding": 261,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1943,
+        "len": 5,
+        "line": 52,
+        "column": 96
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 352,
+      "name": "coer",
+      "binding": 267,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1950,
+        "len": 5,
+        "line": 52,
+        "column": 103
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 353,
+      "name": "sup",
+      "binding": 272,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1957,
+        "len": 4,
+        "line": 52,
+        "column": 110
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 354,
+      "name": "vec",
+      "binding": 10,
+      "declared": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 140,
+                "len": 6,
+                "line": 6,
+                "column": 21
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 148,
+                  "len": 3,
+                  "line": 6,
+                  "column": 29
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 140,
+          "len": 13,
+          "line": 6,
+          "column": 21
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 1963,
+        "len": 4,
+        "line": 52,
+        "column": 116
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 356,
+      "name": "re",
+      "binding": 278,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1656,
+          "len": 7,
+          "line": 45,
+          "column": 16
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1969,
+        "len": 2,
+        "line": 52,
+        "column": 122
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 357,
+      "name": "tm",
+      "binding": 282,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1690,
+          "len": 7,
+          "line": 46,
+          "column": 16
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1981,
+        "len": 3,
+        "line": 52,
+        "column": 134
+      }
+    },
+    {
+      "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
+      "id": 358,
+      "name": "box",
+      "binding": 184,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1273,
+          "len": 7,
+          "line": 35,
+          "column": 17
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1986,
+        "len": 3,
+        "line": 52,
+        "column": 139
+      }
+    }
   ]
 }

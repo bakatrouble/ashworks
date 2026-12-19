@@ -126,5 +126,52 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "optimizer/cases/opt-r2-meta-bindable-00/Main.as",
+      "id": 11,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 147,
+        "len": 5,
+        "line": 4,
+        "column": 28
+      }
+    },
+    {
+      "file": "optimizer/cases/opt-r2-meta-bindable-00/Main.as",
+      "id": 12,
+      "name": "v",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 111,
+          "len": 4,
+          "line": 3,
+          "column": 27
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 153,
+        "len": 1,
+        "line": 4,
+        "column": 34
+      }
+    }
   ]
 }

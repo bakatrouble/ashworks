@@ -149,5 +149,69 @@
       "",
       "tag"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-c-ns-empty-manifest-00/com/acme/NsApi.as",
+      "id": 15,
+      "name": "tag",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 61,
+          "len": 7,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 156,
+        "len": 4,
+        "line": 5,
+        "column": 50
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-ns-empty-manifest-00/com/acme/NsApi.as",
+      "id": 17,
+      "name": "s",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 132,
+          "len": 6,
+          "line": 5,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 168,
+        "len": 1,
+        "line": 5,
+        "column": 62
+      }
+    }
   ]
 }

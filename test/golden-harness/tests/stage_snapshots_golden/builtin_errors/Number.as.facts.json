@@ -99,5 +99,21 @@
       "",
       "Object"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/Number.as",
+      "id": 9,
+      "name": "Number",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 98,
+        "len": 6,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

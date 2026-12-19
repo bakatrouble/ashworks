@@ -69,5 +69,35 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "optimizer/cases/opt-r4-include-on-00/Main.as",
+      "id": 8,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 121,
+        "len": 5,
+        "line": 3,
+        "column": 28
+      }
+    },
+    {
+      "file": "optimizer/cases/opt-r4-include-on-00/Main.as",
+      "id": 9,
+      "name": "included",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 127,
+        "len": 8,
+        "line": 3,
+        "column": 34
+      }
+    }
   ]
 }

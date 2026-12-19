@@ -267,5 +267,111 @@
       "",
       "Foo"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
+      "id": 9,
+      "name": "Foo",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 129,
+        "len": 3,
+        "line": 6,
+        "column": 23
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
+      "id": 14,
+      "name": "Bar",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 158,
+        "len": 3,
+        "line": 7,
+        "column": 23
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
+      "id": 17,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 171,
+        "len": 5,
+        "line": 8,
+        "column": 7
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
+      "id": 21,
+      "name": "f",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 119,
+          "len": 4,
+          "line": 6,
+          "column": 13
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 177,
+        "len": 1,
+        "line": 8,
+        "column": 13
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
+      "id": 25,
+      "name": "b",
+      "binding": 12,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Bar"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 148,
+          "len": 4,
+          "line": 7,
+          "column": 13
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 194,
+        "len": 1,
+        "line": 8,
+        "column": 30
+      }
+    }
   ]
 }

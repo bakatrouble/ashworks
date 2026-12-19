@@ -171,5 +171,69 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-closures-00/helpers/Util.as",
+      "id": 10,
+      "name": "f",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 67,
+          "len": 8,
+          "line": 3,
+          "column": 30
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 99,
+        "len": 1,
+        "line": 3,
+        "column": 62
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-closures-00/helpers/Util.as",
+      "id": 12,
+      "name": "a",
+      "binding": 6,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 79,
+          "len": 5,
+          "line": 3,
+          "column": 42
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 113,
+        "len": 1,
+        "line": 3,
+        "column": 76
+      }
+    }
   ]
 }

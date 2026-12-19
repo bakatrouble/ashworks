@@ -167,5 +167,207 @@
       "",
       "x"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "id": 13,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 117,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 147,
+        "len": 1,
+        "line": 6,
+        "column": 8
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "id": 18,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 117,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 155,
+        "len": 1,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "id": 23,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 117,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 168,
+        "len": 1,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "id": 27,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 193,
+        "len": 5,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "id": 33,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 117,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 199,
+        "len": 1,
+        "line": 9,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "id": 36,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 117,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 211,
+        "len": 1,
+        "line": 9,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-e4xx-01/As3we4xx01.as",
+      "id": 41,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 117,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 223,
+        "len": 1,
+        "line": 9,
+        "column": 31
+      }
+    }
   ]
 }

@@ -218,5 +218,114 @@
       "",
       "s"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/assets/libB/com/beta/Baz.as",
+      "id": 10,
+      "name": "foo",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 115,
+        "len": 4,
+        "line": 5,
+        "column": 29
+      }
+    },
+    {
+      "file": "link-swc/assets/libB/com/beta/Baz.as",
+      "id": 12,
+      "name": "Foo",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 125,
+        "len": 3,
+        "line": 5,
+        "column": 39
+      }
+    },
+    {
+      "file": "link-swc/assets/libB/com/beta/Baz.as",
+      "id": 20,
+      "name": "foo",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 82,
+          "len": 3,
+          "line": 4,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 186,
+        "len": 3,
+        "line": 6,
+        "column": 53
+      }
+    },
+    {
+      "file": "link-swc/assets/libB/com/beta/Baz.as",
+      "id": 21,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 162,
+          "len": 6,
+          "line": 6,
+          "column": 29
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 196,
+        "len": 1,
+        "line": 6,
+        "column": 63
+      }
+    }
   ]
 }

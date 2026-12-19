@@ -215,5 +215,159 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
+      "id": 21,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 181,
+        "len": 5,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
+      "id": 30,
+      "name": "f",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 187,
+        "len": 2,
+        "line": 8,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
+      "id": 32,
+      "name": "g",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 142,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 197,
+        "len": 2,
+        "line": 8,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
+      "id": 34,
+      "name": "h",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 161,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 207,
+        "len": 2,
+        "line": 8,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
+      "id": 38,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 217,
+        "len": 4,
+        "line": 8,
+        "column": 37
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
+      "id": 40,
+      "name": "h",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 161,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 228,
+        "len": 2,
+        "line": 8,
+        "column": 48
+      }
+    }
   ]
 }

@@ -1,0 +1,121 @@
+//! Per-point declared-type ident facts (FLEX-341 S1): declared-only
+//! rule — parameters, most-recent preceding declaration, no flow
+//! narrowing from assignments, catch/captured/member sites.
+
+use asc_parser::parser::parse;
+use asc_semantics::semantics::Resolver;
+use asc_semantics::typed::{IdentSite, IdentUse, Lowering};
+
+fn lowering_of(src: &str) -> Lowering {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    resolver.lowering(None, None)
+}
+
+fn uses_named<'a>(lowering: &'a Lowering, name: &str) -> Vec<&'a IdentUse> {
+    lowering
+        .ident_uses
+        .iter()
+        .filter(|u| u.name == name)
+        .collect()
+}
+
+fn declared_head(use_: &IdentUse) -> Option<String> {
+    use_.declared.as_ref().map(|t| t.qualified())
+}
+
+#[test]
+fn declared_only_per_point_rule() {
+    let lowering = lowering_of(
+        "package p { public class T { public function m(a:String):void {\n\
+             var w:Widget; w.paint();\n\
+             var u = new Widget(); u.paint();\n\
+             a.length;\n\
+             var w2:String; var w2; w2.x;\n\
+         } } }",
+    );
+    let w = uses_named(&lowering, "w");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert_eq!(declared_head(w[0]).as_deref(), Some("Widget"));
+    assert_eq!(w[0].site, IdentSite::Local);
+    assert!(w[0].binding.is_some());
+
+    // No flow narrowing: `new Widget()` assignment never types `u`.
+    let u = uses_named(&lowering, "u");
+    assert_eq!(u.len(), 1, "{u:?}");
+    assert_eq!(declared_head(u[0]), None);
+    assert_eq!(u[0].site, IdentSite::Local);
+    assert!(u[0].binding.is_some());
+
+    let a = uses_named(&lowering, "a");
+    assert_eq!(a.len(), 1, "{a:?}");
+    assert_eq!(declared_head(a[0]).as_deref(), Some("String"));
+    assert_eq!(a[0].site, IdentSite::Param);
+
+    // Most recent preceding declaration wins, even untyped.
+    let w2 = uses_named(&lowering, "w2");
+    assert_eq!(w2.len(), 1, "{w2:?}");
+    assert_eq!(declared_head(w2[0]), None);
+    assert_eq!(w2[0].site, IdentSite::Local);
+}
+
+#[test]
+fn use_before_decl_and_catch_sites() {
+    let lowering = lowering_of(
+        "function f():void {\n\
+             x.go();\n\
+             var x:Widget;\n\
+             try { boom(); } catch (e:Err) { e.go(); }\n\
+         }",
+    );
+    let x = uses_named(&lowering, "x");
+    assert_eq!(x.len(), 1, "{x:?}");
+    assert_eq!(declared_head(x[0]), None);
+    assert_eq!(x[0].site, IdentSite::None);
+    assert_eq!(x[0].binding, None);
+
+    let e = uses_named(&lowering, "e");
+    assert_eq!(e.len(), 1, "{e:?}");
+    assert_eq!(declared_head(e[0]).as_deref(), Some("Err"));
+    assert_eq!(e[0].site, IdentSite::Catch);
+    assert!(e[0].binding.is_some());
+}
+
+#[test]
+fn captured_and_member_sites() {
+    let lowering = lowering_of(
+        "package p { public class T {\n\
+             public var field:Widget;\n\
+             public function m():void {\n\
+                 var cap:Gadget;\n\
+                 var f = function():void { cap.go(); field.go(); };\n\
+             }\n\
+         } }",
+    );
+    let cap = uses_named(&lowering, "cap");
+    assert_eq!(cap.len(), 1, "{cap:?}");
+    assert_eq!(declared_head(cap[0]).as_deref(), Some("Gadget"));
+    assert_eq!(cap[0].site, IdentSite::Captured);
+
+    let field = uses_named(&lowering, "field");
+    assert_eq!(field.len(), 1, "{field:?}");
+    assert_eq!(declared_head(field[0]).as_deref(), Some("Widget"));
+    assert_eq!(field[0].site, IdentSite::Member);
+    assert!(field[0].binding.is_some());
+}
+
+#[test]
+fn activation_frame_var_site() {
+    let lowering = lowering_of(
+        "function f():void {\n\
+             var inner = function():void {};\n\
+             var v:Widget;\n\
+             v.go();\n\
+         }",
+    );
+    let v = uses_named(&lowering, "v");
+    assert_eq!(v.len(), 1, "{v:?}");
+    assert_eq!(declared_head(v[0]).as_deref(), Some("Widget"));
+    assert_eq!(v[0].site, IdentSite::Activation);
+}

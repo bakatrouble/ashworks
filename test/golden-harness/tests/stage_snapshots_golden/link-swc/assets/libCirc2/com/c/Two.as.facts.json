@@ -107,5 +107,38 @@
       "",
       "one"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/assets/libCirc2/com/c/Two.as",
+      "id": 10,
+      "name": "one",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "One"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 56,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 89,
+        "len": 4,
+        "line": 4,
+        "column": 29
+      }
+    }
   ]
 }

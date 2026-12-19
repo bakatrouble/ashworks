@@ -99,5 +99,21 @@
       "",
       "parseInt"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/parseInt.as",
+      "id": 9,
+      "name": "parseInt",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 102,
+        "len": 8,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

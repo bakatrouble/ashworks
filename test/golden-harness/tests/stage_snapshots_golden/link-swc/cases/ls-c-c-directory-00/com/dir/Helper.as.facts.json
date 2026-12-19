@@ -149,5 +149,69 @@
       "",
       "v"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-c-c-directory-00/com/dir/Helper.as",
+      "id": 15,
+      "name": "n",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 129,
+          "len": 3,
+          "line": 5,
+          "column": 30
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 147,
+        "len": 2,
+        "line": 5,
+        "column": 48
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-directory-00/com/dir/Helper.as",
+      "id": 17,
+      "name": "v",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 4,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 155,
+        "len": 1,
+        "line": 5,
+        "column": 56
+      }
+    }
   ]
 }

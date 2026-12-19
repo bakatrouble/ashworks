@@ -288,5 +288,170 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 11,
+      "name": "H1",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 178,
+        "len": 2,
+        "line": 7,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 16,
+      "name": "H2",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 199,
+        "len": 2,
+        "line": 8,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 19,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 205,
+        "len": 5,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 26,
+      "name": "a",
+      "binding": 9,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 169,
+          "len": 3,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 211,
+        "len": 1,
+        "line": 9,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 30,
+      "name": "b",
+      "binding": 14,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 190,
+          "len": 3,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 227,
+        "len": 1,
+        "line": 9,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 31,
+      "name": "nsQ",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 229,
+        "len": 3,
+        "line": 9,
+        "column": 25
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 35,
+      "name": "a",
+      "binding": 9,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "H1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 169,
+          "len": 3,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 248,
+        "len": 1,
+        "line": 9,
+        "column": 44
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
+      "id": 36,
+      "name": "nsP",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 250,
+        "len": 3,
+        "line": 9,
+        "column": 46
+      }
+    }
   ]
 }

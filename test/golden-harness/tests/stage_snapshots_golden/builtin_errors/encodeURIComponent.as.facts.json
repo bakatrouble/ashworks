@@ -99,5 +99,21 @@
       "",
       "encodeURIComponent"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/encodeURIComponent.as",
+      "id": 9,
+      "name": "encodeURIComponent",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 122,
+        "len": 18,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

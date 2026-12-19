@@ -99,5 +99,21 @@
       "",
       "String"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/String.as",
+      "id": 9,
+      "name": "String",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 98,
+        "len": 6,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

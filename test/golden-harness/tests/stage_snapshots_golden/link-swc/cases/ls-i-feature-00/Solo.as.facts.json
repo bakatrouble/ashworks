@@ -46,5 +46,21 @@
         "column": 18
       }
     }
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-i-feature-00/Solo.as",
+      "id": 7,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 55,
+        "len": 5,
+        "line": 1,
+        "column": 56
+      }
+    }
   ]
 }

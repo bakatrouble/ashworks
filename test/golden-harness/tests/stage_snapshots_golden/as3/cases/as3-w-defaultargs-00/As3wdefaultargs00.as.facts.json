@@ -257,5 +257,156 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/As3wdefaultargs00.as",
+      "id": 9,
+      "name": "Helper4",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 145,
+        "len": 7,
+        "line": 5,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/As3wdefaultargs00.as",
+      "id": 13,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 157,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/As3wdefaultargs00.as",
+      "id": 24,
+      "name": "h",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Helper4"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 131,
+          "len": 8,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 163,
+        "len": 1,
+        "line": 6,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/As3wdefaultargs00.as",
+      "id": 28,
+      "name": "h",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Helper4"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 131,
+          "len": 8,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 179,
+        "len": 1,
+        "line": 6,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/As3wdefaultargs00.as",
+      "id": 33,
+      "name": "h",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Helper4"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 131,
+          "len": 8,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 196,
+        "len": 1,
+        "line": 6,
+        "column": 40
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/As3wdefaultargs00.as",
+      "id": 40,
+      "name": "Helper4",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 219,
+        "len": 7,
+        "line": 6,
+        "column": 63
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/As3wdefaultargs00.as",
+      "id": 44,
+      "name": "Helper4",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 242,
+        "len": 7,
+        "line": 6,
+        "column": 86
+      }
+    }
   ]
 }

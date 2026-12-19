@@ -155,5 +155,83 @@
       "",
       "two"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/assets/libCirc1/com/c/One.as",
+      "id": 10,
+      "name": "two",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Two"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 56,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 89,
+        "len": 4,
+        "line": 4,
+        "column": 29
+      }
+    },
+    {
+      "file": "link-swc/assets/libCirc1/com/c/One.as",
+      "id": 12,
+      "name": "Two",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 99,
+        "len": 3,
+        "line": 4,
+        "column": 39
+      }
+    },
+    {
+      "file": "link-swc/assets/libCirc1/com/c/One.as",
+      "id": 20,
+      "name": "two",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Two"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 56,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 160,
+        "len": 3,
+        "line": 5,
+        "column": 53
+      }
+    }
   ]
 }

@@ -153,6 +153,11 @@ pub struct Lowering {
     /// census the driver matches against other units' definitions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub referenced: Vec<QName>,
+    /// Per-point declared-type facts for every identifier use
+    /// (FLEX-341 S1, additive evidence — the emitter does not
+    /// consume these yet). Empty for ident-free units.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ident_uses: Vec<IdentUse>,
 }
 
 impl Lowering {
@@ -344,6 +349,10 @@ impl ClassCatalog for () {
 
 pub mod builtin_calls;
 pub mod classes;
+pub mod ident_uses;
+mod ident_walk;
+mod ident_walk_expr;
+mod ident_walk_stmt;
 pub mod imports;
 pub mod namespaces;
 pub mod referenced;
@@ -351,6 +360,7 @@ pub mod tables;
 
 pub use builtin_calls::{BUILTIN_CALLS, BuiltinCall, BuiltinKind};
 pub use classes::{ClassFact, MemberFact, MemberFactKind};
+pub use ident_uses::{IdentSite, IdentUse};
 pub use imports::{ImportContext, ImportFact, ImportFactKind};
 pub use namespaces::{NamespaceFact, NsDefFact, NsDefKind};
 pub use tables::SharedTables;

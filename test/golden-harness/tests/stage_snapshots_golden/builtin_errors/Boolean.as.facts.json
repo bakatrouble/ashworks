@@ -99,5 +99,21 @@
       "",
       "Object"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/Boolean.as",
+      "id": 9,
+      "name": "Boolean",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 100,
+        "len": 7,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

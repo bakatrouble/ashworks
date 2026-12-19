@@ -307,5 +307,193 @@
       "",
       "void"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "id": 16,
+      "name": "_p",
+      "binding": 8,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 92,
+          "len": 3,
+          "line": 4,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 185,
+        "len": 2,
+        "line": 6,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "id": 22,
+      "name": "_p",
+      "binding": 8,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 92,
+          "len": 3,
+          "line": 4,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 232,
+        "len": 3,
+        "line": 7,
+        "column": 42
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "id": 23,
+      "name": "v",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 220,
+          "len": 3,
+          "line": 7,
+          "column": 30
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 237,
+        "len": 1,
+        "line": 7,
+        "column": 47
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "id": 27,
+      "name": "_n",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 69,
+          "len": 6,
+          "line": 3,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 284,
+        "len": 2,
+        "line": 8,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "id": 33,
+      "name": "_n",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 69,
+          "len": 6,
+          "line": 3,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 331,
+        "len": 3,
+        "line": 9,
+        "column": 42
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/Impl.as",
+      "id": 34,
+      "name": "s",
+      "binding": 30,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 316,
+          "len": 6,
+          "line": 9,
+          "column": 27
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 336,
+        "len": 1,
+        "line": 9,
+        "column": 47
+      }
+    }
   ]
 }

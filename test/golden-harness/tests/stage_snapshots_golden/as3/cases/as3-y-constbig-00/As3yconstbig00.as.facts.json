@@ -618,5 +618,517 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 104,
+      "name": "A",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 435,
+        "len": 2,
+        "line": 13,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 105,
+      "name": "E",
+      "binding": 62,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 297,
+          "len": 4,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 439,
+        "len": 2,
+        "line": 13,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 106,
+      "name": "F",
+      "binding": 70,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 328,
+          "len": 4,
+          "line": 10,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 443,
+        "len": 2,
+        "line": 13,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 107,
+      "name": "G",
+      "binding": 82,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 362,
+          "len": 4,
+          "line": 11,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 447,
+        "len": 1,
+        "line": 13,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 126,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 536,
+        "len": 5,
+        "line": 17,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 138,
+      "name": "A",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 542,
+        "len": 2,
+        "line": 17,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 139,
+      "name": "B",
+      "binding": 21,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 164,
+          "len": 7,
+          "line": 6,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 546,
+        "len": 2,
+        "line": 17,
+        "column": 11
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 140,
+      "name": "C",
+      "binding": 34,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 206,
+          "len": 7,
+          "line": 7,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 550,
+        "len": 2,
+        "line": 17,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 141,
+      "name": "D",
+      "binding": 44,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 246,
+          "len": 8,
+          "line": 8,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 554,
+        "len": 2,
+        "line": 17,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 142,
+      "name": "E",
+      "binding": 62,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 297,
+          "len": 4,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 558,
+        "len": 2,
+        "line": 17,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 143,
+      "name": "F",
+      "binding": 70,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 328,
+          "len": 4,
+          "line": 10,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 562,
+        "len": 2,
+        "line": 17,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 144,
+      "name": "G",
+      "binding": 82,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 362,
+          "len": 4,
+          "line": 11,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 566,
+        "len": 2,
+        "line": 17,
+        "column": 31
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 145,
+      "name": "H",
+      "binding": 93,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 390,
+          "len": 8,
+          "line": 12,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 570,
+        "len": 2,
+        "line": 17,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 146,
+      "name": "K",
+      "binding": 100,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 429,
+          "len": 4,
+          "line": 13,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 574,
+        "len": 2,
+        "line": 17,
+        "column": 39
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 148,
+      "name": "AA",
+      "binding": 110,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 459,
+          "len": 6,
+          "line": 14,
+          "column": 10
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 578,
+        "len": 2,
+        "line": 17,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 150,
+      "name": "OO",
+      "binding": 117,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 487,
+          "len": 7,
+          "line": 15,
+          "column": 10
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 590,
+        "len": 2,
+        "line": 17,
+        "column": 55
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
+      "id": 152,
+      "name": "XX",
+      "binding": 122,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 513,
+          "len": 4,
+          "line": 16,
+          "column": 10
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 597,
+        "len": 2,
+        "line": 17,
+        "column": 62
+      }
+    }
   ]
 }

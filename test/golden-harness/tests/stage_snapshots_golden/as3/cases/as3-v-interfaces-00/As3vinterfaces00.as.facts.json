@@ -167,5 +167,97 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-interfaces-00/As3vinterfaces00.as",
+      "id": 9,
+      "name": "Q",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 137,
+        "len": 1,
+        "line": 5,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-interfaces-00/As3vinterfaces00.as",
+      "id": 12,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 142,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-interfaces-00/As3vinterfaces00.as",
+      "id": 17,
+      "name": "p",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "P"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 129,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 148,
+        "len": 1,
+        "line": 6,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-interfaces-00/As3vinterfaces00.as",
+      "id": 21,
+      "name": "p",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "P"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 129,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 166,
+        "len": 2,
+        "line": 6,
+        "column": 25
+      }
+    }
   ]
 }

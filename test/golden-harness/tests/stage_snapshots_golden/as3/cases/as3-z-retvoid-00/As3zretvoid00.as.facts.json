@@ -88,5 +88,35 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-z-retvoid-00/As3zretvoid00.as",
+      "id": 8,
+      "name": "RetV300",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 117,
+        "len": 7,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-z-retvoid-00/As3zretvoid00.as",
+      "id": 11,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 131,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    }
   ]
 }

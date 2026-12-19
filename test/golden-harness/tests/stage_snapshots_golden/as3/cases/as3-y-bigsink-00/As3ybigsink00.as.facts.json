@@ -4404,5 +4404,6885 @@
       "",
       "z"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 35,
+      "name": "Vector",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 256,
+        "len": 6,
+        "line": 10,
+        "column": 26
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 48,
+      "name": "Date",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 365,
+        "len": 4,
+        "line": 13,
+        "column": 18
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 59,
+      "name": "undefined",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 408,
+        "len": 9,
+        "line": 15,
+        "column": 11
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 70,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 462,
+        "len": 2,
+        "line": 17,
+        "column": 22
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 74,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 480,
+        "len": 2,
+        "line": 17,
+        "column": 40
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 77,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 494,
+        "len": 2,
+        "line": 17,
+        "column": 54
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 79,
+      "name": "isnt2",
+      "binding": 66,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 451,
+          "len": 8,
+          "line": 17,
+          "column": 11
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 499,
+        "len": 6,
+        "line": 17,
+        "column": 59
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 86,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 528,
+        "len": 2,
+        "line": 18,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 89,
+      "name": "swv",
+      "binding": 84,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 522,
+          "len": 4,
+          "line": 18,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 543,
+        "len": 3,
+        "line": 18,
+        "column": 30
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 93,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 558,
+        "len": 2,
+        "line": 18,
+        "column": 45
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 100,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 589,
+        "len": 2,
+        "line": 18,
+        "column": 76
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 105,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 613,
+        "len": 2,
+        "line": 18,
+        "column": 100
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 113,
+      "name": "q",
+      "binding": 109,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 629,
+          "len": 4,
+          "line": 19,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 645,
+        "len": 2,
+        "line": 19,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 118,
+      "name": "q",
+      "binding": 109,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 629,
+          "len": 4,
+          "line": 19,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 654,
+        "len": 1,
+        "line": 19,
+        "column": 32
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 121,
+      "name": "q",
+      "binding": 109,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 629,
+          "len": 4,
+          "line": 19,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 663,
+        "len": 2,
+        "line": 19,
+        "column": 41
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 126,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 683,
+        "len": 2,
+        "line": 19,
+        "column": 61
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 127,
+      "name": "q",
+      "binding": 109,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 629,
+          "len": 4,
+          "line": 19,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 688,
+        "len": 1,
+        "line": 19,
+        "column": 66
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 132,
+      "name": "x",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 715,
+        "len": 1,
+        "line": 20,
+        "column": 25
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 136,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 722,
+        "len": 2,
+        "line": 20,
+        "column": 32
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 141,
+      "name": "xv",
+      "binding": 130,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 708,
+          "len": 4,
+          "line": 20,
+          "column": 18
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 727,
+        "len": 2,
+        "line": 20,
+        "column": 37
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 144,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 749,
+        "len": 2,
+        "line": 21,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 150,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 754,
+        "len": 4,
+        "line": 21,
+        "column": 6
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 152,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 764,
+        "len": 1,
+        "line": 21,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 155,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 769,
+        "len": 4,
+        "line": 21,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 156,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 779,
+        "len": 1,
+        "line": 21,
+        "column": 31
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 159,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 784,
+        "len": 4,
+        "line": 21,
+        "column": 36
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 160,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 795,
+        "len": 1,
+        "line": 21,
+        "column": 47
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 163,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 800,
+        "len": 4,
+        "line": 21,
+        "column": 52
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 168,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 816,
+        "len": 2,
+        "line": 22,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 170,
+      "name": "int",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 820,
+        "len": 3,
+        "line": 22,
+        "column": 5
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 171,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 824,
+        "len": 1,
+        "line": 22,
+        "column": 9
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 174,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 828,
+        "len": 2,
+        "line": 22,
+        "column": 13
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 176,
+      "name": "Number",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 832,
+        "len": 6,
+        "line": 22,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 178,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 839,
+        "len": 1,
+        "line": 22,
+        "column": 24
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 181,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 850,
+        "len": 2,
+        "line": 22,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 183,
+      "name": "String",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 854,
+        "len": 6,
+        "line": 22,
+        "column": 39
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 184,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 861,
+        "len": 1,
+        "line": 22,
+        "column": 46
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 189,
+      "name": "Boolean",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 882,
+        "len": 7,
+        "line": 22,
+        "column": 67
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 190,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 890,
+        "len": 1,
+        "line": 22,
+        "column": 75
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 196,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 911,
+        "len": 3,
+        "line": 23,
+        "column": 18
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 202,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 931,
+        "len": 2,
+        "line": 23,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 204,
+      "name": "arr2",
+      "binding": 193,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 903,
+          "len": 6,
+          "line": 23,
+          "column": 10
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 936,
+        "len": 4,
+        "line": 23,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 206,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 955,
+        "len": 1,
+        "line": 24,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 210,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 960,
+        "len": 2,
+        "line": 24,
+        "column": 12
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 211,
+      "name": "p",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 965,
+        "len": 1,
+        "line": 24,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 214,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 970,
+        "len": 2,
+        "line": 25,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 218,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 980,
+        "len": 2,
+        "line": 25,
+        "column": 11
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 223,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 984,
+        "len": 1,
+        "line": 25,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 228,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1008,
+        "len": 2,
+        "line": 25,
+        "column": 39
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 231,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1012,
+        "len": 1,
+        "line": 25,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 238,
+      "name": "isFinite",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1049,
+        "len": 8,
+        "line": 26,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 244,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1066,
+        "len": 2,
+        "line": 26,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 246,
+      "name": "inf2",
+      "binding": 235,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1038,
+          "len": 8,
+          "line": 26,
+          "column": 10
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1071,
+        "len": 5,
+        "line": 26,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 258,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1123,
+        "len": 2,
+        "line": 27,
+        "column": 39
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 260,
+      "name": "sp2",
+      "binding": 251,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1093,
+          "len": 6,
+          "line": 27,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1128,
+        "len": 3,
+        "line": 27,
+        "column": 44
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 263,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1144,
+        "len": 2,
+        "line": 28,
+        "column": 5
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 264,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1148,
+        "len": 1,
+        "line": 28,
+        "column": 9
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 268,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1153,
+        "len": 2,
+        "line": 28,
+        "column": 14
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 272,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1171,
+        "len": 2,
+        "line": 28,
+        "column": 32
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 273,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1175,
+        "len": 1,
+        "line": 28,
+        "column": 36
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 277,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1180,
+        "len": 2,
+        "line": 28,
+        "column": 41
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 282,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1196,
+        "len": 2,
+        "line": 28,
+        "column": 57
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 290,
+      "name": "p",
+      "binding": 286,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1223,
+          "len": 4,
+          "line": 29,
+          "column": 19
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1245,
+        "len": 2,
+        "line": 29,
+        "column": 41
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 294,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1254,
+        "len": 2,
+        "line": 29,
+        "column": 50
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 296,
+      "name": "inner1",
+      "binding": 285,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1259,
+        "len": 6,
+        "line": 29,
+        "column": 55
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 305,
+      "name": "z",
+      "binding": 302,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1306,
+          "len": 3,
+          "line": 30,
+          "column": 38
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 1324,
+        "len": 2,
+        "line": 30,
+        "column": 56
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 309,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1334,
+        "len": 2,
+        "line": 30,
+        "column": 66
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 311,
+      "name": "af2",
+      "binding": 299,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1277,
+          "len": 9,
+          "line": 30,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1339,
+        "len": 3,
+        "line": 30,
+        "column": 71
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 318,
+      "name": "Vector",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1377,
+        "len": 6,
+        "line": 31,
+        "column": 31
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 322,
+      "name": "vv2",
+      "binding": 315,
+      "declared": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 1355,
+                "len": 6,
+                "line": 31,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 1363,
+                  "len": 6,
+                  "line": 31,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1355,
+          "len": 16,
+          "line": 31,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1396,
+        "len": 3,
+        "line": 31,
+        "column": 50
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 323,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1405,
+        "len": 1,
+        "line": 31,
+        "column": 59
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 326,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1409,
+        "len": 2,
+        "line": 31,
+        "column": 63
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 328,
+      "name": "vv2",
+      "binding": 315,
+      "declared": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 1355,
+                "len": 6,
+                "line": 31,
+                "column": 9
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "Number"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 1363,
+                  "len": 6,
+                  "line": 31,
+                  "column": 17
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1355,
+          "len": 16,
+          "line": 31,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1414,
+        "len": 3,
+        "line": 31,
+        "column": 68
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 337,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1441,
+        "len": 2,
+        "line": 32,
+        "column": 20
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 341,
+      "name": "u2",
+      "binding": 332,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 1447,
+        "len": 3,
+        "line": 32,
+        "column": 26
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 342,
+      "name": "undefined",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1454,
+        "len": 9,
+        "line": 32,
+        "column": 33
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 349,
+      "name": "Namespace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1497,
+        "len": 9,
+        "line": 33,
+        "column": 24
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 353,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1522,
+        "len": 2,
+        "line": 33,
+        "column": 49
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 359,
+      "name": "Error",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1546,
+        "len": 5,
+        "line": 34,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 362,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1558,
+        "len": 1,
+        "line": 34,
+        "column": 29
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 367,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1583,
+        "len": 2,
+        "line": 34,
+        "column": 54
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 372,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1605,
+        "len": 2,
+        "line": 34,
+        "column": 76
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 378,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1636,
+        "len": 2,
+        "line": 35,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 381,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1649,
+        "len": 2,
+        "line": 35,
+        "column": 32
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 385,
+      "name": "asv2",
+      "binding": 376,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1627,
+          "len": 7,
+          "line": 35,
+          "column": 10
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1655,
+        "len": 5,
+        "line": 35,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 403,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1722,
+        "len": 2,
+        "line": 36,
+        "column": 45
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 405,
+      "name": "dv",
+      "binding": 391,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1685,
+          "len": 7,
+          "line": 36,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1727,
+        "len": 3,
+        "line": 36,
+        "column": 50
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 406,
+      "name": "md2",
+      "binding": 397,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1709,
+          "len": 4,
+          "line": 36,
+          "column": 32
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1732,
+        "len": 3,
+        "line": 36,
+        "column": 55
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 410,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1737,
+        "len": 1,
+        "line": 37,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 411,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1743,
+        "len": 1,
+        "line": 37,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 415,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1753,
+        "len": 1,
+        "line": 37,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 418,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1758,
+        "len": 2,
+        "line": 37,
+        "column": 22
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 423,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1770,
+        "len": 1,
+        "line": 37,
+        "column": 34
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 430,
+      "name": "XML",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 1799,
+        "len": 3,
+        "line": 38,
+        "column": 18
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 434,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1823,
+        "len": 2,
+        "line": 38,
+        "column": 42
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 440,
+      "name": "x2",
+      "binding": 428,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1789,
+          "len": 4,
+          "line": 38,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1828,
+        "len": 2,
+        "line": 38,
+        "column": 47
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 446,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1865,
+        "len": 3,
+        "line": 39,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 451,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1882,
+        "len": 2,
+        "line": 39,
+        "column": 33
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 453,
+      "name": "sl",
+      "binding": 443,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1857,
+          "len": 6,
+          "line": 39,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1887,
+        "len": 2,
+        "line": 39,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 465,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1948,
+        "len": 2,
+        "line": 40,
+        "column": 51
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 466,
+      "name": "iife",
+      "binding": 456,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1907,
+          "len": 4,
+          "line": 40,
+          "column": 10
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1953,
+        "len": 4,
+        "line": 40,
+        "column": 56
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 471,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1974,
+        "len": 1,
+        "line": 41,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 472,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1977,
+        "len": 1,
+        "line": 41,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 476,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1984,
+        "len": 2,
+        "line": 41,
+        "column": 26
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 477,
+      "name": "cm2",
+      "binding": 469,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1967,
+          "len": 4,
+          "line": 41,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1989,
+        "len": 3,
+        "line": 41,
+        "column": 31
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 480,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 1994,
+        "len": 2,
+        "line": 42,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 484,
+      "name": "sp",
+      "binding": 62,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Sprite"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 426,
+          "len": 7,
+          "line": 16,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2000,
+        "len": 3,
+        "line": 42,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 489,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2023,
+        "len": 2,
+        "line": 42,
+        "column": 30
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 494,
+      "name": "sp",
+      "binding": 62,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Sprite"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 426,
+          "len": 7,
+          "line": 16,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2029,
+        "len": 3,
+        "line": 42,
+        "column": 36
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 500,
+      "name": "t",
+      "binding": 58,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 2060,
+        "len": 2,
+        "line": 43,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 504,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2070,
+        "len": 2,
+        "line": 43,
+        "column": 11
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 508,
+      "name": "t",
+      "binding": 58,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 2076,
+        "len": 2,
+        "line": 43,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 513,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2102,
+        "len": 1,
+        "line": 44,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 517,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2107,
+        "len": 2,
+        "line": 44,
+        "column": 12
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 518,
+      "name": "p",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2112,
+        "len": 1,
+        "line": 44,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 521,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2117,
+        "len": 2,
+        "line": 45,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 524,
+      "name": "parseInt",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2122,
+        "len": 8,
+        "line": 45,
+        "column": 6
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 527,
+      "name": "parseFloat",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2139,
+        "len": 10,
+        "line": 45,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 535,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2173,
+        "len": 2,
+        "line": 46,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 539,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2183,
+        "len": 2,
+        "line": 46,
+        "column": 26
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 543,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2191,
+        "len": 2,
+        "line": 46,
+        "column": 34
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 544,
+      "name": "bw2",
+      "binding": 531,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2166,
+          "len": 4,
+          "line": 46,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2196,
+        "len": 3,
+        "line": 46,
+        "column": 39
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 550,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2217,
+        "len": 1,
+        "line": 47,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 556,
+      "name": "up",
+      "binding": 547,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2208,
+          "len": 7,
+          "line": 47,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2251,
+        "len": 2,
+        "line": 47,
+        "column": 51
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 559,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2269,
+        "len": 2,
+        "line": 47,
+        "column": 69
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 561,
+      "name": "lo2",
+      "binding": 553,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2242,
+          "len": 7,
+          "line": 47,
+          "column": 42
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2274,
+        "len": 3,
+        "line": 47,
+        "column": 74
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 566,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2306,
+        "len": 1,
+        "line": 48,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 573,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2326,
+        "len": 2,
+        "line": 48,
+        "column": 41
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 577,
+      "name": "o2",
+      "binding": 564,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2293,
+          "len": 7,
+          "line": 48,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2331,
+        "len": 2,
+        "line": 48,
+        "column": 46
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 582,
+      "name": "o2",
+      "binding": 564,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2293,
+          "len": 7,
+          "line": 48,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2364,
+        "len": 2,
+        "line": 48,
+        "column": 79
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 586,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2370,
+        "len": 2,
+        "line": 48,
+        "column": 85
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 588,
+      "name": "kk",
+      "binding": 581,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2354,
+          "len": 7,
+          "line": 48,
+          "column": 69
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2375,
+        "len": 2,
+        "line": 48,
+        "column": 90
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 593,
+      "name": "Object",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2408,
+        "len": 6,
+        "line": 49,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 597,
+      "name": "oo",
+      "binding": 591,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2395,
+          "len": 7,
+          "line": 49,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2418,
+        "len": 2,
+        "line": 49,
+        "column": 31
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 599,
+      "name": "Array",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2429,
+        "len": 5,
+        "line": 49,
+        "column": 42
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 604,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2442,
+        "len": 2,
+        "line": 49,
+        "column": 55
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 607,
+      "name": "oo",
+      "binding": 591,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2395,
+          "len": 7,
+          "line": 49,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2447,
+        "len": 2,
+        "line": 49,
+        "column": 60
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 611,
+      "name": "re",
+      "binding": 42,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2460,
+        "len": 2,
+        "line": 50,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 618,
+      "name": "re",
+      "binding": 42,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2493,
+        "len": 2,
+        "line": 50,
+        "column": 34
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 622,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2510,
+        "len": 2,
+        "line": 50,
+        "column": 51
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 626,
+      "name": "m",
+      "binding": 615,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2484,
+          "len": 7,
+          "line": 50,
+          "column": 25
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2515,
+        "len": 2,
+        "line": 50,
+        "column": 56
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 631,
+      "name": "m",
+      "binding": 615,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2484,
+          "len": 7,
+          "line": 50,
+          "column": 25
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2532,
+        "len": 1,
+        "line": 50,
+        "column": 73
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 634,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2553,
+        "len": 1,
+        "line": 51,
+        "column": 9
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 638,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2569,
+        "len": 2,
+        "line": 51,
+        "column": 25
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 644,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2596,
+        "len": 2,
+        "line": 51,
+        "column": 52
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 649,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2620,
+        "len": 2,
+        "line": 51,
+        "column": 76
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 655,
+      "name": "Date",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2648,
+        "len": 4,
+        "line": 52,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 658,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2656,
+        "len": 2,
+        "line": 52,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 664,
+      "name": "dt",
+      "binding": 653,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2637,
+          "len": 5,
+          "line": 52,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2662,
+        "len": 2,
+        "line": 52,
+        "column": 33
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 671,
+      "name": "dbl",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2708,
+        "len": 3,
+        "line": 53,
+        "column": 20
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 674,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2713,
+        "len": 2,
+        "line": 53,
+        "column": 25
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 676,
+      "name": "fn2",
+      "binding": 670,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2697,
+          "len": 9,
+          "line": 53,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2718,
+        "len": 3,
+        "line": 53,
+        "column": 30
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 682,
+      "name": "Date",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 2745,
+        "len": 4,
+        "line": 54,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 691,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2777,
+        "len": 2,
+        "line": 54,
+        "column": 51
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 694,
+      "name": "dd",
+      "binding": 680,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Date"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2734,
+          "len": 5,
+          "line": 54,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2782,
+        "len": 2,
+        "line": 54,
+        "column": 56
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 698,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2797,
+        "len": 3,
+        "line": 55,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 699,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2806,
+        "len": 1,
+        "line": 55,
+        "column": 10
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 703,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2810,
+        "len": 3,
+        "line": 55,
+        "column": 14
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 707,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2821,
+        "len": 3,
+        "line": 55,
+        "column": 25
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 713,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2839,
+        "len": 3,
+        "line": 55,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 716,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2851,
+        "len": 2,
+        "line": 55,
+        "column": 55
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 718,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2855,
+        "len": 3,
+        "line": 55,
+        "column": 59
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 721,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2867,
+        "len": 2,
+        "line": 56,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 723,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2872,
+        "len": 1,
+        "line": 56,
+        "column": 6
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 724,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2875,
+        "len": 1,
+        "line": 56,
+        "column": 9
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 734,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2897,
+        "len": 2,
+        "line": 56,
+        "column": 31
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 737,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2906,
+        "len": 2,
+        "line": 56,
+        "column": 40
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 741,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2917,
+        "len": 2,
+        "line": 56,
+        "column": 51
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 747,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2937,
+        "len": 2,
+        "line": 56,
+        "column": 71
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 748,
+      "name": "c2",
+      "binding": 728,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2890,
+          "len": 4,
+          "line": 56,
+          "column": 24
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2942,
+        "len": 2,
+        "line": 56,
+        "column": 76
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 756,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2967,
+        "len": 2,
+        "line": 57,
+        "column": 22
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 757,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2972,
+        "len": 1,
+        "line": 57,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 761,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2980,
+        "len": 1,
+        "line": 57,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 765,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2989,
+        "len": 2,
+        "line": 57,
+        "column": 44
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 767,
+      "name": "cond",
+      "binding": 751,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 2955,
+          "len": 8,
+          "line": 57,
+          "column": 10
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 2994,
+        "len": 5,
+        "line": 57,
+        "column": 49
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 772,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3008,
+        "len": 2,
+        "line": 58,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 789,
+      "name": "z",
+      "binding": 786,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3059,
+          "len": 3,
+          "line": 59,
+          "column": 16
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 3077,
+        "len": 2,
+        "line": 59,
+        "column": 34
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 793,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3086,
+        "len": 2,
+        "line": 59,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 795,
+      "name": "dbl",
+      "binding": 785,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 3091,
+        "len": 3,
+        "line": 59,
+        "column": 48
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 796,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3095,
+        "len": 1,
+        "line": 59,
+        "column": 52
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 801,
+      "name": "x",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3116,
+        "len": 1,
+        "line": 60,
+        "column": 18
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 804,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3121,
+        "len": 2,
+        "line": 60,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 807,
+      "name": "al",
+      "binding": 799,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3106,
+          "len": 8,
+          "line": 60,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3126,
+        "len": 2,
+        "line": 60,
+        "column": 28
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 816,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3164,
+        "len": 2,
+        "line": 61,
+        "column": 26
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 817,
+      "name": "oc2",
+      "binding": 810,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3147,
+          "len": 4,
+          "line": 61,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3169,
+        "len": 3,
+        "line": 61,
+        "column": 31
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 824,
+      "name": "int",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 3193,
+        "len": 3,
+        "line": 62,
+        "column": 20
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 828,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3203,
+        "len": 2,
+        "line": 62,
+        "column": 30
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 829,
+      "name": "tv",
+      "binding": 822,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3187,
+          "len": 4,
+          "line": 62,
+          "column": 14
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3208,
+        "len": 2,
+        "line": 62,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 834,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3234,
+        "len": 2,
+        "line": 62,
+        "column": 61
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 838,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3244,
+        "len": 2,
+        "line": 63,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 843,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3257,
+        "len": 2,
+        "line": 63,
+        "column": 14
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 849,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3281,
+        "len": 2,
+        "line": 63,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 854,
+      "name": "t",
+      "binding": 58,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 3294,
+        "len": 2,
+        "line": 63,
+        "column": 51
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 867,
+      "name": "s2",
+      "binding": 860,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3328,
+          "len": 7,
+          "line": 64,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3364,
+        "len": 2,
+        "line": 64,
+        "column": 44
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 871,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3379,
+        "len": 2,
+        "line": 64,
+        "column": 59
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 875,
+      "name": "parts",
+      "binding": 864,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3356,
+          "len": 6,
+          "line": 64,
+          "column": 36
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3384,
+        "len": 5,
+        "line": 64,
+        "column": 64
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 881,
+      "name": "x",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3415,
+        "len": 1,
+        "line": 65,
+        "column": 8
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 885,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3423,
+        "len": 2,
+        "line": 65,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 889,
+      "name": "x",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3428,
+        "len": 1,
+        "line": 65,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 898,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3471,
+        "len": 2,
+        "line": 66,
+        "column": 30
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 899,
+      "name": "ex2",
+      "binding": 892,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3450,
+          "len": 7,
+          "line": 66,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3476,
+        "len": 3,
+        "line": 66,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 902,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3481,
+        "len": 2,
+        "line": 67,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 907,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 3486,
+        "len": 4,
+        "line": 67,
+        "column": 6
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 909,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3497,
+        "len": 2,
+        "line": 67,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 913,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 3507,
+        "len": 4,
+        "line": 67,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 917,
+      "name": "Math",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 3524,
+        "len": 4,
+        "line": 67,
+        "column": 44
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 924,
+      "name": "isNaN",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 3557,
+        "len": 5,
+        "line": 68,
+        "column": 20
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 926,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3563,
+        "len": 2,
+        "line": 68,
+        "column": 26
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 930,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3571,
+        "len": 2,
+        "line": 68,
+        "column": 34
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 932,
+      "name": "nan2",
+      "binding": 922,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3547,
+          "len": 8,
+          "line": 68,
+          "column": 10
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3576,
+        "len": 5,
+        "line": 68,
+        "column": 39
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 945,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3631,
+        "len": 2,
+        "line": 69,
+        "column": 42
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 947,
+      "name": "rp",
+      "binding": 937,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3597,
+          "len": 7,
+          "line": 69,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3636,
+        "len": 2,
+        "line": 69,
+        "column": 47
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 953,
+      "name": "o",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 179,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3673,
+        "len": 1,
+        "line": 70,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 956,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3678,
+        "len": 2,
+        "line": 70,
+        "column": 32
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 958,
+      "name": "del3",
+      "binding": 950,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3656,
+          "len": 8,
+          "line": 70,
+          "column": 10
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3683,
+        "len": 5,
+        "line": 70,
+        "column": 37
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 963,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3705,
+        "len": 2,
+        "line": 71,
+        "column": 9
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 968,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3722,
+        "len": 2,
+        "line": 71,
+        "column": 26
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 975,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3753,
+        "len": 2,
+        "line": 71,
+        "column": 57
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 981,
+      "name": "re",
+      "binding": 42,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3770,
+        "len": 2,
+        "line": 72,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 985,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3788,
+        "len": 2,
+        "line": 72,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 987,
+      "name": "re",
+      "binding": 42,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "RegExp"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 332,
+          "len": 7,
+          "line": 12,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3793,
+        "len": 2,
+        "line": 72,
+        "column": 24
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 993,
+      "name": "arr",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 212,
+          "len": 6,
+          "line": 9,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3823,
+        "len": 3,
+        "line": 73,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 997,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3838,
+        "len": 2,
+        "line": 73,
+        "column": 32
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 999,
+      "name": "jn",
+      "binding": 990,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3814,
+          "len": 7,
+          "line": 73,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3843,
+        "len": 2,
+        "line": 73,
+        "column": 37
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1006,
+      "name": "x",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3871,
+        "len": 1,
+        "line": 74,
+        "column": 18
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1009,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3891,
+        "len": 2,
+        "line": 74,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1011,
+      "name": "nm2",
+      "binding": 1002,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3862,
+          "len": 7,
+          "line": 74,
+          "column": 9
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3896,
+        "len": 3,
+        "line": 74,
+        "column": 43
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1017,
+      "name": "x",
+      "binding": 38,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 278,
+          "len": 4,
+          "line": 11,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3924,
+        "len": 1,
+        "line": 75,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1020,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3941,
+        "len": 2,
+        "line": 75,
+        "column": 34
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1022,
+      "name": "st",
+      "binding": 1014,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3915,
+          "len": 7,
+          "line": 75,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 3946,
+        "len": 2,
+        "line": 75,
+        "column": 39
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1028,
+      "name": "Vector",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 3986,
+        "len": 6,
+        "line": 76,
+        "column": 30
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1032,
+      "name": "vv",
+      "binding": 1025,
+      "declared": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 3964,
+                "len": 6,
+                "line": 76,
+                "column": 8
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "String"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 3972,
+                  "len": 6,
+                  "line": 76,
+                  "column": 16
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3964,
+          "len": 16,
+          "line": 76,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 4005,
+        "len": 2,
+        "line": 76,
+        "column": 49
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1036,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 4019,
+        "len": 2,
+        "line": 76,
+        "column": 63
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1038,
+      "name": "vv",
+      "binding": 1025,
+      "declared": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 3964,
+                "len": 6,
+                "line": 76,
+                "column": 8
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "String"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 3972,
+                  "len": 6,
+                  "line": 76,
+                  "column": 16
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 3964,
+          "len": 16,
+          "line": 76,
+          "column": 8
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 4024,
+        "len": 2,
+        "line": 76,
+        "column": 68
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1041,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 4035,
+        "len": 5,
+        "line": 77,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1045,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 4041,
+        "len": 2,
+        "line": 77,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1046,
+      "name": "b",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 138,
+          "len": 7,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 4045,
+        "len": 2,
+        "line": 77,
+        "column": 11
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1047,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 4049,
+        "len": 2,
+        "line": 77,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bigsink-00/As3ybigsink00.as",
+      "id": 1048,
+      "name": "n",
+      "binding": 54,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 389,
+          "len": 4,
+          "line": 14,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 4053,
+        "len": 1,
+        "line": 77,
+        "column": 19
+      }
+    }
   ]
 }

@@ -69,5 +69,21 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-misc-04/As3vmisc04.as",
+      "id": 7,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 111,
+        "len": 5,
+        "line": 5,
+        "column": 1
+      }
+    }
   ]
 }

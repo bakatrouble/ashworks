@@ -131,5 +131,66 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-z-finalclass-00/As3zfinalclass00.as",
+      "id": 9,
+      "name": "FC300",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 141,
+        "len": 5,
+        "line": 5,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-z-finalclass-00/As3zfinalclass00.as",
+      "id": 12,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 150,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-z-finalclass-00/As3zfinalclass00.as",
+      "id": 13,
+      "name": "f",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "FC300"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 129,
+          "len": 6,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 156,
+        "len": 1,
+        "line": 6,
+        "column": 7
+      }
+    }
   ]
 }

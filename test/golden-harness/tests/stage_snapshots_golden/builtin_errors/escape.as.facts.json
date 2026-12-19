@@ -99,5 +99,21 @@
       "",
       "escape"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/escape.as",
+      "id": 9,
+      "name": "escape",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 98,
+        "len": 6,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

@@ -199,5 +199,142 @@
       "",
       "d"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "id": 9,
+      "name": "D",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 135,
+        "len": 1,
+        "line": 5,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "id": 13,
+      "name": "d",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "D"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 140,
+        "len": 1,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "id": 17,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 153,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "id": 22,
+      "name": "d",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "D"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 159,
+        "len": 1,
+        "line": 7,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "id": 25,
+      "name": "d",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "D"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 2,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 167,
+        "len": 1,
+        "line": 7,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
+      "id": 27,
+      "name": "D",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 177,
+        "len": 1,
+        "line": 7,
+        "column": 25
+      }
+    }
   ]
 }

@@ -227,5 +227,283 @@
       "",
       "out"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 15,
+      "name": "i",
+      "binding": 12,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 19
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 159,
+        "len": 2,
+        "line": 6,
+        "column": 28
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 18,
+      "name": "i",
+      "binding": 12,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 19
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 166,
+        "len": 1,
+        "line": 6,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 26,
+      "name": "j",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 191,
+          "len": 4,
+          "line": 7,
+          "column": 19
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 200,
+        "len": 2,
+        "line": 7,
+        "column": 28
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 29,
+      "name": "j",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 191,
+          "len": 4,
+          "line": 7,
+          "column": 19
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 207,
+        "len": 1,
+        "line": 7,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 33,
+      "name": "j",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 191,
+          "len": 4,
+          "line": 7,
+          "column": 19
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 218,
+        "len": 2,
+        "line": 8,
+        "column": 5
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 38,
+      "name": "i",
+      "binding": 12,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 150,
+          "len": 4,
+          "line": 6,
+          "column": 19
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 246,
+        "len": 2,
+        "line": 9,
+        "column": 5
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 43,
+      "name": "out",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 267,
+        "len": 3,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 46,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 278,
+        "len": 5,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 47,
+      "name": "out",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 284,
+        "len": 3,
+        "line": 13,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
+      "id": 51,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 297,
+        "len": 5,
+        "line": 14,
+        "column": 8
+      }
+    }
   ]
 }

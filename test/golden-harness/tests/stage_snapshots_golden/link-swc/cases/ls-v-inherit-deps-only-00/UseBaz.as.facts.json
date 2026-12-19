@@ -159,5 +159,66 @@
       "",
       "Baz"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-v-inherit-deps-only-00/UseBaz.as",
+      "id": 9,
+      "name": "Baz",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 110,
+        "len": 3,
+        "line": 5,
+        "column": 23
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-v-inherit-deps-only-00/UseBaz.as",
+      "id": 12,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 123,
+        "len": 5,
+        "line": 6,
+        "column": 7
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-v-inherit-deps-only-00/UseBaz.as",
+      "id": 15,
+      "name": "z",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Baz"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 100,
+          "len": 4,
+          "line": 5,
+          "column": 13
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 129,
+        "len": 1,
+        "line": 6,
+        "column": 13
+      }
+    }
   ]
 }

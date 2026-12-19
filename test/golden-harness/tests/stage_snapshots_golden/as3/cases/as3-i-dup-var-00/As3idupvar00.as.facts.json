@@ -116,5 +116,52 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-i-dup-var-00/As3idupvar00.as",
+      "id": 15,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 145,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-dup-var-00/As3idupvar00.as",
+      "id": 16,
+      "name": "d",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 136,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 151,
+        "len": 1,
+        "line": 7,
+        "column": 7
+      }
+    }
   ]
 }

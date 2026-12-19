@@ -288,5 +288,145 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "id": 28,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 223,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "id": 41,
+      "name": "h",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 123,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 229,
+        "len": 2,
+        "line": 10,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "id": 43,
+      "name": "o",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 141,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 239,
+        "len": 2,
+        "line": 10,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "id": 45,
+      "name": "e",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 159,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 249,
+        "len": 2,
+        "line": 10,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-numbers-00/As3wnumbers00.as",
+      "id": 47,
+      "name": "big",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 184,
+          "len": 7,
+          "line": 8,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 259,
+        "len": 4,
+        "line": 10,
+        "column": 37
+      }
+    }
   ]
 }

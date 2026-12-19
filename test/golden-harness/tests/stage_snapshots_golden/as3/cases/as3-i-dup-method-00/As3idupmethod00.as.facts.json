@@ -131,5 +131,66 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-i-dup-method-00/As3idupmethod00.as",
+      "id": 9,
+      "name": "Dup100",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 140,
+        "len": 6,
+        "line": 5,
+        "column": 20
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-dup-method-00/As3idupmethod00.as",
+      "id": 12,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 150,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-dup-method-00/As3idupmethod00.as",
+      "id": 13,
+      "name": "d",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Dup100"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 156,
+        "len": 1,
+        "line": 6,
+        "column": 7
+      }
+    }
   ]
 }

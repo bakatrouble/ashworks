@@ -99,5 +99,21 @@
       "",
       "isNaN"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/isNaN.as",
+      "id": 9,
+      "name": "isNaN",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 96,
+        "len": 5,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

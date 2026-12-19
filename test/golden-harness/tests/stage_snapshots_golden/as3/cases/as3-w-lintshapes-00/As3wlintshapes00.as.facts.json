@@ -135,5 +135,66 @@
       "",
       "x"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-lintshapes-00/As3wlintshapes00.as",
+      "id": 11,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 129,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 142,
+        "len": 2,
+        "line": 6,
+        "column": 5
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-lintshapes-00/As3wlintshapes00.as",
+      "id": 16,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 151,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-lintshapes-00/As3wlintshapes00.as",
+      "id": 21,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 174,
+        "len": 5,
+        "line": 9,
+        "column": 1
+      }
+    }
   ]
 }

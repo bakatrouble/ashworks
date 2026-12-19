@@ -69,5 +69,49 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-misc-02/As3vmisc02.as",
+      "id": 10,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 125,
+        "len": 5,
+        "line": 5,
+        "column": 15
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-misc-02/As3vmisc02.as",
+      "id": 13,
+      "name": "x",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 131,
+        "len": 2,
+        "line": 5,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-misc-02/As3vmisc02.as",
+      "id": 15,
+      "name": "y",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 141,
+        "len": 1,
+        "line": 5,
+        "column": 31
+      }
+    }
   ]
 }

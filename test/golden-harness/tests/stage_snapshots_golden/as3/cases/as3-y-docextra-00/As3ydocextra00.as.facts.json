@@ -163,5 +163,66 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
+      "id": 9,
+      "name": "DE0",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 135,
+        "len": 3,
+        "line": 5,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
+      "id": 12,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 142,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
+      "id": 15,
+      "name": "d",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "DE0"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 125,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 148,
+        "len": 1,
+        "line": 6,
+        "column": 7
+      }
+    }
   ]
 }

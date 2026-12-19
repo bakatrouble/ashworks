@@ -223,5 +223,71 @@
       "",
       "v"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "mutation/cases/mu-doc-vector/MuDocVector.as",
+      "id": 9,
+      "name": "v",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Apply": {
+            "base": {
+              "kind": {
+                "Named": {
+                  "parts": [
+                    {
+                      "Segment": "Vector"
+                    }
+                  ]
+                }
+              },
+              "nullable": false,
+              "span": {
+                "offset": 395,
+                "len": 6,
+                "line": 14,
+                "column": 28
+              }
+            },
+            "args": [
+              {
+                "kind": {
+                  "Named": {
+                    "parts": [
+                      {
+                        "Segment": "int"
+                      }
+                    ]
+                  }
+                },
+                "nullable": false,
+                "span": {
+                  "offset": 403,
+                  "len": 3,
+                  "line": 14,
+                  "column": 36
+                }
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 395,
+          "len": 12,
+          "line": 14,
+          "column": 28
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 425,
+        "len": 1,
+        "line": 14,
+        "column": 58
+      }
+    }
   ]
 }

@@ -114,5 +114,21 @@
       "",
       "String"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "cli-config/cases/g74-include-libraries-real-swc/Hello.as",
+      "id": 10,
+      "name": "Foo",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 132,
+        "len": 3,
+        "line": 5,
+        "column": 50
+      }
+    }
   ]
 }

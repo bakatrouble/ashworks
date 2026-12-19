@@ -227,5 +227,153 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 9,
+      "name": "Custom1",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 131,
+        "len": 7,
+        "line": 6,
+        "column": 11
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 15,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 170,
+        "len": 5,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 18,
+      "name": "e",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Custom1"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 159,
+          "len": 7,
+          "line": 7,
+          "column": 12
+        }
+      },
+      "site": "Catch",
+      "span": {
+        "offset": 176,
+        "len": 1,
+        "line": 8,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 23,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 207,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 27,
+      "name": "e",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 198,
+          "len": 5,
+          "line": 9,
+          "column": 12
+        }
+      },
+      "site": "Catch",
+      "span": {
+        "offset": 222,
+        "len": 1,
+        "line": 10,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 31,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 246,
+        "len": 5,
+        "line": 12,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 35,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 262,
+        "len": 5,
+        "line": 14,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
+      "id": 38,
+      "name": "Stack1",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 268,
+        "len": 6,
+        "line": 14,
+        "column": 7
+      }
+    }
   ]
 }

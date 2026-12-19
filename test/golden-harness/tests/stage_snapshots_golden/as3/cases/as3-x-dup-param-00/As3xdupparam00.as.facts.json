@@ -135,5 +135,66 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-x-dup-param-00/As3xdupparam00.as",
+      "id": 10,
+      "name": "a",
+      "binding": 8,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 144,
+          "len": 3,
+          "line": 5,
+          "column": 26
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 162,
+        "len": 1,
+        "line": 5,
+        "column": 44
+      }
+    },
+    {
+      "file": "as3/cases/as3-x-dup-param-00/As3xdupparam00.as",
+      "id": 13,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 167,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-x-dup-param-00/As3xdupparam00.as",
+      "id": 15,
+      "name": "dup200",
+      "binding": 6,
+      "declared": null,
+      "site": "Activation",
+      "span": {
+        "offset": 173,
+        "len": 6,
+        "line": 6,
+        "column": 7
+      }
+    }
   ]
 }

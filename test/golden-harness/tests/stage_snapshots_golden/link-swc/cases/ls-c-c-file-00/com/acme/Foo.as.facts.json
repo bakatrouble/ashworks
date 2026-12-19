@@ -149,5 +149,69 @@
       "",
       "name"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-c-c-file-00/com/acme/Foo.as",
+      "id": 17,
+      "name": "name",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 137,
+          "len": 6,
+          "line": 5,
+          "column": 32
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 169,
+        "len": 5,
+        "line": 5,
+        "column": 64
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-file-00/com/acme/Foo.as",
+      "id": 19,
+      "name": "label",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 61,
+          "len": 7,
+          "line": 3,
+          "column": 22
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 182,
+        "len": 5,
+        "line": 5,
+        "column": 77
+      }
+    }
   ]
 }

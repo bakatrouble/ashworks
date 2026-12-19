@@ -120,5 +120,66 @@
       "",
       "noSuchVar100"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-i-undef-var-00/As3iundefvar00.as",
+      "id": 8,
+      "name": "noSuchVar100",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 131,
+        "len": 12,
+        "line": 5,
+        "column": 13
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-undef-var-00/As3iundefvar00.as",
+      "id": 11,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 145,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-undef-var-00/As3iundefvar00.as",
+      "id": 12,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 125,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 151,
+        "len": 1,
+        "line": 6,
+        "column": 7
+      }
+    }
   ]
 }

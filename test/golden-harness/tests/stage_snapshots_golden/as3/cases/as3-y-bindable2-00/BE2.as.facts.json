@@ -336,5 +336,128 @@
       "",
       "x"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "id": 17,
+      "name": "_w",
+      "binding": 13,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 238,
+          "len": 3,
+          "line": 9,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 307,
+        "len": 2,
+        "line": 11,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "id": 23,
+      "name": "_w",
+      "binding": 13,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 238,
+          "len": 3,
+          "line": 9,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 349,
+        "len": 3,
+        "line": 12,
+        "column": 37
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "id": 24,
+      "name": "x",
+      "binding": 20,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 337,
+          "len": 3,
+          "line": 12,
+          "column": 25
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 354,
+        "len": 1,
+        "line": 12,
+        "column": 42
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "id": 27,
+      "name": "dispatchEvent",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 357,
+        "len": 13,
+        "line": 12,
+        "column": 45
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/BE2.as",
+      "id": 29,
+      "name": "Event",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 375,
+        "len": 5,
+        "line": 12,
+        "column": 63
+      }
+    }
   ]
 }

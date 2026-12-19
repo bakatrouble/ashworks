@@ -135,5 +135,111 @@
       "",
       "o"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-accessors-00/As3vaccessors00.as",
+      "id": 9,
+      "name": "Acc",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 137,
+        "len": 3,
+        "line": 5,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-accessors-00/As3vaccessors00.as",
+      "id": 13,
+      "name": "o",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Acc"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 144,
+        "len": 1,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-accessors-00/As3vaccessors00.as",
+      "id": 17,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 155,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-accessors-00/As3vaccessors00.as",
+      "id": 21,
+      "name": "o",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Acc"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 161,
+        "len": 1,
+        "line": 7,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-accessors-00/As3vaccessors00.as",
+      "id": 24,
+      "name": "Acc",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 175,
+        "len": 3,
+        "line": 7,
+        "column": 21
+      }
+    }
   ]
 }

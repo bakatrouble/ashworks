@@ -103,5 +103,38 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/assets/libDup2/com/d/Dup.as",
+      "id": 13,
+      "name": "b",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 54,
+          "len": 4,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 133,
+        "len": 2,
+        "line": 5,
+        "column": 42
+      }
+    }
   ]
 }

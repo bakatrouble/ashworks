@@ -167,5 +167,38 @@
       "",
       "f"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-modifiers-00/D.as",
+      "id": 22,
+      "name": "f",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Function"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 157,
+          "len": 9,
+          "line": 5,
+          "column": 36
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 210,
+        "len": 1,
+        "line": 5,
+        "column": 89
+      }
+    }
   ]
 }

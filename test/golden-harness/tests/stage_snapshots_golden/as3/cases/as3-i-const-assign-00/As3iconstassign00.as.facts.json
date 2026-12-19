@@ -120,5 +120,83 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-i-const-assign-00/As3iconstassign00.as",
+      "id": 11,
+      "name": "K",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 133,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 142,
+        "len": 2,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-const-assign-00/As3iconstassign00.as",
+      "id": 15,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 149,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-i-const-assign-00/As3iconstassign00.as",
+      "id": 16,
+      "name": "K",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 133,
+          "len": 4,
+          "line": 5,
+          "column": 9
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 155,
+        "len": 1,
+        "line": 7,
+        "column": 7
+      }
+    }
   ]
 }

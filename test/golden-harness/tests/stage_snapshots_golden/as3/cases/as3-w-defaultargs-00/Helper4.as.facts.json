@@ -482,5 +482,317 @@
       "",
       "x"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 12,
+      "name": "base",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 50,
+          "len": 3,
+          "line": 3,
+          "column": 18
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 92,
+        "len": 5,
+        "line": 4,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 13,
+      "name": "b",
+      "binding": 8,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 81,
+          "len": 4,
+          "line": 4,
+          "column": 27
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 99,
+        "len": 1,
+        "line": 4,
+        "column": 45
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 27,
+      "name": "a",
+      "binding": 16,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 126,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 183,
+        "len": 2,
+        "line": 6,
+        "column": 13
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 28,
+      "name": "b",
+      "binding": 20,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 141,
+          "len": 4,
+          "line": 5,
+          "column": 38
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 187,
+        "len": 1,
+        "line": 6,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 32,
+      "name": "rest",
+      "binding": 22,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Array"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 158,
+          "len": 5,
+          "line": 5,
+          "column": 55
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 213,
+        "len": 4,
+        "line": 7,
+        "column": 24
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 35,
+      "name": "t",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 177,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 219,
+        "len": 2,
+        "line": 7,
+        "column": 30
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 36,
+      "name": "x",
+      "binding": 31,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 206,
+          "len": 4,
+          "line": 7,
+          "column": 17
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 224,
+        "len": 1,
+        "line": 7,
+        "column": 35
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 38,
+      "name": "t",
+      "binding": 25,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 177,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 234,
+        "len": 1,
+        "line": 8,
+        "column": 8
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 47,
+      "name": "s",
+      "binding": 41,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 269,
+          "len": 7,
+          "line": 10,
+          "column": 31
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 311,
+        "len": 2,
+        "line": 10,
+        "column": 73
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
+      "id": 48,
+      "name": "t",
+      "binding": 43,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 286,
+          "len": 4,
+          "line": 10,
+          "column": 48
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 315,
+        "len": 1,
+        "line": 10,
+        "column": 77
+      }
+    }
   ]
 }

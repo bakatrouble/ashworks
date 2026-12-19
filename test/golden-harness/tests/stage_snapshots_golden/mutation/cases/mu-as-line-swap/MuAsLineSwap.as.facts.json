@@ -313,5 +313,317 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 25,
+      "name": "a",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 183,
+          "len": 3,
+          "line": 6,
+          "column": 27
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 260,
+        "len": 2,
+        "line": 8,
+        "column": 13
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 30,
+      "name": "count",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 148,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 269,
+        "len": 6,
+        "line": 8,
+        "column": 22
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 31,
+      "name": "a",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 183,
+          "len": 3,
+          "line": 6,
+          "column": 27
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 278,
+        "len": 1,
+        "line": 8,
+        "column": 31
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 35,
+      "name": "count",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 148,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 290,
+        "len": 6,
+        "line": 8,
+        "column": 43
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 42,
+      "name": "i",
+      "binding": 39,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 323,
+          "len": 4,
+          "line": 9,
+          "column": 20
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 332,
+        "len": 2,
+        "line": 9,
+        "column": 29
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 45,
+      "name": "i",
+      "binding": 39,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 323,
+          "len": 4,
+          "line": 9,
+          "column": 20
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 339,
+        "len": 1,
+        "line": 9,
+        "column": 36
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 49,
+      "name": "count",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 148,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 346,
+        "len": 6,
+        "line": 9,
+        "column": 43
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 50,
+      "name": "i",
+      "binding": 39,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 323,
+          "len": 4,
+          "line": 9,
+          "column": 20
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 355,
+        "len": 1,
+        "line": 9,
+        "column": 52
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 53,
+      "name": "count",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 148,
+          "len": 4,
+          "line": 5,
+          "column": 23
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 375,
+        "len": 6,
+        "line": 10,
+        "column": 16
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-line-swap/MuAsLineSwap.as",
+      "id": 54,
+      "name": "b",
+      "binding": 16,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 190,
+          "len": 4,
+          "line": 6,
+          "column": 34
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 383,
+        "len": 1,
+        "line": 10,
+        "column": 24
+      }
+    }
   ]
 }

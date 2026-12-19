@@ -100,5 +100,21 @@
       "",
       "String"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-except-00/Stack1.as",
+      "id": 9,
+      "name": "Error",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 86,
+        "len": 5,
+        "line": 5,
+        "column": 11
+      }
+    }
   ]
 }

@@ -430,5 +430,111 @@
       "",
       "out"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
+      "id": 27,
+      "name": "doc",
+      "binding": 10,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XML"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 189,
+          "len": 4,
+          "line": 8,
+          "column": 21
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 435,
+        "len": 3,
+        "line": 13,
+        "column": 27
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
+      "id": 34,
+      "name": "out",
+      "binding": 24,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "XMLList"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 425,
+          "len": 8,
+          "line": 13,
+          "column": 17
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 480,
+        "len": 3,
+        "line": 14,
+        "column": 22
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
+      "id": 39,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 505,
+        "len": 5,
+        "line": 14,
+        "column": 47
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
+      "id": 41,
+      "name": "getTimer",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 511,
+        "len": 8,
+        "line": 14,
+        "column": 53
+      }
+    },
+    {
+      "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
+      "id": 47,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 557,
+        "len": 5,
+        "line": 15,
+        "column": 19
+      }
+    }
   ]
 }

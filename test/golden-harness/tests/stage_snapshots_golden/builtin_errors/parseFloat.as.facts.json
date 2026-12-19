@@ -99,5 +99,21 @@
       "",
       "parseFloat"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/parseFloat.as",
+      "id": 9,
+      "name": "parseFloat",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 106,
+        "len": 10,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

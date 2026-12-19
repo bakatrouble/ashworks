@@ -235,5 +235,128 @@
       "",
       "x"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
+      "id": 9,
+      "name": "Impl",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 132,
+        "len": 4,
+        "line": 5,
+        "column": 18
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
+      "id": 13,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "IMid"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 5,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 140,
+        "len": 1,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
+      "id": 17,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 156,
+        "len": 5,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
+      "id": 22,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "IMid"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 5,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 162,
+        "len": 1,
+        "line": 7,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
+      "id": 26,
+      "name": "x",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "IMid"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 5,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 182,
+        "len": 1,
+        "line": 7,
+        "column": 27
+      }
+    }
   ]
 }

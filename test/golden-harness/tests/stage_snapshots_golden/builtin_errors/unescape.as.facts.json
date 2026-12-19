@@ -99,5 +99,21 @@
       "",
       "unescape"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/unescape.as",
+      "id": 9,
+      "name": "unescape",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 102,
+        "len": 8,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

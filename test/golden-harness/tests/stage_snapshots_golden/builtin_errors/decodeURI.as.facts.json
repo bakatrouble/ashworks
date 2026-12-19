@@ -99,5 +99,21 @@
       "",
       "decodeURI"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/decodeURI.as",
+      "id": 9,
+      "name": "decodeURI",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 104,
+        "len": 9,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

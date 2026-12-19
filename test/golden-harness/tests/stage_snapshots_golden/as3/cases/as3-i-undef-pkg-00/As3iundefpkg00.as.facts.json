@@ -82,5 +82,21 @@
       "",
       "Sprite"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-i-undef-pkg-00/As3iundefpkg00.as",
+      "id": 8,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 142,
+        "len": 5,
+        "line": 6,
+        "column": 1
+      }
+    }
   ]
 }

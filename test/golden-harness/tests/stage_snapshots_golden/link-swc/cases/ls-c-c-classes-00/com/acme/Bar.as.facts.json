@@ -233,5 +233,176 @@
       "",
       "s"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
+      "id": 10,
+      "name": "foo",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 92,
+        "len": 4,
+        "line": 4,
+        "column": 29
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
+      "id": 12,
+      "name": "Foo",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 102,
+        "len": 3,
+        "line": 4,
+        "column": 39
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
+      "id": 20,
+      "name": "foo",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 163,
+        "len": 3,
+        "line": 5,
+        "column": 53
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
+      "id": 21,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 139,
+          "len": 6,
+          "line": 5,
+          "column": 29
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 173,
+        "len": 1,
+        "line": 5,
+        "column": 63
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
+      "id": 24,
+      "name": "foo",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Foo"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 59,
+          "len": 3,
+          "line": 3,
+          "column": 20
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 178,
+        "len": 3,
+        "line": 5,
+        "column": 68
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
+      "id": 25,
+      "name": "s",
+      "binding": 15,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 139,
+          "len": 6,
+          "line": 5,
+          "column": 29
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 188,
+        "len": 1,
+        "line": 5,
+        "column": 78
+      }
+    }
   ]
 }

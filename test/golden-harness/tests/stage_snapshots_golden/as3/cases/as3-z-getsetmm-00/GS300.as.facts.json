@@ -173,5 +173,114 @@
       "",
       "x"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
+      "id": 10,
+      "name": "_v",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 46,
+          "len": 4,
+          "line": 3,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 92,
+        "len": 2,
+        "line": 4,
+        "column": 38
+      }
+    },
+    {
+      "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
+      "id": 16,
+      "name": "_v",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 46,
+          "len": 4,
+          "line": 3,
+          "column": 16
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 137,
+        "len": 3,
+        "line": 5,
+        "column": 40
+      }
+    },
+    {
+      "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
+      "id": 18,
+      "name": "int",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 142,
+        "len": 3,
+        "line": 5,
+        "column": 45
+      }
+    },
+    {
+      "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
+      "id": 19,
+      "name": "x",
+      "binding": 13,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 122,
+          "len": 6,
+          "line": 5,
+          "column": 25
+        }
+      },
+      "site": "Param",
+      "span": {
+        "offset": 146,
+        "len": 1,
+        "line": 5,
+        "column": 49
+      }
+    }
   ]
 }

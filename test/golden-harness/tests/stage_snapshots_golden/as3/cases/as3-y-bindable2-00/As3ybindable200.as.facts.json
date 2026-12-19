@@ -208,5 +208,187 @@
       "",
       "b"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 9,
+      "name": "BE2",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 137,
+        "len": 3,
+        "line": 5,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 13,
+      "name": "b",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "BE2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 144,
+        "len": 1,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 20,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 194,
+        "len": 5,
+        "line": 6,
+        "column": 51
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 25,
+      "name": "b",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "BE2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 212,
+        "len": 1,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 30,
+      "name": "b",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "BE2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 221,
+        "len": 1,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 34,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 230,
+        "len": 5,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 38,
+      "name": "b",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "BE2"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 127,
+          "len": 4,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Activation",
+      "span": {
+        "offset": 236,
+        "len": 1,
+        "line": 9,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-bindable2-00/As3ybindable200.as",
+      "id": 41,
+      "name": "BE2",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 248,
+        "len": 3,
+        "line": 9,
+        "column": 19
+      }
+    }
   ]
 }

@@ -410,5 +410,356 @@
       "",
       "o"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 13,
+      "name": "int",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 149,
+        "len": 3,
+        "line": 6,
+        "column": 13
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 14,
+      "name": "o",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 153,
+        "len": 1,
+        "line": 6,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 19,
+      "name": "Number",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 172,
+        "len": 6,
+        "line": 7,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 20,
+      "name": "o",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 179,
+        "len": 1,
+        "line": 7,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 25,
+      "name": "String",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 198,
+        "len": 6,
+        "line": 8,
+        "column": 16
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 26,
+      "name": "i",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 143,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 205,
+        "len": 1,
+        "line": 8,
+        "column": 23
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 31,
+      "name": "Boolean",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 225,
+        "len": 7,
+        "line": 9,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 32,
+      "name": "o",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Object"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 233,
+        "len": 1,
+        "line": 9,
+        "column": 25
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 40,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 269,
+        "len": 5,
+        "line": 11,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 49,
+      "name": "i",
+      "binding": 11,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 143,
+          "len": 4,
+          "line": 6,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 275,
+        "len": 2,
+        "line": 11,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 51,
+      "name": "n",
+      "binding": 17,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 163,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 285,
+        "len": 2,
+        "line": 11,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 53,
+      "name": "s",
+      "binding": 23,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "String"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 189,
+          "len": 7,
+          "line": 8,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 295,
+        "len": 2,
+        "line": 11,
+        "column": 27
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 55,
+      "name": "b",
+      "binding": 29,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Boolean"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 215,
+          "len": 8,
+          "line": 9,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 305,
+        "len": 2,
+        "line": 11,
+        "column": 37
+      }
+    },
+    {
+      "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
+      "id": 59,
+      "name": "sp",
+      "binding": 35,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Sprite"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 244,
+          "len": 7,
+          "line": 10,
+          "column": 8
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 316,
+        "len": 3,
+        "line": 11,
+        "column": 48
+      }
+    }
   ]
 }

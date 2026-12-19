@@ -260,6 +260,7 @@ impl Resolver {
             classes: self.class_facts(),
             namespaces: self.namespace_facts(),
             referenced: self.referenced_names(),
+            ident_uses: self.ident_uses(),
         }
     }
 

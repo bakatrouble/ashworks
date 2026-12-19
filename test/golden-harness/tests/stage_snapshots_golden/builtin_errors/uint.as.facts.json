@@ -99,5 +99,21 @@
       "",
       "uint"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "builtin_errors/uint.as",
+      "id": 9,
+      "name": "uint",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 94,
+        "len": 4,
+        "line": 4,
+        "column": 16
+      }
+    }
   ]
 }

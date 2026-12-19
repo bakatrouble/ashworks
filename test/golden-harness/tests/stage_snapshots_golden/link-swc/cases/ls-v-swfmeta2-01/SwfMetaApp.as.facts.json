@@ -46,5 +46,21 @@
         "column": 9
       }
     }
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-v-swfmeta2-01/SwfMetaApp.as",
+      "id": 7,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 190,
+        "len": 5,
+        "line": 4,
+        "column": 34
+      }
+    }
   ]
 }

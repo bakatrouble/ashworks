@@ -212,5 +212,331 @@
       "",
       "int"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 15,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 142,
+        "len": 2,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 23,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 166,
+        "len": 2,
+        "line": 7,
+        "column": 17
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 34,
+      "name": "i",
+      "binding": 31,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 195,
+          "len": 4,
+          "line": 8,
+          "column": 12
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 204,
+        "len": 2,
+        "line": 8,
+        "column": 21
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 37,
+      "name": "i",
+      "binding": 31,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 195,
+          "len": 4,
+          "line": 8,
+          "column": 12
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 212,
+        "len": 1,
+        "line": 8,
+        "column": 29
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 41,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 219,
+        "len": 2,
+        "line": 8,
+        "column": 36
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 43,
+      "name": "i",
+      "binding": 31,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 195,
+          "len": 4,
+          "line": 8,
+          "column": 12
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 224,
+        "len": 2,
+        "line": 8,
+        "column": 41
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 47,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 240,
+        "len": 2,
+        "line": 9,
+        "column": 8
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 52,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 251,
+        "len": 2,
+        "line": 9,
+        "column": 19
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 56,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 261,
+        "len": 5,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 59,
+      "name": "a",
+      "binding": 7,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 121,
+          "len": 7,
+          "line": 5,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 267,
+        "len": 2,
+        "line": 10,
+        "column": 7
+      }
+    },
+    {
+      "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
+      "id": 61,
+      "name": "b",
+      "binding": 19,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Number"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 156,
+          "len": 7,
+          "line": 7,
+          "column": 7
+        }
+      },
+      "site": "Local",
+      "span": {
+        "offset": 277,
+        "len": 1,
+        "line": 10,
+        "column": 17
+      }
+    }
   ]
 }

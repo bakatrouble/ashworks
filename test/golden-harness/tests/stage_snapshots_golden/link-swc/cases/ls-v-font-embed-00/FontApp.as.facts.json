@@ -163,5 +163,66 @@
       "",
       "MyFontCls"
     ]
+  ],
+  "ident_uses": [
+    {
+      "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
+      "id": 11,
+      "name": "Font",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 278,
+        "len": 4,
+        "line": 9,
+        "column": 7
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
+      "id": 12,
+      "name": "MyFontCls",
+      "binding": 5,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Class"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 233,
+          "len": 5,
+          "line": 7,
+          "column": 33
+        }
+      },
+      "site": "Member",
+      "span": {
+        "offset": 296,
+        "len": 9,
+        "line": 9,
+        "column": 25
+      }
+    },
+    {
+      "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
+      "id": 15,
+      "name": "trace",
+      "binding": null,
+      "declared": null,
+      "site": "None",
+      "span": {
+        "offset": 314,
+        "len": 5,
+        "line": 10,
+        "column": 7
+      }
+    }
   ]
 }
