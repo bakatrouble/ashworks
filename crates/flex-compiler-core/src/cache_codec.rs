@@ -1,7 +1,7 @@
 //! Cache entry binary codec: a fixed header plus a
-//! serde/bincode body plus a trailing integrity hash.
+//! serde/postcard body plus a trailing integrity hash.
 //!
-//! Layout: `magic[8] | version u32 LE | bincode envelope |
+//! Layout: `magic[8] | version u32 LE | postcard envelope |
 //! checksum u64 LE`, where the checksum is the stable FNV-1a
 //! `Hash64` over every preceding byte. The magic differs per
 //! entry kind (generate / parsed / analyzed) so entries never
@@ -38,7 +38,7 @@ const ANALYZE_MAGIC: &[u8; 8] = b"FLXANL01";
 const HEADER_LEN: usize = 8 + 4;
 const CHECKSUM_LEN: usize = 8;
 
-/// Bincode envelope for a generate entry: the pending key
+/// Postcard envelope for a generate entry: the pending key
 /// hashes ride beside the payload so a hit can verify them
 /// against the freshly computed key before replaying.
 #[derive(Serialize, Deserialize)]
@@ -49,7 +49,7 @@ struct GenerateEnvelope {
     payload: UnitPayload,
 }
 
-/// Bincode envelope for a parsed/analyzed entry.
+/// Postcard envelope for a parsed/analyzed entry.
 #[derive(Serialize, Deserialize)]
 struct ParsedEnvelope {
     key: u64,
@@ -63,12 +63,12 @@ fn entry_checksum(bytes: &[u8]) -> u64 {
     hash.finish()
 }
 
-/// Encode one entry: header, bincode body, trailing checksum.
+/// Encode one entry: header, postcard body, trailing checksum.
 /// An encode failure (unreachable for these plain-data payloads)
 /// yields an empty entry, which decodes to a miss and heals on
 /// the next store — never a partial or panicking write.
 fn encode_entry<T: Serialize>(magic: [u8; 8], envelope: &T) -> Vec<u8> {
-    let Ok(mut body) = bincode::serde::encode_to_vec(envelope, bincode::config::standard()) else {
+    let Ok(mut body) = postcard::to_allocvec(envelope) else {
         return Vec::new();
     };
     let mut out = Vec::with_capacity(HEADER_LEN + body.len() + CHECKSUM_LEN);
@@ -95,9 +95,8 @@ fn decode_entry<T: DeserializeOwned>(magic: [u8; 8], bytes: &[u8]) -> Option<T> 
         return None;
     }
     let body = signed.get(HEADER_LEN..)?;
-    let (value, consumed) =
-        bincode::serde::decode_from_slice(body, bincode::config::standard()).ok()?;
-    if consumed != body.len() {
+    let (value, rest) = postcard::take_from_bytes::<T>(body).ok()?;
+    if !rest.is_empty() {
         return None;
     }
     Some(value)

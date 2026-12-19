@@ -84,6 +84,13 @@ notify = "8"
 # the hard case). Behavioral justification: ECMA number formatting
 # (exponent thresholds) is observable in decompiled source text.
 num-bigint = "0.4"
+# Cache entry codec (FLEX-298): compact serde binary format for
+# the persistent incremental cache in flex-compiler-core (the
+# only member using it; features live there per dep-policy).
+# Chosen over bincode: upstream bincode is abandoned (its 3.0.0
+# release is a compile_error placeholder), measured size parity
+# (0.01%) and comparable speed on a payload-shaped fixture.
+postcard = "1"
 swf = "0.5"
 toml = "1.2.3"
 thiserror = "2.0.21"
