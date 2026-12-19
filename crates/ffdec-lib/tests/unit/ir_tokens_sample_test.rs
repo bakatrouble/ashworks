@@ -158,6 +158,7 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         | Stmt::As2IfFrameLoaded {
             frame: target,
             body,
+            ..
         }
         | Stmt::As2TellTarget { target, body } => supports(target) && stmts_supported(body),
         Stmt::As2ForIn {

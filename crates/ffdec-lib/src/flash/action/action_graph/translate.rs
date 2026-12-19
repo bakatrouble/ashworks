@@ -245,7 +245,13 @@ fn translate_via_graph_once(
         params.static_operation,
         Some(&params.path),
     ) {
-        Ok(ret) => Ok((ret, graph.captured_final_data.take())),
+        Ok(ret) => {
+            let mut captured = graph.captured_final_data.take();
+            if let Some(data) = &mut captured {
+                state.capture_final_extras(data);
+            }
+            Ok((ret, captured))
+        }
         Err(spe) => {
             let (base, first) = spe.into_parts();
             let mut data = state

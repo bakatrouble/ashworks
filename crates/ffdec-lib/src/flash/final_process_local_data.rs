@@ -30,6 +30,19 @@ pub struct FinalProcessLocalData {
     /// `doNotProcessIfs` at capture time (FLEX-282 D3:
     /// first-pass bodies skip final processing entirely).
     pub do_not_process_ifs: bool,
+    /// AS2 max temp index at capture (Java
+    /// `ActionGraph.maxTempIndex` mirror; frame-loaded
+    /// flag allocation counter seed).
+    pub as2_max_temp_index: i32,
+    /// AS2 frame-loaded reserved flag names (Java
+    /// `frameLoadedReservedNames` initial scope set;
+    /// filled at capture from the recorded scope).
+    pub as2_frame_loaded_reserved_names: HashSet<String>,
+    /// AS2 register reads by store address:
+    /// `(store address, [(read address, read pos)])`
+    /// (Java `ActionRegisterUsage.reads`; copied-key
+    /// matching at the IR boundary).
+    pub as2_register_reads: Vec<(i64, Vec<(i64, i32)>)>,
 }
 
 impl FinalProcessLocalData {
@@ -43,6 +56,9 @@ impl FinalProcessLocalData {
             avm2_bottom_set_locals: Vec::new(),
             avm2_local_reg_names: HashMap::new(),
             do_not_process_ifs: false,
+            as2_max_temp_index: 0,
+            as2_frame_loaded_reserved_names: HashSet::new(),
+            as2_register_reads: Vec::new(),
         }
     }
 

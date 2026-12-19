@@ -314,6 +314,9 @@ pub enum Stmt {
         frame: ExprRef,
         /// Body statements.
         body: Vec<Stmt>,
+        /// Wait-action store size (`ActionWaitForFrame`
+        /// `getStoreSize()`; frame-loaded triple check).
+        store_size: Option<i32>,
     },
     /// AS2 `tellTarget(target){...}`.
     As2TellTarget {

@@ -41,6 +41,29 @@ pub(super) fn collect_direct_strings(
     }
 }
 
+impl ActionGraph {
+    /// Copies the AS2 final-process state (max temp
+    /// index, frame-loaded reserved names, register
+    /// reads) into captured final-process data for the
+    /// IR boundary (FLEX-282 AS2 seam).
+    pub fn capture_final_extras(
+        &self,
+        data: &mut crate::flash::final_process_local_data::FinalProcessLocalData,
+    ) {
+        data.as2_max_temp_index = *self.max_temp_index.borrow();
+        if let Some(scope) = self.frame_loaded_scope.borrow().as_ref() {
+            let mut reserved = std::collections::HashSet::new();
+            for item in scope {
+                collect_direct_strings(item.as_ref(), &mut reserved);
+            }
+            data.as2_frame_loaded_reserved_names = reserved;
+        }
+        if let Some(usage) = self.get_register_usage() {
+            data.as2_register_reads = usage.reads_by_address();
+        }
+    }
+}
+
 pub(super) fn has_frame_loaded_boolean_value(
     version: i32,
     item: &dyn GraphTargetItem,

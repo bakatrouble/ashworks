@@ -197,8 +197,12 @@ fn append_actions(
     local_data
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    let body =
-        crate::ir::convert::convert_actions_body(&tree, &local_data, captured_final_data.as_ref());
+    let body = crate::ir::convert::convert_actions_body(
+        &tree,
+        &local_data,
+        captured_final_data.as_ref(),
+        version,
+    );
     let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As2);
     Some(as2_body_tokens(&print_ctx, &body))
 }

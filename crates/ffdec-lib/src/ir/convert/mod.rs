@@ -77,6 +77,11 @@ pub struct ConvertReport {
     /// (final-process register-usage keys; Java
     /// `src.getAddress()`).
     pub expr_addrs: std::collections::HashMap<usize, i32>,
+    /// Source instruction positions by converted-expr
+    /// `Rc` pointer for AS2 store-register/direct-value
+    /// items (copied-enumeration-key read matching;
+    /// Java `getPos()`).
+    pub expr_positions: std::collections::HashMap<usize, i32>,
 }
 
 /// Shared Rc-conversion memo (Weak retention both
@@ -200,6 +205,7 @@ pub fn convert_actions_body(
     tree: &[Box<dyn GraphTargetItem>],
     local_data: &LocalData,
     _captured_final_data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
+    _version: i32,
 ) -> Body {
     let mut tree_size = tree.len();
     if tree

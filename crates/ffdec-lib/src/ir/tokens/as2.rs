@@ -195,7 +195,7 @@ impl Printer<'_, As2> {
                     As2::for_in(&binding, &collection, false, &self.commands(body)),
                 )
             }
-            Stmt::As2IfFrameLoaded { frame, body } => {
+            Stmt::As2IfFrameLoaded { frame, body, .. } => {
                 IfFrameLoadedItem::tokens(&self.try_expr(frame, "", false), &self.commands(body))
             }
             Stmt::As2TellTarget { target, body } => {

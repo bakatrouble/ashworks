@@ -211,10 +211,15 @@ pub(super) fn record_src_addr(
     use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+    use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
+    use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
     let any = item.as_any();
+    let is_as2_key_item = any.downcast_ref::<StoreRegisterActionItem>().is_some()
+        || any.downcast_ref::<DirectValueActionItem>().is_some();
     if any.downcast_ref::<LocalRegAvm2Item>().is_none()
         && any.downcast_ref::<SetLocalAvm2Item>().is_none()
         && any.downcast_ref::<HasNextAvm2Item>().is_none()
+        && !is_as2_key_item
     {
         return;
     }
@@ -223,7 +228,9 @@ pub(super) fn record_src_addr(
         .src
         .as_ref()
         .map_or(-1, |src| i32::try_from(src.get_address()).unwrap_or(-1));
-    ctx.report
-        .expr_addrs
-        .insert(std::rc::Rc::as_ptr(expr).cast::<()>() as usize, addr);
+    let ptr = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
+    ctx.report.expr_addrs.insert(ptr, addr);
+    if is_as2_key_item {
+        ctx.report.expr_positions.insert(ptr, item.get_pos());
+    }
 }

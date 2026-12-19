@@ -9,6 +9,22 @@ use super::{
     convert_stmt, has_children, is_valid_name, print_identifier,
 };
 
+/// Wait-action store size of an if-frame-loaded item
+/// (`ActionWaitForFrame::getStoreSize`; frame-loaded
+/// triple check segment data).
+pub(super) fn frame_loaded_store_size(item: &dyn GraphTargetItem) -> Option<i32> {
+    let src = item.base().src.as_ref()?;
+    let src_any = src.source_as_any();
+    src_any
+        .downcast_ref::<crate::flash::action::swf3::ActionWaitForFrame>()
+        .map(crate::flash::action::special::ActionStore::get_store_size)
+        .or_else(|| {
+            src_any
+                .downcast_ref::<crate::flash::action::swf4::wait::ActionWaitForFrame2>()
+                .map(crate::flash::action::special::ActionStore::get_store_size)
+        })
+}
+
 pub(super) fn strip_quotes_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>()
         && d.is_string()

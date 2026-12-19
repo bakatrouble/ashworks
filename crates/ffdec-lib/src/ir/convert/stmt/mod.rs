@@ -144,6 +144,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         return vec![Stmt::As2IfFrameLoaded {
             frame: convert_expr(ctx, v.get_frame()),
             body: convert_trimmed(ctx, v.get_actions()),
+            store_size: helpers::frame_loaded_store_size(item),
         }];
     }
     if let Some(v) = any.downcast_ref::<TellTargetActionItem>() {
