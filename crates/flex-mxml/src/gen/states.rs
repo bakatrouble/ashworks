@@ -312,7 +312,8 @@ impl Codegen<'_> {
             self.repeater_stack = saved_parents;
             let _ = declared;
             self.ensure_auto_bindable(&decl);
-            let dest = format!("{decl}.value");
+            let decl_ref = &decl;
+            let dest = genco::quote!($decl_ref.value);
             if let Some(source) = compose_binding_source(raw) {
                 self.bindings.push(PendingBinding {
                     source,

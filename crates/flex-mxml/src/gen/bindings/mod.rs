@@ -135,7 +135,7 @@ impl Codegen<'_> {
         let mut pairs: Vec<(usize, usize)> = Vec::new();
         // Attribute two-way reverses are appended after every forward
         // entry (reference order), then linked as primaries.
-        let mut attr_pending: Vec<(usize, String, String, u32)> = Vec::new();
+        let mut attr_pending: Vec<(usize, genco_as3::Tokens, genco_as3::Tokens, u32)> = Vec::new();
         for b in &self.bindings.clone() {
             let two_way = b.two_way == super::TwoWayDest::FxRootOnly;
             let fwd = idx;
@@ -143,7 +143,9 @@ impl Codegen<'_> {
             // (`BindingExpression.java:761-763`; the vm/AST paths
             // test it before the binding-node setter shape). Two-way
             // reverses keep the plain shapes below (documented gap).
-            if let Some(parents) = self.repeatable_parents(&b.dest) {
+            let dest_text = b.dest_text();
+            let source_text = b.source_text();
+            if let Some(parents) = self.repeatable_parents(&dest_text) {
                 self.emit_repeatable_entry(e, idx, b, &parents);
                 idx += 1;
                 if two_way {
@@ -171,8 +173,12 @@ impl Codegen<'_> {
                 "mx.binding.Binding",
                 idx,
             ));
-            let dest_prop = b.dest.rsplit('.').next().unwrap_or(&b.dest).to_string();
-            let dest_info = self.binding_dest_info(&b.dest);
+            let dest_prop = dest_text
+                .rsplit('.')
+                .next()
+                .unwrap_or(&dest_text)
+                .to_string();
+            let dest_info = self.binding_dest_info(&dest_text);
             let dest_ty = binding_dest_type(&dest_prop, dest_info.as_ref());
             // Style destinations never take the simple-chain `null`
             // destination (`BindingExpression.isStyle` excludes them
@@ -183,7 +189,7 @@ impl Codegen<'_> {
             // instead (`ImplementationGenerator.java:1513-1519`).
             let style_dest = binding_dest_is_style(&dest_prop, dest_info.as_ref())
                 .then(|| {
-                    b.dest
+                    dest_text
                         .rsplit_once('.')
                         .map(|(root, name)| (root.to_owned(), name.to_owned()))
                 })
@@ -195,17 +201,17 @@ impl Codegen<'_> {
             // 202-232`): the instance trait table. A bare *static*
             // therefore takes the function form; unresolved bare
             // names keep the legacy simple shape.
-            if Self::binding_is_simple(&b.source)
+            if Self::binding_is_simple(&source_text)
                 && dest_ty != "Array"
-                && !self.is_static_doc_source(&b.source)
+                && !self.is_static_doc_source(&source_text)
             {
                 e.push_line("            null,");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_tokens(super::genco_render::indented(
                     "            ",
-                    super::genco_render::quoted(&b.dest),
+                    super::genco_render::quoted(&dest_text),
                 ));
-                let mut close = genco::quote!(, $(super::genco_render::quoted(&b.source)));
+                let mut close = genco::quote!(, $(super::genco_render::quoted(&source_text)));
                 close.append(");");
                 e.push_tokens(super::genco_render::indented("            ", close));
             } else {
@@ -214,9 +220,9 @@ impl Codegen<'_> {
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_tokens(super::genco_render::indented(
                     "            ",
-                    super::genco_render::quoted(&b.dest),
+                    super::genco_render::quoted(&dest_text),
                 ));
-                Self::emit_binding_close(e, self.is_public_source(&b.source), &b.source);
+                Self::emit_binding_close(e, self.is_public_source(&source_text), &b.source);
             }
             e.push_blank();
             if b.two_way == super::TwoWayDest::AttrPath {
@@ -306,8 +312,8 @@ impl Codegen<'_> {
     /// Collect one attribute binding (shared by component paths).
     pub(crate) fn push_attr_binding(
         &mut self,
-        source: String,
-        dest: String,
+        source: genco_as3::Tokens,
+        dest: genco_as3::Tokens,
         two_way: bool,
         line: u32,
     ) {

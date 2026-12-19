@@ -85,10 +85,15 @@ impl Codegen<'_> {
         b: &PendingBinding,
         parents: &[String],
     ) {
-        let dest_prop = b.dest.rsplit('.').next().unwrap_or(&b.dest).to_string();
-        let dest_info = self.binding_dest_info(&b.dest);
+        let dest_text = b.dest_text();
+        let dest_prop = dest_text
+            .rsplit('.')
+            .next()
+            .unwrap_or(&dest_text)
+            .to_string();
+        let dest_info = self.binding_dest_info(&dest_text);
         let dest_ty = binding_dest_type(&dest_prop, dest_info.as_ref());
-        let source = Self::repeatable_source(&b.source, parents);
+        let source = raw(&Self::repeatable_source(&b.source_text(), parents));
         e.push_tokens(super::super::genco_render::binding_head(
             "        ",
             "mx.binding.RepeatableBinding",
@@ -125,7 +130,7 @@ impl Codegen<'_> {
         e.push_line("                     instanceIndices:Array):void");
         e.push_line("            {");
         if binding_dest_is_style(&dest_prop, dest_info.as_ref())
-            && let Some((root, name)) = b.dest.rsplit_once('.')
+            && let Some((root, name)) = dest_text.rsplit_once('.')
         {
             let root = Self::dest_with_indices(root, parents);
             e.push_tokens(indented(
@@ -133,14 +138,14 @@ impl Codegen<'_> {
                 quote!($root.setStyle($(quoted(name)), _sourceFunctionReturnValue);),
             ));
         } else {
-            let dest = Self::dest_with_indices(&b.dest, parents);
+            let dest = Self::dest_with_indices(&dest_text, parents);
             e.push_tokens(indented(
                 "                ",
                 quote!($dest = _sourceFunctionReturnValue;),
             ));
         }
         e.push_line("            },");
-        let mut close = quoted(&b.dest);
+        let mut close = quoted(&dest_text);
         close.append(");");
         e.push_tokens(indented("            ", close));
     }

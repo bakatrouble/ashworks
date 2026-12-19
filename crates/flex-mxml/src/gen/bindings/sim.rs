@@ -102,11 +102,11 @@ impl Codegen<'_> {
             // repeater-source detection and root-kind creation for
             // the whole source walk (Java's
             // `currentBindingExpression`).
-            let parents = self.dest_rep_parents(&b.dest);
+            let parents = self.dest_rep_parents(&b.dest_text());
             sim.cur_dest_level = parents.len();
             sim.cur_dest_parents = parents;
             let fwd = bid;
-            self.sim_source(&mut sim, &mut out, fwd, &b.source)?;
+            self.sim_source(&mut sim, &mut out, fwd, &b.source_text())?;
             bid += 1;
             match b.two_way {
                 super::super::TwoWayDest::FxRootOnly => {
@@ -114,7 +114,8 @@ impl Codegen<'_> {
                     // 362-367`): plain root, no repeater context.
                     sim.cur_dest_level = 0;
                     sim.cur_dest_parents = Vec::new();
-                    let root = b.dest.split('.').next().unwrap_or("");
+                    let dest_text = b.dest_text();
+                    let root = dest_text.split('.').next().unwrap_or("");
                     let id = sim.root(root);
                     let ev = self.root_ev(root);
                     out.push((bid, vec![format!("{root}@{ev}:{id}")]));
@@ -129,7 +130,7 @@ impl Codegen<'_> {
             // (`MxmlDocument.java:897-902`): plain chains only.
             sim.cur_dest_level = 0;
             sim.cur_dest_parents = Vec::new();
-            self.sim_source(&mut sim, &mut out, bid, &self.bindings[i].dest)?;
+            self.sim_source(&mut sim, &mut out, bid, &self.bindings[i].dest_text())?;
             bid += 1;
         }
         Some(out)

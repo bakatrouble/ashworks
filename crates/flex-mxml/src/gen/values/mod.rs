@@ -226,7 +226,7 @@ pub(crate) fn resource_assignment(prop: &str, value: &str) -> Option<(String, St
 /// `StringUtils.findClosingToken` nesting counts), returned without
 /// braces, trimmed, non-empty, each flagged when the span is
 /// two-way (`@{…}`).
-pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
+pub(crate) fn extract_binding_sources(value: &str) -> Vec<(genco_as3::Tokens, bool)> {
     let mut out = Vec::new();
     let mut rest = value;
     while let Some(l) = find_nth_unescaped(b'{', 1, rest) {
@@ -236,7 +236,7 @@ pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
         };
         let src = rest[l + 1..r].trim();
         if !src.is_empty() {
-            out.push((src.to_string(), two_way));
+            out.push((super::genco_render::raw(src), two_way));
         }
         rest = &rest[r + 1..];
     }
@@ -253,8 +253,8 @@ pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
 /// (:338-342). `None` keeps the per-span collection for a bare
 /// single span (no literal text), two-way spans, and literals
 /// containing backslash escapes.
-pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
-    let mut parts: Vec<String> = Vec::new();
+pub(crate) fn compose_binding_source(value: &str) -> Option<genco_as3::Tokens> {
+    let mut parts: Vec<genco_as3::Tokens> = Vec::new();
     let mut exprs = 0usize;
     let mut has_literal = false;
     let mut rest = value;
@@ -272,18 +272,18 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
         if exprs == 1 {
             // Lead run: dropped when whitespace-only.
             if !literal.trim().is_empty() {
-                parts.push(format!("\"{}\"", escape_as3_string(literal)));
+                parts.push(super::genco_render::quoted(literal));
                 has_literal = true;
             }
         } else if !literal.is_empty() {
             // Middle run between spans: appended unconditionally.
-            parts.push(format!("\"{}\"", escape_as3_string(literal)));
+            parts.push(super::genco_render::quoted(literal));
             has_literal = true;
         }
         parts.push(if src.is_empty() {
-            "('')".to_string()
+            super::genco_render::raw("('')")
         } else {
-            format!("({src})")
+            genco::quote!(($src))
         });
         rest = &rest[r + 1..];
     }
@@ -296,14 +296,21 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
         }
         // Tail run: dropped when whitespace-only.
         if !rest.trim().is_empty() {
-            parts.push(format!("\"{}\"", escape_as3_string(rest)));
+            parts.push(super::genco_render::quoted(rest));
             has_literal = true;
         }
     }
     if exprs < 2 && !has_literal {
         return None;
     }
-    Some(parts.join(" + "))
+    let mut joined = genco_as3::Tokens::new();
+    for (i, part) in parts.into_iter().enumerate() {
+        if i > 0 {
+            joined.append(" + ");
+        }
+        joined.append(part);
+    }
+    Some(joined)
 }
 
 /// `fx:Binding source="{x}"` and `source="x"` spell the same source.

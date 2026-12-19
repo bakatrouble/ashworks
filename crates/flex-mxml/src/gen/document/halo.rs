@@ -214,9 +214,10 @@ impl Codegen<'_> {
         }
         if is_binding_value(&attr.value) {
             if let Some(source) = super::super::values::compose_binding_source(&attr.value) {
+                let attr_name = &attr.name;
                 self.bindings.push(PendingBinding {
                     source,
-                    dest: format!("{target}.{}", attr.name),
+                    dest: quote!($target.$attr_name),
                     explicit_setter: false,
                     two_way: super::super::TwoWayDest::None,
                     line,
@@ -224,9 +225,10 @@ impl Codegen<'_> {
                 return;
             }
             for (source, tw) in extract_binding_sources(&attr.value) {
+                let attr_name = &attr.name;
                 self.bindings.push(PendingBinding {
                     source,
-                    dest: format!("{target}.{}", attr.name),
+                    dest: quote!($target.$attr_name),
                     explicit_setter: false,
                     two_way: if tw {
                         super::super::TwoWayDest::AttrPath

@@ -28,11 +28,11 @@ impl super::super::Codegen<'_> {
         let mut attr_reverses: Vec<usize> = Vec::new();
         let mut legacy = super::repeater::LegacyRepcomp::default();
         for (i, b) in self.bindings.iter().enumerate() {
-            let parents = self.dest_rep_parents(&b.dest);
+            let parents = self.dest_rep_parents(&b.dest_text());
             self.set_watch_dest_parents(parents.clone());
             let level = parents.len();
             let fwd = bid;
-            for mut segs in self.source_chains(&b.source)? {
+            for mut segs in self.source_chains(&b.source_text())? {
                 if let Some(first) = segs.first_mut() {
                     *first = legacy.apply(self, first.clone(), level);
                 }
@@ -41,7 +41,8 @@ impl super::super::Codegen<'_> {
             bid += 1;
             match b.two_way {
                 super::super::TwoWayDest::FxRootOnly => {
-                    let root = b.dest.split('.').next()?;
+                    let dest_text = b.dest_text();
+                    let root = dest_text.split('.').next()?;
                     if !self.members.contains_key(root) && !self.script_has_bindable_var(root) {
                         return None;
                     }
@@ -56,7 +57,7 @@ impl super::super::Codegen<'_> {
         }
         self.set_watch_dest_parents(Vec::new());
         for i in attr_reverses {
-            let mut dest_segs = self.source_chain_segs(&self.bindings[i].dest)?;
+            let mut dest_segs = self.source_chain_segs(&self.bindings[i].dest_text())?;
             if let Some(first) = dest_segs.first_mut() {
                 *first = legacy.apply(self, first.clone(), 0);
             }
