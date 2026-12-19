@@ -288,10 +288,10 @@ pub(crate) fn unit_state_hash(
     hash.boolean(unit.interface_first_dep);
     hash.texts(unit.implements_interfaces.iter().map(String::as_str));
     hash.count(u64::try_from(unit.implements_entry_ordinal).unwrap_or(u64::MAX));
-    match unit.file_private_ticket {
-        Some(ticket) => {
+    match unit.file_private_rank {
+        Some(rank) => {
             hash.feed(&[1]);
-            hash.count(u64::from(ticket));
+            hash.count(u64::from(rank));
         }
         None => hash.feed(&[0]),
     }

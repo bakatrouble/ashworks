@@ -42,7 +42,7 @@ fn blank_unit(name: &str) -> CompilationUnit {
         mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         generated_kind: GeneratedKind::None,
-        file_private_ticket: None,
+        file_private_rank: None,
         file_includes: Vec::new(),
     };
     unit.context.set("mxml.class", "Test");

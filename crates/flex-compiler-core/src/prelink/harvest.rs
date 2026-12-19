@@ -67,7 +67,6 @@ pub(super) fn harvested_metadata(
     swc: &crate::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
-    initial_sources: &[String],
     jobs: usize,
 ) -> HarvestedMetadata {
     let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
@@ -140,12 +139,12 @@ pub(super) fn harvested_metadata(
         }
     }
     // Accessibility impls feed the outer `HashSet` per unit in
-    // inventory (`sources` append) order (`PreLink.java:989-1028`),
+    // deterministic unit/catalog order (`PreLink.java:989-1028`),
     // not sorted-def order: within a bucket the first-inserted impl
     // wins the walk (`PreLink.java:1629-1645`). Per-unit impl lists
-    // (def order, deduped) come from the same `unit_groups` inventory
-    // the inheriting-style harvest uses.
-    let groups = super::wave_graph::unit_groups(swc, units, initial_sources, &reachable);
+    // (def order, deduped) come from the same `closure_groups`
+    // inventory the inheriting-style harvest uses.
+    let groups = super::flexinit_harvest::closure_groups(swc, units, &reachable);
     let acc_units: Vec<Vec<String>> = groups
         .iter()
         .map(|group| {

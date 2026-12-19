@@ -1,70 +1,18 @@
 //! Synthetic `Styles.getInheritingStyles` + `PreLink` union order
 //! (`flex2/compiler/css/Styles.java:56-141`,
-//! `flex2/tools/PreLink.java:983-1016,1762-1788`) and batch2 wave
-//! append order (`flex2/compiler/CompilerAPI.java:413-425,446-588`).
+//! `flex2/tools/PreLink.java:983-1016,1762-1788`).
 //!
 //! Style order is first-occurrence declaration order (per-unit
 //! first declaration wins on inherit-flag conflicts, then a
 //! first-occurrence union across units): the reference's
 //! `HashMap(16)` / `HashSet` staging walks were incidental
 //! ordering only, so the vectors below assert declaration order
-//! (including the >12-entry cases), not bucket order.
+//! (including the >12-entry cases), not bucket order. The former
+//! batch2 wave append-order simulation that fed unit order into
+//! the harvest was deleted in FLEX-283 (see
+//! `docs/workflow/file-private-namespaces.md`).
 
 use flex_compiler_core::prelink::flexinit_harvest::{accessibility_order, inheriting_style_order};
-use flex_compiler_core::prelink::wave_order::{WaveDep, WaveUnit, wave_append_order};
-
-fn dep(target: usize) -> WaveDep {
-    WaveDep {
-        target: Some(target),
-        done: false,
-    }
-}
-
-fn unit(inh: &[usize], types: &[usize], typeinfo_after: u8) -> WaveUnit {
-    WaveUnit {
-        inheritance: inh.iter().map(|&t| dep(t)).collect(),
-        types: types.iter().map(|&t| dep(t)).collect(),
-        typeinfo_after,
-        ..WaveUnit::default()
-    }
-}
-
-/// v05 essence: Main's inheritance chain (App -> Box -> Container ->
-/// UIComponent) appends during parse1 waves, ahead of Main's
-/// analyze2 type appends (Panel, Button) — so Container precedes
-/// Button in `sources` order (`CompilerAPI.java:446-588,3261-3265`).
-#[test]
-fn wave_inheritance_chain_precedes_type_appends() {
-    // 0 Main, 1 App, 2 Box, 3 Container, 4 UIComponent, 5 Panel, 6 Button
-    let units = vec![
-        unit(&[1], &[5, 6], 2),
-        unit(&[2], &[], 1),
-        unit(&[3], &[], 1),
-        unit(&[4], &[], 1),
-        unit(&[], &[], 1),
-        unit(&[3], &[], 1),
-        unit(&[3], &[4], 1),
-    ];
-    assert_eq!(wave_append_order(&[0], units), vec![0, 1, 2, 3, 4, 5, 6]);
-}
-
-/// A second seed reaching Container by inheritance in wave 2 jumps
-/// it ahead of the Main chain's Box (`nextSource` readiness does not
-/// delay parse1 appends).
-#[test]
-fn wave_second_seed_jumps_inheritance_chain() {
-    // 0 Main, 1 Helper, 2 App, 3 Box, 4 Container, 5 UIComponent
-    let units = vec![
-        unit(&[2], &[], 2),
-        unit(&[4], &[], 1),
-        unit(&[3], &[], 1),
-        unit(&[4], &[], 1),
-        unit(&[5], &[], 1),
-        unit(&[], &[], 1),
-    ];
-    let order = wave_append_order(&[0, 1], units);
-    assert_eq!(order[..6], [0, 1, 2, 4, 3, 5]);
-}
 
 const RAW_V1: &[&[(&str, bool)]] = &[
     &[

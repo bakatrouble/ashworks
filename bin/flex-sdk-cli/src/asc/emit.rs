@@ -286,13 +286,13 @@ pub fn emit_outputs(
     }
 
     // Emit through the abc emitter directly (asc-alone: no
-    // playerglobal chains, trace kept, file-private ticket 0).
+    // playerglobal chains, trace kept, file-private rank 0).
     let mut emitter = abc::Emitter::new();
     emitter.set_strict(flags.use_static_semantics);
     emitter.set_debug(flags.emit_debug_info);
     emitter.set_debug_ops(flags.emit_debug_info);
     emitter.set_omit_trace(false);
-    emitter.set_file_private_ticket(Some(0));
+    emitter.set_file_private_rank(Some(0));
     emitter.set_source_name(Some(file_name.to_string()));
     let mut bytes = match emitter.emit_program_with(merged, None) {
         Ok(_) => emitter.finish(),

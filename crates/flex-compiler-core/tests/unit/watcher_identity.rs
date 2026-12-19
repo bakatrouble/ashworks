@@ -2,12 +2,12 @@
 //! source name (public API only).
 //!
 //! * A plain unit literally named `_framework_version` (kind
-//!   `None`) is ticketed like any unit — the pre-kind name check
+//!   `None`) is ranked like any unit — the pre-kind name check
 //!   skipped it. The real stamp unit carries
-//!   `GeneratedKind::FrameworkVersion` and gets no ticket.
+//!   `GeneratedKind::FrameworkVersion` and gets no rank.
 //! * The generated watcher companion (`GeneratedKind::WatcherSetup`)
-//!   keeps its simulation ticket next to the host (control: identity
-//!   unchanged for name+kind units).
+//!   keeps its rank next to the host (control: identity unchanged
+//!   for name+kind units).
 
 use flex_compiler_core::{
     AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, GeneratedKind, MxmlAdapter,
@@ -66,9 +66,9 @@ const BINDING_APP: &str = r#"<s:Application xmlns:fx="http://ns.adobe.com/mxml/2
 </s:Application>"#;
 
 /// The stamp unit appended by `postRun` carries the kind (and no
-/// ticket); the watcher companion keeps the host-following ticket.
-/// A hand-rolled plain source that merely shares the stamp's name
-/// is ticketed normally (name alone never skips).
+/// rank); the watcher companion keeps the host-following rank. A
+/// hand-rolled plain source that merely shares the stamp's name is
+/// ranked normally (name alone never skips).
 #[test]
 fn framework_stamp_identity_is_kind_not_name() {
     let mut pre = DependencyPreLink::new(SourcePath::default()).with_swc(SwcLibpath::default());
@@ -82,16 +82,33 @@ fn framework_stamp_identity_is_kind_not_name() {
         .find(|unit| unit.generated_kind == GeneratedKind::FrameworkVersion)
         .expect("postRun stamp unit");
     assert_eq!(stamp.source_name, "_framework_version");
-    assert_eq!(stamp.file_private_ticket, None, "stamp never mints");
+    assert_eq!(stamp.file_private_rank, None, "stamp never ranks");
     let watcher = input
         .units
         .iter()
         .find(|unit| unit.generated_kind == GeneratedKind::WatcherSetup)
         .expect("watcher companion unit");
     assert_eq!(watcher.source_name, "_MainWatcherSetupUtil.as");
-    assert_eq!(watcher.file_private_ticket, Some(1), "control ticket");
+    // Control: the watcher's rank is its source name's index in the
+    // sorted non-stamp source names (right after the host's).
+    let mut names: Vec<String> = input
+        .units
+        .iter()
+        .filter(|unit| unit.generated_kind != GeneratedKind::FrameworkVersion)
+        .map(|unit| unit.source_name.clone())
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    let expected = u32::try_from(
+        names
+            .iter()
+            .position(|n| n == &watcher.source_name)
+            .expect("watcher in sorted names"),
+    )
+    .expect("rank fits u32");
+    assert_eq!(watcher.file_private_rank, Some(expected), "control rank");
 
-    // Fake stamp name, plain kind: ticketed like any root.
+    // Fake stamp name, plain kind: ranked like any root.
     let mut pre = DependencyPreLink::new(SourcePath::default()).with_swc(SwcLibpath::default());
     let fake = compile(
         vec![Source::inline(
@@ -108,8 +125,8 @@ fn framework_stamp_identity_is_kind_not_name() {
         .expect("plain root unit");
     assert_eq!(plain.generated_kind, GeneratedKind::None);
     assert_eq!(
-        plain.file_private_ticket,
+        plain.file_private_rank,
         Some(0),
-        "name alone must not skip ticket assignment"
+        "name alone must not skip rank assignment"
     );
 }

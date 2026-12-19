@@ -382,10 +382,10 @@ pub struct Emitter<'a> {
     /// Cached file-internal private namespace pool index (created lazily
     /// on the first scope-set build).
     file_private_ns: Option<u32>,
-    /// Driver-supplied file-private ticket counter value for this unit
-    /// (see [`Emitter::set_file_private_ticket`]); `None` keeps the
-    /// counter-initial `0` naming.
-    file_private_ticket: Option<u32>,
+    /// Driver-supplied file-private namespace rank for this unit
+    /// (see [`Emitter::set_file_private_rank`]); `None` keeps the
+    /// `0` naming.
+    file_private_rank: Option<u32>,
     /// Same-compilation classes from other units (driver-supplied via
     /// [`Emitter::set_external_classes`]): dynamic flags, member names
     /// and bases for dynamic-receiver resolution across files.

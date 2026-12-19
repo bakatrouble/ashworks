@@ -309,32 +309,6 @@ pub trait PreLink: Send {
     /// Returns `true` if more sources were injected (run again).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
-    /// Records the driver input source names (the initial `sources`
-    /// of `CompilerAPI.compile`, `flex2/compiler/CompilerAPI.java:1483-1508`)
-    /// before the first batch; default no-op.
-    fn set_initial_sources(&mut self, _sources: &[String]) {}
-    /// Records current `(source name, size)` pairs before each batch,
-    /// so ticket simulation can charge `Source.size() / factor`
-    /// (`CompilerAPI.java:1050-1062`, `Source.java:380-383`) instead
-    /// of a stand-in size; default no-op.
-    fn set_source_sizes(&mut self, _sizes: &[(String, u32)]) {}
-    /// Records the driver symbol table's definition names (keyed by
-    /// its mutation `version`), widening the ticket simulation's
-    /// resolver universe to the driver's for `check*` gates
-    /// (`CompilerAPI.java:1136,1183,1233`); default no-op.
-    fn set_ticket_known_defs(&mut self, _version: u64, _defs: Vec<String>) {}
-    /// Assign the file-private namespace ticket before `generate`.
-    fn assign_file_private_tickets(
-        &mut self,
-        _units: &mut [CompilationUnit],
-        _idx: usize,
-        _factor: u32,
-    ) {
-    }
-    /// Whether ticket assignment can change a unit's ticket.
-    fn assigns_file_private_tickets(&self) -> bool {
-        true
-    }
     /// Source-path overlap warnings (`SourcePath.displayWarnings`,
     /// `SourcePath.java:601-605`) for the driver to surface at
     /// compile start (`CompilerAPI.java:1449-1452`); default none.
@@ -351,9 +325,6 @@ impl PreLink for NoPreLink {
         false
     }
     fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}
-    fn assigns_file_private_tickets(&self) -> bool {
-        false
-    }
 }
 
 /// Compile inputs handed to a pre-compile extension.

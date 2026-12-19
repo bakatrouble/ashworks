@@ -28,10 +28,6 @@ mod reach;
 mod rsl_harvest;
 mod styles;
 mod styles_unit;
-#[doc(hidden)]
-pub mod tickets;
-mod wave_graph;
-pub mod wave_order;
 
 use helpers::generated_growth_key;
 use main_role::{MainRole, find_main};
@@ -57,15 +53,8 @@ pub struct DependencyPreLink {
     /// SWC-stylesheet warnings attached by `inject_generated`.
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
-    initial_sources: Vec<String>,
-    /// Driver-reported `Source.size()` per name (ticket budget).
-    source_sizes: HashMap<String, u32>,
-    /// Driver symbol-table names for ticket `check*` (+ version).
-    known_defs: HashSet<String>,
-    known_version: u64,
     /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
     pub jobs: usize,
-    ticket_cache: Option<tickets::TicketCache>,
 }
 
 impl DependencyPreLink {
@@ -82,12 +71,7 @@ impl DependencyPreLink {
             embed_classes: Vec::new(),
             styles_warnings: Vec::new(),
             styles_warnings_attached: false,
-            initial_sources: Vec::new(),
-            source_sizes: HashMap::new(),
-            known_defs: HashSet::new(),
-            known_version: 0,
             jobs: 1,
-            ticket_cache: None,
         }
     }
 
@@ -194,33 +178,6 @@ impl DependencyPreLink {
 }
 
 impl PreLink for DependencyPreLink {
-    fn set_initial_sources(&mut self, sources: &[String]) {
-        self.initial_sources = sources.to_vec();
-    }
-
-    fn set_source_sizes(&mut self, sizes: &[(String, u32)]) {
-        self.source_sizes = sizes.iter().cloned().collect();
-    }
-
-    fn set_ticket_known_defs(&mut self, version: u64, defs: Vec<String>) {
-        self.known_version = version;
-        self.known_defs = defs.into_iter().collect();
-    }
-
-    fn assign_file_private_tickets(
-        &mut self,
-        units: &mut [CompilationUnit],
-        idx: usize,
-        factor: u32,
-    ) {
-        self.assign_ticket_for(units, idx, factor);
-    }
-
-    fn assigns_file_private_tickets(&self) -> bool {
-        // `assign_ticket_for` early-returns without an SWC catalog.
-        self.swc.is_some()
-    }
-
     fn source_path_warnings(&self) -> Vec<String> {
         self.source_path.display_warnings()
     }

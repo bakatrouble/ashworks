@@ -125,7 +125,7 @@ impl Driver<'_> {
                 let pool = crate::adapters::pool::resolve_pool(self.config.jobs, 1);
                 let step = pool.install(|| -> Result<(), CompileError> {
                     let mut stage_ok = false;
-                    match self.run_stage(next, &sources[si], units, idx, symbols, pre_link) {
+                    match self.run_stage(next, &sources[si], units, idx, symbols) {
                         Ok(()) => {
                             stage_ok = true;
                             match next {

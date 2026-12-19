@@ -146,7 +146,7 @@ impl DependencyPreLink {
         let mut flex_init_harvest = FlexInitHarvest::default();
         if let Some(swc) = &self.swc {
             let (accessibility, harvested_bundles, hits, aliases) =
-                harvested_metadata(swc, units, &styles_roots, &self.initial_sources, self.jobs);
+                harvested_metadata(swc, units, &styles_roots, self.jobs);
             mixin_hits = hits;
             if !accessibility.is_empty() {
                 owned_config.accessibility = accessibility;
@@ -166,8 +166,7 @@ impl DependencyPreLink {
             // `FlexInit` extra class (`PreLink.java:1046-1063`); CSS/AS/
             // component batches never consult it.
             if matches!(role, MainRole::MxmlLoader { .. }) {
-                flex_init_harvest =
-                    harvested_flex_init(swc, units, &styles_roots, &self.initial_sources.clone());
+                flex_init_harvest = harvested_flex_init(swc, units, &styles_roots);
             }
         }
         // External bundle set (`PreLink.processResourceBundleNames`

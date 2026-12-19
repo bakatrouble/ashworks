@@ -169,19 +169,19 @@ public function Main() {}\n}\n}\n",
     );
 }
 
-/// File-private ticket: the driver-supplied ticket is used
-/// verbatim in the `<basename>$<ticket>` namespace name, whatever
-/// the class chain or generated-unit kind; standalone emission
-/// without a ticket keeps the counter-initial `$0`.
+/// File-private rank: the driver-supplied rank is used verbatim
+/// in the `<basename>$<rank>` namespace name, whatever the class
+/// chain or generated-unit kind; standalone emission without a
+/// rank keeps `$0`.
 #[test]
-fn file_private_ticket_verbatim() {
+fn file_private_rank_verbatim() {
     use abc::Emitter;
-    let emit = |src: &str, source: &str, ticket: Option<u32>| -> Vec<String> {
+    let emit = |src: &str, source: &str, rank: Option<u32>| -> Vec<String> {
         let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
         let mut em = Emitter::new();
         em.set_debug(true);
         em.set_source_name(Some(source.to_string()));
-        em.set_file_private_ticket(ticket);
+        em.set_file_private_rank(rank);
         em.emit_program(&prog).expect("fixture must emit");
         let file = ruffle_abc(&em.finish());
         let pool = &file.constant_pool;
@@ -202,7 +202,7 @@ public function Main() {}\n}\n}\n";
     let plain = emit(plain_src, "Main.as", Some(0));
     assert!(
         plain.iter().any(|u| u == "Main.as$0"),
-        "verbatim ticket $0: {plain:?}"
+        "verbatim rank $0: {plain:?}"
     );
     let deep_src = "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
 public function f(o:Object):Object { return o.x; }\n\
@@ -210,9 +210,9 @@ public function Main() {}\n}\n}\n";
     let deep = emit(deep_src, "Main.as", Some(29));
     assert!(
         deep.iter().any(|u| u == "Main.as$29"),
-        "verbatim ticket $29 on a deep chain: {deep:?}"
+        "verbatim rank $29 on a deep chain: {deep:?}"
     );
-    // No chain/kind fitting: the same ticket rides any source name.
+    // No chain/kind fitting: the same rank rides any source name.
     let flexinit = emit(plain_src, "_App_FlexInit-generated.as", Some(7));
     assert!(
         flexinit.iter().any(|u| u == "_App_FlexInit-generated.as$7"),
@@ -224,11 +224,11 @@ public function Main() {}\n}\n}\n";
             .any(|u| u == "_App_mx_managers_SystemManager.as$1"),
         "SystemManager source with verbatim $1: {sm:?}"
     );
-    // Standalone emission (no driver ticket) keeps the initial $0.
-    let unticketed = emit(deep_src, "Main.as", None);
+    // Standalone emission (no driver rank) keeps the initial $0.
+    let unranked = emit(deep_src, "Main.as", None);
     assert!(
-        unticketed.iter().any(|u| u == "Main.as$0"),
-        "no ticket defaults to $0: {unticketed:?}"
+        unranked.iter().any(|u| u == "Main.as$0"),
+        "no rank defaults to $0: {unranked:?}"
     );
 }
 

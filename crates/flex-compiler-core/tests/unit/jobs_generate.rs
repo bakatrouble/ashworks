@@ -22,7 +22,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     (
         format!(
             "src={} wf={:?} defs={:?} deps={:?} kinds={:?} defined={:?} refs={:?} \
-             impls={:?} ord={} ifdep={} ticket={:?} ph={:?} diags={:?} ctx={:?} \
+             impls={:?} ord={} ifdep={} rank={:?} ph={:?} diags={:?} ctx={:?} \
              ihist={:?} nhist={:?} thist={:?} ehist={:?} amb={:?} \
              ipkg={:?} idef={:?} gen_text={:?} embeds={:?} eclasses={:?}",
             unit.source_name,
@@ -35,7 +35,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.implements_interfaces,
             unit.implements_entry_ordinal,
             unit.interface_first_dep,
-            unit.file_private_ticket,
+            unit.file_private_rank,
             unit.placeholders,
             unit.diagnostics,
             attrs,
@@ -252,38 +252,23 @@ fn batch1_generate_embed_bearing_replayed() {
     );
 }
 
-/// A ticket-assigning pre-link (slice 6): assignment runs in
-/// the replay at the exact serial point, tickets intact.
-struct TicketPreLink;
-
-impl PreLink for TicketPreLink {
-    fn run(&mut self, _sources: &mut Vec<Source>, _units: &mut Vec<CompilationUnit>) -> bool {
-        false
-    }
-    fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}
-    fn assign_file_private_tickets(
-        &mut self,
-        units: &mut [CompilationUnit],
-        idx: usize,
-        _factor: u32,
-    ) {
-        units[idx].file_private_ticket = Some(u32::try_from(idx).unwrap_or(0) + 7);
-    }
-}
-
+/// File-private ranks are driver-assigned in the replay at the
+/// exact serial point (FLEX-283): every unit in the parallel
+/// sweep carries its sorted-name rank.
 #[test]
-fn batch1_generate_ticket_prelink_replay() {
+fn batch1_generate_assigns_file_private_ranks() {
     let specs = multi_unit_specs();
     let asc = AscAdapter::new().with_strict(false);
-    let mut pre = TicketPreLink;
+    let mut pre = NoPreLink;
     let outcome = compile_with(4, true, &specs, &asc, &mut pre);
     assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
-        outcome
-            .units
-            .iter()
-            .any(|(text, _)| text.contains("ticket=Some(7)")),
-        "ticket fixture not exercised: {:?}",
+        !outcome.units.is_empty()
+            && outcome
+                .units
+                .iter()
+                .all(|(text, _)| text.contains("rank=Some(")),
+        "every unit ranked: {:?}",
         outcome.units.iter().map(|u| &u.0).collect::<Vec<_>>()
     );
 }

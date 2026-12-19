@@ -185,7 +185,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
             parse_probes: Vec::new(),
-            file_private_ticket: None,
+            file_private_rank: None,
             file_includes: Vec::new(),
             generated_kind: flex_compiler_core::GeneratedKind::None,
         };

@@ -17,7 +17,7 @@ pub(super) fn error_count(errors: &[CompileError]) -> usize {
 
 use std::collections::HashSet;
 
-use crate::{CompilationUnit, CompileError, Source, Stage, SubCompiler};
+use crate::{CompilationUnit, CompileError, Driver, GeneratedKind, Source, Stage, SubCompiler};
 
 /// Create a `CompilationUnit` for every source lacking one. A
 /// source no compiler supports records the error and bails, like
@@ -184,4 +184,52 @@ pub(super) fn merged_external_classes(units: &[CompilationUnit]) -> abc::emitter
         .flat_map(|u| u.class_census.iter().cloned())
         .collect();
     abc::emitter::ExternalClasses::from_censuses(rows)
+}
+
+impl Driver<'_> {
+    /// Assign `units[idx].file_private_rank`: the unit's index in
+    /// the sorted distinct source names of the current unit list
+    /// (framework stamp excluded — it never emits through the
+    /// emitter). This replaces the former Java ticket simulation:
+    /// any unique deterministic naming is semantically equivalent
+    /// because the merge occurrence-keys private namespaces (and
+    /// zeroes their names with debugging off), so only the name
+    /// string in unoptimized/debug ABC observes the value. See
+    /// `docs/workflow/file-private-namespaces.md`. The sorted-name
+    /// snapshot is cached and rebuilt only when the name set
+    /// changes; assignment itself is a map lookup, safe to run in
+    /// the serial generate replay before the cache gate (the rank
+    /// feeds the unit-state cache fingerprint).
+    pub(super) fn assign_file_private_rank(&mut self, units: &mut [CompilationUnit], idx: usize) {
+        let Some(unit) = units.get(idx) else {
+            return;
+        };
+        if unit.generated_kind == GeneratedKind::FrameworkVersion {
+            return;
+        }
+        let mut names: Vec<String> = units
+            .iter()
+            .filter(|u| u.generated_kind != GeneratedKind::FrameworkVersion)
+            .map(|u| u.source_name.clone())
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        let stale = self
+            .file_private_rank_map
+            .as_ref()
+            .is_none_or(|(held, _)| *held != names);
+        if stale {
+            let map: std::collections::HashMap<String, u32> = names
+                .iter()
+                .enumerate()
+                .map(|(pos, name)| (name.clone(), u32::try_from(pos).unwrap_or(u32::MAX)))
+                .collect();
+            self.file_private_rank_map = Some((names, map));
+        }
+        let rank = self
+            .file_private_rank_map
+            .as_ref()
+            .and_then(|(_, map)| map.get(&units[idx].source_name).copied());
+        units[idx].file_private_rank = rank;
+    }
 }

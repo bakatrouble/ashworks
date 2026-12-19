@@ -158,7 +158,7 @@ impl Driver<'_> {
                     if units[idx].workflow.has(stage) {
                         continue;
                     }
-                    if let Err(e) = self.run_stage(stage, s, units, idx, symbols, pre_link) {
+                    if let Err(e) = self.run_stage(stage, s, units, idx, symbols) {
                         self.record_unwrapped_error(e);
                         self.errored_units.insert(s.name.clone());
                     }

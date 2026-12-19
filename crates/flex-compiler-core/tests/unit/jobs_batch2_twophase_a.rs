@@ -26,7 +26,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     (
         format!(
             "src={} wf={:?} defs={:?} deps={:?} kinds={:?} defined={:?} refs={:?} \
-             impls={:?} ord={} ifdep={} ticket={:?} ph={:?} diags={:?} ctx={:?} \
+             impls={:?} ord={} ifdep={} rank={:?} ph={:?} diags={:?} ctx={:?} \
              ihist={:?} nhist={:?} thist={:?} ehist={:?} amb={:?} \
              ipkg={:?} idef={:?} gen_text={:?} embeds={:?} eclasses={:?}",
             unit.source_name,
@@ -39,7 +39,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
             unit.implements_interfaces,
             unit.implements_entry_ordinal,
             unit.interface_first_dep,
-            unit.file_private_ticket,
+            unit.file_private_rank,
             unit.placeholders,
             unit.diagnostics,
             attrs,
