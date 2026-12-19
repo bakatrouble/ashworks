@@ -233,7 +233,7 @@ impl Resolver {
         binding: &VarBinding,
         _init: &Expr,
     ) {
-        self.const_null_inits.insert((target, binding.name.clone()));
+        self.const_null_inits.insert((target, binding.name));
         let declared = binding.ty.as_ref().map_or("", |ty| type_head(&ty.base));
         match declared {
             "Function" => self.push_function_assign_at(file, binding.span, &binding.name),
@@ -261,9 +261,11 @@ impl Resolver {
         }
         let declared = self
             .decl_types
-            .get(&(bscope, name.to_string()))
+            .get(&(bscope, flex_ids::Symbol::intern(name)))
             .map_or("", |ty| type_head(ty));
-        let null_init = self.const_null_inits.contains(&(bscope, name.to_string()));
+        let null_init = self
+            .const_null_inits
+            .contains(&(bscope, flex_ids::Symbol::intern(name)));
         let use_ = Use {
             path: name.to_string(),
             span,

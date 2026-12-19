@@ -2,8 +2,7 @@
 
 use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
-use asc_parser::ast::NodeId;
-use asc_parser::lexer::Span;
+use asc_parser::{Symbol, ast::NodeId, lexer::Span};
 use std::collections::{HashMap, HashSet};
 
 /// What a recorded name use means for diagnostics.
@@ -176,7 +175,7 @@ pub(crate) struct ClassCtx {
 
 /// Duplicate-function lookup key: `(scope, name, namespace,
 /// getter, setter)` — a name lookup within a scope.
-pub(crate) type FuncDeclKey = (ScopeId, String, String, bool, bool);
+pub(crate) type FuncDeclKey = (ScopeId, Symbol, String, bool, bool);
 
 /// Builds scopes and symbol tables over any number of sources, then
 /// resolves. Mirrors `FlowAnalyzer` fa_part1 + `resolveInheritance`.
@@ -206,17 +205,17 @@ pub struct Resolver {
     /// Null-initialized `const` bindings (1168/1188 gate). Keyed by
     /// `(scope, name)`: a name lookup within a scope (S3/S4), not a
     /// node identity — stores query it by the target's name.
-    pub(crate) const_null_inits: HashSet<(ScopeId, String)>,
+    pub(crate) const_null_inits: HashSet<(ScopeId, Symbol)>,
     /// Declared annotation per bound name (`(scope, name)` → printed
     /// type, `*` when absent): `var`/`const`, parameters, `catch`.
     /// Name lookup (S3/S4), queried by name from arbitrary uses.
-    pub(crate) decl_types: HashMap<(ScopeId, String), String>,
+    pub(crate) decl_types: HashMap<(ScopeId, Symbol), String>,
     /// Flow-narrowed type per bound name (name lookup, as above):
     /// `new C(…)` assignments refine an absent/`*` declaration to
     /// `C`; declared annotations always win.
-    pub(crate) flow_types: HashMap<(ScopeId, String), String>,
+    pub(crate) flow_types: HashMap<(ScopeId, Symbol), String>,
     /// First-declaration order for the lowering ([`crate::typed::VarType`]).
-    pub(crate) var_order: Vec<(usize, ScopeId, String)>,
+    pub(crate) var_order: Vec<(usize, ScopeId, Symbol)>,
     /// First function declaration per (scope, name, namespace, getter,
     /// setter) — a name lookup within a scope — keyed to its declaring
     /// node `(file, NodeId)`; same-node revisits never report.
@@ -227,7 +226,7 @@ pub struct Resolver {
     /// Sloppy-mode globals created by bare assignments (`x = 1` with
     /// no declaration): hoisted references, not duplicates, so
     /// [`Resolver::check_dup_var`] skips them. Name lookup (S3/S4).
-    pub(crate) implicit_globals: HashSet<(ScopeId, String)>,
+    pub(crate) implicit_globals: HashSet<(ScopeId, Symbol)>,
     /// `compiler.strict` (ASC `-strict`): undefined calls are errors;
     /// off, only the type-table error remains. Off by default so the
     /// single-file spike resolver keeps its open-world shape.

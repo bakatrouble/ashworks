@@ -85,7 +85,7 @@ impl CollectVisitor<'_> {
             if let Some(ty) = &c.param.ty {
                 self.resolver.collect_type(file, scope, ty, UseKind::Type);
             }
-            if seen.insert(c.param.name.clone()) {
+            if seen.insert(c.param.name.to_string()) {
                 // Catch parameters hoist like vars (see module docs).
                 let target = self.resolver.hoist_scope(scope);
                 self.resolver

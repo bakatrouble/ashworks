@@ -43,7 +43,9 @@ impl Resolver {
         let dup = self.scopes[scope.0].names.get(name).is_some_and(|b| {
             matches!(b.kind, BindingKind::Var | BindingKind::Const)
                 && b.node != decl_node
-                && !self.implicit_globals.contains(&(scope, name.to_string()))
+                && !self
+                    .implicit_globals
+                    .contains(&(scope, flex_ids::Symbol::intern(name)))
         });
         if dup {
             self.warn_duplicate_variable(file, span);
@@ -81,7 +83,7 @@ impl Resolver {
         let name_span = f.name_span.unwrap_or(f.span);
         let key = (
             scope,
-            name.clone(),
+            *name,
             member_namespace(&f.attrs).to_string(),
             f.is_getter,
             f.is_setter,

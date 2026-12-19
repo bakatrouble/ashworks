@@ -108,7 +108,9 @@ impl Resolver {
                 return true;
             }
             if s.names.contains_key(name)
-                && !self.implicit_globals.contains(&(scope, name.to_string()))
+                && !self
+                    .implicit_globals
+                    .contains(&(scope, flex_ids::Symbol::intern(name)))
             {
                 return true;
             }
@@ -147,7 +149,9 @@ impl Resolver {
                 return true;
             }
             if let Some(binding) = s.names.get(name) {
-                let implicit = self.implicit_globals.contains(&(scope, name.to_string()));
+                let implicit = self
+                    .implicit_globals
+                    .contains(&(scope, flex_ids::Symbol::intern(name)));
                 match &binding.kind {
                     super::symbols::BindingKind::Import { path, .. } if !implicit => {
                         if self.import_ok(path, path.ends_with(".*"), catalog) {

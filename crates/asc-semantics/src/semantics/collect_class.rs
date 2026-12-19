@@ -37,7 +37,7 @@ impl CollectVisitor<'_> {
         );
         self.collect_event_metadata(c);
         self.resolver.enclosing.push(ClassCtx {
-            name: c.name.clone(),
+            name: c.name.to_string(),
         });
         if let Some(base) = &c.base {
             self.resolver.collect_type(file, scope, base, UseKind::Base);
@@ -48,13 +48,13 @@ impl CollectVisitor<'_> {
         let class_scope = self
             .resolver
             .push_scope(ScopeKind::Class, scope, None, file);
-        self.resolver.scopes[class_scope.0].class_name = Some(c.name.clone());
+        self.resolver.scopes[class_scope.0].class_name = Some(c.name.to_string());
         let package = self.resolver.scopes[scope.0]
             .package
             .clone()
             .unwrap_or_default();
         let colon_qname = if package.is_empty() {
-            c.name.clone()
+            c.name.to_string()
         } else {
             format!("{package}:{}", c.name)
         };
@@ -80,7 +80,7 @@ impl CollectVisitor<'_> {
             if let StmtKind::Var(v) = &m.kind {
                 for b in &v.bindings {
                     class_var_bindings.push(ClassVarBinding {
-                        name: b.name.clone(),
+                        name: b.name.to_string(),
                         node: b.id,
                         stmt: v.id,
                         span: b.span,
@@ -138,7 +138,7 @@ impl CollectVisitor<'_> {
                 match &m.kind {
                     StmtKind::Var(v) => {
                         for b in &v.bindings {
-                            members.insert(b.name.clone(), v.span);
+                            members.insert(b.name.to_string(), v.span);
                         }
                     }
                     StmtKind::Function(f) => {
@@ -151,7 +151,7 @@ impl CollectVisitor<'_> {
             }
             if let Some(symbols) = self.resolver.packages.get_mut(&pkg) {
                 symbols.classes.insert(
-                    c.name.clone(),
+                    c.name.to_string(),
                     ItemInfo {
                         fqname: qualify(Some(&pkg), &c.name),
                         file,
@@ -178,7 +178,7 @@ impl CollectVisitor<'_> {
         }
         self.resolver.class_vars.push(ClassVarRec {
             file,
-            name: c.name.clone(),
+            name: c.name.to_string(),
             package: package.clone(),
             base: c
                 .base

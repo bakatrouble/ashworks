@@ -95,7 +95,7 @@ impl Walker<'_, '_> {
                     .iter()
                     .any(|c| c.name == simple_name(name))
                 {
-                    return Some(name.clone());
+                    return Some(name.to_string());
                 }
                 None
             }

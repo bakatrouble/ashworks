@@ -49,7 +49,7 @@ impl CollectVisitor<'_> {
             .clone()
             .unwrap_or_default();
         let iface_colon = if iface_package.is_empty() {
-            i.name.clone()
+            i.name.to_string()
         } else {
             format!("{iface_package}:{}", i.name)
         };
@@ -61,12 +61,12 @@ impl CollectVisitor<'_> {
                 self.resolver
                     .collect_def_namespaces(file, scope, attrs, i.span);
                 if let Some(n) = name {
-                    info.members.insert(n.clone(), i.span);
+                    info.members.insert(n.to_string(), i.span);
                     // Interface traits live under the interface namespace
                     // (`FlowAnalyzer.java:6337-6356` scan): accessors by
                     // their `get`/`set` attribute markers.
                     info.member_details.push(crate::typed::MemberDetail {
-                        name: n.clone(),
+                        name: n.to_string(),
                         namespaces: vec![crate::typed::NamespaceView {
                             kind: crate::typed::NsKind::Custom,
                             uri: iface_colon.clone(),
@@ -107,7 +107,7 @@ impl CollectVisitor<'_> {
         if let Some(pkg) = self.resolver.scopes[scope.0].package.clone()
             && let Some(symbols) = self.resolver.packages.get_mut(&pkg)
         {
-            symbols.interfaces.insert(i.name.clone(), info);
+            symbols.interfaces.insert(i.name.to_string(), info);
         }
         // Initializer blocks walk in the enclosing scope.
         for m in &i.members {

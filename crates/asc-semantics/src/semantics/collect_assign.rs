@@ -38,7 +38,7 @@ impl CollectVisitor<'_> {
             // function scopes and never take this path.
             let class_member_fn = self.resolver.is_class_member_fn(scope, name);
             let target_use = Use {
-                path: name.clone(),
+                path: name.to_string(),
                 span: target.span,
                 scope,
                 kind: if compound {
@@ -62,9 +62,7 @@ impl CollectVisitor<'_> {
             if !resolved {
                 self.resolver
                     .bind_node(global, name, BindingKind::Var, target.span, target.id);
-                self.resolver
-                    .implicit_globals
-                    .insert((global, name.clone()));
+                self.resolver.implicit_globals.insert((global, *name));
             }
             let inferred = self.resolver.infer_value_type(scope, value);
             self.resolver.narrow_flow(scope, name, inferred);
@@ -143,7 +141,7 @@ impl Resolver {
                     && let Some(receiver) = self.assign_receiver_static(scope, base)
                 {
                     self.uses.push(Use {
-                        path: name.clone(),
+                        path: name.to_string(),
                         span: after_dot(selector.span),
                         scope,
                         kind,
@@ -155,7 +153,7 @@ impl Resolver {
             }
             ExprKind::Ident(name) => {
                 self.uses.push(Use {
-                    path: name.clone(),
+                    path: name.to_string(),
                     span: operand.span,
                     scope,
                     kind,
@@ -179,7 +177,7 @@ impl Resolver {
             && let Some(receiver) = self.assign_receiver_static(scope, base)
         {
             self.uses.push(Use {
-                path: name.clone(),
+                path: name.to_string(),
                 span: after_dot(selector.span),
                 scope,
                 kind: UseKind::AssignMember,

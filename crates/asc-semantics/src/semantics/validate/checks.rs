@@ -115,7 +115,7 @@ impl<'a> FileChecks<'a> {
         let Some(name) = &f.name else {
             return;
         };
-        let key = (name.clone(), f.is_getter, f.is_setter);
+        let key = (name.to_string(), f.is_getter, f.is_setter);
         if !seen.insert(key) {
             let span = f.name_span.unwrap_or(f.span);
             self.push(span, "Duplicate function definition.".to_string(), out);
@@ -125,7 +125,7 @@ impl<'a> FileChecks<'a> {
     /// Override + interface checks for classes in this file.
     fn check_classes(&self, program: &Program, out: &mut Vec<CheckDiagnostic>) {
         for pkg in &program.packages {
-            let package = pkg.name.clone().unwrap_or_default();
+            let package = pkg.name.map_or_default(|n| n.to_string());
             for item in &pkg.items {
                 let PackageItem::Stmt(stmt) = item else {
                     continue;
@@ -278,7 +278,7 @@ impl<'a> FileChecks<'a> {
             package: String::new(),
         };
         for pkg in &program.packages {
-            walker.package = pkg.name.clone().unwrap_or_default();
+            walker.package = pkg.name.map_or_default(|n| n.to_string());
             for item in &pkg.items {
                 if let PackageItem::Stmt(stmt) = item {
                     asc_parser::visit::Visit::visit_stmt(&mut walker, stmt);

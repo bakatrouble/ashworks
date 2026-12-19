@@ -17,7 +17,7 @@ impl CollectVisitor<'_> {
         match &callee.kind {
             ExprKind::Ident(name) => {
                 self.resolver.uses.push(Use {
-                    path: name.clone(),
+                    path: name.to_string(),
                     span: callee.span,
                     scope,
                     kind: UseKind::BareCall,
@@ -31,7 +31,7 @@ impl CollectVisitor<'_> {
                 // base, not a load: the reference records no edge for it.
                 if let ExprKind::Ident(name) = &base.kind {
                     self.resolver.uses.push(Use {
-                        path: name.clone(),
+                        path: name.to_string(),
                         span: base.span,
                         scope,
                         kind: UseKind::CallBase,
@@ -49,9 +49,9 @@ impl CollectVisitor<'_> {
                 let method = match &selector.kind {
                     // The selector span starts at the `.`; the reference
                     // method-call errors point at the method name.
-                    SelectorKind::Name(name) => Some((name.clone(), after_dot(selector.span))),
+                    SelectorKind::Name(name) => Some((name.to_string(), after_dot(selector.span))),
                     SelectorKind::Qualified(q) if q.computed.is_none() => {
-                        q.name.clone().map(|name| (name, selector.span))
+                        q.name.map(|name| (name.to_string(), selector.span))
                     }
                     _ => None,
                 };
@@ -101,7 +101,7 @@ impl CollectVisitor<'_> {
         // (`new o.C(…)`, `new Vector.<T>(…)`) collect as before.
         if let ExprKind::Ident(name) = &callee.kind {
             self.resolver.uses.push(Use {
-                path: name.clone(),
+                path: name.to_string(),
                 span: callee.span,
                 scope,
                 kind: UseKind::NewCall,
@@ -139,7 +139,7 @@ impl CollectVisitor<'_> {
         if let Some(qual) = &q.qualifier {
             if let ExprKind::Ident(name) = &qual.kind {
                 self.resolver.uses.push(Use {
-                    path: name.clone(),
+                    path: name.to_string(),
                     span: qual.span,
                     scope,
                     kind: UseKind::NamespaceQualifier,

@@ -131,7 +131,9 @@ impl Resolver {
                         Some((name.clone(), true))
                     }
                     BindingKind::Var | BindingKind::Const | BindingKind::Param => {
-                        let ty = self.decl_types.get(&(bscope, name.clone()))?;
+                        let ty = self
+                            .decl_types
+                            .get(&(bscope, flex_ids::Symbol::intern(name)))?;
                         let head = type_head(ty).to_string();
                         if is_any(ty) || ty == "void" || is_dynamic_type(&head) {
                             None

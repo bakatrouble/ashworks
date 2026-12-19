@@ -46,7 +46,7 @@ impl CollectVisitor<'_> {
                 if at_package {
                     self.resolver
                         .check_conflict_var(file, target, &b.name, b.span);
-                } else if seen_here.insert(b.name.clone()) {
+                } else if seen_here.insert(b.name.to_string()) {
                     self.resolver
                         .check_dup_var(file, target, &b.name, b.span, b.id);
                 } else {
@@ -65,7 +65,7 @@ impl CollectVisitor<'_> {
                 && let Some(pkg) = self.resolver.scopes[scope.0].package.clone()
                 && let Some(symbols) = self.resolver.packages.get_mut(&pkg)
             {
-                symbols.variables.insert(b.name.clone(), v.id);
+                symbols.variables.insert(b.name.to_string(), v.id);
             }
             if let Some(ty) = &b.ty {
                 self.resolver.collect_type(file, scope, ty, UseKind::Type);

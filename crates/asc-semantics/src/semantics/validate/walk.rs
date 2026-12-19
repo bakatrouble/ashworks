@@ -35,7 +35,7 @@ impl Walker<'_, '_> {
         {
             let simple = simple_name(name).to_string();
             if self.checks.tables.classes.iter().any(|c| c.name == simple) {
-                return Some(name.clone());
+                return Some(name.to_string());
             }
         }
         None
@@ -114,7 +114,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                 self.locals_stack.pop();
             }
             StmtKind::Class(c) => {
-                self.class_stack.push(c.name.clone());
+                self.class_stack.push(c.name.to_string());
                 for m in &c.members {
                     self.visit_stmt(m);
                 }
@@ -234,7 +234,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                 }
             }
             StmtKind::Labeled { label, body } => {
-                self.labels.push(label.clone());
+                self.labels.push(label.to_string());
                 self.visit_stmt(body);
                 self.labels.pop();
             }

@@ -53,7 +53,7 @@ impl Resolver {
             ExprKind::Ident(name) => state
                 .locals
                 .last()
-                .and_then(|locals| locals.get(name).cloned())
+                .and_then(|locals| locals.get(name.as_str()).cloned())
                 .filter(|ty| !is_any(ty))
                 .or_else(|| {
                     state
@@ -90,12 +90,12 @@ impl Resolver {
                 ExprKind::Ident(name) => state
                     .class_methods
                     .last()
-                    .and_then(|methods| methods.get(name).cloned())
+                    .and_then(|methods| methods.get(name.as_str()).cloned())
                     .filter(|ty| !is_any(ty)),
                 _ => None,
             },
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(name.clone()),
+                ExprKind::Ident(name) => Some(name.to_string()),
                 // `new Vector.<T>(…)`: the apply-type factory's
                 // products type as the templatized Vector spelled
                 // with its element type (bare `new Vector(…)` stays
@@ -103,7 +103,7 @@ impl Resolver {
                 ExprKind::Member { base, selector } => match &selector.kind {
                     SelectorKind::ApplyType(types) => {
                         let head = match &base.kind {
-                            ExprKind::Ident(name) => name.clone(),
+                            ExprKind::Ident(name) => name.to_string(),
                             _ => return None,
                         };
                         let args: Vec<String> =

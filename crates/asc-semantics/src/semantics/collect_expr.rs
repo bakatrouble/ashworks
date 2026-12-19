@@ -84,7 +84,7 @@ impl CollectVisitor<'_> {
             }
             ExprKind::Ident(name) => {
                 self.resolver.uses.push(Use {
-                    path: name.clone(),
+                    path: name.to_string(),
                     span: expr.span,
                     scope,
                     kind: UseKind::Load,
@@ -192,10 +192,10 @@ impl Resolver {
             }),
             ExprKind::Ident(name) => Some(Receiver::Local {
                 scope,
-                name: name.clone(),
+                name: name.to_string(),
             }),
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(Receiver::Class(name.clone())),
+                ExprKind::Ident(name) => Some(Receiver::Class(name.to_string())),
                 _ => None,
             },
             _ => None,
@@ -247,11 +247,11 @@ impl Resolver {
                     let SelectorKind::Name(name) = &selector.kind else {
                         return None;
                     };
-                    parts.push(name.clone());
+                    parts.push(name.to_string());
                     current = base;
                 }
                 ExprKind::Ident(head) => {
-                    parts.push(head.clone());
+                    parts.push(head.to_string());
                     break;
                 }
                 _ => return None,

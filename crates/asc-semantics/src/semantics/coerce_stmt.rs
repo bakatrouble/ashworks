@@ -71,7 +71,7 @@ impl CoerceVisitor<'_, '_> {
         for catch in catches {
             let mut locals = HashMap::new();
             if let Some(ty) = &catch.param.ty {
-                locals.insert(catch.param.name.clone(), ty.qualified());
+                locals.insert(catch.param.name.to_string(), ty.qualified());
             }
             self.state.locals.push(locals);
             self.visit_stmt(&catch.body);
@@ -86,7 +86,7 @@ impl CoerceVisitor<'_, '_> {
 impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
     fn visit_program(&mut self, node: &'ast asc_parser::ast::Program) {
         for pkg in &node.packages {
-            self.state.current_package = pkg.name.clone().unwrap_or_default();
+            self.state.current_package = pkg.name.map_or_default(|n| n.to_string());
             for item in &pkg.items {
                 if let asc_parser::ast::PackageItem::Stmt(stmt) = item {
                     self.visit_stmt(stmt);
@@ -126,7 +126,7 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
             StmtKind::Var(v) => self.walk_var_binding(v),
             StmtKind::Function(f) => self.visit_function_def(f),
             StmtKind::Class(c) => {
-                self.state.class_stack.push(c.name.clone());
+                self.state.class_stack.push(c.name.to_string());
                 let mut methods: HashMap<String, String> = HashMap::new();
                 let mut params: HashMap<String, Vec<String>> = HashMap::new();
                 for m in &c.members {
@@ -138,9 +138,9 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                             .return_type
                             .as_ref()
                             .map_or_else(|| "*".to_string(), TypeExpression::qualified);
-                        methods.insert(name.clone(), ret);
+                        methods.insert(name.to_string(), ret);
                         params.insert(
-                            name.clone(),
+                            name.to_string(),
                             super::inherit_provider::sig_param_types(&f.sig.params),
                         );
                     }
@@ -155,7 +155,7 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                 self.state.class_stack.pop();
             }
             StmtKind::Interface(i) => {
-                self.state.class_stack.push(i.name.clone());
+                self.state.class_stack.push(i.name.to_string());
                 self.state.class_methods.push(HashMap::new());
                 self.state.class_params.push(HashMap::new());
                 for m in &i.members {
@@ -284,7 +284,7 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
         let mut locals: HashMap<String, String> = HashMap::new();
         for p in &node.sig.params {
             if let Some(ty) = &p.ty {
-                locals.insert(p.name.clone(), ty.qualified());
+                locals.insert(p.name.to_string(), ty.qualified());
             }
         }
         if let Some(body) = &node.body {

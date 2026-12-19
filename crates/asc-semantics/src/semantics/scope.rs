@@ -94,11 +94,11 @@ impl Resolver {
         ty: Option<&TypeExpression>,
     ) {
         let printed = ty.map_or_else(|| "*".to_string(), |t| t.base.clone());
-        let key = (scope, name.to_string());
+        let key = (scope, flex_ids::Symbol::intern(name));
         if !self.decl_types.contains_key(&key) {
-            self.var_order.push((file, scope, name.to_string()));
+            self.var_order.push((file, scope, key.1));
         }
-        self.decl_types.insert(key.clone(), printed.clone());
+        self.decl_types.insert(key, printed.clone());
         self.flow_types.insert(key, printed);
     }
 
@@ -109,7 +109,7 @@ impl Resolver {
         let Some((bscope, _)) = self.binding_scope_of(scope, name) else {
             return;
         };
-        let key = (bscope, name.to_string());
+        let key = (bscope, flex_ids::Symbol::intern(name));
         let declared = self
             .decl_types
             .get(&key)
@@ -255,9 +255,10 @@ impl Resolver {
         let Some((bscope, _)) = self.binding_scope_of(scope, name) else {
             return "*".to_string();
         };
+        let key = (bscope, flex_ids::Symbol::intern(name));
         self.flow_types
-            .get(&(bscope, name.to_string()))
-            .or_else(|| self.decl_types.get(&(bscope, name.to_string())))
+            .get(&key)
+            .or_else(|| self.decl_types.get(&key))
             .cloned()
             .unwrap_or_else(|| "*".to_string())
     }
@@ -286,7 +287,7 @@ impl Resolver {
             && let Some(receiver) = self.receiver_static(scope, base)
         {
             self.uses.push(Use {
-                path: name.clone(),
+                path: name.to_string(),
                 span: after_dot(selector.span),
                 scope,
                 kind,

@@ -92,7 +92,7 @@ impl Resolver {
                         && let Some(name) = &f.name
                     {
                         top_funcs
-                            .entry(name.clone())
+                            .entry(name.to_string())
                             .or_insert_with(|| param_types(f));
                     }
                 }
@@ -102,7 +102,7 @@ impl Resolver {
                     && let Some(name) = &f.name
                 {
                     top_funcs
-                        .entry(name.clone())
+                        .entry(name.to_string())
                         .or_insert_with(|| param_types(f));
                 }
             }
@@ -301,7 +301,7 @@ impl Resolver {
             ExprKind::Ident(name) => state
                 .locals
                 .last()
-                .and_then(|locals| locals.get(name).cloned())
+                .and_then(|locals| locals.get(name.as_str()).cloned())
                 .filter(|ty| !is_any(ty))
                 .or_else(|| {
                     state
@@ -338,7 +338,7 @@ impl<'ast> Visit<'ast> for PrecollectVisitor<'_> {
     fn visit_var_def(&mut self, node: &'ast VarDef) {
         for b in &node.bindings {
             if let Some(ty) = &b.ty {
-                self.locals.insert(b.name.clone(), ty.qualified());
+                self.locals.insert(b.name.to_string(), ty.qualified());
             }
         }
         asc_parser::visit::walk_var_def(self, node);
@@ -348,7 +348,8 @@ impl<'ast> Visit<'ast> for PrecollectVisitor<'_> {
 
     fn visit_catch(&mut self, node: &'ast Catch) {
         if let Some(ty) = &node.param.ty {
-            self.locals.insert(node.param.name.clone(), ty.qualified());
+            self.locals
+                .insert(node.param.name.to_string(), ty.qualified());
         }
         asc_parser::visit::walk_catch(self, node);
     }

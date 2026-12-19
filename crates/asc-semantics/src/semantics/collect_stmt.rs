@@ -61,7 +61,7 @@ impl CollectVisitor<'_> {
             && let Some(name) = &f.name
             && let Some(symbols) = self.resolver.packages.get_mut(&pkg)
         {
-            symbols.functions.insert(name.clone(), f.id);
+            symbols.functions.insert(name.to_string(), f.id);
         }
         let fn_scope = self
             .resolver
@@ -229,7 +229,7 @@ impl CollectVisitor<'_> {
             StmtKind::Import(import) => self.collect_import(import),
             StmtKind::UseNamespace { name, span } => {
                 self.resolver.uses.push(Use {
-                    path: name.clone(),
+                    path: name.to_string(),
                     span: *span,
                     scope,
                     kind: UseKind::UseDirective,

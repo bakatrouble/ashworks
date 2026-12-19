@@ -153,7 +153,7 @@ pub(crate) fn simple_name(qname: &str) -> &str {
 impl Tables {
     pub(crate) fn collect(&mut self, file: usize, program: &Program) {
         for pkg in &program.packages {
-            let package = pkg.name.clone().unwrap_or_default();
+            let package = pkg.name.map_or_default(|n| n.to_string());
             for item in &pkg.items {
                 if let PackageItem::Stmt(stmt) = item {
                     self.collect_stmt(file, &package, stmt);
@@ -165,7 +165,7 @@ impl Tables {
                 && let Some(name) = &f.name
             {
                 self.top_funcs.push((
-                    name.clone(),
+                    name.to_string(),
                     TopFunc {
                         file,
                         package: String::new(),
@@ -181,7 +181,7 @@ impl Tables {
             StmtKind::Class(c) => {
                 let mut info = ClassInfo {
                     file,
-                    name: c.name.clone(),
+                    name: c.name.to_string(),
                     package: package.to_string(),
                     base: c.base.as_ref().map(TypeExpression::qualified),
                     interfaces: c.interfaces.iter().map(TypeExpression::qualified).collect(),
@@ -197,7 +197,7 @@ impl Tables {
                                 // not override targets.
                                 if name != &c.name {
                                     info.methods.push(MethodSigRecord {
-                                        name: name.clone(),
+                                        name: name.to_string(),
                                         sig: sig_of(f),
                                     });
                                 }
@@ -206,7 +206,7 @@ impl Tables {
                         StmtKind::Var(v) => {
                             for b in &v.bindings {
                                 info.fields.push(FieldRecord {
-                                    name: b.name.clone(),
+                                    name: b.name.to_string(),
                                     info: FieldInfo {
                                         vis: vis_of(&v.attrs),
                                     },
@@ -222,11 +222,11 @@ impl Tables {
                 let mut methods = Vec::new();
                 for m in &i.members {
                     if let InterfaceMember::Method { name: Some(n), .. } = m {
-                        methods.push(n.clone());
+                        methods.push(n.to_string());
                     }
                 }
                 self.interfaces.push(IfaceInfo {
-                    name: i.name.clone(),
+                    name: i.name.to_string(),
                     package: package.to_string(),
                     bases: i.bases.iter().map(TypeExpression::qualified).collect(),
                     methods,
@@ -235,7 +235,7 @@ impl Tables {
             StmtKind::Function(f) => {
                 if let Some(name) = &f.name {
                     self.top_funcs.push((
-                        name.clone(),
+                        name.to_string(),
                         TopFunc {
                             file,
                             package: package.to_string(),

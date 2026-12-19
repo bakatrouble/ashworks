@@ -167,17 +167,17 @@ impl Resolver {
         for (file, scope, name) in &self.var_order {
             let declared = self
                 .decl_types
-                .get(&(*scope, name.clone()))
+                .get(&(*scope, *name))
                 .cloned()
                 .unwrap_or_else(|| "*".to_string());
             let flow = self
                 .flow_types
-                .get(&(*scope, name.clone()))
+                .get(&(*scope, *name))
                 .cloned()
                 .unwrap_or_else(|| declared.clone());
             vars.push(VarType {
                 file: self.files[*file].clone(),
-                name: name.clone(),
+                name: name.to_string(),
                 declared,
                 flow,
             });

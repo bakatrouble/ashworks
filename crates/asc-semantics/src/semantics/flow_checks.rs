@@ -112,7 +112,10 @@ impl Resolver {
         name: &str,
         span: Span,
     ) {
-        if self.implicit_globals.contains(&(scope, name.to_string())) {
+        if self
+            .implicit_globals
+            .contains(&(scope, flex_ids::Symbol::intern(name)))
+        {
             return;
         }
         let dup = self

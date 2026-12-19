@@ -320,7 +320,10 @@ impl Resolver {
             kind,
             span,
             file: self.files.get(file).cloned().unwrap_or_default(),
-            declared_type: self.decl_types.get(&(scope, name.to_string())).cloned(),
+            declared_type: self
+                .decl_types
+                .get(&(scope, flex_ids::Symbol::intern(name)))
+                .cloned(),
         }
     }
 

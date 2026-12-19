@@ -94,7 +94,7 @@ impl Resolver {
             && let Some(receiver) = self.load_receiver_static(scope, base)
         {
             self.uses.push(Use {
-                path: name.clone(),
+                path: name.to_string(),
                 span: after_dot(selector.span),
                 scope,
                 kind: UseKind::LoadMember,
@@ -209,7 +209,7 @@ impl Resolver {
                 Some(Receiver::Member {
                     scope,
                     base: Box::new(self.member_receiver_static(scope, inner, allow_super)?),
-                    name: name.clone(),
+                    name: name.to_string(),
                 })
             }
             ExprKind::As { ty, .. } => Some(Receiver::Cast(ty.base.replace("::", "."))),
@@ -220,7 +220,7 @@ impl Resolver {
                 self.call_cast_receiver(scope, callee)
             }
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(Receiver::Class(name.clone())),
+                ExprKind::Ident(name) => Some(Receiver::Class(name.to_string())),
                 _ => self.qualified_chain(scope, callee).map(Receiver::Class),
             },
             _ => self.receiver_static(scope, base),
@@ -238,7 +238,7 @@ impl Resolver {
                     kind,
                     BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
                 )
-                .then(|| Receiver::Cast(name.clone()))
+                .then(|| Receiver::Cast(name.to_string()))
             }
             ExprKind::Member { .. } => {
                 let mut parts: Vec<String> = Vec::new();
@@ -249,11 +249,11 @@ impl Resolver {
                             let SelectorKind::Name(name) = &selector.kind else {
                                 return None;
                             };
-                            parts.push(name.clone());
+                            parts.push(name.to_string());
                             current = base;
                         }
                         ExprKind::Ident(head) => {
-                            parts.push(head.clone());
+                            parts.push(head.to_string());
                             break;
                         }
                         _ => return None,

@@ -29,7 +29,7 @@ impl Resolver {
             .find(|(_, s)| s.class_name.as_deref() == Some(class_name))
             .and_then(|(i, _)| {
                 self.decl_types
-                    .get(&(ScopeId(i), member.to_string()))
+                    .get(&(ScopeId(i), flex_ids::Symbol::intern(member)))
                     .cloned()
             })
             .filter(|t| !is_any(t))
@@ -59,7 +59,7 @@ impl Resolver {
                 let cs = self.enclosing_class_scope(scope)?;
                 let class = self.scopes[cs.0].class_name.clone()?;
                 self.decl_types
-                    .get(&(cs, member.to_string()))
+                    .get(&(cs, flex_ids::Symbol::intern(member)))
                     .cloned()
                     .or_else(|| self.member_decl_type(&class, member))
                     .filter(|t| !is_any(t))
@@ -91,7 +91,7 @@ impl Resolver {
     pub(crate) fn infer_value_type(&self, scope: ScopeId, expr: &Expr) -> Option<String> {
         match &expr.kind {
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(name.clone()),
+                ExprKind::Ident(name) => Some(name.to_string()),
                 _ => None,
             },
             ExprKind::Ident(name) => {

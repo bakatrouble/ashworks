@@ -77,7 +77,7 @@ pub(crate) fn qualify(package: Option<&str>, name: &str) -> String {
 
 /// Method names include getters/setters under their property name.
 pub(crate) fn accessor_name(f: &FunctionDef) -> Option<String> {
-    f.name.clone()
+    f.name.map(|name| name.to_string())
 }
 
 pub(crate) fn stmt_span(stmt: &Stmt) -> Span {

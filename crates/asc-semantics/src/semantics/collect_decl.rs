@@ -21,7 +21,7 @@ impl CollectVisitor<'_> {
     pub(crate) fn collect_package(&mut self, pkg: &Package) {
         let file = self.file;
         let file_scope = self.scope;
-        let name = pkg.name.clone().unwrap_or_default();
+        let name = pkg.name.map_or_default(|n| n.to_string());
         self.resolver
             .packages
             .entry(name.clone())

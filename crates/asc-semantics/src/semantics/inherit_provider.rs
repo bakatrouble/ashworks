@@ -295,7 +295,7 @@ pub(crate) fn member_details_of(
             v.bindings
                 .iter()
                 .map(|b| MemberDetail {
-                    name: b.name.clone(),
+                    name: b.name.to_string(),
                     namespaces: vec![ns.clone()],
                     has_get: true,
                     has_set: !v.is_const,
