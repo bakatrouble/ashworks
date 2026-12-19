@@ -329,7 +329,6 @@ fn translate_inside_do_init_action_runs_detector_wiring() {
         start_ip: 0,
         register_usage: None,
         complete_code: None,
-        skip_final_process: false,
     };
     let ret = match translate_via_graph(&params) {
         Ok((ret, _captured)) => ret,

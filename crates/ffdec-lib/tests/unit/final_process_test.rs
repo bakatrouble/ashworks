@@ -6,7 +6,6 @@
 //! `removeTrailingContinues`, and `mergeDuplicatedConditionals`,
 //! over hand-built item lists (no SWF needed).
 
-use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::loop_::Loop;
@@ -40,21 +39,27 @@ fn false_box() -> Box<dyn GraphTargetItem> {
 
 #[test]
 fn final_process_flattens_if_true() {
-    let mut graph = graph();
-    let mut local_data = FinalProcessLocalData::new(Vec::new());
-    let ifi = IfItem::new(
-        None,
-        None,
-        None,
-        true_box(),
-        vec![true_box()],
-        vec![false_box()],
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(ifi), false_box()];
-    graph.final_process(None, &mut list, 0, &mut local_data, None);
+    // FLEX-282: base finalProcess runs on the IR.
+    use ffdec_lib::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
+    let stmt_lit = |b: bool| Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(b))));
+    let mut list: Vec<Stmt> = vec![
+        Stmt::If {
+            cond: Expr::new(ExprKind::Lit(Lit::Bool(true))),
+            then_: vec![stmt_lit(true)],
+            els: vec![stmt_lit(false)],
+        },
+        stmt_lit(false),
+    ];
+    ffdec_lib::ir::final_process::base_final_process_all(&mut list, Dialect::As3);
     assert_eq!(list.len(), 2);
-    assert!(list[0].as_any().downcast_ref::<TrueItem>().is_some());
-    assert!(list[1].as_any().downcast_ref::<FalseItem>().is_some());
+    assert!(matches!(
+        &list[0],
+        Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(true)))
+    ));
+    assert!(matches!(
+        &list[1],
+        Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(false)))
+    ));
 }
 
 #[test]

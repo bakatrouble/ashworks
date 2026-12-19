@@ -161,7 +161,6 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
                 start_ip: 0,
                 register_usage: None,
                 complete_code: None,
-                skip_final_process: false,
             };
             let tree = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 actions_to_tree(&params)

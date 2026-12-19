@@ -115,7 +115,6 @@ pub(super) fn handle_container(
                     start_ip: range_start,
                     register_usage: register_usage.clone(),
                     complete_code: Some(complete.clone()),
-                    skip_final_process: false,
                 };
             match translate_via_graph(&make_params(None, variables2.clone())) {
                 Ok((ret, _captured)) => ret,

@@ -185,31 +185,6 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_check_loop_item(output, loop_item, local_data, loops, throw_states, stack)
     }
 
-    /// Java `finalProcess`.
-    fn final_process(
-        &self,
-        graph: &mut Graph,
-        parent: Option<&dyn GraphTargetItem>,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        level: i32,
-        local_data: &mut FinalProcessLocalData,
-        path: Option<&str>,
-    ) {
-        graph.base_final_process(parent, list, level, local_data, path);
-    }
-
-    /// Java `finalProcessAfter`.
-    fn final_process_after(
-        &self,
-        graph: &mut Graph,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        level: i32,
-        local_data: &mut FinalProcessLocalData,
-        path: Option<&str>,
-    ) {
-        graph.base_final_process_after(list, level, local_data, path);
-    }
-
     /// Java `getFinalData`.
     fn get_final_data(
         &self,

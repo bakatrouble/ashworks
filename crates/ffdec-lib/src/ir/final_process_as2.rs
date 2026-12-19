@@ -163,7 +163,7 @@ pub(super) fn run_boundary(
     final_process_all_as2(stmts, &mut ctx);
 }
 
-fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut As2FinalCtx<'_>) {
+pub(super) fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut As2FinalCtx<'_>) {
     if level == 0 {
         hoist_functions(list);
     }
@@ -209,6 +209,16 @@ fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut As2FinalCtx<'_>) {
                     walk(sub, level + 1, ctx);
                 }
             }
+        }
+    }
+    // Function/class bodies nested in expressions
+    // (detector-built classes, assigned functions):
+    // legacy Block-subs recursion reaches them via
+    // class/function items; the IR walk reaches them
+    // here for every non-function statement.
+    for item in list.iter_mut() {
+        if !is_function_stmt(item) {
+            super::final_process_as2_deep::walk_stmt_bodies(item, level, ctx);
         }
     }
     super::final_process_after::base_final_process_after(list, level);

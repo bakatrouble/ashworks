@@ -112,7 +112,6 @@ fn params_for(bytes: &[u8], version: i32) -> TranslateViaGraphParams {
         start_ip: 0,
         register_usage: None,
         complete_code: None,
-        skip_final_process: false,
     }
 }
 

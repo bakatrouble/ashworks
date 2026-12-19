@@ -160,14 +160,10 @@ impl Graph {
         self.promote_unpopped_push_items_to_commands(&mut ret);
         let mut final_data =
             self.get_final_data(&*local_data.borrow(), loops.clone(), &throw_states);
-        if self.skip_final_process {
-            // FLEX-282 D3 seam: IR final_process at the
-            // conversion boundary consumes this data.
-            final_data.do_not_process_ifs = self.do_not_process_ifs;
-            self.captured_final_data = Some(final_data);
-        } else {
-            self.final_process_all(None, &mut ret, 0, &mut final_data, path);
-        }
+        // FLEX-282: the IR final process at the
+        // conversion boundary consumes this data.
+        final_data.do_not_process_ifs = self.do_not_process_ifs;
+        self.captured_final_data = Some(final_data);
         // FLEX-282: `structureSharedConditionalTails` and
         // `removeUnreachableCommands`,
         // `removeUnreadSetTemporaries`,

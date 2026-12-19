@@ -14,7 +14,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_push, cmd_take_items};
 use crate::graph::graph::hooks_trait::GraphHooks;
@@ -239,31 +238,6 @@ impl GraphHooks for ActionGraph {
             throw_states,
             list,
         )
-    }
-
-    fn final_process(
-        &self,
-        graph: &mut Graph,
-        parent: Option<&dyn GraphTargetItem>,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        level: i32,
-        local_data: &mut FinalProcessLocalData,
-        path: Option<&str>,
-    ) {
-        super::final_process::final_process_impl(
-            self, graph, parent, list, level, local_data, path,
-        );
-    }
-
-    fn final_process_after(
-        &self,
-        graph: &mut Graph,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        level: i32,
-        local_data: &mut FinalProcessLocalData,
-        path: Option<&str>,
-    ) {
-        super::final_process::final_process_after_impl(self, graph, list, level, local_data, path);
     }
 
     fn get_sub_graphs(&self, _graph: &Graph) -> Vec<(String, Graph)> {

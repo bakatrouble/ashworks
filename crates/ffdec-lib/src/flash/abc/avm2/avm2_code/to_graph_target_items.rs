@@ -195,7 +195,7 @@ impl Avm2Code {
         drop(ctx);
         // `finalProcess` (Java Graph.finalProcessAll with
         // the AVM2 override; legacy call skipped in
-        // translate via `skip_final_process`): runs on the
+        // translate): runs on the
         // IR tree here, before tail structuring, in legacy
         // order. First-pass bodies (`do_not_process_ifs`)
         // skip it, as legacy did.

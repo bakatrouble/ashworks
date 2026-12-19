@@ -91,7 +91,6 @@ pub(crate) fn translate_wait_body(
         start_ip: 0,
         register_usage: None,
         complete_code: None,
-        skip_final_process: false,
     };
     match translate_via_graph(&params) {
         Ok((body, _captured)) => body,

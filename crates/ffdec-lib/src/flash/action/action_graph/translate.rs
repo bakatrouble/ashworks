@@ -39,10 +39,6 @@ pub struct ActionSecondPassFailure {
 /// overload chain; ports merge the three overloads:
 /// `complete_code` defaults to `code`, `register_usage`
 /// to `None`).
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Java overload bundle; skip_final_process is the FLEX-282 seam bool"
-)]
 pub struct TranslateViaGraphParams {
     /// Used deobfuscations (Java `usedDeobfuscations`).
     pub used_deobfuscations: HashSet<String>,
@@ -78,11 +74,6 @@ pub struct TranslateViaGraphParams {
     pub register_usage: Option<Rc<ActionRegisterUsage>>,
     /// Complete code list (`None` = `code`).
     pub complete_code: Option<SharedActions>,
-    /// Skip the in-translate legacy `finalProcessAll`
-    /// (FLEX-282 AS2 seam): captured final-process data
-    /// is returned alongside the items for the IR
-    /// boundary (`convert_actions_body`).
-    pub skip_final_process: bool,
 }
 
 impl Clone for TranslateViaGraphParams {
@@ -109,7 +100,6 @@ impl Clone for TranslateViaGraphParams {
             start_ip: self.start_ip,
             register_usage: self.register_usage.clone(),
             complete_code: self.complete_code.clone(),
-            skip_final_process: self.skip_final_process,
         }
     }
 }
@@ -209,7 +199,6 @@ fn translate_via_graph_once(
         params.version,
         &params.charset,
         params.start_ip,
-        params.skip_final_process,
     );
     if let Some(complete) = &params.complete_code {
         state.source.set_complete_actions(complete.clone());
@@ -296,17 +285,12 @@ pub fn action_translate(
         // Configuration.skipDetectionOfUninitializedClassFields
         // defaults false upstream (no comment item).
     }
-    // FLEX-282 AS2 seam: when the in-translate legacy
-    // finalProcessAll is skipped, the tell-target
-    // restructuring (the first finalProcess segment)
-    // still runs here on the legacy tree before
-    // define-registers-up, matching the legacy order
-    // (finalProcess, detector, promote, define-up) for
-    // the define-up scan; the remaining segments run
-    // on the IR at the conversion boundary.
-    if graph.skip_final_process {
-        super::tell_target::tell_target_pass(&mut ret);
-    }
+    // Tell-target restructuring runs on the legacy
+    // tree before define-registers-up (legacy order:
+    // finalProcess tell segment precedes the define
+    // scan; the IR segment re-scans converted sublists
+    // the legacy pass does not reach).
+    super::tell_target::tell_target_pass(&mut ret);
     let mut defined: HashSet<i32> = {
         let borrowed = local_data.borrow();
         match borrowed.as_any().downcast_ref::<ActionLocalData>() {

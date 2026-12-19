@@ -236,7 +236,6 @@ fn params_for(actions: Vec<Box<dyn Action>>) -> TranslateViaGraphParams {
         start_ip: 0,
         register_usage: None,
         complete_code: None,
-        skip_final_process: false,
     }
 }
 

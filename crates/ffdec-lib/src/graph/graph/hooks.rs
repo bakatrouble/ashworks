@@ -294,38 +294,6 @@ impl Graph {
         }
     }
 
-    /// Final process after (Java `finalProcessAfter`
-    /// hook).
-    pub fn final_process_after(
-        &mut self,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        level: i32,
-        local_data: &mut FinalProcessLocalData,
-        path: Option<&str>,
-    ) {
-        if let Some(hooks) = self.hooks.clone() {
-            hooks.final_process_after(self, list, level, local_data, path);
-        } else {
-            self.base_final_process_after(list, level, local_data, path);
-        }
-    }
-
-    /// Final process (Java `finalProcess` hook).
-    pub fn final_process(
-        &mut self,
-        parent: Option<&dyn GraphTargetItem>,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        level: i32,
-        local_data: &mut FinalProcessLocalData,
-        path: Option<&str>,
-    ) {
-        if let Some(hooks) = self.hooks.clone() {
-            hooks.final_process(self, parent, list, level, local_data, path);
-        } else {
-            self.base_final_process(parent, list, level, local_data, path);
-        }
-    }
-
     pub(crate) fn clear_loops(loops: &[LoopRef]) {
         for loop_ref in loops {
             loop_ref.borrow_mut().phase = 0;

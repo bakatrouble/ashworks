@@ -19,12 +19,8 @@
 //!   boundaries), as elsewhere.
 
 pub mod before_loops;
-pub mod chains;
 pub mod check_hook;
 pub mod container;
-pub mod copied_key;
-pub mod final_process;
-pub mod for_in;
 pub mod frame_loaded;
 pub mod hooks;
 pub mod make_commands;
@@ -107,10 +103,6 @@ impl ActionGraph {
         clippy::too_many_arguments,
         reason = "mirrors the Java ActionGraph constructor"
     )]
-    #[expect(
-        clippy::fn_params_excessive_bools,
-        reason = "mirrors the Java ActionGraph constructor; skip flag is the FLEX-282 seam bool"
-    )]
     pub fn make_graph(
         needs_uninitialized_class_fields_detection: bool,
         uninitialized_class_traits: UninitializedClassTraits,
@@ -124,7 +116,6 @@ impl ActionGraph {
         version: i32,
         charset: &str,
         start_ip: i32,
-        skip_final_process: bool,
     ) -> (Graph, Rc<Self>) {
         let source = Rc::new(ActionGraphSource::new(
             path,
@@ -153,14 +144,13 @@ impl ActionGraph {
             prepared_second_pass: RefCell::new(None),
         });
         let hooks: Rc<dyn crate::graph::graph::hooks_trait::GraphHooks> = state.clone();
-        let mut graph = Graph::new_with_hooks(
+        let graph = Graph::new_with_hooks(
             Some(ActionGraphTargetDialect::instance()),
             Some(source as Rc<dyn GraphSource>),
             Vec::new(),
             start_ip,
             hooks,
         );
-        graph.skip_final_process = skip_final_process;
         (graph, state)
     }
 
@@ -347,7 +337,6 @@ impl ActionGraph {
                         version,
                         &charset,
                         start_ips[index],
-                        false,
                     );
                     subgraph_state
                         .source

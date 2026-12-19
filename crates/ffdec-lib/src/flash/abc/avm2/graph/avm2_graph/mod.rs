@@ -167,7 +167,7 @@ impl Avm2Graph {
             swf_version,
             abc_index,
         });
-        let mut graph = Graph::new_with_hooks(
+        let graph = Graph::new_with_hooks(
             Some(Avm2GraphTargetDialect::instance()),
             Some(Rc::new(source) as Rc<dyn GraphSource>),
             exceptions,
@@ -177,13 +177,12 @@ impl Avm2Graph {
         // FLEX-282 D3: finalProcessAll runs on the IR at
         // the conversion boundary; the captured final data
         // is threaded out through `captured_final_data`.
-        graph.skip_final_process = true;
         graph
     }
 }
 
 /// `translate_via_graph` result: legacy items plus the
-/// captured final-process data when `skip_final_process`
+/// captured final-process data
 /// was set on the graph (FLEX-282 D3 seam).
 pub type TranslateViaGraphResult =
     Result<(Vec<Box<dyn GraphTargetItem>>, Option<FinalProcessLocalData>), SecondPassException>;

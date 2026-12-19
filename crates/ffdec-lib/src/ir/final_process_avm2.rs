@@ -5,7 +5,7 @@
 //! HasNext-if conversion) ending with the base segment;
 //! cleanup/bottom/exception segments live in
 //! `final_process_avm2_cleanup`. Runs at the AVM2
-//! conversion boundary when `skip_final_process` captured
+//! conversion boundary from captured data
 //! the final-process data out of translate.
 
 use std::cell::RefCell;
