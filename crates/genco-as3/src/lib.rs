@@ -1,8 +1,8 @@
 //! Genco-based ActionScript 3 source construction.
 //!
 //! [`Tokens`] and the standard Genco quoting macros can express AS3 constructs
-//! that do not yet have dedicated helpers. Names and raw token fragments are
-//! caller-provided source, not validated or escaped identifiers.
+//! beyond the dedicated item helpers in `items`/`helpers`. Names and raw token
+//! fragments are caller-provided source, not validated or escaped identifiers.
 //!
 //! ```
 //! use genco_as3::{ClassItem, FunctionItem, PackageItem, helpers};

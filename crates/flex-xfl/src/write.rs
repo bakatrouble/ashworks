@@ -2,7 +2,7 @@
 //! XFL package writing: serialize the model
 //! (`DomDocument`/`SymbolItem`) to `DOMDocument.xml` /
 //! `LIBRARY/*.xml` and loose folders. Counterpart of the
-//! phase-0 reader; emitted subset covers documents,
+//! reader; emitted subset covers documents,
 //! timelines, layers, frames, and instance elements
 //! (unknown kinds round-trip by local name). Emission
 //! is genco-xml tokens (see `write_tokens`).

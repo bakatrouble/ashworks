@@ -1,43 +1,33 @@
-//! `adobe.abc.GlobalOptimizer` — DELIBERATELY NOT PORTED (spike phase).
+//! ABC optimizer: decode a method body to the explicit CFG IR in
+//! [`ir`], run the selected passes, re-emit and verify — per body
+//! with an all-or-nothing fallback to the input bytes
+//! ([`OptimizeConfig::optimize_reported`]); whole-file passes
+//! (pool cleanup, tree shaking) run at the file level.
 //!
-//! This module is a flag plus a design record. See
-//! `docs/workflow/spike-abc.md` § Optimizer for the full plan.
+//! Java counterpart `adobe.abc.GlobalOptimizer` (entry
+//! `GlobalOptimizer.optimize(...)`, `GlobalOptimizer.java:3610`):
+//! parse to a CFG plus type lattice, dataflow optimizations,
+//! re-emit. This port implements the conservative subset documented
+//! under each pass below — every pass validates before/after and
+//! skips bodies it cannot prove safe — not Java's full type
+//! analysis, call-graph/DVN/LVN, scheduling, or pool re-sort.
 //!
-//! ## What it is (Java, 9729 LOC + 20 support files)
+//! ## On/off contract
 //!
-//! Whole-program ABC→ABC optimizer that runs under mxmlc `-optimize`
-//! (default-on in real builds). Entry:
-//! `GlobalOptimizer.optimize(raw_abc, filename, optimizer_configs,
-//! import_filespecs)` (`GlobalOptimizer.java:3610`, `legacy_verifier=true`
-//! default), plus a `main()` CLI (`-obscure_natives -no_c_gen
-//! -preserve_method_names -legacy_verifier …`).
+//! [`OptimizeConfig`] defaults to `enabled: false` (byte
+//! pass-through with `PassSelection::ALL` selected), and
+//! `from_mxmlc_flag` still forces it off: the resolved historic
+//! `-compiler.optimize` flag never enables passes by itself, so
+//! default compiler output is unchanged. `enabled: true` (directly
+//! or via the stage-4 CLI opt-in) is an explicit per-call request;
+//! unsupported input falls back to the input bytes in the reported
+//! form with an `Unavailable` outcome, while the plain
+//! [`OptimizeConfig::optimize`] stays loud.
 //!
-//! Pipeline at a high level:
-//! 1. Parse ABC into a CFG: `Block`/`Edge`/`Expr`/`Method`/`Handler` with
-//!    `Symtab`/`Nsset`/`Namespace`/`Name`/`Typeref`/`Type`.
-//! 2. `TypeAnalysis` — type/null/const lattice, SCCP-style branch
-//!    simplification (incl. null-ness in the lattice).
-//! 3. `CallGraph` + dataflow opts: dominator-based DVN/LVN, phi merging,
-//!    `findpropstrict+getproperty → getlex` combining, `inc/declocal`
-//!    normalization, dead-code + unused-cpool elimination, cpool frequency
-//!    re-sort, `max_stack/max_regs/scope_depth` recalc, try/catch-aware
-//!    scheduling (`stk_sched2`), then re-emit (`AbcWriter`).
-//!
-//! ## Why it stays off
-//!
-//! It rewrites method bodies and re-sorts the pool, so any behavioral or
-//! encoding skew breaks byte-parity silently. Port stance (per
-//! `docs/workflow/inventory-asc.md` §5): gate behind `-optimize`, ship with
-//! it **off** until the plain codec has proven byte-parity; Ruffle has no
-//! equivalent — hand-port when the time comes. Estimated size: ~10k LOC
-//! Java → several weeks; needs the opcode table + verifier first.
-//!
-//! ## Stage 1–2 foundation (this module's `ir` submodule)
-//!
-//! `docs/workflow/optimizer-ir.md` is the supported-surface inventory.
-//! `ir` decodes method bodies into an explicit CFG (basic blocks,
-//! exception edges, stack/scope frames) and re-emits them with
-//! recomputed offsets/headers.
+//! `docs/workflow/optimizer-ir.md` is the supported-surface
+//! inventory for the `ir` submodule: it decodes method bodies into
+//! an explicit CFG (basic blocks, exception edges, stack/scope
+//! frames) and re-emits them with recomputed offsets/headers.
 //!
 //! ## Stage 3 passes (this module's `passes` submodule)
 //!

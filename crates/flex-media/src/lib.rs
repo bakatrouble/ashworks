@@ -2,10 +2,17 @@
 //! (`media/*Transcoder`, `FXGCompiler`, `FlexFXG2SWFTranscoder`;
 //! `fxgutils` merged per plan §2).
 //!
-//! Spike: MIME dispatch registry + documented transcoder order.
-//! No real raster/parse work yet — each kind maps to its planned Rust
-//! crate (per `docs/plan-mxmlc-rs.md` §1.2) and returns a stub tag hint
-//! the linker can emit.
+//! Each kind is a real transcoder: [`font`] parses TTF/TTC faces and
+//! emits SWF font tags, [`image`] (used through the re-exports below)
+//! converts JPEG/PNG to `DefineBits*` tags, [`mp3`] probes and emits
+//! sound tags, [`svg`] rasterizes SVG to SWF shapes/bitmaps, [`fxg`]
+//! compiles FXG documents to SWF, and [`pbj`] wraps Pixel Bender
+//! kernels. [`transcoder`] is the MIME dispatch registry
+//! ([`TRANSCODER_ORDER`] documents the Java order) that routes an
+//! embed request to the matching transcoder and returns the tags for
+//! the linker to emit; [`embed_check`] validates `Embed` metadata
+//! (font faces, source resolution) before dispatch. XFL timeline
+//! compilation is not media transcoding and lives in `flex-xfl-compile`.
 
 pub mod embed_check;
 pub mod font;

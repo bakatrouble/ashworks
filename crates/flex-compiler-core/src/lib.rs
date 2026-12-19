@@ -1,17 +1,25 @@
-//! `flex-compiler-core`: `CompilerAPI` driver skeleton.
+//! `flex-compiler-core`: the `CompilerAPI` driver and shared
+//! compilation state.
 //!
-//! Java counterparts: `flex2.compiler.CompilerAPI` (driver: `batch1`/`batch2`),
-//! `CompilationUnit`, `Source`, `SourceList`, `SourcePath`, `SymbolTable`,
-//! `CompilerContext`, the persistent incremental cache, `PreLink`
-//! (interface), `flex2.tools.PreLink` + `PostLink`, `flex2.tools.WebTierAPI`
-//! (sub-compiler wiring), `flex2.compiler.SubCompiler` (phase contract),
+//! Java counterparts: `flex2.compiler.CompilerAPI` (driver:
+//! `batch1`/`batch2` stages over `CompilationUnit`s), `Source`,
+//! `SourceList`, `SourcePath`, `SymbolTable`, `CompilerContext`,
+//! the persistent incremental cache, `flex2.tools.PreLink` +
+//! `PostLink`, `flex2.tools.WebTierAPI` (sub-compiler wiring),
+//! `flex2.compiler.SubCompiler` (phase contract), and
 //! `flex2.compiler.util.Benchmark`.
 //!
-//! Scope: pipeline skeleton only — `Source` → `CompilationUnit` →
-//! sub-compiler dispatch order → link-input handoff. Sub-compilers
-//! (asc/mxml/css/abc/fxg/i18n), transcoders, SWC I/O, and the linker are
-//! NOT implemented here; they plug in via the [`SubCompiler`],
-//! [`SourceResolver`], [`PreLink`], and [`LinkInput`] seams documented below.
+//! Pipeline: `Source` → `CompilationUnit` → per-language adapter
+//! ([`adapters`]: ASC, MXML, CSS, FXG, I18n, SWC) implementing the
+//! [`SubCompiler`] phase contract → resolve/prelink symbol tables
+//! ([`resolve`], [`prelink`]) → [`codegen`] → [`LinkInput`] handoff
+//! to `flex-linker`. [`Driver`] runs the stages (sequentially or on
+//! the job pool the caller configures), the persistent cache under
+//! `cache*` modules serves incremental rebuilds, and [`watch`]
+//! drives watch-mode recompilation. Transcoders and SWC reading
+//! live in their own crates (`flex-media`, `flex-swc`); this crate
+//! reaches them through the [`SubCompiler`] and [`SourceResolver`]
+//! seams rather than depending on their internals.
 
 pub mod abc_emit;
 pub mod adapters;

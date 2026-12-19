@@ -1,27 +1,42 @@
-//! `flex-config`: config resolution for `mxmlc-rs` (spike, Phase 1).
+//! `flex-config`: configuration resolution for the Flex tools.
 //!
-//! Ports the *resolution order* of the Java driver, not the whole config
-//! system:
+//! Two surfaces share this crate:
 //!
-//! - Java: `DefaultsConfigurator.loadDefaults` (baked-in defaults) →
-//!   `FileConfigurator.load` of each `-load-config` file (`flex-config.xml`)
-//!   → optional `<target>-config.xml` project file → CLI re-parsed on top
-//!   (`Mxmlc.processConfiguration`, `CommandLineConfiguration`).
-//! - The `-flexlib` / `-configname` tokens are peeked from the first CLI
-//!   parse; the default config path is `${flexlib}/${configname}-config.xml`
-//!   (`DefaultsConfigurator.loadMinimumDefaults` / `loadCommonDefaults`).
-//!
-//! Covered subset (enough to prove layering + `flexlib` expansion):
-//! `target-player`, `swf-version`, `output`, and the `compiler` section
-//! fields `accessible`, `strict`, `as3`, `es`, `optimize`,
-//! `omit-trace-statements`, `debug`, `show-actionscript-warnings`,
-//! `locale` (list), `library-path` (list). Everything else in a real
-//! `flex-config.xml` is ignored (see deviations in
-//! `docs/workflow/spike-config.md`).
-//!
-//! Every scalar/list records its [`Source`] so `--dump-config` can show
-//! where each value came from, mirroring how Java reports the source
-//! location of conflicting values (`ConfigurationBuffer`).
+//! - [`FlexConfig`] mirrors the Java driver's *resolution order*:
+//!   `DefaultsConfigurator.loadDefaults` (baked-in defaults) →
+//!   `FileConfigurator.load` of each `-load-config` file
+//!   (`flex-config.xml`) → optional `<target>-config.xml` project
+//!   file → CLI re-parsed on top (`Mxmlc.processConfiguration`,
+//!   `CommandLineConfiguration`). The `-flexlib` / `-configname`
+//!   tokens are peeked from the first CLI parse; the default config
+//!   path is `${flexlib}/${configname}-config.xml`
+//!   (`DefaultsConfigurator.loadMinimumDefaults` /
+//!   `loadCommonDefaults`), and `${…}` tokens in file values expand
+//!   through [`TokenContext`]. The covered `FlexConfig` fields are
+//!   `target-player`, `swf-version`, `output`, `benchmark`,
+//!   `benchmark-compiler-details`, and the `compiler` section
+//!   (`accessible`, `strict`, `as3`, `es`, `optimize`,
+//!   `omit-trace-statements`, `debug`, `advanced-telemetry`,
+//!   `show-actionscript-warnings`, `show-binding-warnings`,
+//!   `show-deprecation-warnings`, `warnings`,
+//!   `keep-generated-actionscript`, `allow-source-path-overlap`,
+//!   `keep-as3-metadata` (list), `locale` (list), `library-path`
+//!   (list), `mobile`). Variables outside the covered set are
+//!   ignored by this model; [`strict`] validates them separately.
+//!   Every covered scalar/list records its [`Source`] so
+//!   `--dump-config` can show where each value came from, mirroring
+//!   how Java reports the source location of conflicting values
+//!   (`ConfigurationBuffer`); `dump_xml` renders the resolved
+//!   subset back as a `flex-config.xml`-shaped document.
+//! - The derive-backed surfaces for the CLIs: [`defs`] holds the
+//!   setting groups shared verbatim by `mxmlc` and `compc` (defined
+//!   once on `#[derive(FlexConfig)]` from `flex-config-derive`),
+//!   [`group`] is the runtime that generated code names (field
+//!   metadata, merge/env glue), [`normalize`] applies Java argv
+//!   normalization, [`convert`] converts between the flat-TOML and
+//!   grouped `flex.toml` project forms, and [`compat`] owns the
+//!   compat-flag models (namespaces, frames, RSL paths, resource
+//!   bundles) the drivers consult.
 
 mod cli_layer;
 #[path = "dump_template.generated.rs"]
@@ -153,7 +168,7 @@ impl FlexConfig {
     /// Values mirror `DefaultsConfigurator.loadCommonDefaults` +
     /// `loadDefaults` (mxmlc): `target-player 11.1`, `swf-version 14`,
     /// `compiler.debug false`, `strict/as3/optimize/... true`, `es false`,
-    /// locale `en_US` (Java uses the JVM default locale; the spike pins
+    /// locale `en_US` (Java uses the JVM default locale; pinned to
     /// `en_US` like the SDK's shipped `flex-config.xml`).
     #[must_use]
     pub fn defaults() -> Self {

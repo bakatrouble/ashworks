@@ -14,10 +14,12 @@
 //! [`crate::selector`]; matching (`StyleDef` applicability) in
 //! [`crate::matching`].
 //!
-//! Codegen lives in [`crate::gen`]: hand-rolled ActionScript emitters ported
-//! from the four `flex2.compiler.css` Velocity templates (`StyleDef.vm`,
-//! `StyleModule.vm`, `StyleLibrary.vm`, `FontFaceRules.vm`), driven by
-//! [`parse_stylesheet`] + [`group_by_subject`] output.
+//! Codegen lives in [`crate::gen`]: emitters ported from the four
+//! `flex2.compiler.css` Velocity templates (`StyleDef.vm`,
+//! `StyleModule.vm`, `StyleLibrary.vm`, `FontFaceRules.vm`) that build
+//! `genco-as3` tokens (structured items plus `quote!` templates) over
+//! typed IR built from [`parse_stylesheet`] + [`group_by_subject`]
+//! output, driven by [`crate::gen::build_style_defs`].
 //!
 //! Unsupported input never aborts the parse: bad selectors, bad values and
 //! skipped at-rules are recorded as [`ParseWarning`]s, mirroring the SAC

@@ -1,8 +1,9 @@
 //! Genco-based ActionScript 2 source construction.
 //!
 //! [`Tokens`] and the standard Genco quoting macros can express AS2 constructs
-//! that do not yet have dedicated helpers. Names and raw token fragments are
-//! caller-provided source, not validated or escaped identifiers. AS1 timeline
+//! beyond the dedicated item helpers in `items`/`helpers`. Names and raw token
+//! fragments are caller-provided source, not validated or escaped identifiers.
+//! AS1 timeline
 //! scripts are the restricted subset of this surface without class/prototype
 //! syntax; see `docs/workflow/genco-as2.md`.
 //!

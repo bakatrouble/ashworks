@@ -1,10 +1,18 @@
 //! `flex-linker`: `flex2.linker.*` + `ConsoleApplication`/`FlexMovie`,
 //! `LinkerAPI::link`.
 //!
-//! Spike: [`link`] wires a stub link — SWF bytes via Ruffle `swf` 0.4,
-//! definition lookup via `flex-swc` (`SwcGroup`), placeholder ABC via
-//! [`link::minimal_abc_bytes`] — producing a loadable SWF for one minimal
-//! fixture (see `link::tests::stub_link_produces_loadable_swf`).
+//! [`link`] assembles compiled units into a SWF movie: SWF bytes via
+//! the Ruffle `swf` crate, definition lookup via `flex-swc`
+//! (`SwcGroup`), framework closure resolution, embedded-asset
+//! collection, and an optional ABC merge post-link pass. The
+//! surrounding modules own the rest of the link surface: [`movie`]
+//! lays out frames/symbols/metadata and emits the movie, [`link_report`]
+//! parses/renders/diffs link reports (including why-linked analysis),
+//! [`define_dedup`] deduplicates identical `Define*` tags, [`framework`]
+//! resolves the framework script closure and version stamp,
+//! [`inheritance`] walks class hierarchies, and [`postlink`] merges
+//! per-frame ABCs. [`link::minimal_abc_bytes`] remains the fallback
+//! ABC for a frame with no compiled code.
 
 pub mod define_dedup;
 pub mod framework;

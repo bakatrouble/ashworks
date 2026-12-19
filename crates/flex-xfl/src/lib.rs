@@ -1,11 +1,13 @@
-//! XFL (Animate `.fla`) package reader — phase-0 spike.
+//! XFL (Animate `.fla`) package reader and writer.
 //!
-//! Parser + inventory model only: no SWF lowering/emission (that is
-//! phase 1, pending the GO/NO-GO in the spike report). Opens zip
-//! packages (`.fla`/`.xfl`) and loose XFL folders, parses
+//! Opens zip packages (`.fla`/`.xfl`) and loose XFL folders, parses
 //! `DOMDocument.xml` and `LIBRARY/*.xml` symbols by local element
 //! name (Animate namespace URIs vary by version), and inventories
-//! timelines, media, and `bin/*.dat` payloads.
+//! timelines, media, and `bin/*.dat` payloads. The [`write`] module
+//! serializes the model back to XFL/XML (documents, timelines,
+//! layers, frames, effects, motion, sound, publish settings) as
+//! genco-xml tokens. Lowering XFL documents to SWF is a separate
+//! concern owned by `flex-xfl-compile`.
 //!
 //! Schema surface (Adobe XFL): stage attributes with Animate
 //! defaults (550×400, `#FFFFFF`, 24fps), library folders, media and

@@ -8,6 +8,10 @@
 //! - [`parser`] mirrors `Parser.parseProgram` / `parseDirectives` with
 //!   the Chumsky combinator grammar as the sole parser (FLEX-237),
 //!   including `define_*` directive parsing.
+//! - [`visit`] walks the finished tree: `Visit`/`VisitMut` visitors
+//!   over every node variant, plus `number_nodes`, the post-parse
+//!   pass that assigns each node its per-file `NodeId` in source
+//!   order.
 pub mod ast;
 pub mod diag;
 pub mod lexer;

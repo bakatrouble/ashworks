@@ -1,6 +1,6 @@
-//! Stub link spike: `flex2.linker.LinkerAPI` + `SimpleMovie` / `FlexMovie` /
-//! `ConsoleApplication` order, over Ruffle `swf` 0.4 + `flex-swc` lookup +
-//! placeholder ABC.
+//! Movie assembly: `flex2.linker.LinkerAPI` + `SimpleMovie` / `FlexMovie` /
+//! `ConsoleApplication` order, over the Ruffle `swf` crate + `flex-swc`
+//! lookup, emitting one `DoABC2` per exported unit on its frame.
 //!
 //! Java map:
 //!
