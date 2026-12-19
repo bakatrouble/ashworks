@@ -40,6 +40,6 @@ pub use parser::{parse_document, parse_tokens};
 pub use program::{
     CompileOptions, CompiledProgram, OptimizationOptions, Program, ProgramBuilder, SwfOptions,
 };
-pub use provider::{FileSystemSourceProvider, SourceProvider};
+pub use provider::{FileSystemSourceProvider, InMemorySourceProvider, SourceProvider};
 pub use span::{FileId, Span, Spanned};
 pub use tokens::{Keyword, Operator, QuoteKind, Token, TokenKind};
