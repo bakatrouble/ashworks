@@ -221,12 +221,13 @@ impl SwcLibpath {
     /// First-SWC-wins lookup, accepting `mx.controls:Button` and
     /// `mx.controls.Button`. The group's own fold only helps colon-stored
     /// defs queried in colon form, so dot-form queries are also tried
-    /// through `names::to_colon` (mirrors `SwcLibrary.getSymbol`).
+    /// through the `QName` colon form (mirrors `SwcLibrary.getSymbol`).
     #[must_use]
     pub fn lookup_def(&self, id: &str) -> Option<&flex_swc::DefOwner> {
-        self.group
-            .lookup_def(id)
-            .or_else(|| self.group.lookup_def(&flex_swc::names::to_colon(id)))
+        self.group.lookup_def(id).or_else(|| {
+            self.group
+                .lookup_def(&flex_ids::QName::parse_any(id).colon().to_string())
+        })
     }
 
     /// Seed every catalog definition into the driver symbol table

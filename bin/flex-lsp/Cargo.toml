@@ -22,6 +22,7 @@ asc-frontend = { workspace = true }
 flex-sdk-cli = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-mxml = { workspace = true }
+flex-ids = { workspace = true }
 flex-swc = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

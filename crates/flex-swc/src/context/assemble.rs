@@ -152,7 +152,7 @@ impl SwcContext {
                 Linkage::Library => {}
             }
             for def in &script.defs {
-                let key = crate::names::normalize_def(def);
+                let key = flex_ids::QName::parse_any(def).dotted().to_string();
                 if self.merged.contains_key(&key) {
                     continue;
                 }
@@ -173,8 +173,12 @@ impl SwcContext {
                             .collect(),
                     },
                 );
-                self.packages
-                    .insert(crate::names::package_of(def).to_string());
+                self.packages.insert(
+                    flex_ids::QName::parse_any(def)
+                        .package()
+                        .as_str()
+                        .to_string(),
+                );
             }
         }
         self.externs = externs_all;
@@ -201,8 +205,8 @@ impl SwcContext {
                 None => rb_path,
             };
             let dotted = stem.replace('/', ".");
-            let colon = crate::names::to_colon(&dotted);
-            let (ns, local) = crate::names::split_qname(&colon);
+            let qname = flex_ids::QName::parse_any(&dotted);
+            let (ns, local) = (qname.package().as_str(), qname.local().as_str());
             self.rb_index
                 .entry((ns.to_string(), local.to_string()))
                 .or_default()

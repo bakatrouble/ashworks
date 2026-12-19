@@ -284,7 +284,7 @@ pub fn apply_version_backfills(catalog: &mut SwcCatalog) {
         for lib in catalog.libraries.values_mut() {
             for script in &mut lib.scripts {
                 for def in &mut script.defs {
-                    *def = crate::names::to_colon(def);
+                    *def = flex_ids::QName::parse_any(def).colon().to_string();
                 }
                 script.defs.sort();
                 script.defs.dedup();

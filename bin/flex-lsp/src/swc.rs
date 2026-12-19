@@ -87,7 +87,7 @@ impl SwcIndex {
                 for script in &library.scripts {
                     for def in &script.defs {
                         self.defs
-                            .entry(flex_swc::names::normalize_def(def))
+                            .entry(flex_ids::QName::parse_any(def).dotted().to_string())
                             .or_insert_with(|| path.to_string_lossy().into_owned());
                     }
                 }
@@ -108,7 +108,7 @@ impl SwcIndex {
     /// def, or traits harvested under that name).
     #[must_use]
     pub fn has_type(&self, dotted: &str) -> bool {
-        let dotted = flex_swc::names::normalize_def(dotted);
+        let dotted = flex_ids::QName::parse_any(dotted).dotted().to_string();
         self.defs.contains_key(&dotted)
             || self.tables.instance.contains_key(&dotted)
             || self.tables.statics.contains_key(&dotted)
@@ -121,7 +121,7 @@ impl SwcIndex {
     /// unknown interface candidates are omitted, never guessed).
     #[must_use]
     pub fn class_signature(&self, dotted: &str) -> Option<String> {
-        let dotted = flex_swc::names::normalize_def(dotted);
+        let dotted = flex_ids::QName::parse_any(dotted).dotted().to_string();
         if !self.has_type(&dotted) {
             return None;
         }
@@ -171,7 +171,7 @@ impl SwcIndex {
     pub fn members(&self, dotted: &str, statics: bool) -> Vec<SwcMember> {
         let mut out = Vec::new();
         let mut seen_names: HashSet<String> = HashSet::new();
-        for class in self.chain(&flex_swc::names::normalize_def(dotted)) {
+        for class in self.chain(&flex_ids::QName::parse_any(dotted).dotted().to_string()) {
             let map = if statics {
                 &self.tables.statics
             } else {
@@ -199,7 +199,7 @@ impl SwcIndex {
     /// access itself is an error.
     #[must_use]
     pub fn member(&self, dotted: &str, name: &str) -> Option<SwcMember> {
-        for class in self.chain(&flex_swc::names::normalize_def(dotted)) {
+        for class in self.chain(&flex_ids::QName::parse_any(dotted).dotted().to_string()) {
             for map in [&self.tables.instance, &self.tables.statics] {
                 if let Some(trait_) = map.get(&class).and_then(|traits| traits.get(name)) {
                     return Some(render_member(name, trait_));

@@ -193,7 +193,7 @@ impl SwcContext {
     /// Mirrors `CompilerSwcContext.getSource` before `Source` creation.
     #[must_use]
     pub fn lookup_def(&self, id: &str) -> Option<&DefHit> {
-        let key = crate::names::normalize_def(id);
+        let key = flex_ids::QName::parse_any(id).dotted().to_string();
         self.merged.get(&key)
     }
 

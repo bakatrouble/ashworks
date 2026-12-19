@@ -9,7 +9,6 @@ use quick_xml::events::BytesStart;
 
 use super::{DIGEST_NPE_TEXT, Frame, OrderedLibrary, OrderedScript, Parser};
 use crate::catalog::CatalogError;
-use crate::names::to_colon;
 use crate::types::SwcComponent;
 
 impl Parser {
@@ -35,7 +34,7 @@ impl Parser {
             "def" => {
                 let id = required_attr(e, "def", "id")?;
                 let id = if self.is_version_1_0 {
-                    to_colon(&id)
+                    flex_ids::QName::parse_any(&id).colon().to_string()
                 } else {
                     id
                 };

@@ -127,7 +127,10 @@ pub(super) fn libraries_of(catalog: &SwcCatalog, catalog_text: &str) -> Vec<Load
                 .map(|s| {
                     let mut defs = s.defs.clone();
                     if version_1_0 {
-                        defs = defs.iter().map(|d| flex_swc::names::to_colon(d)).collect();
+                        defs = defs
+                            .iter()
+                            .map(|d| flex_ids::QName::parse_any(d).colon().to_string())
+                            .collect();
                     }
                     LoadedScript {
                         name: s.name.clone(),

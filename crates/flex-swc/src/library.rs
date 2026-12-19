@@ -112,7 +112,7 @@ impl LibrarySwfIndex {
     pub fn symbol_id(&self, class_name: &str) -> Option<u16> {
         self.symbol_class.get(class_name).copied().or_else(|| {
             self.symbol_class
-                .get(&crate::names::to_dot(class_name))
+                .get(&flex_ids::QName::parse_any(class_name).dotted().to_string())
                 .copied()
         })
     }
@@ -124,7 +124,7 @@ impl LibrarySwfIndex {
         let mut names: Vec<String> = self
             .symbol_classes
             .iter()
-            .map(|(c, _)| crate::names::to_colon(c))
+            .map(|(c, _)| flex_ids::QName::parse_any(c).colon().to_string())
             .collect();
         names.sort();
         names.dedup();

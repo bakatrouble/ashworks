@@ -50,7 +50,7 @@ fn expand_package(
         if unit
             .definitions
             .iter()
-            .any(|unit_def| flex_swc::names::package_of(unit_def) == dotted)
+            .any(|unit_def| flex_ids::QName::parse_any(unit_def).package().as_str() == dotted)
         {
             for unit_def in &unit.definitions {
                 if seen.insert(unit_def.clone()) {

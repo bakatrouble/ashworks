@@ -86,11 +86,11 @@ pub(crate) fn expand_closure_roots(
         match package {
             None => expanded.push(root.clone()),
             Some(package) => {
-                let dotted = package.replace(':', ".");
+                let dotted = flex_ids::QName::parse_any(&package).dotted().to_string();
                 let mut hits = 0;
                 for (def, _) in inputs.group.iter_defs() {
-                    let pkg = flex_swc::names::package_of(def);
-                    if pkg == dotted || pkg == package {
+                    let pkg = flex_ids::QName::parse_any(def).package().as_str();
+                    if pkg == dotted.as_str() || pkg == package.as_str() {
                         expanded.push(def.clone());
                         hits += 1;
                     }

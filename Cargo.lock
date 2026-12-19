@@ -942,6 +942,7 @@ dependencies = [
  "asc-frontend",
  "flex-as3",
  "flex-css",
+ "flex-ids",
  "flex-media",
  "flex-mxml",
  "flex-swc",
@@ -1032,6 +1033,7 @@ version = "0.1.0"
 dependencies = [
  "asc-frontend",
  "flex-compiler-core",
+ "flex-ids",
  "flex-mxml",
  "flex-sdk-cli",
  "flex-swc",
@@ -1086,6 +1088,7 @@ dependencies = [
  "flex-compiler-core",
  "flex-config",
  "flex-config-derive",
+ "flex-ids",
  "flex-linker",
  "flex-media",
  "flex-mxml",
@@ -1112,6 +1115,7 @@ version = "0.1.0"
 dependencies = [
  "crc32fast",
  "flate2",
+ "flex-ids",
  "flex-swf",
  "genco-xml",
  "golden-harness",

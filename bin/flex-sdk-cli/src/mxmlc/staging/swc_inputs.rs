@@ -303,12 +303,12 @@ pub(crate) fn check_partial_externs(
     }
     let extern_set: Vec<String> = externs
         .iter()
-        .map(|e| flex_swc::names::to_colon(e))
+        .map(|e| flex_ids::QName::parse_any(e).colon().to_string())
         .collect();
     let is_extern = |def: &str| {
         extern_set
             .iter()
-            .any(|e| e == def || e == &flex_swc::names::to_colon(def))
+            .any(|e| e == def || e == &flex_ids::QName::parse_any(def).colon().to_string())
     };
     let Some(libpath) = libpath else {
         return Ok(());

@@ -27,11 +27,11 @@ pub fn is_framework_uri(uri: &str) -> bool {
 // ---------------------------------------------------------------------------
 
 /// Class-name fold for frame entries: `p.q.C` → `p.q:C` (mirrors
-/// `NameFormatter.toColon` via `flex-swc`; the `__AS3__.vec.Vector`
-/// special-case has zero occurrences in real catalogs).
+/// `NameFormatter.toColon`, including its `__AS3__.vec.Vector`
+/// arm, via `flex_ids::QName`).
 #[must_use]
 pub fn to_colon_class(name: &str) -> String {
-    flex_swc::names::to_colon(name)
+    flex_ids::QName::parse_any(name).colon().to_string()
 }
 
 /// Reference error line for a bad `-namespace` value.

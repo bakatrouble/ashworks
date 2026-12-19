@@ -22,7 +22,6 @@ pub mod member_merge;
 pub mod member_tables;
 pub mod metadata_entries;
 pub mod metadata_maps;
-pub mod names;
 pub mod types;
 pub mod write;
 

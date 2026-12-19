@@ -20,6 +20,7 @@ crc32fast = { workspace = true }
 quick-xml = { workspace = true }
 sha2 = { workspace = true }
 swf = { workspace = true }
+flex-ids = { workspace = true }
 flex-swf = { workspace = true }
 thiserror = { workspace = true }
 genco-xml = { workspace = true }
