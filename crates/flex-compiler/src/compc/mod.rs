@@ -77,6 +77,28 @@ pub fn run(
     )
 }
 
+/// Typed-entry body (FLEX-304): the structured-diagnostics wrap
+/// plus [`run_parsed`], minus argv parsing and the version/help
+/// early exits (the facade rejects those before calling).
+pub(crate) fn run_parsed_typed(
+    args: &args::CompcArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
+        args.diagnostics_format.as_deref(),
+    );
+    flex_compiler_core::structdiag::run_structured(
+        format,
+        "compc",
+        env!("CARGO_PKG_VERSION"),
+        args.diagnostics_output.as_deref().map(std::path::Path::new),
+        stdout,
+        stderr,
+        |out, err| run_parsed(args, out, err),
+    )
+}
+
 /// Post-parse body, split out of [`run`] so structured mode can wrap
 /// `stderr` once.
 fn run_parsed(

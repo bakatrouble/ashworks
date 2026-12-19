@@ -52,6 +52,7 @@ pub mod drive;
 pub mod drive_keep_config;
 pub mod drive_post;
 pub mod driver;
+pub(crate) mod driver_typed;
 pub(crate) mod dump_config;
 pub mod early_exit;
 pub mod framework;
@@ -171,7 +172,7 @@ pub fn run_air(
 /// `flexlib`/`configname` stay in the argv for their normalize paths.
 type PlusTokens = (Vec<String>, Vec<(String, String)>);
 
-fn extract_plus_tokens(raw: &[String]) -> Result<PlusTokens, String> {
+pub(crate) fn extract_plus_tokens(raw: &[String]) -> Result<PlusTokens, String> {
     let mut filtered: Vec<String> = Vec::with_capacity(raw.len());
     let mut tokens: Vec<(String, String)> = Vec::new();
     let mut i = 0;

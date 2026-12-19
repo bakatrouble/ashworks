@@ -81,6 +81,10 @@ pub const INVALID_PROJECT_CODE: &str = "flex-compiler.invalid-project";
 /// Stable `code` when a pipeline-reported success produced no readable
 /// output file at the expected path.
 pub const OUTPUT_UNREADABLE_CODE: &str = "flex-compiler.output-unreadable";
+/// Stable `code` for typed-request misuse (watch/version/help or a
+/// front-end mode handed to [`crate::compile_typed`]), rejected
+/// before any compile runs.
+pub const INVALID_REQUEST_CODE: &str = "flex-compiler.invalid-request";
 
 /// The error half of `compile(project) -> Result<output, Diagnostics>`.
 ///
@@ -147,9 +151,14 @@ impl Diagnostics {
         }
     }
 
-    /// Structural `Project` misuse, rejected before any compile.
+    /// Typed-request misuse, rejected before any compile.
     #[must_use]
-    pub(crate) fn invalid_project(message: &str) -> Self {
+    pub(crate) fn invalid_request(message: &str) -> Self {
+        Self::coded(message, INVALID_REQUEST_CODE)
+    }
+
+    /// One coded `Error` record, empty stdout (shared assembly).
+    fn coded(message: &str, code: &str) -> Self {
         Self {
             records: vec![Diagnostic {
                 file: None,
@@ -157,12 +166,18 @@ impl Diagnostics {
                 column: None,
                 severity: Severity::Error,
                 message: message.to_string(),
-                code: Some(INVALID_PROJECT_CODE.to_string()),
+                code: Some(code.to_string()),
             }],
             exit_code: 1,
             stdout: String::new(),
             stderr: format!("Error: {message}\n"),
         }
+    }
+
+    /// Structural `Project` misuse, rejected before any compile.
+    #[must_use]
+    pub(crate) fn invalid_project(message: &str) -> Self {
+        Self::coded(message, INVALID_PROJECT_CODE)
     }
 
     /// Parsed diagnostic records, in emission order.

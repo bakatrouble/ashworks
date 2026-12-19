@@ -9,7 +9,9 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::compc::args::CompcArgs;
 use crate::diagnostics::Diagnostics;
+use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 /// Which CLI pipeline a project runs through.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -184,6 +186,71 @@ impl Project {
         argv
     }
 
+    /// Whether the library builder cannot express this project
+    /// faithfully: `optimize`/`warnings` have no compc group field
+    /// (the argv path rejects them as unknown variables), so
+    /// [`crate::compile`] keeps those projects on the argv path.
+    /// (`strict` is accepted-and-dropped by compc's conversion,
+    /// matching the argv outcome.)
+    #[must_use]
+    pub(crate) fn library_unsupported_toggles(&self) -> bool {
+        self.optimize.is_some() || self.warnings.is_some()
+    }
+
+    /// Typed application groups equivalent to [`Project::argv`]
+    /// (FLEX-304: no argv round-trip on the `extra_args`-free path).
+    #[must_use]
+    pub(crate) fn application_args(&self) -> MxmlcArgs {
+        let mut args = MxmlcArgs::default();
+        args.tokens.flexlib = self.flexlib.as_ref().map(|p| shown(p));
+        args.invocation.load_config = self.load_config.iter().map(|p| shown(p)).collect();
+        args.output.output = self.resolved_output().map(|p| shown(&p));
+        args.paths.source_path = self.source_path.iter().map(|p| shown(p)).collect();
+        args.paths.compiler_library_path = self.library_path.iter().map(|p| shown(p)).collect();
+        args.paths.compiler_external_library_path = self
+            .external_library_path
+            .iter()
+            .map(|p| shown(p))
+            .collect();
+        args.paths.locale.clone_from(&self.locales);
+        args.compiler.define.clone_from(&self.defines);
+        args.compiler.debug = self.debug;
+        args.compiler.optimize = self.optimize;
+        args.compiler.strict = self.strict;
+        args.compiler.warnings = self.warnings;
+        args.diagnostics_extras.check = self.check_only.then_some(true);
+        args.file_specs = vec![shown(&self.main)];
+        args
+    }
+
+    /// Typed library groups equivalent to [`Project::argv`]
+    /// (comma lists expanded like compc's argv conversion).
+    #[must_use]
+    pub(crate) fn library_args(&self) -> CompcArgs {
+        CompcArgs {
+            output: self.output.as_ref().map(|p| shown(p)),
+            directory: self.directory,
+            include_classes: expanded(
+                &self
+                    .include_classes
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>(),
+            ),
+            include_sources: expanded_paths(&self.include_sources),
+            include_libraries: expanded_paths(&self.include_libraries),
+            external_library_path: expanded_paths(&self.external_library_path),
+            library_path: expanded_paths(&self.library_path),
+            source_path: expanded_paths(&self.source_path),
+            locale: expanded(&self.locales.iter().map(String::as_str).collect::<Vec<_>>()),
+            debug: self.debug,
+            flexlib: self.flexlib.as_ref().map(|p| shown(p)),
+            load_config: self.load_config.iter().map(|p| shown(p)).collect(),
+            check: self.check_only.then_some(true),
+            ..CompcArgs::default()
+        }
+    }
+
     /// flexlib / load-config / output / directory flags.
     fn push_head(&self, argv: &mut Vec<String>) {
         if let Some(flexlib) = &self.flexlib {
@@ -241,6 +308,20 @@ impl Project {
 
 fn shown(path: &Path) -> String {
     path.to_string_lossy().into_owned()
+}
+
+/// Comma-expand like compc's argv conversion (`push_list` pieces).
+fn expanded(values: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    for value in values {
+        crate::compc::args::push_list(&mut out, value);
+    }
+    out
+}
+
+fn expanded_paths(paths: &[PathBuf]) -> Vec<String> {
+    let shown_paths: Vec<String> = paths.iter().map(|p| shown(p)).collect();
+    expanded(&shown_paths.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
 fn push_paths(argv: &mut Vec<String>, flag: &str, paths: &[PathBuf]) {

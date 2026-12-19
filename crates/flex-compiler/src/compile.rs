@@ -1,15 +1,22 @@
-//! The one-shot compile runs: typed [`crate::compile`] and the
-//! argv-level [`crate::compile_argv`] seam. Both capture the pipeline's
-//! stdout/stderr, recover the numeric exit code, and (on success) read
-//! back the output bytes the pipeline wrote — no stubbed success path.
-//! Unbounded modes (watch) are out of contract here: they never
-//! terminate and need live writers, so they stay on the direct
-//! `cli::run` entries (see `docs/workflow/flex13-library-api.md`).
+//! The one-shot compile runs: typed [`crate::compile`],
+//! [`crate::compile_typed`], and the argv-level
+//! [`crate::compile_argv`] seam. `compile_argv` is an adapter over
+//! the typed core (front-end parse, then `compile_typed`); only
+//! the front-end modes (`--project`, `--convert-config`, watch,
+//! targetless invocations) delegate to the legacy argv entry,
+//! whose behavior they own. Both capture the pipeline's
+//! stdout/stderr, recover the numeric exit code, and (on success)
+//! read back the output bytes the pipeline wrote — no stubbed
+//! success path. Unbounded modes (watch) are out of contract
+//! here: they never terminate and need live writers, so they stay
+//! on the direct `cli::run` entries (see
+//! `docs/workflow/flex13-library-api.md`).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::diagnostics::{Diagnostic, Diagnostics, OUTPUT_UNREADABLE_CODE, Severity};
+use crate::compile_api::{CompileConfig, CompileRequest, CompileResult, compile_typed};
+use crate::diagnostics::{Diagnostic, Diagnostics};
 use crate::project::{Project, TargetKind};
 
 /// Successful compile result: the written output plus everything the
@@ -37,11 +44,25 @@ pub struct CompileOutput {
     pub check_only: bool,
 }
 
+impl From<CompileResult> for CompileOutput {
+    fn from(result: CompileResult) -> Self {
+        let primary = result.artifacts.first();
+        Self {
+            output_path: primary.and_then(|a| a.path.clone()),
+            bytes: primary.map_or_else(Vec::new, |a| a.bytes.clone()),
+            diagnostics: result.diagnostics,
+            stdout: result.stdout,
+            stderr: result.stderr,
+            check_only: result.check_only,
+        }
+    }
+}
+
 /// Recover the numeric status from an `ExitCode` (no public accessor).
 /// Equality against `ExitCode::from(n)` is by the wrapped status on
 /// this toolchain; the fallback is unreachable in practice and keeps
 /// failure-safety (a non-zero code) if that ever changes.
-fn exit_code_of(code: ExitCode) -> u8 {
+pub(crate) fn exit_code_of(code: ExitCode) -> u8 {
     for n in 0..=255_u8 {
         if code == ExitCode::from(n) {
             return n;
@@ -50,7 +71,7 @@ fn exit_code_of(code: ExitCode) -> u8 {
     1
 }
 
-/// Run one pipeline invocation with in-memory writers.
+/// Run one legacy pipeline invocation with in-memory writers.
 fn run_capture(kind: TargetKind, argv: &[String]) -> (u8, String, String) {
     let mut stdout = String::new();
     let mut stderr = String::new();
@@ -64,7 +85,7 @@ fn run_capture(kind: TargetKind, argv: &[String]) -> (u8, String, String) {
 /// Read the bytes a successful pipeline run wrote at `path` (a
 /// directory output reads its `library.swf` payload, the SWC tree
 /// member `compc` guarantees).
-fn read_output_bytes(path: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn read_output_bytes(path: &Path) -> Result<Vec<u8>, String> {
     let file = if path.is_dir() {
         path.join("library.swf")
     } else {
@@ -75,6 +96,12 @@ fn read_output_bytes(path: &Path) -> Result<Vec<u8>, String> {
 
 /// Compile a typed [`Project`] end-to-end through the real pipelines.
 ///
+/// Projects using the `extra_args` escape hatch (or library
+/// toggles compc's argv grammar rejects) compile through
+/// [`compile_argv`] on the argv [`Project::argv`] builds; all
+/// other projects build pipeline groups directly and run the
+/// typed core ([`compile_typed`]).
+///
 /// # Errors
 ///
 /// Returns [`Diagnostics`] with the parsed records, raw captured
@@ -83,69 +110,126 @@ fn read_output_bytes(path: &Path) -> Result<Vec<u8>, String> {
 /// reported success left no readable output.
 pub fn compile(project: &Project) -> Result<CompileOutput, Diagnostics> {
     project.validate()?;
-    let argv = project.argv();
-    let (exit_code, stdout, stderr) = run_capture(project.kind, &argv);
-    if exit_code != 0 {
-        return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
+    let typed_ok = project.extra_args.is_empty()
+        && !(project.kind == TargetKind::Library && project.library_unsupported_toggles());
+    if typed_ok {
+        let req = CompileRequest::from_project(project);
+        return compile_typed(&req).map(CompileOutput::from);
     }
-    let output_path = project.resolved_output();
-    let diagnostics: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
-        .iter()
-        .map(Diagnostic::from)
-        .collect();
-    if project.check_only {
-        return Ok(CompileOutput {
-            output_path,
-            bytes: Vec::new(),
-            diagnostics,
-            stdout,
-            stderr,
-            check_only: true,
-        });
-    }
-    let bytes = match &output_path {
-        Some(path) => match read_output_bytes(path) {
-            Ok(bytes) => bytes,
-            Err(message) => {
-                let mut all = Diagnostics::from_parts(diagnostics, 1, stdout, stderr);
-                all.push(Diagnostic {
-                    file: output_path
-                        .clone()
-                        .map(|p| p.to_string_lossy().into_owned()),
-                    line: None,
-                    column: None,
-                    severity: Severity::Error,
-                    message,
-                    code: Some(OUTPUT_UNREADABLE_CODE.to_string()),
-                });
-                return Err(all);
-            }
-        },
-        None => Vec::new(),
-    };
-    Ok(CompileOutput {
-        output_path,
-        bytes,
-        diagnostics,
-        stdout,
-        stderr,
-        check_only: false,
-    })
+    compile_argv(&project.argv(), project.kind)
 }
 
 /// Compile via raw pipeline argv (the seam for existing argv
-/// consumers such as `flex-cli`). Output bytes are recovered when the
-/// argv names the output (`-output`/`--output`/`-o`, `=` or separate
-/// forms) and the file is readable; otherwise `bytes` is empty and
-/// `output_path` is `None` — the compile result itself is unaffected.
-///
-/// Watch argv is out of contract (unbounded; see module docs).
+/// consumers such as `flex-cli`). Ordinary invocations parse to
+/// groups and run the typed core; the front-end modes
+/// (`--project` project resolution, `--convert-config`, watch,
+/// targetless invocations) delegate to the legacy argv entry
+/// unchanged. Output bytes are recovered from the parsed groups
+/// (including the derived `<main>.swf` when `-output` is absent);
+/// delegating invocations keep the argv-scan recovery.
 ///
 /// # Errors
 ///
 /// Same [`Diagnostics`] contract as [`compile`].
 pub fn compile_argv(argv: &[String], kind: TargetKind) -> Result<CompileOutput, Diagnostics> {
-    let (exit_code, stdout, stderr) = run_capture(kind, argv);
+    match kind {
+        TargetKind::Application => compile_argv_app(argv),
+        TargetKind::Library => compile_argv_lib(argv),
+    }
+}
+
+/// Application argv adapter: `+token` pre-scan, driver parse,
+/// early exits, then the typed core (front-end modes delegate).
+fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
+    let (filtered, custom_tokens) = match crate::mxmlc::cli::extract_plus_tokens(argv) {
+        Ok(pair) => pair,
+        Err(name) => {
+            return Err(Diagnostics::from_capture(
+                1,
+                crate::mxmlc::cli::help::start_message(),
+                format!(
+                    "command line: Error: no value provided for token '{name}'\n{}",
+                    crate::mxmlc::cli::help::HELP_SUFFIX
+                ),
+            ));
+        }
+    };
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    let append = filtered.iter().any(|a| a.contains("load-config+="));
+    let normalized = flex_config::normalize::normalize_java_flags(&filtered);
+    let parsed = match crate::mxmlc::cli::driver::parse_cli_args(
+        normalized,
+        append,
+        &mut stdout,
+        &mut stderr,
+    ) {
+        Ok(parsed) => parsed,
+        Err(code) => {
+            return Err(Diagnostics::from_capture(
+                exit_code_of(code),
+                stdout,
+                stderr,
+            ));
+        }
+    };
+    if let Some(code) = crate::mxmlc::cli::early_exit::early_exit(&parsed, &filtered, &mut stdout) {
+        return finish_argv(argv, exit_code_of(code), stdout, stderr);
+    }
+    let front_end_mode = !parsed.invocation.convert_config.is_empty()
+        || parsed.invocation.project.is_some()
+        || parsed.is_watch_mode()
+        || (parsed.file_specs.is_empty() && parsed.output_extras.target.is_empty());
+    if front_end_mode {
+        let (code, out, err) = run_capture(TargetKind::Application, argv);
+        return finish_argv(argv, code, out, err);
+    }
+    let locale_scan = flex_config::normalize::scan_locale_occurrences(&filtered);
+    let req = CompileRequest {
+        config: CompileConfig::Application(parsed),
+        custom_tokens,
+        locale_occurrences: Some(locale_scan),
+    };
+    compile_typed(&req).map(CompileOutput::from)
+}
+
+/// Library argv adapter: compc parse, version/help exits, watch
+/// delegation, then the typed core.
+fn compile_argv_lib(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    let parsed_args = match crate::compc::args::CompcArgs::parse(argv) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            stdout.push_str(&crate::compc::help::start_message());
+            stderr.push_str(&error.line);
+            return Err(Diagnostics::from_capture(1, stdout, stderr));
+        }
+    };
+    if parsed_args.version {
+        stdout.push_str(&crate::compc::help::version_string());
+        return finish_argv(argv, 0, stdout, stderr);
+    }
+    if parsed_args.help {
+        stdout.push_str(&crate::compc::help::start_message());
+        return finish_argv(argv, 0, stdout, stderr);
+    }
+    if parsed_args.is_watch_mode() {
+        let (code, out, err) = run_capture(TargetKind::Library, argv);
+        return finish_argv(argv, code, out, err);
+    }
+    let req = CompileRequest::library(parsed_args);
+    compile_typed(&req).map(CompileOutput::from)
+}
+
+/// Shape one captured legacy argv run into the facade result
+/// (exit-code rule, diagnostics parse, output scan/read-back).
+fn finish_argv(
+    argv: &[String],
+    exit_code: u8,
+    stdout: String,
+    stderr: String,
+) -> Result<CompileOutput, Diagnostics> {
     if exit_code != 0 {
         return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
     }

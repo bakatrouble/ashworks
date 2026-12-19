@@ -6,7 +6,8 @@
 //! orchestration modules, [`mxmlc::cli::run`] / [`compc::run`]), so tools,
 //! `build.rs` scripts, and tests embed the compiler without shelling
 //! out. [`compile_argv`] is the argv-level seam for existing argv
-//! consumers (`flex-cli` delegates through it).
+//! consumers; [`compile_typed`] runs the pipelines directly from
+//! parsed config groups (FLEX-304, `docs/workflow/compile-api-spike.md`).
 //!
 //! Inventory, design rationale, consumer wiring, and the remaining
 //! decisions (LSP full-compile context, watch seam, typed codes on
@@ -16,6 +17,7 @@ pub mod compc;
 pub mod mxmlc;
 
 mod compile;
+mod compile_api;
 mod diagnostics;
 mod project;
 
@@ -26,7 +28,11 @@ mod project;
 pub(crate) use flex_cli_kit::pool::{build_pool, resolve_threads};
 
 pub use compile::{CompileOutput, compile, compile_argv};
+pub use compile_api::{
+    Artifact, ArtifactKind, CompileConfig, CompileRequest, CompileResult, compile_typed,
+};
 pub use diagnostics::{
-    Diagnostic, Diagnostics, INVALID_PROJECT_CODE, OUTPUT_UNREADABLE_CODE, Severity,
+    Diagnostic, Diagnostics, INVALID_PROJECT_CODE, INVALID_REQUEST_CODE, OUTPUT_UNREADABLE_CODE,
+    Severity,
 };
 pub use project::{Project, TargetKind};
