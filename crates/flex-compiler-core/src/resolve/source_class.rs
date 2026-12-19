@@ -196,14 +196,14 @@ fn merge_interface(info: &mut ComponentInfo, def: &InterfaceDef, resolver: &Type
             ..
         } = member
         {
-            info.methods.insert(name.clone());
+            info.methods.insert(name.to_string());
             if let Some(ret) = &sig.return_type {
                 info.method_return_types
-                    .entry(name.clone())
+                    .entry(name.to_string())
                     .or_insert_with(|| resolver.resolve(ret));
             }
             if meta_style(metadata) {
-                info.style_methods.insert(name.clone());
+                info.style_methods.insert(name.to_string());
             }
         }
     }
@@ -223,7 +223,7 @@ pub(super) fn merge_source_class(
     let program = asc_frontend::parser::parse(&text).ok()?;
     let short = canonical.rsplit('.').next().unwrap_or(canonical);
     for package in &program.packages {
-        let pkg = package.name.clone().unwrap_or_default();
+        let pkg = package.name.map_or_default(|n| n.to_string());
         let mut imports: HashMap<String, String> = HashMap::new();
         let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {
@@ -291,7 +291,7 @@ pub(super) fn merge_mxml_class(
     let program = asc_frontend::parser::parse(&sup.text).ok()?;
     let short = canonical.rsplit('.').next().unwrap_or(canonical);
     for package in &program.packages {
-        let pkg = package.name.clone().unwrap_or_default();
+        let pkg = package.name.map_or_default(|n| n.to_string());
         let mut imports: HashMap<String, String> = HashMap::new();
         let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {

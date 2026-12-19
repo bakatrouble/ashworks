@@ -157,7 +157,7 @@ fn build_program(
             id: asc_frontend::ast::UNNUMBERED_NODE,
             attrs: Vec::new(),
             metadata: Vec::new(),
-            name: Some(format!("frame{}", index + 1)),
+            name: Some(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
             name_span: None,
             sig: A::FunctionSig {
                 params: Vec::new(),
@@ -175,7 +175,7 @@ fn build_program(
         id: asc_frontend::ast::UNNUMBERED_NODE,
         attrs: vec!["public".to_string()],
         metadata: Vec::new(),
-        name: class_name.to_string(),
+        name: asc_frontend::Symbol::intern(class_name),
         name_span: None,
         base: Some(A::TypeExpression::simple("flash.display.MovieClip", span)),
         interfaces: Vec::new(),
@@ -215,14 +215,14 @@ pub(super) fn constructor(
         for (index, _) in frame_bodies {
             args.push(A::Expr::new(A::ExprKind::Number(index.to_string()), span));
             args.push(A::Expr::new(
-                A::ExprKind::Ident(format!("frame{}", index + 1)),
+                A::ExprKind::Ident(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
                 span,
             ));
         }
         Some(vec![A::Stmt::new(A::StmtKind::Expr(A::Expr::new(
             A::ExprKind::Call {
                 callee: Box::new(A::Expr::new(
-                    A::ExprKind::Ident("addFrameScript".to_string()),
+                    A::ExprKind::Ident(asc_frontend::Symbol::intern("addFrameScript")),
                     span,
                 )),
                 args,
@@ -234,7 +234,7 @@ pub(super) fn constructor(
         id: asc_frontend::ast::UNNUMBERED_NODE,
         attrs: vec!["public".to_string()],
         metadata: Vec::new(),
-        name: Some(class_name.to_string()),
+        name: Some(asc_frontend::Symbol::intern(class_name)),
         name_span: None,
         sig: A::FunctionSig {
             params: Vec::new(),

@@ -374,16 +374,16 @@ fn push_stmt(stmt: &Stmt, out: &mut Vec<String>) {
     match &stmt.kind {
         StmtKind::Var(var) => {
             for binding in &var.bindings {
-                out.push(binding.name.clone());
+                out.push(binding.name.to_string());
             }
         }
         StmtKind::Function(func) => {
             if let Some(name) = &func.name {
-                out.push(name.clone());
+                out.push(name.to_string());
             }
         }
-        StmtKind::Class(class) => out.push(class.name.clone()),
-        StmtKind::Interface(iface) => out.push(iface.name.clone()),
+        StmtKind::Class(class) => out.push(class.name.to_string()),
+        StmtKind::Interface(iface) => out.push(iface.name.to_string()),
         _ => {}
     }
 }

@@ -94,7 +94,7 @@ fn collect_document_members(
                             is_const: def.is_const,
                             bindings: vec![A::VarBinding {
                                 id: asc_frontend::ast::UNNUMBERED_NODE,
-                                name: binding.name.clone(),
+                                name: binding.name,
                                 span: binding.span,
                                 ty: binding.ty.clone(),
                                 init: None,
@@ -106,7 +106,7 @@ fn collect_document_members(
                                 A::ExprKind::Assign {
                                     op: A::AssignOp::Eq,
                                     target: Box::new(A::Expr::new(
-                                        A::ExprKind::Ident(binding.name.clone()),
+                                        A::ExprKind::Ident(binding.name),
                                         span,
                                     )),
                                     value: Box::new(init.clone()),
@@ -146,7 +146,7 @@ fn build_document_program(
             is_const: false,
             bindings: vec![A::VarBinding {
                 id: asc_frontend::ast::UNNUMBERED_NODE,
-                name: slot.name.to_string(),
+                name: asc_frontend::Symbol::intern(slot.name),
                 span,
                 ty: if slot.type_qname.is_empty() {
                     None
@@ -164,7 +164,7 @@ fn build_document_program(
             id: asc_frontend::ast::UNNUMBERED_NODE,
             attrs: Vec::new(),
             metadata: Vec::new(),
-            name: Some(format!("frame{}", index + 1)),
+            name: Some(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
             name_span: None,
             sig: A::FunctionSig {
                 params: Vec::new(),
@@ -182,7 +182,7 @@ fn build_document_program(
         id: asc_frontend::ast::UNNUMBERED_NODE,
         attrs: vec!["public".to_string()],
         metadata: Vec::new(),
-        name: "MainTimeline".to_string(),
+        name: asc_frontend::Symbol::intern("MainTimeline"),
         name_span: None,
         base: Some(A::TypeExpression::simple("flash.display.MovieClip", span)),
         interfaces: Vec::new(),
@@ -199,7 +199,7 @@ fn build_document_program(
     ))));
     A::Program {
         packages: vec![A::Package {
-            name: Some(document_package.to_string()),
+            name: Some(asc_frontend::Symbol::intern(document_package)),
             items,
             span,
         }],

@@ -58,7 +58,7 @@ pub(crate) fn script_vars(
             StmtKind::Var(var) => {
                 let bindable = var.metadata.iter().any(|m| m.id == "Bindable");
                 for binding in &var.bindings {
-                    vars.entry(binding.name.clone()).or_insert(ScriptVar {
+                    vars.entry(binding.name.to_string()).or_insert(ScriptVar {
                         ty: binding.ty.as_ref().map(|ty| ty.base.clone()),
                         bindable,
                         is_const: var.is_const,

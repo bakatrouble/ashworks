@@ -60,7 +60,7 @@ impl AscAdapter {
         // `import mx.controls.*` would otherwise pull the whole package at
         // link time).
         for pkg in &program.packages {
-            let package = pkg.name.clone().unwrap_or_default();
+            let package = pkg.name.unwrap_or_default();
             for item in &pkg.items {
                 if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
                     collect_stmt_def(pkg_name_opt(&package), stmt, unit);

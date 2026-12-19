@@ -227,8 +227,8 @@ fn collect_xml_stmt(stmt: &Stmt, out: &mut Vec<String>) {
                     .ty
                     .as_ref()
                     .is_some_and(|ty| ty.base == "XML" || ty.base == "XMLList");
-                if xml_typed && !out.contains(&binding.name) {
-                    out.push(binding.name.clone());
+                if xml_typed && !out.iter().any(|n| n == binding.name) {
+                    out.push(binding.name.to_string());
                 }
             }
         }

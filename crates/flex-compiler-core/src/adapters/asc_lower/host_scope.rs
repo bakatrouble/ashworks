@@ -74,14 +74,14 @@ pub fn host_scope_program(
             id: asc_frontend::ast::UNNUMBERED_NODE,
             attrs: vec!["public".to_string()],
             metadata: vec![MetaData {
-                id: "Bindable".to_string(),
+                id: asc_frontend::Symbol::intern("Bindable"),
                 items: Vec::new(),
                 span: class.span,
             }],
             is_const: false,
             bindings: vec![VarBinding {
                 id: asc_frontend::ast::UNNUMBERED_NODE,
-                name: "hostComponent".to_string(),
+                name: asc_frontend::Symbol::intern("hostComponent"),
                 span: class.span,
                 ty: Some(TypeExpression::simple(host_ty, class.span)),
                 init: None,

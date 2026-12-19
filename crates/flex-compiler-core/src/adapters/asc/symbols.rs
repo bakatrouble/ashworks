@@ -33,17 +33,17 @@ pub(super) fn collect_stmt_def(
     use asc_frontend::ast::StmtKind;
     let mut names: Vec<String> = Vec::new();
     match &stmt.kind {
-        StmtKind::Class(class) => names.push(class.name.clone()),
-        StmtKind::Interface(iface) => names.push(iface.name.clone()),
-        StmtKind::NamespaceDef { name, .. } => names.push(name.clone()),
+        StmtKind::Class(class) => names.push(class.name.to_string()),
+        StmtKind::Interface(iface) => names.push(iface.name.to_string()),
+        StmtKind::NamespaceDef { name, .. } => names.push(name.to_string()),
         StmtKind::Function(func) => {
             if let Some(name) = &func.name {
-                names.push(name.clone());
+                names.push(name.to_string());
             }
         }
         StmtKind::Var(var) => {
             for binding in &var.bindings {
-                names.push(binding.name.clone());
+                names.push(binding.name.to_string());
             }
         }
         _ => {}

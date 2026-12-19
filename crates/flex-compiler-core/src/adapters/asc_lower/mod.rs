@@ -38,7 +38,7 @@ pub fn lower_asc_program(program: &asc_frontend::ast::Program) -> flex_as3::ast:
         classes: Vec::new(),
     };
     for pkg in &program.packages {
-        let package = pkg.name.clone().unwrap_or_default();
+        let package = pkg.name.unwrap_or_default();
         let imports: Vec<String> = pkg
             .items
             .iter()
@@ -193,7 +193,7 @@ fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
     }
     for stmt in &program.statements {
         if let asc_frontend::ast::StmtKind::Class(c) = &stmt.kind {
-            out.push(c.name.clone());
+            out.push(c.name.to_string());
         }
     }
     out

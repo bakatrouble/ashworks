@@ -9,7 +9,7 @@ use asc_frontend::ast::{
 
 pub(super) fn scan_program(program: &Program, hints: &mut SourceHints) {
     for package in &program.packages {
-        let name = package.name.clone().unwrap_or_default();
+        let name = package.name.map_or_default(|n| n.to_string());
         if !hints.packages.contains(&name) {
             hints.packages.push(name);
         }
@@ -45,13 +45,13 @@ fn push_chain(hints: &mut SourceHints, segments: &[String]) {
 /// Dotted member-chain segments, or `None` when the base is not a chain.
 fn chain_segments(expr: &Expr) -> Option<Vec<String>> {
     match &expr.kind {
-        ExprKind::Ident(name) => Some(vec![name.clone()]),
+        ExprKind::Ident(name) => Some(vec![name.to_string()]),
         ExprKind::Member { base, selector } => {
             let mut segments = chain_segments(base)?;
             match &selector.kind {
-                SelectorKind::Name(name) => segments.push(name.clone()),
+                SelectorKind::Name(name) => segments.push(name.to_string()),
                 SelectorKind::Qualified(qualified) => {
-                    segments.push(qualified.name.clone()?);
+                    segments.push(qualified.name?.to_string());
                 }
                 _ => return None,
             }
